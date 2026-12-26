@@ -118,6 +118,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "Befristeter Zugang",
+    none: "Kein befristeter Zugang",
     email: "E-Mail-Adresse",
     hint: "Öffnet die ganze Verwaltungsoberfläche; was dort eingerichtet wird, bleibt",
     duration: "Dauer",

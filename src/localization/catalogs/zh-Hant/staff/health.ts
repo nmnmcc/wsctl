@@ -79,6 +79,7 @@ export const health: StaffTexts["health"] = {
     part: "元件",
     unasked: "尚未檢查",
     day: "最近 24 小時",
+    steady: "過去 24 小時內所有檢查均有回應",
     silent: (slots: Count) => plural(slots, { other: `最近 24 小時內有 ${slots.text} 個半小時無回應` }),
     response: "回應時間",
     checkedAt: "上次檢查",

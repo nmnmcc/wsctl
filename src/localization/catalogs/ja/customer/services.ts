@@ -115,6 +115,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "一時アクセス",
+    none: "一時アクセスはありません",
     email: "メールアドレス",
     hint: "コントロールパネル全体を操作でき、そこで設定した内容は終了後も残ります",
     duration: "期間",

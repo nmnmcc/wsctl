@@ -90,7 +90,8 @@ body {
   margin: 0;
   font: 400 var(--size-16) var(--face);
   font-variant-numeric: tabular-nums;
-  font-synthesis: none;
+  /* Many devices have the characters of Japanese and Chinese in one weight only, and an order that comes from weight needs the other. */
+  font-synthesis: weight;
 }
 
 :is(body, [lang]):lang(ja),

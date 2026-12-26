@@ -108,6 +108,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "临时登录",
+    none: "没有临时登录",
     email: "电子邮箱",
     hint: "可打开整个控制面板；在其中创建的内容会保留",
     duration: "时长",

@@ -878,7 +878,7 @@ div.empty {
   justify-items: start;
 }
 /* One of several parts of a page says in a line that it has nothing, unless something can be begun there. */
-:is(h2, .row-apart) + .empty:not(:has(a, button)) {
+:is(:is(h2, .row-apart) + .empty, section:not(:has(h1)) > .empty):not(:has(a, button)) {
   padding: 0;
   background: none;
 
