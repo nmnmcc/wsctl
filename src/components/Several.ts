@@ -26,7 +26,11 @@ const Ids = Schema.Array(Schema.String);
 const Message = UiSchema.TaggedEnum({
   Chose: { ids: Ids },
   /** Something was done to those that are chosen, except to these. */
-  Worked: { refused: Refusals(Schema.String) },
+  Worked: {
+    refused: Refusals(Schema.String),
+    /** Whether whoever has done it says more of it than that it is done. */
+    isTold: Schema.optionalKey(Schema.Boolean),
+  },
   Cleared: {},
   Returned: {},
 });
@@ -68,11 +72,11 @@ const Scope = Html.component({
   update: ($, message) =>
     Message.match(message, {
       Chose: ({ ids }) => ({ chosen: ids, refused: [] }),
-      Worked: ({ refused }) => {
+      Worked: ({ isTold = false, refused }) => {
         const next = $.set({ chosen: Array.map(refused, Struct.get("id")), refused });
-        return Array.isReadonlyArrayEmpty(refused)
-          ? next.run(back).send(ToastProvider, told($.reads.words.messages.common.several.done))
-          : next;
+        if (Array.isReadonlyArrayNonEmpty(refused)) return next;
+        const done = next.run(back);
+        return isTold ? done : done.send(ToastProvider, told($.reads.words.messages.common.several.done));
       },
       Cleared: () => $.set({ chosen: [], refused: [] }).run(back),
       Returned: () => $.model,

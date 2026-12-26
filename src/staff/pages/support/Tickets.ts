@@ -4,21 +4,25 @@
  */
 import { Array, type DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
+import { explain, Failure } from "#components/Failure";
 import { BriefFilter, Filter, FilterChoice, FilterText, isSaid, ofView } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { early, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
+import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
 import { Day, Empty, Pager, Status } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
+import { told } from "#components/Toasts";
+import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
 import { yearOf } from "#domain/CalendarDate";
@@ -34,7 +38,7 @@ import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn, DueBy, statusesIn } from "./Desk.ts";
 import { OpenTicket } from "./Inbox.ts";
-import { TicketsActions } from "./Many.ts";
+import { EditTickets, Former, TicketsActions, TicketsDeed } from "./Many.ts";
 
 /** What tells the usual views of the list from each other. */
 const kinds = ["status", "assigneeId"] as const;
@@ -66,13 +70,25 @@ const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
   /** They go on without the focus in the list, which hears the same keys itself. */
   Turned: { by: Schema.Int },
+  /** Something was done to several of them. */
+  Filed: { deed: TicketsDeed, count: Schema.Int, former: Former },
+  TookBack: {},
+  Restored: {},
+  NotRestored: { failure: Failure },
 });
+
+/** What is told of several tickets, whichever they are. */
+const ofSeveral = "tickets";
 
 export const Tickets = Html.component({
   name: "Tickets",
   props: Schema.Struct({ route: StaffRoute.subset(["Tickets"]) }),
   /** Whether a ticket has room beside the list, which nobody knows before scripts run. */
-  model: Schema.Struct({ isWide: Schema.Boolean }),
+  model: Schema.Struct({
+    isWide: Schema.Boolean,
+    /** What those were to which something was done last, as long as it can be taken back. */
+    former: Former,
+  }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -83,9 +99,32 @@ export const Tickets = Html.component({
   },
 })
   .make({
-    init: () => ({ isWide: false }),
+    init: () => ({ isWide: false, former: null }),
     update: {
-      Measured: (_, { isWide }) => ({ isWide }),
+      Measured: ($, { isWide }) => ({ ...$.model, isWide }),
+      Filed: ($, { count, deed, former }) => {
+        const { texts, words } = $.reads;
+        const text = texts.support.tickets.filed[deed](words.format.count(count));
+        return $.set({ ...$.model, former }).send(
+          ToastProvider,
+          former === null ? told(text) : undoable(words, ofSeveral, text),
+        );
+      },
+      TookBack: ($) => {
+        const { former } = $.model;
+        return $.set({ ...$.model, former: null }).run(
+          ...Array.map(former ?? [], (payload) =>
+            EditTickets.make({ payload }).pipe(
+              Command.match({
+                onSuccess: () => Message.Restored(),
+                onFailure: (failure) => Message.NotRestored({ failure }),
+              }),
+            ),
+          ),
+        );
+      },
+      Restored: ($) => $.send(ToastProvider, told($.reads.words.messages.common.undone)),
+      NotRestored: ($, { failure }) => $.send(ToastProvider, told(explain(failure, $.reads.words))),
       Turned: ($, { by }) => {
         const entries = Option.match(AsyncResult.value($.queries.tickets), {
           onNone: () => [],
@@ -97,8 +136,9 @@ export const Tickets = Html.component({
         });
       },
     },
-    subscriptions: ({ model: { isWide }, props: { route } }) => [
-      HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
+    subscriptions: ({ model: { former, isWide }, props: { route } }) => [
+      former !== null && undone(ofSeveral, () => Message.TookBack()),
+      HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
       isWide &&
         route.search.as === undefined &&
         route.search.open !== undefined &&
@@ -245,7 +285,7 @@ export const Tickets = Html.component({
       const open = opened ?? (AsyncResult.isWaiting(result) ? undefined : waiting[0]?.id);
 
       const split = Panes(h, {
-        isEarly: true,
+        open,
         isSlim: true,
         isOffered: opened === undefined,
         back: { label: own.everyone, href: StaffRoute.Tickets.href({ search: shown }) },
@@ -321,7 +361,12 @@ export const Tickets = Html.component({
                 name: ({ subject }) => subject,
                 actions:
                   visit.may("support.change") &&
-                  ((chosen) => [TicketsActions(h, { props: { route, chosen, departments, statuses } })]),
+                  ((chosen) => [
+                    TicketsActions(h, {
+                      props: { route, chosen, departments, statuses },
+                      onEmit: { Filed: ({ count, deed, former }) => Message.Filed({ count, deed, former }) },
+                    }),
+                  ]),
               },
               List(h, words, {
                 label: texts.titles.Tickets,
@@ -416,4 +461,13 @@ export const Tickets = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTickets.layer, CountStates.layer, ListTags.layer, PatchAddress.layer, choicesLayer]));
+  .pipe(
+    Component.provide([
+      ListTickets.layer,
+      CountStates.layer,
+      ListTags.layer,
+      EditTickets.layer,
+      PatchAddress.layer,
+      choicesLayer,
+    ]),
+  );

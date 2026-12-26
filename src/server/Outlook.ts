@@ -169,9 +169,15 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
 });
 type Service = Upgrades.Renewed<Effect.Success<ReturnType<typeof findServices>>[number]>;
 
-/** Whether the end that was asked for comes before anything would be due again on a day. */
-const isEnding = ({ cancelRequests }: Pick<Service, "cancelRequests">, nextDue: CalendarDate.CalendarDate | null) =>
+type Ending = Pick<Service, "cancelRequests" | "nextDue" | "parent">;
+
+/** Whether the end that was asked for comes before anything would be due again. */
+const endsItself = ({ cancelRequests, nextDue }: Pick<Ending, "cancelRequests" | "nextDue">) =>
   Array.some(cancelRequests, ({ endsOn }) => nextDue === null || endsOn <= nextDue);
+
+/** The same with the end of the service that it is an add-on for, which it does not outlive. */
+const isEnding = ({ cancelRequests, nextDue, parent }: Ending) =>
+  endsItself({ cancelRequests: [...cancelRequests, ...(parent?.cancelRequests ?? [])], nextDue });
 
 /** Whether its time stands still, or that of the service that it is an add-on for. */
 const isPaused = ({ billingPausedOn, parent }: Service): boolean =>
@@ -182,7 +188,7 @@ const isWith = (addon: Service, service: Service): boolean =>
   addon.parentId === service.id &&
   addon.cycle === service.cycle &&
   addon.nextDue === service.nextDue &&
-  !isEnding(addon, addon.nextDue);
+  !endsItself(addon);
 
 /** What will be on an invoice, when that is issued, and when it is due. */
 interface Coming {
@@ -241,10 +247,9 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
   return yield* Effect.forEach(
     mains,
     Effect.fnUntraced(function* (service) {
-      const { cycle, gateway, parent, quantity } = service;
+      const { cycle, gateway, nextDue, parent, quantity } = service;
       const together = [service, ...Array.filter(addons, (addon) => isWith(addon, service))];
-      const isWithParent = parent !== null && isEnding(parent, service.nextDue);
-      const isAutomatic = !isEnding(service, service.nextDue) && !isWithParent;
+      const isAutomatic = !isEnding(service);
       const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, isAutomatic)));
       const [first] = parts;
       if (first === undefined || !Cycle.isRecurring(cycle)) return [];
@@ -266,7 +271,8 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
           // What staff have decided, its customer cannot take back.
           isChangeable:
             settings.cancellation &&
-            !isWithParent &&
+            // The end of its service is not taken back here.
+            (parent === null || !endsItself({ ...parent, nextDue })) &&
             Array.every(service.cancelRequests, ({ cause }) => cause === "wish"),
           isAhead,
           gateway,
@@ -455,10 +461,7 @@ export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
   const all = Array.map(yield* findServices(id), (service) => ({ ...service, changesOn: null }));
   const own = Array.findFirst(all, (service) => service.id === id);
   if (Option.isNone(own)) return { cost: null, next: null };
-  const together = Array.filter(
-    all,
-    (service) => service.cycle === own.value.cycle && !isEnding(service, service.nextDue),
-  );
+  const together = Array.filter(all, (service) => service.cycle === own.value.cycle && !isEnding(service));
   const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, false)));
   const { tax1, tax2, total } = Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next")));
   const known = Array.flatten(yield* services([], buyer, id));

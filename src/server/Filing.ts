@@ -39,16 +39,17 @@ import { asked, audit, first, inquiry, known, ofAccount, Office, officeWording, 
 import { itemName, ofService } from "./Reference.ts";
 import * as Sendings from "./Sendings.ts";
 import {
-  askOpinion,
   asStaff,
   attend,
   checkService,
   colleague,
+  copiesNow,
   create,
   leave,
   locking,
   openedOf,
   ownerOf,
+  planOpinion,
   record,
   referenceOf,
   Requester,
@@ -61,7 +62,6 @@ import {
   tellWatchers,
   type Ticket,
   update,
-  copiesNow,
   withCopies,
 } from "./Support.ts";
 import * as TicketFields from "./TicketFields.ts";
@@ -166,7 +166,7 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
       departmentId: departmentId === former.departmentId ? null : departmentId,
     });
   } else if (isTurned) yield* tellWatchers(ticket.id);
-  yield* askOpinion(ticket);
+  yield* planOpinion(ticket.id);
 });
 
 /** Files a ticket in another way, and tells whoever takes care of it now. */

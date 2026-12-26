@@ -1044,39 +1044,24 @@
   font: 700 var(--size-24) var(--face);
 }
 @media (width < 840px) {
-  .panes-early.panes-open > .pane-list {
-    display: none;
-  }
-}
-@media (width < 1200px) {
-  .panes-open:not(.panes-early) > .pane-list {
+  .panes-open > .pane-list {
     display: none;
   }
 }
 @media (width >= 840px) {
-  .panes-early {
+  .panes {
     grid-template-columns: clamp(17rem, 34%, 25rem) minmax(0, 1fr);
 
-    & > .pane-none {
-      display: block;
-    }
-    & > .pane-entry > .pane-back {
-      display: none;
-    }
-  }
-}
-@media (width >= 1200px) {
-  .panes:not(.panes-early) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-
-    & > .pane-entry {
+    /* Each is scrolled by itself: whoever is far down in a long list sees the top of what they open. */
+    & > :is(.pane-list, .pane-entry) {
       position: sticky;
       inset-block-start: calc(var(--bar) + 0.5rem);
       max-block-size: calc(100dvb - var(--bar) - 1rem);
       /* What stands on a ground of its own reaches beyond the text. */
-      margin: -1rem;
-      padding: 1rem;
+      margin-inline: -1rem;
+      padding-inline: 1rem;
       overflow-y: auto;
+      scroll-padding-block: 4rem;
     }
     & > .pane-none {
       display: block;
@@ -1106,9 +1091,16 @@
 
 /* Beside the menu and the places there is room for one of them, even if the list needs little. */
 @media (840px <= width < 1200px) {
-  .content-setup .panes-early {
+  .content-setup .panes {
     grid-template-columns: minmax(0, 1fr);
 
+    & > :is(.pane-list, .pane-entry) {
+      position: static;
+      max-block-size: none;
+      margin-inline: 0;
+      padding-inline: 0;
+      overflow-y: visible;
+    }
     & > .pane-none {
       display: none;
     }

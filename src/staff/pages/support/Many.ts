@@ -1,5 +1,5 @@
 /** What staff do with several tickets of the list at once. */
-import { Array, pipe, Schema, Struct } from "effect";
+import { Array, pipe, Record, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -24,7 +24,7 @@ import { Hands, ListTakers } from "./HandingOver.ts";
 import { MergeTickets } from "./Merging.ts";
 import { Removing } from "./Removing.ts";
 
-class EditTickets extends UiHttpApi.CommandService<EditTickets>()("staff/EditTickets", {
+export class EditTickets extends UiHttpApi.CommandService<EditTickets>()("staff/EditTickets", {
   ...commands,
   group: "staffTickets",
   endpoint: "editSome",
@@ -200,7 +200,35 @@ const Tagging = Html.component({
   })
   .pipe(Component.provide(EditTickets.layer));
 
-const Told = UiSchema.TaggedEnum({ Done: { refused: Refusals(Schema.String) }, Finished: {} });
+/** What was done to several tickets with one press, or in a form. */
+export const TicketsDeed = Schema.Literals(["closed", "pinned", "unpinned", "changed"]);
+const deedOf = (name: string): typeof TicketsDeed.Type =>
+  name === "close" ? "closed" : name === "pin" ? "pinned" : name === "unpin" ? "unpinned" : "changed";
+
+/** What the tickets were before it, by which it is taken back, those that were alike together. Nothing if it cannot be. */
+export const Former = Schema.NullOr(Schema.Array(TicketsEdit));
+const formerOf = (name: string, tickets: ReadonlyArray<StaffTicketEntry>): typeof Former.Type => {
+  if (name === "pin" || name === "unpin") {
+    // One that was pinned already stays so.
+    const isNew = name === "unpin";
+    const turned = Array.filter(tickets, ({ pinned }) => pinned === isNew);
+    return [{ pinned: isNew, tickets: Array.map(turned, Struct.get("id")) }];
+  }
+  return name === "close" || name === "status"
+    ? Array.map(Record.values(Array.groupBy(tickets, ({ status }): string => status.id)), (alike) => ({
+        status: alike[0].status.id,
+        tickets: Array.map(alike, Struct.get("id")),
+      }))
+    : null;
+};
+
+const Told = UiSchema.TaggedEnum({
+  Done: { name: Schema.String, refused: Refusals(Schema.String) },
+  Finished: { name: Schema.String },
+  Removed: {},
+});
+/** For the list, which stays while the bar goes. */
+const Filed = UiSchema.TaggedEnum({ Filed: { deed: TicketsDeed, count: Schema.Int, former: Former } });
 
 export const TicketsActions = Html.component({
   name: "TicketsActions",
@@ -212,13 +240,25 @@ export const TicketsActions = Html.component({
   }),
   model: Schema.Null,
   message: Told,
+  events: Filed,
   reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: {
-      Done: ($, { refused }) => $.send(Several.Chosen, Several.Worked({ refused })),
-      Finished: ($) =>
+      Done: ($, { name, refused }) => {
+        const isLeft = ({ id }: StaffTicketEntry) => Array.some(refused, (one) => one.id === id);
+        const done = Array.filter($.props.chosen, (ticket) => !isLeft(ticket));
+        const next = $.send(Several.Chosen, Several.Worked({ refused, isTold: true }));
+        return Array.isReadonlyArrayEmpty(done)
+          ? next
+          : next.emit(Filed.Filed({ deed: deedOf(name), count: done.length, former: formerOf(name, done) }));
+      },
+      Finished: ($, { name }) =>
+        $.run(Close.make({ name: "form" }).pipe(Command.asNoop))
+          .send(Several.Chosen, Several.Worked({ refused: [], isTold: true }))
+          .emit(Filed.Filed({ deed: "changed", count: $.props.chosen.length, former: formerOf(name, $.props.chosen) })),
+      Removed: ($) =>
         $.run(Close.make({ name: "form" }).pipe(Command.asNoop)).send(Several.Chosen, Several.Worked({ refused: [] })),
     },
     view: (h) => {
@@ -234,7 +274,7 @@ export const TicketsActions = Html.component({
         chosen: tickets,
         back: StaffRoute.Tickets.href({ search: Struct.omit(route.search, ["form"]) }),
       };
-      const onEmit = { Finished: () => Told.Finished() };
+      const onEmit = { Finished: () => Told.Finished({ name: form ?? "" }) };
       return h.div.class("as-is").children(
         Deeds(h, {
           props: {
@@ -256,7 +296,7 @@ export const TicketsActions = Html.component({
             ],
             shown: 8,
           },
-          onEmit: { Done: ({ refused }) => Told.Done({ refused }) },
+          onEmit: { Done: ({ name, refused }) => Told.Done({ name, refused }) },
         }),
         Front(h, {
           props: {
@@ -280,7 +320,7 @@ export const TicketsActions = Html.component({
                   : form === "tags"
                     ? Tagging(h, { props, onEmit })
                     : form === "remove"
-                      ? Removing(h, { props, onEmit: { Removed: () => Told.Finished() } })
+                      ? Removing(h, { props, onEmit: { Removed: () => Told.Removed() } })
                       : null,
           },
         }),

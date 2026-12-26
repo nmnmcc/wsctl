@@ -1,9 +1,10 @@
 /** Looking for records by what someone types, and by what they have filled in of a filter. */
 import { type AnyColumn, and, EmptyFilter, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, pipe, String } from "effect";
+import { Array, pipe, Record, String } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import { dialled } from "#domain/Phone";
 import { toAscii } from "#domain/Text";
 import { normalized } from "#domain/Unicode";
 
@@ -79,13 +80,20 @@ const wanted = (search: string) =>
     Array.map((word) => Array.dedupe([word, toAscii(word)])),
   );
 
-/** Whether each word that someone looks for is in a text. Nothing is said if they look for none. */
-export const matching = (search: string | undefined, text: SQL): SQL | undefined =>
-  and(
-    ...Array.map(wanted(search ?? ""), (forms) =>
-      or(...Array.map(forms, (form) => sql`${text} like ${folded(containing(form))}`)),
+/**
+ * Whether each word that someone looks for is in a text, or the number of the telephone that they dial. Nothing is said if
+ * they look for nothing.
+ */
+export const matching = (search: string | undefined, text: SQL): SQL | undefined => {
+  const has = (part: string) => sql`${text} like ${folded(containing(part))}`;
+  return or(
+    and(...Array.map(wanted(search ?? ""), (forms) => or(...Array.map(forms, has)))),
+    // The index finds the digits. The calling code before them says whether it is that number, and not a longer one.
+    ...Array.map(Record.toEntries(dialled(search ?? "")), ([digits, numbers]) =>
+      and(has(digits), or(...Array.map(numbers, has))),
     ),
   );
+};
 
 /** How well a text fits: the same, the same at its beginning, at the beginning of a word, or only somewhere. */
 export const closeness = (search: string, text: SQL): SQL => {
