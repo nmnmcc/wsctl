@@ -211,7 +211,7 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "已計費", withdrawn: "已撤回", waived: "已免除" },
   hold: {
     Payment: "付款處理中",
-    Transfer: "已登記轉帳",
+    Transfer: "等待入帳",
     Promise: "已約定付款日",
     Postponed: "已延後扣款",
     Objection: "查核中",

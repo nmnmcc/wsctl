@@ -38,8 +38,13 @@ export type HoldInput = typeof HoldInput.Type;
 /** For how many days a payment is waited for if nobody says otherwise. Bank debits take less. */
 export const usualWait = 14;
 
+/** What says that the money is on its way: a processor, or whoever has sent it. */
+export const MoneyOnItsWay = Schema.Literals(["Payment", "Transfer"]);
+export type MoneyOnItsWay = typeof MoneyOnItsWay.Type;
+
 /** Whether a payment for an invoice is under way, so that nobody should pay it again. */
-export const isPaying = (hold: HoldKind | null | undefined): boolean => hold === "Payment" || hold === "Transfer";
+export const isPaying = (hold: HoldKind | null | undefined): hold is MoneyOnItsWay =>
+  hold === "Payment" || hold === "Transfer";
 
 /**
  * Whether staff may remind of an invoice: not if the money is on its way, if somebody else asks for it, if the customer says

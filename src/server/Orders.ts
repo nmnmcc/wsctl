@@ -23,7 +23,7 @@ import type { CartDomain, CartProduct } from "#domain/Cart";
 import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import type { Hold } from "#domain/Hold";
+import { type Hold, isPaying } from "#domain/Hold";
 import { type CustomerId, DomainId, type OrderId, ServiceId, type UserId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import {
@@ -43,19 +43,21 @@ import {
   type Placer,
   type RenewalOrder,
   type StaffOrderView,
-  statusesIn,
 } from "#domain/Orders";
 import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
 import type { Named } from "#domain/Purchases";
 import { givenUpOn } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
+import type { InvoiceName } from "#domain/Reference";
 import { ownRegistrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
+import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import { needsName } from "#domain/TemporaryAddress";
 import { resolve, type Translated } from "#domain/Translated";
 import {
+  ComingDomainStatus,
   type DomainStatus,
   type InvoiceStatus,
   isOpenDomain,
@@ -610,6 +612,8 @@ export const unpaidChange = Effect.fn("Orders.unpaidChange")(function* (id: Serv
   };
 });
 
+const isPending = ({ status }: { readonly status: DomainStatus | ServiceStatus }) => status === "pending";
+
 /** Nobody is told what they were suspected of. */
 export const toldStatus = ({ status }: { readonly status: OrderStatus }): OwnOrderStatus =>
   status === "fraud" ? "cancelled" : status;
@@ -626,11 +630,11 @@ const mentioned = 3;
 /** What a list reads of an order to name what is in it. */
 const ofContents = {
   invoice: {
-    ...ofInvoice,
+    columns: { ...ofInvoice.columns, hold: true },
     with: { items: { ...ofPurchase, columns: { ...ofPurchase.columns, kind: true } } },
   },
-  services: { columns: { id: true, ordered: true }, orderBy: { id: "asc" } },
-  domains: { columns: { id: true, name: true, kind: true, orderedYears: true }, orderBy: { id: "asc" } },
+  services: { columns: { id: true, ordered: true, status: true }, orderBy: { id: "asc" } },
+  domains: { columns: { id: true, name: true, kind: true, orderedYears: true, status: true }, orderBy: { id: "asc" } },
   upgrade: ofChange,
 } as const;
 
@@ -643,6 +647,23 @@ const withContents = Effect.fnUntraced(function* (ids: ReadonlyArray<OrderId>) {
   });
 });
 type WithContents = Effect.Success<ReturnType<typeof withContents>>[number];
+
+/** The invoice of an order, with the money that is waited for already. */
+const invoicedAs = ({ hold, ...invoice }: typeof InvoiceName.Type & { readonly hold: Hold | null }) => {
+  const kind = hold?._tag;
+  return { ...Struct.pick(invoice, ["id", "number", "status"]), awaits: isPaying(kind) ? kind : null };
+};
+
+/** The day on which an order is cancelled by itself. Money that is waited for has until then. */
+const lapsesOn = (
+  { dueOn, hold }: { readonly dueOn: CalendarDate.CalendarDate; readonly hold: Hold | null },
+  settings: Settings,
+) => {
+  const day = givenUpOn(dueOn, settings);
+  return day === null || hold === null || hold._tag === "Collections"
+    ? day
+    : CalendarDate.max(day, CalendarDate.addDays(hold.until, 1));
+};
 
 /** What is in an order, and what it is for. */
 const contentsOf = (
@@ -687,6 +708,35 @@ export const contentsIn = (ids: ReadonlyArray<OrderId>) =>
     HashMap.fromIterable(Array.map(found, (order) => [order.id, contentsOf(order.customerId, order)] as const)),
   );
 
+/** The statuses of a domain that is still to come. */
+const coming = ["pending", ...ComingDomainStatus.literals] as const;
+
+/** Whether something in an order that was accepted is still to come. */
+const isUnderWay = ({
+  domains,
+  services,
+  status,
+}: {
+  readonly status: OrderStatus;
+  readonly services: ReadonlyArray<{ readonly status: ServiceStatus }>;
+  readonly domains: ReadonlyArray<{ readonly status: DomainStatus }>;
+}): boolean =>
+  status === "active" &&
+  (Array.some(services, isPending) ||
+    Array.some(domains, (domain) => Array.contains<DomainStatus>(coming, domain.status)));
+
+/** The same for whoever looks for orders: what still waits for something, what was done, and what came to nothing. */
+const isInPart = ({ id, status }: Pick<typeof tables.orders, "id" | "status">, part: OrderPart) => {
+  const { domains, services } = tables;
+  const comes = sql`(exists (select from ${services} where ${services.orderId} = ${id} and ${services.status} = 'pending')
+    or exists (select from ${domains} where ${domains.orderId} = ${id} and ${inArray(domains.status, [...coming])}))`;
+  return {
+    open: sql`(${status} = 'pending' or ${status} = 'active' and ${comes})`,
+    done: sql`(${status} = 'active' and not ${comes})`,
+    withdrawn: sql`${status} in ('cancelled', 'fraud')`,
+  }[part];
+};
+
 /** The orders of the account that are asked for, the newest first: so many of them at most, or all. */
 const select = Effect.fnUntraced(function* (
   { about, from, part, search = "", until }: OrderSelection,
@@ -702,8 +752,8 @@ const select = Effect.fnUntraced(function* (
     where: {
       customerId: customer.id,
       id: after(before),
-      status: given(part === undefined ? undefined : { in: [...statusesIn[part]] }),
       placedOn: { gte: given(from), lte: given(until) },
+      RAW: (order) => given(part === undefined ? undefined : isInPart(order, part)),
       OR: given(
         String.isEmpty(search)
           ? undefined
@@ -731,7 +781,8 @@ const select = Effect.fnUntraced(function* (
   return Array.map(found, ({ domains, invoice, services, total: amount, upgrade, ...order }): OrderEntry => ({
     ...order,
     status: toldStatus(order),
-    invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
+    isUnderWay: isUnderWay({ status: order.status, services, domains }),
+    invoice: invoice === null ? null : invoicedAs(invoice),
     total: { amount, currency: money },
     ...contentsOf(customer.id, { domains, invoice, services, upgrade }),
   }));
@@ -748,7 +799,7 @@ export const summary = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { orders } = tables;
   const count = (part: OrderPart) =>
-    read.$count(orders, and(eq(orders.customerId, customer.id), inArray(orders.status, [...statusesIn[part]])));
+    read.$count(orders, and(eq(orders.customerId, customer.id), isInPart(orders, part)));
   const parts = yield* Effect.all({ open: count("open"), done: count("done"), withdrawn: count("withdrawn") });
   const services = yield* read.query.services.findMany({
     ...ofService,
@@ -966,8 +1017,6 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
   };
 };
 
-const isPending = ({ status }: { readonly status: DomainStatus | ServiceStatus }) => status === "pending";
-
 /**
  * Whether nothing of an order is paid, runs or is on its way. Only then can its customer cancel it. Nobody has seen the
  * money yet that they have only said to send themselves.
@@ -1102,13 +1151,15 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
   const isCancellable = isUntouched(order);
   return {
     ...told(order),
+    invoice: invoice === null ? null : invoicedAs(invoice),
     status: toldStatus(order),
+    isUnderWay: isUnderWay(order),
     placedAt: createdAt,
     placedBy:
       admin === null && user === null ? null : { kind: user === null ? "admin" : "customer", name: user?.name ?? null },
     promotion: promotion?.code ?? null,
     isCancellable,
-    givenUpOn: isCancellable && invoice !== null && invoice.hold === null ? givenUpOn(invoice.dueOn, settings) : null,
+    givenUpOn: isCancellable && invoice !== null ? lapsesOn(invoice, settings) : null,
     next: yield* nextOf(order),
   } satisfies OrderView;
 });

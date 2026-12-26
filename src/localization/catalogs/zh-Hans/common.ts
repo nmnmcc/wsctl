@@ -59,7 +59,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} 恰好一次，此外仅可用 {YEAR}、{MONTH} 和 {DAY}",
   number_formats: "与另一种单据的格式相同",
   number_period: "每年重新编号需包含 {YEAR}，每月重新编号还需包含 {MONTH}",
-  phone: "地址所在国家/地区的号码，或带国际区号的号码，如 +81 3 1234 5678",
+  phone: "地址所在国家/地区的号码，或以 + 和国际区号开头的号码",
   promotion_code: "仅限字母、数字、连字符和下划线",
   readable: "含有无法识别的字符",
   return_address: "https://… 或 http://localhost…，不含 #",
@@ -260,7 +260,7 @@ export const common: Common = {
   country: "国家或地区",
   street: "街道地址",
   address: "地址",
-  usualPart: "该国家/地区通常需要",
+  usualPart: "仅在地址中没有时留空",
   phoneHint: "国内格式，或 + 与国际区号",
   phoneRead: (number) => `将保存为 ${number}`,
   place: {

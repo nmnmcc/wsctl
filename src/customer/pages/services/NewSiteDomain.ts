@@ -177,7 +177,6 @@ const Adding = Html.component({
           rows: domains,
           key: ({ name }) => name,
           empty: { add: null },
-          isNarrow: true,
           columns: [
             {
               name: domainTexts.name,

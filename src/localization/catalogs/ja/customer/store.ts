@@ -53,11 +53,13 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => `${n.text} 日後に終了`,
   addons: "追加オプション",
   put: "カートに入れる",
+  addHosting: "ホスティングを追加",
   taxed: (taxes: string): string => `${taxes} を含む`,
   untaxed: (taxes: string): string => `別途 ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  taxIn: (tax: string, country: string): string => `${tax}（${country}）`,
   listed: { label: "価格", with_taxes: "税込", without_taxes: "税抜" },
-  stages: { configure: "設定", checkout: "ご注文手続き", done: "完了" },
+  stages: { configure: "設定", checkout: "ご注文手続き", done: "注文の確認" },
   bill: {
     title: "ご注文内容",
     subtotal: "小計",
@@ -96,6 +98,7 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `1 行に 1 台、最大 ${most} 台`,
     temporaryHint: (least: string, most: string): string => `${least}〜${most} 文字：a〜z、0〜9、ハイフン`,
     wanted: "名前またはキーワード",
+    noneChosen: "ドメインが選択されていません",
     state: "状態",
     asking: "確認中",
     states: {

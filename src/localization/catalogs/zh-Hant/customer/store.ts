@@ -53,11 +53,13 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => `${n.text} 天後終止`,
   addons: "附加服務",
   put: "加入購物車",
+  addHosting: "加入主機",
   taxed: (taxes: string): string => `含 ${taxes}`,
   untaxed: (taxes: string): string => `另加 ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  taxIn: (tax: string, country: string): string => `${tax}（${country}）`,
   listed: { label: "價格", with_taxes: "含稅", without_taxes: "未稅" },
-  stages: { configure: "設定", checkout: "結帳", done: "完成" },
+  stages: { configure: "設定", checkout: "結帳", done: "訂單" },
   bill: {
     title: "訂單",
     subtotal: "小計",
@@ -96,6 +98,7 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `每行一台，最多 ${most} 台`,
     temporaryHint: (least: string, most: string): string => `${least} 至 ${most} 個字元：a–z、0–9、-`,
     wanted: "名稱或關鍵字",
+    noneChosen: "尚未選擇網域",
     state: "狀態",
     asking: "查詢中",
     states: {

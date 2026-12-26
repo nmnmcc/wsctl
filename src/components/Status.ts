@@ -101,7 +101,7 @@ export const FeeBadge = badge<FeeStanding>((names) => names.feeStanding, {
 
 export const HoldBadge = badge<HoldKind>((names) => names.hold, {
   Payment: "quiet",
-  Transfer: "quiet",
+  Transfer: "warn",
   Promise: "quiet",
   Postponed: "quiet",
   Objection: "quiet",

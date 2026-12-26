@@ -1287,7 +1287,7 @@ and **Further instructions**, in every language that your customers read, are fo
 in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
 itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
 
-With **Announce the transfer** the customer says that the money is on its way, and the invoice [waits for
+With **Transfer made** the customer says that the money is on its way, and the invoice [waits for
 it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**, or
 upload what the bank tells and [match it with the invoices](billing.md#transfers-that-your-bank-tells-of). If one transfer
 is for several invoices, record it in **Billing → Payments**.

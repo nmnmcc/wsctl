@@ -227,7 +227,7 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
   hold: {
     Payment: "Paiement en cours",
-    Transfer: "Virement annoncé",
+    Transfer: "En attente du virement",
     Promise: "Paiement promis",
     Postponed: "Prélèvement reporté",
     Objection: "En cours d’examen",

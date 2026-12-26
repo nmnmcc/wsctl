@@ -65,11 +65,13 @@ export const store: CustomerTexts["store"] = {
     }),
   addons: "Adicionais",
   put: "Adicionar ao carrinho",
+  addHosting: "Adicionar hospedagem",
   taxed: (taxes: string): string => `Incluindo ${taxes}`,
   untaxed: (taxes: string): string => `Mais ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
   listed: { label: "Preços", with_taxes: "Com impostos", without_taxes: "Sem impostos" },
-  stages: { configure: "Configuração", checkout: "Finalização", done: "Concluído" },
+  stages: { configure: "Configuração", checkout: "Finalização", done: "Pedido" },
   bill: {
     title: "Pedido",
     subtotal: "Subtotal",
@@ -108,6 +110,7 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `Um servidor por linha, no máximo ${most}`,
     temporaryHint: (least: string, most: string): string => `${least} a ${most} caracteres: a–z, 0–9 e hifens`,
     wanted: "Nome ou palavras",
+    noneChosen: "Nenhum domínio escolhido",
     state: "Situação",
     asking: "Em verificação",
     states: {

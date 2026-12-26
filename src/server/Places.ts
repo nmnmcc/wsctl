@@ -7,7 +7,7 @@ import { Array, Brand, Effect, Function, Option, pipe, Record, Result, Schema, S
 
 import { Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
-import { addressLines, PartName, type Place, type Recipient } from "#domain/Places";
+import { addressLines, hasUsualParts, PartName, type Place, type Recipient } from "#domain/Places";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, OptionalLine } from "#domain/Text";
@@ -174,6 +174,14 @@ export const located = <A extends Located>(place: A): Placed<A> => {
   return { ...place, country: knownCountry(place.country), area: knownArea(area) };
 };
 
-/** Answers whoever a domain is for, with an address whose area is one of its country. */
+/** Whether an address is whole, as far as others need it: with all that addresses of its country usually have. */
+export const isWhole = (address: Address): boolean => hasUsualParts(address, placeOf(address.country));
+
+/**
+ * Answers whoever a domain is for, with an address whose area is one of its country. Registries want it whole. People know
+ * their address better than any list, so nobody else refuses one for what it lacks.
+ */
 export const verifyRegistrant = (registrant: Registrant): Effect.Effect<PlacedRegistrant, Refused> =>
-  Effect.map(verifyArea(registrant.address), (address) => ({ ...registrant, address }));
+  isWhole(registrant.address)
+    ? Effect.map(verifyArea(registrant.address), (address) => ({ ...registrant, address }))
+    : Effect.fail(new Refused({ rule: "address_part_missing" }));

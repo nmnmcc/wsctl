@@ -86,6 +86,7 @@ export const rule: Messages["rule"] = {
   accounts_currency_differs: "アカウントの通貨が異なります",
   action_in_progress: "すでに処理中です",
   address_area_unknown: "都道府県・州・地域が、住所の国・地域と一致しません",
+  address_part_missing: "その国の住所に必要な項目が不足しています",
   address_unknown: "メールアドレスもドメインもないため、顧客が見つかりません",
   address_unproven: "この方のメールアドレスは未確認です",
   addon_not_offered: "追加オプションはこのサービスでは利用できません",

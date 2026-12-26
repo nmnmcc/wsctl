@@ -140,7 +140,6 @@ export const BankEntries = Html.component({
             Table(h, words, {
               rows: page.entries,
               key: Struct.get("id"),
-              isNarrow: true,
               empty: { text: common.notFound, add: null },
               ...(mayChange && {
                 choosing: {

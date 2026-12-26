@@ -14,7 +14,7 @@ import * as TaxIds from "../TaxIds.ts";
 /** Whoever looks at the store, and how. */
 const visitorWith = (look: ListLook) =>
   Effect.map(CurrentVisitor, ({ customer }) => ({
-    ...Struct.pick(look, ["language", "currency", "country", "prices"]),
+    ...Struct.pick(look, ["language", "currency", "country", "region", "prices"]),
     customerId: customer?.id ?? null,
   }));
 

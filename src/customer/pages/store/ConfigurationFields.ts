@@ -37,6 +37,7 @@ import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
 import { refusalOf, wholePrice } from "./Quoted.ts";
 import { priceOf, type StoreTexts } from "./Shelf.ts";
+import { TaxPlace } from "./TaxPlace.ts";
 import { isStuck, RegistryRecord, TransferChecks } from "./TransferChecks.ts";
 
 /** What every part of a configuration is made from. */
@@ -264,7 +265,7 @@ const DomainPart = <M, Whole extends object>(
           type: "search",
           isDemanded: true,
           // What is ordered is one of those that were found.
-          wrong: form.problem(Form.at(cell, "name").path),
+          refused: form.problem(Form.at(cell, "name").path) === undefined ? undefined : domain.noneChosen,
         })
       : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
@@ -466,6 +467,7 @@ const Coming = <M>(
               );
           },
         }),
+        TaxPlace(h, {}),
         Front(h, {
           props: { title: year.isOpen && quote !== null ? texts.year.title : null, name: "price" },
           slots: {

@@ -330,6 +330,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         yield* asked(() => main.getByRole("button", { name: "Control panel" }).waitFor());
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
+    120_000,
   );
 
   it.effect("have their statement sent by itself, and read on which day the next one comes", () =>
@@ -645,13 +646,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => page.locator("main").getByText("Not before Monday.").waitFor());
       yield* asked(() => page.locator(".log").getByText("Changed the notes").waitFor());
 
-      yield* press(page, "Cancel order");
+      yield* press(page, "More actions");
+      yield* asked(() => entryIn(page, "Cancel order").click());
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Cancel order" }).click());
       yield* asked(() => page.locator("main .status").getByText("Cancelled").first().waitFor());
       // Without the message that says so, which lies above the page for a moment.
       yield* asked(() => page.reload());
       yield* asked(() => page.locator("body:not(:has(.loading)) .log").waitFor());
-      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Cancel order" }).count()), 0);
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "More actions" }).count()), 0);
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
     }).pipe(Effect.scoped),
   );

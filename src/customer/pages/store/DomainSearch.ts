@@ -20,8 +20,8 @@ import * as Problem from "#domain/Problem";
 import type { DomainState, FoundDomain, FoundSoFar, StoreExtensions } from "#domain/Store";
 import { Extension, HostName, isInternational, likelyLanguage } from "#domain/Text";
 
-import { Basket, Change, changed, changing, empty } from "../../Basket.ts";
-import { cartHref, OpenCart } from "../../CartSheet.ts";
+import { Basket, Change, changing, countOf } from "../../Basket.ts";
+import { cartHref } from "../../CartSheet.ts";
 import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -40,16 +40,15 @@ import { Trial } from "./Trial.ts";
 import { WatchedNames } from "./WatchName.ts";
 
 const Message = UiSchema.TaggedEnum({
+  /** A name goes into the cart. */
   Chosen: { domain: KeptDomain },
   /** Domains of somebody are to come here, as they said in front of the page. */
   Brought: { domains: Schema.Array(KeptDomain) },
   Removed: { removal: Removal },
-  /** All that was chosen goes into the cart. */
-  Taken: { leadsTo: Schema.Literals(["cart", "checkout"]) },
   Named: { name: HostName },
 });
 
-const { Checkout, DomainSearch: Here, Whois } = Router.navigable(CustomerRoute);
+const { DomainSearch: Here, Whois } = Router.navigable(CustomerRoute);
 
 /** The lengths to choose from for the longest names. */
 const lengths = [6, 8, 10, 12, 15, 20];
@@ -72,14 +71,10 @@ type Search = typeof CustomerRoute.cases.DomainSearch.Type.search;
 const narrowed = (search: Search, wanted: Wish) =>
   isCoded(wanted) ? Struct.pick(search, ["extension"]) : Struct.pick(search, ["extension", "longest"]);
 
-const after = (chosen: ReadonlyArray<KeptDomain>, change: Change) =>
-  changed({ ...empty, domains: chosen }, change, []).domains;
-
 export const DomainSearch = Html.component({
   name: "DomainSearch",
   props: Schema.Struct({ route: CustomerRoute.subset(["DomainSearch"]) }),
-  // What was chosen here and is in the cart only once somebody wants it to be.
-  model: Schema.Struct({ chosen: Schema.Array(KeptDomain) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
   // What was found for another search never stands beside what is found for this one.
@@ -120,37 +115,37 @@ export const DomainSearch = Html.component({
         ),
     },
     extensions: { query: ListExtensions, args: ({ reads }) => ({ query: listLookOf(reads.visit.reading) }) },
-    priced: {
-      query: PriceBasket,
-      args: ({ model: { chosen }, reads }) => inquiryOf(reads.visit, { ...empty, domains: chosen }),
-    },
+    priced: { query: PriceBasket, args: ({ reads: { basket, visit } }) => inquiryOf(visit, basket.contents) },
   },
 })
   .make({
-    init: () => ({ chosen: [] }),
+    init: () => null,
     update: {
-      Chosen: ($, { domain }) =>
-        $.evolve({ chosen: (chosen) => after(chosen, Change.Put({ items: [], domains: [domain] })) }),
+      Chosen: ($, { domain }) => $.send(Basket, changing(Change.Put({ items: [], domains: [domain] }))),
       Brought: ($, { domains }) => {
         const { form: _, name, transfer: __, ...search } = $.props.route.search;
         const known = name ?? Option.getOrUndefined(Option.map(Array.head(domains), Struct.get("name")));
-        return $.evolve({ chosen: (chosen) => after(chosen, Change.Put({ items: [], domains })) }).run(
+        return $.send(Basket, changing(Change.Put({ items: [], domains }))).run(
           Here.push({ search: { ...search, name: known } }).pipe(Command.asNoop),
         );
       },
-      Removed: ($, { removal }) => $.evolve({ chosen: (chosen) => after(chosen, removal.out) }),
-      Taken: ($, { leadsTo }) =>
-        $.evolve({ chosen: () => [] })
-          .send(Basket, changing(Change.Added({ items: [], domains: $.model.chosen })))
-          .run((leadsTo === "cart" ? OpenCart.make() : Checkout.push()).pipe(Command.asNoop)),
+      Removed: ($, { removal }) => $.send(Basket, changing(removal.out)),
       Named: ($, { name }) => $.run(Whois.push({ params: { name } }).pipe(Command.asNoop)),
     },
-    view: (h, { chosen }) => {
+    view: (h) => {
       const { basket, texts, visit, words } = h.reads;
       const { store } = texts;
       const { domain } = store;
       const { format, messages } = words;
       const { common } = messages;
+      const { contents } = basket;
+      const count = format.count(countOf(contents));
+      const waysOn = [
+        LinkButton(h, { label: store.cart.checkOut, look: "main", href: CustomerRoute.Checkout.href() }),
+        // A domain alone leads nowhere yet.
+        Array.isReadonlyArrayEmpty(contents.items) &&
+          LinkButton(h, { label: store.addHosting, href: CustomerRoute.Store.href() }),
+      ] as const;
       const look = lookOf(visit.reading);
       const { route } = h.props;
       const { search } = route;
@@ -173,10 +168,9 @@ export const DomainSearch = Html.component({
       const action = (found: FoundDomain) => {
         const { name: host, state: now } = found;
         const called = format.host(host);
-        if (Array.some(basket.contents.domains, (one) => one.name === host)) {
+        if (Array.some(contents.domains, (one) => one.name === host)) {
           return h.a.attr("href", cartHref).children(store.cart.inside);
         }
-        if (Array.some(chosen, (one) => one.name === host)) return Button(h, { label: domain.added, isOff: true });
         if (now === "premium" && !canOrder(found))
           return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);
         if (canOrder(found)) {
@@ -295,14 +289,22 @@ export const DomainSearch = Html.component({
             Option.map(AsyncResult.value(h.queries.extensions), ({ currency }) =>
               OrderCard(h, words, store, {
                 currency,
-                domains: chosen,
-                linesOf: (priced) => linesIn(words, store, { ...empty, domains: chosen }, priced),
+                contents,
+                linesOf: (priced) => linesIn(words, store, contents, priced),
                 onRemove: (removal) => Message.Removed({ removal }),
-                onTaken: (leadsTo) => Message.Taken({ leadsTo }),
                 priced: h.queries.priced,
+                waysOn: () => waysOn,
               }),
             ),
           ),
+          // Where the order stands below all that was found, this says that something is in the cart.
+          count.value > 0 &&
+            h.div
+              .class("chosen chosen-cart")
+              .children(
+                h.p.attr("role", "status").children(store.cart.holding(count)),
+                h.div.class("row").children(...waysOn),
+              ),
         );
 
       const Prices = ({ categories, currency, extensions, taxes }: StoreExtensions) => {
@@ -409,6 +411,5 @@ export const DomainSearch = Html.component({
       PriceBasket.layer,
       TakeName.layer,
       Trial.layer,
-      OpenCart.layer,
     ]),
   );
