@@ -86,7 +86,7 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
 **Settings → Plugins** lists every plugin with what it is, where it came from, its version, and a switch. Those of which a
 call failed in the last 30 days come first. The name of one opens more below the list: its package, what it **Provides**
 with links to where each is set up, the events that it [hears of](#hearing-of-what-happens), how many calls failed, and the
-last one, with a link to **Operations → Records → Module calls**.
+last one, with a link to **Operations → Logs → Module calls**.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began

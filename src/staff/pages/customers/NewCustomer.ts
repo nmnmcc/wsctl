@@ -89,7 +89,7 @@ export const NewCustomer = Html.component({
                     fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, type: "email" }),
                     ContactInputs(h, h.reads, fields, all),
                     AddressInputs(h, h.reads, fields, all),
-                    BillingInputs(h, h.reads, fields, all),
+                    BillingInputs(h, h.reads, fields, all, all.value.address?.country),
                     CommunicationInputs(h, h.reads, fields, all),
                     ...QuestionFields(h, words, fields, fields.cell("questions"), asked),
                     fields.finish(add.save, StaffRoute.Customers.href()),

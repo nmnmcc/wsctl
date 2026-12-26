@@ -156,7 +156,7 @@ export const ProfileForm = Html.component({
               const { value } = form.whole;
               const profile = { ...form.whole, set: (some: Partial<typeof value>) => ({ ...value, ...some }) };
               return fields.form(
-                BillingInputs(h, h.reads, fields, profile),
+                BillingInputs(h, h.reads, fields, profile, customer.address?.country),
                 Loaded(h, words, groups, (all) =>
                   fields.optionalSelect(fields.cell("groupId"), {
                     label: own.group,

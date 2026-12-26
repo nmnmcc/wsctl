@@ -262,7 +262,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByRole("dialog").getByLabel("Limit per month").fill("20"));
       yield* asked(() => page.getByRole("dialog").getByLabel("Suspend at the limit").check());
       yield* press(page, "Save");
-      yield* seen(page, "€20.00, then suspended");
+      yield* seen(page, "Suspension at €20.00");
       yield* follow(page, "Enter a reading");
       yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("20480"));
       yield* press(page, "Save");

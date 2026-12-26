@@ -443,7 +443,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.lengthOf(failed, 1);
       const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(failed[0]));
       assert.match(subject, /^INV-\d+, US\$10\.00, payment failed$/u);
-      assert.include(text, "Payment method: 4242\nReason: Not enough money or no credit left\n");
+      assert.include(text, "Payment method: 4242\nReason: Insufficient funds or no credit left\n");
       assert.include(text, "Suspension on: 19 Feb 2025");
       // What the bank says is for staff.
       assert.notInclude(text, "Code 51");
@@ -828,7 +828,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const refund = Array.filter(texts, String.includes("The account is closed."));
       assert.lengthOf(refund, 1);
       assert.match(refund[0] ?? "", /\/admin\/transactions\//);
-      const dispute = Array.filter(texts, String.includes("The dispute is lost. The payment has left the books"));
+      const dispute = Array.filter(texts, String.includes("You have lost the dispute. The payment has been reversed"));
       assert.lengthOf(dispute, 1);
       assert.match(dispute[0] ?? "", /\/admin\/disputes\//);
     }),
@@ -845,7 +845,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.strictEqual(letter.subject, "Plan 1, example.com, ready");
       assert.include(letter.text, "Server: one.example.net");
       assert.include(letter.text, "Next renewal: 15 Feb 2025 · US$10.00");
-      assert.include(letter.text, "Password: in a mail of its own");
+      assert.include(letter.text, "Password: in a separate email");
       assert.notInclude(letter.text + letter.html, Redacted.value(password));
       assert.notInclude(letter.text, "Name servers");
     }),

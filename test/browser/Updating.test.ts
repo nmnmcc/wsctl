@@ -69,7 +69,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* comes("Company");
   yield* fill("companyEmail", "office@example.com");
   yield* press("button", "Save");
-  yield* comes("Mails");
+  yield* comes("Emails");
   yield* fill("address", "billing@example.com");
   yield* fill("service.smtp.hostname", "127.0.0.1");
   yield* choose("Encryption", "None");

@@ -91,7 +91,7 @@ layer(Post.layer)("Letters", (test) => {
       // The subject is that of the ticket, by which a mail program knows the conversation.
       const answer = yield* seen("TicketReplied");
       assert.strictEqual(answer.subject, "[#ABCD2345] Question about my website");
-      assert.match(answer.html, /<h1[^>]*>Ticket ABCD2345, new answer<\/h1>/);
+      assert.match(answer.html, /<h1[^>]*>Ticket ABCD2345, new reply<\/h1>/);
       // A letter has none, unless whoever writes it wants one.
       assert.notInclude((yield* written("Customer", "Dear {{name}},", "", "it works.")).html, "<h1");
       assert.match(
@@ -177,7 +177,7 @@ layer(Post.layer)("Letters", (test) => {
       const { html } = yield* seen("TicketReplied");
       const [, preview = ""] = /<div style="display: none[^>]*>([^<]*)<\/div>/.exec(html) ?? [];
       assert.include(preview, "Thank you for your message.");
-      World.isWith(answerIn(`It works.\n${preview}\n\nPlease write your answer above this line`, []), {
+      World.isWith(answerIn(`It works.\n${preview}\n\nPlease type your reply above this line`, []), {
         value: "It works.",
       });
     }),

@@ -35,7 +35,7 @@ export const shared: SharedMessages = {
   metering,
   network: {
     availability: "Availability over 90 days",
-    fine: "No outage",
+    fine: "No outages",
     on: (state, days) => `${state}: ${days}`,
   },
   objection,

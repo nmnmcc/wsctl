@@ -443,13 +443,13 @@ layer(services, {
       const customer = page.locator("main").getByText("Lena Schmidt").first();
       // Whoever is on no page of a customer is asked for whom it is.
       yield* asked(() => making.getByRole("button", { name: "New" }).click());
-      yield* asked(() => making.getByRole("link", { name: "Enter service" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Add service" }).click());
       yield* asked(() => inFront.getByRole("combobox", { name: "Customer" }).waitFor());
       yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
       yield* asked(() => making.getByRole("button", { name: "New" }).click());
-      yield* asked(() => making.getByRole("link", { name: "Enter service" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Add service" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+\/new-service$/u));
       yield* asked(() => customer.waitFor());
 
@@ -772,7 +772,7 @@ layer(services, {
       yield* forProspect;
       assert.isTrue(yield* asked(() => taxed.isChecked()));
       yield* asked(() => page.goto(at("/admin/tax-rules")));
-      yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
+      yield* asked(() => page.getByLabel("Tax manually added lines").uncheck());
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
       // It holds once it is published, and the others that wait in the sample do not matter here.
       yield* asked(() => page.getByRole("link", { name: /^Publish \d+ changes$/ }).click());

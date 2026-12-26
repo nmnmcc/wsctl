@@ -39,7 +39,7 @@ export const invoice: Messages["invoice"] = {
     transfer: (n) => plural(n, { one: `Transfer, ${n.text} more year`, other: `Transfer, ${n.text} more years` }),
   },
   change: (from, to) => `Change from ${from} to ${to}`,
-  changedOptions: (name) => `Changed options of ${name}`,
+  changedOptions: (name) => `Changed options for ${name}`,
   priceThen: (price, cycle) => `Price from then on: ${price}, ${cycle}`,
   serviceGoesOn: (name) => `Renewal of ${name}`,
   domainGoesOn: "Renewal",
@@ -52,11 +52,11 @@ export const invoice: Messages["invoice"] = {
     `${quantity} × ${price}${part === null ? "" : ` × ${part} of the month`} = ${amount}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
   deposit: (share, what) => `Deposit (${share}): ${what}`,
-  rest: (share, what) => `Rest (${share}): ${what}`,
-  lateFee: "Fee for late payment",
+  rest: (share, what) => `Remainder (${share}): ${what}`,
+  lateFee: "Late fee",
   late: {
-    grace: (domain) => `Fee for the late renewal of ${domain}`,
-    redemption: (domain) => `Fee for getting ${domain} back`,
+    grace: (domain) => `Late renewal fee for ${domain}`,
+    redemption: (domain) => `Redemption fee for ${domain}`,
   },
   funds: "Account credit",
   refunded: "Payment refunded",
@@ -65,12 +65,12 @@ export const invoice: Messages["invoice"] = {
   taxIdConfirmed: "VAT number confirmed, reverse charge",
   paidLate: "Payment overdue",
   neverPaid: "Not paid",
-  waived: "Rest waived",
+  waived: "Remainder waived",
   serviceEnds: "Service not continued",
   handedOver: "Moved to another customer",
   paused: "Not billed during a suspension",
   notRenewed: "Domain not renewed",
-  extraEnds: "Extra of the domain ended",
+  extraEnds: "Domain extra ended",
   changeWithdrawn: "Change withdrawn",
   orderWithdrawn: "Order cancelled",
 };
@@ -78,7 +78,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Payment overdue",
   WithParent: () => "Main service suspended",
-  Limit: () => "Limit of use for this month reached",
+  Limit: () => "Usage limit for this month reached",
   Staff: ({ note }) => (note === "" ? "Decision by staff" : note),
 };
 
@@ -92,14 +92,14 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
   PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
   OrderWithdrawn: ({ order }) => `Paid for withdrawn order ${order}`,
-  RefundTaken: ({ refund }) => `Paid back with refund ${refund}`,
-  PaymentStruck: ({ payment }) => `Payment ${payment} taken out of the books`,
+  RefundTaken: ({ refund }) => `Paid out with refund ${refund}`,
+  PaymentStruck: ({ payment }) => `Payment ${payment} reversed`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
   Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
   PayoutRequested: () => "To be paid out to a bank account",
   PayoutReturned: () => "Payout not made",
-  Imported: () => "Taken over from the earlier system",
+  Imported: () => "Imported from the earlier system",
   Adjusted: ({ note }) => note,
 });
 
@@ -148,16 +148,16 @@ export const activity: Messages["activity"] = (format) => ({
   DebitNoteIssued: ({ invoice: number, note, total }) =>
     `Issued debit note ${note} for ${format.money(total)} on invoice ${number}`,
   PaymentStruck: ({ invoice: number, amount, reference }) =>
-    `Took payment ${reference} of ${format.money(amount)} for invoice ${number} out of the books`,
+    `Reversed payment ${reference} of ${format.money(amount)} for invoice ${number}`,
   NumberAdvanced: ({ document, number }) => `Set the next number: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `Received ${format.money(amount)} for invoice ${number} (${gateway}, ${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `Refunded ${format.money(amount)} of payment ${reference} for invoice ${number}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
-    `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
+    `Converted ${format.money(amount)} of payment ${reference} for invoice ${number} to credit`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `Began to pay ${format.money(amount)} for invoice ${number} (${gateway})`,
+    `Started a payment of ${format.money(amount)} for invoice ${number} (${gateway})`,
   PaymentFailed: ({ invoice: number, gateway, reason }) =>
     `Payment of invoice ${number} failed (${gateway}): ${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
@@ -170,7 +170,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Paid ${format.money(amount)} to the customer (${gateway}, ${reference})`,
   MoneyReturned: ({ amount, reference }) =>
     `Refunded ${format.money(amount)} of payment ${reference} without an invoice`,
-  MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
+  MoneyStruck: ({ amount, reference }) => `Reversed ${format.money(amount)} of transaction ${reference}`,
   TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
   BankStatementRead: ({ account, count }) =>
     plural(format.count(count), {
@@ -179,13 +179,13 @@ export const activity: Messages["activity"] = (format) => ({
     }),
   BankEntriesIgnored: ({ count }) =>
     plural(format.count(count), {
-      one: `Ignored ${format.number(count)} payment at the bank`,
-      other: `Ignored ${format.number(count)} payments at the bank`,
+      one: `Ignored ${format.number(count)} bank payment`,
+      other: `Ignored ${format.number(count)} bank payments`,
     }),
   BankEntriesReopened: ({ count }) =>
     plural(format.count(count), {
-      one: `Reopened ${format.number(count)} payment at the bank`,
-      other: `Reopened ${format.number(count)} payments at the bank`,
+      one: `Reopened ${format.number(count)} bank payment`,
+      other: `Reopened ${format.number(count)} bank payments`,
     }),
   InvoicesGathered: ({ amount, invoices }) => `Combined ${invoices} into one payment of ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
@@ -197,35 +197,35 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Withdrew a payment link for ${invoices}`
       : `Withdrew the payment link for ${invoices} to ${recipient}`,
   MethodLinkSent: ({ recipient, until }) =>
-    `Asked ${recipient} for a payment method with a link, valid until ${format.day(until)}`,
-  MethodLinkWithdrawn: ({ recipient }) => `Withdrew the link for a payment method to ${recipient}`,
-  PaymentReminded: ({ amount, invoices }) => `Reminded of ${invoices}: ${format.money(amount)} to pay`,
+    `Sent ${recipient} a link to add a payment method, valid until ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `Withdrew the link sent to ${recipient} to add a payment method`,
+  PaymentReminded: ({ amount, invoices }) => `Sent a reminder for ${invoices}: ${format.money(amount)} to pay`,
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Sent the statement for ${format.span(span)}`,
   StatementSendingChosen: ({ every }) =>
     every === null
-      ? "Statements of account are no longer sent"
+      ? "Turned off regular statements of account"
       : every === "monthly"
-        ? "Statements of account are sent every month"
-        : "Statements of account are sent every quarter",
+        ? "Turned on monthly statements of account"
+        : "Turned on quarterly statements of account",
   CustomerDataExported: ({ parts }) =>
     `Exported account data: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
-  PayMethodsArranged: ({ methods }) => `Payment methods are charged in this order: ${format.list(methods)}`,
+  PayMethodsArranged: ({ methods }) => `Changed the order of the payment methods: ${format.list(methods)}`,
   ChargingChosen: () => "Changed how invoices are charged",
   PayMethodRemoved: ({ label }) => `Deleted the payment method ${label}`,
   PayMethodChanged: ({ label }) => `Changed the payment method ${label}`,
   PayMethodLapsed: ({ label }) => `Deleted the payment method ${label}: no longer chargeable`,
   DisputeOpened: ({ reference, payment, amount }) =>
-    `Customer disputes ${format.money(amount)} of payment ${payment} (${reference})`,
+    `Customer disputed ${format.money(amount)} of payment ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Dispute ${reference}: ${vocabulary.disputeState[state]}`,
   DeliveryChanged: ({ correction, invoice: number, state }) =>
     correction === null
       ? `Invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
-    isSubmitted ? `Submitted evidence for dispute ${reference}` : `Wrote evidence for dispute ${reference}`,
+    isSubmitted ? `Submitted evidence for dispute ${reference}` : `Saved evidence for dispute ${reference}`,
   DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
@@ -235,7 +235,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `Set order ${order} back to pending`,
   OrderNoted: ({ order }) => `Changed the notes of order ${order}`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `Took the label from order ${order}` : `Gave order ${order} the label “${label}”`,
+    label === null ? `Removed the label from order ${order}` : `Labelled order ${order} “${label}”`,
   OrderLabelsSaved: ({ labels }) =>
     Array.isReadonlyArrayEmpty(labels)
       ? "Deleted all labels for orders"
@@ -243,22 +243,22 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReferred: ({ order, affiliate }) => `Assigned order ${order} to the affiliate ${affiliate}`,
   OrderNotReferred: ({ order }) => `Removed the affiliate from order ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>
-    `Turned ${format.money(amount)} of invoice ${number} into credit: order ${order} cancelled`,
+    `Converted ${format.money(amount)} of invoice ${number} to credit: order ${order} cancelled`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
-  MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
+  MailboxMade: ({ service, address }) => `Created the mailbox ${address} of service ${service}`,
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
   MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
   SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
-  SiteBackupOrdered: ({ service }) => `Ordered a backup of service ${service}`,
+  SiteBackupOrdered: ({ service }) => `Requested a backup of service ${service}`,
   SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
-    `Ordered service ${service} to be restored from the backup of ${format.moment(madeAt)}`,
+    `Requested the restore of service ${service} from the backup of ${format.moment(madeAt)}`,
   SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
-  UnmatchedMailChanged: ({ service }) => `Changed what becomes of mail to unknown addresses of service ${service}`,
+  UnmatchedMailChanged: ({ service }) => `Changed the handling of email to unknown addresses of service ${service}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Reset the reverse DNS of ${address} of service ${service}`
@@ -285,27 +285,28 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `Withdrew the cancellation of service ${service}`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null
-      ? `Lifted the limit of use of service ${service}`
-      : `Limited the use of service ${service} to ${format.money(limit)} a month`,
-  UsageReported: ({ service }) => `Reported what service ${service} uses`,
+      ? `Lifted the usage limit of service ${service}`
+      : `Limited the usage of service ${service} to ${format.money(limit)} a month`,
+  UsageReported: ({ service }) => `Reported the usage of service ${service}`,
   DueDayMoved: ({ service, due }) => `Invoiced service ${service} up to its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
-  ChangePlanned: ({ service, startsOn }) => `Planned another plan for service ${service} from ${format.day(startsOn)}`,
+  ChangePlanned: ({ service, startsOn }) =>
+    `Scheduled a plan change for service ${service} from ${format.day(startsOn)}`,
   ChangeWithdrawn: ({ service }) => `Withdrew the change of service ${service}`,
-  ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
+  ServiceTakenOver: ({ service }) => `Imported service ${service} from its server`,
   ServiceLost: ({ service }) => `Ended service ${service}: no account on its server`,
-  ServiceCorrected: ({ service }) => `Aligned service ${service} with its server`,
-  ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
+  ServiceCorrected: ({ service }) => `Updated service ${service} from its server`,
+  ServiceEntered: ({ service }) => `Added service ${service} manually`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
   PricesChanged: ({ of, count, day }) =>
     of === "Services"
       ? plural(format.count(count), {
-          one: `Planned a new price for ${format.number(count)} service from ${format.day(day)}`,
-          other: `Planned new prices for ${format.number(count)} services from ${format.day(day)}`,
+          one: `Scheduled a new price for ${format.number(count)} service from ${format.day(day)}`,
+          other: `Scheduled new prices for ${format.number(count)} services from ${format.day(day)}`,
         })
       : plural(format.count(count), {
-          one: `Planned a new price for ${format.number(count)} domain from ${format.day(day)}`,
-          other: `Planned new prices for ${format.number(count)} domains from ${format.day(day)}`,
+          one: `Scheduled a new price for ${format.number(count)} domain from ${format.day(day)}`,
+          other: `Scheduled new prices for ${format.number(count)} domains from ${format.day(day)}`,
         }),
   PriceChangeWithdrawn: ({ of, count, day }) =>
     of === "Services"
@@ -319,11 +320,11 @@ export const activity: Messages["activity"] = (format) => ({
         }),
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
   TransferPrepared: ({ domain }) => `Added the transfer code of ${format.host(domain)}`,
-  DomainEntered: ({ domain }) => `Entered domain ${format.host(domain)} by hand`,
+  DomainEntered: ({ domain }) => `Added domain ${format.host(domain)} manually`,
   DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
   DomainOffered: ({ domain, to, until }) =>
     `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
-  DomainOfferWithdrawn: ({ domain, to }) => `Took back the offer of the domain ${format.host(domain)} to ${to}`,
+  DomainOfferWithdrawn: ({ domain, to }) => `Withdrew the offer of the domain ${format.host(domain)} to ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Offer of the domain ${format.host(domain)} declined: ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
@@ -336,13 +337,13 @@ export const activity: Messages["activity"] = (format) => ({
       unlock: `Unlocked ${format.host(domain)} for transfers`,
       authCode: `Requested the transfer code of ${format.host(domain)}`,
       contacts: `Changed the contacts of ${format.host(domain)}`,
-      verification: `Asked the registrant of ${format.host(domain)} to confirm their e-mail address`,
+      verification: `Asked the registrant of ${format.host(domain)} to confirm their email address`,
       records: `Changed the DNS records of ${format.host(domain)}`,
-      forwards: `Changed the e-mail forwarding of ${format.host(domain)}`,
+      forwards: `Changed the email forwarding of ${format.host(domain)}`,
       idProtection: `Set the ID protection of ${format.host(domain)}`,
       hosts: `Changed the name servers below ${format.host(domain)}`,
-      sign: `Switched on DNSSEC for ${format.host(domain)}`,
-      unsign: `Switched off DNSSEC for ${format.host(domain)}`,
+      sign: `Turned on DNSSEC for ${format.host(domain)}`,
+      unsign: `Turned off DNSSEC for ${format.host(domain)}`,
       release: `Handed ${format.host(domain)} over to another registrar`,
       removal: `Requested the deletion of ${format.host(domain)}`,
     })[action],
@@ -356,9 +357,7 @@ export const activity: Messages["activity"] = (format) => ({
     }[way];
   },
   AutoRenewChanged: ({ domain, on }) =>
-    on
-      ? `Turned on automatic renewal of ${format.host(domain)}`
-      : `Turned off automatic renewal of ${format.host(domain)}`,
+    on ? `Turned on auto-renewal of ${format.host(domain)}` : `Turned off auto-renewal of ${format.host(domain)}`,
   DomainExtraOrdered: ({ domain, extra }) => `Ordered ${vocabulary.domainExtra[extra]} for ${format.host(domain)}`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} of ${format.host(domain)} ends on ${format.day(endsOn)}`,
@@ -385,7 +384,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null
-      ? `Made quote ${quote} for the account owner, valid until ${format.day(until)}`
+      ? `Created quote ${quote} for the account owner, valid until ${format.day(until)}`
       : `Sent quote ${quote} to ${recipient}, valid until ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Wrote about quote ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
@@ -404,7 +403,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaskDone: ({ project, projectTask: task }) => `Marked the task “${task}” in the project “${project}” as done`,
   TaskReopened: ({ project, projectTask: task }) => `Marked the task “${task}” in the project “${project}” as not done`,
   TaskRemoved: ({ project, projectTask: task }) => `Deleted the task “${task}” of the project “${project}”`,
-  TasksArranged: ({ project }) => `Put the tasks of the project “${project}” in a new order`,
+  TasksArranged: ({ project }) => `Reordered the tasks of the project “${project}”`,
   TaskListTaken: ({ list, project }) => `Added the tasks of the list “${list}” to the project “${project}”`,
   TimerStarted: ({ project }) => `Started a timer in the project “${project}”`,
   TimerStopped: ({ minutes, project }) =>
@@ -420,7 +419,7 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectMessaged: ({ project }) => `Wrote to the customer in the project “${project}”`,
   ProjectAnswered: ({ project }) => `Wrote in the project “${project}”`,
   TaskConfirmed: ({ project, projectTask: task }) => `Confirmed the task “${task}” in the project “${project}”`,
-  TaskReturned: ({ project, projectTask: task }) => `Gave back the task “${task}” in the project “${project}”`,
+  TaskReturned: ({ project, projectTask: task }) => `Returned the task “${task}” in the project “${project}”`,
   ProjectTicketLinked: ({ project, ticket }) => `Linked ticket ${ticket} to the project “${project}”`,
   ProjectTicketUnlinked: ({ project, ticket }) => `Unlinked ticket ${ticket} from the project “${project}”`,
   ProjectInvoiceLinked: ({ invoice: number, project }) => `Linked invoice ${number} to the project “${project}”`,
@@ -433,8 +432,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `Opened ticket ${ticket}`,
   TicketReplied: ({ ticket }) => `Replied to ticket ${ticket}`,
   TicketNoted: ({ ticket }) => `Added an internal note to ticket ${ticket}`,
-  TicketMailAdmitted: ({ sender, ticket }) => `Accepted a mail from ${sender} in ticket ${ticket}`,
-  TicketMailDismissed: ({ sender, ticket }) => `Declined a mail from ${sender} in ticket ${ticket}`,
+  TicketMailAdmitted: ({ sender, ticket }) => `Accepted an email from ${sender} in ticket ${ticket}`,
+  TicketMailDismissed: ({ sender, ticket }) => `Declined an email from ${sender} in ticket ${ticket}`,
   TicketEdited: ({ ticket, changes }) => `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed), "; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Changed ${format.list(Array.map(fields, (name) => `“${name}”`))} in ticket ${ticket}`,
@@ -445,16 +444,16 @@ export const activity: Messages["activity"] = (format) => ({
   TicketRedacted: ({ ticket }) => `Blacked out words in ticket ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Applied the rule “${rule}” to ticket ${ticket}`,
-  TicketPlanned: ({ ticket }) => `Planned an action for ticket ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Scheduled an action for ticket ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
-      done: `Carried out the planned action for ticket ${ticket}`,
-      dropped: `Cancelled the planned action for ticket ${ticket}`,
-      failed: `Planned action for ticket ${ticket} failed`,
+      done: `Carried out the scheduled action for ticket ${ticket}`,
+      dropped: `Cancelled the scheduled action for ticket ${ticket}`,
+      failed: `Scheduled action for ticket ${ticket} failed`,
     })[state],
   TicketJudged: ({ ticket }) => `Rated the support in ticket ${ticket}`,
   TicketLinkSent: ({ ticket }) => `Sent a new link to ticket ${ticket}`,
-  TicketsClaimed: ({ tickets }) => `Took over tickets from before the account: ${format.list(tickets)}`,
+  TicketsClaimed: ({ tickets }) => `Added earlier tickets to the account: ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   TicketReopened: ({ ticket }) => `Reopened ticket ${ticket}`,
   AccountCreated: () => "Created the account",
@@ -463,9 +462,9 @@ export const activity: Messages["activity"] = (format) => ({
     erasesOn === null
       ? `Set the account to close on ${format.day(closesOn)}`
       : `Set the account to close on ${format.day(closesOn)}; data erased on ${format.day(erasesOn)}`,
-  ClosureWithdrawn: () => "Kept the account open that was to close",
+  ClosureWithdrawn: () => "Cancelled the closing of the account",
   ErasurePlanned: ({ day }) =>
-    day === null ? "Left it open when the customer is erased" : `Set the customer to be erased on ${format.day(day)}`,
+    day === null ? "Removed the date for erasing the customer" : `Set the customer to be erased on ${format.day(day)}`,
   CustomerErased: () => "Erased the customer; accounting records kept",
   CustomersMerged: ({ from }) => `Merged account ${from} into this one`,
   CustomersSplit: ({ from }) => `Split from account ${from} again`,
@@ -481,12 +480,12 @@ export const activity: Messages["activity"] = (format) => ({
   PermissionsRequested: ({ name, permissions }) => `${name} requested permissions: ${allowed(format, permissions)}`,
   PermissionsGranted: ({ name, permissions, until }) =>
     until === null
-      ? `Gave ${name} permissions: ${allowed(format, permissions)}`
-      : `Gave ${name} permissions until ${format.instant(until)}: ${allowed(format, permissions)}`,
+      ? `Granted ${name} permissions: ${allowed(format, permissions)}`
+      : `Granted ${name} permissions until ${format.instant(until)}: ${allowed(format, permissions)}`,
   PermissionsDeclined: ({ name }) => `Declined permissions for ${name}`,
   PermissionsEnded: ({ name }) => `Ended temporary permissions of ${name}`,
   AccountOffered: ({ name, until }) => `Offered the account to ${name}, until ${format.day(until)}`,
-  OfferWithdrawn: ({ name }) => `Took back the offer of the account to ${name}`,
+  OfferWithdrawn: ({ name }) => `Withdrew the offer of the account to ${name}`,
   OfferDeclined: ({ name }) => `Offer of the account declined: ${name}`,
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: ({ parts }) =>
@@ -500,7 +499,7 @@ export const activity: Messages["activity"] = (format) => ({
   FieldPasswordShown: ({ field }) => `Looked up the password under “${field}”`,
   PayerChanged: ({ payer }) =>
     payer === null ? "Invoices in the name of the customer again" : `Invoices in the name of ${payer}`,
-  MailsChosen: () => "Changed the mails to receive",
+  MailsChosen: () => "Changed which emails are received",
   CreditUseChosen: ({ isAutomatic }) =>
     isAutomatic ? "Credit is used for new invoices" : "Credit is no longer used for new invoices",
   ReceivingChosen: () => "Changed the delivery of invoices",
@@ -509,17 +508,17 @@ export const activity: Messages["activity"] = (format) => ({
     return words === null ? said : `${said}: “${words}”`;
   },
   ConsentWithdrawn: () => "Withdrew consent to news and offers",
-  EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
-  EmailChangeRequested: ({ email }) => `Asked to change the e-mail address to ${email}`,
-  EmailRestored: ({ email }) => `Took back the e-mail address ${email}`,
-  EmailVerified: () => "Confirmed the e-mail address",
+  EmailChanged: ({ email }) => `Changed the email address to ${email}`,
+  EmailChangeRequested: ({ email }) => `Requested to change the email address to ${email}`,
+  EmailRestored: ({ email }) => `Restored the email address ${email}`,
+  EmailVerified: () => "Confirmed the email address",
   TaxIdConfirmed: ({ taxId }) => `Number ${taxId} confirmed by the tax authority`,
   TaxIdUnknown: ({ taxId }) => `Number ${taxId} unknown to the tax authority`,
   PasswordChanged: () => "Changed the password",
   PasswordRemoved: () => "Removed the password",
-  MailCodesAllowed: () => "Turned on codes by mail for signing in",
-  MailCodesForbidden: () => "Turned off codes by mail for signing in",
-  SignInNoticesChosen: ({ notices }) => `Chose the mails about signing in: ${noticed(format, notices)}`,
+  MailCodesAllowed: () => "Turned on email codes for signing in",
+  MailCodesForbidden: () => "Turned off email codes for signing in",
+  SignInNoticesChosen: ({ notices }) => `Changed the sign-in notifications: ${noticed(format, notices)}`,
   PersonConfirmed: () => "Confirmed identity again",
   PasswordResetRequested: () => "Requested a password reset",
   TotpEnabled: () => "Set up an authenticator",
@@ -529,47 +528,47 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Created new recovery codes",
   RecoveryCodeUsed: () => "Used a recovery code",
   SecondStepsRemoved: () => "Removed two-step sign-in",
-  LetIn: ({ device: from }) => `Let in from another device: ${device(from)}`,
-  LetInRefused: ({ device: from }) => `Refused to let in: ${device(from)}`,
-  SecondStepsEnding: ({ reason }) => `Two-step sign-in is to end: ${reason}`,
+  LetIn: ({ device: from }) => `Approved a sign-in from another device: ${device(from)}`,
+  LetInRefused: ({ device: from }) => `Rejected a sign-in: ${device(from)}`,
+  SecondStepsEnding: ({ reason }) => `Scheduled the end of two-step sign-in: ${reason}`,
   SecondStepsKept: () => "Kept two-step sign-in",
   SignedIn: ({ device: from, ways }) => `Signed in: ${device(from)}${signedInWith(format, ways)}`,
   SignInFailed: ({ device: from, guessed }) => `Failed to sign in: ${device(from)} (${vocabulary.guessed[guessed]})`,
   SessionsEnded: ({ name, sessions }) =>
-    `Signed ${name} out in ${plural(format.count(sessions), { one: `${format.number(sessions)} place`, other: `${format.number(sessions)} places` })}`,
+    `Signed ${name} out of ${plural(format.count(sessions), { one: `${format.number(sessions)} session`, other: `${format.number(sessions)} sessions` })}`,
   EntryLinkMade: ({ name }) => `Created a sign-in link for ${name}`,
-  PhonePinMade: () => "Created a telephone PIN",
+  PhonePinMade: () => "Created a phone PIN",
   IdentityConnected: ({ name }) => `Connected an account at ${name}`,
   IdentityDisconnected: ({ name }) => `Disconnected the account at ${name}`,
   ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Revoked the access of ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renewed the secret of ${name}`,
-  ApiKeyReplaced: ({ name, until }) => `Replaced API key ${name}; the one before works until ${format.day(until)}`,
+  ApiKeyReplaced: ({ name, until }) => `Replaced API key ${name}; the previous one works until ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
-  CalendarShared: () => "Made an iCal address for the calendar",
+  CalendarShared: () => "Created an iCal address for the calendar",
   CalendarUnshared: () => "Revoked the iCal address of the calendar",
   ColleagueLeft: ({ name }) => `Locked the account of ${name}`,
   SiteClosingPlanned: ({ endsAt, startsAt }) =>
     endsAt === null
-      ? `Planned to close the pages from ${format.instant(startsAt)}`
-      : `Planned to close the pages: ${format.instants({ from: startsAt, until: endsAt })}`,
-  SiteClosingDropped: ({ startsAt }) => `Cancelled the closing of the pages planned for ${format.instant(startsAt)}`,
+      ? `Scheduled the closing of the pages from ${format.instant(startsAt)}`
+      : `Scheduled the closing of the pages: ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `Cancelled the closing of the pages scheduled for ${format.instant(startsAt)}`,
   SiteOpened: () => "Opened the pages for customers",
-  ColleagueLeaving: ({ at, name }) => `Planned to lock the account of ${name} on ${format.instant(at)}`,
-  ColleagueStays: ({ name }) => `Called off locking the account of ${name}`,
+  ColleagueLeaving: ({ at, name }) => `Scheduled the locking of the account of ${name} on ${format.instant(at)}`,
+  ColleagueStays: ({ name }) => `Cancelled the locking of the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,
-  AccessRequested: () => "Requested further permissions",
+  AccessRequested: () => "Requested more permissions",
   AccessDeclined: ({ name }) => `Declined the permission request of ${name}`,
-  LookedAsRole: ({ name }) => `Looked at everything as the role ${name}`,
-  PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
-  PhoneCodeSent: () => "Code for a call sent",
-  PhoneCodeHeard: () => "Code for a call correct",
+  LookedAsRole: ({ name }) => `Viewed the pages as the role ${name}`,
+  PhonePinCompared: ({ isRight }) => (isRight ? "Phone PIN correct" : "Phone PIN wrong"),
+  PhoneCodeSent: () => "Sent a code for a phone call",
+  PhoneCodeHeard: () => "Code for a phone call correct",
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
   SignInServiceSwitched: ({ on, service }) =>
     on ? `Offered sign-in with ${service}` : `Stopped offering sign-in with ${service}`,
-  MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
-  MailReturned: ({ reason, recipient }) => `Mail to ${recipient} returned: ${reason}`,
+  MailsSwitched: ({ on }) => (on ? "Resumed all emails" : "Stopped all emails"),
+  MailReturned: ({ reason, recipient }) => `Email to ${recipient} bounced: ${reason}`,
   VisitorBlocked: ({ network }) => `Staff sign-in from ${network} blocked for a while: too many failed attempts`,
   ErrandBegun: ({ as, mayChange, minutes, reason }) => {
     const errand = `Opened the account as ${as} for ${format.minutes(minutes)}, ${mayChange ? "with changes" : "read-only"}`;
@@ -579,8 +578,10 @@ export const activity: Messages["activity"] = (format) => ({
   TodoEdited: ({ todo }) => `Edited the to-do “${todo}”`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Left the to-do “${todo}” to everyone` : `Took the to-do “${todo}” from ${from}`;
-    return from === null ? `Gave the to-do “${todo}” to ${to}` : `Passed the to-do “${todo}” from ${from} to ${to}`;
+      return from === null ? `Left the to-do “${todo}” unassigned` : `Unassigned the to-do “${todo}” from ${from}`;
+    return from === null
+      ? `Assigned the to-do “${todo}” to ${to}`
+      : `Reassigned the to-do “${todo}” from ${from} to ${to}`;
   },
   TodoDone: ({ todo }) => `Marked the to-do “${todo}” as done`,
   TodoReopened: ({ todo }) => `Marked the to-do “${todo}” as not done`,
@@ -590,7 +591,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `Network issue “${name}”: ${vocabulary.issueStatus[status]}`,
   FollowingChanged: () => "Changed the notifications about the network",
-  NameWatched: ({ domain }) => `Watched the domain ${format.host(domain)}`,
+  NameWatched: ({ domain }) => `Started watching the domain ${format.host(domain)}`,
   NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,
   WatchedNameFree: ({ domain }) => `The watched domain ${format.host(domain)} is available`,
   StockAwaited: ({ name, quantity }) => `Joined the waiting list: ${format.number(quantity)} × ${name}`,
@@ -613,35 +614,35 @@ export const activity: Messages["activity"] = (format) => ({
   ArticlePublished: ({ languages, name }) =>
     `Published help article “${name}” (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
   TranslationRemoved: ({ language, name }) => `Deleted a translation of help article “${name}” (${endonyms[language]})`,
-  RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  RecordsArranged: ({ record }) => `Changed the sort order: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
-    `Made ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} that begin with ${prefix}`,
+    `Created ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} starting with ${prefix}`,
   ProductTried: ({ name, server }) => `Tested the setup of ${name} on ${server}`,
   CostsChanged: ({ registrar, extensions }) =>
-    `${registrar} asks something else for ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })}`,
+    `Costs of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} changed at ${registrar}`,
   PricesAdopted: ({ extensions }) =>
-    `Made the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} from what they cost`,
+    `Set the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} based on their costs`,
   ExtensionsChanged: ({ extensions }) =>
     `Changed ${plural(format.count(extensions), { one: `${format.number(extensions)} domain extension`, other: `${format.number(extensions)} domain extensions` })}`,
   UnionRulesAdded: ({ rules }) =>
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Adopted the exchange rates of the European Central Bank of ${format.day(day)}; prices adjusted`
-      : `Adopted the exchange rates of the European Central Bank of ${format.day(day)}`,
+      ? `Applied the exchange rates of the European Central Bank of ${format.day(day)}; prices adjusted`
+      : `Applied the exchange rates of the European Central Bank of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `Failed job: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
   JobRetried: ({ task, subject }) => `Retried a failed job: ${vocabulary.task[task]} (${subject})`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
-    if (to === null) return from === null ? `Left work to everyone: ${work}` : `Took work from ${from}: ${work}`;
-    return from === null ? `Gave work to ${to}: ${work}` : `Passed work from ${from} to ${to}: ${work}`;
+    if (to === null) return from === null ? `Left work unassigned: ${work}` : `Unassigned work from ${from}: ${work}`;
+    return from === null ? `Assigned work to ${to}: ${work}` : `Reassigned work from ${from} to ${to}: ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
-      ? `Removed the due day of work: ${vocabulary.queueKind[kind]} (${subject})`
-      : `Set the due day of work to ${format.day(dueOn)}: ${vocabulary.queueKind[kind]} (${subject})`,
+      ? `Removed the due date of work: ${vocabulary.queueKind[kind]} (${subject})`
+      : `Set the due date of work to ${format.day(dueOn)}: ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed job: ${vocabulary.task[task]} (${subject})`,
   TaskPostponed: ({ name, note, task, until }) => {
     const what = `${vocabulary.scheduledTask[task]}, ${name}${note === "" ? "" : ` – ${note}`}`;
@@ -649,8 +650,8 @@ export const activity: Messages["activity"] = (format) => ({
   },
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null
-      ? "Started the daily work by hand"
-      : `Started tasks of the daily work by hand: ${dailyTasks(format, tasks)}`,
+      ? "Started the daily work manually"
+      : `Started tasks of the daily work manually: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
   ReportsSent: ({ reports }) => `Sent reports: ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
@@ -677,10 +678,10 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Turned off daily backups"
       : `Daily backups to ${where}, kept for ${plural(format.count(keepDays), { one: `${format.number(keepDays)} day`, other: `${format.number(keepDays)} days` })}`,
   BackupKeyMade: () => "Created a new key for the backup server",
-  BackupMade: ({ name, size }) => `Made the backup ${name} (${format.fileSize(size)})`,
+  BackupMade: ({ name, size }) => `Created the backup ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded the backup ${name}`,
   ImportDone: ({ added, source }) =>
-    `Took over ${plural(format.count(added), { one: `${format.number(added)} record`, other: `${format.number(added)} records` })} from ${source}`,
+    `Imported ${plural(format.count(added), { one: `${format.number(added)} record`, other: `${format.number(added)} records` })} from ${source}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Updated the plugins of wsctl ${to}; backup before: ${backup}`
@@ -740,7 +741,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
-  dispatch: "regular sending",
+  dispatch: "regular report",
   domain: "domain",
   followUp: "follow-up",
   extensionCategory: "extension category",
@@ -749,8 +750,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   export: "export",
   gateway: "payment provider",
   hook: "notification",
-  mailAccount: "mail account",
-  mailFilter: "mail filter",
+  mailAccount: "email account",
+  mailFilter: "email filter",
   networkIssue: "network issue",
   optionGroup: "option group",
   order: "order",
@@ -771,7 +772,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "settings",
   taskList: "task list",
   taxRule: "tax rule",
-  template: "mail template",
+  template: "email template",
   ticketRule: "ticket rule",
   ticketStatus: "ticket status",
   tld: "domain extension",
@@ -790,7 +791,7 @@ export const installation: Messages["installation"] = {
   billing: "Billing",
   onHold: "On hold",
   inProgress: "In progress",
-  notSetUp: "wsctl is not set up yet; the link for it is in the output of the server",
+  notSetUp: "wsctl is not set up yet; the link for setting it up is in the server log",
 };
 
 export const event: Messages["event"] = {
@@ -815,11 +816,11 @@ export const objection: Messages["objection"] = {
 export const handWork: Messages["handWork"] = {
   subject: (action, service) =>
     ({
-      create: `To be set up: ${service}`,
-      suspend: `To be suspended: ${service}`,
-      unsuspend: `To be resumed: ${service}`,
-      terminate: `To be terminated: ${service}`,
-      change: `To be changed: ${service}`,
+      create: `Set up ${service}`,
+      suspend: `Suspend ${service}`,
+      unsuspend: `Resume ${service}`,
+      terminate: `Terminate ${service}`,
+      change: `Change ${service}`,
     })[action],
   note: "No panel; nothing changed on a server",
 };

@@ -46,9 +46,9 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | passkey                              | Passkey                                 | clé d’accès                    | chave de acesso         | パスキー           | 通行密钥    | 通行金鑰      |
 | recovery code                        | Wiederherstellungscode                  | code de récupération           | código de recuperação   | リカバリーコード   | 恢复码      | 復原碼        |
 | due                                  | fällig                                  | à payer                        | com vencimento          | お支払い期限       | 到期付款    | 到期付款      |
-| use (of what is paid for by it)      | Verbrauch                               | consommation                   | uso                     | 使用量             | 用量        | 用量          |
+| usage (of what is paid for by it)    | Verbrauch                               | consommation                   | uso                     | 使用量             | 用量        | 用量          |
 | included amount                      | enthaltene Menge                        | quantité incluse               | quantidade incluída     | 無料分             | 包含用量    | 包含用量      |
-| limit (of use)                       | Verbrauchsgrenze                        | limite de consommation         | limite de uso           | 使用料金の上限     | 用量上限    | 用量上限      |
+| usage limit                          | Verbrauchsgrenze                        | limite de consommation         | limite de uso           | 使用料金の上限     | 用量上限    | 用量上限      |
 | step (of a price)                    | Stufe                                   | palier                         | faixa                   | 段階               | 阶梯        | 階梯          |
 | disk space                           | Speicherplatz                           | espace disque                  | espaço em disco         | ディスク容量       | 磁盘空间    | 磁碟空間      |
 | traffic                              | Datenverkehr                            | trafic                         | tráfego                 | データ転送量       | 流量        | 流量          |
@@ -91,7 +91,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | grace period                                     | Nachfrist                  | délai de grâce                      | período de carência        | 猶予期間                    | 宽限期                  | 寬限期                  |
 | redemption                                       | Wiederherstellungsfrist    | période de rédemption               | período de resgate         | 請戻期間                    | 赎回期                  | 贖回期                  |
 | ID protection                                    | Inhaberschutz              | protection des données du titulaire | proteção de identidade     | 登録者情報の非公開          | 注册信息保护            | 註冊資訊保護            |
-| e-mail forwarding                                | E-Mail-Weiterleitung       | redirection d’e-mails               | encaminhamento de e-mails  | メール転送                  | 邮件转发                | 郵件轉寄                |
+| email forwarding                                 | E-Mail-Weiterleitung       | redirection d’e-mails               | encaminhamento de e-mails  | メール転送                  | 邮件转发                | 郵件轉寄                |
 | server                                           | Server                     | serveur                             | servidor                   | サーバー                    | 服务器                  | 伺服器                  |
 | payment provider                                 | Zahlungsanbieter           | prestataire de paiement             | provedor de pagamento      | 決済サービス                | 支付平台                | 付款平台                |
 | bank statement                                   | Kontoauszug der Bank       | relevé bancaire                     | extrato bancário           | 銀行明細                    | 银行对账单              | 銀行對帳單              |
@@ -110,7 +110,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | duplicate (account)                              | Dublette                   | doublon                             | duplicata                  | 重複                        | 重复                    | 重複                    |
 | merge (two accounts)                             | zusammenführen             | fusionner                           | unir                       | 統合                        | 合并                    | 合併                    |
 | split (two accounts that were merged)            | trennen                    | séparer                             | separar                    | 統合を解除                  | 拆分                    | 拆分                    |
-| mail account                                     | E-Mail-Konto               | compte de messagerie                | conta de e-mail            | メールアカウント            | 邮件账户                | 郵件帳戶                |
+| email account                                    | E-Mail-Konto               | compte de messagerie                | conta de e-mail            | メールアカウント            | 邮件账户                | 郵件帳戶                |
 | delete (what then is gone)                       | löschen                    | supprimer                           | excluir                    | 削除                        | 删除                    | 刪除                    |
 | remove (from a list, a cart, a form)             | entfernen                  | retirer                             | remover                    | 外す                        | 移除                    | 移除                    |
 | status (of a ticket)                             | Status                     | statut                              | status                     | ステータス                  | 状态                    | 狀態                    |
@@ -128,9 +128,9 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | black out (words in a ticket)                    | schwärzen                  | caviarder                           | tarjar                     | 黒塗り                      | 抹去                    | 抹去                    |
 | view (of a list, saved under a name)             | Ansicht                    | vue                                 | visualização               | ビュー                      | 视图                    | 檢視                    |
 | campaign                                         | Kampagne                   | campagne                            | campanha                   | キャンペーン                | 邮件活动                | 郵件活動                |
-| follow-up (a mail)                               | Folgemail                  | message de suivi                    | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
-| take over (records of another system)            | übernehmen                 | reprendre                           | trazer                     | 引き継ぐ                    | 导入                    | 匯入                    |
-| import (of such records)                         | Datenübernahme             | reprise de données                  | importação                 | データの引き継ぎ            | 导入                    | 匯入                    |
+| follow-up (an email)                             | Folgemail                  | message de suivi                    | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
+| import (records of another system)               | übernehmen                 | reprendre                           | trazer                     | 引き継ぐ                    | 导入                    | 匯入                    |
+| import (as a whole)                              | Datenübernahme             | reprise de données                  | importação                 | データの引き継ぎ            | 导入                    | 匯入                    |
 | earlier system                                   | früheres System            | ancien système                      | sistema anterior           | 以前のシステム              | 原有系统                | 原有系統                |
 
 ## What happens to a service
@@ -212,3 +212,53 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `de`           | \b[dv][eo][smn] Kunden\b          | der Kundschaft                   |
 | `de`           | \beine[smn] (?:anderen )?Kunden\b | eines Kundenkontos               |
 | `de`           | Inhaberschaft(?! einer)           | Kontoinhaber/-in                 |
+| `en`           | [Ee]-mail                         | email                            |
+| `en`           | (?<!["/])\bmails?\b(?! server)    | email                            |
+| `en`           | \bMails?\b(?! server)(?! app)     | Email                            |
+| `en`           | \b[Mm]ailed\b                     | emailed                          |
+| `en`           | [Cc]odes by email                 | email codes                      |
+| `en`           | [Uu]ser name                      | username                         |
+| `en`           | [Tt]elephone                      | phone                            |
+| `en`           | \b[Bb]y hand\b                    | manually, manual                 |
+| `en`           | \b[Cc][ao]me back\b               | bounced                          |
+| `en`           | out of the books                  | reversed                         |
+| `en`           | \b[Tt]aken? back\b                | withdraw, reverse, restore       |
+| `en`           | \b[Ll]et in\b                     | approve                          |
+| `en`           | \b[Tt]aken over\b                 | imported, applied                |
+| `en`           | \b[Tt]ook over\b                  | imported                         |
+| `en`           | \b[Ss]witch(?:ed)? o[nf]          | turn on, turn off                |
+| `en`           | \b[Ss]ign-up\b                    | registration                     |
+| `en`           | \b[Ss]et-up\b                     | setup                            |
+| `en`           | \b[Bb]egun\b                      | started                          |
+| `en`           | ^"Under way"$                     | In progress                      |
+| `en`           | ^"Reads"$                         | Views                            |
+| `en`           | [Oo]rganization                   | organisation                     |
+| `en`           | [Aa]utomatic renewal              | auto-renewal                     |
+| `en`           | [Nn]otices? of expiry             | expiry notice                    |
+| `en`           | [Ll]imit of use                   | usage limit                      |
+| `en`           | \b[Ff]ailed work\b                | failed job                       |
+| `en`           | \b[Ff]ailed tasks?\b              | failed job                       |
+| `en`           | \b[Kk]ept payment method          | saved payment method             |
+| `en`           | \b[Ff]ormer(?! colleague)\b       | previous                         |
+| `en`           | \b[Oo]pinion                      | rating                           |
+| `en`           | (?<!Connection )\b[Rr]efuse       | reject                           |
+| `en`           | \b[Cc]hosen\b                     | selected                         |
+| `en`           | "Blank:                           | Empty:                           |
+| `en`           | [Rr]eturn address                 | redirect URL                     |
+| `en`           | log of the program                | server log                       |
+| `en`           | [Ff]iles to download              | downloads                        |
+| `en`           | ^"Only staff"$                    | Staff only                       |
+| `en`           | ^"At once                         | immediately                      |
+| `en`           | \bRest\b                          | remainder                        |
+| `en`           | \b[Pp]ortion                      | batch                            |
+| `en`           | into credit                       | converted to credit              |
+| `en`           | ffiliate program(?!me)            | affiliate programme              |
+| `en`           | wrong tries                       | failed attempts                  |
+| `en`           | \b[Uu]seful\b                     | helpful                          |
+| `en`           | \b[Ss]tandard\b                   | default                          |
+| `en`           | ^"Kind"$                          | Type                             |
+| `en`           | \b[Kk]inds? of\b                  | type of                          |
+| `en`           | ^"Planned"$                       | Scheduled                        |
+| `en`           | ^"Not planned"$                   | Not scheduled                    |
+| `en/staff`     | ^"State"$                         | Status                           |
+| `en/customer`  | ^"State"$                         | Status                           |

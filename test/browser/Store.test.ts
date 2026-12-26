@@ -74,7 +74,7 @@ layer(services, {
       yield* asked(() => page.reload());
       yield* asked(() => page.getByRole("link", { name: "Receipt" }).waitFor());
       // Nothing but a mail lets them in as yet.
-      const keys = page.locator("main section", { has: page.getByRole("heading", { name: "Ways to sign in" }) });
+      const keys = page.locator("main section", { has: page.getByRole("heading", { name: "Sign-in methods" }) });
       yield* asked(() =>
         keys
           .getByRole("row", { name: /^Passkeys/u })
@@ -359,7 +359,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/store/web-hosting/business"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator('main form [name="domain.wanted"]').fill("camille-cuisine"));
       const found = page.getByRole("row", { name: /camille-cuisine\.com/u });
-      yield* asked(() => found.getByRole("button", { name: "Choose" }).click());
+      yield* asked(() => found.getByRole("button", { name: "Select" }).click());
       yield* asked(() => page.locator("main .order-ways button[type=button]").click());
       yield* asked(() => page.getByRole("dialog", { name: "Cart" }).getByText("camille-cuisine.com").waitFor());
       // The name was free when it was looked for.
@@ -608,8 +608,8 @@ layer(services, {
 
       yield* asked(() => wanted.fill("camille-cuisine"));
       const found = page.getByRole("row", { name: /camille-cuisine\.com/u });
-      yield* asked(() => found.getByRole("button", { name: "Choose" }).click());
-      yield* asked(() => found.getByRole("button", { name: "Chosen" }).waitFor());
+      yield* asked(() => found.getByRole("button", { name: "Select" }).click());
+      yield* asked(() => found.getByRole("button", { name: "Selected" }).waitFor());
       yield* asked(() => due.getByText("€23.20").waitFor());
       // What a domain can have beside its name stands with the add-ons.
       yield* asked(() => page.getByRole("checkbox", { name: /^ID protection/u }).check());
@@ -813,7 +813,7 @@ layer(services, {
           .fill("weber-physio\nweber-praxis\nweber-berlin\nada.example\n!?"),
       );
       yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
-      yield* asked(() => page.getByText("No domain names: !?").waitFor());
+      yield* asked(() => page.getByText("Not domain names: !?").waitFor());
       yield* asked(() => order.getByText("Registration, 2 domains").waitFor());
       yield* asked(() => order.getByText("Transfer, 1 domain").waitFor());
       assert.isTrue(yield* asked(() => box("weber-berlin.com").isChecked()));

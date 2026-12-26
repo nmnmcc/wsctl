@@ -102,7 +102,7 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.tell(begun);
       yield* World.work;
       const { text } = yield* onlyAbout("under way");
-      assert.include(text, "Still to pay: US$10.00\nExpected by: 29 Jan 2025\n");
+      assert.include(text, "Balance due: US$10.00\nExpected by: 29 Jan 2025\n");
       World.isWith(yield* World.invoiceNow(invoice.id), { hold: { ...waiting, until: "2025-01-29" } });
       assert.include(text, `/invoices/${invoice.id}`);
     }),
@@ -118,7 +118,10 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       const { text } = yield* onlyAbout("accepted");
       assert.include(text, "Subject: A new shop\n");
       assert.include(text, "Total: US$40.00\n");
-      assert.include(text, "Deposit: US$10.00\nDue date: 15 Jan 2025\nRest: US$30.00\nRest due on: 29 Jan 2025\n");
+      assert.include(
+        text,
+        "Deposit: US$10.00\nDue date: 15 Jan 2025\nRemainder: US$30.00\nRemainder due on: 29 Jan 2025\n",
+      );
       const { read } = yield* Database;
       const { depositInvoiceId } = yield* known(read.query.quotes.findFirst());
       assert.include(text, `/invoices/${depositInvoiceId}`);
@@ -180,13 +183,13 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       const offer = World.onAccount(id, Handovers.offer({ contactId, role: "everything", until }));
       yield* offer;
       yield* World.work;
-      yield* onlyAbout("hands over");
+      yield* onlyAbout("offers to hand over");
 
       yield* offer;
       const { id: other } = yield* World.addCustomer("Grace Hopper");
       yield* operation(Merging.merge(id, other));
       yield* World.work;
-      yield* onlyAbout("hands over");
+      yield* onlyAbout("offers to hand over");
     }),
   );
 
@@ -199,7 +202,7 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.liveThrough("2025-02-02");
       const { text } = yield* onlyAbout("Affiliate programme");
       assert.include(text, "Services ordered: 1\nCommission earned: US$1.00\nCommission paid out: US$0.00\n");
-      assert.include(text, "Ready to be paid out: US$0.00\nNot confirmed yet: US$1.00\n");
+      assert.include(text, "Payable: US$0.00\nPending: US$1.00\n");
       // Nothing happened in February.
       yield* World.liveThrough("2025-03-01");
       assert.lengthOf(yield* about("Affiliate programme"), 1);

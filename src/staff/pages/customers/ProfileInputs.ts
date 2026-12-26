@@ -60,14 +60,13 @@ export const BillingInputs = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
-  part: Part<Whole, "address" | "currency" | "taxId">,
+  part: Part<Whole, "currency" | "taxId">,
+  /** Where the customer is, which decides what the tax number is called. */
+  country: string | undefined,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
-    fields.text(
-      Form.at(part, "taxId"),
-      taxIdField(Form.at(part, "address").value?.country, { label: own.taxId, hint: own.taxIdHint }),
-    ),
+    fields.text(Form.at(part, "taxId"), taxIdField(country, { label: own.taxId, hint: own.taxIdHint })),
     fields.select(Form.at(part, "currency"), {
       label: own.currency,
       hint: own.currencyHint,

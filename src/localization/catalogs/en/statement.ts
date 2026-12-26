@@ -15,7 +15,7 @@ export const statement: Messages["statement"] = {
   credit: "Credit",
   balance: "Balance",
   inFavour: "A negative balance is in your favour.",
-  empty: "Nothing changed in this period.",
+  empty: "No activity in this period.",
   fee: (payment) => `Fee for payment ${payment}`,
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
@@ -42,7 +42,7 @@ export const statement: Messages["statement"] = {
         rated(
           taken,
           invoices.length === 0
-            ? "Paid back to you"
+            ? "Refunded to you"
             : invoices.length === 1
               ? `Refund for invoice ${names(invoices)}`
               : `Refund for invoices ${names(invoices)}`,

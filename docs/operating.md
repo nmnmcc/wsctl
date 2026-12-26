@@ -6,11 +6,10 @@ order: 11
 
 ## The daily work
 
-Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this order:
+Once a day, from the **Time of the daily work** on, wsctl does this, in this order:
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
-2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
-   of the European Central Bank every day** in **Settings → Currencies** is on,
+2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Update exchange rates from the European Central Bank every day** in **Settings → Currencies** is on,
 3. asks the registrars what [extensions cost](billing.md#costs-and-margins), and sets the prices whose rule says so,
 4. asks the payment providers what they have [sent to your bank](billing.md#transfers-that-your-bank-tells-of),
 5. brings the prices of premium names of domains up to date,
@@ -151,11 +150,11 @@ products](billing.md#changes-of-a-product) whose time has come.
 
 Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
 happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times
-within about three hours. Then it is on **Operations → Status → Health** under **Failed work**, and among [what
+within about three hours. Then it is on **Operations → Status → Health** under **Failed jobs**, and among [what
 waits](#what-waits) for those who may see it.
 
 Each entry has a page of its own: every time that it was tried, how long that took and why it failed, what was to be done,
-what the other system answered last, and the way to where that system is set up. **Operations → Records → Module calls** has
+what the other system answered last, and the way to where that system is set up. **Operations → Logs → Module calls** has
 all questions and answers. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line with
 `message="A job was given up"` and the ID of the entry as `failure`. Then
 
@@ -166,12 +165,12 @@ all questions and answers. If something went wrong in wsctl itself, the cause is
 For a service that could not be set up, both ask a little more:
 
 - **Try again** shows how its invoice, its order and the server are now, and takes another server, package, domain, user name or
-  password. Without **Notify the customer by mail**, the mail about the new service stays away.
+  password. Without **Notify the customer by email**, the mail about the new service stays away.
 - **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its user
   name, its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
   none. If nothing is to come of the order, cancel it on its own page, which also pays back what was paid.
 
-Such a service says so on its own page as well, and in **Sales → Services** under **Set-up failed**:
+Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**:
 
 - **Attempts** has the last answers of its panel, with the server that was asked and how long that took.
 - **Set up** and **Mark as set up** are the same two forms.
@@ -226,7 +225,7 @@ see how many entries it has. The order of the list is kept as well. **Edit view*
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
 finds in it what their role may see, no more. **Mine and unassigned** means the work of whoever looks at it.
 
-Turn on **Mail me about new matches** to hear of what comes into a view. wsctl looks once an hour and writes one mail with the names
+Turn on **Email me about new matches** to hear of what comes into a view. wsctl looks once an hour and writes one mail with the names
 of what is new, and none while there is nothing. What is in the view when you turn it on is not new. wsctl counts the entries
 of a view up to 1,000, and looks for new ones among the 1,000 that were made last.
 
@@ -413,7 +412,7 @@ somebody looks. wsctl cannot see whether your mails are signed with DKIM, as onl
 
 The page has three lists:
 
-- **Failed work** is what wsctl [has given up](#work-in-the-background).
+- **Failed jobs** is what wsctl [has given up](#work-in-the-background).
 - **Connected systems** has every server and panel, registrar, payment provider and mail server, and whatever else wsctl
   speaks to: how it is now, when it was heard of last and how long its answer took. The bars are the half hours of the last
   day: black if it answered, red if it did not at least once, and grey if wsctl had nothing to ask it. Servers are asked
@@ -441,9 +440,9 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
-**Operations → Records** has everything that happened in one list, the latest first: what people and wsctl did (**Activity
-log**), what other systems were asked (**Module calls**), which mails were sent (**Sent mails**), and
-[which came in](mail.md#what-became-of-a-mail) (**Received mails**), which work was given up (**Failed work**), and at what
+**Operations → Logs** has everything that happened in one list, the latest first: what people and wsctl did (**Activity
+log**), what other systems were asked (**Module calls**), which mails were sent (**Sent emails**), and
+[which came in](mail.md#what-became-of-a-mail) (**Received emails**), which work was given up (**Failed jobs**), and at what
 wsctl itself has failed (**Errors of wsctl**). You can search all of them at once, or only one, and leave out what went
 well or what is of other days.
 
@@ -577,7 +576,7 @@ as a date, and amounts without their currency, which has a column of its own. Th
 knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
 
 Saving, changing and removing an export are in the **Activity log**. Downloading it is not. Who may not see the records of a
-kind, such as invoices without **See** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
+kind, such as invoices without **View** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
 that part, and the books belong to billing too.
 
 ## Reports by email
@@ -592,13 +591,13 @@ The mail goes to colleagues, and to any other addresses, such as that of your ac
 it, and the others only figures and files. The files are written in the language of your settings and for the spreadsheets of
 your country. All files of one mail together have up to 10 MB. What would be more is left out, and the mail says so.
 
-Below the reports, **Sent regularly** lists all of it, with when it goes out next and when it did last. There you change it,
+Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
 wsctl did not run goes out once.
 
 Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
 is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside
-their name. **Operations → Records → Sent mails** has each of them without its figures and files. An export that goes out regularly cannot be deleted.
+their name. **Operations → Logs → Sent emails** has each of them without its figures and files. An export that goes out regularly cannot be deleted.
 
 ## Books for your accountant
 
@@ -788,7 +787,7 @@ recovery to a point in time.
    the one in `secret-key` already.
 4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
-     **Settings → Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
+     **Settings → Document numbers** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
    - Payments that the payment providers took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
@@ -921,8 +920,7 @@ The database has to belong to the user of wsctl, as [installed](installation.md#
 **Workbench → To do** and **Operations → Status → Health** tell those who may do everything when a release is newer than the
 version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
 `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
-installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask
-GitHub about new releases** in **Settings → Automation**: from the next question on, no request is made at all.
+installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Check GitHub for new releases** in **Settings → Automation**: from the next question on, no request is made at all.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well.
@@ -960,15 +958,15 @@ If staff get in [only from certain networks](security.md#how-long-and-where), an
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                        |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                           |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                             |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                 |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                      |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                   |
-| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**     |
-| Messages to the support address make no tickets       | **Settings → Mail** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
-| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?         |
-| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?           |
+| What you see                                          | Where to look                                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                                   |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                                     |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                         |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                              |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                           |
+| No mail arrives                                       | **Settings → Emails**: is **Send emails** on, and does the test arrive? Then **Operations → Logs → Sent emails**             |
+| Messages to the support address make no tickets       | **Settings → Email accounts** says whether the mailbox can be read. **Operations → Logs → Received emails** has what came in |
+| A paid service is not set up                          | **Setup failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?                  |
+| A payment is at the provider and not in wsctl         | **Operations → Logs → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)                |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?                   |
