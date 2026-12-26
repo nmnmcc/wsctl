@@ -494,6 +494,13 @@ const swayed = (page: Page) =>
     ),
   );
 
+/** Titles beside the one of the page. What stands beside a list is a part of the page, and its title says so. */
+const rivals = (page: Page) =>
+  Effect.map(
+    asked(() => page.locator("h1:visible:not([aria-level])").allTextContents()),
+    (titles) => (titles.length > 1 ? [`has several titles: ${Array.join(titles, " / ")}`] : []),
+  );
+
 /** Tables of which nobody hears what they are, as they have no name. */
 const nameless = (page: Page) =>
   Effect.map(
@@ -568,6 +575,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
   );
   return [
     ...Array.dedupe(yield* swayed(page)),
+    ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
     ...(yield* nameless(page)),
     ...pipe(
