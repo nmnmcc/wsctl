@@ -56,7 +56,7 @@ If you are in the European Union, wsctl can do the second step: **Add EU rules**
 member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For
-that, switch on the authorities that know their numbers in **Settings → Tax**. **VIES** knows those of the
+that, switch on the authorities that know their numbers in **Settings → Tax authorities**. **VIES** knows those of the
 European Union and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and
 needs an [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what
 follows.
@@ -73,14 +73,14 @@ rates](billing.md#several-currencies) of the European Central Bank.
 
 ## 4. Mail
 
-Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Settings → Mail** from which wsctl
+Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Settings → Mail accounts** from which wsctl
 sends. **Settings → Mails** says which way mails take now, and **Send test mail** shows whether they arrive.
 **Operations → Records → Sent mails** shows what became of each. How to change the texts and to take in tickets by mail
 is in [Mail](mail.md).
 
 ## 5. A way to pay
 
-Press **New connection** in **Settings → Payments** and choose a provider. For **Bank transfer** you enter the account
+Press **New connection** in **Settings → Payment providers** and choose one. For **Bank transfer** you enter the account
 that customers send the money to. **Stripe** and **PayPal** need keys from there, and have to be told the address under
 **Notifications**. Switch on **Offer to customers** and save. [Panels, registrars and
 payments](integrations.md#payment-providers) has the details.

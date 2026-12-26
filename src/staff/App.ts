@@ -32,6 +32,7 @@ import type { SharedMessages } from "#localization/Messages";
 import * as Answering from "./Answering.ts";
 import { commands, outside, portraitAt } from "./Client.ts";
 import { Side } from "./CustomerBar.ts";
+import { DraftNotice } from "./DraftNotice.ts";
 import { Forbidden } from "./Forbidden.ts";
 import { going } from "./Going.ts";
 import * as Navigation from "./Navigation.ts";
@@ -398,6 +399,10 @@ const Frame = Html.component({
                 Navigation.maySee(session, "SiteClosing") &&
                   h.a.attr("href", StaffRoute.SiteClosing.href()).children(texts.titles.SiteClosing),
               ),
+          here?.area === "setup" &&
+            route._tag !== "SettingsDraft" &&
+            Navigation.maySee(session, "Settings") &&
+            DraftNotice(h, { props: {} }),
           Rights(h, {
             // Asking for a page takes no permission.
             props: { granted: session.permissions, usual: isOpenToThem ? usualOn(route) : null },

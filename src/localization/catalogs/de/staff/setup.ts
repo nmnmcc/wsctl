@@ -1347,6 +1347,16 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `Version\u00a0${number}`,
     drafts: (count: string): string => `Entwurf ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "Als Entwurf gespeichert, gilt noch nicht",
+    unused: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} Einstellung im Entwurf, gilt noch nicht`,
+        other: `${count.text} Einstellungen im Entwurf, gelten noch nicht`,
+      }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "Nach dem Entwurf",
+    justNow: "Unter einer Minute",
     publish: (count: Count): string =>
       plural(count, {
         one: `${count.text} Änderung veröffentlichen`,

@@ -265,7 +265,11 @@ export const Website = Html.component({
               slots: {
                 form: Loaded(h, words, AsyncResult.all({ draft: waiting, settings }), ({ draft, settings: held }) =>
                   SafeguardsForm(h, {
-                    props: { subject: { section: "website" }, initial: filled({ ...held, ...draft.rules }) },
+                    props: {
+                      subject: { section: "website" },
+                      initial: filled({ ...held, ...draft.rules }),
+                      success: texts.setup.versions.waits,
+                    },
                     onEmit: { Sent: () => Message.Saved() },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);

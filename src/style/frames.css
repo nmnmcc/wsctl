@@ -221,6 +221,23 @@
   margin: 0;
   padding-inline: calc(var(--margin) - 6px) var(--margin);
 }
+/* It stays in view, and what sticks to the bar sticks to this one. */
+.draft-notice {
+  position: sticky;
+  inset-block-start: var(--bar);
+  z-index: 3;
+  align-items: center;
+  min-block-size: 4rem;
+  margin: 0;
+  padding-inline: calc(var(--margin) - 6px) var(--margin);
+
+  & > p {
+    flex: 1;
+  }
+}
+.office-page:has(.draft-notice) main {
+  --bar: 8rem;
+}
 /* What the operator has above or below every page. */
 .around {
   inline-size: 100%;

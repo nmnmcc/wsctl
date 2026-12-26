@@ -546,7 +546,7 @@ to the same browser. What visitors write is not kept, and neither are files or w
 
 Customers can sign in with an account that they have at Google, Microsoft, GitHub, or any other service that speaks
 [OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Settings →
-Sign-in**:
+Sign-in services**:
 
 1. In **Settings → All connections**, press **New connection** and choose the service. The form shows its **return address**, which
    ends with what you enter under **Name in the return address**.

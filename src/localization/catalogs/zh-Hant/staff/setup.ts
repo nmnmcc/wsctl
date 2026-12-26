@@ -1330,6 +1330,12 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `版本 ${number}`,
     drafts: (count: string): string => `草稿 ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "已存為草稿，尚未生效",
+    unused: (count: Count): string => plural(count, { other: `草稿中有 ${count.text} 項設定尚未生效` }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "按草稿計算",
+    justNow: "不到一分鐘",
     publish: (count: Count): string => `發布 ${count.text} 處變更`,
     published: (number: string): string => `版本 ${number} 已發布`,
     savedAt: (time: string): string => `草稿，${time} 儲存`,

@@ -601,7 +601,7 @@ of these are true:
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 
-wsctl asks the authorities that are switched on in **Settings → Tax**. It asks as soon as a number is
+wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
 customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
 get a mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it

@@ -992,7 +992,7 @@ entry that staff get is for them to have it done.
 
 ## Payment providers
 
-They are in **Settings → Payments**, and how customers see them is in [Payment
+They are in **Settings → Payment providers**, and how customers see them is in [Payment
 methods](billing.md#how-customers-see-the-ways-to-pay). Switching one off ends new payments only. What was paid before
 still arrives, and can be paid back.
 
@@ -1337,7 +1337,7 @@ deliveries, and whether your web server lets the address through without a sign-
 ## Tax authorities
 
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
-the answer. Switch them on with **New connection** in **Settings → Tax**.
+the answer. Switch them on with **New connection** in **Settings → Tax authorities**.
 
 |                      | VIES                                                               | HMRC                                  |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------- |

@@ -1331,6 +1331,12 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `バージョン ${number}`,
     drafts: (count: string): string => `下書き ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "下書きとして保存（未適用）",
+    unused: (count: Count): string => plural(count, { other: `下書きに未適用の設定 ${count.text} 件` }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "下書きの設定による",
+    justNow: "1 分未満",
     publish: (count: Count): string => `${count.text} 件の変更を公開`,
     published: (number: string): string => `バージョン ${number} を公開しました`,
     savedAt: (time: string): string => `下書き（${time} 保存）`,

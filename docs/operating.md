@@ -310,8 +310,9 @@ for some seconds, and `Z` undoes it.
 ## Changing the settings
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
-Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. The first
-page of **Settings** and every page of rules say how much waits, and **Publish** there leads to the draft. It has a line for
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. Whoever saves
+is told so, a line above every page of the settings says how much waits, and **Publish** there leads to the draft. What a page
+works out by the draft, such as the sample calculation of the taxes, says so. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
 **Discard** all of them. The rules with a tick are published together:
 
@@ -960,15 +961,15 @@ If staff get in [only from certain networks](security.md#how-long-and-where), an
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                        |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                           |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                             |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                 |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                      |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                   |
-| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**     |
-| Messages to the support address make no tickets       | **Settings → Mail** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
-| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?         |
-| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?           |
+| What you see                                          | Where to look                                                                                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                                    |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                                      |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                          |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                               |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                            |
+| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**              |
+| Messages to the support address make no tickets       | **Settings → Mail accounts** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
+| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?                  |
+| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)              |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?                    |

@@ -441,7 +441,7 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 
 ## Mail accounts
 
-**Settings → Mail** has the accounts at mail servers that wsctl uses, for two things:
+**Settings → Mail accounts** has the accounts at mail servers that wsctl uses, for two things:
 
 - **Tickets for department**: wsctl reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
 - **Send all mails from this account**: everything that wsctl sends goes out through it, from its address. Only one
