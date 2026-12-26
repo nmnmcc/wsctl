@@ -277,6 +277,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Restarted the machine of service ${service}`,
       reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `Requested consent of ${to} to forwarded emails`,
+  ForwardConsentGiven: ({ by }) => `${by} agreed to forwarded emails`,
+  ForwardConsentDeclined: ({ by }) => `${by} declined forwarded emails`,
   PassGiven: ({ service, to, until }) =>
     `Sent ${to} a link to the control panel of ${service}, valid until ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Ended the access of ${to} to the control panel of ${service}`,
@@ -295,6 +298,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Withdrew the change of service ${service}`,
   ServiceTakenOver: ({ service }) => `Imported service ${service} from its server`,
   ServiceLost: ({ service }) => `Ended service ${service}: no account on its server`,
+  UnenteredHidden: ({ names }) => `Hid ${names} from the items still to be added`,
+  UnenteredShown: ({ names }) => `Showed ${names} again among the items still to be added`,
   ServiceCorrected: ({ service }) => `Updated service ${service} from its server`,
   ServiceEntered: ({ service }) => `Added service ${service} manually`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,

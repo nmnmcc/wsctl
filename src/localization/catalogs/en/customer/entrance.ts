@@ -74,6 +74,16 @@ export const entrance = {
     once: (time: string) => `Can be shown once, until ${time}`,
     show: "Show password",
   },
+  /** Somebody is asked whether mail of a customer may be forwarded to them. */
+  forwardConsent: {
+    from: "Emails to",
+    to: "Goes to",
+    by: "Answer by",
+    agree: "Agree",
+    decline: "Decline",
+    agreed: "Agreed; emails are forwarded from now on",
+    declined: "Declined; no emails are forwarded",
+  },
   unsubscribe: {
     others: "Other emails",
     billing: "Invoices and payments",

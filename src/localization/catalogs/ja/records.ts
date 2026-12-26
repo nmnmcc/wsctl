@@ -324,6 +324,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `サービス ${service} のマシンを再起動`,
       reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `${to} にメール転送への同意を依頼`,
+  ForwardConsentGiven: ({ by }) => `${by} がメール転送に同意`,
+  ForwardConsentDeclined: ({ by }) => `${by} がメール転送を拒否`,
   PassGiven: ({ service, to, until }) =>
     `${service} のコントロールパネルへのリンクを ${to} に送信（有効期限 ${format.moment(until)}）`,
   PassWithdrawn: ({ service, to }) => `${to} による ${service} のコントロールパネルへのアクセスを終了`,
@@ -341,6 +344,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `サービス ${service} の変更を取下げ`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
   ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
+  UnenteredHidden: ({ names }) => `未入力の一覧で ${names} を非表示`,
+  UnenteredShown: ({ names }) => `未入力の一覧で ${names} を再表示`,
   ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
   ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
   ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,

@@ -424,6 +424,7 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { parent: Schema.optionalKey(ServiceId) },
   }),
+  EnterHoldings: Route.make("/admin/services/enter"),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
     search: {
@@ -1187,6 +1188,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Order: "orders",
   Services: "services",
   NewService: "services.change",
+  EnterHoldings: "services.change",
   Service: "services",
   EditService: "services.change",
   ServiceChange: "services",

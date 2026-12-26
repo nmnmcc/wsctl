@@ -17,6 +17,7 @@ export const titles = {
   ChoosePassword: "New password",
   ServicePassword: "New password",
   GuestPanel: "Control panel",
+  ForwardConsent: "Forwarded emails",
   VerifyEmail: "Confirm email address",
   RestoreEmail: "Restore email address",
   Invitation: "Join account",

@@ -338,6 +338,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Somebody outside the account is asked whether its mail may be forwarded to them, and what they said. */
+  ForwardConsentAsked: { to: Text },
+  ForwardConsentGiven: { by: Text },
+  ForwardConsentDeclined: { by: Text },
   /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
   PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
   PassWithdrawn: { ...Service, to: Text },
@@ -375,6 +379,9 @@ export const Activity = Schema.TaggedUnion({
   ServiceTakenOver: Service,
   /** It has ended, as its server had no account for it any more. */
   ServiceLost: Service,
+  /** What servers and registrars have and no customer does, by what it is called there. */
+  UnenteredHidden: { names: Text },
+  UnenteredShown: { names: Text },
   /** It says what its server says of its account. */
   ServiceCorrected: Service,
   ServiceEntered: Service,

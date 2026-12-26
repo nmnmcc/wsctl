@@ -25,6 +25,7 @@ import { DomainsLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import { FieldsLive } from "./Fields.ts";
 import * as Files from "./Files.ts";
+import { ForwardConsentsLive } from "./ForwardConsents.ts";
 import { HoldingsLive } from "./Holdings.ts";
 import { HooksLive } from "./Hooks.ts";
 import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
@@ -53,6 +54,7 @@ import { StoreLive } from "./Store.ts";
 import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
 import { TrialsLive } from "./Trials.ts";
+import { UnenteredLive } from "./Unentered.ts";
 import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
 export const layer = HttpApiBuilder.layer(Api).pipe(
@@ -105,6 +107,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StaffOrdersLive,
     ServicesLive,
     PassesLive,
+    ForwardConsentsLive,
     PasswordLinksLive,
     StaffServicesLive,
     DomainsLive,
@@ -117,6 +120,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     CatalogLive,
     SetupLive,
     ComparisonLive,
+    UnenteredLive,
     PackagesLive,
     TrialsLive,
     StatementsLive,

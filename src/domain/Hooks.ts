@@ -160,6 +160,9 @@ export const needsOfEvent = {
   PayoutDeclined: "billing",
 
   ServiceActed: "services",
+  ForwardConsentAsked: "services",
+  ForwardConsentGiven: "services",
+  ForwardConsentDeclined: "services",
   PassGiven: "services",
   PassWithdrawn: "services",
   PassUsed: "services",
@@ -179,6 +182,8 @@ export const needsOfEvent = {
   ServiceHandedOver: "services",
   ServiceTakenOver: "services",
   ServiceLost: "services",
+  UnenteredHidden: "services",
+  UnenteredShown: "services",
   ServiceCorrected: "services",
   PricesChanged: "services",
   PriceChangeWithdrawn: "services",

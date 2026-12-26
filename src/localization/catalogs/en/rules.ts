@@ -111,6 +111,8 @@ export const rule: Messages["rule"] = {
   task_not_skippable: "Cannot be skipped, only postponed",
   task_without_rule: "No earlier rule to restore; to be set in the settings",
   zone_changed: "DNS records changed in the meantime",
+  too_many_asked: "Too many addresses are waiting for consent",
+  asked_lately: "This address was already asked within the last day",
   zone_hindered: "Conflict with another record: no duplicates, and nothing beside a CNAME record of the same name",
   time_free: "Some of this time is not charged",
   time_in_future: "Time in the future",

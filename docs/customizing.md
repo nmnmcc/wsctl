@@ -193,6 +193,10 @@ If it writes styles into the page, as many chats do, say so: the pages otherwise
 `document.currentScript.dataset.wsctlName` and the e-mail address of the account in
 `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
 
+What runs **Only with consent** is asked about in a window that names each service, where it sends to, and what it learns:
+the pages visited, paid orders, or the name and e-mail address. The settings show that window beside the form. An answer
+counts for exactly that. If a service learns more later, or talks to another host, visitors are asked again.
+
 Both run on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
 they do not run either in a browser in which somebody is signed in as staff, nor on pages whose address lets somebody in, such
 as the one to choose a new password. To see them at work, open the pages in a private window. With **Ask visitors first**, they run only once a visitor has

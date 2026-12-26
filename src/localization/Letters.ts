@@ -35,6 +35,7 @@ const others = {
   key: "description",
   keptUntil: "until",
   lastUsed: "at",
+  forwarded: "mailbox",
   linkUntil: "validUntil",
   lockedUntil: "until",
   mailUser: "mailbox",
@@ -154,6 +155,7 @@ export type Said =
   | "draft_waits"
   | "first_come"
   | "follow"
+  | "forward_consent"
   | "former_links"
   | "former_methods"
   | "goes_on"
@@ -352,6 +354,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
     link,
   ],
   ServicePassword: [rows("service", "until"), link],
+  ForwardRequested: [rows("customer", "forwarded", "linkUntil"), say("forward_consent"), link],
   PassGiven: [rows("service", "customer", "linkUntil"), link],
   MailboxSettings: [mailServers, say("mailbox_password")],
   ServiceSuspended: [rows("service", "reason", maybe("resumesOn")), link],

@@ -351,6 +351,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Maschine des Dienstes ${service} neu gestartet`,
       reinstall: `Maschine des Dienstes ${service} neu installiert`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `${to} um Zustimmung zur E-Mail-Weiterleitung gebeten`,
+  ForwardConsentGiven: ({ by }) => `${by} hat der E-Mail-Weiterleitung zugestimmt`,
+  ForwardConsentDeclined: ({ by }) => `${by} hat die E-Mail-Weiterleitung abgelehnt`,
   PassGiven: ({ service, to, until }) =>
     `Link zur Verwaltungsoberfläche von ${service} an ${to} gesendet, gültig bis ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Zugang von ${to} zur Verwaltungsoberfläche von ${service} beendet`,
@@ -370,6 +373,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Änderung des Dienstes ${service} zurückgenommen`,
   ServiceTakenOver: ({ service }) => `Dienst ${service} von seinem Server übernommen`,
   ServiceLost: ({ service }) => `Dienst ${service} beendet: kein Konto auf seinem Server`,
+  UnenteredHidden: ({ names }) => `${names} beim Eintragen ausgeblendet`,
+  UnenteredShown: ({ names }) => `${names} beim Eintragen wieder eingeblendet`,
   ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,
   ServiceEntered: ({ service }) => `Dienst ${service} von Hand eingetragen`,
   ServiceHandedOver: ({ service, from, to }) => `Dienst ${service} von ${from} auf ${to} übertragen`,
