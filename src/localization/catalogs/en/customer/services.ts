@@ -170,12 +170,21 @@ export const services = {
     /** What tells SSH keys apart. */
     key: { name: "Name", type: "Type", fingerprint: "Fingerprint" },
     /** What is asked when a machine is made anew, and what becomes of it. */
-    reinstall: { otherKey: "Another key", confirm: "Host name to confirm", erased: "Disk contents deleted" },
+    reinstall: {
+      snapshot: (days: string) => `Snapshot, kept ${days}`,
+      snapshotUntil: (day: string) => `Snapshot until ${day}`,
+      otherKey: "Another key",
+      confirm: "Host name to confirm",
+      erased: "Disk contents deleted",
+    },
     /** That a name need not be given for an address. */
     usualName: "Empty: default name",
   },
   /** The backups of a website at its panel. */
   backups: {
+    reinstalling: "Machine is being reinstalled",
+    notReinstalled: "Machine not reinstalled",
+    keptUntil: "Kept until",
     make: "Back up now",
     ordered: "Backup ordered",
     none: "No backups",

@@ -391,6 +391,14 @@ const backupsAt = (outside: Outer): Panel.PanelBackups => ({
   passwords: ["mail"],
   all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
   make: ({ domain }) => called(outside, `backup ${domain}`),
+  snapshots: {
+    make: ({ domain }) => called(outside, `snapshot ${domain}`),
+    remove: (_, id) =>
+      Effect.andThen(
+        called(outside, `forget ${id}`),
+        Ref.update(outside.backups, (all) => ({ ...all, backups: Array.filter(all.backups, (one) => one.id !== id) })),
+      ),
+  },
   restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),
   restored: () =>
     Effect.map(Effect.andThen(asked(outside, "restored"), Ref.get(outside.backups)), Struct.get("restored")),

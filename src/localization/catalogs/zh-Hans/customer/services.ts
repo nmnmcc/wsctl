@@ -146,11 +146,20 @@ export const services: CustomerTexts["services"] = {
     /** What tells SSH keys apart. */
     key: { name: "名称", type: "类型", fingerprint: "指纹" },
     /** What is asked when a machine is made anew, and what becomes of it. */
-    reinstall: { otherKey: "其他密钥", confirm: "主机名确认", erased: "硬盘内容删除" },
+    reinstall: {
+      snapshot: (days: string) => `快照，保留 ${days}`,
+      snapshotUntil: (day: string) => `快照保留至 ${day}`,
+      otherKey: "其他密钥",
+      confirm: "主机名确认",
+      erased: "硬盘内容删除",
+    },
     /** That a name need not be given for an address. */
     usualName: "留空：默认名称",
   },
   backups: {
+    reinstalling: "正在重装机器",
+    notReinstalled: "机器未重装",
+    keptUntil: "保留至",
     make: "立即备份",
     ordered: "已开始备份",
     none: "没有备份",

@@ -1,5 +1,5 @@
 /** The backups of a website at its panel: which there are, having one made, and going back to one. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,12 +9,13 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Status } from "#components/Show";
+import { Day, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
+import { addDays } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView } from "#domain/Services";
-import type { SiteBackupRun } from "#domain/SiteBackups";
+import type { SiteBackup, SiteBackupRun } from "#domain/SiteBackups";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { commands } from "../../Client.ts";
@@ -42,10 +43,12 @@ const Standing = <M>(
   h: Html.H<M>,
   { format }: Pick<Wording, "format">,
   { services: { backups: own } }: CustomerTexts,
-  { restores, step }: SiteBackupRun,
+  { reinstalls, restores, step }: SiteBackupRun,
 ) => {
   const moment = restores === null ? null : format.moment(restores.madeAt);
   if (step === "making") return Status(h, "warn", own.making);
+  if (step === "reinstalling") return Status(h, "warn", own.reinstalling);
+  if (reinstalls) return step === "failed" && Status(h, "bad", own.notReinstalled);
   if (moment === null) return step === "failed" && Status(h, "bad", own.failed);
   if (step === "failed") return Status(h, "bad", own.restoreFailed(moment));
   return step === "done" ? Status(h, "good", own.restored(moment)) : Status(h, "warn", own.restoring(moment));
@@ -109,7 +112,7 @@ export const Backups = Html.component({
               .children(
                 AsyncResult.isFailure(h.queries.backups)
                   ? h.p.class("faint").children(own.unknown)
-                  : Loaded(h, words, h.queries.backups, ({ backups }) =>
+                  : Loaded(h, words, h.queries.backups, ({ backups, keptFor }) =>
                       Table(h, words, {
                         rows: backups,
                         key: (backup) => backup.id,
@@ -125,6 +128,19 @@ export const Backups = Html.component({
                             isNumber: true,
                             cell: ({ megabytes }) => (megabytes === null ? "–" : sizeOf(words, megabytes)),
                           },
+                          ...(keptFor === null
+                            ? []
+                            : [
+                                {
+                                  name: own.keptUntil,
+                                  cell: ({ madeAt: from }: SiteBackup) =>
+                                    Day(
+                                      h,
+                                      words,
+                                      addDays(Predicate.isString(from) ? from : format.dayOf(from), keptFor),
+                                    ),
+                                },
+                              ]),
                           {
                             name: null,
                             cell: (backup) =>

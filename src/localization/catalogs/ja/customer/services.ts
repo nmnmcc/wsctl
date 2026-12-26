@@ -153,11 +153,20 @@ export const services: CustomerTexts["services"] = {
     /** What tells SSH keys apart. */
     key: { name: "名前", type: "種類", fingerprint: "フィンガープリント" },
     /** What is asked when a machine is made anew, and what becomes of it. */
-    reinstall: { otherKey: "別の鍵", confirm: "確認のためのホスト名", erased: "ディスクの内容を削除" },
+    reinstall: {
+      snapshot: (days: string) => `スナップショット（${days}保管）`,
+      snapshotUntil: (day: string) => `スナップショット（${day} まで）`,
+      otherKey: "別の鍵",
+      confirm: "確認のためのホスト名",
+      erased: "ディスクの内容を削除",
+    },
     /** That a name need not be given for an address. */
     usualName: "空欄：既定の名前",
   },
   backups: {
+    reinstalling: "マシンを再インストール中",
+    notReinstalled: "マシンを再インストールできませんでした",
+    keptUntil: "保管期限",
     make: "今すぐバックアップ",
     ordered: "バックアップを開始しました",
     none: "バックアップなし",
