@@ -91,11 +91,6 @@ export const billing: CustomerTexts["billing"] = {
       until: (day: string) => `bis ${day}`,
     },
     transfer: {
-      holder: "Kontoinhaber",
-      iban: "IBAN",
-      account: "Kontonummer",
-      bank: "Bank",
-      reference: "Verwendungszweck",
       code: "QR-Code für Banking-Apps",
       announce: "Überweisung ankündigen",
       withdraw: "Ankündigung zurücknehmen",

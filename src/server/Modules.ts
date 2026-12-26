@@ -51,7 +51,6 @@ import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { refuse } from "./Ledger.ts";
 import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Authority } from "./modules/Authority.ts";
 import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
@@ -523,7 +522,7 @@ export const checkedPlan = Effect.fn("Modules.checkedPlan")(function* (name: Mod
 /** A panel for something new, such as a server. One whose plugin is off is asked for nothing new. */
 export const panelInUse = Effect.fn("Modules.panelInUse")(function* (name: ModuleName) {
   const module = yield* moduleIn((yield* Registry).panel, name);
-  return (yield* isOn(module.plugin)) ? module : yield* refuse("module_unavailable");
+  return (yield* isOn(module.plugin)) ? module : yield* new Refused({ rule: "module_unavailable" });
 });
 
 /** What is stored in the open of a plugin, and of a module beside its sealed settings. */
@@ -592,9 +591,10 @@ const openGateway = Effect.fnUntraced(function* (
   isWanted: (module: Module, settings: { readonly enabled: boolean }) => Effect.Effect<boolean, never, Database>,
 ) {
   const module = Option.fromNullishOr((yield* Registry).gateway.get(name));
-  if (Option.isNone(module)) return yield* refuse("gateway_disabled");
+  if (Option.isNone(module)) return yield* new Refused({ rule: "gateway_disabled" });
   const found = yield* settingsOf(`gateway:${name}`);
-  if (Option.isNone(found) || !(yield* isWanted(module.value, found.value))) return yield* refuse("gateway_disabled");
+  if (Option.isNone(found) || !(yield* isWanted(module.value, found.value)))
+    return yield* new Refused({ rule: "gateway_disabled" });
   return yield* module.value.open(found.value.settings);
 });
 
@@ -653,7 +653,7 @@ export const registrar = Effect.fn("Modules.registrar")(function* (name: Registr
   const module = yield* registrarOf(name);
   const found = yield* settingsOf(`registrar:${name}`);
   if (Option.isNone(found) || !found.value.enabled || !(yield* isOn(module.plugin))) {
-    return yield* refuse("module_unavailable");
+    return yield* new Refused({ rule: "module_unavailable" });
   }
   return yield* module.open(found.value.settings);
 });
@@ -756,7 +756,7 @@ export const labelOf = (words: Words, name: string, language: Language): string 
 export const accessPoint = Effect.gen(function* () {
   const { accessPoint: modules } = yield* Registry;
   const [name] = yield* offeredOf("accessPoint", modules.values());
-  if (name === undefined) return yield* refuse("einvoice_no_access_point");
+  if (name === undefined) return yield* new Refused({ rule: "einvoice_no_access_point" });
   return { name, accessPoint: yield* formerAccessPoint(name) };
 }).pipe(Effect.withSpan("Modules.accessPoint"));
 
@@ -764,7 +764,9 @@ export const accessPoint = Effect.gen(function* () {
 export const formerAccessPoint = Effect.fn("Modules.formerAccessPoint")(function* (name: AccessPointName) {
   const module = yield* moduleIn((yield* Registry).accessPoint, name);
   const found = yield* settingsOf(`accessPoint:${name}`);
-  return Option.isSome(found) ? yield* module.open(found.value.settings) : yield* refuse("module_unavailable");
+  return Option.isSome(found)
+    ? yield* module.open(found.value.settings)
+    : yield* new Refused({ rule: "module_unavailable" });
 });
 
 /** What staff call a module of a plugin, in the operator's own language. */

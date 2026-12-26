@@ -1253,6 +1253,7 @@ export const setup: StaffTexts["setup"] = {
       time: "Durée",
       todo: "Tâche",
       total: "Total",
+      transfer: "Détails du virement",
       unpaid: "Total impayé",
       until: "Jusqu’à",
       used: "Consommation",

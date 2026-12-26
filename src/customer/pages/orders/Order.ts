@@ -255,7 +255,7 @@ export const Order = Html.component({
                 ],
               },
               transfer !== null &&
-                Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, texts, transfer)),
+                Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, transfer)),
               transfer !== null && Remarks(h, words, transfer),
               isUnpaid &&
                 invoice !== null &&

@@ -78,6 +78,13 @@ export const document: Messages["document"] = {
   reference: "Référence",
   notes: "Remarques",
   payTo: "À régler à",
+  transfer: {
+    holder: "Titulaire du compte",
+    iban: "IBAN",
+    account: "Numéro de compte",
+    bank: "Banque",
+    reference: "Référence du virement",
+  },
   page: (page, pages) => `Page ${page} sur ${pages}`,
   ticket: "Demande",
   openedAt: "Ouverte",

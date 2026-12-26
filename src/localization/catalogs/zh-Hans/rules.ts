@@ -165,6 +165,7 @@ export const rule: Messages["rule"] = {
   handover_day_out_of_reach: "日期不在今后 30 天内",
   domain_not_available: "域名已不可注册",
   domain_not_in_state: "域名当前状态不允许此操作",
+  todo_ends_with_domain: "需先在域名处登记完成",
   domain_key_unseen: "域名服务器未使用此密钥签名",
   domain_signed: "新的域名服务器没有该域名的密钥；先关闭 DNSSEC，一天后再更改域名服务器",
   domain_of_website: "已是该网站的域名",

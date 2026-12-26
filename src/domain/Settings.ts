@@ -447,7 +447,7 @@ const usual = {
   taxCompound: setting(Schema.Boolean, false),
   /** Some countries want each tax rounded for each line, and others once for the whole invoice. */
   taxPerLine: setting(Schema.Boolean, false),
-  taxDomains: setting(Schema.Boolean, false),
+  taxDomains: setting(Schema.Boolean, true),
   taxLateFees: setting(Schema.Boolean, false),
   /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
   taxWrittenLines: setting(Schema.Boolean, true),
@@ -606,13 +606,15 @@ export type Settings = typeof Settings.Type;
 export const companyCountry = ({ companyAddress }: Pick<Settings, "companyAddress">): CountryCode | null =>
   companyAddress?.country ?? null;
 
-/** The bank account of the company and whose it is, as the bank asks for the name with a transfer. */
+export type CompanyAccount = Pick<Settings, "bankAccount" | "bankAccountHolder" | "bankCode" | "companyName">;
+
+/** The bank account that the company has named, and whose it is, as the bank asks for the name with a transfer. */
 export const companyAccount = ({
   bankAccount,
   bankAccountHolder,
   bankCode,
   companyName,
-}: Pick<Settings, "bankAccount" | "bankAccountHolder" | "bankCode" | "companyName">): BankDetails | null =>
+}: CompanyAccount): BankDetails | null =>
   bankAccount === ""
     ? null
     : { id: bankAccount, bic: bankCode, name: bankAccountHolder === "" ? companyName : bankAccountHolder };

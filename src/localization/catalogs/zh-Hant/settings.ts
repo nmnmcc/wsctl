@@ -222,7 +222,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商業登記號碼" },
     invoiceContact: { label: "帳單聯絡人" },
     invoicePhone: { label: "帳單聯絡電話" },
-    bankAccount: { label: "銀行帳戶", help: "IBAN 或帳號" },
+    bankAccount: { label: "銀行帳戶", help: "留空則為銀行轉帳所用帳戶" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "帳戶持有人", help: "留空則為公司名稱" },
     untaxedCategory: { label: "無稅明細的類別" },

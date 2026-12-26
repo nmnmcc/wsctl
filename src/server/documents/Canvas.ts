@@ -34,5 +34,7 @@ export interface Canvas {
     until: number,
     y: number,
   ) => void;
+  /** Fills what a path of SVG goes around. */
+  readonly shape: (outlines: string, color: string) => void;
   readonly picture: (picture: string, x: number, y: number, width: number, height: number) => void;
 }

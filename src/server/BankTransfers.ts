@@ -9,12 +9,14 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { PayableId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import { partsOf } from "#localization/Transfers";
 
 import * as Holds from "./Holds.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
 import { Account, accountMoney, known, Office } from "./Operation.ts";
+import * as OwnAccount from "./OwnAccount.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 
@@ -85,6 +87,47 @@ export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, ga
     waitsUntil: yield* lastDayOf(invoices),
   } satisfies BankTransfer;
 });
+
+/**
+ * The transfer that is waited for if nobody does anything else: the one that was announced, or else one in the way that
+ * was chosen, or the first that is offered if none was. Nothing if that is another way, or if something is charged by
+ * itself, as it would be paid twice.
+ */
+export const expected = Effect.fn("BankTransfers.expected")(function* (id: PayableId) {
+  const { customer } = yield* Account;
+  const [announced] = yield* announcedOf(id);
+  if (announced?.hold?._tag === "Transfer") return yield* view(id, announced.hold.gateway);
+  const invoices = yield* Payables.openOf(id);
+  const charges = yield* Effect.forEach(invoices, Payments.chargeOf);
+  if (Array.some(charges, Predicate.isNotNull)) return yield* new NotFound();
+  const chosen = invoices[0].gateway ?? customer.gateway;
+  const offered = yield* Payments.offeredFor(customer, invoices, Payables.balanceOf(invoices));
+  const ways = Array.filter(offered, (way) => way === chosen);
+  const [way] = yield* OwnAccount.sentTo(Array.isReadonlyArrayEmpty(ways) ? offered : ways);
+  return way === undefined ? yield* new NotFound() : yield* view(id, way);
+}, Effect.option);
+
+/** What stands on a transfer, for those who read beside it what they owe: how much only if that is in another currency. */
+export const rowsOf = (
+  {
+    amount,
+    owed,
+    payee,
+    reference,
+  }: Pick<BankTransfer, "payee" | "reference"> & Partial<Pick<BankTransfer, "amount" | "owed">>,
+  wording: Parameters<typeof partsOf>[1],
+) =>
+  Array.map(
+    partsOf(
+      {
+        payee,
+        reference,
+        amount: amount === undefined || amount.currency.code === owed?.currency.code ? null : amount,
+      },
+      wording,
+    ),
+    ({ name, text }) => ({ label: name, value: text }),
+  );
 
 /** Leaves the invoices alone for some days, as their customer says that they have sent the money. */
 export const announce = Effect.fn("BankTransfers.announce")(function* (id: PayableId, gateway: GatewayName) {

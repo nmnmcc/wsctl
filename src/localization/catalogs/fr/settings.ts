@@ -225,7 +225,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Numéro au registre du commerce" },
     invoiceContact: { label: "Contact pour les factures" },
     invoicePhone: { label: "Téléphone pour les factures" },
-    bankAccount: { label: "Compte bancaire", help: "IBAN ou numéro de compte" },
+    bankAccount: { label: "Compte bancaire", help: "Vide : compte des virements bancaires" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Titulaire du compte", help: "Vide : nom de l’entreprise" },
     untaxedCategory: { label: "Catégorie des lignes sans taxe" },

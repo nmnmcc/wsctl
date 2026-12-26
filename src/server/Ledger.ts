@@ -32,6 +32,7 @@ import type { Jobs } from "./Jobs.ts";
 import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
+import type { Vault } from "./security/Vault.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -75,7 +76,7 @@ type Delivering = (
 ) => Effect.Effect<
   void,
   Failure | Refused,
-  Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery | Registry
+  Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery | Registry | Vault
 >;
 
 /** What a payment changes besides the books. */

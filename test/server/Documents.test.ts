@@ -497,7 +497,8 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(sheet.buyer, { name: "青木商店　御中" });
       assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
-      assert.deepStrictEqual(sheet.schedule, {
+      assert.deepStrictEqual(sheet.aside, {
+        code: "",
         title: "お支払いの予定",
         rows: [
           { label: "前払い金 30%（承諾時）", value: "￥9,639" },
@@ -545,7 +546,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ],
         }),
       );
-      World.isWith(yield* sheetOf(quotePdf(quote)), { mark: "Draft", schedule: null, signing: null });
+      World.isWith(yield* sheetOf(quotePdf(quote)), { mark: "Draft", aside: null, signing: null });
       yield* operation(Quotes.send(quote));
       const { acceptAt, mark, signing } = yield* sheetOf(quotePdf(quote));
       assert.strictEqual(mark, "");
@@ -697,10 +698,17 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         paper: "LETTER",
         header: "Seit 1999",
       });
-      assert.deepStrictEqual(Array.takeRight(sheet.foot, 2), [
-        "Handelsregister: HRB 1234\nTown court 12",
-        `Zahlbar an\nBeispiel GmbH\nDE02 1203 0000 0000 2020 51\nBIC: BYLADEM1001\nReferenz: ${invoice.number}`,
-      ]);
+      assert.strictEqual(Array.last(sheet.foot).pipe(Option.getOrThrow), "Handelsregister: HRB 1234\nTown court 12");
+      assert.deepStrictEqual(sheet.aside, {
+        title: "Zahlbar an",
+        rows: [
+          { label: "Verwendungszweck", value: sheet.number },
+          { label: "Kontoinhaber", value: "Beispiel GmbH" },
+          { label: "IBAN", value: "DE02 1203 0000 0000 2020 51" },
+          { label: "BIC", value: "BYLADEM1001" },
+        ],
+        code: "",
+      });
       const { name } = yield* inquiry(invoicePdf(invoice.id));
       assert.strictEqual(name, `Beispiel-GmbH-${sheet.day}-${sheet.number}.pdf`);
     }),
@@ -748,7 +756,7 @@ const sample: Sheet = {
   introduction: "",
   items: { columns, rows: [["Hosting", "$10.00"]], total: null },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
-  schedule: null,
+  aside: null,
   further: null,
   notes: null,
   acceptAt: "",
@@ -899,7 +907,7 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
           ),
           buyer: { name: long, lines: strange },
           facts: [{ label: long, value: long }],
-          schedule: { title: long, rows: [{ label: long, value: long }] },
+          aside: { title: long, rows: [{ label: long, value: long }], code: long },
           acceptAt: long,
           signing: { place: long, name: long },
           notes: { title: long, text: Array.join(strange, "\n") },

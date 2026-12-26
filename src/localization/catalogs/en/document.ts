@@ -77,6 +77,13 @@ export const document: Messages["document"] = {
   reference: "Reference",
   notes: "Notes",
   payTo: "Pay to",
+  transfer: {
+    holder: "Account holder",
+    iban: "IBAN",
+    account: "Account number",
+    bank: "Bank",
+    reference: "Payment reference",
+  },
   page: (page, pages) => `Page ${page} of ${pages}`,
   ticket: "Ticket",
   openedAt: "Opened",

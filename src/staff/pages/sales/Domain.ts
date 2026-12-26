@@ -133,7 +133,7 @@ export const Domain = Html.component({
               props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "text" },
             });
 
-        const asking = (which: "handover" | "registry") =>
+        const asking = (which: "done" | "handover" | "registry") =>
           StaffRoute.Domain.href({ params: { id }, search: { form: which } });
         const isLive = isLiveDomain(domain.status);
         const deeds = Deeds(h, {
@@ -141,6 +141,12 @@ export const Domain = Html.component({
             subject: id,
             shown: 2,
             entries: [
+              domain.left !== null &&
+                visit.may("services.commands") && {
+                  label: own.recorded[domain.left],
+                  icon: "check",
+                  href: asking("done"),
+                },
               visit.may("services.change") && {
                 label: common.edit,
                 icon: "edit",

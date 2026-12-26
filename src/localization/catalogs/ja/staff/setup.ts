@@ -1178,6 +1178,7 @@ export const setup: StaffTexts["setup"] = {
       time: "有効な期間",
       todo: "タスク",
       total: "合計",
+      transfer: "振込先の情報",
       unpaid: "未払いの合計",
       until: "終了日時",
       used: "使用量",

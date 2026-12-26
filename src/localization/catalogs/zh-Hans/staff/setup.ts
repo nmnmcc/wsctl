@@ -1178,6 +1178,7 @@ export const setup: StaffTexts["setup"] = {
       time: "期限",
       todo: "待办事项",
       total: "总金额",
+      transfer: "转账资料",
       unpaid: "未付总额",
       until: "截止时间",
       used: "用量",

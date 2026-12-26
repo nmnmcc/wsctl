@@ -76,6 +76,11 @@ export const DomainJob = Schema.Literals([
 ]);
 export type DomainJob = typeof DomainJob.Type;
 
+/** What somebody has to do about a domain if no registrar does it. */
+export const HandWork = DomainJob.pick(["register", "transfer", "renew"]);
+export type HandWork = typeof HandWork.Type;
+export const isHandWork = Schema.is(HandWork);
+
 /** Somebody of an account: its owner, or one of its contacts. */
 export const Addressee = Schema.TaggedUnion({ Owner: {}, Contact: { id: ContactId } });
 export type Addressee = typeof Addressee.Type;

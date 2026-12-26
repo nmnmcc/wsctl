@@ -94,11 +94,6 @@ export const billing = {
       until: (day: string) => `until ${day}`,
     },
     transfer: {
-      holder: "Account holder",
-      iban: "IBAN",
-      account: "Account number",
-      bank: "Bank",
-      reference: "Payment reference",
       code: "QR code for banking apps",
       announce: "Announce the transfer",
       withdraw: "Withdraw the announcement",

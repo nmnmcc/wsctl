@@ -1189,6 +1189,7 @@ export const setup: StaffTexts["setup"] = {
       time: "Dauer",
       todo: "Aufgabe",
       total: "Gesamtbetrag",
+      transfer: "Angaben zur Überweisung",
       unpaid: "Offener Gesamtbetrag",
       until: "Bis",
       used: "Verbrauch",

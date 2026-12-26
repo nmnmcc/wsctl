@@ -7,6 +7,7 @@ import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
 import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
+import { HandWork } from "./Job.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -320,8 +321,14 @@ export const StaffDomainView = Schema.Struct({
   notes: Schema.String,
   /** The latest first. */
   notices: Schema.Array(DomainNotice),
+  /** What wsctl left to the staff to do by hand, if they have not recorded it as done yet. */
+  left: Schema.NullOr(HandWork),
 });
 export type StaffDomainView = typeof StaffDomainView.Type;
+
+/** What staff have done about a domain by hand, and the day on which it expires now, as its registrar says. */
+export const WorkDone = Schema.Struct({ work: HandWork, expiresOn: CalendarDate });
+export type WorkDone = typeof WorkDone.Type;
 
 export const DomainFilter = Schema.Struct({
   /** Part of a name, in any script. */

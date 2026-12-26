@@ -225,7 +225,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Trade register number" },
     invoiceContact: { label: "Contact for invoices" },
     invoicePhone: { label: "Telephone for invoices" },
-    bankAccount: { label: "Bank account", help: "IBAN or account number" },
+    bankAccount: { label: "Bank account", help: "Blank: the account for bank transfers" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Account holder", help: "Blank: name of the company" },
     untaxedCategory: { label: "Category of untaxed lines" },

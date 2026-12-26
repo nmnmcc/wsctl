@@ -222,7 +222,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Número no registro comercial" },
     invoiceContact: { label: "Contato para faturas" },
     invoicePhone: { label: "Telefone para faturas" },
-    bankAccount: { label: "Conta bancária", help: "IBAN ou número da conta" },
+    bankAccount: { label: "Conta bancária", help: "Vazio: conta das transferências bancárias" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Titular da conta", help: "Vazio: nome da empresa" },
     untaxedCategory: { label: "Categoria dos itens sem imposto" },

@@ -222,7 +222,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商業登記番号" },
     invoiceContact: { label: "請求書の担当者" },
     invoicePhone: { label: "請求書の電話番号" },
-    bankAccount: { label: "銀行口座", help: "IBAN または口座番号" },
+    bankAccount: { label: "銀行口座", help: "空欄の場合は銀行振込の口座" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "口座名義", help: "空欄の場合は会社名" },
     untaxedCategory: { label: "税のない明細の区分" },

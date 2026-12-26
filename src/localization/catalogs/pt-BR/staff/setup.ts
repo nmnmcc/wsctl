@@ -1245,6 +1245,7 @@ export const setup: StaffTexts["setup"] = {
       time: "Prazo",
       todo: "Tarefa",
       total: "Total",
+      transfer: "Dados da transferência",
       unpaid: "Total em aberto",
       until: "Até",
       used: "Uso",

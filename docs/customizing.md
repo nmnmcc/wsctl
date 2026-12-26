@@ -243,8 +243,11 @@ every page has your name, address, tax number, number in the trade register and 
   address stand there.
 - **Text at the foot** of every page, below your tax number. Many countries want the court of registration or the
   directors on the letters of a company. That belongs there.
-- **Bank account on documents**: the foot of invoices, corrections and statements names your bank account from
-  **Settings → Company**, with what a transfer has to refer to, as long as something is to be paid.
+- **Bank account on documents**: as long as something is to be paid, an invoice says beside its total where to send the money
+  and what to write on the transfer, with a QR code for the apps of banks if it is in euros. Corrections and statements say it at
+  their foot. The account is the one of [bank transfers](integrations.md#bank-transfer). Whoever has chosen another way to pay,
+  or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company**: that one is
+  always named.
 - **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **PDF attached to mails**, or only a link to the page.
 

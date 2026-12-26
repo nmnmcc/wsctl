@@ -88,11 +88,6 @@ export const billing: CustomerTexts["billing"] = {
       until: (day: string) => `至 ${day}`,
     },
     transfer: {
-      holder: "收款人",
-      iban: "IBAN",
-      account: "帳號",
-      bank: "銀行",
-      reference: "轉帳備註",
       code: "供銀行應用程式掃描的 QR 碼",
       announce: "登記轉帳",
       withdraw: "撤銷登記",

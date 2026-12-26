@@ -8,6 +8,7 @@ import { write } from "#domain/Numbering";
 import * as Rate from "#domain/Rate";
 import type { common, Variable } from "#domain/Templates";
 
+import * as BankTransfers from "../BankTransfers.ts";
 import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
 import { signInPage } from "../Site.ts";
@@ -15,6 +16,9 @@ import type { Wording } from "../Wording.ts";
 import { type FactsFor, itemsOf, valuesOf } from "./Facts.ts";
 
 export const ticketNumber = "ABCD2345";
+
+/** Whoever sends the money themselves is not charged for it, so no mail says both. */
+export const sentByHand = { chargeOn: "", payMethod: "" } as const satisfies Partial<Record<Variable, string>>;
 
 /** A fact for every variable but those that every message has. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
@@ -151,6 +155,16 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     time: messages.vocabulary.permissionTime.day,
     todo: `${messages.vocabulary.task.register}: ${domain}`,
     total: money(32),
+    transfer: valuesOf(
+      BankTransfers.rowsOf(
+        {
+          payee: { holder: sample.customer, number: "DE02120300000000202051", bank: "", bic: "BYLADEM1001" },
+          reference: invoice,
+        },
+        { format, messages },
+      ),
+      messages,
+    ),
     unpaid: balance,
     until: format.instantWithZone(now),
     used: format.quantity(Quantity.make(80_000)),

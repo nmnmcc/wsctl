@@ -570,6 +570,8 @@ export const sales: StaffTexts["sales"] = {
     },
     section: "注册商操作",
     noRegistrar: "无注册商；注册和续费需手动办理",
+    recorded: { register: "已注册", transfer: "已转入", renew: "已续费" },
+    expiryHint: "以注册商显示的日期为准",
     register: "注册",
     transfer: "发起转入",
     renew: "续费",

@@ -550,8 +550,8 @@ their browser tells, and at the checkout goes by what they enter there.
 - A credit note takes back the taxes of what it takes back, at the rates of the invoice. Several of them together never take
   back more or less than the invoice charged, to the last cent.
 - A rule with a rate of 0 % stands on the invoice with its name. That is a place for the reason why no tax is due.
-- Products and add-ons are taxed if they are marked as **Taxable**. Domains and late fees have settings of their own,
-  **Tax domains** and **Tax late fees**, which are off at first.
+- Products and add-ons are taxed if they are marked as **Taxable**. **Tax domains** does the same for all domains, and is on at
+  first. **Tax late fees** is off at first, as many countries see a late fee as damages, on which there is no tax.
 - A line that staff write on an invoice or a quote has a box **Taxed** too. **Tax lines written by hand** says whether it is
   ticked at first.
 - Buying credit is never taxed. The invoice that is paid from it is.
@@ -1648,8 +1648,9 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company**: the number in the trade register, a contact with telephone, and the bank
-account to transfer to, with its holder if that is not your company. **Settings → E-invoices** has what e-invoices call
+What it says of you is in **Settings → Company**: the number in the trade register, and a contact with telephone. The bank
+account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
+commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
 anything is missing, with a link to where it is set, and how many customers receive it. How to
 pay follows the [way to pay](#how-customers-see-the-ways-to-pay) of the invoice: through the provider, or by a transfer
@@ -2475,7 +2476,7 @@ them it pays those. Each gets it in a way of their own:
 | Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail |
 
 wsctl moves no money itself. For the transfers the form has a file with exactly the amounts that it shows, before you book
-them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, yours in the settings
+them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, [yours](integrations.md#bank-transfer)
 included, have an IBAN, and otherwise a **Table of transfers**. The reference and the day that you enter stand in the file,
 on the page of the affiliate, and in the mail. Whoever cannot be paid any more, such as because they have turned it into
 credit meanwhile, stays in the list with the reason, and the others are paid.

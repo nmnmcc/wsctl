@@ -37,6 +37,20 @@ const germanShop = (rules: Parameters<typeof World.setRules>[0] = {}) =>
 const amountsOf = ({ items }: { readonly items: ReadonlyArray<{ readonly amount: number }> }) =>
   Array.map(items, Struct.get("amount"));
 
+layer(World.layer, { buildPerTest: true })("The tax on domains", (test) => {
+  test.effect("is charged like the one on products as soon as there is a tax, without another switch", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* addRule("DE", 19_000);
+      const { id } = yield* World.addCustomer("Berta", { address: addressIn("DE") });
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      const { subtotal, total } = yield* World.invoiceNow(invoice.id);
+      assert.isAbove(subtotal, 0);
+      assert.strictEqual(total, Math.round(subtotal * 1.19));
+    }),
+  );
+});
+
 layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the operator's country", (test) => {
   /** A customer with a service, an add-on and a domain for a year. */
   const bought = Effect.fnUntraced(function* (name: string, country: string) {

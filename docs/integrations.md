@@ -978,9 +978,11 @@ Other names are proposed for such an extension too, as long as its registry tell
 wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
 an address that a server redirects to there.
 
-When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Domain work to do by hand** in their profile gets a mail. Register the domain, then choose **Edit domain** and
-enter the status and the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every
-day until the new day is entered.
+When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Domain
+work to do by hand** in their profile gets a mail. Register the domain, then press **Registered** on the page of the to-do or of the
+domain, and enter the day on which it expires, as the registrar states it. The domain is active then, its customer gets the usual
+mail, and the to-do is done. For a transfer the button is **Transferred**, and for a renewal **Renewed**. Such a to-do can neither be
+ticked nor deleted before, since the customer has paid for it. If the domain cannot be had, cancel it, and the to-do ends too.
 
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
@@ -1286,6 +1288,10 @@ Enter the account holder and the account number, which is an IBAN or whatever ba
 and **Further instructions**, in every language that your customers read, are for whoever needs them. An IBAN with a mistake
 in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
 itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
+
+The same account is on the invoice and in each mail that asks for the money, with the reference and the further instructions, unless
+the customer has chosen another way to pay or is charged automatically. E-invoices name it, and commissions are paid from it, so you
+enter it only here.
 
 With **Announce the transfer** the customer says that the money is on its way, and the invoice [waits for
 it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**, or

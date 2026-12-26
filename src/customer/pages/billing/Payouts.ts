@@ -98,7 +98,7 @@ export const Payout = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { credit, invoice, payouts: own } = texts.billing;
+      const { credit, payouts: own } = texts.billing;
       const { available, back, kept, minimum, source, toBank } = h.props;
       const { currency } = available;
       const money = (amount: Amount.Amount) => format.money({ amount, currency });
@@ -160,10 +160,14 @@ export const Payout = Html.component({
                 .key("account")
                 .class("stack")
                 .children(
-                  fields.text(Form.at({ path, set, value: account }, "holder"), { label: invoice.transfer.holder }),
+                  fields.text(Form.at({ path, set, value: account }, "holder"), {
+                    label: messages.document.transfer.holder,
+                  }),
                   fields.text(Form.at({ path, set, value: account }, "number"), { label: own.number }),
                   fields.text(Form.at({ path, set, value: account }, "bic"), { label: "BIC" }),
-                  fields.text(Form.at({ path, set, value: account }, "bank"), { label: invoice.transfer.bank }),
+                  fields.text(Form.at({ path, set, value: account }, "bank"), {
+                    label: messages.document.transfer.bank,
+                  }),
                 ),
             Effects(h, words, effects),
             fields.finish(amount > 0 ? own.submit(money(amount)) : own.payOut, back),

@@ -1230,6 +1230,7 @@ export const setup = {
       time: "For how long",
       todo: "To-do",
       total: "Total",
+      transfer: "Transfer details",
       unpaid: "Total unpaid",
       until: "Until",
       used: "Used",

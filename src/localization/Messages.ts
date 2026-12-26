@@ -295,6 +295,15 @@ export interface DocumentWords {
   readonly register: string;
   /** Stands above the account to which the money goes. */
   readonly payTo: string;
+  /** What is written on a transfer. */
+  readonly transfer: {
+    readonly holder: string;
+    readonly iban: string;
+    /** The number of an account that is no IBAN. */
+    readonly account: string;
+    readonly bank: string;
+    readonly reference: string;
+  };
   readonly page: (page: number, pages: number) => string;
   /** A ticket on paper, and the moments at which it was opened and closed. */
   readonly ticket: string;
