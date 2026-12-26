@@ -68,6 +68,7 @@ import {
 import { permissionsIn } from "#localization/Allowed";
 import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
+import { disputeReason } from "#localization/Disputed";
 import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
@@ -1806,11 +1807,11 @@ const abouts = {
     };
   }),
   StaffDispute: Effect.fnUntraced(function* ({ disputeId }) {
-    const { about, dueBy, reason } = yield* aboutDispute(disputeId);
+    const { about, dueBy, reasonIn } = yield* aboutDispute(disputeId);
     return {
       facts: (wording) => ({
         ...about(wording),
-        reason,
+        reason: reasonIn(wording),
         dueBy: dueBy === null ? "" : wording.format.instantWithZone(dueBy),
       }),
     };
@@ -2209,7 +2210,7 @@ const abouts = {
 /** A dispute, and what every mail about one says of it. */
 const aboutDispute = Effect.fnUntraced(function* (id: DisputeId) {
   const { read } = yield* Database;
-  const { amount, customer, dueBy, gateway, payment, reason } = yield* asked(
+  const { amount, cause, customer, dueBy, gateway, payment, reason } = yield* asked(
     read.query.disputes.findFirst({
       where: { id },
       with: {
@@ -2223,7 +2224,7 @@ const aboutDispute = Effect.fnUntraced(function* (id: DisputeId) {
   const modules = yield* Modules.namedOpenly;
   return {
     dueBy,
-    reason,
+    reasonIn: ({ messages }: Wording) => disputeReason(messages, { cause, reason }),
     about: ({ format, translate }: Wording) => ({
       customer: customer.name,
       amount: format.money({ amount, currency: { code, decimals } }),

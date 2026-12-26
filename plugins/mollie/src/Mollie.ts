@@ -130,6 +130,13 @@ const describe = ({ details, method }: typeof Mandate.Type) => {
   return { label: labelOf("IBAN", lastOf(details.consumerAccount)), expires: null };
 };
 
+/**
+ * Why a payment was taken back. Only a debit comes back with a code, one of those that banks give each other: MD01 is that
+ * nobody has allowed it.
+ */
+const causeOfReturn = (code: string | undefined): Gateway.DisputeCause | undefined =>
+  code === undefined ? undefined : code === "MD01" ? "unauthorized" : "debit_returned";
+
 /** Statuses of a payment that are final without the money. */
 const unpaid = ["canceled", "expired", "failed"];
 
@@ -199,6 +206,7 @@ const outcomeOf = Effect.fnUntraced(function* (payment: Payment, kept: Gateway.K
         reference: chargeback.id,
         amount: yield* fromMollie(chargeback.amount),
         reason: chargeback.reason?.code ?? "chargeback",
+        cause: causeOfReturn(chargeback.reason?.code),
         state: chargeback.reversedAt === undefined || chargeback.reversedAt === null ? "lost" : "won",
         dueBy: null,
         fee: null,

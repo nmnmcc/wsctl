@@ -199,7 +199,7 @@ export const account: CustomerTexts["account"] = {
     correspondence: "Factures et adresse e-mail du compte",
     email: "Adresse e-mail du compte",
     saved: "Enregistré ; l’ancienne adresse a été informée",
-    goesTo: (kind: string, name: string) => `${kind} → ${name}`,
+    goesTo: (kind: string, name: string) => `${kind} pour ${name}`,
     /** Why mails of a kind cannot stop going to the address of the account. */
     alone: (kind: string) => `${kind} : seule adresse`,
     always: (kind: string) => `${kind} : toujours à cette adresse`,

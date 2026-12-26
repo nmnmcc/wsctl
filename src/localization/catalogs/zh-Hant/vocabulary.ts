@@ -223,6 +223,17 @@ export const vocabulary: Messages["vocabulary"] = {
   feeStanding: { offered: "待接受", accepted: "已接受", declined: "已拒絕", withdrawn: "已撤回", expired: "已過期" },
   payoutState: { waiting: "待匯款", paid: "已匯款", declined: "已拒絕", withdrawn: "已撤回" },
   disputeState: { answer: "待答覆", waits: "等待中", won: "已勝訴", lost: "已敗訴" },
+  disputeCause: {
+    unauthorized: "未經授權的付款",
+    unrecognized: "不認識的付款",
+    not_received: "未收到產品",
+    not_as_described: "產品與描述不符",
+    duplicate: "重複扣款",
+    wrong_amount: "金額錯誤",
+    not_refunded: "未收到退款",
+    cancelled: "付款前已取消",
+    debit_returned: "銀行退回扣款",
+  },
   restart: { never: "連續編號", yearly: "每年從 1 開始", monthly: "每月從 1 開始" },
   quoteStage: {
     draft: "草稿",

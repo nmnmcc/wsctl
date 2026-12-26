@@ -30,7 +30,7 @@ import { PremiumCosts } from "#domain/Costs";
 import { CreditCause, CreditReason } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
-import { DisputeState, Evidence } from "#domain/Disputes";
+import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
 import { DomainFacts } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
@@ -1530,6 +1530,7 @@ export const conversions = snakeCase.table(
 );
 
 export const disputeState = pgEnum("dispute_state", DisputeState.literals);
+export const disputeCause = pgEnum("dispute_cause", DisputeCause.literals);
 
 /** A payment that its payer questions at their bank or at the provider. */
 export const disputes = snakeCase.table(
@@ -1550,7 +1551,10 @@ export const disputes = snakeCase.table(
     reference: text().notNull(),
     /** In the currency of the payment. */
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** In the words of the provider. */
     reason: text().notNull(),
+    /** In ours, if they say one of these. */
+    cause: disputeCause(),
     state: disputeState().notNull(),
     dueBy: instant(),
     /** When the provider told the latest of it. What it told before that changes nothing. */

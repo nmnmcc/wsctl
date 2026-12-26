@@ -240,6 +240,17 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   payoutState: { waiting: "A enviar", paid: "Enviado", declined: "Recusado", withdrawn: "Retirado" },
   disputeState: { answer: "A responder", waits: "Aguardando", won: "Ganha", lost: "Perdida" },
+  disputeCause: {
+    unauthorized: "Pagamento não autorizado",
+    unrecognized: "Pagamento não reconhecido",
+    not_received: "Produto não recebido",
+    not_as_described: "Produto diferente da descrição",
+    duplicate: "Cobrado duas vezes",
+    wrong_amount: "Valor incorreto",
+    not_refunded: "Reembolso não recebido",
+    cancelled: "Cancelado antes do pagamento",
+    debit_returned: "Débito devolvido pelo banco",
+  },
   restart: { never: "Contínua", yearly: "A partir de 1 a cada ano", monthly: "A partir de 1 a cada mês" },
   quoteStage: {
     draft: "Rascunho",

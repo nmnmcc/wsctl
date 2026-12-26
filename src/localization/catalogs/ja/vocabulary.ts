@@ -229,6 +229,17 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   payoutState: { waiting: "送金待ち", paid: "送金済み", declined: "却下", withdrawn: "取り下げ" },
   disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },
+  disputeCause: {
+    unauthorized: "承認していない支払い",
+    unrecognized: "覚えのない支払い",
+    not_received: "商品が届いていない",
+    not_as_described: "商品が説明と異なる",
+    duplicate: "二重請求",
+    wrong_amount: "金額の誤り",
+    not_refunded: "返金が届いていない",
+    cancelled: "支払い前に解約済み",
+    debit_returned: "銀行による引き落としの返却",
+  },
   restart: { never: "通し番号", yearly: "毎年 1 から", monthly: "毎月 1 から" },
   quoteStage: {
     draft: "下書き",
