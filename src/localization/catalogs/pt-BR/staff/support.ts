@@ -115,7 +115,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Remover etiqueta ${tag}`,
     describe: "Editar assunto",
     about: "Detalhes",
-    ofMessage: (name: string): string => `Mensagem de ${name}`,
+    ofMessage: (name: string, number: string): string => `Mensagem ${number} de ${name}`,
     give: {
       question: "Repassar chamado",
       consequence: "Sem acesso ao chamado depois; o texto não enviado é perdido",

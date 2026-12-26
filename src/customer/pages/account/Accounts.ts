@@ -310,7 +310,11 @@ export const Accounts = Html.component({
                         !isOwner &&
                         Menu(h, {
                           key: id,
-                          props: { id: h.id(`menu ${id}`), label: name, icon: "more" },
+                          props: {
+                            id: h.id(`menu ${id}`),
+                            label: messages.common.about(messages.common.more, name),
+                            icon: "more",
+                          },
                           slots: {
                             entries: MenuLink(h, {
                               label: own.leave,

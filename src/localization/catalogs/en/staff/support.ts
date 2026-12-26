@@ -94,7 +94,7 @@ export const support = {
     describe: "Edit subject",
     about: "Details",
     /** What the menu at a message is about. */
-    ofMessage: (name: string): string => `Message from ${name}`,
+    ofMessage: (name: string, number: string): string => `Message ${number} from ${name}`,
     /** Before a ticket goes to a department or to someone else, so that whoever does it sees it no more. */
     give: {
       question: "Hand over ticket",

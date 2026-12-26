@@ -326,7 +326,7 @@ export const Admin = Html.component({
                   Menu(h, {
                     props: {
                       subject: id,
-                      label: name,
+                      about: name,
                       entries: More.possible([
                         mayChange &&
                           !disabled && {

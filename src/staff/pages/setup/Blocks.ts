@@ -142,7 +142,7 @@ export const Blocks = Html.component({
                     key: id,
                     props: {
                       subject: id,
-                      label: subjectName(words, subject),
+                      about: subjectName(words, subject),
                       entries: [{ name: "remove", label: common.remove, icon: "delete", isBad: true }],
                     },
                   }),

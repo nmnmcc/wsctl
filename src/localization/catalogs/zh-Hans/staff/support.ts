@@ -82,7 +82,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `移除标签“${tag}”`,
     describe: "编辑主题",
     about: "详细信息",
-    ofMessage: (name: string): string => `${name}的消息`,
+    ofMessage: (name: string, number: string): string => `${name}的第 ${number} 条消息`,
     give: {
       question: "转交工单",
       consequence: "之后无法再查看此工单；未发送的内容会丢失",

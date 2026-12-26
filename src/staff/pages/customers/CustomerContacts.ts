@@ -240,7 +240,7 @@ export const CustomerContacts = Html.component({
                         key: id,
                         props: {
                           subject: { id: customer.id, contactId: id },
-                          label: name,
+                          about: name,
                           entries: [
                             userId !== null && {
                               label: own.person,

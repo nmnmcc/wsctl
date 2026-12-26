@@ -447,6 +447,9 @@ export const Talk = Html.component({
           ),
       ] as const;
 
+      /** Which of the messages it is, from the first one on, so that no two are called alike. */
+      const placeOf = (reply: StaffReplyView) => Array.countBy(ticket.replies, ({ id: one }) => one <= reply.id);
+
       const conversation = (replies: ReadonlyArray<StaffReplyView>) =>
         Conversation(h, words, replies, {
           voice: voiceOf,
@@ -457,7 +460,7 @@ export const Talk = Html.component({
               props: {
                 ticketId: id,
                 reply,
-                label: own.ofMessage(voiceOf(reply).name),
+                label: own.ofMessage(voiceOf(reply).name, words.format.number(placeOf(reply))),
                 isOnly: ticket.replies.length === 1,
               },
             }),
