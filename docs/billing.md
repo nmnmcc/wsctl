@@ -2045,8 +2045,11 @@ are deleted, and a mail reminds of it seven days before, if they are kept for lo
 - The account counts among those of its server until it is deleted. A panel that knows the domain already refuses it for a new
   website there, so have the old one go on, or delete it first. Until then neither the server nor the record of the service can be
   deleted, and nobody else can have the account.
-- If you enter the website anew for the same account, as another service of the customer, the account belongs to that one, and is
-  not deleted with what was kept.
+
+Several services of a customer can stand for one account, such as when you have entered a website anew. The account then stays, and
+runs on, until the last of them has ended. If one of them ends before that, or is terminated, only its record ends. The forms for
+that say so, with the name of the other service, and customers read it as well when they cancel.
+
 - An account of a customer is not [erased](security.md#erasing-a-customer) as long as data of theirs are kept.
 
 ### All changes and cancellations

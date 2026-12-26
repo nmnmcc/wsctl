@@ -268,6 +268,7 @@ export const services = {
     reason: "Reason",
     withdrawsInvoice: (number: string) => `Invoice ${number} withdrawn`,
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
+    stays: "Data stay, another service uses them",
   },
   plan: {
     difference: "Difference",

@@ -1,10 +1,14 @@
-/** What becomes of a website once it has ended: for how long its account is kept, stopped, and who can have it back. */
+/**
+ * What becomes of the account of a website that has ended: for how long it is kept, stopped, who can have it back, and
+ * for whom it stays.
+ */
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Exit, HashMap, Option, Ref, Schema, Struct } from "effect";
 
 import type { ServiceId } from "#domain/Ids";
 import { NewService, ServiceEdit } from "#domain/Services";
+import { HostName } from "#domain/Text";
 import { OpenServiceStatus } from "#domain/Vocabulary";
 import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
@@ -87,6 +91,8 @@ const entered = Effect.fnUntraced(function* ({ customerId, id: like }: Provision
   });
   return { customerId, id: yield* World.onAccount(customerId, Entering.enterService(values)) };
 });
+
+const end = (service: Provisioning.Subject) => answerOf(Provisioning.terminate(service, "asked"));
 
 const daily = Effect.gen(function* () {
   assert.strictEqual(yield* World.dailyWork, 0);
@@ -275,6 +281,62 @@ layer(World.layer, { buildPerTest: true })("A website that has ended", (test) =>
       assert.strictEqual(yield* answerOf(erase), "account_has_data");
       yield* Provisioning.terminate(service, "asked");
       assert.strictEqual(yield* answerOf(erase), "done");
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("An account that several services stand for", (test) => {
+  test.effect("stays until the last of them has ended", () =>
+    Effect.gen(function* () {
+      const first = yield* kept;
+      const { domain, username } = yield* World.serviceNow(first.id);
+      const second = yield* entered(first, username);
+      const session = World.contactOf(first.customerId, ["services"]);
+      const seen = inquiry(ofAccount(first.customerId)(OwnServices.view(session, first.id)));
+      const { sharedWith } = yield* inquiry(Services.staffView(first.id));
+      World.isWith(sharedWith, { id: second.id, domain });
+      World.isWith(yield* seen, { isShared: true });
+
+      const before = Array.length(yield* mails);
+      yield* cancel(first);
+      // Neither stopped nor kept for some days, as somebody else needs it.
+      assert.isFalse(yield* atPanel(first.id));
+      World.isWith(yield* World.serviceNow(first.id), { status: "cancelled", keptUntil: null });
+      World.isWith(yield* World.serviceNow(second.id), { status: "active" });
+      World.isWith(yield* seen, { deletedOn: null });
+      assert.include(Array.drop(yield* mails, before), "ServiceEnded");
+      yield* onDay("2025-02-15");
+      assert.isFalse(yield* atPanel(first.id));
+
+      World.isWith(yield* inquiry(Services.staffView(second.id)), { sharedWith: null });
+      yield* Provisioning.terminate(second, "asked");
+      assert.isNull(yield* atPanel(second.id));
+    }),
+  );
+
+  test.effect("does not stay for want of anybody if they end at the same time", () =>
+    Effect.gen(function* () {
+      const first = yield* kept;
+      const second = yield* entered(first, (yield* World.serviceNow(first.id)).username);
+      const answers = yield* Effect.all([end(first), end(second)], { concurrency: "unbounded" });
+      assert.include(answers, "done");
+      // One of them may have to wait for the other, as what the worker does would be tried again.
+      if (answers[0] !== "done") assert.strictEqual(yield* end(first), "done");
+      if (answers[1] !== "done") assert.strictEqual(yield* end(second), "done");
+      assert.isNull(yield* atPanel(first.id));
+    }),
+  );
+
+  test.effect("is one for each website where a customer is one user", () =>
+    Effect.gen(function* () {
+      const first = yield* kept;
+      yield* World.atPanelOfOneUser(first.id);
+      const { domain, username } = yield* World.serviceNow(first.id);
+      const second = yield* entered(first, username);
+      const shared = Effect.map(inquiry(Services.staffView(first.id)), ({ sharedWith }) => sharedWith?.id ?? null);
+      assert.strictEqual(yield* shared, second.id);
+      yield* edit(second, { domain: HostName.make(`other-${domain ?? ""}`) });
+      assert.isNull(yield* shared);
     }),
   );
 });

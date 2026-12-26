@@ -242,6 +242,7 @@ export const services: CustomerTexts["services"] = {
     reason: "原因",
     withdrawsInvoice: (number: string) => `帳單 ${number} 取消`,
     reducesInvoice: (number: string) => `帳單 ${number} 去除此服務`,
+    stays: "資料保留，另一項服務仍在使用",
   },
   plan: {
     difference: "差額",

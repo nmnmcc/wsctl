@@ -104,6 +104,7 @@ import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Services from "../Services.ts";
+import { otherHolder } from "../SharedAccounts.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
@@ -482,9 +483,15 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     return { service, factsOf };
   });
 
-/** The day on which all that is in a service is deleted that ends on a day. */
-const deletedOn = (service: Parameters<typeof deletionOn>[0], endsOn: CalendarDate) =>
-  Effect.map(Office, ({ settings }) => deletionOn(service, endsOn, settings.keepEndedFor));
+/** The day on which all that is in a service is deleted that ends on a day. None if another one has the same account. */
+const deletedOn = Effect.fnUntraced(function* (
+  service: Parameters<typeof deletionOn>[0] & Parameters<typeof otherHolder>[0],
+  endsOn: CalendarDate,
+) {
+  const { settings } = yield* Office;
+  const day = (yield* otherHolder(service)) === undefined ? deletionOn(service, endsOn, settings.keepEndedFor) : null;
+  return ({ format }: Wording) => (day === null ? "" : format.day(day));
+});
 
 /** What a service costs from now on, and with the taxes that its customer pays. Nothing if it costs nothing. */
 const priceOf = Effect.fnUntraced(function* ({
@@ -510,7 +517,7 @@ const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
     facts: (wording: Wording) => ({
       ...factsOf(wording),
       endsOn: isAhead ? wording.format.day(endsOn) : "",
-      until: wording.format.day(until),
+      until: until(wording),
       reason,
     }),
   };
@@ -1433,7 +1440,7 @@ const abouts = {
       facts: (wording) => ({
         ...factsOf(wording),
         endsOn: wording.format.day(endsOn),
-        until: wording.format.day(until),
+        until: until(wording),
         change,
       }),
     };

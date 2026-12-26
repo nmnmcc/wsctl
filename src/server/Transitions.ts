@@ -43,6 +43,7 @@ import {
   serviceName,
 } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { otherHolder } from "./SharedAccounts.ts";
 import * as Taxes from "./Taxes.ts";
 
 const { cancelRequests, customers, orders, products, services, upgrades } = tables;
@@ -348,6 +349,8 @@ const endingsOf = Effect.fnUntraced(function* (id: ServiceId, on: CalendarDate) 
   const { due } = payerFrom(service.customer, taxation);
   // An add-on has the domain of its service, which stays with the account.
   const isWhole = service.parentId === null;
+  const isDeleted =
+    isWhole && (service.product?.module ?? null) !== null && (yield* otherHolder(service)) === undefined;
   const domain =
     service.domain === null || !isWhole
       ? undefined
@@ -361,7 +364,7 @@ const endingsOf = Effect.fnUntraced(function* (id: ServiceId, on: CalendarDate) 
           columns: { id: true, name: true, expiresOn: true },
         });
   return [
-    ...(isWhole && (service.product?.module ?? null) !== null
+    ...(isDeleted
       ? [
           {
             _tag: "Account" as const,

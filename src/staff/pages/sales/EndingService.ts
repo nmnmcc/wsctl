@@ -18,6 +18,7 @@ import { EndCause } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
+import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -104,11 +105,13 @@ const EndingEffects = Html.component({
       const more: ReadonlyArray<Effect | false> = [
         service.panel === null
           ? { icon: "server", name: own.remains }
-          : {
-              icon: "delete",
-              name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
-              end: format.day(addDays(ending.endsOn, service.keptFor ?? 0)),
-            },
+          : service.sharedWith !== null
+            ? { icon: "server", name: own.stays, end: serviceTitle(words, texts, service.sharedWith) }
+            : {
+                icon: "delete",
+                name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
+                end: format.day(addDays(ending.endsOn, service.keptFor ?? 0)),
+              },
         ending.isRefunded &&
           refund !== null &&
           refund.amount > 0 && { icon: "payment", name: own.credit, end: format.money(refund) },

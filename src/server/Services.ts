@@ -76,6 +76,7 @@ import {
   serviceName,
 } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
+import { otherHolder } from "./SharedAccounts.ts";
 import * as SshKeys from "./SshKeys.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
@@ -926,6 +927,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
   const { own, rest, customer, ending, first: firstPeriod, panel } = yield* details(id);
+  const other = yield* otherHolder(rest);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
@@ -960,6 +962,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
     account: yield* PanelChoices.view(rest, rest.product),
+    sharedWith: other === undefined ? null : serviceName(other),
     failedSetup: rest.status === "pending" ? yield* Failures.setupOf(id) : null,
     // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(
