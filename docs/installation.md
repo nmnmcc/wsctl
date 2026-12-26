@@ -297,7 +297,7 @@ systemctl enable --now wsctl
 curl http://127.0.0.1:8080/healthz
 ```
 
-`/healthz` answers `ok` when wsctl reaches its database and the tables are there, and 503 otherwise. Make sure that
+`/healthz` answers `ok` when wsctl reaches its database and can make pages of what is there, and 503 otherwise. Make sure that
 `/usr/bin/node` is the Node.js that you installed.
 
 When it is told to stop, wsctl takes no new requests and gives those that are open ten seconds to end. Jobs that were

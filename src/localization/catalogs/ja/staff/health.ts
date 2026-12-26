@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "すべて正常",
     fine: "正常",
     check: {
+      SecretsLost: "保存された秘密情報の鍵",
       ServerSilent: "サーバー",
       DailyWorkLate: "日次処理",
       JobsWaiting: "処理の待ち時間",
@@ -30,6 +31,13 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "時計",
       OneStepOnly: "フルアクセスの 2 段階認証",
       TaskHeldBack: "日次処理の上限",
+    },
+    SecretsLost: {
+      text: (what: string) => `WSCTL_SECRET_KEY に鍵がないため読めません：${what}。鍵を戻すか、再入力が必要です`,
+      connections: (count: Count) => plural(count, { other: `接続 ${count.text} 件` }),
+      services: (count: Count) => plural(count, { other: `サービスのパスワード ${count.text} 件` }),
+      people: (count: Count) => plural(count, { other: `認証アプリと PIN ${count.text} 件` }),
+      others: (count: Count) => plural(count, { other: `その他の秘密情報 ${count.text} 件` }),
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `サーバー「${name}」が ${moment} から応答なし（${checks}）`,

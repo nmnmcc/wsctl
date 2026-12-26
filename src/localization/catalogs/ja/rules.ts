@@ -310,6 +310,7 @@ export const rule: Messages["rule"] = {
   registration_closed: "新規アカウントの作成は受け付けていません",
   registration_with_order: "アカウントの作成はご注文と同時にのみ可能です",
   second_step_demanded: "2 段階認証が必須です。ほかの手段が設定されていません",
+  secret_lost: "保存された秘密情報を読めません。再入力が必要です",
   second_step_missing: "2 段階認証が設定されていません",
   second_step_first: "2 段階認証が設定されています。パスキーはログイン後に追加できます",
   recovery_codes_expired: "コードの期限切れ、または保存済みです",

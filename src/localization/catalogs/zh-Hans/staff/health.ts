@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "全部正常",
     fine: "正常",
     check: {
+      SecretsLost: "已保存机密的密钥",
       ServerSilent: "服务器",
       DailyWorkLate: "每日任务",
       JobsWaiting: "任务等待时间",
@@ -30,6 +31,13 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "时钟",
       OneStepOnly: "完全访问权限的两步验证",
       TaskHeldBack: "每日任务的单次上限",
+    },
+    SecretsLost: {
+      text: (what: string) => `WSCTL_SECRET_KEY 中缺少密钥，无法读取：${what}。需放回密钥或重新输入`,
+      connections: (count: Count) => plural(count, { other: `${count.text} 个连接` }),
+      services: (count: Count) => plural(count, { other: `${count.text} 个服务密码` }),
+      people: (count: Count) => plural(count, { other: `${count.text} 个身份验证器和 PIN` }),
+      others: (count: Count) => plural(count, { other: `${count.text} 个其他机密` }),
     },
     ServerSilent: (name: string, checks: string, moment: string) => `服务器 ${name} 自 ${moment} 起无响应：${checks}`,
     DailyWorkLate: {

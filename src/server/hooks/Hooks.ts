@@ -81,10 +81,13 @@ export const secretsOf = Effect.fnUntraced(function* (hookId: HookId) {
   return yield* Effect.forEach(yield* Secrets.keptFor({ hookId }), ({ kept }) => vault.open("hook", kept));
 });
 
+/** Of a destination that nobody can read any more. The list still has the others, and staff lead this one elsewhere. */
+const unknownPlace = { channel: "Program", name: "" } as const;
+
 const viewOf = Effect.fnUntraced(function* (hook: typeof hooks.$inferSelect) {
   return {
     ...Struct.omit(hook, ["destination"]),
-    place: placeOf(yield* destinationOf(hook)),
+    place: Option.match(yield* Effect.option(destinationOf(hook)), { onNone: () => unknownPlace, onSome: placeOf }),
     secrets: yield* Secrets.list({ hookId: hook.id }),
   } satisfies HookView;
 });

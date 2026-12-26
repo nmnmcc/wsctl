@@ -49,11 +49,10 @@ export const seal = (job: Job) => Schema.encodeEffect(JobText)(job).pipe(Effect.
 export const namesOf = (job: Job) => Effect.map(Effect.orDie(Schema.encodeEffect(JobText)(job)), namesIn);
 
 /** Opens a job only when it leaves storage for a worker or for staff. */
-export const open = (job: Uint8Array) =>
-  Effect.gen(function* () {
-    const json = yield* Vault.use((vault) => vault.open("job", job));
-    return yield* Schema.decodeEffect(JobText)(Redacted.value(json));
-  }).pipe(Effect.orDie);
+export const open = Effect.fnUntraced(function* (job: Uint8Array) {
+  const json = yield* Vault.use((vault) => vault.open("job", job));
+  return yield* Effect.orDie(Schema.decodeEffect(JobText)(Redacted.value(json)));
+});
 
 /** Seals a job anew, with one record named in the place of another. */
 export const redirect = (job: Uint8Array, from: string, to: string) =>

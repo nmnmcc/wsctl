@@ -78,12 +78,15 @@ const sealedOf = Effect.fnUntraced(function* (settings: Schema.JsonObject) {
   return yield* Vault.use((vault) => vault.seal("plugin", Redacted.make(text)));
 });
 
-/** The settings in a row, unsealed. */
+/**
+ * The settings in a row, unsealed. Those whose key is lost count as not entered, so that everything else goes on and staff
+ * enter them again. What is lost stands among the findings of `Health`.
+ */
 const unsealed = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
   const row = Array.head(rows);
   if (Option.isNone(row)) return Option.none();
   const { enabled, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
-  return Option.some({ enabled, settings: yield* settingsIn(sealed) });
+  return Option.map(yield* Effect.option(settingsIn(sealed)), (settings) => ({ enabled, settings }));
 });
 
 const stored = { value: tables.settings.value };
@@ -625,7 +628,8 @@ export const replacedGateway = Effect.fn("Modules.replacedGateway")(function* (n
     }),
   );
   if (Option.isNone(module) || former === undefined) return Option.none();
-  return Option.some(yield* module.value.open(yield* settingsIn(former.sealed)));
+  const settings = yield* Effect.option(settingsIn(former.sealed));
+  return Option.isNone(settings) ? Option.none() : Option.some(yield* module.value.open(settings.value));
 });
 
 /** The registrars that domains can go to. */

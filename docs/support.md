@@ -432,7 +432,9 @@ done, what was dropped, and what has failed and why.
 
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
 that says so, with the way back: any answer opens it again. **Close silent tickets** under **Settings → Support** says after how
-many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked.
+many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked. A ticket
+that should have closed more than a day ago closes without a mail, such as those that were silent for long when you switch
+this on or set a shorter time.
 
 ## Numbers
 
