@@ -667,7 +667,7 @@ const aboutTicketLink = Effect.fnUntraced(function* ({ ticketId: id }: { readonl
       ticket: ticket.number,
       subject: ticket.subject,
       link: linkFor(reader),
-      validUntil: ticket.accessEndsAt === null ? "" : format.instant(ticket.accessEndsAt),
+      validUntil: ticket.accessEndsAt === null ? "" : format.instantWithZone(ticket.accessEndsAt),
     }),
   };
 });
@@ -729,7 +729,7 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
       ticket: ticket.number,
       subject: ticket.subject,
       actor,
-      at: format.instant(reply.createdAt),
+      at: format.instantWithZone(reply.createdAt),
       message,
       link: linkFor(reader),
     }),
@@ -2125,7 +2125,7 @@ const abouts = {
         day: format.day(format.dayOf(toldAt)),
         // It is made of what its reader may see. Who reads the log may see less.
         entries: Array.map(found, ({ createdAt, link, subject }) => ({
-          at: format.instant(createdAt),
+          at: format.instantWithZone(createdAt),
           subject: Redacted.make(subject),
           link: link ?? "",
         })),

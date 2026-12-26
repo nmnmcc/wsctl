@@ -1,6 +1,6 @@
 /**
  * What stands in each mail of wsctl, from top to bottom. A mail is a record:
- * its subject says what has happened, then come the values with their names,
+ * its subject says what has happened, and below a greeting come the values with their names,
  * and at the end the page where the reader goes on. Sentences are only there
  * where a value is not enough, above all in what protects an account.
  *
@@ -12,7 +12,7 @@
 import { Array, Option, Predicate, Record } from "effect";
 
 import { given } from "#domain/MailText";
-import type { Draft, WordedName } from "#domain/Message";
+import { type Draft, kinds, type WordedName } from "#domain/Message";
 import type { Variable } from "#domain/Templates";
 
 /** What stands behind a name, for each that is not that of a fact by itself. */
@@ -460,6 +460,9 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffKeyEnding: [rows("key", "ending", "endsAt", maybe("lastUsed")), say("key_replaced"), link],
 };
 
+/** Whoever reads a mail is called by their name, as far as it is known. */
+const greeting = "{{greeting}}";
+
 /** What begins the first line of a text that has its own title. */
 const heading = "# ";
 
@@ -471,6 +474,8 @@ export const draftsOf = (words: LetterWords): Readonly<Record<WordedName, Draft>
     body: Array.join(
       [
         ...Option.match(Record.get(titles, name), { onNone: () => [], onSome: (title) => [`${heading}${title}`] }),
+        // Staff get many of them, and want to see what it is about at once.
+        ...(kinds[name] === "staff" ? [] : [greeting]),
         ...Array.map(of, (part) => part(words)),
       ],
       "\n\n",

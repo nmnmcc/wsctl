@@ -129,6 +129,8 @@ export const users = snakeCase.table(
     knownSince: instant(),
     lastLoginAt: instant(),
     lastLoginIp: text().notNull().default(""),
+    /** The time zone of the last browser of theirs, by whose clocks mails tell times as long as an account names none. */
+    timeZone: text(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

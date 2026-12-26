@@ -453,6 +453,22 @@ const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Newcome
 const accountIn = (recipient: Recipient) =>
   recipient._tag === "Customer" ? recipient.id : "customerId" in recipient ? recipient.customerId : null;
 
+/** Has a mail tell times by the clocks of the browser with which somebody signs in, where their account names none. */
+const onTheirClocks = Effect.fnUntraced(function* (readers: ReadonlyArray<Reader>) {
+  const { read } = yield* Database;
+  const known = yield* read.query.users.findMany({
+    where: { email: { in: Array.map(readers, ({ address }) => address) }, timeZone: { isNotNull: true } },
+    columns: { email: true, timeZone: true },
+  });
+  return Array.map(readers, ({ reads, ...reader }): Reader => {
+    const clocks = Array.findFirst(known, ({ email }) => email === reader.address);
+    return {
+      ...reader,
+      reads: { ...reads, timeZone: reads.timeZone ?? Option.getOrNull(Option.map(clocks, ({ timeZone }) => timeZone)) },
+    };
+  });
+});
+
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
   recipient: Recipient,
@@ -490,5 +506,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Colleague: ({ id, notice }) => ofColleague(id, notice, message),
     Staff: ({ also = [], notice }) => ofStaff(notice, message, subject.ticket, also),
   });
-  return Array.dedupeWith(readers, (one, other) => one.address === other.address);
+  const once = Array.dedupeWith(readers, (one, other) => one.address === other.address);
+  // Staff are where the operator is unless they say something else.
+  return kinds[purposeOf(message)] === "staff" ? once : yield* onTheirClocks(once);
 });
