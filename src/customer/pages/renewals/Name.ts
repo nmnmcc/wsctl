@@ -25,8 +25,10 @@ export const nameOf = (words: Wording, what: Named): string =>
 /** What it is, below its name: a domain, or the plan of a service with its add-ons. */
 export const kindOf = (words: Wording, { renewals: own }: CustomerTexts, what: Renewing): string => {
   if (what._tag === "Domain") return own.domain;
-  const plan = what.domain === null ? [] : [counted(words, words.translate(what.product), what.quantity)];
-  return words.format.list([...plan, ...Array.map(what.addons, ({ product }) => words.translate(product))]);
+  const parts = what.domain === null ? what.addons : [what, ...what.addons];
+  return words.format.list(
+    Array.map(parts, ({ product, quantity }) => counted(words, words.translate(product), quantity)),
+  );
 };
 
 export const pageOf = (what: Renewing): string =>

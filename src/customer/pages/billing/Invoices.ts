@@ -213,7 +213,18 @@ export const Invoices = Html.component({
                             cell: (within, { suspendsOn }) =>
                               suspendsOn === null ? null : Day(within, words, suspendsOn),
                           },
-                          { name: document.amount, isNumber: true, cell: (_, { total }) => format.money(total) },
+                          {
+                            name: document.amount,
+                            isNumber: true,
+                            // Of one that is not paid, what is left to pay counts, as in the sum above.
+                            cell: (within, { balance, status, total }) =>
+                              status === "unpaid" && balance.amount !== total.amount
+                                ? within.div(
+                                    format.money(balance),
+                                    within.div.class("small faint").children(own.ofTotal(format.money(total))),
+                                  )
+                                : format.money(total),
+                          },
                         ],
                         next: (invoice) => (isPayable(invoice) ? { label: own.pay, href: payLink(invoice.id) } : null),
                       }),

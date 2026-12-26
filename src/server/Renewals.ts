@@ -66,6 +66,7 @@ import * as PlannedChanges from "./PlannedChanges.ts";
 import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
+import { namedNow } from "./Purchases.ts";
 import * as Reach from "./Reach.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -262,6 +263,7 @@ export const pricedPeriods = Effect.fnUntraced(function* (
   // What was planned for its price is about the plan that it has now.
   const planned = Predicate.isNull(service.changesOn) ? ((yield* plannedFor({ serviceId: service.id })) ?? null) : null;
   const item = { custom, product: product ?? null };
+  const about = namedNow({ ...item, ...Struct.pick(service, ["domain", "quantity"]) });
   const name = named(wording, wording.translate(itemName(item)), service);
   const { taxable } = itemTaxable(item);
   return yield* Effect.forEach(periods, (period, index) =>
@@ -281,6 +283,8 @@ export const pricedPeriods = Effect.fnUntraced(function* (
           line: {
             kind: "service",
             serviceId: service.id,
+            // It may be billed as what it becomes with this renewal.
+            about,
             description: during(wording, name, paidFor),
             amount,
             taxable,
@@ -1091,6 +1095,7 @@ const daysUntil = Effect.fnUntraced(function* (id: ServiceId, day: CalendarDate.
       kind: "service",
       moves: true,
       serviceId: id,
+      about: namedNow({ ...item, domain, quantity }),
       description: during(wording, name, period),
       amount,
       taxable,

@@ -282,5 +282,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle} a partir de ${day}`,
     apply: "Alterar",
     changed: "Plano alterado",
+    oncePaid: "Feita assim que for paga",
   },
 };

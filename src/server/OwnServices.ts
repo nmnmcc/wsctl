@@ -8,6 +8,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { isRecurring, Recurring } from "#domain/Cycle";
 import type { ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
+import type { PlannedPrice } from "#domain/Prices";
 import { lateBy } from "#domain/Pursuit";
 import {
   isWebsite,
@@ -28,6 +29,7 @@ import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
+import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -77,7 +79,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wante
 type Found = Effect.Success<ReturnType<typeof find>>[number];
 
 /** What is paid again and again for some services, together where they are paid in the same cycle. */
-const pricesOf = (services: ReadonlyArray<ServiceEntry>): OwnServiceEntry["prices"] =>
+const pricesOf = (services: ReadonlyArray<Pick<ServiceEntry, "cycle" | "recurring">>): OwnServiceEntry["prices"] =>
   Array.flatMap(Recurring.literals, (cycle) => {
     const [first, ...others] = Array.filter(services, (service) => service.cycle === cycle);
     if (first === undefined) return [];
@@ -85,6 +87,41 @@ const pricesOf = (services: ReadonlyArray<ServiceEntry>): OwnServiceEntry["price
     const amount = Amount.sumAll(Array.map([first, ...others], ({ recurring }) => recurring.amount));
     return [{ cycle, price: { amount, currency } }];
   });
+
+/** The first day on which one of some services has another price that is planned for it, and what they cost together then. */
+const laterOf = (
+  services: ReadonlyArray<Pick<ServiceEntry, "cycle" | "recurring"> & { readonly planned: PlannedPrice | null }>,
+): OwnServiceView["later"] => {
+  const days = Array.flatMap(services, ({ planned }) => (planned === null ? [] : [planned.from]));
+  if (!Array.isReadonlyArrayNonEmpty(days)) return null;
+  const from = Array.min(days, Order.String);
+  return {
+    from,
+    prices: pricesOf(
+      Array.map(services, ({ cycle, planned, recurring }) => ({
+        cycle,
+        recurring: planned !== null && planned.from <= from ? planned.price : recurring,
+      })),
+    ),
+  };
+};
+
+/** The change that waits for its payment, with what is to be paid if whoever asks sees the invoices. */
+const awaitedChange = Effect.fnUntraced(function* (session: CustomerSession, id: ServiceId) {
+  const change = yield* Orders.unpaidChange(id);
+  if (change === null) return null;
+  const { invoice, ...ordered } = change;
+  return {
+    ...ordered,
+    owed: mayAccess(session, "billing")
+      ? {
+          ...Struct.pick(invoice, ["id", "number"]),
+          balance: yield* accountMoney(Ledger.balanceOf(invoice)),
+          hold: invoice.hold?._tag ?? null,
+        }
+      : null,
+  } satisfies OwnServiceView["awaitedChange"];
+});
 
 /**
  * The websites of the account by which some domains are known. Of several with one domain, that is one that goes on
@@ -144,7 +181,7 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
       ...own,
       isWebsite: isWebsite(service),
       site: Array.some(sites, ({ id }) => id === service.id) ? service.domain : null,
-      addons: Array.map(addons, Struct.get("product")),
+      addons: Array.map(addons, Struct.pick(["product", "quantity"])),
       prices: pricesOf(Array.filter([own, ...addons], ({ cycle }) => isRecurring(cycle))),
       paidOnce: service.cycle === "onetime" ? money(service.firstAmount) : null,
       space: spaceOf(service),
@@ -205,7 +242,7 @@ const deletionOf = Effect.fnUntraced(function* (service: Services.Service, lines
 export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSession, id: ServiceId) {
   const { read } = yield* Database;
   const service = yield* Services.serviceOf(id);
-  const { registration, server, ...own } = yield* Services.view(id);
+  const { planned, registration, server, ...own } = yield* Services.view(id);
   const [entry] = yield* those([id]);
   const [domain] = yield* Domains.those(registration === null ? [] : [registration.id]);
   const request = yield* read.query.cancelRequests.findFirst({
@@ -232,6 +269,8 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     server: yield* PanelChoices.wayIn({ product: plan, server }),
     location: server?.publicName ?? "",
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
+    later: laterOf([{ ...own, planned }, ...Array.filter(own.addons, ({ status }) => isOpenService(status))]),
+    awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),
     hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),

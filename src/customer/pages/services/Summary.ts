@@ -34,6 +34,7 @@ import { Prices } from "../products/Cells.ts";
 import { Access, addressOf, ShowPassword } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { deedOf, hrefOf } from "./Address.ts";
+import { AwaitedChange } from "./AwaitedChange.ts";
 import { Checks, checksOf } from "./Checks.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
@@ -87,7 +88,8 @@ export const Summary = Html.component({
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
       const { deeds, service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look } = service;
-      const { options, order, outlook, owed, parent, planned, registration, renewsAs, server, status } = service;
+      const { awaitedChange, later, options, order, outlook, owed, parent, registration, renewsAs, server, status } =
+        service;
       const { abilities, sshKey, suspendedOn, suspension } = service;
       const rights = rightsOf(visit, service);
       const { isAstray, may } = rights;
@@ -105,9 +107,11 @@ export const Summary = Html.component({
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation !== null && cancellation.endsOn > words.today ? cancellation.endsOn : null;
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
-      /** What it costs from another day on, if that is planned. */
-      const later =
-        planned === null ? null : { ...planned, price: texts.store.price[service.cycle](format.money(planned.price)) };
+      /** What it costs with its add-ons from another day on, if that is planned. */
+      const newPrice =
+        later === null
+          ? null
+          : format.list(Array.map(later.prices, ({ cycle, price }) => texts.store.price[cycle](format.money(price))));
       const isPayable = owed !== null && !isPaying(owed.hold);
 
       const state = isEnding
@@ -253,9 +257,10 @@ export const Summary = Html.component({
                       h.div(
                         Prices(h, words, texts, service),
                         later !== null &&
+                          newPrice !== null &&
                           h.div
                             .class("small faint")
-                            .children(messages.common.priceFrom(later.price, format.day(later.from))),
+                            .children(messages.common.priceFrom(newPrice, format.day(later.from))),
                       ),
                     ],
                   ]);
@@ -285,7 +290,9 @@ export const Summary = Html.component({
               ] satisfies Event,
             ]
           : []),
-        ...(goesOn && later !== null ? [[texts.products.newPrice(later.price), later.from] satisfies Event] : []),
+        ...(goesOn && later !== null && newPrice !== null
+          ? [[texts.products.newPrice(newPrice), later.from] satisfies Event]
+          : []),
         [own.ends, isEnding ? lastDay : endsOn],
         [times.paidInFull, goesOn ? completesOn : null],
         [times.certificate, certificate === null ? null : format.dayOf(certificate.validUntil)],
@@ -404,6 +411,7 @@ export const Summary = Html.component({
               ],
             }),
             isWebsite && Tabs(h, words, texts, rights, service),
+            isLive && awaitedChange !== null && AwaitedChange(h, words, texts, rights, awaitedChange, false),
             isLive && ServiceIssues(h, { props: { id } }),
             figures,
             Timeline(h, words, isLive ? vocabulary.serviceStatus[status] : null, events),

@@ -67,7 +67,7 @@ import {
 } from "#domain/Vocabulary";
 import { permissionsIn } from "#localization/Allowed";
 import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
-import { counted } from "#localization/Counted";
+import { counted, named as namedFor } from "#localization/Counted";
 import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
@@ -312,13 +312,10 @@ const handedOver = Effect.fnUntraced(function* (
     orderBy: { id: "asc" },
   });
   if (services.length + domains.length === 0) return yield* new NotFound();
-  return ({ format, messages, translate }: Wording) =>
-    format.list([
-      ...Array.map(services, ({ domain, product }) => {
-        const name = translate(product);
-        return domain === null ? name : messages.invoice.named(name, format.host(domain));
-      }),
-      ...Array.map(domains, ({ name }) => format.host(name)),
+  return (wording: Wording) =>
+    wording.format.list([
+      ...Array.map(services, ({ product, ...service }) => namedFor(wording, wording.translate(product), service)),
+      ...Array.map(domains, ({ name }) => wording.format.host(name)),
     ]);
 });
 
@@ -330,11 +327,12 @@ const namesOf = Effect.fnUntraced(function* (holdings: {
   const { read } = yield* Database;
   const services = yield* read.query.services.findMany({
     ...ofService,
+    columns: { ...ofService.columns, quantity: true },
     where: { id: { in: [...holdings.services] } },
     orderBy: { id: "asc" },
   });
   return yield* handedOver(
-    Array.map(services, (service) => ({ product: itemName(service), domain: service.domain })),
+    Array.map(services, (service) => ({ product: itemName(service), ...Struct.pick(service, ["domain", "quantity"]) })),
     holdings.domains,
   );
 });
@@ -456,6 +454,12 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   return { invoice, factsOf };
 });
 
+/** What a service is called, and how many it is of that. */
+const calledIn = (
+  wording: Wording,
+  { quantity, ...item }: Parameters<typeof itemName>[0] & { readonly quantity: number },
+): string => counted(wording, wording.translate(itemName(item)), quantity);
+
 const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
   Effect.fnUntraced(function* (id: ServiceId) {
     const { read } = yield* Database;
@@ -470,9 +474,9 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
       }),
     );
     const link = yield* Site.servicePage(id);
-    const factsOf = ({ format, translate }: Wording) => ({
-      product: translate(itemName(service)),
-      domain: service.domain === null ? "" : format.host(service.domain),
+    const factsOf = (wording: Wording) => ({
+      product: calledIn(wording, service),
+      domain: service.domain === null ? "" : wording.format.host(service.domain),
       link: link.href,
     });
     return { service, factsOf };
@@ -800,27 +804,30 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
   );
   const { href: link } = yield* Site.signInPage;
   return {
-    facts: ({ format, translate }: Wording, { address }: Reader) => ({
-      email: address,
-      unpaid: format.money(money(Amount.sumAll(Array.map(invoices, balanceOf)), currency)),
-      invoices: Array.map(invoices, (invoice) => ({
-        invoice: invoice.number ?? "",
-        balance: format.money(money(balanceOf(invoice), currency)),
-        dueOn: format.day(invoice.dueOn),
-        link: invoice.link,
-      })),
-      services: Array.map(services, ({ domain, link: page, ...service }) => ({
-        product: translate(itemName(service)),
-        domain: domain === null ? "" : format.host(domain),
-        link: page,
-      })),
-      domains: Array.map(domains, ({ expiresOn, link: page, name }) => ({
-        domain: format.host(name),
-        expiresOn: expiresOn === null ? "" : format.day(expiresOn),
-        link: page,
-      })),
-      link,
-    }),
+    facts: (wording: Wording, { address }: Reader) => {
+      const { format } = wording;
+      return {
+        email: address,
+        unpaid: format.money(money(Amount.sumAll(Array.map(invoices, balanceOf)), currency)),
+        invoices: Array.map(invoices, (invoice) => ({
+          invoice: invoice.number ?? "",
+          balance: format.money(money(balanceOf(invoice), currency)),
+          dueOn: format.day(invoice.dueOn),
+          link: invoice.link,
+        })),
+        services: Array.map(services, ({ domain, link: page, ...service }) => ({
+          product: calledIn(wording, service),
+          domain: domain === null ? "" : format.host(domain),
+          link: page,
+        })),
+        domains: Array.map(domains, ({ expiresOn, link: page, name }) => ({
+          domain: format.host(name),
+          expiresOn: expiresOn === null ? "" : format.day(expiresOn),
+          link: page,
+        })),
+        link,
+      };
+    },
   };
 });
 
@@ -1354,9 +1361,7 @@ const abouts = {
             amount: mail.repriced({ now: format.money(due(now, what)), next: format.money(due(next, what)), cycle }),
           });
           if (service !== null) {
-            const name = wording.translate(itemName(service));
-            const place = service.domain;
-            const description = place === null ? name : invoice.named(name, format.host(place));
+            const description = namedFor(wording, wording.translate(itemName(service)), service);
             return [line(description, itemTaxable(service), vocabulary.cycle[service.cycle])];
           }
           if (domain === null) return [];
@@ -1977,11 +1982,11 @@ const abouts = {
     );
     const { href: link } = yield* Site.staffServicePage(serviceId);
     return {
-      facts: ({ format, translate }) => ({
+      facts: (wording) => ({
         customer: service.customer.name,
-        product: translate(itemName(service)),
-        domain: service.domain === null ? "" : format.host(service.domain),
-        endsOn: format.day(endsOn),
+        product: calledIn(wording, service),
+        domain: service.domain === null ? "" : wording.format.host(service.domain),
+        endsOn: wording.format.day(endsOn),
         reason,
         link,
       }),

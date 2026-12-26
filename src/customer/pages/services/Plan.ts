@@ -21,9 +21,8 @@ import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { PayMethodId, ServiceId } from "#domain/Ids";
-import { InvoiceName } from "#domain/Reference";
 import { OwnServiceView } from "#domain/Services";
-import { type ChangeQuote, type PlanOffer, ServiceChange, type ServiceOption } from "#domain/Upgrades";
+import { ChangeInvoice, type ChangeQuote, type PlanOffer, ServiceChange, type ServiceOption } from "#domain/Upgrades";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { queries } from "../../Client.ts";
@@ -36,6 +35,7 @@ import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "../billi
 import { Additions, Entry, Total } from "../store/Quoted.ts";
 import { Addons } from "./Addons.ts";
 import { visit as going } from "./Address.ts";
+import { AwaitedChange } from "./AwaitedChange.ts";
 import { ChangeNow } from "./ChangeNow.ts";
 import { Tabs, titleOf } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
@@ -179,10 +179,10 @@ const Difference = <M, Way extends View.Children<M>[number]>(
 };
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { invoice: Schema.NullOr(InvoiceName), payment: Payment },
+  Changed: { invoice: Schema.NullOr(ChangeInvoice), payment: Payment },
 });
 
-const { Invoice } = Router.navigable(CustomerRoute);
+const { Invoice, Order } = Router.navigable(CustomerRoute);
 
 export const Plan = Html.component({
   name: "Plan",
@@ -191,7 +191,10 @@ export const Plan = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    plans: { query: ListPlans, args: ({ props: { service } }) => ({ params: { id: service.id } }) },
+    plans: {
+      query: ListPlans,
+      args: ({ props: { service } }) => (service.awaitedChange === null ? { params: { id: service.id } } : undefined),
+    },
     methods: {
       query: ListPayMethods,
       args: ({ props: { service }, reads: { visit } }) => (rightsOf(visit, service).may("billing") ? {} : undefined),
@@ -207,11 +210,15 @@ export const Plan = Html.component({
         if (payment === "paid" || invoice === null) {
           return $.run(going(service).pipe(Command.asNoop)).send(ToastProvider, told(texts.services.plan.changed));
         }
-        // Whoever may change a service but not pay sees no invoice.
+        const { may } = rightsOf(visit, service);
+        const search = payment === "none" ? {} : { payment };
+        // The order says what comes of it, and has the ways to pay. Whoever may do neither sees that the change waits.
         return $.run(
-          (rightsOf(visit, service).may("billing")
-            ? Invoice.push({ params: { id: invoice.id }, search: payment === "none" ? {} : { payment } })
-            : going(service)
+          (may("orders")
+            ? Order.push({ params: { id: invoice.order }, search })
+            : may("billing")
+              ? Invoice.push({ params: { id: invoice.id }, search })
+              : going(service)
           ).pipe(Command.asNoop),
         );
       },
@@ -222,7 +229,7 @@ export const Plan = Html.component({
       const { change: common } = messages.common;
       const { parts, plan: own, title } = texts.services;
       const { service } = h.props;
-      const { addons, cycle, id, outlook, owed, parentId, productId, quantity } = service;
+      const { addons, awaitedChange, cycle, id, outlook, owed, parentId, productId, quantity } = service;
       const rights = rightsOf(visit, service);
       const usable = usableIn(h.queries.methods);
       const money = (offer: PlanOffer) => texts.store.price[offer.cycle](format.money(offer.recurring));
@@ -351,23 +358,26 @@ export const Plan = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "plan"),
-            Offered(
-              h,
-              words,
-              // Whoever pays by hand does not wait for the methods that others keep.
-              h.queries.plans,
-              (offers) => {
-                const isFixed =
-                  offers.length === 1 &&
-                  Array.every(
-                    offers,
-                    ({ options, quantities }) => Array.isReadonlyArrayEmpty(options) && quantities !== "scaling",
-                  );
-                return Array.isReadonlyArrayNonEmpty(offers) && !isFixed
-                  ? changing(offers)
-                  : h.p.class("faint").children(common.none);
-              },
-            ),
+            // Another change would take the place of one that waits, so that is paid or taken back first.
+            awaitedChange !== null && AwaitedChange(h, words, texts, rights, awaitedChange, true),
+            awaitedChange === null &&
+              Offered(
+                h,
+                words,
+                // Whoever pays by hand does not wait for the methods that others keep.
+                h.queries.plans,
+                (offers) => {
+                  const isFixed =
+                    offers.length === 1 &&
+                    Array.every(
+                      offers,
+                      ({ options, quantities }) => Array.isReadonlyArrayEmpty(options) && quantities !== "scaling",
+                    );
+                  return Array.isReadonlyArrayNonEmpty(offers) && !isFixed
+                    ? changing(offers)
+                    : h.p.class("faint").children(common.none);
+                },
+              ),
             owed !== null &&
               AsyncResult.isFailure(h.queries.plans) &&
               rights.may("billing") &&

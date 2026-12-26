@@ -261,5 +261,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle}、${day}から`,
     apply: "変更",
     changed: "プランを変更しました",
+    oncePaid: "支払い後に変更",
   },
 };

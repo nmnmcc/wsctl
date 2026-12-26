@@ -20,6 +20,7 @@ import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { fitting } from "./Problem.ts";
+import { PlanInOrder } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
@@ -358,6 +359,8 @@ export const OwnEnding = Schema.Struct({
 });
 export type OwnEnding = typeof OwnEnding.Type;
 
+const Prices = Schema.Array(Schema.Struct({ cycle: Recurring, price: Money }));
+
 /** A line in the list of the services of the reader: a service with its add-ons, and how it does. */
 export const OwnServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
@@ -365,10 +368,10 @@ export const OwnServiceEntry = Schema.Struct({
   isWebsite: Schema.Boolean,
   /** The domain by which it is found among the websites. Nothing if it is none, or if another one has the domain now. */
   site: Schema.NullOr(HostName),
-  /** The add-ons that it has, by their names. */
-  addons: Schema.Array(TranslatedLine),
+  /** The add-ons that it has, and how many of each. */
+  addons: Schema.Array(Schema.Struct({ product: TranslatedLine, quantity: Schema.Int })),
   /** What it costs with its add-ons again and again, for each cycle in which some of that is billed. */
-  prices: Schema.Array(Schema.Struct({ cycle: Recurring, price: Money })),
+  prices: Prices,
   /** What it cost, if it is paid for only once. */
   paidOnce: Schema.NullOr(Money),
   /** Nothing if its panel does not tell. */
@@ -451,7 +454,13 @@ export const ServiceView = Schema.Struct({
   /** The service that it is an add-on for. */
   parent: Schema.NullOr(ServiceName),
   quantities: Quantities,
-  addons: Schema.Array(ServiceEntry),
+  addons: Schema.Array(
+    Schema.Struct({
+      ...ServiceEntry.fields,
+      /** What it costs later, if a change of its price is planned. */
+      planned: Schema.NullOr(PlannedPrice),
+    }),
+  ),
   /** The day on which it ends, if that was asked for. */
   cancellation: Schema.NullOr(CalendarDate),
   /** The registration of its domain, if the customer has that here too, and whether it renews itself. */
@@ -465,7 +474,7 @@ export type ServicePart = typeof ServicePart.Type;
 
 /** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */
 export const OwnServiceView = Schema.Struct({
-  ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
+  ...Struct.omit(ServiceView.fields, ["cancellation", "planned", "registration"]),
   /**
    * Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. Nothing
    * for what has an address of its own, such as a machine: what that runs on leads nobody to it.
@@ -474,6 +483,11 @@ export const OwnServiceView = Schema.Struct({
   /** What the operator calls the server on which it is before everybody. Empty if it is not shown to them. */
   location: Schema.String,
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
+  /**
+   * What it costs with its add-ons from a day on, which is the first one on which a price of one of them changes. Nothing
+   * if no change is planned.
+   */
+  later: Schema.NullOr(Schema.Struct({ from: CalendarDate, prices: Prices })),
   abilities: PanelAbilities,
   /** The operating system that was chosen for it, which is not among the options then. */
   system: Schema.NullOr(ChosenOption),
@@ -489,6 +503,18 @@ export const OwnServiceView = Schema.Struct({
       ...Struct.pick(InvoiceEntry.fields, ["id", "number", "dueOn", "balance", "hold"]),
       /** Whether nobody has to pay it any more once the service is cancelled, as nothing else is on it. */
       isWaived: Schema.Boolean,
+    }),
+  ),
+  /** The change that was ordered for it, and is made once it is paid. */
+  awaitedChange: Schema.NullOr(
+    Schema.Struct({
+      from: PlanInOrder,
+      to: PlanInOrder,
+      order: OrderName,
+      /** Whether its customer can still take it back. */
+      isCancellable: Schema.Boolean,
+      /** What is to be paid for it, for whoever sees the invoices. */
+      owed: Schema.NullOr(Schema.Struct(Struct.pick(InvoiceEntry.fields, ["id", "number", "balance", "hold"]))),
     }),
   ),
   /** The changes of its plan, the first before the others. */

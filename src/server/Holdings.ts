@@ -182,10 +182,11 @@ export const give = Effect.fn("Holdings.give")(function* ({
       const theirs = Array.map(
         yield* read.query.services.findMany({
           ...ofService,
+          columns: { ...ofService.columns, quantity: true },
           where: { id: { in: [...chosen] } },
           orderBy: { id: "asc" },
         }),
-        (service) => ({ product: itemName(service), domain: service.domain }),
+        (service) => ({ product: itemName(service), ...Struct.pick(service, ["domain", "quantity"]) }),
       );
       const leaving = {
         services: yield* Effect.forEach(chosen, leavingService),

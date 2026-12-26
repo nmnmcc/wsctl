@@ -723,6 +723,10 @@ panel](integrations.md) has something for them and a contact may see them. The u
 completed or cancelled. Customers do not read that an order was marked as fraud, but that it is cancelled. The list can be
 narrowed down by status, product and day, searched by number and by what is in an order, and kept as a CSV file.
 
+An order stays what it was. If a service gets another plan, quantity or domain later, its order and its invoices still say
+what was ordered and billed then, for customers as for staff. So do the report on products, and what a
+promotion has sold.
+
 The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
 and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
 invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
@@ -735,7 +739,8 @@ invoices, services and domains what they may see of them.
 
 The page **Renewals** has every service with its add-ons and every domain that is paid for again and again: until when it is
 paid, by which [kept payment method](#kept-payment-methods), and what the next period costs with the taxes. Below it is what each of the next
-twelve months will cost, with what is overdue in the first of them. It can be kept as a CSV file.
+twelve months will cost, with what is overdue in the first of them. It can be kept as a CSV file. What does not renew itself has the
+day on which it ends in the place of an amount.
 
 **Auto-renewal** is a switch for each of them, and what it did can be undone right away. For a domain it says whether the domain is
 renewed. For a service, off asks for its end after the time that is paid, and on withdraws that. So it can be switched for
@@ -744,7 +749,7 @@ services only with **Cancellation by customers**.
 ### The invoices of a customer
 
 **Invoices** has every invoice of a customer, with what it is for, how it was paid or what will be charged for it, and how it
-stands. Above them is what is unpaid, when the next payment is due, and what the customer has paid this year; as soon as
+stands. Of an unpaid invoice the list has what is left to pay, and below that its total if it differs. Above them is what is unpaid, when the next payment is due, and what the customer has paid this year; as soon as
 something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
 narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
 ticked are downloaded as one PDF.
@@ -1788,8 +1793,9 @@ the same reason, a product keeps its panel once it has services at servers.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
 A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
-made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. If a renewal is invoiced before that,
-the order is cancelled, as its price no longer fits.
+made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. Until then the service and its page
+**Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
+invoiced before that, the order is cancelled, as its price no longer fits.
 
 If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit, but
 never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and

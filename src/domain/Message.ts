@@ -107,7 +107,11 @@ export type Returned = typeof Returned.Type;
 const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
 
 /** What a service was called when it was given away, as whoever had it knew it. */
-export const GivenService = Schema.Struct({ product: MaybeLine, domain: Schema.NullOr(HostName) });
+export const GivenService = Schema.Struct({
+  product: MaybeLine,
+  quantity: Schema.Int,
+  domain: Schema.NullOr(HostName),
+});
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},

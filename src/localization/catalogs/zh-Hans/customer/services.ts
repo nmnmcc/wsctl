@@ -254,5 +254,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle}，${day} 起`,
     apply: "更改",
     changed: "方案已更改",
+    oncePaid: "付款后生效",
   },
 };

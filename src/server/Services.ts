@@ -847,7 +847,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
           with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
         },
         parent: ofService,
-        addons: { ...ofEntry, orderBy: { id: "asc" } },
+        addons: { ...ofEntry, with: { ...ofEntry.with, ...withPlanned }, orderBy: { id: "asc" } },
         cancelRequests: {
           where: { done: false },
           columns: { cause: true, endsOn: true, isMailed: true, isRefunded: true, reason: true },
@@ -882,7 +882,10 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     options: (yield* chosenAmong([rest.choices]))(rest.choices),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
-    addons: Array.map(addons, (addon) => entryOf(addon, paying)),
+    addons: Array.map(addons, (addon) => ({
+      ...entryOf(addon, paying),
+      planned: plannedView(addon.planned, (agreed) => paying.due(agreed, itemTaxable(addon))),
+    })),
     // What was planned for its price is about the plan that it has now.
     planned: change === undefined ? plannedView(rest.planned, (agreed) => paying.due(agreed, itemTaxable(rest))) : null,
     renewsAs:

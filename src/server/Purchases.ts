@@ -1,19 +1,31 @@
 /** What the lines of invoices are about, as far as records of wsctl say it. */
 import { Array } from "effect";
 
-import type { CustomerId } from "#domain/Ids";
-import { type Purchase, purchasesOf } from "#domain/Purchases";
-import type { DomainName } from "#domain/Reference";
+import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
+import { type Named, type Purchase, purchasesOf } from "#domain/Purchases";
+import type { DomainName, ServiceName } from "#domain/Reference";
+import type { Translated } from "#domain/Translated";
 
-import { ofService, serviceName } from "./Reference.ts";
+import { itemName, serviceName } from "./Reference.ts";
 
 /** A service or a domain with whose it is now, as it can have been given to somebody else since. */
-export const ofOwnService = { ...ofService, columns: { ...ofService.columns, customerId: true } } as const;
+export const ofOwnService = { columns: { id: true, customerId: true } } as const;
 export const ofOwnDomain = { columns: { id: true, name: true, customerId: true } } as const;
+
+/** What a service is now, to be written down with an order or a line. */
+export const namedNow = ({
+  domain,
+  product,
+  quantity,
+  ...item
+}: Pick<Parameters<typeof serviceName>[0], "custom" | "domain"> & {
+  readonly quantity: number;
+  readonly product: { readonly id: ProductId; readonly name: Translated } | null;
+}): Named => ({ productId: product?.id ?? null, product: itemName({ ...item, product }), quantity, domain });
 
 /** What a list reads of the lines of an invoice to name what they are about. */
 export const ofPurchase = {
-  columns: { description: true },
+  columns: { description: true, about: true },
   where: { standing: "billed" },
   orderBy: { id: "asc" },
   with: {
@@ -25,29 +37,49 @@ export const ofPurchase = {
   },
 } as const;
 
-type Service = Parameters<typeof serviceName>[0];
 type Domain = typeof DomainName.Type;
 interface Owned {
   readonly customerId: CustomerId;
 }
+type Service = Owned & { readonly id: ServiceId };
 
 interface Line {
   readonly description: string;
-  readonly service: (Service & Owned) | null;
-  readonly upgrade: { readonly service: Service & Owned } | null;
-  readonly meter: { readonly service: Service & Owned } | null;
+  /** What the service was when the line was written. */
+  readonly about: Named | null;
+  readonly service: Service | null;
+  readonly upgrade: { readonly service: Service } | null;
+  readonly meter: { readonly service: Service } | null;
   readonly domain: (Domain & Owned) | null;
   readonly domainExtra: { readonly domain: Domain & Owned } | null;
 }
 
-export const aboutService = (service: Service): Purchase => ({ _tag: "Service", ...serviceName(service) });
+export const aboutService = ({
+  quantity,
+  ...service
+}: Parameters<typeof serviceName>[0] & { readonly quantity: number }): Purchase => ({
+  _tag: "Service",
+  ...serviceName(service),
+  quantity,
+});
+/** What a service was called when that was written down. */
+export const nameOf = ({ id }: Pick<Service, "id">, { domain, product }: Named): typeof ServiceName.Type => ({
+  id,
+  domain,
+  product,
+});
+export const aboutNamed = (service: Pick<Service, "id">, named: Named): Purchase => ({
+  _tag: "Service",
+  ...nameOf(service, named),
+  quantity: named.quantity,
+});
 export const aboutDomain = ({ id, name }: Domain): Purchase => ({ _tag: "Domain", id, name });
 
 const purchaseOf =
   (customerId: CustomerId) =>
-  ({ description, domain, domainExtra, meter, service, upgrade }: Line): Purchase => {
+  ({ about, description, domain, domainExtra, meter, service, upgrade }: Line): Purchase => {
     const ofLine = service ?? upgrade?.service ?? meter?.service;
-    if (ofLine?.customerId === customerId) return aboutService(ofLine);
+    if (ofLine?.customerId === customerId && about !== null) return aboutNamed(ofLine, about);
     const named = domain ?? domainExtra?.domain;
     return named?.customerId === customerId ? aboutDomain(named) : { _tag: "Words", text: description };
   };

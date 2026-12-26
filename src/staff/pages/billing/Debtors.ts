@@ -13,6 +13,7 @@ import { type Debtor, DebtorOrder } from "#domain/Debtors";
 import type { InvoiceContent } from "#domain/InvoiceContents";
 import { Money } from "#domain/Money";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -39,9 +40,10 @@ const orderIn = ({ before, order }: (typeof Route.Type)["search"]) => ({
 /** So many things that an invoice is for are named. */
 const mostNamed = 3;
 
-export const contentsText = ({ format, translate }: Wording, contents: ReadonlyArray<InvoiceContent>): string => {
+export const contentsText = (words: Wording, contents: ReadonlyArray<InvoiceContent>): string => {
+  const { format, translate } = words;
   const names = Array.map(contents, (content) => {
-    if (content._tag === "Service") return translate(content.name);
+    if (content._tag === "Service") return counted(words, translate(content.name), content.quantity);
     return content._tag === "Domain" ? content.name : content.description;
   });
   return format.list([...Array.take(names, mostNamed), ...(names.length > mostNamed ? ["…"] : [])]);

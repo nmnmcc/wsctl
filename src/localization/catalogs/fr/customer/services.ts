@@ -278,5 +278,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle} à partir du ${day}`,
     apply: "Modifier",
     changed: "Offre modifiée",
+    oncePaid: "Effectif dès le paiement",
   },
 };

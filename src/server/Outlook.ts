@@ -259,7 +259,10 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
             ...serviceName(service),
             quantity,
             cycle,
-            addons: Array.map(Array.drop(together, 1), serviceName),
+            addons: Array.map(Array.drop(together, 1), (addon) => ({
+              ...serviceName(addon),
+              quantity: addon.quantity,
+            })),
           },
           day: first.day,
           isAutomatic,
