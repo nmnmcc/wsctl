@@ -88,6 +88,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "重複があります",
   secure_address: "形式：https://…",
   word: "空白やコンマを含まない 1 語",
+  vat_number: "VAT 番号（例：DE123456789）",
   leitweg_id: "チェックデジット付きの Leitweg-ID（例：04011000-1234512345-06）",
   bic: "8 桁または 11 桁の英数字（例：BYLADEM1001）",
   peppol_id: "アカウントの Peppol ID が未設定",

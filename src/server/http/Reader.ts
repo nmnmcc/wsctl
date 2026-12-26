@@ -12,6 +12,7 @@ import type { Settings } from "#domain/Settings";
 import { Mode, type Reading } from "#domain/Site";
 import { PricesListed } from "#domain/Store";
 import { CountryCode, CurrencyCode } from "#domain/Text";
+import { calledToday } from "#domain/Zones";
 import { localeOf } from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
@@ -79,6 +80,7 @@ export const readingOf = (
     Array.make(account?.timeZone, request.cookies[cookieNames.timeZone]),
     Array.filter(Predicate.isNotNullish),
     Array.findFirst(isZone),
+    Option.map(calledToday),
   );
   const language = account?.language ?? languageOf(request, settings.language);
   const region = account?.region ?? regionFor(tags, language);

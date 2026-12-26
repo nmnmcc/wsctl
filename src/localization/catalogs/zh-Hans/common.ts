@@ -88,6 +88,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "不能重复",
   secure_address: "格式：https://…",
   word: "一个词，不含空格和逗号",
+  vat_number: "完整的增值税号，如 DE123456789",
   leitweg_id: "含校验位的 Leitweg-ID，如 04011000-1234512345-06",
   bic: "8 或 11 位字母和数字，如 BYLADEM1001",
   peppol_id: "缺少账户的 Peppol ID",

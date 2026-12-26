@@ -97,6 +97,7 @@ export const health: StaffTexts["health"] = {
     },
     TestMode: (name: string) => `${name} im Testmodus`,
     BackupLate: {
+      none: "Keine Sicherung eingerichtet; alle Rechnungen und Kundendaten liegen auf einem Datenträger",
       never: "Noch keine Sicherung; täglich eine geplant",
       since: (moment: string) => `Letzte Sicherung am ${moment}; täglich eine geplant`,
     },
@@ -151,7 +152,7 @@ export const health: StaffTexts["health"] = {
       plural(files, { one: `${files.text} Datei, ${size}`, other: `${files.text} Dateien, ${size}` }),
     jobs: "Wartende Aufgaben",
     lastBackup: "Letzte Sicherung",
-    noBackup: "Keine",
+    noBackup: "Auf anderem Weg, von wsctl nicht geprüft",
     planBackups: "Sicherungen einrichten",
     lastUpdate: "Letzte Aktualisierung",
     fromTo: (from: string | null, to: string) =>
@@ -163,6 +164,8 @@ export const health: StaffTexts["health"] = {
     done: "Erledigt",
     later: "Optional",
     open: "Offen",
+    /** What of a step is not there yet. */
+    lacks: (what) => `Fehlt: ${what}`,
     ready: "Keine erforderlichen Schritte offen",
     left: (steps: Count) =>
       plural(steps, {
@@ -181,6 +184,7 @@ export const health: StaffTexts["health"] = {
       product: "Produkte",
       registrar: "Registrare",
       extensions: "Domainendungen",
+      backups: "Sicherungen",
       colleagues: "Team",
       order: "Erste Bestellung",
     },

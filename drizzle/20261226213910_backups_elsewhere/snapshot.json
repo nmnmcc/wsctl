@@ -1,0 +1,78 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3e00000a-3fd7-4bdc-9539-82ce56ec4760",
+  "prevIds": [
+    "8e308cb4-0937-4ead-9a32-a67a94234169"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_plan",
+        "is_elsewhere"
+      ],
+      "writes": [
+        "s|col|public.backup_plan.is_elsewhere",
+        "n|col|public.backup_plan.is_elsewhere",
+        "e|col|public.backup_plan.is_elsewhere"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "backup_plan"
+      ],
+      "writes": [
+        "s|ck|public.backup_plan.backup_plan_elsewhere",
+        "n|ck|public.backup_plan.backup_plan_elsewhere",
+        "e|ck|public.backup_plan.backup_plan_elsewhere",
+        "n|con|public.backup_plan.backup_plan_elsewhere"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public",
+        "n|col|public.backup_plan.is_elsewhere",
+        "n|col|public.backup_plan.store_id",
+        "n|col|public.backup_plan.sftp"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "is_elsewhere",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "backup_plan_elsewhere",
+        "value": "NOT \"is_elsewhere\" OR (\"store_id\" IS NULL AND \"sftp\" IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

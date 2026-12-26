@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Logger, Option, Path, Redacted, Schema, Stdio } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/cli";
+import { Array, Config, Console, Effect, Layer, Logger, Option, Path, Redacted, Schema, Stdio, String } from "effect";
+import { Argument, Command, Flag } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
+import * as Asking from "#cli/Asking";
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
 import * as Importing from "#cli/Importing";
@@ -15,8 +16,10 @@ import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { ModuleName } from "#domain/Modules";
 import { NewPassword } from "#domain/Password";
+import { expects } from "#domain/Problem";
 import { addressIn } from "#domain/Site";
 import { CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
+import { calledToday } from "#domain/Zones";
 import { Actor, system } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Dumper } from "#server/database/Dumper";
@@ -106,83 +109,64 @@ const atWork = Layer.merge(outside, Layer.succeed(Actor, system)).pipe(
 );
 
 /** Asks for what is not given as a flag, until it fits. */
-const asked = <A>(
-  name: string,
-  schema: Schema.Codec<A, string>,
-  { description, message, usual }: { readonly description: string; readonly message: string; readonly usual?: string },
-) =>
-  Flag.String(name).pipe(
-    Flag.withDescription(description),
-    Flag.withFallbackPrompt(
-      Prompt.String({
-        message,
-        ...(usual === undefined ? {} : { default: usual }),
-        validate: (text) =>
-          Schema.decodeEffect(schema)(text).pipe(
-            Effect.as(text),
-            Effect.mapError(({ message: problem }) => problem),
-          ),
-      }),
-    ),
-    Flag.withSchema(schema),
-  );
+const ownZone = calledToday(new Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-/** A password is never a flag, which everyone on the machine could read in the list of programs. */
-const newPassword = Effect.gen(function* () {
-  const given = yield* Config.option(Config.schema(NewPassword, "WSCTL_ADMIN_PASSWORD"));
-  if (Option.isSome(given)) return given.value;
-  return yield* Prompt.run(
-    Prompt.Password({
-      message: "Password",
-      validate: (text) =>
-        Schema.decodeEffect(NewPassword)(Redacted.make(text)).pipe(
-          Effect.as(text),
-          Effect.mapError(({ message }) => message),
-        ),
-    }),
-  ).pipe(
-    Effect.catchTag("QuitError", () => Effect.fail(new Ending.Ended({ code: Ending.codes.left }))),
-    Effect.flatMap((password) => Schema.decodeEffect(NewPassword)(password)),
-  );
-});
-
-const ownZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** The currencies that Node.js knows. A company thinks in one that is there. */
+const Currency = CurrencyCode.check(
+  Schema.makeFilter((code) => Array.contains(Intl.supportedValuesOf("currency"), code), expects("currency")),
+);
 
 const install = Command.make(
   "install",
   {
-    companyName: asked("company", Line, { description: "Name of the company", message: "Name of the company" }),
+    company: Asking.flag("company", "Name of the company"),
     language: Flag.Literals("language", Language.literals).pipe(
       Flag.withDescription("Language of the company, for visitors whose own wsctl does not speak"),
-      Flag.withFallbackPrompt(
-        Prompt.Select({
-          message: "Language of the company",
-          choices: Array.map(Language.literals, (value) => ({ title: endonyms[value], value })),
-        }),
-      ),
+      Flag.optional,
     ),
-    timeZone: asked("time-zone", ZoneName, {
-      description: "Time zone that decides when a day begins, such as Asia/Tokyo",
-      message: "Time zone of the company",
-      usual: ownZone,
-    }),
-    currency: asked("currency", CurrencyCode, {
-      description: "Currency of the company, as a code of ISO 4217 such as BRL",
-      message: "Currency of the company (ISO 4217)",
-    }),
-    name: asked("name", Line, { description: "Name of the first administrator", message: "Your name" }),
-    email: asked("email", Email, { description: "E-mail address to sign in with", message: "Your e-mail address" }),
+    zone: Asking.flag("time-zone", "Time zone that decides when a day begins, such as Asia/Tokyo"),
+    code: Asking.flag("currency", "Currency of the company, as a code of ISO 4217 such as BRL"),
+    person: Asking.flag("name", "Name of the first administrator"),
+    address: Asking.flag("email", "E-mail address to sign in with"),
   },
-  ({ email, name, ...company }) =>
+  ({ address, code, company, language: spoken, person, zone }) =>
     Effect.gen(function* () {
+      const companyName = yield* Asking.answer(company, Line, { name: "company", message: "Name of the company" });
+      const language = yield* Asking.choice(
+        spoken,
+        "Language of the company",
+        Array.map(Language.literals, (value) => ({ title: endonyms[value], value })),
+      );
+      const timeZone = yield* Asking.answer(zone, ZoneName, {
+        name: "time-zone",
+        message: "Time zone of the company",
+        usual: ownZone,
+      });
+      const currency = yield* Asking.answer(code, Currency, {
+        name: "currency",
+        message: "Currency of the company (ISO 4217)",
+        tidied: (text) => String.toUpperCase(String.trim(text)),
+      });
+      const name = yield* Asking.answer(person, Line, { name: "name", message: "Your name" });
+      const email = yield* Asking.answer(address, Email, { name: "email", message: "Your e-mail address" });
+      const password = yield* Asking.secret(
+        yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD")),
+        NewPassword,
+        { message: "Password", variable: "WSCTL_ADMIN_PASSWORD" },
+      );
       yield* Versions.upgrade([]);
-      const administrator = { name, email, language: company.language, password: yield* newPassword };
+      const administrator = { name, email, language, password };
       const isNew = Option.isSome(
-        yield* Installations.install(Installation.make({ ...company, companyTaxId: "", administrator })),
+        yield* Installations.install(
+          Installation.make({ companyName, language, timeZone, currency, companyTaxId: "", administrator }),
+        ),
       );
       const { url } = yield* Site;
+      // What there is to do next is on the page after the sign-in.
       yield* Console.log(
-        isNew ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin")}` : "There is an administrator already.",
+        isNew
+          ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin/first-steps")}`
+          : "There is an administrator already.",
       );
     }),
 ).pipe(

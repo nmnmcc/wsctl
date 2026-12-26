@@ -86,6 +86,7 @@ export const rule: Messages["rule"] = {
   accounts_currency_differs: "Accounts with different currencies",
   action_in_progress: "Already in progress",
   address_area_unknown: "State, province or region not in the country of the address",
+  address_postcode_unknown: "Postcode not of the country of the address",
   address_unknown: "Account without an e-mail address and a domain; no customer found",
   address_unproven: "E-mail address of this person not confirmed",
   addon_not_offered: "Add-on not available for the service",

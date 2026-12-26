@@ -162,6 +162,8 @@ const tried = Effect.fnUntraced(function* (image: string) {
           timeZone: "Asia/Tokyo",
           currency: "EUR",
           vatRate: null,
+          taxInclusive: true,
+          companyEmail: "info@example.com",
         },
         administrator: { name: "Ada", email: "ada@example.com", language: "en", key: { password } },
       }),

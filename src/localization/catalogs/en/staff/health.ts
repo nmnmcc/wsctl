@@ -93,6 +93,7 @@ export const health = {
     },
     TestMode: (name: string) => `${name} in test mode`,
     BackupLate: {
+      none: "No backup is set up; all invoices and customers are on one disk",
       never: "No backup yet; one planned every day",
       since: (moment: string) => `Last backup on ${moment}; one planned every day`,
     },
@@ -146,7 +147,7 @@ export const health = {
       plural(files, { one: `${files.text} file, ${size}`, other: `${files.text} files, ${size}` }),
     jobs: "Waiting jobs",
     lastBackup: "Last backup",
-    noBackup: "None",
+    noBackup: "By other means, not checked by wsctl",
     planBackups: "Set up backups",
     lastUpdate: "Last update",
     fromTo: (from: string | null, to: string) => (from === null ? `the plugins of ${to}` : `from ${from} to ${to}`),
@@ -157,6 +158,8 @@ export const health = {
     done: "Done",
     later: "Optional",
     open: "Open",
+    /** What of a step is not there yet. */
+    lacks: (what: string): string => `Missing: ${what}`,
     ready: "No required steps open",
     left: (steps: Count) =>
       plural(steps, { one: `${steps.text} required step open`, other: `${steps.text} required steps open` }),
@@ -172,6 +175,7 @@ export const health = {
       product: "Products",
       registrar: "Registrars",
       extensions: "Domain extensions",
+      backups: "Backups",
       colleagues: "Staff",
       order: "First order",
     },

@@ -38,7 +38,11 @@ const Zones = Html.component({
 
 /** The one that was chosen stays a choice, even before the list is there. */
 const zonesWith = (words: Wording, zones: ReadonlyArray<string>, chosen: string | null) =>
-  timeZones(words.format, chosen === null || Array.contains(zones, chosen) ? zones : [chosen]);
+  timeZones(
+    words.format,
+    chosen === null || Array.contains(zones, chosen) ? zones : [chosen, ...zones],
+    words.openedAt,
+  );
 
 /** The time zone of something that needs one. */
 export const OwnZoneField = <M, Whole extends object>(

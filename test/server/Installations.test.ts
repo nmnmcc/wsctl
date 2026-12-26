@@ -40,12 +40,14 @@ const home = {
 };
 const company = {
   companyName: "葵ホスティング",
+  companyEmail: "info@aoi.example",
   companyAddress: home,
   companyTaxId: "T1234567890123",
   language: "ja",
   timeZone: "Asia/Tokyo",
   currency: "JPY",
   vatRate: 10_000,
+  taxInclusive: true,
 };
 const decodeCompany = Schema.decodeUnknownEffect(Company);
 const ada = { name: "Ada", email: "ada@example.com", language: "en" };
@@ -90,6 +92,11 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
       const before = yield* page("/");
       assert.strictEqual(before.status, 503);
       assert.include(yield* textOf(before), "wsctl is not set up yet");
+      // Staff are not asked to sign in either, as there is nobody yet who could.
+      for (const path of ["/admin", "/admin/login"]) {
+        const { headers, status } = yield* page(path);
+        assert.deepStrictEqual({ status, to: headers.get("location") }, { status: 302, to: "/" });
+      }
       World.isWith(yield* linkOf(token), { _tag: "Open" });
 
       const wrong = yield* follow(token, {
@@ -97,6 +104,16 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
         company: { ...company, companyAddress: { ...home, area: "Berlin" } },
       });
       World.isWith(yield* jsonOf(wrong), { _tag: "Refused", rule: "address_area_unknown" });
+      // What stands on every invoice is looked at closely.
+      const cut = yield* follow(token, {
+        ...given,
+        company: { ...company, companyAddress: { ...home, postcode: "100" } },
+      });
+      World.isWith(yield* jsonOf(cut), { _tag: "Refused", rule: "address_postcode_unknown" });
+      assert.strictEqual(
+        (yield* follow(token, { ...given, company: { ...company, companyTaxId: "DE12" } })).status,
+        400,
+      );
       const answers = yield* Effect.all([follow(token), follow(token)], { concurrency: 2 });
       assert.sameMembers(
         Array.map(answers, ({ status }) => status),

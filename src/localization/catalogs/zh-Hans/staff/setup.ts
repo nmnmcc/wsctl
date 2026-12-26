@@ -597,6 +597,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `${from} 至 ${until}`,
       isSame: "指纹与服务器一致",
       change: "更改连接",
+      anyway: "不经连接直接添加",
     },
   },
   sending: {
@@ -764,6 +765,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "备份设置",
     place: "保存位置",
     nowhere: "无",
+    elsewhere: "通过其他方式",
     sftp: "SFTP 服务器",
     inBucket: "文件存储中的存储桶",
     bucket: "存储桶",

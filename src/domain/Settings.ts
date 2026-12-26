@@ -34,6 +34,7 @@ import { Registrant } from "./Registrant.ts";
 import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
+import { OwnTaxId } from "./TaxId.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
@@ -276,7 +277,7 @@ const usual = {
   companyEmail: setting(Schema.NullOr(Email), null),
   /** Where the company is. Addresses in its country are written without its name, and it has the taxes of home. */
   companyAddress: setting(Schema.NullOr(Address), null),
-  companyTaxId: setting(OptionalLine, ""),
+  companyTaxId: setting(OwnTaxId, ""),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** Decides when a day begins. */

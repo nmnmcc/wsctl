@@ -597,6 +597,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `${from} から ${until}`,
       isSame: "サーバー上のフィンガープリントと一致",
       change: "接続を変更",
+      anyway: "接続せずに追加",
     },
   },
   sending: {
@@ -764,6 +765,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "バックアップの設定",
     place: "保存先",
     nowhere: "なし",
+    elsewhere: "別の方法",
     sftp: "SFTP サーバー",
     inBucket: "ファイルの保存先のバケット",
     bucket: "バケット",

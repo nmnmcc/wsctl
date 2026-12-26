@@ -652,6 +652,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `de ${from} a ${until}`,
       isSame: "Impressão digital igual à do servidor",
       change: "Alterar a conexão",
+      anyway: "Adicionar sem conexão",
     },
   },
   sending: {
@@ -825,6 +826,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "Configurações de backup",
     place: "Destino",
     nowhere: "Nenhum",
+    elsewhere: "Por outros meios",
     sftp: "Servidor SFTP",
     inBucket: "Bucket do armazenamento de arquivos",
     bucket: "Bucket",

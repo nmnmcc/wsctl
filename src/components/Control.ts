@@ -145,13 +145,7 @@ export const Input = <M>(
         spellcheck: type === "text" || type === "search" ? undefined : "false",
       })
       .value(value)
-      .on("input", (typing) => onUpdate(typing.value))
-      // What is searched is found while one types. Enter shall not send the form that the field is a part of.
-      .on(
-        "keydown",
-        ({ composing, key }) => (type === "search" && key === "Enter" && !composing ? onUpdate(value) : undefined),
-        { preventDefault: true },
-      ),
+      .on("input", (typing) => onUpdate(typing.value)),
     unit !== undefined && h.span.class("box-unit").children(unit),
     icon !== undefined && Icon(h, icon),
   );

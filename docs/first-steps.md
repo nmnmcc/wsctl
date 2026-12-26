@@ -12,9 +12,10 @@ set there now, and beside the others stands the list of all of them. What you sa
 you press **Publish**, and every version of the rules [can be restored](operating.md#changing-the-settings).
 
 **Settings → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail
-address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front
-of the list, and leads to the next as soon as you save. Below them is what you may need later. A step is done once there
-is what it is about, wherever you entered it. Until the four are done, those that are left stand at the top of
+address and the postal address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what
+it needs in front of the list, and leads to the next as soon as you save. Below them is what you may need later. Do not put off
+the [backups](operating.md#backups) among it for long. A step is done once there is what it is about, wherever you entered it, and
+one that you have begun says what it still lacks. Until the four are done, those that are left stand at the top of
 **Settings**, and **Workbench → To do** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
@@ -93,7 +94,8 @@ If a panel shall set up accounts, press **New server** in **Operations → Serve
 name**, user name and token. **Test connection** says how far wsctl comes, before anything is saved: whether the name has
 an address, the port answers, the certificate is trusted and the panel lets wsctl in. If the server signed its
 certificate itself, compare the fingerprint with the one on the server, and trust it. Once wsctl gets in, the form asks
-for the rest, with the IP address already in it, and with the name servers if the panel is cPanel & WHM.
+for the rest, with the IP address already in it, and with the name servers if the panel is cPanel & WHM. A server that cannot
+answer yet can be prepared with **Add without connection**. It takes no new services until you switch on **Accept new services**.
 
 Servers with the same **Group** share the work: a product names the group, and below the list of servers each group
 either fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With

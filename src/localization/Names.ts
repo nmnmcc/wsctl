@@ -1,5 +1,5 @@
 /** Long lists of names in the language of the reader. They are the same each time, so each is made once. */
-import { Array, Option, Order } from "effect";
+import { Array, DateTime, Duration, Option, Order, Predicate } from "effect";
 
 import type { CountryCode } from "#domain/Text";
 
@@ -31,14 +31,45 @@ export const countries = once<CountryCode>((format, codes) => {
   return Array.sort(named, byLabel);
 });
 
-/** Time zones by their technical names, with what people call the time there. */
-export const timeZones = once<string>(({ locale }, zones) =>
-  Array.map(zones, (value) => {
-    const parts = new Intl.DateTimeFormat(locale, { timeZone: value, timeZoneName: "longGeneric" }).formatToParts(0);
-    const name = Array.findFirst(parts, ({ type }) => type === "timeZoneName");
-    return {
-      value,
-      label: Option.match(name, { onNone: () => value, onSome: ({ value: called }) => `${value} (${called})` }),
-    };
-  }),
-);
+/** What is said of a moment in a time zone, in one of the ways that `Intl` knows. */
+const told = (
+  locale: string,
+  timeZone: string,
+  timeZoneName: "longGeneric" | "longOffset",
+  at: number,
+): string | null =>
+  Option.match(
+    Array.findFirst(
+      new Intl.DateTimeFormat(locale, { timeZone, timeZoneName }).formatToParts(at),
+      ({ type }) => type === "timeZoneName",
+    ),
+    { onNone: () => null, onSome: ({ value }) => value },
+  );
+
+/** Those of the last day on which somebody has asked, by the locale. Clocks change on some days of the year. */
+const zonesOf = new Map<string, { readonly day: number; readonly names: ReadonlyArray<Named<string>> }>();
+
+/** Time zones by their technical names, with what people call the time there now, and how far it is from that of Greenwich. */
+export const timeZones = (
+  { locale }: Format,
+  zones: ReadonlyArray<string>,
+  now: DateTime.Utc,
+): ReadonlyArray<Named<string>> => {
+  const at = DateTime.toEpochMillis(now);
+  const day = Math.floor(at / Duration.toMillis(Duration.days(1)));
+  const key = Array.join([locale, `${zones.length}`, zones[0] ?? ""], " ");
+  const kept = zonesOf.get(key);
+  if (kept?.day === day) return kept.names;
+  const names = Array.map(zones, (value) => {
+    // Some have no name of their own, but are called by how far they are from Greenwich.
+    const said = Array.dedupe(
+      Array.filter(
+        [told(locale, value, "longGeneric", at), told(locale, value, "longOffset", at)],
+        Predicate.isNotNull,
+      ),
+    );
+    return { value, label: Array.isReadonlyArrayEmpty(said) ? value : `${value} (${Array.join(said, ", ")})` };
+  });
+  zonesOf.set(key, { day, names });
+  return names;
+};

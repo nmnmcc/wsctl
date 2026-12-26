@@ -622,6 +622,7 @@ export const setup = {
       between: (from: string, until: string) => `${from} to ${until}`,
       isSame: "Fingerprint matches the server",
       change: "Change connection",
+      anyway: "Add without connection",
     },
   },
   sending: {
@@ -795,6 +796,7 @@ export const setup = {
     settings: "Backup settings",
     place: "Destination",
     nowhere: "None",
+    elsewhere: "By other means",
     sftp: "SFTP server",
     inBucket: "Bucket of the file storage",
     bucket: "Bucket",

@@ -135,6 +135,7 @@ layer(services, {
       // Nobody else is asked to pay for somebody whom nobody knows.
       assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=handOn']").count()), 0);
       // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
+      yield* asked(() => page.locator('main form [name="account.address.country"]').selectOption("DE"));
       yield* send(
         page,
         { "account.name": "Lena", email: lena, "order.notes": "As before, please." },
@@ -385,7 +386,13 @@ layer(services, {
       const field = (name: string) => page.locator(`main form [name="${name}"]`);
       yield* asked(() => field("account.name").fill("Camille Moreau"));
       yield* asked(() => field("email").fill("camille@example.com"));
+      yield* asked(() => field("account.address.country").selectOption("FR"));
       const place = page.locator("main .order-sum button[type=submit]");
+      // The code of a promotion stands within the order, but Enter only tries it.
+      yield* asked(() => field("promotion").fill("NOTHING"));
+      yield* asked(() => field("promotion").press("Enter"));
+      yield* asked(() => page.locator("main").getByText("Promotion code unknown or no longer valid").waitFor());
+      assert.strictEqual(yield* asked(() => page.getByText("Nothing charged").count()), 0);
       yield* asked(() => place.click());
       yield* asked(() => page.getByText("Nothing charged, 1 item cannot be ordered").waitFor());
       assert.isTrue(yield* asked(() => place.getAttribute("aria-disabled").then((is) => is === "true")));

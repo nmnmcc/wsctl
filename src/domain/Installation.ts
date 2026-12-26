@@ -1,12 +1,13 @@
 /** What wsctl must know before anybody can use it. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { Address } from "./Address.ts";
 import { FirstKey, LinkToken } from "./Credentials.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
 import { Rate } from "./Rate.ts";
-import { CurrencyCode, Email, Line, OptionalLine, ZoneName } from "./Text.ts";
+import { OwnTaxId } from "./TaxId.ts";
+import { CurrencyCode, Email, Line, ZoneName } from "./Text.ts";
 
 /** The first administrator, who may do everything. */
 const administrator = {
@@ -19,7 +20,7 @@ const administrator = {
 const company = {
   companyName: Line,
   /** The number under which the operator pays taxes. */
-  companyTaxId: OptionalLine,
+  companyTaxId: OwnTaxId,
   /** The language of the operator, which visitors get if wsctl does not speak theirs. */
   language: Language,
   /** Decides when a day begins. */
@@ -27,6 +28,10 @@ const company = {
   /** The currency in which the operator thinks. */
   currency: CurrencyCode,
 };
+
+/** Where the prices in shops are those before taxes, as each place has its own. Everywhere else people pay what they read. */
+const beforeTaxes: ReadonlyArray<string> = ["CA", "US"];
+export const includesTaxes = (country: string): boolean => !Array.contains(beforeTaxes, country);
 
 /** What whoever runs the server says at the command line. */
 export const Installation = Schema.Struct({
@@ -38,9 +43,13 @@ export type Installation = typeof Installation.Type;
 /** The company as it is entered on a page. */
 export const Company = Schema.Struct({
   ...company,
+  /** Where customers write to, which stands on every invoice. */
+  companyEmail: Email,
   companyAddress: Address,
   /** The rate of the value added tax that the operator charges where they are. Without one, no taxes are charged. */
   vatRate: Schema.NullOr(Rate),
+  /** Whether prices are entered with that tax in them. */
+  taxInclusive: Schema.Boolean,
 });
 export type Company = typeof Company.Type;
 

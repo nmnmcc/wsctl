@@ -147,7 +147,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
       const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "" };
-      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "", err: "", code: 0 });
+      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "The tables are up to date.\n", err: "", code: 0 });
       const status = yield* run(["status", "--json"], env);
       assert.strictEqual(status.err, "");
       assert.strictEqual(status.code, 1);
@@ -178,6 +178,49 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(whole.err, /relation "admins" does not exist/);
       assert.match(whole.err, /^ +at .+$/m);
       assert.strictEqual(whole.code, 70);
+    }),
+  );
+
+  it.effect("says what is wrong with an answer as a person would, and takes a currency however it is written", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      const said = (flags: Readonly<Record<string, string>>, more: Readonly<Record<string, string>> = {}) =>
+        run(
+          [
+            "install",
+            ...Array.flatMap(Struct.keys({ ...whole, ...flags }), (name): ReadonlyArray<string> => [
+              `--${name}`,
+              { ...whole, ...flags }[name] ?? "",
+            ]),
+          ],
+          { ...env, WSCTL_ADMIN_PASSWORD: "correct horse battery staple", ...more },
+        );
+      const whole: Readonly<Record<string, string>> = {
+        company: "Ada",
+        language: "de",
+        "time-zone": "Europe/Kyiv",
+        currency: "eur",
+        name: "Ada",
+        email: "ada@example.com",
+      };
+      const found = yield* Effect.forEach(
+        [said({ currency: "ZZZ" }), said({ company: "" }), said({}, { WSCTL_ADMIN_PASSWORD: "short" })],
+        Effect.map(({ code, err }) => ({ code, err: String.trim(err) })),
+      );
+      assert.deepStrictEqual(found, [
+        { code: 64, err: "--currency: Three letters: EUR, JPY" },
+        { code: 64, err: "--company: Required" },
+        { code: 78, err: "WSCTL_ADMIN_PASSWORD: At least 12 characters" },
+      ]);
+      // The way leads on to what is left to do. A second time changes nothing.
+      const [first, second] = [yield* said({}), yield* said({})];
+      assert.deepStrictEqual(
+        Array.map([first, second], ({ code, out }) => ({ code, out: String.trim(out) })),
+        [
+          { code: 0, out: "Done. Sign in at https://my.example.com/admin/first-steps" },
+          { code: 0, out: "There is an administrator already." },
+        ],
+      );
     }),
   );
 

@@ -46,7 +46,7 @@ const listening = Effect.acquireRelease(
 
 const name = HostName.make("example.com");
 
-const barred = "The connection failed (the address is not one that wsctl goes to).";
+const barred = "could not be asked (the address is not one that wsctl goes to).";
 
 /** An RDAP server on this machine that sends whoever asks about a name to another address. */
 const sending = Effect.acquireRelease(
@@ -134,7 +134,7 @@ layer(real, { excludeTestServices: true })("Registries on the internet", (test) 
         const whois = whoisOver({ admits: isPublic, port });
         assert.strictEqual((yield* Effect.flip(whois("localhost", name))).reason, "Unreachable");
         for (const written of ["127.0.0.1", "::1", "[::1]"])
-          assert.strictEqual((yield* Effect.flip(whois(written, name))).detail, barred, written);
+          assert.include((yield* Effect.flip(whois(written, name))).detail, barred, written);
         // The system knows these as addresses too, and finds the same one for them.
         for (const written of ["127.1", "2130706433", "0x7f.0.0.1"])
           assert.strictEqual((yield* Effect.flip(whois(written, name))).reason, "Unreachable", written);
@@ -142,7 +142,8 @@ layer(real, { excludeTestServices: true })("Registries on the internet", (test) 
         const registries = yield* Registries;
         const rdap = yield* Effect.flip(registries.rdap(new URL(`https://localhost:${port}/`), name));
         // Without the guard, the server would have been reached and failed the handshake.
-        assert.deepStrictEqual({ reason: rdap.reason, detail: rdap.detail }, { reason: "Unreachable", detail: barred });
+        assert.strictEqual(rdap.reason, "Unreachable");
+        assert.include(rdap.detail, barred);
         // Nor is one on the internet asked without encryption, to which a registry may redirect.
         for (const address of [
           "http://8.8.8.8/",
@@ -150,7 +151,7 @@ layer(real, { excludeTestServices: true })("Registries on the internet", (test) 
           "https://2130706433/",
           "https://[::ffff:127.0.0.1]/",
         ])
-          assert.strictEqual((yield* Effect.flip(registries.rdap(new URL(address), name))).detail, barred, address);
+          assert.include((yield* Effect.flip(registries.rdap(new URL(address), name))).detail, barred, address);
         assert.deepStrictEqual(heard, []);
       }),
     ),
@@ -166,7 +167,7 @@ layer(real, { excludeTestServices: true })("Registries on the internet", (test) 
         assert.strictEqual((yield* registries.rdap(server, HostName.make("here.example"))).status, 200);
         for (const away of ["v4.example", "v6.example"]) {
           const { detail } = yield* Effect.flip(registries.rdap(server, HostName.make(away)));
-          assert.strictEqual(detail, barred, away);
+          assert.include(detail, barred, away);
         }
       }),
     ),
@@ -236,10 +237,10 @@ layer(real, { excludeTestServices: true })("Links to files elsewhere", (test) =>
         const { at, heard } = yield* offering;
         const { ask } = yield* Links;
         for (const address of [at("/there").href, "http://127.1/", "https://[::1]/", "http://169.254.169.254/latest/"])
-          assert.strictEqual((yield* Effect.flip(ask(new URL(address)))).detail, barred, address);
+          assert.include((yield* Effect.flip(ask(new URL(address)))).detail, barred, address);
         assert.deepStrictEqual(heard, []);
         const within = yield* linksWithin((address) => address === "127.0.0.2" || isPublic(address));
-        assert.strictEqual((yield* Effect.flip(within.ask(at("/inward")))).detail, barred);
+        assert.include((yield* Effect.flip(within.ask(at("/inward")))).detail, barred);
       }),
     ),
   );

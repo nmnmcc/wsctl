@@ -18,7 +18,10 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   cause: Schema.optionalKey(FailureCause),
   /** The certificate that a server showed in place of the one that staff trust. */
   certificate: Schema.optionalKey(Fingerprint),
-}) {}
+}) {
+  /** What the log says of it. */
+  override readonly message = `${this.reason}: ${this.detail}`;
+}
 
 const rules = {
   Unsupported: "module_unavailable",

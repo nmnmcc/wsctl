@@ -117,6 +117,8 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   readonly preferences: (viewer: Viewer) => Preferences | null;
   /** Where they are sent if a page, whose address is `here`, is not for them. */
   readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
+  /** Where whoever comes before wsctl is set up reads that it is not, if the page does not say it itself. */
+  readonly early: (route: A) => string | null;
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
   /** The names of modules that whoever looks may know. */
@@ -303,12 +305,15 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const { isKnown, isOpen, moved, route } = sight.value;
     if (moved !== null) return remembering(request, elsewhere(moved, 302));
 
+    const standing = yield* SiteClosings.standing;
+    const early = standing.isSetUp ? null : side.early(route);
+    if (early !== null) return elsewhere(early, 302);
+
     const viewer = yield* side.viewer;
     const detour = side.detour(viewer, route, here);
     if (detour !== null) return elsewhere(detour, 303);
 
     const { settings } = yield* office;
-    const standing = yield* SiteClosings.standing;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
     if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
     const reading = readingOf(request, settings, side.preferences(viewer));
@@ -415,6 +420,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       };
     }),
     preferences: ({ person, session }) => session ?? person,
+    early: () => null,
     detour: ({ person, session }, route: Customer.CustomerRoute, here) => {
       const home = CustomerRoute.Home.href();
       if (person === null && session === null) {
@@ -484,6 +490,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
       return { session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)) };
     }),
     preferences: ({ session }) => session,
+    // There is nobody yet who could sign in.
+    early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),
     detour: ({ session }, route: Staff.StaffRoute, here) =>
       session === null
         ? Staff.isOpen(route)
@@ -554,7 +562,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         route,
         settings,
         // While the site is closed its pages are as they will be.
-        standing: { closed: null, announced: null },
+        standing: SiteClosings.open,
         viewer: { person: null, session: null, closedIssues: [], isStaff: true },
       }).pipe(
         Effect.provideService(Entrance.Pictured, {

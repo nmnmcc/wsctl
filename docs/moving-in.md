@@ -23,6 +23,9 @@ An import
   time to answer is over under **Settings → Support → Close silent tickets** is closed here at once, and the trial says so of each,
 - says of **every record** what became of it.
 
+**Until wsctl is 1.0.0, no update promises to keep your data.** A new version may want an empty database. So keep the files of
+your import, and the other system within reach, or [wait for 1.0.0](installation.md).
+
 ## The way
 
 1. **Set wsctl up** as if it were new: the [company, the taxes and the numbers](first-steps.md), the products, the servers with

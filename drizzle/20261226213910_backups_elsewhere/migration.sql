@@ -1,0 +1,2 @@
+ALTER TABLE "backup_plan" ADD COLUMN "is_elsewhere" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "backup_plan" ADD CONSTRAINT "backup_plan_elsewhere" CHECK (NOT "is_elsewhere" OR ("store_id" IS NULL AND "sftp" IS NULL));

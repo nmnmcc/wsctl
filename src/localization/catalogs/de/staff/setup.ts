@@ -602,6 +602,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `${from} bis ${until}`,
       isSame: "Fingerabdruck stimmt mit dem Server überein",
       change: "Verbindung ändern",
+      anyway: "Ohne Verbindung hinzufügen",
     },
   },
   sending: {
@@ -770,6 +771,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "Sicherungseinstellungen",
     place: "Ziel",
     nowhere: "Keines",
+    elsewhere: "Auf anderem Weg",
     sftp: "SFTP-Server",
     inBucket: "Bucket der Dateiablage",
     bucket: "Bucket",

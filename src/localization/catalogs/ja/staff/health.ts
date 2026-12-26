@@ -72,6 +72,7 @@ export const health: StaffTexts["health"] = {
     },
     TestMode: (name: string) => `${name} はテストモードです`,
     BackupLate: {
+      none: "バックアップが未設定です。請求書と顧客データはすべて 1 台のディスク上にあります",
       never: "バックアップがまだありません（毎日の予定）",
       since: (moment: string) => `最後のバックアップは ${moment} です（毎日の予定）`,
     },
@@ -115,7 +116,7 @@ export const health: StaffTexts["health"] = {
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
     jobs: "待機中の処理",
     lastBackup: "最後のバックアップ",
-    noBackup: "なし",
+    noBackup: "別の方法で作成（wsctl は未確認）",
     planBackups: "バックアップを設定",
     lastUpdate: "最後の更新",
     fromTo: (from: string | null, to: string) => (from === null ? `${to} のプラグイン` : `${from} から ${to} へ`),
@@ -126,6 +127,8 @@ export const health: StaffTexts["health"] = {
     done: "完了",
     later: "任意",
     open: "未完了",
+    /** What of a step is not there yet. */
+    lacks: (what) => `未入力：${what}`,
     ready: "必須の手順はすべて完了",
     left: (steps: Count) => plural(steps, { other: `必須の手順が残り ${steps.text} 件あります` }),
     go: "はじめの手順を表示",
@@ -140,6 +143,7 @@ export const health: StaffTexts["health"] = {
       product: "商品",
       registrar: "レジストラ",
       extensions: "ドメイン拡張子",
+      backups: "バックアップ",
       colleagues: "スタッフ",
       order: "最初の注文",
     },

@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   accounts_currency_differs: "帳戶的貨幣不同",
   action_in_progress: "正在處理中",
   address_area_unknown: "州、省或縣市不屬於地址所在的國家或地區",
+  address_postcode_unknown: "郵遞區號不屬於地址所在的國家或地區",
   address_unknown: "帳戶沒有電子郵件地址和網域；找不到客戶",
   address_unproven: "此人的電子郵件地址尚未驗證",
   addon_not_offered: "服務不提供此附加服務",

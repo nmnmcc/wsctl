@@ -241,16 +241,23 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
   const { attempt, id } = turn;
   const verdict = judge(job, cause);
   if (verdict._tag === "Settled") return yield* Effect.as(settle(turn), "done" as const);
-  // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
-  const about = Effect.annotateLogs({ job: job._tag, attempt });
+  const subject = yield* Effect.orElseSucceed(subjectOf(job), () => "");
+  const about = Effect.annotateLogs({ job: job._tag, ...(subject === "" ? {} : { subject }), attempt });
   const { trouble } = verdict;
   if (verdict._tag === "Again" && attempt < maxAttempts) {
-    yield* about(Effect.logWarning("A job will be tried again", cause));
+    // It mostly works the next time, so the log has one line for it. Where in wsctl it happened is for whoever looks closer.
+    const reason = Option.match(Array.head(Cause.prettyErrors(cause)), {
+      onNone: () => "",
+      onSome: ({ message }) => message,
+    });
+    yield* about(Effect.annotateLogs(Effect.logWarning("A job will be tried again"), { reason }));
+    yield* about(Effect.logDebug("Why a job will be tried again", cause));
     const at = yield* DateTime.now;
     const names = yield* JobStore.namesOf(job);
     yield* onItsOwn(operation(Attempts.add(id, names, [{ at, took, trouble }])), "A try of a job was not written down");
     return yield* new Unsettled();
   }
+  // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
   const written = yield* Effect.exit(giveUp(job, turn, trouble, took));
   if (Exit.isFailure(written)) {
     yield* about(Effect.logError("A job was given up, and could not be written down", cause, written.cause));

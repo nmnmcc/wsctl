@@ -68,6 +68,7 @@ export const health: StaffTexts["health"] = {
     },
     TestMode: (name: string) => `${name} 处于测试模式`,
     BackupLate: {
+      none: "未设置备份；所有账单和客户数据都在同一块磁盘上",
       never: "尚无备份；计划每天一次",
       since: (moment: string) => `上次备份于 ${moment}；计划每天一次`,
     },
@@ -108,7 +109,7 @@ export const health: StaffTexts["health"] = {
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 个文件，${size}` }),
     jobs: "等待中的任务",
     lastBackup: "上次备份",
-    noBackup: "无",
+    noBackup: "通过其他方式备份，wsctl 不检查",
     planBackups: "设置备份",
     lastUpdate: "上次更新",
     fromTo: (from: string | null, to: string) => (from === null ? `${to} 的插件` : `从 ${from} 到 ${to}`),
@@ -119,6 +120,8 @@ export const health: StaffTexts["health"] = {
     done: "已完成",
     later: "可选",
     open: "待完成",
+    /** What of a step is not there yet. */
+    lacks: (what) => `缺少：${what}`,
     ready: "必需步骤已全部完成",
     left: (steps: Count) => plural(steps, { other: `还有 ${steps.text} 个必需步骤待完成` }),
     go: "查看入门步骤",
@@ -133,6 +136,7 @@ export const health: StaffTexts["health"] = {
       product: "产品",
       registrar: "注册商",
       extensions: "域名后缀",
+      backups: "备份",
       colleagues: "员工",
       order: "首笔订单",
     },

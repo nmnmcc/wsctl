@@ -50,7 +50,7 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
       const { detail, reason } = yield* Effect.flip(exchange(verifying, request));
       assert.deepStrictEqual(
         { detail, reason },
-        { reason: "Unreachable", detail: "The connection failed (ECONNREFUSED)." },
+        { reason: "Unreachable", detail: "127.0.0.1:1 refuses the connection (ECONNREFUSED)." },
       );
     }),
   );
@@ -59,7 +59,8 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
     Effect.scoped(
       Effect.gen(function* () {
         const { pinned, verifying } = yield* Http;
-        const request = HttpClientRequest.get(`https://localhost:${yield* portOf(yield* fresh)}/`);
+        const port = yield* portOf(yield* fresh);
+        const request = HttpClientRequest.get(`https://localhost:${port}/`);
         const { text } = yield* exchange(pinned(fingerprint), request);
         const { detail } = yield* Effect.flip(exchange(verifying, request));
         const other = Fingerprint.make(Array.join(Array.replicate("AB", 32), ":"));
@@ -67,7 +68,10 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
         const untrusted = yield* Effect.flip(exchange(pinned(null), request));
         assert.deepStrictEqual(
           { text, detail },
-          { text: "yes", detail: "The connection failed (DEPTH_ZERO_SELF_SIGNED_CERT)." },
+          {
+            text: "yes",
+            detail: `localhost:${port} shows a certificate that it has signed itself (DEPTH_ZERO_SELF_SIGNED_CERT).`,
+          },
         );
         for (const { certificate, detail: told, reason } of [unknown, untrusted]) {
           assert.deepStrictEqual(
@@ -124,7 +128,7 @@ const reaching = (networks: ReadonlyArray<string>) =>
     NodeHttpServer.layerTest,
   );
 
-const barred = "The connection failed (the address is not one that wsctl goes to).";
+const barred = "could not be asked (the address is not one that wsctl goes to).";
 
 layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed in", (test) => {
   test.effect("do not lead into the own network, whatever they are written like", () =>
@@ -135,7 +139,7 @@ layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed
       for (const host of hosts) {
         const request = HttpClientRequest.get(`http://${host}:${port}/secret`);
         const { detail } = yield* Effect.flip(exchange(outward, request));
-        assert.strictEqual(detail, barred, host);
+        assert.include(detail, barred, host);
       }
       assert.deepStrictEqual(yield* asked, []);
     }),
@@ -156,7 +160,7 @@ layer(closed, { excludeTestServices: true })("The requests of drivers", (test) =
         const request = HttpClientRequest.get(`https://localhost:${yield* portOf(yield* fresh)}/`);
         for (const client of [verifying, pinned(fingerprint), outward]) {
           const { detail } = yield* Effect.flip(exchange(client, request));
-          assert.strictEqual(detail, barred);
+          assert.include(detail, barred);
         }
       }),
     ),
@@ -176,9 +180,9 @@ layer(closed, { excludeTestServices: true })("The requests of drivers", (test) =
           [outward, "127.0.0.1"],
         ] as const) {
           const { detail } = yield* visiting(Effect.flip(exchange(client, at(host))));
-          assert.strictEqual(detail, barred, host);
+          assert.include(detail, barred, host);
         }
-        assert.strictEqual((yield* Effect.flip(exchange(pinned(fingerprint), at("127.0.0.1")))).detail, barred);
+        assert.include((yield* Effect.flip(exchange(pinned(fingerprint), at("127.0.0.1")))).detail, barred);
       }),
     ),
   );

@@ -121,6 +121,7 @@ export const health: StaffTexts["health"] = {
     },
     TestMode: (name: string) => `${name} em modo de teste`,
     BackupLate: {
+      none: "Nenhum backup configurado; todas as faturas e clientes estão em um só disco",
       never: "Nenhum backup ainda; um previsto por dia",
       since: (moment: string) => `Último backup em ${moment}; um previsto por dia`,
     },
@@ -187,7 +188,7 @@ export const health: StaffTexts["health"] = {
       }),
     jobs: "Trabalhos em espera",
     lastBackup: "Último backup",
-    noBackup: "Nenhum",
+    noBackup: "Por outros meios, não verificado pelo wsctl",
     planBackups: "Configurar backups",
     lastUpdate: "Última atualização",
     fromTo: (from: string | null, to: string) => (from === null ? `os plugins do ${to}` : `de ${from} para ${to}`),
@@ -198,6 +199,8 @@ export const health: StaffTexts["health"] = {
     done: "Concluído",
     later: "Opcional",
     open: "Pendente",
+    /** What of a step is not there yet. */
+    lacks: (what) => `Falta: ${what}`,
     ready: "Nenhuma etapa obrigatória pendente",
     left: (steps: Count) =>
       plural(steps, {
@@ -217,6 +220,7 @@ export const health: StaffTexts["health"] = {
       product: "Produtos",
       registrar: "Registradores",
       extensions: "Extensões de domínio",
+      backups: "Backups",
       colleagues: "Equipe",
       order: "Primeiro pedido",
     },
