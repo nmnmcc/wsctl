@@ -1,5 +1,5 @@
 /** One table of what servers and registrars have and no record here knows, in which staff say whose it is. */
-import { Array, DateTime, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -68,17 +68,25 @@ const keyOf = (thing: Draft | typeof Thing.Encoded): string => {
 const Input = Schema.Struct({ ...Struct.omit(Entries.fields, ["hidden"]), hidesOthers: Schema.Boolean });
 type Whole = typeof Input.Encoded;
 
+/** Those that are still to be entered. The page is read anew while somebody fills it in, and what has gone since has no row. */
+const stillIn = <A extends Draft>(entries: ReadonlyArray<A>, all: ReadonlyArray<Thing>): ReadonlyArray<A> =>
+  Array.filter(entries, (entry) => entry._tag === "Other" || Array.some(all, (thing) => keyOf(thing) === keyOf(entry)));
+
 const EnteringForm = Form.about("EnteringForm", Schema.Array(Thing), {
   input: Input,
   command: EnterAll,
-  args: ({ hidesOthers, ...payload }, all) => ({
-    payload: {
-      ...payload,
-      hidden: hidesOthers
-        ? Array.filter(all, (thing) => !Array.some(payload.entries, (entry) => keyOf(thing) === keyOf(entry)))
-        : [],
-    },
-  }),
+  args: ({ entries: written, hidesOthers, ...payload }, all) => {
+    const entries = stillIn(written, all);
+    return {
+      payload: {
+        ...payload,
+        entries,
+        hidden: hidesOthers
+          ? Array.filter(all, (thing) => !Array.some(entries, (entry) => keyOf(thing) === keyOf(entry)))
+          : [],
+      },
+    };
+  },
   isOnceOnly: true,
 });
 
@@ -289,7 +297,6 @@ export const EnterHoldings = Html.component({
           view: (page) =>
             h.div.class("stack stack-l").children(
               EnteringForm(h, {
-                key: DateTime.formatIso(all.at),
                 props: {
                   subject: Array.map(all.found, thingOf),
                   initial: { entries: [], isAligned: false, isMailed: false, hidesOthers: false },
@@ -297,7 +304,7 @@ export const EnterHoldings = Html.component({
                 onEmit: { Sent: ({ result }) => Message.Entered({ result }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  const { entries } = form.whole.value;
+                  const entries = stillIn(form.whole.value.entries, Array.map(all.found, thingOf));
                   return fields.sections(
                     h.section.class("stack").children(
                       Head(h, {

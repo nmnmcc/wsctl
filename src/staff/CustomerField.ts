@@ -88,6 +88,7 @@ const offerOf =
 /** What the field offers: whoever was found for the text, or the one who is chosen as long as nobody types. */
 const offering = (
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  chosen: string,
   search: string,
   {
     card,
@@ -107,6 +108,8 @@ const offering = (
       offerOf(giver),
     ),
     empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
+    // Whoever nobody may see any more has no name that would still come, and somebody else can be chosen.
+    isComing: chosen !== "" && Option.isNone(AsyncResult.value(card)) && !AsyncResult.isFailure(card),
   };
 };
 
@@ -134,7 +137,7 @@ export const WhichCustomer = Html.component({
     return CustomerCards(h, {
       props: { chosen: chosen ?? "", search },
       view: (cards) => {
-        const { empty, found } = offering(h.reads, search, cards);
+        const { empty, found, isComing } = offering(h.reads, chosen ?? "", search, cards);
         return Lookup(h, {
           props: {
             about: {
@@ -145,6 +148,7 @@ export const WhichCustomer = Html.component({
             options: found,
             value: chosen ?? null,
             empty,
+            isComing,
           },
           onEmit: {
             Typed: ({ text }) => ({ _tag: "Typed", text }),
@@ -173,7 +177,7 @@ export const CustomerField = <M, Whole extends object>(
     view: (cards) =>
       fields.lookup(cell, {
         ...options,
-        ...offering({ texts, words }, search, cards, giver),
+        ...offering({ texts, words }, cell.value, search, cards, giver),
       }),
   });
 };

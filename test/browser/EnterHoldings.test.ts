@@ -1,6 +1,6 @@
 /** How staff enter what a server has and no record here knows, in one table with whatever they add. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted } from "effect";
+import { Array, Effect, Redacted, String } from "effect";
 
 import { owing } from "./owing.ts";
 import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, wide } from "./person.ts";
@@ -45,6 +45,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       assert.isTrue(yield* asked(() => enter.isDisabled()));
       yield* asked(() => form.getByRole("button", { name: "Add row" }).click());
       yield* say;
+      // What is read anew, as the page does by itself for whoever comes back to it, takes nothing away that is written.
+      const read = page.waitForResponse((answer) => String.endsWith("/unentered")(answer.url()));
+      yield* asked(() => form.getByRole("button", { name: "Read again" }).click());
+      yield* asked(() => read);
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => last.getByLabel("Price").inputValue()), "5");
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
@@ -56,7 +62,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       assert.isEmpty((yield* staff.unentered.find()).found);
 
       yield* asked(() => main.getByRole("button", { name: "Show again" }).first().click());
+      // Whose the account seems to be comes a moment later, between the click into the field and the first key.
+      yield* asked(() =>
+        page.route("**/customer-cards/*", (route) => page.waitForTimeout(200).then(() => route.continue())),
+      );
       yield* asked(() => form.locator("tbody tr").getByRole("checkbox").last().check());
+      const whose = last.getByRole("combobox", { name: "Customer" });
+      yield* asked(() => whose.click());
+      yield* asked(() => page.waitForTimeout(400));
+      yield* asked(() => whose.pressSequentially("Chorverein"));
+      assert.strictEqual(yield* asked(() => whose.inputValue()), "Chorverein");
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
       yield* say;
       yield* asked(() => enter.click());
       yield* asked(() => form.locator("tbody tr").waitFor({ state: "detached" }));
