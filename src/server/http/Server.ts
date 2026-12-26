@@ -12,10 +12,11 @@ import { HttpEffect, HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServer
 import { buildHeader } from "#domain/Build";
 
 import { Changes } from "../database/Changes.ts";
-import { Database } from "../database/Database.ts";
-import { currencies } from "../database/schema/index.ts";
 import { begin, requests } from "../Measures.ts";
+import * as Modules from "../Modules.ts";
+import { inquiry, Office } from "../Operation.ts";
 import { Site } from "../Site.ts";
+import { siteView } from "../Surroundings.ts";
 import * as Variables from "../Variables.ts";
 import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
@@ -27,14 +28,22 @@ import { nobody, policy } from "./Policy.ts";
 import { routing, traced } from "./Protocol.ts";
 import * as Websites from "./Websites.ts";
 
-/** Says whether wsctl can work, which it cannot without its database. */
+/** What every page is made of. Without it there is not even one on which staff could sign in. */
+const foundation = inquiry(
+  Effect.gen(function* () {
+    const { settings } = yield* Office;
+    return yield* siteView(settings, yield* Modules.namedOpenly, false);
+  }),
+);
+
+/** Says whether wsctl can work: whether its database answers, and whether pages can be made of what is in there. */
 const health = HttpRouter.add(
   "GET",
   "/healthz",
-  Database.use(({ read }) => read.select({ code: currencies.code }).from(currencies).limit(1)).pipe(
+  foundation.pipe(
     Effect.as(HttpServerResponse.text("ok")),
     Effect.catchCause((cause) =>
-      Effect.as(Effect.logError("The database does not answer", cause), HttpServerResponse.empty({ status: 503 })),
+      Effect.as(Effect.logError("No page can be made", cause), HttpServerResponse.empty({ status: 503 })),
     ),
   ),
 );

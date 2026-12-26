@@ -313,6 +313,7 @@ export const rule: Messages["rule"] = {
   registration_closed: "No new accounts at the moment",
   registration_with_order: "New account only together with an order",
   second_step_demanded: "Second step required; no other one set up",
+  secret_lost: "Stored secret no longer readable; has to be entered again",
   second_step_missing: "Two-step sign-in not set up",
   second_step_first: "Two-step sign-in set up; a passkey can be added after signing in",
   recovery_codes_expired: "Codes expired or saved already",
