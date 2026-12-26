@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
@@ -19,7 +18,7 @@ import { BillableId, CustomerId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -158,6 +157,7 @@ export const Billable = Html.component({
                             }),
                       ]
                     : [],
+                  notices: [Sticking(h, customer.id)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, format.money(cost)],
@@ -198,7 +198,7 @@ export const Billable = Html.component({
                     }),
                   ),
               ),
-              Front(h, {
+              CustomerFront(h, customer.id, {
                 props: { name: "form", title: search.form === "edit" ? own.edit : null },
                 slots: {
                   form:

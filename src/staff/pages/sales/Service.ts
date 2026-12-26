@@ -29,7 +29,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
 import { commands } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
@@ -346,6 +346,7 @@ export const Service = Html.component({
                     }),
                   ],
                   notices: [
+                    Sticking(h, customer.id),
                     failedSetup !== null &&
                       h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
                     renewsAs !== null &&

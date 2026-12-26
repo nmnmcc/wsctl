@@ -99,7 +99,7 @@ export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends 
               ),
           ),
           // The page of the notes has them all.
-          current !== "CustomerNotes" && StickyNotes(h, { props: { customerId: found.id } }),
+          current !== "CustomerNotes" && StickyNotes(h, { props: { customerId: found.id, isInForm: false } }),
           view(found),
         ),
     }),

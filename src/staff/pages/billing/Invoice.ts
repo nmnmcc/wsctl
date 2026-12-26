@@ -24,7 +24,7 @@ import { moduleName, wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -359,6 +359,7 @@ export const Invoice = Html.component({
                 {
                   ...head,
                   notices: [
+                    Sticking(h, customer.id),
                     isWaiting && h.p.class("notice notice-warn").attr("role", "status").children(own.waiting),
                     hold !== null &&
                       h.p.class("notice").children(

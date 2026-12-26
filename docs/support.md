@@ -47,8 +47,11 @@ message that nobody has answered. If the last message shall count, turn off **Ke
 last message. The field beside the search puts them in the order of their last message, or of their priority. The list renews
 itself while it is open.
 
-**Due** says until when you are to answer, in red once that has passed. **Auto-close** has the day on which a ticket
-[closes by itself](#silent-tickets) unless the customer writes.
+Each ticket says until when you are to answer, in red once that has passed. Where nothing is due it says since when somebody
+waits, and in the order of the last message when that was written. Below stands what is not as usual: that there is
+something you have not read, a status other than **Unanswered**, a priority other than **Medium**, and who takes care of it. The
+**Table** has columns for these, and in **Auto-close** the day on which a ticket [closes by itself](#silent-tickets) unless the
+customer writes.
 
 The API has more to look at them by. `GET /api/staff/ticket-desk` says how many tickets wait and since when the first one
 does, how many of these you take care of and how many nobody does, and how many are late. `GET /api/staff/ticket-desks`
@@ -184,11 +187,18 @@ the `note` of `POST /api/staff/tickets/{id}/replies`.
 
 ## Opening a ticket for somebody
 
-Staff can write first, to a customer or to somebody without an account. In the API they can say at once who gets copies, who
-takes care of the ticket, by which words it is found again, and a note for their colleagues. If the message is `internal`,
-such as for what somebody said on the telephone, it is a note itself: nobody gets a mail, the ticket waits for your staff, and the
-customer hears of it once somebody answers. A ticket also says how it came (`source`): from the pages, by mail, on the
-telephone, from your staff, or from wsctl for something to do by hand.
+Staff can write first, to a customer or to somebody without an account, with **New ticket**. They say who takes care of the
+ticket, and beside the form stand what the customer has and owes, and the tickets of theirs that are open. Below **Send the
+message by email** is the address that it goes to.
+
+What somebody has said on the telephone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
+outside gets a mail, the ticket waits for your staff, and the customer hears of it once somebody answers. The **Contact** is who
+has called for the customer, and beside the form you compare their [telephone PIN](security.md#on-the-phone). **Check caller**, in
+the menu of a customer, leads here as well.
+
+In the API staff can also say at once who gets copies, by which words the ticket is found again, and a note for their
+colleagues. If the message is `internal`, it is a note itself. A ticket says how it came (`source`): from the pages, by mail, on
+the telephone, from your staff, or from wsctl for something to do by hand.
 
 ## Drafts
 

@@ -7,7 +7,6 @@ import { QuestionFields } from "#components/CustomFields";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { answersOf, questionsOf } from "#domain/CustomFields";
@@ -19,6 +18,7 @@ import { PanelAbilities, PanelWork, PasswordChange, StaffServiceView, StaffSuspe
 import { isLiveService } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
+import { CustomerFront } from "../../CustomerBar.ts";
 import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -219,7 +219,7 @@ export const ServiceForms = Html.component({
           form: () => ByHand(h, { props: { service, back } }),
         },
       };
-      return Front(h, {
+      return CustomerFront(h, service.customer.id, {
         props: { name: "form", title: open === null ? null : forms[open].title },
         slots: { form: open === null ? null : h.div.key(open).children(forms[open].form()) },
       });

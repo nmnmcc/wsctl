@@ -7,7 +7,6 @@ import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures } from "#components/Record";
@@ -21,7 +20,7 @@ import { moduleName } from "#localization/Cells";
 import { disputeReason } from "#localization/Disputed";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -155,7 +154,10 @@ export const Dispute = Html.component({
                         },
                       }),
                   ],
-                  notices: [outcome !== null && h.p.class("notice").children(own.outcome[outcome])],
+                  notices: [
+                    Sticking(h, customer.id),
+                    outcome !== null && h.p.class("notice").children(own.outcome[outcome]),
+                  ],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, format.money(amount)],
@@ -196,7 +198,7 @@ export const Dispute = Html.component({
                     ),
                   ),
               ),
-              Front(h, {
+              CustomerFront(h, customer.id, {
                 props: { name: "form", title: search.form === "answer" && mayAnswer ? own.answer : null },
                 slots: { form: search.form === "answer" && mayAnswer ? answering() : null },
               }),

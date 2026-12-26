@@ -20,6 +20,9 @@ export const support: StaffTexts["support"] = {
     closed: "已關閉",
     all: "全部",
     pinned: "置頂",
+    unread: "未讀",
+    waitsSince: (moment) => `${moment} 起等待`,
+    urgency: { high: "優先順序高", low: "優先順序低" },
     high: "高優先",
     of: (name) => `${name} 的工單`,
     ofOne: "一位客戶的工單",
@@ -66,6 +69,7 @@ export const support: StaffTexts["support"] = {
     message: "訊息",
     priority: "優先順序",
     send: "傳送",
+    isMailed: "以郵件寄送訊息",
   },
   ticket: {
     recipient: "收件者",

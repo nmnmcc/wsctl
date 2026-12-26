@@ -51,6 +51,8 @@ export interface Column<A, By> {
   readonly by?: By;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
+  /** One word, which is never broken. */
+  readonly isShort?: boolean;
   /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
   readonly isBeside?: boolean;
   /** Whether it says of a row what stands beside its name too. A block on a narrow screen has that once. */
@@ -409,11 +411,12 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                           ),
                     ...(about?.(within, row) ?? []),
                   ),
-                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>
+                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, isShort = false, name: column }, index) =>
                     within.td
                       .key(column)
                       .class(
                         isNumber && "number",
+                        isShort && "short",
                         index === beside && "cell-beside",
                         isSaid?.(row) === true && "cell-said",
                       )

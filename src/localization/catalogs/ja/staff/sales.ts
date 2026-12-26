@@ -546,7 +546,9 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   domains: {
-    search: "ドメイン名",
+    search: "ドメイン名または顧客名",
+    states: { expiring: (days) => `${days.text} 日以内に期限切れ`, late: "更新遅れ", differing: "レジストラと不一致" },
+    added: "追加日",
     expiresOn: "有効期限",
     registrar: "レジストラ",
   },

@@ -25,6 +25,10 @@ export const support = {
     closed: "Closed",
     all: "All",
     pinned: "Pinned",
+    unread: "Unread",
+    /** Since when somebody waits for an answer. */
+    waitsSince: (moment: string): string => `Waiting since ${moment}`,
+    urgency: { high: "High priority", low: "Low priority" },
     high: "High priority",
     of: (name: string): string => `Tickets of ${name}`,
     ofOne: "Tickets of one customer",
@@ -81,6 +85,7 @@ export const support = {
     message: "Message",
     priority: "Priority",
     send: "Send",
+    isMailed: "Send the message by email",
   },
   ticket: {
     recipient: "To",

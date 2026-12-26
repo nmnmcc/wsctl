@@ -331,6 +331,8 @@ export const common: Common = {
     list: "清單",
     quote: "引用",
     preview: "預覽",
+    told: (names) => `將寄郵件給${names}`,
+    nobody: (name) => `沒有名為「${name}」的同事`,
     quoteFrom: "引用訊息",
     insert: "插入",
     kept: "草稿保存在此瀏覽器",

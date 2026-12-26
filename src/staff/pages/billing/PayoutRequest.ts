@@ -7,7 +7,6 @@ import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures } from "#components/Record";
@@ -19,7 +18,7 @@ import { PayoutRequestId } from "#domain/Ids";
 import { PayoutPayment, PayoutRefusal, stateOf } from "#domain/Payouts";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -131,6 +130,7 @@ export const PayoutRequest = Html.component({
                         href: StaffRoute.PayoutRequest.href({ params, search: { form: "decline" } }),
                       }),
                   ],
+                  notices: [Sticking(h, customer.id)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, amount],
@@ -163,7 +163,7 @@ export const PayoutRequest = Html.component({
                     ]),
                   ),
               ),
-              Front(h, {
+              CustomerFront(h, customer.id, {
                 props: {
                   name: "form",
                   title: form === undefined ? null : form === "pay" ? own.pay : own.decline,

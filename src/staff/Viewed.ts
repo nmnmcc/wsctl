@@ -31,6 +31,7 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
     Customers: ({ filter }) => StaffRoute.Customers.href({ search: { ...filter, ...form } }),
     Orders: ({ filter }) => StaffRoute.Orders.href({ search: { ...filter, ...form } }),
     Services: ({ filter }) => StaffRoute.Services.href({ search: { ...filter, ...form } }),
+    Domains: ({ filter }) => StaffRoute.Domains.href({ search: { ...filter, ...form } }),
     Changes: ({ filter }) => StaffRoute.Changes.href({ search: { ...filter, ...form } }),
     Invoices: ({ filter }) => StaffRoute.Invoices.href({ search: { ...filter, ...form } }),
     Billables: ({ filter }) => StaffRoute.Billables.href({ search: { state: "any", ...filter, ...form } }),
