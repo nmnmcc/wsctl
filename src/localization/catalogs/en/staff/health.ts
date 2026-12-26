@@ -8,6 +8,7 @@ export const health = {
     well: "Everything in order",
     fine: "In order",
     check: {
+      SecretsLost: "Key of the stored secrets",
       ServerSilent: "Servers",
       DailyWorkLate: "Daily work",
       JobsWaiting: "Waiting time of jobs",
@@ -30,6 +31,18 @@ export const health = {
       ClocksApart: "Clocks",
       OneStepOnly: "Two-step sign-in with full access",
       TaskHeldBack: "Limits of the daily tasks",
+    },
+    SecretsLost: {
+      text: (what: string) =>
+        `Unreadable, as the key is missing in WSCTL_SECRET_KEY: ${what}. Put the key back, or enter them again`,
+      connections: (count: Count) =>
+        plural(count, { one: `${count.text} connection`, other: `${count.text} connections` }),
+      services: (count: Count) =>
+        plural(count, { one: `${count.text} password of a service`, other: `${count.text} passwords of services` }),
+      people: (count: Count) =>
+        plural(count, { one: `${count.text} authenticator or PIN`, other: `${count.text} authenticators and PINs` }),
+      others: (count: Count) =>
+        plural(count, { one: `${count.text} other secret`, other: `${count.text} other secrets` }),
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Server ${name} not available since ${moment}: ${checks}`,

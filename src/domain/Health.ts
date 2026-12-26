@@ -8,8 +8,17 @@ import { HookId, ServerId } from "./Ids.ts";
 import { SenderProof } from "./MailAccounts.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
+/** What was sealed: accounts at other systems, passwords of services, what people sign in with, and all else. */
+export const SecretPlace = Schema.Literals(["connections", "services", "people", "others"]);
+export type SecretPlace = typeof SecretPlace.Type;
+
+const LostSecrets = Schema.Struct({ of: SecretPlace, count: Schema.Int });
+export type LostSecrets = typeof LostSecrets.Type;
+
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
+  /** What cannot be read any more, as the key that has sealed it is not in `WSCTL_SECRET_KEY`. */
+  SecretsLost: { secrets: Schema.NonEmptyArray(LostSecrets) },
   /** A server that does not take connections where wsctl looks at it every minute, and since when. */
   ServerSilent: {
     id: ServerId,

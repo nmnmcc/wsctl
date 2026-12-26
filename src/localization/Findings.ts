@@ -21,6 +21,10 @@ export const findingText = (
         format.list(Array.map(checks, (check) => vocabulary.serverPart[check])),
         format.instant(since),
       ),
+    SecretsLost: ({ secrets }) =>
+      own.SecretsLost.text(
+        format.list(Array.map(secrets, ({ count, of }) => own.SecretsLost[of](format.count(count)))),
+      ),
     DailyWorkLate: ({ endedAt }) =>
       endedAt === null ? own.DailyWorkLate.never : own.DailyWorkLate.since(format.instant(endedAt)),
     TaskHeldBack: ({ count, limit, task }) =>

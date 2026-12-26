@@ -93,6 +93,7 @@ export const imports: StaffTexts["imports"] = {
     Unexplained: ({ amount }) => `${format.money(amount)} 的付款在檔案中沒有記錄`,
     Unallotted: ({ amount }) => `${format.money(amount)} 未對應任何帳單`,
     NoLines: () => "已依總額產生一行明細",
+    Quiet: () => "因長時間無回覆而關閉，不傳送郵件",
     Unbilled: ({ since }) => `已付至 ${format.day(since)}，之後由每日工作開立帳單`,
   }),
 };
