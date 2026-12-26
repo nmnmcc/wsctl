@@ -64,7 +64,7 @@ export const content: CustomerTexts["content"] = {
       news: "事件",
       readers: "收件人",
       addresses: "訂閱網址",
-      calendar: "計劃維護，iCal",
+      calendar: "計畫維護，iCal",
       feed: "事件，Atom",
       sent: "連結已傳送",
       subscribe: "訂閱",

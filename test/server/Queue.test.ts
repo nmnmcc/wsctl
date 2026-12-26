@@ -240,7 +240,7 @@ layer(Post.layer, { buildPerTest: true })("Who watches a ticket", (test) => {
       const { html, text, to } = yield* Post.onlyLetter;
       assert.strictEqual(to.address, "grace@staff.example");
       assert.include(text, "Alan");
-      assert.include(text, "It is the **router**.");
+      assert.include(text, "It is the router.");
       assert.include(html, "<strong>router</strong>");
     }),
   );

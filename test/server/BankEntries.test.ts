@@ -301,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       const { corrections } = yield* inquiry(ofAccount(ada)(Billing.view(two.id)));
       assert.deepStrictEqual(
         Array.map(corrections, ({ kind, reason }) => [kind, reason] as const),
-        [["credit_note", "Rest waived"]],
+        [["credit_note", "Remainder waived"]],
       );
     }),
   );

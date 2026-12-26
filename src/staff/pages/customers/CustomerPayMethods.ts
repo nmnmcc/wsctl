@@ -189,7 +189,7 @@ export const CustomerPayMethods = Html.component({
                         key: id,
                         props: {
                           subject: { id: customer.id, method: id },
-                          label,
+                          about: label,
                           entries: [
                             { label: common.edit, icon: "edit", href: here({ edit: id }) },
                             {

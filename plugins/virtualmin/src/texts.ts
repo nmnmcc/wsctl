@@ -14,7 +14,7 @@ export const texts = Plugin.texts({
     access: {
       user: {
         name: {
-          label: "User name",
+          label: "Username",
           hint: "Master administrator, such as root",
         },
         secret: { label: "Password" },

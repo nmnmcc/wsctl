@@ -11,7 +11,7 @@ export const texts = Plugin.texts({
   en: words({
     label: "cPanel & WHM",
     about: "Web hosting accounts",
-    access: { user: { name: { label: "User name" }, secret: { label: "API token" } } },
+    access: { user: { name: { label: "Username" }, secret: { label: "API token" } } },
     settings: {
       package: {
         label: "Package",
@@ -37,7 +37,7 @@ export const texts = Plugin.texts({
     about: "虚拟主机账户",
     access: { user: { name: { label: "用户名" }, secret: { label: "API 令牌" } } },
     settings: {
-      package: { label: "套餐", hint: "例如 reseller_basic" },
+      package: { label: "方案", hint: "例如 reseller_basic" },
       dedicatedIp: { label: "独立 IP 地址" },
       reseller: { label: "代理商账户" },
       resellerAccounts: { label: "代理商的账户数" },

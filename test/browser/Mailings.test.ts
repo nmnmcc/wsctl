@@ -11,7 +11,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       const inFront = page.locator("dialog[open]");
-      const send = page.locator(".head").getByRole("link", { name: /^Send \d+ e-mail/u });
+      const send = page.locator(".head").getByRole("link", { name: /^Send \d+ email/u });
       const figure = (name: string) => page.locator(".figures > div").filter({ hasText: name }).getByRole("link");
       const isGone = asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => page.setViewportSize(wide));
@@ -29,13 +29,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
 
       // The only one whom the conditions mean is left out by hand, and taken in again.
       yield* asked(() => figure("Recipients").click());
-      yield* asked(() => inFront.getByRole("button", { name: "Leave out" }).click());
-      yield* asked(() => inFront.getByRole("link", { name: "Left out 1" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Exclude" }).click());
+      yield* asked(() => inFront.getByRole("link", { name: "Excluded 1" }).click());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       assert.strictEqual(yield* asked(() => send.count()), 0);
-      yield* asked(() => inFront.getByRole("button", { name: "Take in again" }).click());
-      yield* asked(() => inFront.getByRole("link", { name: "Left out 0" }).waitFor());
+      yield* asked(() => inFront.getByRole("button", { name: "Include again" }).click());
+      yield* asked(() => inFront.getByRole("link", { name: "Excluded 0" }).waitFor());
       yield* asked(() => page.keyboard.press("Escape"));
       yield* isGone;
 
@@ -43,7 +43,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => inFront.getByText("Your site moves to a faster data centre").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => inFront.getByRole("button", { name: "Send 1 e-mail" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Send 1 email" }).click());
       yield* asked(() => page.getByRole("button", { name: "Back to draft" }).click());
       yield* asked(() => send.waitFor());
       yield* asked(() => page.getByLabel("Internal name").waitFor());

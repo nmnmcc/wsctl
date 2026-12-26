@@ -38,7 +38,7 @@ export const checksOf = (
       ? []
       : [
           {
-            item: `${own.address}, ${format.host(look.domain)}`,
+            item: `${own.address} · ${format.host(look.domain)}`,
             expected: [ip],
             found: look.addresses,
             isMet: look.leading === "here",

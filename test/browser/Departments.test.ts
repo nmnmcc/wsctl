@@ -33,9 +33,9 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "New department" }).click());
       yield* asked(() => heading("New department").waitFor());
       yield* asked(() => page.getByLabel("Name", { exact: true }).fill("Abuse"));
-      yield* asked(() => page.getByLabel("E-mail address").first().fill("abuse@example.com"));
+      yield* asked(() => page.getByLabel("Email address").first().fill("abuse@example.com"));
       yield* asked(() => page.getByRole("button", { name: "Add", exact: true }).click());
-      yield* asked(() => page.getByLabel("E-mail address").nth(1).fill("spam@example.com"));
+      yield* asked(() => page.getByLabel("Email address").nth(1).fill("spam@example.com"));
       yield* asked(() => page.getByLabel(/^First reply, high/i).fill("2"));
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
       yield* asked(() => heading("Abuse").waitFor());

@@ -30,6 +30,7 @@ export const settings: Messages["settings"] = {
     companyName: { label: "公司名称" },
     companyEmail: { label: "公司电子邮箱" },
     companyAddress: { label: "公司地址" },
+    companyAddressAbroad: { label: "公司地址（拉丁字母）", help: "向其他语言的读者显示" },
     companyTaxId: { label: "税号" },
     language: { label: "默认语言" },
     footerLinks: { label: "页面底部的链接" },
@@ -256,5 +257,5 @@ export const modules: Messages["modules"] = {
     dnsControl: "DNS 记录（1 或 0）",
     systemInfo: "系统信息（1 或 0）",
   },
-  addons: "附加套餐",
+  addons: "附加方案",
 };

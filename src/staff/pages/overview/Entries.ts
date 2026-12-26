@@ -8,6 +8,7 @@ import type { Wording } from "#components/Words";
 import { DisputeId, FailureId, PayoutRequestId, TodoId } from "#domain/Ids";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { disputeReason } from "#localization/Disputed";
 
 import { HitBadge, holderOf, shown } from "../../Hits.ts";
 import { neededNames } from "../../Permissions.ts";
@@ -58,7 +59,7 @@ export const aboutOf = ({ texts, words }: Reads, { record, what }: QueueEntry): 
   Waiting.guards.Invoices(what)
     ? words.format.money(what.total)
     : Waiting.guards.Dispute(what)
-      ? what.reason
+      ? disputeReason(words.messages, what)
       : Waiting.guards.Permission(what)
         ? neededNames(texts, words, what.needs)
         : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null

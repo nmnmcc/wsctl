@@ -4,6 +4,7 @@ export const account: CustomerTexts["account"] = {
   profile: {
     billing: "账单资料",
     name: "姓名",
+    nameReading: { label: "姓名假名", hint: "平假名或片假名" },
     company: "公司",
     phone: "电话",
     hasAddress: "地址",
@@ -15,8 +16,7 @@ export const account: CustomerTexts["account"] = {
       confirmed: "税务机关已确认",
       unknown: "税务机关查无此号；照常计税",
     },
-    language: "语言",
-    languageHint: "邮件、账单、报价单",
+    language: "邮件和单据的语言",
     timeZone: "时区",
     timeZoneNone: "跟随浏览器",
     reading: "联系与语言",
@@ -114,7 +114,8 @@ export const account: CustomerTexts["account"] = {
   person: {
     title: "个人",
     name: "姓名",
-    languageHint: "页面与登录邮件",
+    language: "页面语言",
+    languageHint: "也用于登录邮件",
     removeTitle: "删除登录信息",
     removeHint: "姓名、地址与密码；仅限没有账户时",
     removeConsequence: "不可撤销",

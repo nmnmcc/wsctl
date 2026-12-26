@@ -121,7 +121,7 @@ export const titles: StaffTexts["titles"] = {
   NewNetworkIssue: "新建网络事件",
   NetworkIssue: "网络事件",
   Products: "产品",
-  ImportPackages: "导入套餐",
+  ImportPackages: "导入方案",
   Product: "产品",
   ProductContent: "产品的内容",
   ProductPrices: "产品的价格",

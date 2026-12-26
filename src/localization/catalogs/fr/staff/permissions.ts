@@ -52,5 +52,5 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.bill": "Facturer les projets",
     "settings.panels": "Panneaux des serveurs",
   },
-  granted: (area: string, what: string) => `${area} : ${what}`,
+  granted: (area: string, what: string) => `${area} : ${what}`,
 };

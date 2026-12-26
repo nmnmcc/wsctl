@@ -38,7 +38,7 @@ export const texts = Plugin.texts({
       },
       currency: {
         label: "货币",
-        hint: "Authorize.net 账户的币种",
+        hint: "Authorize.net 账户的货币",
       },
       sandbox: { label: "测试环境" },
       keepMethods: {
@@ -57,11 +57,11 @@ export const texts = Plugin.texts({
       },
       currency: {
         label: "貨幣",
-        hint: "Authorize.net 帳戶的幣別",
+        hint: "Authorize.net 帳戶的貨幣",
       },
       sandbox: { label: "測試環境" },
       keepMethods: {
-        label: "儲存付款方式以供續約",
+        label: "儲存付款方式以供續費",
       },
       transactionKey: { label: "交易金鑰" },
     },
@@ -87,7 +87,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Authorize.net",
-    about: "Karten und Bankkonten, Verlängerungen über die gespeicherte Zahlungsart",
+    about: "Karten und Bankkonten, Verlängerungen über das gespeicherte Zahlungsmittel",
     pay: "Per Karte oder Bankkonto bezahlen",
     settings: {
       apiLoginId: {

@@ -5,11 +5,12 @@ import { WhereFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
-import { currencies, languages, newsChoices, ZoneField } from "#components/Profile";
+import { currencies, languages, newsChoices, ReadingField, ZoneField } from "#components/Profile";
 import { NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
+import { taxIdField } from "#localization/TaxId";
 
 import type { Reads as Shared } from "./Frame.ts";
 
@@ -31,11 +32,20 @@ export const ContactInputs = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, words }: Reads,
   fields: Fields.Fields<M, Whole>,
-  part: Part<Whole, "address" | "company" | "name" | "phone">,
+  part: Part<Whole, "address" | "company" | "name" | "phone" | "reading">,
+  /** How the name is read, as far as that is known. */
+  said?: string,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
     fields.text(Form.at(part, "name"), { label: own.name }),
+    ReadingField(
+      fields,
+      Form.at(part, "reading"),
+      part.value.address,
+      { label: own.reading, hint: own.readingHint },
+      said,
+    ),
     fields.text(Form.at(part, "company"), { label: own.company }),
     fields.optionalText(Form.at(part, "phone"), {
       label: own.phone,
@@ -60,10 +70,12 @@ export const BillingInputs = <M, Whole extends object>(
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "currency" | "taxId">,
+  /** Where the customer is, which decides what the tax number is called. */
+  country: string | undefined,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
-    fields.text(Form.at(part, "taxId"), { label: own.taxId, hint: own.taxIdHint }),
+    fields.text(Form.at(part, "taxId"), taxIdField(country, { label: own.taxId, hint: own.taxIdHint })),
     fields.select(Form.at(part, "currency"), {
       label: own.currency,
       hint: own.currencyHint,

@@ -194,7 +194,7 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
   );
 });
 
-const border = "----- Please write your answer above this line -----";
+const border = "----- Please type your reply above this line -----";
 const senders = ["Acme Hosting", "support@host.example"];
 const answer = (...lines: ReadonlyArray<string>) => Option.getOrNull(answerIn(Array.join(lines, "\n"), senders));
 
@@ -237,8 +237,8 @@ describe("What is quoted", () => {
     assert.strictEqual(answer("No border here", "> but a quotation"), "No border here\n> but a quotation");
     assert.strictEqual(answer("I asked them this:", "", border), "I asked them this:");
     assert.strictEqual(
-      answer(`What does “Please write your answer above this line” mean?`),
-      "What does “Please write your answer above this line” mean?",
+      answer(`What does “Please type your reply above this line” mean?`),
+      "What does “Please type your reply above this line” mean?",
     );
     assert.strictEqual(
       answer("On Wednesday Acme Hosting wrote:", `> ${border}`, ">", "> Hello", "", "My answer is below."),

@@ -93,7 +93,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `タグ「${tag}」を外す`,
     describe: "件名を編集",
     about: "詳細",
-    ofMessage: (name: string): string => `${name}さんのメッセージ`,
+    ofMessage: (name: string, number: string): string => `${name}さんのメッセージ ${number}`,
     give: {
       question: "お問い合わせを引き継ぐ",
       consequence: "以後このお問い合わせは表示されません。未送信の内容は失われます",

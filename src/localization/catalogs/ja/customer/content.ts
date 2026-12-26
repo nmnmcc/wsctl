@@ -23,7 +23,7 @@ export const content: CustomerTexts["content"] = {
     name: "名前",
     sort: "種類",
     category: "カテゴリー",
-    changed: "更新",
+    changed: "最終更新日",
     views: "閲覧数",
     size: "サイズ",
     kind: {
@@ -92,7 +92,7 @@ export const content: CustomerTexts["content"] = {
     updated: (at) => `${at} 更新`,
     state: "状況",
     expected: "終了予定",
-    next: "次回の更新",
+    next: "次回のお知らせ",
     duration: "継続時間",
     services: "対象のサービス",
     affected: "影響あり",

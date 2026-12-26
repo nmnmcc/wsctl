@@ -200,6 +200,7 @@ const outcomeOf = (payment: Payment, reason: string, isReinstated = false): Read
     reference: payment.id,
     amount,
     reason,
+    cause: reason === "authorisation_disputed" ? "unauthorized" : "debit_returned",
     state,
     dueBy: null,
     fee: null,

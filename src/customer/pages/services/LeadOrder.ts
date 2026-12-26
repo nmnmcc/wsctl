@@ -18,6 +18,7 @@ import { mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { KeptDomain } from "#domain/Cart";
 import { ServiceId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { Currency } from "#domain/Money";
 import { Placed } from "#domain/Orders";
 import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
@@ -114,7 +115,11 @@ const abilitiesOf = ({ found, hasMail }: Pick<Props, "found" | "hasMail">) => ({
   mail: hasMail && isOffered(found, "forwards"),
 });
 
-const domainOf = ({ found: { name }, kind }: Pick<Props, "found" | "kind">, chosen: Chosen): KeptDomain => {
+const domainOf = (
+  { found: { name }, kind }: Pick<Props, "found" | "kind">,
+  chosen: Chosen,
+  reader: Language,
+): KeptDomain => {
   const { isProtected, lead, years } = chosen;
   const isWanted: Readonly<Record<DomainExtra, boolean>> = {
     records: lead.web !== null,
@@ -122,15 +127,15 @@ const domainOf = ({ found: { name }, kind }: Pick<Props, "found" | "kind">, chos
     idProtection: isProtected,
   };
   return {
-    ...usualDomain(name, kind),
+    ...usualDomain(name, kind, reader),
     years,
     extras: Array.filter(["records", "forwards", "idProtection"] as const, (extra) => isWanted[extra]),
   };
 };
 
-const contentsOf = (props: Pick<Props, "found" | "kind">, chosen: Chosen): Contents => ({
+const contentsOf = (props: Pick<Props, "found" | "kind">, chosen: Chosen, reader: Language): Contents => ({
   ...empty,
-  domains: [domainOf(props, chosen)],
+  domains: [domainOf(props, chosen, reader)],
 });
 
 const mayKnow = ({ session }: Pick<CustomerVisit, "session">): boolean =>
@@ -150,7 +155,7 @@ export const LeadOrder = Html.component({
   queries: {
     priced: {
       query: PriceBasket,
-      args: ({ model, props, reads: { visit } }) => inquiryOf(visit, contentsOf(props, model)),
+      args: ({ model, props, reads: { visit, words } }) => inquiryOf(visit, contentsOf(props, model, words.language)),
     },
     methods: {
       query: ListPayMethods,
@@ -192,7 +197,7 @@ export const LeadOrder = Html.component({
       const { currency, found, kind, serviceId, site } = h.props;
       const { autoRenew, isProtected, lead } = chosen;
       const { session } = visit;
-      const domain = domainOf(h.props, chosen);
+      const domain = domainOf(h.props, chosen, words.language);
       const look = lookOf(visit.reading);
       const changed = (change: Partial<Chosen>) => ({ _tag: "Changed" as const, chosen: { ...chosen, ...change } });
       const { priced: quoted } = h.queries;
@@ -202,7 +207,7 @@ export const LeadOrder = Html.component({
         Loaded(h, words, quoted, (priced) => {
           const { cart, ids, quote } = priced;
           const paidBy = orderWays(words, usableIn(h.queries.methods), quote.ways);
-          const lines = linesIn(words, store, contentsOf(h.props, chosen), priced);
+          const lines = linesIn(words, store, contentsOf(h.props, chosen, words.language), priced);
           const isRefused = Array.some(lines, ({ refusal }) => refusal !== null);
           const usual =
             buyer === null ? own.registrant.kept : Option.getOrNull(Option.map(ownRegistrant(buyer), nameOf));

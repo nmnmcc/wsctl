@@ -1,0 +1,84 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0470be24-0432-4c20-b22d-ca51c1ddeea9",
+  "prevIds": [
+    "8e308cb4-0937-4ead-9a32-a67a94234169"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "dispute_cause"
+      ],
+      "writes": [
+        "s|enum|public.dispute_cause",
+        "n|enum|public.dispute_cause",
+        "e|enum|public.dispute_cause",
+        "n|type|public.dispute_cause"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "disputes",
+        "cause"
+      ],
+      "writes": [
+        "s|col|public.disputes.cause",
+        "n|col|public.disputes.cause",
+        "e|col|public.disputes.cause"
+      ],
+      "reads": [
+        "n|tbl|public.disputes",
+        "n|sch|public",
+        "n|enum|public.dispute_cause"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dispute_cause",
+        "values": [
+          "unauthorized",
+          "unrecognized",
+          "not_received",
+          "not_as_described",
+          "duplicate",
+          "wrong_amount",
+          "not_refunded",
+          "cancelled",
+          "debit_returned"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "disputes",
+        "name": "cause",
+        "type": "dispute_cause",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

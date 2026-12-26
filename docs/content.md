@@ -53,7 +53,7 @@ look. Products, news and the state of the network have the same.
 the most tags with it.
 
 Beside an article stand its headings, once there are two, and the [files](#files-to-download) to which its text has links. Such a
-link can be chosen above the text, under **Files to download**.
+link can be chosen above the text, under **Downloads**.
 
 At the end, readers say whether the article helped them, and see how many have said so. It counts how often an article was read, too,
 and each reader once a day. These numbers can be changed under **Views and votes**, for example for an article that came from
@@ -125,13 +125,13 @@ another one. Its address stays the same. The old file is kept for 30 days, and s
 
 With the [daily work](operating.md#the-daily-work) wsctl looks whether each file can still be downloaded. It asks the servers of
 files that lie elsewhere for their state and does not load the file. The column **Link** has what it found: **OK**, the status with
-which the server refused, such as 404, **No answer**, or **File missing** for one that should lie at your installation. The
+which the server refused, such as 404, **No response**, or **File missing** for one that should lie at your installation. The
 overview tells how many cannot be downloaded.
 
 ## News
 
 Under **Support → News** you write what your customers shall know. News begins as a **draft**, which only staff see. **Publish** shows
-it at once, and a time under **Published from** does that by itself. Until then it is **planned**. **Make a draft** takes it back from its
+it at once, and a time under **Published from** does that by itself. Until then it is **planned**. **Revert to draft** takes it back from its
 readers. The list has a view for each state, and drafts and what is planned stand first.
 
 Each language has a tab of its own, and the boxes in the list say in which languages there is a text. Whoever reads another
@@ -216,7 +216,7 @@ can subscribe only then. Customers hear in any case of trouble with a server tha
 
 ### Mails about the network
 
-**Mail it to customers**, below each update, sends it to those who follow the network. How many that are stands beside it, and
+**Email customers**, below each update, sends it to those who follow the network. How many that are stands beside it, and
 for a new issue also in which languages they read. A summary goes out by itself when it is published first. Of planned work
 wsctl tells again seven days before and one day before, with the [daily work](operating.md#the-daily-work), unless a mail about
 it has gone out since.

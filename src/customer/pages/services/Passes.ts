@@ -107,7 +107,7 @@ export const Passes = Html.component({
           Table(h, words, {
             rows: passes,
             key: (pass) => pass.id,
-            empty: { add: null },
+            empty: { text: own.none, add: null },
             columns: [
               { name: own.email, cell: ({ email }) => h.b(email) },
               { name: from, cell: (pass) => Moment(h, words, pass.from) },

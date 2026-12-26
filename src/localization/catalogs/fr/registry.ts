@@ -2,6 +2,27 @@ import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
   nameLanguage: "Langue du nom",
+  rareLanguages: {
+    ae: "avestique",
+    awa: "awadhi",
+    ba: "bachkir",
+    bal: "baloutchi",
+    ban: "balinais",
+    bas: "bassa",
+    bo: "tibétain",
+    car: "caribe",
+    ce: "tchétchène",
+    cop: "copte",
+    cv: "tchouvache",
+    fj: "fidjien",
+    gon: "gondi",
+    inh: "ingouche",
+    ks: "cachemiri",
+    os: "ossète",
+    raj: "rajasthani",
+    sc: "sarde",
+    syr: "syriaque",
+  },
   person: {
     givenName: "Prénom",
     givenNameHint: "Aussi un nom unique",
@@ -41,13 +62,13 @@ export const registry: RegistryWords = {
     saved: "Contacts enregistrés",
   },
   verification: {
-    waiting: (email) => `${email} non confirmée ; sans confirmation, le domaine s’arrête après 15 jours`,
+    waiting: (email) => `${email} non confirmée ; sans confirmation, le domaine s’arrête après 15 jours`,
     changing: "Changement de titulaire en attente d’accord",
     resend: "Renvoyer",
     sent: "E-mail envoyé",
   },
   ownServers: {
-    missing: "Sans effet : le domaine utilise d’autres serveurs de noms",
+    missing: "Sans effet : le domaine utilise d’autres serveurs de noms",
     use: "Utiliser les serveurs de noms du bureau d’enregistrement",
     question: (domain: string) => `Diriger ${domain} vers le bureau d’enregistrement`,
     consequence: "Ces enregistrements prennent effet sous un jour",
@@ -79,7 +100,7 @@ export const registry: RegistryWords = {
     ttl: "TTL en secondes",
     add: "Nouvel enregistrement",
     others: "Autres enregistrements",
-    saved: "Enregistrements sauvegardés ; effectifs en quelques heures",
+    saved: "Enregistrements sauvegardés ; effectifs en quelques heures",
   },
   forwards: {
     active: "Active",
@@ -140,7 +161,7 @@ export const registry: RegistryWords = {
     title: "Supprimer le nom de domaine",
     remove: "Supprimer le nom de domaine",
     question: (domain) => `Supprimer ${domain}`,
-    consequence: "Sites et e-mails s’arrêtent aussitôt ; sans remboursement, définitif",
+    consequence: "Sites et e-mails s’arrêtent aussitôt ; sans remboursement, définitif",
   },
   asked: {
     title: "Informations pour le registre",
@@ -149,7 +170,7 @@ export const registry: RegistryWords = {
   },
   together: {
     title: "Noms de domaine sélectionnés",
-    ticked: (count: string) => `Sélection : ${count}`,
+    ticked: (count: string) => `Sélection : ${count}`,
     lock: "Verrouiller",
     unlock: "Déverrouiller",
     unlockQuestion: "Déverrouiller les domaines sélectionnés",
@@ -167,7 +188,7 @@ export const registry: RegistryWords = {
   },
   whois: {
     link: "WHOIS",
-    title: (name: string) => `WHOIS : ${name}`,
+    title: (name: string) => `WHOIS : ${name}`,
     unregistered: "Non enregistré",
     unknown: "Pas de réponse du registre",
     registrar: "Bureau d’enregistrement",

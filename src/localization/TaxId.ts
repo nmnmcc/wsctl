@@ -23,6 +23,12 @@ export const taxIdOf = (
   return { label: document.taxId[kind], value: taxId };
 };
 
+/** What a field for it is called, and what it says of it: in Brazil by the names that everyone there knows, for a person and a company. */
+export const taxIdField = <Usual extends { readonly label: string }>(
+  country: string | undefined,
+  usual: Usual,
+): Usual | { readonly label: string } => (country === "BR" ? { label: "CPF / CNPJ" } : usual);
+
 /** The same in one line. */
 export const taxIdLine = (party: Pick<Party, "country" | "taxId">, messages: Pick<Messages, "document">): string => {
   const { label, value } = taxIdOf(party, messages);

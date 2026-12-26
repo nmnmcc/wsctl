@@ -18,10 +18,10 @@ export const frame = {
   closedToOthers: "Closed for customers, open for staff",
   issues: {
     since: (moment: string): string => `Since ${moment}`,
-    planned: (moment: string): string => `Planned from ${moment}`,
+    planned: (moment: string): string => `Scheduled from ${moment}`,
     close: (issue: string): string => `Close the notice: ${issue}`,
   },
-  unverified: "E-mail address not confirmed",
+  unverified: "Email address not confirmed",
   sendAgain: "Send link again",
   sent: "Link sent",
   /** What stands above every page while staff see the account as its customer does. */

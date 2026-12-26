@@ -112,6 +112,7 @@ export const kinds = {
     marketing: "NewsChoice",
     registeredOn: "Day",
     lastSignIn: "Day",
+    reading: "Text",
   },
   domains: {
     domain: "Domain",

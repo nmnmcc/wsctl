@@ -20,7 +20,7 @@ export const changeName = (
   const isAsMany = from.quantity === to.quantity;
   const nameOf = ({ cycle, product, quantity }: PlanInOrder) => {
     const all = counted(words, words.translate(product), isAsMany ? 1 : quantity);
-    return from.cycle === to.cycle ? all : `${all}, ${vocabulary.cycle[cycle]}`;
+    return from.cycle === to.cycle ? all : `${all} · ${vocabulary.cycle[cycle]}`;
   };
   const [before, after] = [nameOf(from), nameOf(to)];
   return before === after ? invoice.changedOptions(before) : invoice.change(before, after);

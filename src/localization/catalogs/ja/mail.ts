@@ -123,7 +123,7 @@ export const mail: Messages["mail"] = {
     message: "お問い合わせいただき、ありがとうございます。\n\n確認のうえ対応し、現在はすべて正常に動作しています。",
     name: "佐藤 薫",
     product: "ウェブホスティング M",
-    project: "Web サイトのリニューアル",
+    project: "ウェブサイトのリニューアル",
     status: "作業中",
     reason: "お支払い期限を過ぎているため",
     event: "優先度：中 → 高",

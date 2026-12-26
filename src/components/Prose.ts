@@ -8,6 +8,7 @@ import type { Language } from "#domain/Language";
 import * as Text from "#domain/Markdown";
 import { pictureAt } from "#domain/Pictures";
 
+import { CalledByHeading } from "./Called.ts";
 import { PictureRoute } from "./Pictures.ts";
 import type { Wording } from "./Words.ts";
 
@@ -84,9 +85,12 @@ const drawn = <M, R = never>(
         Paragraph: (_, _paragraph, content) => h.p.class("written").children(...content),
         // As in our own lists, the first cell names its row, and in a narrow window each stands beside the name of its column.
         Table: (_, _table, head, rows) =>
-          h.div
-            .class("scroll")
-            .children(h.table.class("list").children(h.thead.children(head), h.tbody.children(...rows))),
+          h.div.class("scroll").children(
+            h.table
+              .class("list")
+              .onMount(CalledByHeading())
+              .children(h.thead.children(head), h.tbody.children(...rows)),
+          ),
         TableCell: (_, cell, content, alignment, isHeader) => {
           const placed = cells.get(cell);
           return (isHeader ? h.th.attr("scope", "col") : placed?.isName === true ? h.th.attr("scope", "row") : h.td)

@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Sum } from "#localization/Sums";
 
+import { CalledByHeading } from "./Called.ts";
 import { BareCheck } from "./Control.ts";
 import { Empty, type Nothing } from "./Show.ts";
 import { TotalRow } from "./Totals.ts";
@@ -151,73 +152,76 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     moved !== undefined && "scroll-moved",
   );
   return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
-    h.table.class("list", isFixed && "list-fixed").children(
-      h.thead(
-        h.tr(
-          choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
-          sorting !== undefined && h.td.class("grip"),
-          ...Array.map(all, ({ isBox, isNumber, name }, index) =>
-            name === null
-              ? h.td.key(`${index}`)
-              : h.th
-                  .key(`${index}`)
-                  .attr("scope", "col")
-                  .class(isNumber && "number", isBox && "cell-box")
-                  .children(name),
-          ),
-        ),
-      ),
-      (sorting === undefined ? h.tbody.attrs({}) : sorting.body).children(
-        ...Array.map(rows, (row) =>
-          (sorting === undefined ? h.tr.key(key(row)) : sorting.row(row))
-            .class(isChosen(row) && "row-chosen")
-            .attr("aria-current", key(row) === current ? "true" : undefined)
-            .children(
-              choosing !== undefined &&
-                h.td.class("tick").children(
-                  BareCheck(h, {
-                    label: common.several.choose(choosing.name(row)),
-                    isChecked: isChosen(row),
-                    isOff: isShut(choosing, row),
-                    onToggle: (isChecked) =>
-                      choosing.onChosen(
-                        isChecked
-                          ? [...choosing.chosen, row]
-                          : Array.filter(choosing.chosen, (one) => !Equal.equals(one, row)),
-                      ),
-                  }),
-                ),
-              sorting !== undefined && h.td.class("grip").children(sorting.grip(row)),
-              ...Array.map(all, (column, index) =>
-                (index === naming ? h.th.attr("scope", "row") : h.td)
-                  .key(`${index}`)
-                  .class(
-                    column.isNumber && "number",
-                    column.isShort && "short",
-                    column.isBox && "cell-box",
-                    index !== naming && index === beside && !column.isBox && "cell-beside",
-                  )
-                  // A narrow window has no head. There the name of the column stands before the cell.
-                  .attr("data-name", column.name ?? undefined)
-                  .children(column.cell(row)),
-              ),
+    h.table
+      .class("list", isFixed && "list-fixed")
+      .onMount(CalledByHeading())
+      .children(
+        h.thead(
+          h.tr(
+            choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
+            sorting !== undefined && h.td.class("grip"),
+            ...Array.map(all, ({ isBox, isNumber, name }, index) =>
+              name === null
+                ? h.td.key(`${index}`)
+                : h.th
+                    .key(`${index}`)
+                    .attr("scope", "col")
+                    .class(isNumber && "number", isBox && "cell-box")
+                    .children(name),
             ),
+          ),
         ),
-      ),
-      Array.isReadonlyArrayNonEmpty(sums) &&
-        h.tfoot(
-          ...Array.map(sums, ({ isTotal, label, value }) =>
-            h.tr
-              .key(label)
-              .class(isTotal && "total")
+        (sorting === undefined ? h.tbody.attrs({}) : sorting.body).children(
+          ...Array.map(rows, (row) =>
+            (sorting === undefined ? h.tr.key(key(row)) : sorting.row(row))
+              .class(isChosen(row) && "row-chosen")
+              .attr("aria-current", key(row) === current ? "true" : undefined)
               .children(
-                h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(label),
-                h.td.class("number").children(value),
+                choosing !== undefined &&
+                  h.td.class("tick").children(
+                    BareCheck(h, {
+                      label: common.several.choose(choosing.name(row)),
+                      isChecked: isChosen(row),
+                      isOff: isShut(choosing, row),
+                      onToggle: (isChecked) =>
+                        choosing.onChosen(
+                          isChecked
+                            ? [...choosing.chosen, row]
+                            : Array.filter(choosing.chosen, (one) => !Equal.equals(one, row)),
+                        ),
+                    }),
+                  ),
+                sorting !== undefined && h.td.class("grip").children(sorting.grip(row)),
+                ...Array.map(all, (column, index) =>
+                  (index === naming ? h.th.attr("scope", "row") : h.td)
+                    .key(`${index}`)
+                    .class(
+                      column.isNumber && "number",
+                      column.isShort && "short",
+                      column.isBox && "cell-box",
+                      index !== naming && index === beside && !column.isBox && "cell-beside",
+                    )
+                    // A narrow window has no head. There the name of the column stands before the cell.
+                    .attr("data-name", column.name ?? undefined)
+                    .children(column.cell(row)),
+                ),
               ),
           ),
         ),
-      total !== undefined && TotalRow(h, all.length + (choosing === undefined ? 0 : 1), totalName, total),
-    ),
+        Array.isReadonlyArrayNonEmpty(sums) &&
+          h.tfoot(
+            ...Array.map(sums, ({ isTotal, label, value }) =>
+              h.tr
+                .key(label)
+                .class(isTotal && "total")
+                .children(
+                  h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(label),
+                  h.td.class("number").children(value),
+                ),
+            ),
+          ),
+        total !== undefined && TotalRow(h, all.length + (choosing === undefined ? 0 : 1), totalName, total),
+      ),
   );
 };
 

@@ -50,6 +50,7 @@ const knows = (...numbers: ReadonlyArray<string>) =>
 /** What a customer sends who has entered `taxId`. */
 const profile = (taxId: string): ProfileChange => ({
   name: "Ada",
+  reading: "",
   company: "Ada GmbH",
   address,
   phone: null,

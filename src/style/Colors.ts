@@ -143,6 +143,47 @@ const plainer = {
   dark: { dim: grey[20], line: grey[40], edge: grey[30], controlLine: white, off: grey[40] },
 } as const satisfies Readonly<Record<"light" | "dark", Partial<Neutral>>>;
 
+/** Colours that a system has for all programs, by the names that CSS gives them. */
+type SystemColor = "ButtonFace" | "Canvas" | "CanvasText" | "GrayText" | "Highlight" | "HighlightText";
+
+/**
+ * What a shape without words is drawn with where a system has all pages in a few colours of its own, as people choose
+ * who see little otherwise. The browser gives those to text by itself, but to a knob or a bar only that of the page
+ * around it. So what is on, reached or measured stands out here, and no ground does.
+ */
+const forced = {
+  base: "Canvas",
+  surface: "Canvas",
+  field: "Canvas",
+  head: "Canvas",
+  chosen: "Canvas",
+  key: "ButtonFace",
+  keyHover: "ButtonFace",
+  keyPress: "ButtonFace",
+  line: "GrayText",
+  edge: "CanvasText",
+  controlLine: "CanvasText",
+  ink: "CanvasText",
+  dim: "CanvasText",
+  off: "GrayText",
+  inverse: "Highlight",
+  onInverse: "HighlightText",
+  side: "Canvas",
+  red: "Highlight",
+  redHover: "Highlight",
+  redPress: "Highlight",
+  focus: "Highlight",
+  main: "Highlight",
+  onMain: "HighlightText",
+  mainHover: "Highlight",
+  mainPress: "Highlight",
+} as const satisfies Readonly<Record<keyof Scheme, SystemColor>>;
+
+/** The same for a mood: what is soft is a ground, and the others are what stands on it. */
+const forcedMoods = { soft: "Canvas", plain: "Highlight", strong: "CanvasText" } as const satisfies Readonly<
+  Record<keyof (typeof moods)["good"], SystemColor>
+>;
+
 /** How strong the colour of the operator is drawn. */
 const strengths: Readonly<Record<Palette, (chroma: number) => number>> = {
   close: (chroma) => chroma,
@@ -193,20 +234,21 @@ export const mainStyle = (brand: Brand, isDark: boolean): Readonly<Record<string
 const both = (name: string, day: string, night: string): string =>
   `${name}:${day === night ? day : `light-dark(${day},${night})`}`;
 
-type Colored = Readonly<Record<string, Color>>;
+type Colored = Readonly<Record<string, Color | SystemColor>>;
 
-const rule = (day: Colored, night: Colored, more: ReadonlyArray<string> = []): string =>
-  `:root{${Array.join(
+const rule = (day: Colored, night: Colored, more: ReadonlyArray<string> = [], of = ":root"): string =>
+  `${of}{${Array.join(
     [...Array.map(Record.toEntries(day), ([role, color]) => both(nameOf(role), color, night[role] ?? color)), ...more],
     ";",
   )}}`;
 
-const ofMoods = Array.flatMap(Struct.keys(moods), (mood) =>
+const moodSteps = Array.flatMap(Struct.keys(moods), (mood) =>
   Array.map(Struct.keys(moods[mood]), (step) => {
     const [day, night] = moods[mood][step];
-    return both(step === "plain" ? `--${mood}` : `--${mood}-${step}`, day, night);
+    return { name: step === "plain" ? `--${mood}` : `--${mood}-${step}`, step, day, night };
   }),
 );
+const ofMoods = Array.map(moodSteps, ({ day, name, night }) => both(name, day, night));
 
 /** The typeface of the operator comes first, and the others have what it lacks. */
 const faceOf = (address: string): string =>
@@ -224,6 +266,12 @@ export const sheetOf = (brand: Brand, typeface: string | null = null): string =>
       `@media (prefers-contrast:more){${rule(
         { ...plainer.light, ...mainOf(brand.color, brand.palette, false, contrasts.more) },
         { ...plainer.dark, ...mainOf(brand.color, brand.palette, true, contrasts.more) },
+      )}}`,
+      `@media (forced-colors:active){${rule(
+        forced,
+        forced,
+        [...Array.map(moodSteps, ({ name, step }) => `${name}:${forcedMoods[step]}`), "forced-color-adjust:none"],
+        ":empty,::before,::after",
       )}}`,
       typeface === null ? "" : faceOf(typeface),
       ":root{color-scheme:light dark}",

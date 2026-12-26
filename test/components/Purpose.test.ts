@@ -71,7 +71,7 @@ const Page = Component.provide(
           Menu(h, {
             props: {
               subject: null,
-              label: "Work laptop",
+              about: "Work laptop",
               entries: [{ name: "lock", label: "Lock", icon: "lock" }],
               shown: 1,
             },

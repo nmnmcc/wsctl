@@ -28,7 +28,7 @@ export const shared: SharedMessages = {
     title: "メンテナンス",
     start: "開始",
     end: "終了",
-    planned: (when) => `メンテナンス: ${when}`,
+    planned: (when) => `メンテナンス：${when}`,
     from: (moment) => `${moment} からメンテナンス`,
   },
   common,

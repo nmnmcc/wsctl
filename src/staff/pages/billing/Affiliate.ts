@@ -193,7 +193,7 @@ export const Affiliate = Html.component({
                         key: id,
                         props: {
                           subject: id,
-                          label: customer.name,
+                          about: customer.name,
                           entries: [
                             maturesOn !== null &&
                               (reversed || maturesOn > today) && { name: "approve", label: own.approve, icon: "check" },
