@@ -814,6 +814,13 @@ layer(services, {
       yield* asked(() => order.getByRole("link", { name: "Add hosting" }).click());
       yield* asked(() => page.waitForURL("**/store"));
       yield* asked(() => page.getByRole("link", { name: "Cart, 1 item" }).waitFor());
+      // A plan is for the domain that has none yet, without asking for it again.
+      yield* asked(() => page.locator("main a[href$='/web-hosting/business']").first().click());
+      const domain = page.locator('[name="domain.name"]');
+      yield* asked(() => domain.waitFor());
+      assert.strictEqual(yield* asked(() => domain.inputValue()), name);
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.waitForURL("**/store"));
       yield* asked(() => page.goBack());
       yield* asked(() => page.setViewportSize({ width: 390, height: 844 }));
       const below = page.locator("main .chosen-cart");

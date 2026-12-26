@@ -150,7 +150,12 @@ export const Product = Html.component({
         const canOrder = (!isSoldOut || kept !== null) && !isAwaited;
         const waitId = kept?.id ?? null;
         const isAtOnce = isOrderedAtOnce(visit, product);
-        const initial = usual(product, search, kept ?? undefined);
+        const alone = Array.findFirst(
+          contents.domains,
+          (domain) => !Array.some(contents.items, (item) => item.product.domain === domain.name),
+        );
+        const inCart = Option.getOrNull(Option.map(alone, (domain) => format.host(domain.name)));
+        const initial = usual(product, search, kept ?? undefined, inCart);
         return Page(h, {
           props: {
             title: name.text,

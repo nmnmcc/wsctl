@@ -1562,7 +1562,7 @@ div.empty {
     }
     /* What is paid neither by the month nor by the year says itself when. */
     & td:has(> .price-other)::before {
-      content: none;
+      content: "";
     }
     /* Buttons are higher than the name beside them. */
     & td:has(.order, .cell-had) {

@@ -1222,7 +1222,7 @@ as soon as its registry has answered. Customers narrow them down by extension, s
 
 For a name in other letters than a to z, such as `töchter`, the search has the code by which registries know it, and below it
 the same name in the letters a to z. What somebody adds is in the cart at once. Beside the search is what all of it comes to, and
-the way to the checkout or to the plans for a website.
+the way to the checkout or to the plans for a website, where the domain is filled in.
 
 **Bulk search** looks up as many as 200 names at once, such as those of a company that comes to you. There is one in each line, and
 a name without an extension gets the one that is chosen beside the list. What is available is selected for a registration, and what
