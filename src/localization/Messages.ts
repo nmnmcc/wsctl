@@ -52,29 +52,28 @@ import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
-  RefusalReason,
   Closers,
   ContactPermission,
   ContactState,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
+  DomainField,
   DomainKind,
   DomainStatus,
-  FileStanding,
   EndCause,
   ExtensionLabel,
   ExtraStatus,
+  FileStanding,
   Guessed,
   InvoiceStatus,
   IssueKind,
   IssueStatus,
-  ProfilePart,
   MailKind,
   NewsChoice,
+  NewsPlace,
   OptionKind,
   OrderStatus,
-  NewsPlace,
   OutdatedText,
   OwnOrderStatus,
   PayType,
@@ -86,6 +85,7 @@ import type {
   PriceInvoicing,
   Priority,
   ProductKind,
+  ProfilePart,
   ProjectField,
   ProjectMeaning,
   ProjectPart,
@@ -94,9 +94,11 @@ import type {
   QueueKind,
   QuoteStage,
   Readers,
+  RefusalReason,
   RefusedMail,
   Restart,
   ServerPart,
+  ServiceField,
   ServiceStatus,
   Setup,
   SignInChange,
@@ -424,6 +426,8 @@ export interface Vocabulary {
   readonly ticketTurn: Names<TicketTurn>;
   /** How good the help was. */
   readonly rating: Readonly<Record<Rating, string>>;
+  readonly serviceField: Names<ServiceField>;
+  readonly domainField: Names<DomainField>;
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
   /** Who sees something that the operator publishes. */

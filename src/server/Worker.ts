@@ -55,6 +55,7 @@ import * as SiteMail from "./SiteMail.ts";
 import * as Staff from "./Staff.ts";
 import * as StockWaits from "./StockWaits.ts";
 import * as Stores from "./stores/Stores.ts";
+import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
 import * as Trials from "./Trials.ts";
@@ -334,6 +335,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
+    yield* everyMoment(Support.askOpinions, "Nobody was asked for an opinion");
     yield* everyMoment(SiteBackups.run, "Nothing went on at the backups of services");
     yield* everyMoment(StockWaits.run, "Nobody was told of what has arrived for them");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");

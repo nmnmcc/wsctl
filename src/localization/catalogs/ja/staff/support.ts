@@ -45,6 +45,13 @@ export const support: StaffTexts["support"] = {
       merge: (tickets) => `${tickets.text} 件のお問い合わせを統合`,
       remove: (tickets) => `${tickets.text} 件のお問い合わせを削除`,
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) => `${tickets.text} 件のお問い合わせを終了しました`,
+      pinned: (tickets) => `${tickets.text} 件のお問い合わせをピン留めしました`,
+      unpinned: (tickets) => `${tickets.text} 件のお問い合わせのピン留めを解除しました`,
+      changed: (tickets) => `${tickets.text} 件のお問い合わせを変更しました`,
+    },
     mergeHint: "最も古いお問い合わせとその番号が残ります",
     block: (senders) => `${senders.text} 件の差出人をブロック`,
     everyone: "すべてのお問い合わせ",

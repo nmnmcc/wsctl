@@ -104,12 +104,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}: ${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "; ",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "Administrationskonto",
@@ -317,7 +327,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `Partnerkonto von Bestellung ${order} entfernt`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt: Bestellung ${order} storniert`,
-  ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`Dienst ${service} bearbeitet`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
   ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
   MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
@@ -398,7 +409,8 @@ export const activity: Messages["activity"] = (format) => ({
           one: `Neuen Preis für ${format.number(count)} Domain ab ${format.day(day)} zurückgezogen`,
           other: `Neue Preise für ${format.number(count)} Domains ab ${format.day(day)} zurückgezogen`,
         }),
-  DomainEdited: ({ domain }) => `Domain ${format.host(domain)} bearbeitet`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`Domain ${format.host(domain)} bearbeitet`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `Transfercode von ${format.host(domain)} eingetragen`,
   DomainEntered: ({ domain }) => `Domain ${format.host(domain)} von Hand eingetragen`,
   DomainHandedOver: ({ domain, from, to }) => `Domain ${format.host(domain)} von ${from} auf ${to} übertragen`,
@@ -573,10 +585,8 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `Angebot des Kontos an ${name} zurückgenommen`,
   OfferDeclined: ({ name }) => `Übernahme des Kontos abgelehnt: ${name}`,
   OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "Kontodaten geändert"
-      : `Kontodaten geändert: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) =>
+    different("Kontodaten geändert", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) =>
     on ? `Vereinbart: ${vocabulary.term[term]}` : `Nicht mehr vereinbart: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>

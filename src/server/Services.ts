@@ -31,6 +31,7 @@ import {
   LiveServiceStatus,
   OpenServiceStatus,
   RunningServiceStatus,
+  ServiceField,
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
@@ -38,6 +39,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
@@ -631,6 +633,7 @@ export const following = Effect.fnUntraced(function* <A, E, R>(service: Service,
 /** Changes the record of a service because staff want that, and nothing at its panel. */
 export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
   const { id, nextInvoice } = service;
+  const before = yield* Described.service(service);
   yield* following(service, update(id, values));
   if (Predicate.isNotNull(nextInvoice) && Predicate.isNotNullish(values.nextInvoice)) {
     yield* PlannedChanges.bring(id, nextInvoice, values.nextInvoice);
@@ -642,7 +645,10 @@ export const revise = Effect.fn("Services.revise")(function* (service: Service, 
       writer.update(tables.services).set({ domain }).where(eq(tables.services.parentId, id)),
     );
   }
-  yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
+  const changes = Described.differing(ServiceField.literals, before, yield* Described.service(yield* serviceFrom(id)));
+  if (Array.isReadonlyArrayNonEmpty(changes)) {
+    yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)), changes });
+  }
 });
 
 /** Decides what is done if nobody pays for a service. Its add-ons are on the same invoices, and are dealt with alike. */
@@ -670,7 +676,11 @@ export const answer = Effect.fn("Services.answer")(function* (id: ServiceId, ans
   const whose = { _tag: "Service", serviceId: id, productId: service.productId } as const;
   const changed = yield* CustomFields.answer(whose, answers, "staff");
   if (Array.isReadonlyArrayNonEmpty(changed))
-    yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
+    yield* auditAccount({
+      _tag: "ServiceEdited",
+      ...(yield* reference(service)),
+      changes: [{ field: "answers", from: null, to: null }],
+    });
 });
 
 /** A password that was filled in for a custom field of a service, for staff who need it. */

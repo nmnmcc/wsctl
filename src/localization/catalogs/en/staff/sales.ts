@@ -376,6 +376,8 @@ export const sales = {
     completesOn: "Paid in full from",
     lastDay: "Ends automatically on",
     lastDayHint: "Deleted with all its data",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Nothing more is due",
     end: "End service",
     changeEnd: "Change the end",
     /** The form with which staff have it end. */

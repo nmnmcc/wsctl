@@ -211,6 +211,7 @@ const Desk = Component.provide(
       };
       return Telling(h, h.reads.words, null, () =>
         Panes(h, {
+          open,
           isOffered: opened === undefined,
           back: { label: "Liste", href: list() },
           none: "Nichts",
