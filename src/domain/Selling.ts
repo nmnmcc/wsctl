@@ -1,5 +1,5 @@
 /** What staff sell to a customer: an order that they place, at the prices of the catalogue or at others. */
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
@@ -26,12 +26,15 @@ import { PayType, Quantities } from "./Vocabulary.ts";
 export const OwnFees = Schema.Struct({ price: Price, setup: Price });
 export type OwnFees = typeof OwnFees.Type;
 
-const fees = Schema.NullOr(OwnFees);
+/** Without them it costs what the catalogue says. */
+const fees = Schema.NullOr(OwnFees).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)));
 
 export const SoldProduct = Schema.Struct({
   ...CartProduct.fields,
   fees,
-  addons: extrasOf(Schema.Struct({ ...CartAddon.fields, fees })),
+  addons: extrasOf(Schema.Struct({ ...CartAddon.fields, fees })).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed([])),
+  ),
 });
 export type SoldProduct = typeof SoldProduct.Type;
 
@@ -43,7 +46,10 @@ export const OwnDomainFees = Schema.Struct({
 });
 export type OwnDomainFees = typeof OwnDomainFees.Type;
 
-export const SoldDomain = Schema.Struct({ ...CartDomain.fields, fees: Schema.NullOr(OwnDomainFees) });
+export const SoldDomain = Schema.Struct({
+  ...CartDomain.fields,
+  fees: Schema.NullOr(OwnDomainFees).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+});
 export type SoldDomain = typeof SoldDomain.Type;
 
 const { discount, recurring, renewals } = PromotionInput.fields;
@@ -56,9 +62,9 @@ export const Reduction = Schema.TaggedUnion({
 export type Reduction = typeof Reduction.Type;
 
 export const SoldCart = Schema.Struct({
-  products: Schema.Array(SoldProduct),
-  domains: Schema.Array(SoldDomain),
-  reduction: Schema.NullOr(Reduction),
+  products: Schema.Array(SoldProduct).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  domains: Schema.Array(SoldDomain).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  reduction: Schema.NullOr(Reduction).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 }).check(...isOrderable);
 export type SoldCart = typeof SoldCart.Type;
 
@@ -72,10 +78,10 @@ export type Invoicing = typeof Invoicing.Type;
 export const Sale = Schema.Struct({
   cart: SoldCart,
   /** For whom the domains are registered. */
-  registrant: Schema.NullOr(Registrant),
+  registrant: Schema.NullOr(Registrant).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   /** How the customer wants to pay. */
-  gateway: Schema.NullOr(GatewayName),
-  notes: Notes,
+  gateway: Schema.NullOr(GatewayName).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  notes: Notes.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
   /** Whether the order is accepted at once. */
   isAccepted: Schema.Boolean,
   /** Whether the customer gets the mail that confirms the order. */

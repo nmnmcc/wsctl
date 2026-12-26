@@ -170,13 +170,13 @@ export class BillingApi extends HttpApiGroup.make("billing")
      * Makes a link with which somebody else pays invoices of the account without signing in. It is good for the days
      * that are asked for, and as long as anything is left to pay. Whoever has it sees these invoices and nothing else.
      */
-    HttpApiEndpoint.post("sharePayment", "/payment-links", {
+    HttpApiEndpoint.post("sharePayment", "/shared-payments", {
       payload: PaymentLinkInput,
       success: PaymentLink,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     /** Takes such a link back, so that nobody can pay or see anything with it any more. */
-    HttpApiEndpoint.delete("withdrawPaymentLink", "/payment-links/:id", {
+    HttpApiEndpoint.delete("withdrawPaymentLink", "/shared-payments/:id", {
       params: { id: JointPaymentId },
       error,
     }).annotate(NeedsOfCustomer, "billing"),

@@ -78,7 +78,7 @@ export const hooks: StaffTexts["hooks"] = {
   usual: "主なイベント",
   everything: "すべてのイベント",
   destinations: "通知先",
-  add: "新しい通知先",
+  find: "イベントを検索",
   noEvents: "該当するイベントはありません",
   lately: (days: string) => `${days} 日間`,
   told: (who: string, what: string) => `${who}：${what}`,

@@ -123,6 +123,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "Bot-Schutz",
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
+  connector: "Anbindung",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",

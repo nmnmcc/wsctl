@@ -34,7 +34,8 @@ export const profile = {
     },
   },
   keys: {
-    manual: "API reference (OpenAPI)",
+    manual: "API reference",
+    openapi: "OpenAPI document",
     add: "New key",
     description: "Purpose",
     days: "Validity",

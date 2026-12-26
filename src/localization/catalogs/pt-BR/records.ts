@@ -122,6 +122,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "proteção contra robôs",
   application: "aplicativo",
   accessPoint: "ponto de acesso Peppol",
+  connector: "conector",
   authority: "autoridade fiscal",
   staffNote: "nota",
   calendarEvent: "evento",

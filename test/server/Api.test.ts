@@ -1,3 +1,4 @@
+import { NodeHttpServer } from "@effect/platform-node";
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import {
@@ -10,7 +11,7 @@ import {
   Layer,
   Option,
   pipe,
-  type Record,
+  Record,
   Redacted,
   Result,
   Schema,
@@ -18,7 +19,6 @@ import {
   String,
   Struct,
 } from "effect";
-import { HttpServer } from "effect/http";
 import { HttpApi, HttpApiError } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
@@ -247,6 +247,19 @@ describe("The contract", () => {
     ]);
   });
 
+  it("has no call that lets pass what it does not know", () => {
+    const lax = Array.filter(all, ({ annotations }) =>
+      Array.some(
+        [
+          Context.getOption(annotations, HttpApi.QueryParseOptions),
+          Context.getOption(annotations, HttpApi.PayloadParseOptions),
+        ],
+        (options) => Option.getOrNull(options)?.onExcessProperty !== "error",
+      ),
+    );
+    assert.deepStrictEqual(Array.map(lax, Struct.get("name")), []);
+  });
+
   it("gives files with whole numbers of bank accounts only to whoever may pay to them", () => {
     const files = Array.filter(forStaff, ({ name }) => String.startsWith("staffAffiliates.transfers")(name));
     assert.deepStrictEqual(Array.map(files, Function.flow(needed, Option.getOrUndefined)), [
@@ -425,6 +438,15 @@ const bodyOf = <A, I>(answer: Response, schema: Schema.Codec<A, I>) =>
     Schema.decodeUnknownEffect(schema),
   );
 
+/** What does not fit in a request that was refused for that, and why. */
+const misfitsOf = Effect.fnUntraced(function* (answer: Response) {
+  const { errors = [] } = yield* bodyOf(answer, Schema.toCodecJson(HttpApiError.BadRequestProblem));
+  return Array.map(errors, ({ message, path }) => ({
+    place: Array.join(Array.map(path, globalThis.String), "."),
+    message,
+  }));
+});
+
 /** Those of the calls that first have whoever makes them show again that it is them. */
 const askedAt = (calls: ReadonlyArray<Called>, headers: Readonly<Record<string, string>>) =>
   Effect.map(
@@ -471,6 +493,8 @@ const resellers = {
   separateLines: false,
 };
 
+const posting = (body: Schema.Json): Sent => ({ method: "POST", body });
+
 const register = (headers: Readonly<Record<string, string>>) =>
   send("/api/registration/code", { method: "POST", headers, body: { email: "nobody", language: "en" } });
 
@@ -513,7 +537,7 @@ const staffSession = (id: AdminId) =>
 /** One administrator must always be able to do everything. */
 const services = Layer.effectDiscard(makeAdmin("everything", ["all"])).pipe(
   Layer.provideMerge(Backend.layer),
-  Layer.provide(HttpServer.layerServices),
+  Layer.provide(NodeHttpServer.layerHttpServices),
   Layer.provideMerge(World.layer),
 );
 
@@ -1270,14 +1294,14 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         email: "ada@example.com",
         choice: "all",
       });
-      const { status } = yield* send(`/api${path}`, {
-        method: "POST",
-        isProgram: true,
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: "List-Unsubscribe=One-Click",
-      });
-      assert.strictEqual(status, 204);
-      assert.strictEqual(yield* isWanted, 0);
+      const form = new FormData();
+      form.set("List-Unsubscribe", "One-Click");
+      for (const sent of [{}, { form }, { form: new URLSearchParams("List-Unsubscribe=One-Click") }]) {
+        yield* operation(Effect.flatMap(Writer, (writer) => writer.update(tables.customers).set({ marketing: "all" })));
+        const { status } = yield* send(`/api${path}`, { method: "POST", isProgram: true, ...sent });
+        assert.strictEqual(status, 204);
+        assert.strictEqual(yield* isWanted, 0);
+      }
     }),
   );
 
@@ -1392,8 +1416,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         const answer = yield* send(path, { ...sent, headers });
         assert.strictEqual(answer.status, 400);
         assert.strictEqual(answer.headers.get("content-type"), "application/problem+json");
-        const { errors = [] } = yield* bodyOf(answer, Schema.toCodecJson(HttpApiError.BadRequestProblem));
-        return Array.map(errors, ({ path: place }) => Array.join(Array.map(place, globalThis.String), "."));
+        return Array.map(yield* misfitsOf(answer), Struct.get("place"));
       });
       const body = { ...resellers, name: "", discount: "much" };
       assert.sameMembers(yield* problems("/api/staff/customer-groups", { method: "POST", body }), [
@@ -1407,6 +1430,63 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       // A list of many wrong items has no answer that is longer still.
       const many = { method: "POST", body: { ids: Array.replicate("x", 10_000), change: null } };
       assert.lengthOf(yield* problems("/api/staff/domains/many", many), 100);
+    }),
+  );
+
+  test.effect("refuses what a call does not know, and names what it knows", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(yield* makeAdmin("clerk", ["all"]));
+      const { id } = yield* World.addCustomer("Ada");
+      const refusal = Effect.fnUntraced(function* (path: string, sent: Sent = {}) {
+        const answer = yield* send(path, { ...sent, headers: { ...sent.headers, ...headers } });
+        assert.strictEqual(answer.status, 400, path);
+        return yield* misfitsOf(answer);
+      });
+
+      const [filter] = yield* refusal(`/api/staff/invoices?customer=${id}`);
+      assert.strictEqual(filter?.place, "query.customer");
+      assert.include(filter?.message, "customerId");
+      const line = { description: "Consulting", amount: 100, taxable: false, quantity: 3 };
+      const [quantity] = yield* refusal(
+        `/api/staff/customers/${id}/invoices`,
+        posting({ due: "2025-02-01", notes: "", lines: [line] }),
+      );
+      assert.strictEqual(quantity?.place, "payload.lines.0.quantity");
+      // All that is unknown is told at once, with what is wrong besides.
+      assert.sameMembers(
+        Array.map(
+          yield* refusal("/api/staff/customer-groups", posting({ ...resellers, name: "", colour: "red", hues: 1 })),
+          ({ place }) => place,
+        ),
+        ["payload.colour", "payload.hues", "payload.name"],
+      );
+      // So is what is sent to calls that take nothing.
+      assert.deepStrictEqual(yield* refusal("/api/staff/self?limit=2&x"), [
+        { place: "query.limit", message: "This call takes no query" },
+        { place: "query.x", message: "This call takes no query" },
+      ]);
+      const looks = "/api/staff/hosted-domains/looks";
+      assert.deepStrictEqual(yield* refusal(looks, posting({ domain: "example.com" })), [
+        { place: "payload", message: "This call takes no body" },
+      ]);
+      assert.strictEqual((yield* send(looks, { ...posting({}), headers })).status, 204);
+    }),
+  );
+
+  test.effect("refuses what it does not know in a form with files too", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(yield* makeAdmin("clerk", ["all"]));
+      const { id } = yield* World.addCustomer("Ada");
+      const tickets = `/api/staff/customers/${id}/tickets`;
+      const placesIn = Effect.fnUntraced(function* (parts: Readonly<Record<string, string>>) {
+        const form = new FormData();
+        Array.forEach(Record.toEntries(parts), ([name, value]) => form.set(name, value));
+        const answer = yield* send(tickets, { method: "POST", form, headers });
+        assert.strictEqual(answer.status, 400);
+        return Array.map(yield* misfitsOf(answer), Struct.get("place"));
+      });
+      assert.include(yield* placesIn({ input: '{ "text": "Hello" }' }), "payload.input.text");
+      assert.include(yield* placesIn({ input: "{}", ticket: "Hello" }), "payload.ticket");
     }),
   );
 

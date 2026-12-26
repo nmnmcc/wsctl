@@ -419,8 +419,14 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       if (person === null && session === null) {
         return Customer.isOpen(route) ? null : CustomerRoute.SignIn.href({ search: { next: here } });
       }
-      // Staff who act for a customer are not that person.
-      if (Customer.isEntrance(route) || (person === null && Customer.isPersonal(route))) return home;
+      // Whoever came in by a link shows who they are first, and so does whoever goes on to another program. Staff who act
+      // for a customer are not that person, and have nothing to do on the other pages.
+      if (person === null && Customer.isPersonal(route)) {
+        return session?.errand === null || route._tag === "Consent"
+          ? CustomerRoute.SignIn.href({ search: { next: here } })
+          : home;
+      }
+      if (Customer.isEntrance(route) && !(person === null && Customer.leadsToPersonal(route))) return home;
       if (person?.needsSecondStep === true && route._tag !== "Security") {
         return Customer.needsChoice(route) || Customer.isPersonal(route) ? CustomerRoute.Security.href() : null;
       }

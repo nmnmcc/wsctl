@@ -7,18 +7,20 @@ order: 12
 Everything that wsctl does ends with a line in its activity log: an order is placed, an invoice is paid, a service is
 suspended, a ticket is opened. A notification says which of these events go where, and under which conditions.
 
-**New destination** in **Settings → Event notifications** sets one up. It leads to one of these:
+**New notification** in **Settings → Event notifications** sets one up. The API calls it a _hook_. It leads to a destination, which is one
+of these:
 
 | Where to                       | What you enter                                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| A program                      | The address to which wsctl sends each event as JSON, [with a signature](#for-programs)                            |
+| Webhook                        | The address to which wsctl sends each event as JSON, [with a signature](#webhooks)                                |
 | Slack, Mattermost, Rocket.Chat | The address of an incoming webhook                                                                                |
 | Discord                        | The address of a webhook, from the settings of the channel                                                        |
 | Microsoft Teams                | The address of a workflow that posts to a channel when a webhook request is received                              |
 | Telegram                       | The token of a bot, and the ID of a chat that it is in or the name of a public channel                            |
 | E-mail                         | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To chosen addresses: something happened** |
 
-Beside each event stands how often it has happened within the last 30 days, and below the form what a message about the one
+Find an event by its name on the page or by the one that a program knows it by, such as `InvoicePaid`. Beside each event stands how often it
+has happened within the last 30 days, and below the form what a message about the one
 that you chose last says, by the last time that it happened.
 
 **Send test** sends an event that says only that this is a test. **Duplicate** makes one like it, turned off, with a
@@ -76,7 +78,8 @@ have one tell less, what it does not tell any more disappears from its list as w
 addresses of the internet only, and with encryption only. It looks at the very address that it connects to, so a name
 that stands for something inside does not help, and it does not follow redirects. If a program of yours listens inside,
 whoever runs wsctl can open its network with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go).
-Nobody can do that on the pages.
+Nobody can do that on the pages. An address such as `https://10.0.0.5/` or `https://localhost/` that is in no such network is
+refused as soon as you save it. What a name stands for is only looked at when something is sent.
 
 ## What is sent, and what never is
 
@@ -115,9 +118,9 @@ nobody can read the secret again.
 
 A channel of a chat that says no, such as one that was deleted, is not asked again.
 
-## For programs
+## Webhooks
 
-wsctl sends a `POST` with the event as JSON. Answer with any status from 200 to 299 within 15 seconds, and do what takes
+To a program, wsctl sends a `POST` with the event as JSON. Answer with any status from 200 to 299 within 15 seconds, and do what takes
 longer afterwards. With 410 you say that you do not want this event any more, and wsctl does not try again.
 
 ```json

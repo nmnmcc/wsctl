@@ -36,6 +36,7 @@ export const areAllowed = ({ entryLinks }: Pick<Customer, "entryLinks">) =>
 const requireAllowed = Effect.gen(function* () {
   const { customer } = yield* Account;
   if (customer.status === "closed") return yield* refuse("account_closed");
+  if (!customer.entryLinks) return yield* refuse("entry_links_refused");
   return (yield* areAllowed(customer)) ? undefined : yield* refuse("entry_links_off");
 });
 

@@ -63,6 +63,7 @@ export const account: CustomerTexts["account"] = {
     consequence: "La prochaine connexion redemandera l’accord",
   },
   consent: {
+    asks: (name: string, host: string) => `Connexion à ${name} (${host}) avec ce compte`,
     sent: "Données transmises",
     id: "Identifiant",
     allow: "Autoriser",

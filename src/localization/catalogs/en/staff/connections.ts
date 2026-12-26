@@ -14,8 +14,16 @@ export const connections = {
     signIn: "Sign-in",
     accessPoint: "E-invoices",
     authority: "Tax",
+    connector: "Other systems",
   },
-  states: { good: "Working", failing: "Failing", ending: "Expires soon", waits: "Waits for consent", off: "Off" },
+  states: {
+    good: "Working",
+    unused: "Not used yet",
+    failing: "Failing",
+    ending: "Expires soon",
+    waits: "Waits for consent",
+    off: "Off",
+  },
   problems: "Problems",
   /** Those that are off. */
   allOff: "Off",

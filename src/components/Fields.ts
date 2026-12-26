@@ -26,6 +26,7 @@ import {
   noteOf,
   Radios,
   saying,
+  SearchInput,
   Segments,
   SelectField,
   Several,
@@ -872,6 +873,23 @@ export const of = <M, Whole extends object>(
   const looking = (cell: Form.Cell<string, Whole>): string =>
     form.draft({ path: searchOf(cell), value: "", set: () => form.whole.value });
 
+  /** Narrows down what a part of the form offers, by what somebody types. That is no value of the form. */
+  const finder = (path: string, label: string) => {
+    const at = `${path}-search`;
+    const sought = form.draft({ path: at, value: "", set: () => form.whole.value });
+    return {
+      sought,
+      field: form.control(h, at, (within, tell) =>
+        SearchInput(within, {
+          label,
+          name: at,
+          value: sought,
+          onUpdate: (next) => tell(form.whole.value, { [at]: next }),
+        }),
+      ),
+    };
+  };
+
   /** A choice among so many that the server has to look for them. */
   const lookup = (
     cell: Form.Cell<string, Whole>,
@@ -1257,6 +1275,7 @@ export const of = <M, Whole extends object>(
         true,
       ),
     looking,
+    finder,
     lookup,
     /** Any number of choices, which only show once somebody opens them. */
     several: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, { options, ...labelled }: Offered<A>) => {

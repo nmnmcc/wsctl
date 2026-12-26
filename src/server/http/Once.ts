@@ -23,8 +23,11 @@ import { denying, isDenial } from "./Protocol.ts";
 
 const header = "idempotency-key";
 
-/** What can stand in a header as it is, and is not too long to be kept. */
-const isKey = Schema.is(Schema.String.check(Schema.isPattern(/^[\x21-\x7E]{1,255}$/u)));
+/**
+ * What can stand in a header as it is, and is not too long to be kept. The draft of the IETF puts it between quotation
+ * marks, and many programs do not: both mean the same key.
+ */
+const written = /^(?:"([\x21\x23-\x7E]{1,255})"|([\x21\x23-\x7E]{1,255}))$/u;
 
 /** What came of a call. */
 const Kept = Schema.TaggedUnion({
@@ -57,9 +60,10 @@ const badKey = (message: string) =>
 /** The key that a request has, if it is one that changes something each time. */
 const keyOf = Effect.gen(function* () {
   const { headers, method } = yield* HttpServerRequest.HttpServerRequest;
-  const key = headers[header];
-  if (method !== "POST" || key === undefined) return null;
-  return isKey(key) ? key : yield* badKey("A key has 1 to 255 characters without spaces.");
+  const sent = headers[header];
+  if (method !== "POST" || sent === undefined) return null;
+  const [, quoted, bare] = written.exec(sent) ?? [];
+  return quoted ?? bare ?? (yield* badKey("A key has 1 to 255 characters without spaces and quotation marks."));
 });
 
 /** Refuses a key where nobody could tell whose it is. The answer to one stranger is not for another. */

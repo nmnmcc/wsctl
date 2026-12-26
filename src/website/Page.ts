@@ -8,6 +8,19 @@ import { textOf } from "#domain/Markdown";
 export const Part = Schema.Literals(["guides", "api", "modules"]);
 export type Part = typeof Part.Type;
 
+/** Something on a page that is found by itself, such as a call of the API. Its page is so long that it would hide it. */
+export interface Entry {
+  readonly title: string;
+  /** Where it is on the page. */
+  readonly id: string;
+  /** What it is a part of, by which it is told from others of the same name. */
+  readonly within: string;
+  /** What others may call it. */
+  readonly names: ReadonlyArray<string>;
+  /** What is said there. */
+  readonly said: ReadonlyArray<string>;
+}
+
 export interface Page {
   readonly part: Part;
   /** What it stands with in the list of its part. */
@@ -19,6 +32,8 @@ export interface Page {
   readonly title: string;
   readonly description: string;
   readonly document: Markdown.Document;
+  /** What the search finds in place of the page as a whole. */
+  readonly entries?: ReadonlyArray<Entry>;
 }
 
 /** The first words of a document, for lists and for search engines. */

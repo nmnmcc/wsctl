@@ -206,7 +206,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "每次付款僅限一張帳單",
   nothing_to_invoice: "沒有可出帳的項目",
   link_expired: "連結已過期或已使用",
-  entry_links_off: "此帳戶已關閉登入連結",
+  entry_links_off: "已對所有客戶關閉登入連結（設定 → 登入與安全）",
+  entry_links_refused: "客戶未允許對此帳戶使用登入連結",
   sign_in_expired: "登入已逾時，或在其他瀏覽器中開始",
   not_let_in: "尚未放行，或已逾時",
   elsewhere_failed: "服務未確認身分",
@@ -218,6 +219,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "缺少設定或金鑰",
   plugin_refused: "遭擴充功能拒絕；未作變更",
   hook_not_encrypted: "位址不以 https:// 開頭",
+  hook_out_of_reach: "位址不在網際網路上，也不在 WSCTL_REACHABLE_NETWORKS 中",
   module_unavailable: "控制面板、註冊商、郵件伺服器或儲存服務不支援",
   module_unreachable: "無法連線至控制面板、註冊商、付款平台、郵件伺服器或儲存服務",
   only_staff: "僅員工可執行此操作",
@@ -375,7 +377,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "已不存在",
+  missing: "不存在",
   reused: "Idempotency-Key 已用於另一個請求",
   unauthorized: {
     unknown: "未登入",

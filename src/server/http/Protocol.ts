@@ -12,15 +12,18 @@ import {
   Duration,
   Effect,
   ErrorReporter,
+  Function,
   Iterable,
   Layer,
   Match,
   Option,
   pipe,
   Predicate,
+  Record,
   Redacted,
   Result,
   Schema,
+  SchemaAST,
   SchemaIssue,
   String,
   Struct,
@@ -30,6 +33,7 @@ import { Digest } from "effect/crypto";
 import {
   FindMyWay,
   HttpEffect,
+  HttpMethod,
   HttpMiddleware,
   HttpServerRequest,
   HttpServerRespondable,
@@ -40,7 +44,7 @@ import { type HttpApiEndpoint, HttpApiError } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
 import { customerCookie, StaffIdentity } from "#domain/api/Access";
-import { NoSuchCall, Protocol, TooLarge, WrongMediaType, WrongMethod } from "#domain/api/Protocol";
+import { exactly, NoSuchCall, Protocol, TooLarge, WrongMediaType, WrongMethod } from "#domain/api/Protocol";
 import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
 import { codeOf } from "#domain/Logs";
@@ -110,7 +114,13 @@ const readable = 64 * 1024;
 /** So many problems are told of at most. */
 const told = 100;
 
-const problemsOf = SchemaIssue.makeFormatterStandardSchemaV1();
+/** Whoever has sent a name that is not known learns which ones are. */
+const problemsOf = SchemaIssue.makeFormatterStandardSchemaV1({
+  leafHook: (issue) =>
+    issue._tag === "UnexpectedKey" && SchemaAST.isObjects(issue.ast)
+      ? `Unknown. Known are ${Array.join(Array.map(issue.ast.propertySignatures, Function.flow(Struct.get("name"), globalThis.String)), ", ")}`
+      : SchemaIssue.defaultLeafHook(issue),
+});
 
 /** All that is wrong with a body in JSON. The error that it was refused with only has the first problem. */
 const allOf = Effect.fnUntraced(function* (error: HttpApiError.HttpApiSchemaError, { payload }: HttpApiEndpoint.Top) {
@@ -121,7 +131,7 @@ const allOf = Effect.fnUntraced(function* (error: HttpApiError.HttpApiSchemaErro
   if (body.length > readable) return error.cause.issue;
   const schema = Schema.make<Schema.Codec<unknown>>(Schema.Union(json.schemas).ast);
   return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(body).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(schema, { errors: "all" })),
+    Effect.flatMap(Schema.decodeUnknownEffect(schema, { ...exactly, errors: "all" })),
     Effect.match({ onFailure: ({ issue }) => issue, onSuccess: () => error.cause.issue }),
   );
 });
@@ -131,18 +141,46 @@ const keyOf = (segment: PropertyKey | { readonly key: PropertyKey }) => {
   return Predicate.isNumber(key) ? key : `${Predicate.isSymbol(key) ? key.description : key}`;
 };
 
+type Misfits = NonNullable<HttpApiError.BadRequestProblem["errors"]>;
+
+/** Whoever reads only the text learns what to begin with. */
+const refusal = (errors: Misfits) => {
+  const said = Array.map(
+    errors,
+    ({ message, path }) => `${Array.join(Array.map(path, globalThis.String), ".")}: ${message}`,
+  );
+  const more = said.length > 1 ? ` (and ${said.length - 1} more)` : "";
+  return new HttpApiError.BadRequestProblem({
+    detail: `The request does not fit its schema. ${Array.join(Array.take(said, 1), "")}${more}`,
+    errors,
+  });
+};
+
 /** Says of a request that does not fit its schema where it does not, beginning with the part of the request. */
 const misfit = (error: HttpApiError.HttpApiSchemaError, endpoint: HttpApiEndpoint.Top) =>
   Effect.gen(function* () {
     const { issues } = problemsOf(yield* Effect.orElseSucceed(allOf(error, endpoint), () => error.cause.issue));
-    return yield* new HttpApiError.BadRequestProblem({
-      detail: "The request does not fit its schema.",
-      errors: Array.map(Array.take(issues, told), ({ message, path = [] }) => ({
+    return yield* refusal(
+      Array.map(Array.take(issues, told), ({ message, path = [] }) => ({
         path: [String.toLowerCase(error.kind), ...Array.map(path, keyOf)],
         message,
       })),
-    });
+    );
   });
+
+/** How programs write that they have nothing to say. */
+const nothing = /^\s*(\{\s*\}|\[\s*\]|null)?\s*$/;
+
+/** What was sent to a call that takes nothing of the kind, so that it has no schema by which it could be refused. */
+const strays = Effect.fnUntraced(function* ({ payload, query }: HttpApiEndpoint.Top) {
+  const { method, text } = yield* HttpServerRequest.HttpServerRequest;
+  const names = query === undefined ? Record.keys(yield* HttpServerRequest.ParsedSearchParams) : [];
+  const isMute = payload.size > 0 || !HttpMethod.hasBody(method) || nothing.test(yield* Effect.orDie(text));
+  return [
+    ...Array.map(names, (name) => ({ path: ["query", name], message: "This call takes no query" })),
+    ...(isMute ? [] : [{ path: ["payload"], message: "This call takes no body" }]),
+  ] satisfies Misfits;
+});
 
 /** Tells who sent something in another format in which ones the call reads it. */
 const unread = ({ payload }: HttpApiEndpoint.Top) => {
@@ -224,6 +262,8 @@ export const layer = Layer.effect(
     (services) =>
       (httpEffect, { endpoint }) =>
         Effect.gen(function* () {
+          const stray = yield* strays(endpoint);
+          if (Array.isReadonlyArrayNonEmpty(stray)) return yield* refusal(Array.take(stray, told));
           const response = yield* httpEffect;
           if (response.status === 415) return yield* unread(endpoint);
           return response.status === 413 ? yield* new TooLarge() : response;

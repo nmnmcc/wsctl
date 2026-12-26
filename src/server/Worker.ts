@@ -213,10 +213,16 @@ const subjectOf = Job.match({
   Prune: () => Effect.succeed(""),
 });
 
-/** Writes a job down for the staff. Answers with what they know it by. */
-const giveUp = Effect.fnUntraced(function* (job: Job, turn: Turn, trouble: Trouble, took: number) {
-  const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
-  const failure = yield* operation(
+/** What there is to say of a job that did not succeed: what it was about, why, and how long it took. */
+interface Lapse {
+  readonly subject: string;
+  readonly trouble: Trouble;
+  readonly took: number;
+}
+
+/** Writes a job down for the staff. Answers with what they know it by, unless they know of it already. */
+const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
+  operation(
     Effect.gen(function* () {
       const earlier = yield* Attempts.take(turn);
       if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
@@ -226,8 +232,6 @@ const giveUp = Effect.fnUntraced(function* (job: Job, turn: Turn, trouble: Troub
       return id;
     }),
   );
-  return { subject, failure };
-});
 
 /** Forgets how often a job was tried, as it is done. That is no reason to do it once more. */
 const settle = (turn: Turn) =>
@@ -240,9 +244,16 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
   const { attempt, id } = turn;
   const verdict = judge(job, cause);
   if (verdict._tag === "Settled") return yield* Effect.as(settle(turn), "done" as const);
-  // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
-  const about = Effect.annotateLogs({ job: job._tag, attempt });
   const { trouble } = verdict;
+  // What it was about is gone if nothing is found by it. The log can do without.
+  const subject = yield* Effect.orElseSucceed(subjectOf(job), () => "");
+  // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
+  const about = Effect.annotateLogs({
+    job: job._tag,
+    subject,
+    attempt,
+    ...(trouble._tag === "Rule" ? { rule: trouble.rule } : {}),
+  });
   if (verdict._tag === "Again" && attempt < maxAttempts) {
     yield* about(Effect.logWarning("A job will be tried again", cause));
     const at = yield* DateTime.now;
@@ -250,12 +261,12 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
     yield* onItsOwn(operation(Attempts.add(id, names, [{ at, took, trouble }])), "A try of a job was not written down");
     return yield* new Unsettled();
   }
-  const written = yield* Effect.exit(giveUp(job, turn, trouble, took));
+  const written = yield* Effect.exit(giveUp(job, turn, { subject, trouble, took }));
   if (Exit.isFailure(written)) {
     yield* about(Effect.logError("A job was given up, and could not be written down", cause, written.cause));
     return yield* new Unsettled();
   }
-  yield* about(Effect.annotateLogs(Effect.logError("A job was given up", cause), written.value));
+  yield* about(Effect.annotateLogs(Effect.logError("A job was given up", cause), { failure: written.value }));
   return "given_up" as const;
 });
 

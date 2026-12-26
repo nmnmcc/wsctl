@@ -36,13 +36,15 @@ class ChooseByLink extends UiHttpApi.CommandService<ChooseByLink>()("customer/Ch
   group,
   endpoint: "chooseNews",
 }) {}
+const paramsOf = (token: string) => ({ token: Redacted.make(token) });
+
 class EndByLink extends UiHttpApi.CommandService<EndByLink>()("customer/EndByLink", {
   ...commands,
   group,
   endpoint: "unsubscribe",
+  args: { token: Schema.String },
+  request: ({ token }) => ({ params: paramsOf(token), payload: null }),
 }) {}
-
-const paramsOf = (token: string) => ({ token: Redacted.make(token) });
 
 const NewsForm = Form.about("NewsForm", Schema.String, {
   input: NewsInput,
@@ -53,7 +55,7 @@ const NewsForm = Form.about("NewsForm", Schema.String, {
 /** Programs that look at every link in a mail must not change anything, so a button does it. */
 const EndButton = Action.make("EndButton", Schema.String, {
   command: EndByLink,
-  args: (token) => ({ params: paramsOf(token) }),
+  args: (token) => ({ token }),
 });
 
 const Message = UiSchema.TaggedEnum({

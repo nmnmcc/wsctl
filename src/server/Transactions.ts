@@ -33,7 +33,7 @@ import { contentsOf } from "./InvoiceContents.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, asked, auditAccount, inquiry, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
 import { bankAccountOf, ofCustomer, ofInvoice } from "./Reference.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
@@ -141,7 +141,6 @@ const isSame = (found: Ledger.Transaction, input: TransactionEdit) =>
  */
 export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId, input: TransactionEdit) {
   const writer = yield* Writer;
-  const { today } = yield* Office;
   const found = yield* Ledger.movementOf(id);
   yield* Ledger.checkReference(input);
   const { note, paidOn } = input;
@@ -151,7 +150,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
   if (!isKept && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0) {
     return yield* Ledger.refuse("payment_handed_over");
   }
-  if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
+  yield* Ledger.notAhead(paidOn);
   yield* writer
     .update(tables.transactions)
     .set(isKept ? { note } : { ...input, reference })

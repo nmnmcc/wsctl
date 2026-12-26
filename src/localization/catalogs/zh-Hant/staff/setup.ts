@@ -13,6 +13,7 @@ const ended = {
   panel: "其控制面板不再接受新伺服器，已有帳戶照常運作",
   registrar: "不再透過它註冊和續費網域",
   accessPoint: "不再送達電子帳單",
+  connector: "不再通知其他系統",
   listener: "不再回應事件",
 };
 
@@ -641,6 +642,7 @@ export const setup: StaffTexts["setup"] = {
       registrar: "用於網域",
       authority: "用於查詢增值稅號",
       accessPoint: "送達電子帳單",
+      connector: "通知事件",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知網址：`,
@@ -837,6 +839,7 @@ export const setup: StaffTexts["setup"] = {
     failures: "30 天失敗",
     source: { bundled: "內建", npm: "npm", directory: "目錄" },
     on: "已啟用",
+    failing: (count: Count) => `已啟用，失敗 ${count.text} 次`,
     off: "已停用",
     kind: {
       plugin: "擴充功能",
@@ -845,6 +848,7 @@ export const setup: StaffTexts["setup"] = {
       panel: "控制面板",
       registrar: "註冊商",
       accessPoint: "存取點",
+      connector: "連接器",
       listener: "回應事件",
     },
     offQuestion: (name: string) => `停用 ${name}`,

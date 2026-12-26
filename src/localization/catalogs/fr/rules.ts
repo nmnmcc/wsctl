@@ -209,7 +209,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Une seule facture par paiement",
   nothing_to_invoice: "Rien à facturer",
   link_expired: "Lien expiré ou déjà utilisé",
-  entry_links_off: "Liens de connexion désactivés pour ce compte",
+  entry_links_off: "Liens de connexion désactivés pour tous les clients (Paramètres → Connexion et sécurité)",
+  entry_links_refused: "Liens de connexion non autorisés par le client pour ce compte",
   sign_in_expired: "Connexion expirée ou commencée dans un autre navigateur",
   not_let_in: "Pas encore autorisé, ou trop tard",
   elsewhere_failed: "Identité non confirmée par le service",
@@ -226,6 +227,7 @@ export const rule: Messages["rule"] = {
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie ou stockage injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
   hook_not_encrypted: "Adresse sans https://",
+  hook_out_of_reach: "Adresse hors d’Internet, absente de WSCTL_REACHABLE_NETWORKS",
   only_staff: "Réservé à l’équipe",
   number_given: "Numéro non supérieur au dernier attribué",
   numbers_alike: "Même format de numéro pour deux types de documents",
@@ -257,7 +259,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "Paiement refusé",
   payment_by_processor: "Paiement signalé par le prestataire de paiement ; seule la note est modifiable",
   payment_handed_over: "Paiement déjà remis au comptable ; seule la note est modifiable",
-  payment_in_future: "Date de paiement dans le futur",
+  payment_in_future: "Date de paiement postérieure à aujourd’hui",
   payment_refunded: "Une partie du paiement a été remboursée ; son montant est définitif",
   payment_without_reference: "Référence de la banque ou du prestataire de paiement manquante",
   payment_under_way: "Paiement de cette facture déjà en cours",
@@ -382,7 +384,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "N’existe plus",
+  missing: "N’existe pas",
   reused: "Idempotency-Key déjà utilisée pour une autre requête",
   unauthorized: {
     unknown: "Non connecté",

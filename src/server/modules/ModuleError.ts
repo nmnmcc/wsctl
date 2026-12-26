@@ -17,7 +17,14 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   cause: Schema.optionalKey(FailureCause),
   /** The certificate that a server showed in place of the one that staff trust. */
   certificate: Schema.optionalKey(Fingerprint),
-}) {}
+}) {
+  /** What the log says of it, which knows an error by nothing else. */
+  override get message() {
+    return `${this.reason}: ${this.detail}`;
+  }
+}
+
+export const isModuleError = Schema.is(ModuleError);
 
 export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
 

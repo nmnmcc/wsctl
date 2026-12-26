@@ -13,6 +13,7 @@ const ended = {
   panel: "Keine neuen Server für ihre Panels; vorhandene Konten laufen weiter",
   registrar: "Keine neuen Domains und keine Verlängerungen darüber",
   accessPoint: "Keine Zustellung von E-Rechnungen mehr",
+  connector: "Keine Meldungen mehr an andere Systeme",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
 
@@ -645,6 +646,7 @@ export const setup: StaffTexts["setup"] = {
       registrar: "Für Domains verwenden",
       authority: "Für USt-IdNrn. verwenden",
       accessPoint: "E-Rechnungen zustellen",
+      connector: "Ereignisse melden",
     },
     notifications: "Benachrichtigungen",
     address: (name: string) => `Adresse für ${name}:`,
@@ -842,6 +844,7 @@ export const setup: StaffTexts["setup"] = {
     failures: "Fehler in 30 Tagen",
     source: { bundled: "Enthalten", npm: "npm", directory: "Verzeichnis" },
     on: "Ein",
+    failing: (count: Count) => `Ein, ${count.text} Fehler`,
     off: "Aus",
     kind: {
       plugin: "Erweiterung",
@@ -850,6 +853,7 @@ export const setup: StaffTexts["setup"] = {
       panel: "Panel",
       registrar: "Registrar",
       accessPoint: "Zugangspunkt",
+      connector: "Anbindung",
       listener: "Reaktion auf Ereignisse",
     },
     offQuestion: (name: string) => `${name} ausschalten`,

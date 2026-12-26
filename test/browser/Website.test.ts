@@ -196,6 +196,37 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
     }),
   );
 
+  it.effect("finds the call or the part of a guide that somebody means, whatever they call it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+      yield* asked(() => page.goto(`${url}/docs/api/`));
+      yield* asked(() => page.getByRole("button", { name: /Search/u }).click());
+      const first = Effect.fnUntraced(function* (words: string, title: RegExp) {
+        yield* asked(() => page.getByRole("searchbox").fill(words));
+        yield* asked(() => page.getByRole("dialog").getByRole("link").first().getByText(title).waitFor());
+      });
+      yield* first("create order", /^Place order · /u);
+      yield* first("create customer", /^Add customer · Customers$/u);
+      yield* first("list invoices", /^Invoices? · /u);
+      yield* first("rate limit", /^Rate limits · API$/u);
+      yield* first("pagination", /^Lists and pagination · API$/u);
+      yield* first("webhook", /^Webhooks · Notifications$/u);
+      yield* first("invoice paid", /^InvoicePaid · Events$/u);
+      // What only wsctl itself has to do with is found from its own pages.
+      yield* asked(() => page.goto(`${url}/docs/modules/server/Limits/`));
+      yield* asked(() => page.getByRole("button", { name: /Search the source/u }).click());
+      yield* asked(() => page.getByRole("searchbox").fill("rate limit"));
+      yield* asked(() =>
+        page
+          .getByRole("dialog")
+          .getByRole("link", { name: /server\/Limits/u })
+          .first()
+          .waitFor(),
+      );
+    }),
+  );
+
   it.effect("finds what someone looks for", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
@@ -204,7 +235,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
       yield* asked(() => page.goto(`${url}/docs/api/reference/`));
       yield* asked(() => page.getByRole("button", { name: /Search/u }).click());
       yield* asked(() => page.getByRole("searchbox").fill("late fee"));
-      yield* asked(() => page.getByRole("dialog").getByRole("link", { name: "Billing" }).first().click());
+      yield* asked(() => page.getByRole("dialog").getByRole("link", { name: "Late fee · Billing" }).first().click());
       yield* asked(() => page.waitForURL(/\/wsctl\/docs\/billing\//u));
       assert.strictEqual(yield* asked(() => page.getByRole("heading", { level: 1 }).textContent()), "Billing");
     }),

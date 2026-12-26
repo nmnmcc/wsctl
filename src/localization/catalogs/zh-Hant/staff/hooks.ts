@@ -78,7 +78,7 @@ export const hooks: StaffTexts["hooks"] = {
   usual: "常用事件",
   everything: "全部事件",
   destinations: "去處",
-  add: "新增去處",
+  find: "尋找事件",
   noEvents: "沒有符合條件的事件",
   lately: (days: string) => `${days} 天`,
   told: (who: string, what: string) => `${who}：${what}`,

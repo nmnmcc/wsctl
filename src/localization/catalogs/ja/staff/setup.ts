@@ -13,6 +13,7 @@ const ended = {
   panel: "このコントロールパネルの新しいサーバーは不可、既存のアカウントは継続",
   registrar: "新しいドメインの登録と更新は不可",
   accessPoint: "電子請求書の配信を終了",
+  connector: "他のシステムへの通知を終了",
   listener: "イベントへの反応を終了",
 };
 
@@ -641,6 +642,7 @@ export const setup: StaffTexts["setup"] = {
       registrar: "ドメインに使用",
       authority: "VAT 番号の照会に使用",
       accessPoint: "電子請求書を配信",
+      connector: "イベントを通知",
     },
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
@@ -837,6 +839,7 @@ export const setup: StaffTexts["setup"] = {
     failures: "30 日間の失敗",
     source: { bundled: "同梱", npm: "npm", directory: "ディレクトリ" },
     on: "有効",
+    failing: (count: Count) => `有効、失敗 ${count.text} 件`,
     off: "無効",
     kind: {
       plugin: "プラグイン",
@@ -845,6 +848,7 @@ export const setup: StaffTexts["setup"] = {
       panel: "コントロールパネル",
       registrar: "レジストラ",
       accessPoint: "アクセスポイント",
+      connector: "外部連携",
       listener: "イベント処理",
     },
     offQuestion: (name: string) => `${name} を無効にする`,

@@ -18,6 +18,7 @@ export const SetupState = Schema.Struct({
   registrars: Names,
   authorities: Names,
   accessPoints: Names,
+  connectors: Names,
   /** Whether customers find the pages closed. */
   isClosed: Schema.Boolean,
   /** How many mailboxes are read, and how many accounts send. */

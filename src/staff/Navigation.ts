@@ -121,6 +121,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       kind("signIn", "key"),
       kind("accessPoint", "send"),
       kind("authority", "report"),
+      kind("connector", "plug"),
     ],
   },
   {

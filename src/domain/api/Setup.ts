@@ -75,7 +75,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
     /**
      * Has the rules that are sent hold from now on. The others stay as they are. If any is another than before, there is
-     * a new version of all rules. The answer is the number of the version that holds now.
+     * a new version of all rules. The answer is the number of the version that holds now. Those that decide who gets in,
+     * such as `entryLinks`, are refused here: `setup.saveSafeguards` takes them.
      */
     HttpApiEndpoint.put("saveSettings", "/settings", { payload: Publication, success: VersionNumber, error }).annotate(
       NeedsOfStaff,
@@ -356,6 +357,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(ModuleView), error }),
     /** The access points through which invoices are sent as data, and which of them are set up. */
     HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(ModuleView), error }),
+    /** The systems of your own that plugins tell of what happens, and which of them are set up. */
+    HttpApiEndpoint.get("connectors", "/connectors", { success: Schema.Array(ModuleView), error }),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(

@@ -173,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
         ["resellerclub", "failing"],
         [address, "failing"],
         ["stripe", "off"],
-        ["Accounting", "good"],
+        ["Accounting", "unused"],
       ]);
       const seen = yield* inquiry(SetupState.view).pipe(asAdmin(yield* addAdmin("Ada")));
       assert.strictEqual(seen.broken, 3, "the menu says the same as the list");
@@ -241,11 +241,12 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
   test.effect("are hooks as well, which are known by what they send", () =>
     Effect.gen(function* () {
       const { id } = yield* addHook;
-      World.isWith(yield* of("Accounting"), { state: "good", succeededAt: null });
+      World.isWith(yield* of("Accounting"), { state: "unused", succeededAt: null });
       assert.deepStrictEqual(yield* Connections.test({ _tag: "Hook", id }), { _tag: "Sent" });
       yield* World.work;
       const accounting = yield* of("Accounting");
       assert.deepStrictEqual(accounting.what, { _tag: "Hook", id, name: "Accounting", channel: "Program" });
+      assert.strictEqual(accounting.state, "good");
       assert.isNotNull(accounting.succeededAt);
       yield* operation(
         Effect.flatMap(Office, ({ now: createdAt }) =>

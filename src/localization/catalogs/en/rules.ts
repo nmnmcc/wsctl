@@ -207,7 +207,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Only one invoice per payment",
   nothing_to_invoice: "Nothing to invoice",
   link_expired: "Link expired or already used",
-  entry_links_off: "Sign-in links switched off for this account",
+  entry_links_off: "Sign-in links switched off for all customers (Settings → Sign-in and security)",
+  entry_links_refused: "Sign-in links not allowed by the customer for this account",
   sign_in_expired: "Sign-in expired or started in another browser",
   not_let_in: "Not let in yet, or too late",
   elsewhere_failed: "Identity not confirmed by the service",
@@ -221,6 +222,7 @@ export const rule: Messages["rule"] = {
   module_unreachable: "Panel, registrar, payment provider, mail server or storage not reachable",
   plugin_refused: "Refused by a plugin; nothing changed",
   hook_not_encrypted: "Address without https://",
+  hook_out_of_reach: "Address outside the internet, not in WSCTL_REACHABLE_NETWORKS",
   only_staff: "Only possible for staff",
   number_given: "Number not above the last one given",
   numbers_alike: "Same number format for two kinds of document",
@@ -251,7 +253,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "Payment declined",
   payment_by_processor: "Payment reported by the payment provider; only the note can change",
   payment_handed_over: "Accountant has this payment already; only the note can change",
-  payment_in_future: "Payment date in the future",
+  payment_in_future: "Payment date later than today",
   payment_refunded: "Part of the payment was refunded; its amount is final",
   payment_without_reference: "Reference of the bank or payment provider missing",
   payment_under_way: "Payment for this invoice already under way",
@@ -376,7 +378,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "No longer exists",
+  missing: "Does not exist",
   reused: "Idempotency-Key already used for another request",
   unauthorized: {
     unknown: "Not signed in",

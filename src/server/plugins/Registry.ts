@@ -12,6 +12,7 @@ import type { ModuleKind, ModuleName } from "#domain/Modules";
 
 import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
+import type { ConnectorModule } from "../modules/Connector.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
@@ -23,6 +24,7 @@ export interface ModuleOf {
   readonly panel: PanelModule;
   readonly registrar: RegistrarModule;
   readonly accessPoint: AccessPointModule;
+  readonly connector: ConnectorModule;
 }
 
 export type Modules = { readonly [Kind in ModuleKind]: ReadonlyMap<ModuleName, ModuleOf[Kind]> };

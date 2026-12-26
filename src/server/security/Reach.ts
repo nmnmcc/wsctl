@@ -3,7 +3,7 @@
  * such as that of a web hook, shall not learn with it what listens beside
  * wsctl or in its network, so such an address leads to the internet only.
  */
-import { Array, Context, Effect, Layer, Result } from "effect";
+import { Array, Context, Effect, Layer, Result, String } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
 
 import * as Variables from "../Variables.ts";
@@ -65,6 +65,22 @@ export const isPublic = (address: string): boolean =>
     onSuccess: (ip) => !isAmong(setAside, ip),
   });
 
+/** Whether a connection may be made to an address, with encryption or without. */
+export type Admits = (address: string, isEncrypted: boolean) => boolean;
+
+/** The address that a host is. One of IPv6 is in brackets where a URL has it, and this name never stands for another machine. */
+const addressIn = (host: string): string =>
+  /^(?:.*\.)?localhost$/i.test(host) ? "127.0.0.1" : String.replace(/^\[(.*)\]$/, "$1")(host);
+
+/**
+ * Whether a host is an address that the rule does not admit, which is known before anybody goes there. A name is looked at when it
+ * is looked up, as it can stand for another address by then.
+ */
+export const isBarred = (admits: Admits, host: string, isEncrypted: boolean): boolean => {
+  const address = addressIn(host);
+  return Result.isSuccess(NetAddress.ipFromString(address)) && !admits(address, isEncrypted);
+};
+
 /** The networks besides the internet that such an address may lead to. */
 export class Reach extends Context.Service<
   Reach,
@@ -72,7 +88,7 @@ export class Reach extends Context.Service<
     /** Whether there is any besides the internet, in which case an address may do without encryption. */
     readonly isWider: boolean;
     /** Whether a connection may be made to an IP address. One without encryption never goes through the internet. */
-    readonly admits: (address: string, isEncrypted: boolean) => boolean;
+    readonly admits: Admits;
   }
 >()("wsctl/server/security/Reach") {
   static readonly within = (networks: ReadonlyArray<IpNetwork.IpNetwork>) =>

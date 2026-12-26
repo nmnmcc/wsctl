@@ -647,7 +647,8 @@ have the secret, choose **Ends now** when you replace it.
 Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
 without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
 question for the password when an application asks with `prompt=login` or `max_age`. Staff do not sign in to these
-applications as staff.
+applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal) has not shown who they
+are, so they sign in once on their way to an application, and an application that asks with `prompt=none` gets `login_required`.
 
 wsctl changes the key with which it signs every 90 days, by itself. The new key stands beside the old one in `/oauth/keys` for a
 day before anything is signed with it, so applications notice nothing. If somebody else may have the key, such as with a stolen

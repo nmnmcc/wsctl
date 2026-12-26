@@ -48,12 +48,14 @@ export interface Heard<Done extends Activity = Tagged> {
 
 /**
  * What a plugin does when it hears of an activity. An `Unreachable` and a
- * defect are tried again, and what is `Refused` is given up at once.
+ * defect are tried again, and what is `Refused` is given up at once. That of a
+ * connector gets besides what the connector was opened as.
  *
  * @since 0.1.0
  */
-export type Listener<Done extends Activity = Tagged> = (
+export type Listener<Done extends Activity = Tagged, Opened = void> = (
   heard: Heard<Done>,
+  opened: Opened,
 ) => Effect.Effect<unknown, ModuleError | Refused | Failure, Services>;
 
 /**
@@ -61,7 +63,7 @@ export type Listener<Done extends Activity = Tagged> = (
  *
  * @since 0.1.0
  */
-export type Listens = { readonly [Tag in EventName]?: Listener<Tagged<Tag>> };
+export type Listens<Opened = void> = { readonly [Tag in EventName]?: Listener<Tagged<Tag>, Opened> };
 
 /**
  * Tells what a plugin listens for of an activity, as wsctl does, and nothing
@@ -69,9 +71,10 @@ export type Listens = { readonly [Tag in EventName]?: Listener<Tagged<Tag>> };
  *
  * @since 0.1.0
  */
-export const tell = <Tag extends EventName>(
-  listens: Listens,
+export const tell = <Tag extends EventName, Opened>(
+  listens: Listens<Opened>,
   tag: Tag,
   heard: Heard<Tagged<Tag>>,
+  opened: Opened,
 ): Effect.Effect<void, ModuleError | Refused | Failure, Services> =>
-  Effect.asVoid(listens[tag]?.(heard) ?? Effect.void);
+  Effect.asVoid(listens[tag]?.(heard, opened) ?? Effect.void);

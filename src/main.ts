@@ -186,7 +186,9 @@ const install = Command.make(
       );
     }),
 ).pipe(
-  Command.withDescription("Set up a new installation, with its first administrator"),
+  Command.withDescription(
+    "Set up a new installation, with its first administrator. The password is that in WSCTL_ADMIN_PASSWORD, or is asked for",
+  ),
   Command.provide(Requirements.after(Requirements.beforeMigration, core)),
 );
 
@@ -219,9 +221,10 @@ const receive = Command.make("receive", {}, () =>
   Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(core), Inbound.forMailServers)),
 ).pipe(Command.withDescription("Take in a message for the support departments, as mail servers hand one over"));
 
-/** Says of each plugin whether it loads, and why not. */
-const pluginsReport = Effect.flatMap(Installed.all, (candidates) =>
-  Effect.forEach(Loader.found(candidates), ({ name, origin, problems, source, version }) =>
+/** Says of each plugin whether it loads, and why not. With one that does not, wsctl would not start. */
+const pluginsReport = Effect.gen(function* () {
+  const found = Loader.found(yield* Installed.all);
+  yield* Effect.forEach(found, ({ name, origin, problems, source, version }) =>
     Console.log(
       Array.join(
         [
@@ -231,8 +234,11 @@ const pluginsReport = Effect.flatMap(Installed.all, (candidates) =>
         "\n",
       ),
     ),
-  ),
-);
+  );
+  return Array.some(found, ({ problems }) => Array.isReadonlyArrayNonEmpty(problems))
+    ? yield* new Ending.Ended({ code: Ending.codes.configuration })
+    : undefined;
+});
 
 const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
   Command.withDescription("Say of each plugin whether it loads, and why not"),
@@ -247,6 +253,10 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
         authority: Flag.Boolean("authority").pipe(
           Flag.withDefault(false),
           Flag.withDescription("One that brings a tax authority"),
+        ),
+        connector: Flag.Boolean("connector").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that tells another system, such as a CRM, of what happens"),
         ),
         gateway: Flag.Boolean("gateway").pipe(
           Flag.withDefault(false),
@@ -267,7 +277,17 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
           if (kind === undefined || Array.isReadonlyArrayNonEmpty(others)) {
             return yield* new Ending.Ended({
               code: Ending.codes.usage,
-              says: "Say what it is to bring: one of --authority, --gateway, --panel and --registrar.",
+              says: "Say what it is to bring: one of --authority, --connector, --gateway, --panel and --registrar.",
+            });
+          }
+          const taken = Array.flatMap(Loader.found(yield* Installed.all), (plugin) => [
+            plugin.name,
+            ...Array.map(plugin.modules, (module): string => module.name),
+          ]);
+          if (Array.contains(taken, name)) {
+            return yield* new Ending.Ended({
+              code: Ending.codes.refused,
+              says: `The name ${name} is taken by a plugin that is here already. No two can have the same.`,
             });
           }
           const path = yield* Path.Path;
