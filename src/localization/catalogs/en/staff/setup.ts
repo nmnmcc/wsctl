@@ -1117,6 +1117,7 @@ export const setup = {
     title: "Title",
     values: "Values",
     addValue: "Add value",
+    textAbove: "Text at the top",
     valueName: "Name",
     value: "Value",
     shown: "Shown",

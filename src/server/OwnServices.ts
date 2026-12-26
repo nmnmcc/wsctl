@@ -16,6 +16,7 @@ import { type EndCause, isOpenService, OpenServiceStatus } from "#domain/Vocabul
 import { Database } from "./database/Database.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import * as Failures from "./Failures.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
@@ -232,6 +233,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     location: server?.publicName ?? "",
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
     abilities: yield* Provisioning.abilitiesOf(service),
+    isDelayed: service.status === "pending" && (yield* Failures.setupOf(id)) !== null,
     hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),
     outlook: yield* Outlook.ofService(session, id),

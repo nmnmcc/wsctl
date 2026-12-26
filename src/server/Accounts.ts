@@ -181,10 +181,13 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
-  yield* mailCustomer(id, { _tag: "Welcome" });
+  // Whoever has to prove the address is greeted once they have.
   yield* Predicate.isNullish(login.verifiedAt)
     ? Credentials.sendVerification(person, values.email)
-    : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
+    : Effect.andThen(
+        mailCustomer(id, { _tag: "Welcome" }),
+        GuestTickets.claim(person.id).pipe(asThemselves(person, ip)),
+      );
   return { person, customerId: id };
 });
 

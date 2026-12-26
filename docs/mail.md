@@ -194,8 +194,8 @@ That is also how you change them:
 - **Values** has a row for each value, with its name and what it says. Drag a row by its grip to put it elsewhere, or press the
   grip, choose a place with the arrow keys and press it again. **Shown** says whether the row is always there, or only if there is a
   value: a service without a domain needs no row for one.
-- **Text** is for sentences, before or after the values, and **Button** leads to the page of the mail. Each can be added and
-  taken out.
+- **Text at the top** is for sentences above all others, such as a greeting, and **Text** for those below. **Button** leads to the
+  page of the mail. Each can be added and taken out, and dragged by its grip to another place.
 
 To have wsctl fill something in, type `{` in a field or press the plus at its end, and choose. Beside each name stands what
 it is in the mail that you see.

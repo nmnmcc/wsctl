@@ -177,6 +177,7 @@ const sheetLabels = [
   "shown",
   "subject",
   "text",
+  "textAbove",
   "title",
   "value",
   "valueName",

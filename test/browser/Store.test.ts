@@ -50,12 +50,14 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/store"));
       yield* fillCart(page);
       yield* checkOut(page);
+      yield* asked(() => page.locator('main form [name="account.address.country"]').selectOption("GB"));
       // Who they are and what they order is one form, so nobody is held back for something that is not sent.
       yield* send(
         page,
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
         "**/orders/*",
       );
+      yield* asked(() => page.getByText(/^Carried out once .* has arrived$/u).waitFor());
       const bill = page.locator("main .figures a[href*='/invoices/']");
       const invoice = String.slice(path.length)(
         yield* asked(() => bill.evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname)),
@@ -602,18 +604,24 @@ layer(services, {
       const wanted = page.locator('main form [name="domain.wanted"]');
       const due = page.locator("main .order-due");
       yield* asked(() => page.goto(at("/store/web-hosting/business"), { waitUntil: "networkidle" }));
-      // Without a name it is not ordered.
-      yield* asked(() => checkout.click());
-      yield* asked(() => page.locator('main form [name="domain.wanted"][aria-invalid=true]').waitFor());
-
       yield* asked(() => wanted.fill("camille-cuisine"));
       const found = page.getByRole("row", { name: /camille-cuisine\.com/u });
+      yield* asked(() => found.waitFor());
+      // What is found is found by itself, and Enter orders nothing.
+      yield* asked(() => wanted.press("Enter"));
+      yield* settled(page);
+      const unnamed = page.locator("main form").getByText("Choose a name");
+      assert.strictEqual(yield* asked(() => unnamed.count()), 0);
+      // Without a name it is not ordered.
+      yield* asked(() => checkout.click());
+      yield* asked(() => unnamed.waitFor());
+
       yield* asked(() => found.getByRole("button", { name: "Choose" }).click());
       yield* asked(() => found.getByRole("button", { name: "Chosen" }).waitFor());
-      yield* asked(() => due.getByText("€23.20").waitFor());
+      yield* asked(() => due.getByText("€24.20").waitFor());
       // What a domain can have beside its name stands with the add-ons.
       yield* asked(() => page.getByRole("checkbox", { name: /^ID protection/u }).check());
-      yield* asked(() => due.getByText("€26.20").waitFor());
+      yield* asked(() => due.getByText("€27.50").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: "12-month total" }).click());
       const year = page.getByRole("dialog");
@@ -623,8 +631,8 @@ layer(services, {
         "Business €144.00 €120.00",
         "camille-cuisine.com €10.00 €10.00",
         "ID protection €3.00 €3.00",
-        "Consumption tax 10% €14.40 €12.00",
-        "Total €171.40 €145.00",
+        "Consumption tax 10% €15.70 €13.30",
+        "Total €172.70 €146.30",
       ]);
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => year.waitFor({ state: "detached" }));
@@ -735,7 +743,7 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("propose the country of a visitor only if the browser tells it, and that of the operator first", () =>
+  it.effect("propose the country of a visitor only if its prices are those of the store, and that one first", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const browser = yield* browsers;
@@ -750,7 +758,9 @@ layer(services, {
         return { first, chosen: yield* asked(() => country.inputValue()) };
       });
       assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
-      assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "AT" });
+      // The store has shown the prices of Japan, so whoever is elsewhere says that, and sees what changes.
+      assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "" });
+      assert.deepStrictEqual(yield* proposed("de-JP"), { first: "Japan", chosen: "JP" });
     }).pipe(Effect.scoped),
   );
 

@@ -8,6 +8,7 @@ export const entrance: Entrance = {
     or: "または",
     passkey: "パスキー",
     mailCode: "メール認証コード",
+    mailCodeHint: "メール認証コードならパスワードは不要です",
     withPassword: "パスワードでログイン",
     reset: "パスワードを再設定",
     register: "アカウントを作成",

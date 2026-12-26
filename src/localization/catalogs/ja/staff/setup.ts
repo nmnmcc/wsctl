@@ -1065,6 +1065,7 @@ export const setup: StaffTexts["setup"] = {
     title: "見出し",
     values: "項目",
     addValue: "項目を追加",
+    textAbove: "先頭のテキスト",
     valueName: "名前",
     value: "値",
     shown: "表示",

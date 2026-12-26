@@ -226,6 +226,7 @@ const DomainPart = <M, Whole extends object>(
   const { source } = cell.value;
   const { sources, temporaryUnder } = product;
   const way = Form.at(cell, "source");
+  const unnamed = form.problem(Form.at(cell, "name").path);
   const isOnly = Array.isReadonlyArrayEmpty(Array.drop(sources, 1));
   const address =
     source === "temporary" && temporaryUnder !== null
@@ -264,7 +265,11 @@ const DomainPart = <M, Whole extends object>(
           type: "search",
           isDemanded: true,
           // What is ordered is one of those that were found.
-          wrong: form.problem(Form.at(cell, "name").path),
+          ...(cell.value.wanted === ""
+            ? { wrong: unnamed }
+            : unnamed === undefined
+              ? {}
+              : { refused: domain.chooseOne }),
         })
       : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),

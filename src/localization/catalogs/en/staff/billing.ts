@@ -83,8 +83,7 @@ export const billing = {
     deferUntil: "New due date",
     await: "Await payment",
     awaitHint: "No reminders, late fees or suspensions until the payment arrives",
-    transferHint: (day: string) =>
-      `Transfer announced by the customer; no reminders, charges or suspensions up to and including ${day}`,
+    transferHint: (day: string) => `Transfer awaited; no reminders, charges or suspensions up to and including ${day}`,
     postponedHint: (day: string) =>
       `Charge moved by the customer; no reminders or suspensions up to and including ${day}`,
     objectionHint: (day: string) =>

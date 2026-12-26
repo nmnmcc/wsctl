@@ -7,6 +7,7 @@ export const entrance = {
     or: "or",
     passkey: "Passkey",
     mailCode: "E-mail code",
+    mailCodeHint: "With an e-mail code, no password is needed",
     withPassword: "Sign in with password",
     reset: "Reset password",
     register: "Create account",

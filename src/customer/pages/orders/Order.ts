@@ -30,6 +30,7 @@ import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
 import { GetTransfer, Payee, Remarks, TransferCode, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
+import { OrderStages } from "../store/OrderPart.ts";
 import { Ask } from "../support/Ask.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
 import { CancelButton } from "./GetOrder.ts";
@@ -92,11 +93,7 @@ export const Order = Html.component({
     signIn: {
       query: GetKeys,
       args: ({ queries: { order }, reads: { visit } }) =>
-        Option.getOrNull(AsyncResult.value(order))?.invoice?.status === "paid" &&
-        visit.session !== null &&
-        mayAccess(visit.session, "self")
-          ? {}
-          : undefined,
+        AsyncResult.isSuccess(order) && visit.session !== null && mayAccess(visit.session, "self") ? {} : undefined,
     },
   },
 })
@@ -109,7 +106,7 @@ export const Order = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, naming } = words;
+      const { format, naming, today } = words;
       const { document, vocabulary } = words.messages;
       const { billing, orders: own } = texts;
       const { params, search } = h.props.route;
@@ -124,6 +121,7 @@ export const Order = Html.component({
         const isUnpaid = order.invoice?.status === "unpaid";
         const isPaid = order.invoice?.status === "paid";
         const hold = isUnpaid ? (invoice?.hold ?? null) : null;
+        const isNew = placedOn === today && status !== "cancelled";
         // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
         const isPayable =
           isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && search.payment !== "pending";
@@ -139,6 +137,9 @@ export const Order = Html.component({
         };
         /** What there is to know before anything is done. */
         const notice = () => {
+          if (transfer !== null) {
+            return h.p.class("notice").children(own.afterTransfer(format.money(transfer.amount)));
+          }
           if (!isUnpaid || invoice === null || hold === "Transfer") return null;
           if (hold === "Payment") return h.p.class("notice").children(billing.invoice.awaited);
           if (search.payment === "pending") return h.p.class("notice notice-warn").children(billing.invoice.pending);
@@ -184,6 +185,8 @@ export const Order = Html.component({
                     }),
                 ],
                 notices: [
+                  isNew && OrderStages(h, texts.store, "done"),
+                  isNew && h.p.class("notice notice-good").attr("role", "status").children(own.received),
                   h.div.attr("role", "status").children(notice()),
                   Front(h, {
                     props: {
@@ -231,7 +234,12 @@ export const Order = Html.component({
                             .children(order.invoice.number)
                         : order.invoice.number,
                   ],
-                  [document.dueOn, isUnpaid && !hasFailed && invoice !== null ? Day(h, words, invoice.dueOn) : null],
+                  [
+                    document.dueOn,
+                    isUnpaid && !hasFailed && invoice !== null && hold !== "Transfer"
+                      ? Day(h, words, invoice.dueOn)
+                      : null,
+                  ],
                   [own.keptUntil, isUnpaid && givenUpOn !== null ? Day(h, words, givenUpOn) : null],
                   [
                     document.paidOn,
@@ -244,7 +252,8 @@ export const Order = Html.component({
                   isUnpaid &&
                   Timeline(h, words, hold === null ? vocabulary.invoiceStatus.unpaid : vocabulary.hold[hold], [
                     [own.placed, placedOn],
-                    [document.dueOn, invoice?.dueOn ?? null],
+                    // A transfer that is awaited has another day.
+                    [document.dueOn, hold === "Transfer" ? null : (invoice?.dueOn ?? null)],
                     [billing.invoice.transfer.until, invoice?.awaited?.until ?? null],
                     [own.givenUp, givenUpOn],
                   ]),

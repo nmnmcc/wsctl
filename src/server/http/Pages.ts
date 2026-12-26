@@ -418,7 +418,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     detour: ({ person, session }, route: Customer.CustomerRoute, here) => {
       const home = CustomerRoute.Home.href();
       if (person === null && session === null) {
-        return Customer.isOpen(route) ? null : CustomerRoute.SignIn.href({ search: { next: here } });
+        return Customer.isOpen(route) ? null : Customer.doorTo(route, here);
       }
       // Staff who act for a customer are not that person.
       if (Customer.isEntrance(route) || (person === null && Customer.isPersonal(route))) return home;

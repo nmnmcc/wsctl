@@ -150,6 +150,7 @@ export const Setup = Html.component({
               operator: visit.site.companyName,
               last: setup.step,
               what: setup.create(planOf(words, service)),
+              isDelayed: service.isDelayed,
               directions: Option.getOrElse(AsyncResult.value(h.queries.directions), () => []),
             }),
             transfer !== null && Remarks(h, words, transfer),

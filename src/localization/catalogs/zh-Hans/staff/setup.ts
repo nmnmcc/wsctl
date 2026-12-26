@@ -1065,6 +1065,7 @@ export const setup: StaffTexts["setup"] = {
     title: "标题",
     values: "数据",
     addValue: "添加行",
+    textAbove: "开头文本",
     valueName: "名称",
     value: "值",
     shown: "显示",

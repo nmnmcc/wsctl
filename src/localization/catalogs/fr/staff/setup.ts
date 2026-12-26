@@ -1140,6 +1140,7 @@ export const setup: StaffTexts["setup"] = {
     title: "Titre",
     values: "Valeurs",
     addValue: "Ajouter une valeur",
+    textAbove: "Texte en haut",
     valueName: "Nom",
     value: "Valeur",
     shown: "Affichage",

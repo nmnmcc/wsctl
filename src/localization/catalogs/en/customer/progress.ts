@@ -11,5 +11,8 @@ export const progress = {
   /** What the customer still has to say. */
   missing: "Missing",
   underWay: "Under way",
+  /** Who does it has failed at it, and knows that. */
+  delayed: "Delayed",
+  delayedBy: (company: string) => `Delayed; ${company} has been told and is looking into it`,
   done: "Done",
 };

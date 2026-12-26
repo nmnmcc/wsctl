@@ -121,18 +121,24 @@ the first one on, everything goes by itself, in all accounts of that person.
 
 ### What customers see after ordering
 
-What the customer chose at the checkout is paid at once: with a kept payment method, or on the page of the payment
+If the account has credit and [new invoices take it](#credit), the checkout says how much of the order that pays, and asks only for
+the rest. That is paid at once in the way that the customer chose: with a kept payment method, or on the page of the payment
 provider. Then they are on the page of their order, which shows what is left to do:
 
-- **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. wsctl
-  waits for the transfer as if the customer had announced it. They can still change the payment method or cancel the order.
+- **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. Above
+  that stands what happens next: the order is carried out as soon as the money is there, and until which day wsctl waits for
+  it, as if the customer had announced the transfer. They can still change the payment method or cancel the order.
 - **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
   "Not enough money or no credit left". What the provider said exactly stands in the history that staff see.
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
-  Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
+
+Somebody new, who has neither a password nor a passkey yet, finds there how to get one. Until then a code by e-mail lets them
+in, which the page for signing in says as well. They get a mail that asks them to confirm their address, and **Account created**
+once they have.
 
 As long as a service is not set up, its own page has what is left to do as well: to pay, to review the order and to set it
-up, each with who does it. For a website whose domain is registered elsewhere it also says to which address or name
+up, each with who does it. If wsctl has failed at it, the page says that it takes longer and that you know of it, and nothing of
+the reason, which [you see](operating.md#work-in-the-background). For a website whose domain is registered elsewhere it also says to which address or name
 servers the domain has to lead, and whether it does.
 
 Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link or quote** at the
@@ -1003,7 +1009,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
-can announce the transfer: the invoice then shows **Transfer announced**, and wsctl waits as many days as **Wait for announced
+can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 

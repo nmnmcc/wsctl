@@ -79,7 +79,7 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "新しい支払期限",
     await: "入金を待つ",
     awaitHint: "入金まで督促・延滞料・停止なし",
-    transferHint: (day: string) => `顧客から振込の連絡あり。${day}まで督促・引き落とし・停止なし`,
+    transferHint: (day: string) => `振込待ち。${day}まで督促・引き落とし・停止なし`,
     postponedHint: (day: string) => `顧客が引き落とし日を変更。${day}まで督促・停止なし`,
     objectionHint: (day: string) => `顧客が訂正を依頼。${day}まで督促・引き落とし・停止なし`,
     promiseHint: (day: string) => `${day}まで督促・引き落とし・停止なし`,

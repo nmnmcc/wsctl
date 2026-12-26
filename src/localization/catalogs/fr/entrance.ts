@@ -8,6 +8,7 @@ export const entrance: Entrance = {
     or: "ou",
     passkey: "Clé d’accès",
     mailCode: "Code par e-mail",
+    mailCodeHint: "Avec un code par e-mail, aucun mot de passe n’est nécessaire",
     withPassword: "Se connecter avec le mot de passe",
     reset: "Réinitialiser le mot de passe",
     register: "Créer un compte",

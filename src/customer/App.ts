@@ -43,7 +43,7 @@ import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { OwnAccounts } from "./OwnAccounts.ts";
 import { deny, show } from "./Pages.ts";
-import { CustomerRoute, isSecret } from "./routes.ts";
+import { CustomerRoute, doorTo, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
 import { Texts } from "./Texts.ts";
 import { hasUnconfirmedAddress, UnconfirmedAddress } from "./UnconfirmedAddress.ts";
@@ -208,7 +208,7 @@ const Frame = Html.component({
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     // An address that lets in whoever has it is not handed on.
-    const door = CustomerRoute.SignIn.href({ search: isSecret(route) ? {} : { next: CustomerRoute.print(route) } });
+    const door = doorTo(route, isSecret(route) ? undefined : CustomerRoute.print(route));
 
     if (closed !== null) {
       return Telling(h, words, takingBack, () =>

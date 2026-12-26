@@ -82,7 +82,7 @@ export const billing: StaffTexts["billing"] = {
     await: "Zahlung abwarten",
     awaitHint: "Bis zum Eingang keine Mahnungen, Mahngebühren oder Sperrungen",
     transferHint: (day: string) =>
-      `Überweisung vom Kunden angekündigt; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
+      `Überweisung erwartet; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     postponedHint: (day: string) =>
       `Abbuchung vom Kunden verschoben; bis einschließlich ${day} keine Mahnungen oder Sperrungen`,
     objectionHint: (day: string) =>

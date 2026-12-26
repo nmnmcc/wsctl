@@ -51,9 +51,11 @@ const Message = UiSchema.TaggedEnum({
   /** Whether a value is there at all times, or only if there is something to say. */
   Shown: { part: Schema.Int, row: Schema.Int, isAlways: Schema.Boolean },
   Moved: { part: Schema.Int, from: Schema.Int, to: Schema.Int },
+  PartMoved: { from: Schema.Int, to: Schema.Int },
   RowAdded: { part: Schema.Int },
   RowRemoved: { part: Schema.Int, row: Schema.Int },
-  Added: { kind: Schema.Literals(["Values", "Text", "Link"]) },
+  /** Above all others, such as a greeting, or below them. */
+  Added: { kind: Schema.Literals(["Values", "Text", "Link"]), isAbove: Schema.Boolean },
   Removed: { part: Schema.Int },
 });
 
@@ -84,6 +86,13 @@ const sectionOf = (part: Part): Section =>
 const textOf = ({ parts, title }: Model, language: Language): string =>
   putTogether({ title, sections: Array.map(parts, sectionOf) }, language);
 
+/** The same in another order. */
+const reordered = <A>(all: ReadonlyArray<A>, from: number, to: number): ReadonlyArray<A> =>
+  Option.match(Array.get(all, from), {
+    onNone: () => all,
+    onSome: (moved) => Option.getOrElse(Array.insertAt(Array.remove(all, from), to, moved), () => all),
+  });
+
 /** The first variable that a value says, for want of which it can be left out. */
 const saidIn = (value: string): string | null =>
   pipe(
@@ -102,6 +111,7 @@ const Label = Schema.Literals([
   "shown",
   "subject",
   "text",
+  "textAbove",
   "title",
   "value",
   "valueName",
@@ -155,13 +165,8 @@ export const RecordSheet = Html.component({
       ValueWritten: ({ field, part, row, text }) => inRow(part, row, (each) => ({ ...each, [field]: text })),
       Shown: ({ isAlways, part, row }) =>
         inRow(part, row, (each) => ({ ...each, needs: isAlways ? null : (each.needs ?? saidIn(each.value)) })),
-      Moved: ({ from, part, to }) =>
-        inRows(part, (rows) =>
-          Option.match(Array.get(rows, from), {
-            onNone: () => rows,
-            onSome: (row) => Option.getOrElse(Array.insertAt(Array.remove(rows, from), to, row), () => rows),
-          }),
-        ),
+      Moved: ({ from, part, to }) => inRows(part, (rows) => reordered(rows, from, to)),
+      PartMoved: ({ from, to }) => tell({ ...$.model, parts: reordered(parts, from, to) }),
       RowAdded: ({ part: id }) =>
         tell({
           ...$.model,
@@ -175,7 +180,7 @@ export const RecordSheet = Html.component({
           part,
           Array.filter(({ id }) => id !== row),
         ),
-      Added: ({ kind }) => {
+      Added: ({ isAbove, kind }) => {
         const added = {
           Values: () => Part.cases.Values.make({ id: next, rows: [{ ...blank, id: next + 1 }] }),
           Text: () => Part.cases.Text.make({ id: next, text: "" }),
@@ -186,7 +191,11 @@ export const RecordSheet = Html.component({
         return tell({
           title,
           next: next + 2,
-          parts: isBefore ? [...Array.dropRight(parts, 1), added, ...Array.takeRight(parts, 1)] : [...parts, added],
+          parts: isAbove
+            ? [added, ...parts]
+            : isBefore
+              ? [...Array.dropRight(parts, 1), added, ...Array.takeRight(parts, 1)]
+              : [...parts, added],
         });
       },
       Removed: ({ part: id }) => tell({ ...$.model, parts: Array.filter(parts, (part) => part.id !== id) }),
@@ -200,90 +209,121 @@ export const RecordSheet = Html.component({
     const has = (kind: Part["_tag"]) => Array.some(parts, ({ _tag }) => _tag === kind);
 
     const valuesOf = (part: Extract<Part, { readonly _tag: "Values" }>) =>
-      h.section
-        .key(`${part.id}`)
-        .class("stack")
-        .children(
+      h.section.class("stack").children(
+        h.div
+          .class("row-apart")
+          .children(
+            h.h2(own.values),
+            maySend && Button(h, { label: own.addValue, look: "text", onPress: Message.RowAdded({ part: part.id }) }),
+          ),
+        Array.isReadonlyArrayNonEmpty(part.rows) &&
           h.div
-            .class("row-apart")
-            .children(
-              h.h2(own.values),
-              maySend && Button(h, { label: own.addValue, look: "text", onPress: Message.RowAdded({ part: part.id }) }),
-            ),
-          Array.isReadonlyArrayNonEmpty(part.rows) &&
-            h.div
-              .class("mail-value mail-value-head faint small")
-              .attr("aria-hidden", "true")
-              .children(h.span(own.valueName), h.span(own.value), h.span(own.shown)),
-          Sorting(h, words, {
-            rows: Array.map(part.rows, ({ id, name }) => ({ id: `${id}`, name: name === "" ? own.addValue : name })),
-            moved: (from, to) => Message.Moved({ part: part.id, from, to }),
-            row: (index) => {
-              const row = part.rows[index];
-              if (row === undefined) return null;
-              const at = { part: part.id, row: row.id };
-              const id = `${paths.body}-${row.id}`;
-              const isAlways = row.needs === null;
-              // A row that is wholly blank is left out. Whoever has filled in one half of it is told of the other.
-              const isRequired = !isBlank(row.name) || !isBlank(row.value);
-              const missing = (text: string, other: string) =>
-                isBlank(text) && !isBlank(other)
-                  ? { problem: common.problem(words.format).Missing({ _tag: "Missing" }) }
-                  : {};
-              return h.div.class("mail-value").children(
-                MarkedField(h, {
-                  key: `name ${row.id}`,
-                  props: {
-                    ...marked,
-                    id: `${id}-name`,
-                    label: own.valueName,
-                    isNamedElsewhere: true,
-                    isRequired,
-                    ...missing(row.name, row.value),
-                    value: row.name,
-                    insertable: [],
-                  },
-                  onEmit: { Changed: ({ text }) => Message.ValueWritten({ ...at, field: "name", text }) },
+            .class("mail-value mail-value-head faint small")
+            .attr("aria-hidden", "true")
+            .children(h.span(own.valueName), h.span(own.value), h.span(own.shown)),
+        Sorting(h, words, {
+          key: `values ${part.id}`,
+          rows: Array.map(part.rows, ({ id, name }) => ({ id: `${id}`, name: name === "" ? own.addValue : name })),
+          moved: (from, to) => Message.Moved({ part: part.id, from, to }),
+          row: (index) => {
+            const row = part.rows[index];
+            if (row === undefined) return null;
+            const at = { part: part.id, row: row.id };
+            const id = `${paths.body}-${row.id}`;
+            const isAlways = row.needs === null;
+            // A row that is wholly blank is left out. Whoever has filled in one half of it is told of the other.
+            const isRequired = !isBlank(row.name) || !isBlank(row.value);
+            const missing = (text: string, other: string) =>
+              isBlank(text) && !isBlank(other)
+                ? { problem: common.problem(words.format).Missing({ _tag: "Missing" }) }
+                : {};
+            return h.div.class("mail-value").children(
+              MarkedField(h, {
+                key: `name ${row.id}`,
+                props: {
+                  ...marked,
+                  id: `${id}-name`,
+                  label: own.valueName,
+                  isNamedElsewhere: true,
+                  isRequired,
+                  ...missing(row.name, row.value),
+                  value: row.name,
+                  insertable: [],
+                },
+                onEmit: { Changed: ({ text }) => Message.ValueWritten({ ...at, field: "name", text }) },
+              }),
+              MarkedField(h, {
+                key: `value ${row.id}`,
+                props: {
+                  ...marked,
+                  id: `${id}-value`,
+                  label: own.value,
+                  isNamedElsewhere: true,
+                  isRequired,
+                  ...missing(row.value, row.name),
+                  value: row.value,
+                },
+                onEmit: { Changed: ({ text }) => Message.ValueWritten({ ...at, field: "value", text }) },
+              }),
+              BareSelect(h, {
+                id: `${id}-shown`,
+                name: `${id}-shown`,
+                label: own.shown,
+                isRequired: true,
+                value: isAlways ? "always" : "given",
+                options: [
+                  { value: "always", label: own.always },
+                  // There has to be something that can be missing.
+                  ...(isAlways && Predicate.isNull(saidIn(row.value))
+                    ? []
+                    : [{ value: "given" as const, label: own.ifGiven }]),
+                ],
+                onPick: (chosen) => Message.Shown({ ...at, isAlways: chosen === "always" }),
+              }),
+              maySend &&
+                IconButton(h, {
+                  icon: "close",
+                  label: common.about(common.remove, row.name === "" ? own.addValue : row.name),
+                  isBare: true,
+                  onPress: Message.RowRemoved(at),
                 }),
-                MarkedField(h, {
-                  key: `value ${row.id}`,
-                  props: {
-                    ...marked,
-                    id: `${id}-value`,
-                    label: own.value,
-                    isNamedElsewhere: true,
-                    isRequired,
-                    ...missing(row.value, row.name),
-                    value: row.value,
-                  },
-                  onEmit: { Changed: ({ text }) => Message.ValueWritten({ ...at, field: "value", text }) },
-                }),
-                BareSelect(h, {
-                  id: `${id}-shown`,
-                  name: `${id}-shown`,
-                  label: own.shown,
-                  isRequired: true,
-                  value: isAlways ? "always" : "given",
-                  options: [
-                    { value: "always", label: own.always },
-                    // There has to be something that can be missing.
-                    ...(isAlways && Predicate.isNull(saidIn(row.value))
-                      ? []
-                      : [{ value: "given" as const, label: own.ifGiven }]),
-                  ],
-                  onPick: (chosen) => Message.Shown({ ...at, isAlways: chosen === "always" }),
-                }),
-                maySend &&
-                  IconButton(h, {
-                    icon: "close",
-                    label: common.about(common.remove, row.name === "" ? own.addValue : row.name),
-                    isBare: true,
-                    onPress: Message.RowRemoved(at),
-                  }),
-              );
+            );
+          },
+        }),
+      );
+
+    const removal = (part: Part) =>
+      maySend && Button(h, { label: common.remove, look: "text", onPress: Message.Removed({ part: part.id }) });
+
+    const drawn = Part.match({
+      Values: valuesOf,
+      Text: (part) =>
+        h.section.class("stack").children(
+          h.div.class("row-apart").children(h.h2(own.text), removal(part)),
+          MarkedField(h, {
+            key: `text ${part.id}`,
+            props: {
+              ...marked,
+              id: `${paths.body}-${part.id}`,
+              label: own.text,
+              isNamedElsewhere: true,
+              isRequired: false,
+              rows: 4,
+              value: part.text,
             },
+            onEmit: { Changed: ({ text }) => Message.TextWritten({ part: part.id, text }) },
           }),
-        );
+        ),
+      Link: (part) =>
+        h.section
+          .class("stack")
+          .children(
+            h.div.class("row-apart").children(h.h2(own.button), removal(part)),
+            h.p.attr("lang", language).children(button),
+          ),
+    });
+    /** What a part is called where it is put into another place. */
+    const nameOf = Part.match({ Values: () => own.values, Text: () => own.text, Link: () => own.button });
 
     return h.div.class("form").children(
       h.section.class("stack").children(
@@ -312,43 +352,24 @@ export const RecordSheet = Html.component({
           onEmit: { Changed: ({ text }) => Message.TitleWritten({ text }) },
         }),
       ),
-      ...Array.map(
-        parts,
-        Part.match({
-          Values: valuesOf,
-          Text: ({ id, text }) =>
-            h.section
-              .key(`${id}`)
-              .class("stack")
-              .children(
-                MarkedField(h, {
-                  props: {
-                    ...marked,
-                    id: `${paths.body}-${id}`,
-                    label: own.text,
-                    isRequired: false,
-                    rows: 4,
-                    value: text,
-                  },
-                  onEmit: { Changed: (changed) => Message.TextWritten({ part: id, text: changed.text }) },
-                }),
-              ),
-          Link: ({ id }) =>
-            h.section
-              .key(`${id}`)
-              .class("stack")
-              .children(
-                h.div
-                  .class("row-apart")
-                  .children(
-                    h.h2(own.button),
-                    maySend &&
-                      Button(h, { label: common.remove, look: "text", onPress: Message.Removed({ part: id }) }),
-                  ),
-                h.p.attr("lang", language).children(button),
-              ),
-        }),
-      ),
+      maySend &&
+        h.div(
+          Button(h, {
+            label: own.textAbove,
+            icon: "add",
+            look: "text",
+            onPress: Message.Added({ kind: "Text", isAbove: true }),
+          }),
+        ),
+      Sorting(h, words, {
+        key: "parts",
+        rows: Array.map(parts, (part) => ({ id: `${part.id}`, name: nameOf(part) })),
+        moved: (from, to) => Message.PartMoved({ from, to }),
+        row: (index) => {
+          const part = parts[index];
+          return part === undefined ? null : drawn(part);
+        },
+      }),
       maySend &&
         h.div.class("stack").children(
           h.div.class("row").children(
@@ -357,12 +378,22 @@ export const RecordSheet = Html.component({
                 label: own.values,
                 icon: "add",
                 look: "text",
-                onPress: Message.Added({ kind: "Values" }),
+                onPress: Message.Added({ kind: "Values", isAbove: false }),
               }),
-            Button(h, { label: own.text, icon: "add", look: "text", onPress: Message.Added({ kind: "Text" }) }),
+            Button(h, {
+              label: own.text,
+              icon: "add",
+              look: "text",
+              onPress: Message.Added({ kind: "Text", isAbove: false }),
+            }),
             !has("Link") &&
               button !== null &&
-              Button(h, { label: own.button, icon: "add", look: "text", onPress: Message.Added({ kind: "Link" }) }),
+              Button(h, {
+                label: own.button,
+                icon: "add",
+                look: "text",
+                onPress: Message.Added({ kind: "Link", isAbove: false }),
+              }),
           ),
         ),
       problems.body !== null && Note(h, { id: paths.body, problem: problems.body }),
