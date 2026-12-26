@@ -1467,6 +1467,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         { place: "query.limit", message: "This call takes no query" },
         { place: "query.x", message: "This call takes no query" },
       ]);
+      // Only an address for customers says of which account it is.
+      const [account] = yield* refusal(`/api/staff/self?account=${id}`);
+      assert.strictEqual(account?.place, "query.account");
+      assert.strictEqual((yield* send(`/api/places?account=${id}`)).status, 200);
       const looks = "/api/staff/hosted-domains/looks";
       assert.deepStrictEqual(yield* refusal(looks, posting({ domain: "example.com" })), [
         { place: "payload", message: "This call takes no body" },

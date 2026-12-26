@@ -43,7 +43,7 @@ import {
 import { type HttpApiEndpoint, HttpApiError } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
-import { customerCookie, StaffIdentity } from "#domain/api/Access";
+import { accountInAddress, customerCookie, StaffIdentity } from "#domain/api/Access";
 import { exactly, NoSuchCall, Protocol, TooLarge, WrongMediaType, WrongMethod } from "#domain/api/Protocol";
 import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
@@ -255,6 +255,15 @@ const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>, endpoint: 
   return response.status < 500 ? response : yield* broken(cause, endpoint);
 });
 
+/**
+ * The parameters in the address of a call, without the one that says of which account it is. That was read before (`Naming.ts`),
+ * and may stand in every address but those for staff, who say in the path whom they mean.
+ */
+const withoutAccount = <A, E, R>(httpEffect: Effect.Effect<A, E, R>, endpoint: HttpApiEndpoint.Top) =>
+  isOfStaff(endpoint)
+    ? httpEffect
+    : Effect.updateService(httpEffect, HttpServerRequest.ParsedSearchParams, Struct.omit([accountInAddress]));
+
 export const layer = Layer.effect(
   Protocol,
   Effect.map(
@@ -268,6 +277,7 @@ export const layer = Layer.effect(
           if (response.status === 415) return yield* unread(endpoint);
           return response.status === 413 ? yield* new TooLarge() : response;
         }).pipe(
+          (answered) => withoutAccount(answered, endpoint),
           Effect.catch((error) =>
             Effect.gen(function* () {
               if (isDenial(error)) return yield* denied(error, endpoint);

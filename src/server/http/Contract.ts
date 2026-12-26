@@ -9,6 +9,7 @@ import {
   Effect,
   type FileSystem,
   Function,
+  Iterable,
   JsonSchema,
   Option,
   Path,
@@ -24,7 +25,16 @@ import {
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApi, type HttpApiEndpoint, OpenApi } from "effect/http-api";
 
-import { Confirmed, CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
+import {
+  accountHeader,
+  accountInAddress,
+  Confirmed,
+  CustomerAccess,
+  CustomerInPerson,
+  needOfCustomer,
+  needOfStaff,
+  StaffInPerson,
+} from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath, openapiPaths } from "#domain/api/StaffSide";
 import { Event } from "#domain/Hooks";
@@ -173,6 +183,15 @@ const repeatable: OpenApi.OpenAPISpecParameter = {
   schema: { type: "string", minLength: 1, maxLength: 255 },
   description:
     "Something of your own, new for each thing that you want done. The same call with the same key is done once, and answered alike each time.",
+};
+
+/** What an address says of the account that a call is about, for whoever gets into several. */
+const ofAccount: OpenApi.OpenAPISpecParameter = {
+  name: accountInAddress,
+  in: "query",
+  required: false,
+  schema: { type: "string" },
+  description: `The ID of the account that the call is about, for whoever gets into several. The header ${accountHeader} says the same, and without either it is the one that was chosen last.`,
 };
 
 /** The status of `Reused`, which a call has that looks at the key. */
@@ -329,7 +348,11 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
           ...operation,
           summary: summaryOf(words),
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
-          parameters: Record.has(responses, reused) ? [...parameters, repeatable] : parameters,
+          parameters: [
+            ...parameters,
+            ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
+            ...(Record.has(responses, reused) ? [repeatable] : []),
+          ],
           ...(requestBody === undefined ? {} : { requestBody: shown(requestBody, bodies, about) }),
           responses: Record.map(responses, (response, status) =>
             shown(response, successes.get(Number(status)) ?? [], about),
