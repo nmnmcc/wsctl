@@ -1098,7 +1098,7 @@ export const setup: StaffTexts["setup"] = {
       domain: "ドメイン",
       domains: "ドメイン一覧",
       dueBy: "回答期限",
-      dueOn: "支払い期限",
+      dueOn: "期限",
       earned: "発生した報酬",
       email: "ログイン用アドレス",
       end: "終了日",

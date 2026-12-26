@@ -190,6 +190,7 @@ export const letters: LetterWords = {
     deposit: "預付款",
     device: "裝置",
     domain: "網域",
+    doneBy: "截止日期",
     dueBy: "回覆期限",
     dueOn: "付款期限",
     earned: "獲得的佣金",

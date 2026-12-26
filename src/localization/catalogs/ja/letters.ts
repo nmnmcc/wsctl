@@ -191,6 +191,7 @@ export const letters: LetterWords = {
     deposit: "前払い金",
     device: "端末",
     domain: "ドメイン",
+    doneBy: "期限",
     dueBy: "回答期限",
     dueOn: "お支払い期限",
     earned: "発生した報酬",

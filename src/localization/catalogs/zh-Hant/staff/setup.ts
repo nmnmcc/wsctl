@@ -1098,7 +1098,7 @@ export const setup: StaffTexts["setup"] = {
       domain: "網域",
       domains: "網域清單",
       dueBy: "答覆截止",
-      dueOn: "付款期限",
+      dueOn: "期限",
       earned: "獲得的佣金",
       email: "登入信箱",
       end: "終止時間",

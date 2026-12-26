@@ -190,6 +190,7 @@ export const letters: LetterWords = {
     deposit: "Anzahlung",
     device: "Gerät",
     domain: "Domain",
+    doneBy: "Zu erledigen bis",
     dueBy: "Zu beantworten bis",
     dueOn: "Fällig am",
     earned: "Verdiente Provision",
