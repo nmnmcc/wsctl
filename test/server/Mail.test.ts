@@ -14,12 +14,14 @@ import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
+import { catalogs } from "#localization/Catalogs";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
+import { itemsOf } from "#server/mail/Facts";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -438,12 +440,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.notMatch(html, /<!--[[\]]/u);
       // Links have the colour of the operator as well.
       assert.match(html, /<a href="https:\/\/a\.example\/help"[^>]*>Help<\/a> &lt;b&gt;/u);
-      assert.include(text, message);
+      // Whoever reads it as text gets no marks either.
+      assert.include(text, "Use port 465.\n\nHelp (https://a.example/help) <b>");
       yield* operation(Writer.use((writer) => writer.update(tables.ticketReplies).set({ notation: "plain" })));
       const plain = yield* shown;
       assert.include(plain.html, "<p>Use **port 465**.</p>\n<p>[Help](https://a.example/help) &lt;b&gt;</p>");
     }),
   );
+
+  test("say in their text what a line costs where its name is, and not where its last detail is", () => {
+    const [description, amount] = ["VPS S – vps1.example.com\n· System: Debian 13", "€81.00"];
+    const { rows, text } = itemsOf([{ description, amount }], catalogs.en);
+    assert.strictEqual(text, "VPS S – vps1.example.com: €81.00\n· System: Debian 13");
+    assert.deepStrictEqual(rows, [{ label: description, value: amount }]);
+  });
 
   test.effect("do not make markup, links or header lines of what people write", () =>
     Effect.gen(function* () {
