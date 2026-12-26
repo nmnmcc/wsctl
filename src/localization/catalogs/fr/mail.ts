@@ -73,8 +73,8 @@ export const mail: Messages["mail"] = {
   trial: { subject: "Un e-mail de wsctl", body: "wsctl a envoyé cet e-mail par {{way}}." },
   item: letters.item,
   changed: (before, after) => `${before} → ${after}`,
-  findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
-  fault: "Erreur dans wsctl ; détails dans le journal du programme",
+  findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
+  fault: "Erreur dans wsctl ; détails dans le journal du programme",
   undelivered: (failed, of) => `${failed} e-mails sur ${of} non remis`,
   repriced: ({ cycle, next, now }) =>
     cycle === null ? `${next} au lieu de ${now}` : `${next} au lieu de ${now} (${cycle})`,
@@ -117,7 +117,7 @@ export const mail: Messages["mail"] = {
       "Le litige est perdu. Le paiement est sorti des comptes, et les factures qu’il a réglées sont de nouveau à payer.",
     refunded:
       "Le litige est perdu. Le prestataire de paiement rend l’argent, ce qui est comptabilisé comme un remboursement.",
-    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
+    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
   },
   sample: {
     customer: "Camille Martin",
@@ -127,7 +127,7 @@ export const mail: Messages["mail"] = {
     project: "Refonte du site",
     status: "En cours",
     reason: "Paiement en retard",
-    event: "Priorité : moyenne → haute",
+    event: "Priorité : moyenne → haute",
     rule: "Sans réponse depuis un jour",
     subject: "Question sur mon site",
   },

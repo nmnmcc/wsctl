@@ -293,7 +293,7 @@ export const Security = Html.component({
       const { applications: programs, email, identities, person: own, phonePin } = texts.account;
       const { format, messages } = words;
       const { edit } = h.props.route.search;
-      const { mail, password, ways } = messages.entrance.security;
+      const { mail, ways } = messages.entrance.security;
 
       const person = (self: UserProfile) =>
         Part(

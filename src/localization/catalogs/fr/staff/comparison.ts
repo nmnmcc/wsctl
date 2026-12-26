@@ -60,7 +60,7 @@ export const comparison: StaffTexts["comparison"] = {
       other: `${count.text} modifications demandées au serveur`,
     }),
   effects: {
-    plan: (plan: string, name: string) => `Formule « ${plan} », ${name}`,
+    plan: (plan: string, name: string) => `Formule « ${plan} », ${name}`,
     suspend: (name: string) => `Suspendre ${name}`,
     resume: (name: string) => `Rétablir ${name}`,
     end: (service: string) => `Fin de ${service}`,
@@ -71,7 +71,7 @@ export const comparison: StaffTexts["comparison"] = {
     submit: "Reprendre",
     newCustomer: "Nouveau client",
     another: "Autre client",
-    same: (plan: string) => `Autres comptes avec la formule « ${plan} »`,
+    same: (plan: string) => `Autres comptes avec la formule « ${plan} »`,
     sameNone: "Autres comptes sans formule",
     all: (count: Count) =>
       plural(count, { one: "Le compte", many: `Les ${count.text} de comptes`, other: `Les ${count.text} comptes` }),
@@ -83,7 +83,7 @@ export const comparison: StaffTexts["comparison"] = {
     nobody: "Ni adresse ni domaine",
     since: "Depuis",
     group: "Groupe des nouveaux produits",
-    newGroup: (server: string) => `Nouveau groupe « ${server} »`,
+    newGroup: (server: string) => `Nouveau groupe « ${server} »`,
     due: "Payé jusqu’au",
     anniversary: "Prochain jour de création dans le cycle",
     oneDay: "Même jour pour tous",

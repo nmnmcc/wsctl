@@ -85,7 +85,7 @@ export const account: CustomerTexts["account"] = {
     group: "アカウント",
     title: "アカウントを譲渡",
     handOver: "譲渡",
-    offered: (name: string, day: string) => `${name} に申し出中（${day}まで）`,
+    offered: (name: string, day: string) => `${name} に申し出中（${day} まで）`,
     nobody: "ほかのメンバーがいません",
     next: "新しい所有者",
     role: (name: string) => `${name} の役割`,
@@ -107,7 +107,7 @@ export const account: CustomerTexts["account"] = {
     reopening: "再開できるのはスタッフのみ",
     done: "アカウントを閉鎖しました",
     dispute: "未解決の支払い異議",
-    ends: (day: string) => `${day}に終了`,
+    ends: (day: string) => `${day} に終了`,
     order: (number: string) => `注文 ${number}`,
   },
   person: {
@@ -201,10 +201,10 @@ export const account: CustomerTexts["account"] = {
     saved: "保存しました。以前の宛先に通知しました",
     goesTo: (kind: string, name: string) => `${kind} を ${name} へ`,
     /** Why mails of a kind cannot stop going to the address of the account. */
-    alone: (kind: string) => `${kind}: ほかの受信者なし`,
-    always: (kind: string) => `${kind}: 常にこの宛先`,
-    gets: (name: string, kind: string) => `${name} が受信: ${kind}`,
-    getsNoMore: (name: string, kind: string) => `${name} の受信を停止: ${kind}`,
+    alone: (kind: string) => `${kind}：ほかの受信者なし`,
+    always: (kind: string) => `${kind}：常にこの宛先`,
+    gets: (name: string, kind: string) => `${name} が受信：${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} の受信を停止：${kind}`,
   },
   mails: {
     kind: "種類",

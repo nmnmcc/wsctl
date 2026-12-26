@@ -178,7 +178,7 @@ layer(services, {
       yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Woandershin/u }).waitFor());
       yield* looks(page, listenTo(page));
       yield* asked(() => page.goto(order));
-      yield* asked(() => page.getByRole("button", { name: "Zahlungsart ändern" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Zahlungsmittel ändern" }).click());
       yield* asked(() => page.getByRole("button", { name: /bezahlen$/u }).waitFor());
       yield* asked(() => page.locator("main .payee").waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),

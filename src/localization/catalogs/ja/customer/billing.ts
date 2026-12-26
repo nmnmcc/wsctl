@@ -7,7 +7,7 @@ export const billing: CustomerTexts["billing"] = {
     status: "状態",
     pay: "支払う",
     empty: "請求書はありません",
-    search: "番号、Web サイト、金額",
+    search: "番号、ウェブサイト、金額",
     download: "ダウンロード",
     late: "延滞",
     nextCharge: "次回の引き落とし",
@@ -69,7 +69,7 @@ export const billing: CustomerTexts["billing"] = {
     useCredit: "残高を使う",
     toPay: "お支払い額",
     receipt: "領収のお知らせ",
-    chargeOn: (day: string) => `${day}の自動引き落とし`,
+    chargeOn: (day: string) => `${day} の自動引き落とし`,
     chargeOff: "取り消し",
     rate: "為替レート",
     rateOf: (one: string, other: string) => `${one} = ${other}`,
@@ -85,7 +85,7 @@ export const billing: CustomerTexts["billing"] = {
       whole: "請求書全体",
       billed: (amount: string) => `請求金額：${amount}`,
       paused: "督促・引き落としの停止",
-      until: (day: string) => `${day}まで`,
+      until: (day: string) => `${day} まで`,
     },
     transfer: {
       holder: "口座名義",
@@ -102,7 +102,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     scan: {
       label: "お支払い用コード",
-      until: (time: string) => `${time}まで有効`,
+      until: (time: string) => `${time} まで有効`,
     },
   },
   share: {
@@ -111,7 +111,7 @@ export const billing: CustomerTexts["billing"] = {
     note: "メッセージ",
     longest: (count: string) => `${count} 文字まで`,
     lasting: "有効期間",
-    until: (day: string) => `${day}まで`,
+    until: (day: string) => `${day} まで`,
     enclose: "請求書を添付",
     mail: "メール",
     send: "送信",
@@ -228,7 +228,7 @@ export const billing: CustomerTexts["billing"] = {
     number: "IBAN または口座番号",
     confirmation: "確認メール",
     waiting: "申請中の支払い",
-    requested: (day: string) => `${day}に申請`,
+    requested: (day: string) => `${day} に申請`,
     withdraw: "取り下げる",
   },
   affiliate: {

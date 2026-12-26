@@ -94,7 +94,7 @@ export const customers: StaffTexts["customers"] = {
     older: "Plus ancien",
     newer: "Plus récent",
     found: "Champs identiques",
-    foundBy: (fields: string) => `Champs identiques : ${fields}`,
+    foundBy: (fields: string) => `Champs identiques : ${fields}`,
     traits: { email: "Adresse e-mail", phone: "Téléphone", address: "Adresse" },
     domains: (n: Count) =>
       plural(n, { one: `${n.text} domaine`, many: `${n.text} de domaines`, other: `${n.text} domaines` }),
@@ -154,8 +154,8 @@ export const customers: StaffTexts["customers"] = {
     signBy: "À signer avant le",
     addedBy: "Ajouté le",
     empty: "Aucun fichier",
-    question: (title: string) => `Supprimer « ${title} »`,
-    consequence: "Disparaît aussi pour le client ; action définitive",
+    question: (title: string) => `Supprimer « ${title} »`,
+    consequence: "Disparaît aussi pour le client ; action définitive",
   },
   customer: {
     act: "Voir en tant que client",
@@ -196,7 +196,7 @@ export const customers: StaffTexts["customers"] = {
   },
   terms: {
     title: "Conditions particulières",
-    byGroup: (name: string) => `Du groupe « ${name} »`,
+    byGroup: (name: string) => `Du groupe « ${name} »`,
   },
   /** All that a customer has and had in one list. */
   products: {
@@ -219,10 +219,10 @@ export const customers: StaffTexts["customers"] = {
       Remove: "Supprimer les fiches",
     },
     nextDueHint: "Les jours sautés ne sont pas facturés",
-    listed: "Avant remise du groupe ; vide : prix du catalogue",
+    listed: "Avant remise du groupe ; vide : prix du catalogue",
     work: "Action",
     certain: "Confirmer pour toute la sélection",
-    removeHint: "Seulement ce qui a pris fin, sans facture ouverte ou payée, options comprises ; action définitive",
+    removeHint: "Seulement ce qui a pris fin, sans facture ouverte ou payée, options comprises ; action définitive",
   },
   access: {
     noPassword: "Aucun mot de passe",
@@ -251,7 +251,7 @@ export const customers: StaffTexts["customers"] = {
     role: "Rôle",
     verified: "Confirmée",
     unverified: "Non confirmée",
-    emailHint: "Pour la connexion ; une nouvelle doit être confirmée",
+    emailHint: "Pour la connexion ; une nouvelle doit être confirmée",
     languageHint: "Pages et e-mails de connexion",
     pin: {
       title: "Code téléphonique",
@@ -279,7 +279,7 @@ export const customers: StaffTexts["customers"] = {
     stays: "Encore dans un compte",
     remove: "Supprimer la personne",
     question: (name: string) => `Supprimer ${name}`,
-    consequence: "Nom, adresse et mot de passe sont effacés ; action définitive",
+    consequence: "Nom, adresse et mot de passe sont effacés ; action définitive",
   },
   call: {
     open: "Vérifier l’identité au téléphone",
@@ -328,7 +328,7 @@ export const customers: StaffTexts["customers"] = {
     submit: "Séparer les comptes",
     question: (name: string) => `Séparer de nouveau le compte de ${name}`,
     consequence:
-      "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné ; les moyens de paiement ajoutés depuis vont dans le compte de la personne qui les a ajoutés, ou sont supprimés si elle n’est pas connue",
+      "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné ; les moyens de paiement ajoutés depuis vont dans le compte de la personne qui les a ajoutés, ou sont supprimés si elle n’est pas connue",
     done: "Comptes séparés",
   },
   /** Forgetting a customer for good. */
@@ -491,7 +491,7 @@ export const customers: StaffTexts["customers"] = {
       pink: "Rose",
     },
     customers: "Voir les clients",
-    question: (name: string) => `Supprimer le groupe « ${name} »`,
+    question: (name: string) => `Supprimer le groupe « ${name} »`,
     consequence: "Ses clients perdent la remise et les conditions du groupe",
   },
   mailing: {
@@ -515,8 +515,8 @@ export const customers: StaffTexts["customers"] = {
     along: "Fichiers du compte en pièce jointe",
     keep: "Enregistrer comme modèle",
     kept: "Enregistré comme modèle",
-    files: "Pièces jointes :",
-    copied: "Copies à :",
+    files: "Pièces jointes :",
+    copied: "Copies à :",
     marketing: "Actualité ou offre",
     marketingHint: "Seulement avec accord, avec un lien de désabonnement",
     nobody: "Aucun destinataire",
@@ -528,7 +528,7 @@ export const customers: StaffTexts["customers"] = {
       }),
     send: "Envoyer",
     question: "Envoyer l’e-mail",
-    consequence: "Départ immédiat ; pas de rappel possible",
+    consequence: "Départ immédiat ; pas de rappel possible",
     sent: (count: Count) =>
       plural(count, {
         one: `E-mail envoyé à ${count.text} client`,
@@ -540,6 +540,6 @@ export const customers: StaffTexts["customers"] = {
     sending: "Vérifier et envoyer",
     unfinished: "Incomplet",
     nobodyYet: "Aucun destinataire choisi",
-    amongThem: (names: string) => `Parmi eux : ${names}`,
+    amongThem: (names: string) => `Parmi eux : ${names}`,
   },
 };

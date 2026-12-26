@@ -83,10 +83,10 @@ export const domains: CustomerTexts["domains"] = {
     order: "Contratar",
     end: "Cancelar",
     endsOn: (day) => `Termina em ${day}`,
-    question: (name) => `Adicionar ${name}`,
+    question: (name) => `Adicionar: ${name}`,
     consequence: (amount) => `Fatura de ${amount}; ativo após o pagamento`,
     free: "Ativo na hora, nada a pagar",
-    endQuestion: (name) => `Cancelar ${name}`,
+    endQuestion: (name) => `Cancelar: ${name}`,
     endConsequence: {
       idProtection: "Nome e endereço ficam públicos",
       records: "Os registros ficam, sem alteração possível",

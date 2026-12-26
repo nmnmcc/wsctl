@@ -96,7 +96,7 @@ export const sales: StaffTexts["sales"] = {
     isInvoicedHint: "Sonst bis zur nächsten Fälligkeit bezahlt",
   },
   orders: {
-    search: "Nummer, Kunde, Domain oder IP",
+    search: "Nummer, Kundenkonto, Domain oder IP",
     deeds: { accept: "Annehmen", refuse: "Ablehnen", remove: "Löschen" },
     refuse: "Bestellungen ablehnen",
     remove: "Bestellungen löschen",
@@ -226,7 +226,7 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   services: {
-    search: "Kunde, Domain oder Benutzername",
+    search: "Kundenkonto, Domain oder Benutzername",
     /** Where services are that have the status of others. */
     states: { failed: "Einrichtung fehlgeschlagen", suspending: "Wird gesperrt", ending: "Wird beendet" },
     stops: "Sperrung oder Ende",
@@ -366,7 +366,7 @@ export const sales: StaffTexts["sales"] = {
     noProduct: "Anderes",
   },
   transitions: {
-    search: "Kunde, Domain oder Produkt",
+    search: "Kundenkonto, Domain oder Produkt",
     kind: "Art",
     kinds: { change: "Änderung", cancellation: "Kündigung" },
     views: {
@@ -560,7 +560,7 @@ export const sales: StaffTexts["sales"] = {
     premiumRenewal: "Kosten einer Verlängerung beim Registrar",
     nameservers: "Nameserver",
     nameserversHint: "Mindestens zwei, einer je Zeile",
-    registrant: "Domaininhaber",
+    registrant: "Domaininhaber/-in",
     syncedAt: "Zuletzt mit dem Registrar abgeglichen",
     notices: {
       title: "Ablaufhinweise",
@@ -590,7 +590,7 @@ export const sales: StaffTexts["sales"] = {
     unlockConsequence: "Mit dem Transfercode ist ein Umzug der Domain möglich",
     authCode: "Transfercode",
     showAuthCode: "Transfercode anzeigen",
-    mailed: "Per E-Mail an den Domaininhaber gesendet",
+    mailed: "Per E-Mail an die Adresse der Inhaberdaten gesendet",
     editHint: "Beim Registrar ändern sich nur die Zusatzleistungen",
     byHand: "Keiner, von Hand",
     noLanguage: "Keine Angabe",

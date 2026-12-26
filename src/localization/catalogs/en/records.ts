@@ -151,23 +151,23 @@ export const activity: Messages["activity"] = (format) => ({
     `Took payment ${reference} of ${format.money(amount)} for invoice ${number} out of the books`,
   NumberAdvanced: ({ document, number }) => `Set the next number: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `Received ${format.money(amount)} for invoice ${number} through ${gateway} (${reference})`,
+    `Received ${format.money(amount)} for invoice ${number} (${gateway}, ${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `Refunded ${format.money(amount)} of payment ${reference} for invoice ${number}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `Began to pay ${format.money(amount)} for invoice ${number} through ${gateway}`,
+    `Began to pay ${format.money(amount)} for invoice ${number} (${gateway})`,
   PaymentFailed: ({ invoice: number, gateway, reason }) =>
-    `Paying invoice ${number} through ${gateway} failed: ${reason}`,
+    `Payment of invoice ${number} failed (${gateway}): ${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `Charge of ${format.money(amount)} for invoice ${number} through ${gateway}${method === "" ? "" : ` (${method})`} failed: ${reason}`,
+    `Charge of ${format.money(amount)} for invoice ${number} failed (${gateway}${method === "" ? "" : `, ${method}`}): ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `Refund ${refund} of payment ${payment} through ${gateway} failed: ${reason}`,
+    `Refund ${refund} of payment ${payment} failed (${gateway}): ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `Received ${format.money(amount)} without an invoice through ${gateway} (${reference})`,
+    `Received ${format.money(amount)} without an invoice (${gateway}, ${reference})`,
   MoneyPaidOut: ({ amount, gateway, reference }) =>
-    `Paid ${format.money(amount)} to the customer through ${gateway} (${reference})`,
+    `Paid ${format.money(amount)} to the customer (${gateway}, ${reference})`,
   MoneyReturned: ({ amount, reference }) =>
     `Refunded ${format.money(amount)} of payment ${reference} without an invoice`,
   MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,

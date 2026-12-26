@@ -13,7 +13,7 @@ export const account: CustomerTexts["account"] = {
     taxIdState: {
       awaited: "Pas encore confirmé par l’administration fiscale ; taxes facturées, puis créditées après confirmation",
       confirmed: "Confirmé par l’administration fiscale",
-      unknown: "Inconnu de l’administration fiscale ; taxes facturées",
+      unknown: "Inconnu de l’administration fiscale ; taxes facturées",
     },
     language: "Langue des e-mails et des documents",
     timeZone: "Fuseau horaire",
@@ -43,9 +43,9 @@ export const account: CustomerTexts["account"] = {
     title: "Adresse e-mail",
     isUnconfirmed: "Non confirmée",
     next: "Nouvelle adresse e-mail",
-    hint: "Pour la connexion ; valable après confirmation par lien",
+    hint: "Pour la connexion ; valable après confirmation par lien",
     save: "Enregistrer",
-    done: "Lien de confirmation envoyé ; l’ancienne adresse reste valable d’ici là",
+    done: "Lien de confirmation envoyé ; l’ancienne adresse reste valable d’ici là",
   },
   /** Above the two that follow. */
   identities: {
@@ -116,7 +116,7 @@ export const account: CustomerTexts["account"] = {
     language: "Langue des pages",
     languageHint: "Aussi pour les e-mails de connexion",
     removeTitle: "Supprimer la connexion",
-    removeHint: "Nom, adresse et mot de passe ; seulement sans compte",
+    removeHint: "Nom, adresse et mot de passe ; seulement sans compte",
     removeConsequence: "Définitif",
     remove: "Supprimer",
   },

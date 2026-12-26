@@ -24,7 +24,7 @@ export const hooks: StaffTexts["hooks"] = {
   addresses: "Adresses e-mail",
   addressesHint: "Une par ligne",
   events: "Événements",
-  beyond: "Événements hors des autorisations propres ; non modifiable",
+  beyond: "Événements hors des autorisations propres ; non modifiable",
   conditions: "Conditions",
   groups: "Groupes de clients",
   departments: "Services des demandes",
@@ -96,7 +96,7 @@ export const hooks: StaffTexts["hooks"] = {
   add: "Nouvelle destination",
   noEvents: "Aucun événement correspondant",
   lately: (days: string) => `${days} jours`,
-  told: (who: string, what: string) => `${who} : ${what}`,
+  told: (who: string, what: string) => `${who} : ${what}`,
   silent: (name: string) => `${name} (désactivée)`,
   name: {
     OrderPlaced: "Commande passée",

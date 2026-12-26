@@ -7,7 +7,7 @@ export const home: CustomerTexts["home"] = {
   websitesAndServices: "Sites web et services",
   website: "Site web",
   product: "Produit",
-  plan: "Offre",
+  plan: "Formule",
   space: "Espace disque",
   certificate: "Certificat",
   renewal: "Renouvellement",

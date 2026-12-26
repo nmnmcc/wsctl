@@ -2,7 +2,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, pipe, String } from "effect";
 
-/** Rows of the table in which the glossary says what we do not use: where, what, and what instead. */
+/** Rows of the table in which the glossary says what we do not use: where, what as a regular expression, and what instead. */
 const rows = (glossary: string) =>
   pipe(
     glossary,
@@ -34,7 +34,7 @@ layer(NodeServices.layer)("The catalogs", (it) => {
                 Array.filter(
                   ([where = "", word = ""]) =>
                     String.startsWith(String.replaceAll("`", "")(where))(file) &&
-                    Array.some(textsIn(source), String.includes(word)),
+                    Array.some(textsIn(source), (text) => new RegExp(word, "u").test(text)),
                 ),
                 Array.map(([, word, instead]) => `${file}: ${word} → ${instead}`),
               ),
@@ -43,6 +43,28 @@ layer(NodeServices.layer)("The catalogs", (it) => {
         ),
       );
       assert.deepStrictEqual(Array.flatten(Array.flatten(found)), []);
+    }),
+  );
+
+  it.effect("never let a line of French begin with a sign that belongs to the word before it", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const directory = "src/localization/catalogs/fr";
+      const all = Array.filter(yield* files.readDirectory(directory, { recursive: true }), String.endsWith(".ts"));
+      const found = yield* Effect.forEach(
+        ["src/website/catalogs/fr.ts", ...Array.map(all, (file) => `${directory}/${file}`)],
+        (file) =>
+          Effect.map(files.readFileString(file), (source) =>
+            // Only the narrow space that does not break stands there, so that all of them look alike. Code has other quotes.
+            Array.filter(
+              textsIn(source),
+              (text) =>
+                !String.includes('"')(String.slice(1, -1)(text)) &&
+                /[ \u00a0](?:[:;!?»%](?!\w))|«[^\u202f]/u.test(text),
+            ),
+          ),
+      );
+      assert.deepStrictEqual(Array.flatten(found), []);
     }),
   );
 });

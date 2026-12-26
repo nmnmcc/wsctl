@@ -99,7 +99,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StockArrived: "Produkt von der Warteliste verfügbar",
     FollowerInvited: "Bestätigung einer Adresse für den Netzwerkstatus",
     QuoteDelivered: "Angebot",
-    QuoteShared: "Angebot für eine Bestellung, von Kunden erstellt",
+    QuoteShared: "Angebot für eine Bestellung, von der Kundschaft erstellt",
     QuoteEnding: "Angebot läuft bald ab",
     QuoteAccepted: "Angebot angenommen",
     QuoteMessage: "Antwort zu einem Angebot",

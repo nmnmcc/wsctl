@@ -72,7 +72,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "形式帳單" },
     creditNoteNumbers: { label: "貸項通知單編號" },
     debitNoteNumbers: { label: "借項通知單編號" },
-    invoiceDaysBefore: { label: "為續約開立帳單" },
+    invoiceDaysBefore: { label: "為續費開立帳單" },
     onlyOneUnpaid: { label: "每項服務僅一張未付帳單" },
     remindDaysBefore: { label: "在到期日前提醒" },
     remindQuotes: { label: "提醒未答覆的報價單" },

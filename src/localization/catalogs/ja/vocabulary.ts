@@ -162,7 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
   metric: {
     disk: "ディスク容量",
     traffic: "データ転送量",
-    websites: "Web サイト",
+    websites: "ウェブサイト",
     mailboxes: "メールボックス",
     databases: "データベース",
   },

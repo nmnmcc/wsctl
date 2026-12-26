@@ -45,7 +45,7 @@ export const registry: RegistryWords = {
   },
   contacts: {
     role: {
-      registrant: "Domaininhaber",
+      registrant: "Domaininhaber/-in",
       admin: "Administrativer Kontakt",
       tech: "Technischer Kontakt",
       billing: "Kontakt für Rechnungen",
@@ -179,7 +179,7 @@ export const registry: RegistryWords = {
     autoOffConsequence: "Die Namen werden mit dem Ablauf frei",
     nameservers: "Nameserver",
     nameserversHint: "Einer pro Zeile, mindestens zwei",
-    registrant: "Inhaber",
+    registrant: "Inhaberdaten",
     done: (count: string) => `Erledigt: ${count}`,
     notDone: "Nicht erledigt",
     because: (domain: string, reason: string) => `${domain}: ${reason}`,
@@ -190,7 +190,7 @@ export const registry: RegistryWords = {
     unregistered: "Nicht registriert",
     unknown: "Keine Antwort der Registrierungsstelle",
     registrar: "Registrar",
-    registrant: "Domaininhaber",
+    registrant: "Domaininhaber/-in",
     hidden: "Nicht angezeigt",
     registeredOn: "Registriert am",
     changedOn: "Zuletzt geändert am",

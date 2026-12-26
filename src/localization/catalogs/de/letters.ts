@@ -205,7 +205,7 @@ export const letters: LetterWords = {
     file: "Datei",
     firstDue: "Zuerst fällig am",
     heldBack: "Wartet auf Freigabe",
-    holder: "Kontoinhaber/in",
+    holder: "Kontoinhaber/-in",
     holdings: "Dienste und Domains",
     included: "Enthalten",
     incoming: "Posteingang",

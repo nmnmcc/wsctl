@@ -242,7 +242,7 @@ export const letters: LetterWords = {
     payment: "付款",
     period: "期间",
     permissions: "权限",
-    plans: "更换套餐",
+    plans: "更换方案",
     price: "价格",
     project: "项目",
     provider: "支付服务商",
@@ -278,7 +278,7 @@ export const letters: LetterWords = {
   said: {
     apart: "另发邮件，仅显示一次",
     ask_code: "验证码仅在申请它的浏览器中有效。{{company}} 的任何人都不会索要验证码，请勿告诉他人。",
-    beyond: "超出包含用量的部分按套餐价格计费。",
+    beyond: "超出包含用量的部分按方案价格计费。",
     blocked: "在此之前，无法从该网络使用密码登录。如果不是您或同事所为，请将该网络屏蔽更长时间。",
     closed: "该账户无法再登录，也不再产生费用。{{company}} 可以重新开启。",
     closes: "在此之前，您可以登录并下载账单和文件。之后将无法再登录该账户。",

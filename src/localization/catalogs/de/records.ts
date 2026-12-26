@@ -221,22 +221,22 @@ export const activity: Messages["activity"] = (format) => ({
     `Zahlung ${reference} über ${format.money(amount)} für Rechnung ${number} ausgebucht`,
   NumberAdvanced: ({ document, number }) => `Nächste Nummer gesetzt: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `${format.money(amount)} für Rechnung ${number} über ${gateway} erhalten (${reference})`,
+    `${format.money(amount)} für Rechnung ${number} erhalten (${gateway}, ${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} erstattet`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `Zahlung von ${format.money(amount)} für Rechnung ${number} über ${gateway} begonnen`,
+    `Zahlung von ${format.money(amount)} für Rechnung ${number} begonnen (${gateway})`,
   PaymentFailed: ({ invoice: number, gateway, reason }) =>
-    `Zahlung der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+    `Zahlung der Rechnung ${number} fehlgeschlagen (${gateway}): ${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `Einzug von ${format.money(amount)} für Rechnung ${number} über ${gateway}${method === "" ? "" : ` (${method})`} fehlgeschlagen: ${reason}`,
+    `Einzug von ${format.money(amount)} für Rechnung ${number} fehlgeschlagen (${gateway}${method === "" ? "" : `, ${method}`}): ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `Erstattung ${refund} der Zahlung ${payment} über ${gateway} fehlgeschlagen: ${reason}`,
+    `Erstattung ${refund} der Zahlung ${payment} fehlgeschlagen (${gateway}): ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `${format.money(amount)} ohne Rechnung über ${gateway} erhalten (${reference})`,
-  MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} über ${gateway} ausgezahlt (${reference})`,
+    `${format.money(amount)} ohne Rechnung erhalten (${gateway}, ${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} ausgezahlt (${gateway}, ${reference})`,
   MoneyReturned: ({ amount, reference }) => `${format.money(amount)} der Zahlung ${reference} ohne Rechnung erstattet`,
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} des Zahlungsvorgangs ${reference} ausgebucht`,
   TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
@@ -548,7 +548,7 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
   CustomersSplit: ({ from }) => `Wieder von Konto ${from} getrennt`,
-  DuplicateIgnored: () => "Als nicht derselbe Kunde wie ein anderes Konto gekennzeichnet",
+  DuplicateIgnored: () => "Als andere Kundschaft als die eines ähnlichen Kontos gekennzeichnet",
   DuplicateRestored: () => "Wieder als mögliche Dublette eines anderen Kontos geführt",
   AccountMarked: ({ status }) =>
     ({ active: "Als aktiv gekennzeichnet", inactive: "Als inaktiv gekennzeichnet" })[status],

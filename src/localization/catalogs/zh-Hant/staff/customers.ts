@@ -331,7 +331,7 @@ export const customers: StaffTexts["customers"] = {
     erasesOn: "清除資料",
     signIns: "停用登入",
     ends: "終止的服務",
-    lapses: "不再續約的網域",
+    lapses: "不再續費的網域",
     kept: "帳單和付款",
     stays: "保留",
     requests: "取消申請",

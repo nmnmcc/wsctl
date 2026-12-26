@@ -65,7 +65,7 @@ export const report: Messages["report"] = {
     },
     taxes: {
       title: "Taxes",
-      about: "Taxes des factures payées par date de paiement ; corrections à leur propre date",
+      about: "Taxes des factures payées par date de paiement ; corrections à leur propre date",
     },
     tax_by_country: {
       title: "Taxes par pays",
@@ -116,7 +116,7 @@ export const report: Messages["report"] = {
     domain_notices: {
       title: "Avis d’expiration",
       about:
-        "Avis d’expiration par destinataire et par jour, comme preuve pour les registres ; jours avant l’expiration négatifs",
+        "Avis d’expiration par destinataire et par jour, comme preuve pour les registres ; jours avant l’expiration négatifs",
     },
     hosted_domains: {
       title: "Domaines hébergés",

@@ -182,7 +182,7 @@ export const services: CustomerTexts["services"] = {
     restore: "Wiederherstellen",
     title: (moment: string) => `Sicherung vom ${moment} wiederherstellen`,
     always: (parts: string) => `Immer wiederhergestellt: ${parts}`,
-    passwords: { files: ["Panel", "FTP"], databases: ["Datenbanken"], mail: ["Postfächer"] },
+    passwords: { files: ["Verwaltungsoberfläche", "FTP"], databases: ["Datenbanken"], mail: ["Postfächer"] },
     oldPasswords: (moment: string, which: string) => `Passwörter vom ${moment} gelten wieder: ${which}`,
     newPasswords: "Nach einem Angriff neue Passwörter nötig, sobald die Wiederherstellung beendet ist",
     savesFirst: "Vorher sichern",
@@ -195,7 +195,7 @@ export const services: CustomerTexts["services"] = {
     restored: (moment: string) => `Aus der Sicherung vom ${moment} wiederhergestellt`,
     failed: "Sicherung fehlgeschlagen",
     restoreFailed: (moment: string) => `Wiederherstellung aus der Sicherung vom ${moment} fehlgeschlagen`,
-    panel: "Sicherungen im Panel",
+    panel: "Sicherungen in der Verwaltungsoberfläche",
   },
   mail: {
     address: "Adresse",

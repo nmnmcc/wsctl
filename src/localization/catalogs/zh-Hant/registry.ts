@@ -173,7 +173,7 @@ export const registry: RegistryWords = {
     unlock: "解鎖",
     unlockQuestion: "解鎖所選網域",
     unlockConsequence: "持轉移碼即可轉出",
-    autoOn: "自動續約",
+    autoOn: "自動續費",
     autoOff: "關閉自動續費",
     autoOffQuestion: "不再續費所選網域",
     autoOffConsequence: "到期後可由他人註冊",

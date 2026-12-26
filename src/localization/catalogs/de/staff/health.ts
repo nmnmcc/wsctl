@@ -163,7 +163,7 @@ export const health: StaffTexts["health"] = {
       mail: "E-Mails",
       taxes: "Steuern",
       currencies: "Weitere Währungen",
-      payment: "Zahlungsarten",
+      payment: "Zahlungsmittel",
       server: "Server",
       product: "Produkte",
       registrar: "Registrare",

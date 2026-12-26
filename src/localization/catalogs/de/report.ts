@@ -56,7 +56,7 @@ export const report: Messages["report"] = {
       about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter",
     },
     gateways: {
-      title: "Einnahmen nach Zahlungsart",
+      title: "Einnahmen nach Zahlungsmittel",
       about: "Eingegangene Zahlungen, Erstattungen und Gebühren nach Zahlungsmittel",
     },
     products: {
@@ -237,7 +237,7 @@ export const report: Messages["report"] = {
     refunded: "Erstattet",
     fees: "Gebühren",
     net: "Netto",
-    gateway: "Zahlungsart",
+    gateway: "Zahlungsmittel",
     product: "Produkt",
     order: "Bestellung",
     contents: "Inhalt",
@@ -370,7 +370,7 @@ export const report: Messages["report"] = {
     writtenOn: "Angelegt am",
     subject: "Betreff",
     maturesOn: "Auszahlbar ab",
-    holder: "Kontoinhaber",
+    holder: "Kontoinhaber/-in",
     bankAccount: "IBAN oder Kontonummer",
     bic: "BIC",
     reversed: "Zurückgenommen",

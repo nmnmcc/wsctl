@@ -229,7 +229,7 @@ export const support: StaffTexts["support"] = {
     taxAdded: (rates) => `${rates}, zusätzlich`,
     taxFree: "0 % für dieses Kundenkonto",
     untaxed: "Keine",
-    asks: "Erst nach Annahme durch den Kunden abrechnen",
+    asks: "Erst nach Annahme durch die Kundschaft abrechnen",
     until: (day) => `Annahme bis ${day} möglich`,
     proposal: (amount) => `Vorschlag über ${amount}`,
     upTo: (amount) => `Bis zu ${amount}`,

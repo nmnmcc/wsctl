@@ -32,11 +32,11 @@ export const health: StaffTexts["health"] = {
       TaskHeldBack: "Limites des tâches quotidiennes",
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
-      `Serveur « ${name} » indisponible depuis le ${moment} : ${checks}`,
+      `Serveur « ${name} » indisponible depuis le ${moment} : ${checks}`,
     DailyWorkLate: {
-      never: "Tâches quotidiennes jamais effectuées ; ni factures, ni rappels, ni suspensions d’ici là",
+      never: "Tâches quotidiennes jamais effectuées ; ni factures, ni rappels, ni suspensions d’ici là",
       since: (moment: string) =>
-        `Tâches quotidiennes effectuées pour la dernière fois le ${moment} ; ni factures, ni rappels, ni suspensions depuis`,
+        `Tâches quotidiennes effectuées pour la dernière fois le ${moment} ; ni factures, ni rappels, ni suspensions depuis`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, {
@@ -44,7 +44,7 @@ export const health: StaffTexts["health"] = {
         many: `${jobs.text} tâches en attente, la plus ancienne depuis le ${moment}`,
         other: `${jobs.text} tâches en attente, la plus ancienne depuis le ${moment}`,
       }),
-    MailsOnlyLogged: "Aucun serveur de messagerie ; e-mails uniquement dans le journal du programme",
+    MailsOnlyLogged: "Aucun serveur de messagerie ; e-mails uniquement dans le journal du programme",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} e-mail des 7 derniers jours non envoyé`,
@@ -65,9 +65,9 @@ export const health: StaffTexts["health"] = {
       }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, {
-        one: `${name} ne répond pas ; ${calls.text} appel en échec en un jour`,
-        many: `${name} ne répond pas ; ${calls.text} appels en échec en un jour`,
-        other: `${name} ne répond pas ; ${calls.text} appels en échec en un jour`,
+        one: `${name} ne répond pas ; ${calls.text} appel en échec en un jour`,
+        many: `${name} ne répond pas ; ${calls.text} appels en échec en un jour`,
+        other: `${name} ne répond pas ; ${calls.text} appels en échec en un jour`,
       }),
     UseUnknown: (services: Count) =>
       plural(services, {
@@ -81,23 +81,23 @@ export const health: StaffTexts["health"] = {
         many: `${files.text} de fichiers impossibles à télécharger`,
         other: `${files.text} fichiers impossibles à télécharger`,
       }),
-    HookFailing: (name: string, moment: string) => `Notification « ${name} » non remise depuis le ${moment}`,
+    HookFailing: (name: string, moment: string) => `Notification « ${name} » non remise depuis le ${moment}`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>
-        `Clé d’API « ${name} » de ${owner} : expiration le ${moment}`,
-      over: (name: string, owner: string, moment: string) => `Clé d’API « ${name} » de ${owner} expirée le ${moment}`,
+        `Clé d’API « ${name} » de ${owner} : expiration le ${moment}`,
+      over: (name: string, owner: string, moment: string) => `Clé d’API « ${name} » de ${owner} expirée le ${moment}`,
     },
     SecretEnding: {
-      soon: (name: string, day: string) => `Identifiants de ${name} : expiration le ${day}`,
+      soon: (name: string, day: string) => `Identifiants de ${name} : expiration le ${day}`,
       over: (name: string, day: string) => `Identifiants de ${name} expirés le ${day}`,
     },
     TestMode: (name: string) => `${name} en mode test`,
     BackupLate: {
-      never: "Aucune sauvegarde ; une prévue chaque jour",
-      since: (moment: string) => `Dernière sauvegarde le ${moment} ; une prévue chaque jour`,
+      never: "Aucune sauvegarde ; une prévue chaque jour",
+      since: (moment: string) => `Dernière sauvegarde le ${moment} ; une prévue chaque jour`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
-      `${task} : ${count} éléments, limite ${limit} ; en attente de validation`,
+      `${task} : ${count} éléments, limite ${limit} ; en attente de validation`,
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} compte d’administration avec accès complet protégé par le seul mot de passe`,
@@ -108,7 +108,7 @@ export const health: StaffTexts["health"] = {
       `Seulement ${free} libres sur ${size} sur le disque des fichiers de wsctl`,
     MailServerClosed: (server: string, detail: string) => `Pas d’accès au serveur de messagerie ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Aucun enregistrement ${records} dans le DNS de ${domain}`,
-    ProxyUnknown: "Serveur web devant wsctl absent de WSCTL_TRUSTED_PROXIES ; tous les visiteurs ont la même adresse",
+    ProxyUnknown: "Serveur web devant wsctl absent de WSCTL_TRUSTED_PROXIES ; tous les visiteurs ont la même adresse",
     ClocksApart: (seconds: Count) =>
       plural(seconds, {
         one: `Écart de ${seconds.text} seconde entre les horloges de wsctl et de sa base de données`,
@@ -131,7 +131,7 @@ export const health: StaffTexts["health"] = {
       }),
     response: "Temps de réponse",
     checkedAt: "Dernière vérification",
-    at: (server: string, part: string) => `${server} : ${part}`,
+    at: (server: string, part: string) => `${server} : ${part}`,
     wrong: "Problème",
     value: "Valeur",
     lastTime: "Dernière fois",
