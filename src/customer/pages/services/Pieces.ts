@@ -17,7 +17,7 @@ import { counted } from "#localization/Counted";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { spaceIn } from "../products/Cells.ts";
+import { priceName, spaceIn } from "../products/Cells.ts";
 import { hrefOf } from "./Address.ts";
 import { LookButton } from "./Deeds.ts";
 import { planOf } from "./Frame.ts";
@@ -237,7 +237,7 @@ export const Pieces = Html.component({
           { name: own.contents, cell: contents },
           { name: texts.services.list.status, cell: state },
           { name: own.date, cell: day },
-          { name: texts.services.list.price, cell: cost, isNumber: true },
+          { name: priceName(texts, visit), cell: cost, isNumber: true },
           { name: null, cell: deed },
         ],
       }),

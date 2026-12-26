@@ -10,6 +10,7 @@ export const services = {
     status: "Status",
     nextPayment: "Next payment",
     price: "Price",
+    priceWithTaxes: "Price incl. tax",
     order: "Order",
   },
   /** The pages about a service. */
@@ -269,6 +270,7 @@ export const services = {
     withdrawsInvoice: (number: string) => `Invoice ${number} withdrawn`,
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
     stays: "Data stay, another service uses them",
+    keepsDomain: (domain: string, price: string) => `${domain} stays, renewal for ${price}`,
   },
   plan: {
     difference: "Difference",

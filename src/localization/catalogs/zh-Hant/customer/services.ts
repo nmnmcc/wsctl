@@ -8,6 +8,7 @@ export const services: CustomerTexts["services"] = {
     status: "狀態",
     nextPayment: "下次付款",
     price: "價格",
+    priceWithTaxes: "含稅價格",
     order: "訂購",
   },
   parts: { overview: "概覽", mail: "郵件信箱", backups: "備份", usage: "用量", access: "登入", plan: "方案" },
@@ -243,6 +244,7 @@ export const services: CustomerTexts["services"] = {
     withdrawsInvoice: (number: string) => `帳單 ${number} 取消`,
     reducesInvoice: (number: string) => `帳單 ${number} 去除此服務`,
     stays: "資料保留，另一項服務仍在使用",
+    keepsDomain: (domain: string, price: string) => `${domain} 保留，續費 ${price}`,
   },
   plan: {
     difference: "差額",

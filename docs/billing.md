@@ -569,6 +569,10 @@ product and a search for domains they can choose another one. If their browser t
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
 counts for the invoices that follow.
 
+In their account, customers read what they pay in the end, with their taxes: for each service and domain, for a plan that they can
+change to, and for a renewal. The prices say so, wherever you charge taxes. In the store it is as you enter your prices, with a line below them that names
+the taxes. Staff read what was agreed.
+
 Customers read in **Profile** which taxes they pay. Before they save another country, area or tax ID there, they see the
 taxes and what they pay each month with them, as it is and as it will be, and on which day the first invoice says so.
 Invoices that are issued stay as they are.
@@ -1650,7 +1654,7 @@ company has a **Peppol ID**.
 What an account gives there goes into each of its documents:
 
 - The **Leitweg-ID** is how a public buyer in Germany is reached, and only they give it out. Only customers in Germany are
-  asked for it. wsctl checks its check
+  asked for it. In the profile all of this is only there for accounts with a company. wsctl checks its check
   digits, and XRechnung and Peppol documents name it as the reference of the buyer.
 - The **Buyer reference** is what any other buyer wants a document to name, such as an order number. Peppol and
   XRechnung need one of the two.
@@ -1791,7 +1795,8 @@ there waits to be published, like any other change of the product.
 
 ## Changing a plan
 
-On the page **Plan** of a service, customers can switch to other products, to another cycle, and to other options. Which
+On the page **Plan** of a service, customers can switch to other products, to another cycle, and to other options. The plans stand
+beside each other with [what the store compares them by](customizing.md#plans-side-by-side). Which
 products these are stands under **Extras and changes** of the product that they have, in **Possible changes**, with what
 each costs more or less, and how often services were changed to it this year. **Changed by** says for each whether
 customers can do that by themselves, or only staff for them. It shows what is due for that now, and what each period costs from then on. Whoever chooses a

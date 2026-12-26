@@ -24,7 +24,7 @@ import { payLink } from "../billing/PayLink.ts";
 import { GetTransfer, Payee, Remarks } from "../billing/Transferring.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
-import { Prices } from "../products/Cells.ts";
+import { priceName, Prices } from "../products/Cells.ts";
 import { FindDirections } from "../store/Queries.ts";
 import { planOf, titleOf } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
@@ -73,7 +73,7 @@ export const Setup = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { document } = messages;
-      const { list, service: own, setup } = texts.services;
+      const { service: own, setup } = texts.services;
       const { service } = h.props;
       const { domain, id, owed, server } = service;
       const { may } = rightsOf(visit, service);
@@ -143,7 +143,7 @@ export const Setup = Html.component({
               [document.method, transfer === null ? null : moduleName(transfer.way.gateway, words.naming)],
               [document.dueOn, owed === null ? null : Day(h, words, owed.dueOn)],
               [own.toPay, owed === null ? null : format.money(owed.balance)],
-              [list.price, owed === null ? Prices(h, words, texts, service) : null],
+              [priceName(texts, visit), owed === null ? Prices(h, words, texts, service) : null],
             ]),
             Progress(h, words, texts, {
               order,

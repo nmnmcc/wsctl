@@ -27,6 +27,7 @@ import type {
   CycleShare,
   AddonOffer,
   ChangeQuote,
+  OwnPlans,
   PlanOffer,
   ServiceChange,
   ServiceOption,
@@ -269,12 +270,20 @@ const inMoney = Effect.fnUntraced(function* ({ amount, price: full, ...days }: P
   return { ...days, price: yield* accountMoney(full), amount: yield* accountMoney(amount) } satisfies CycleShare;
 });
 
+/** What somebody reads that something costs from now on. Customers read what they pay in the end, with the taxes. */
+const costing = (
+  { buyer: { taxes }, by }: Situation,
+  amount: Amount.Amount,
+  { taxable }: { readonly taxable: boolean },
+) => (by === "customer" ? Tax.compute(taxes, [{ amount, taxable }]).total : amount);
+
 /** What a customer sees of a change. */
 const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
+  const recurring = due(priced.recurringAmount, situation.buyer.terms, priced.product);
   return {
     ...Struct.pick(priced, ["cycle", "quantity", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
-    recurring: yield* accountMoney(due(priced.recurringAmount, situation.buyer.terms, priced.product)),
+    recurring: yield* accountMoney(costing(situation, recurring, priced.product)),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
     shares: {
@@ -387,22 +396,47 @@ const offered = Effect.fnUntraced(
         cycle: wanted.cycle,
         quantities: target.quantities,
         recurring: {
-          amount: due((change ?? service).recurringAmount, buyer.terms, target),
+          amount: costing(situation, due((change ?? service).recurringAmount, buyer.terms, target), target),
           currency: shownIn,
         },
         choices: wanted.choices,
-        options: optionsIn(target, wanted.cycle, buyer, shownIn, service.choices),
+        options: Array.map(
+          optionsIn(target, wanted.cycle, buyer, shownIn, service.choices),
+          ({ values, ...option }): ServiceOption => ({
+            ...option,
+            values: Array.map(values, ({ price: each, ...value }) => ({
+              ...value,
+              price: { ...each, amount: costing(situation, each.amount, target) },
+            })),
+          }),
+        ),
       } satisfies PlanOffer,
     });
   },
   Effect.catchTag("Refused", () => Effect.succeedNone),
 );
 
+/** By what some plans are compared, and how much each has of that. */
+const comparing = Effect.fnUntraced(function* (offers: ReadonlyArray<PlanOffer>) {
+  const traits = yield* Traits.ofProducts(Array.map(offers, ({ product }) => product.id));
+  return {
+    traits: Array.map(traits, Struct.pick(["id", "name"])),
+    traitsOf: ({ product }: PlanOffer) =>
+      Record.fromEntries(
+        Array.flatMap(traits, ({ had, id }) =>
+          Option.match(Record.get(had, product.id), { onNone: () => [], onSome: (value) => [[id, value] as const] }),
+        ),
+      ),
+  };
+});
+
 /** What a service has and can have instead, with the options of each. */
 export const plans = Effect.fn("Upgrades.plans")(function* (id: ServiceId) {
   const situation = yield* situationOf(yield* Services.serviceOf(id), "customer");
   const found = yield* Effect.forEach(yield* reachable(situation), (one) => offered(situation, one, "paid"));
-  return Array.map(Array.getSomes(found), Struct.get("offer"));
+  const offers = Array.map(Array.getSomes(found), Struct.get("offer"));
+  const { traits, traitsOf } = yield* comparing(offers);
+  return { traits, plans: Array.map(offers, (offer) => ({ ...offer, traits: traitsOf(offer) })) } satisfies OwnPlans;
 });
 
 /** The same for staff, who can also have it come with the renewal, and compare the plans as in the store. */
@@ -419,10 +453,10 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
       }),
     ),
   );
-  const traits = yield* Traits.ofProducts(Array.map(found, ({ offer }) => offer.product.id));
+  const { traits, traitsOf } = yield* comparing(Array.map(found, Struct.get("offer")));
   return {
     renewal: situation.service.nextInvoice,
-    traits: Array.map(traits, Struct.pick(["id", "name"])),
+    traits,
     plans: yield* Effect.forEach(
       found,
       Effect.fnUntraced(function* ({ change, isAtOnce, offer }) {
@@ -430,14 +464,7 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
         return {
           ...offer,
           due: costs ? (yield* invoiced(situation, change.due, change.product)).due : null,
-          traits: Record.fromEntries(
-            Array.flatMap(traits, ({ had, id: trait }) =>
-              Option.match(Record.get(had, offer.product.id), {
-                onNone: () => [],
-                onSome: (value) => [[trait, value] as const],
-              }),
-            ),
-          ),
+          traits: traitsOf(offer),
         };
       }),
     ),
@@ -797,7 +824,9 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(
         return {
           ...Struct.pick(addon, ["id", "name", "description", "quantities", "stock"]),
           cycle,
-          recurring: yield* accountMoney(Cycle.isRecurring(cycle) ? fees.price : Amount.zero),
+          recurring: yield* accountMoney(
+            Cycle.isRecurring(cycle) ? costing(situation, fees.price, addon) : Amount.zero,
+          ),
           due: atOnce,
           period: period ?? null,
         } satisfies AddonOffer;

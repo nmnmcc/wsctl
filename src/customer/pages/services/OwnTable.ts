@@ -7,10 +7,11 @@ import { CertificateBadge, ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { OwnServiceEntry } from "#domain/Services";
+import type { CustomerVisit } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { counted } from "#localization/Counted";
 
-import { Prices, spaceIn } from "../products/Cells.ts";
+import { priceName, Prices, spaceIn } from "../products/Cells.ts";
 import { hrefOf } from "./Address.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 
@@ -18,6 +19,7 @@ export const OwnTable = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
+  visit: Pick<CustomerVisit, "site">,
   entries: ReadonlyArray<OwnServiceEntry>,
   empty: Nothing,
 ) => {
@@ -59,7 +61,7 @@ export const OwnTable = <M>(
       },
       { name: services.list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
       {
-        name: services.list.price,
+        name: priceName(texts, visit),
         cell: (entry) => Prices(h, words, texts, entry),
         isNumber: true,
       },

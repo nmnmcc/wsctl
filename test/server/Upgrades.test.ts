@@ -151,13 +151,13 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       const yearly = yield* World.addProduct({ prices: { annually: 9000 } });
       yield* World.makeExchangeable(small, yearly);
       const service = yield* World.running(id, small);
-      const offered = yield* World.onAccount(id, Upgrades.plans(service.id));
+      const { plans: offered } = yield* World.onAccount(id, Upgrades.plans(service.id));
       assert.deepStrictEqual(
         Array.map(offered, ({ cycle, product, recurring }) => [product.id, cycle, recurring]),
         [
-          [small, "monthly", World.dollars(1000)],
-          [big, "monthly", World.dollars(4000)],
-          [yearly, "annually", World.dollars(9000)],
+          [small, "monthly", World.dollars(1200)],
+          [big, "monthly", World.dollars(4800)],
+          [yearly, "annually", World.dollars(10_800)],
         ],
       );
       World.isWith(yield* quote(id, service.id, { productId: big }), {
@@ -259,7 +259,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.makeExchangeable(small, special, "staff");
       const service = yield* World.running(id, small);
       const named = Array.map(({ product }: { readonly product: { readonly id: ProductId } }) => product.id);
-      const offered = yield* World.onAccount(id, Upgrades.plans(service.id));
+      const { plans: offered } = yield* World.onAccount(id, Upgrades.plans(service.id));
       assert.sameMembers([...named(offered)], [small, big]);
       yield* refusal(quote(id, service.id, { productId: special }), "upgrade_not_offered");
       yield* refusal(upgrade(id, service.id, { productId: special }), "upgrade_not_offered");
@@ -432,6 +432,10 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         Array.map(found.plans, ({ traits: had }) => had),
         [{ [storage]: { en: "10 GB" } }, { [storage]: { en: "100 GB" }, [certificate]: {} }],
       );
+      // Its customer compares them by the same.
+      const own = yield* World.onAccount(id, Upgrades.plans(service.id));
+      assert.deepStrictEqual(own.traits, found.traits);
+      assert.deepStrictEqual(Array.map(own.plans, Struct.get("traits")), Array.map(found.plans, Struct.get("traits")));
     }),
   );
 
@@ -489,7 +493,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert.include(Array.join(Array.map(items, Struct.get("description")), "\n"), "Storage: 40 GB");
 
       // The plan that it has comes first, in its cycle.
-      const offered = Effect.map(World.onAccount(id, Upgrades.plans(service.id)), (all) =>
+      const offered = Effect.map(World.onAccount(id, Upgrades.plans(service.id)), ({ plans: all }) =>
         Array.map(
           Array.flatMap(Array.take(all, 1), ({ options }) => options),
           Struct.pick(["minimum", "maximum", "step", "unit"]),
@@ -565,9 +569,8 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         products: [{ ...World.cartProduct(plan), choices: choose(1) }],
       });
       World.isWith(service, { firstAmount: 1080, recurringAmount: 1200 });
-      const offered = Effect.map(
-        World.onAccount(id, Upgrades.plans(service.id)),
-        Array.flatMap(({ options }) => Array.flatMap(options, ({ values }) => values)),
+      const offered = Effect.map(World.onAccount(id, Upgrades.plans(service.id)), ({ plans: all }) =>
+        Array.flatMap(all, ({ options }) => Array.flatMap(options, ({ values }) => values)),
       );
       assert.deepStrictEqual(yield* offered, [{ id: addresses, name: { en: "Address" }, price: World.dollars(180) }]);
       yield* operation(Writer.use((writer) => writer.update(tables.options).set({ hidden: true })));

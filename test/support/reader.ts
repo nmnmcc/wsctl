@@ -41,6 +41,7 @@ const site: SiteView = {
   cancellation: true,
   renewAhead: false,
   keepsPayMethods: true,
+  chargesTaxes: false,
   looksAtDomains: true,
   jointPayments: true,
   projects: false,

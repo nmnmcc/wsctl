@@ -8,6 +8,7 @@ export const services: CustomerTexts["services"] = {
     status: "状態",
     nextPayment: "次回のお支払い",
     price: "料金",
+    priceWithTaxes: "料金（税込）",
     order: "注文",
   },
   parts: {
@@ -250,6 +251,7 @@ export const services: CustomerTexts["services"] = {
     withdrawsInvoice: (number: string) => `請求書 ${number} の取り消し`,
     reducesInvoice: (number: string) => `請求書 ${number} からこのサービスを除外`,
     stays: "別のサービスが使用中のため、データは残る",
+    keepsDomain: (domain: string, price: string) => `${domain} は残り、${price} で更新`,
   },
   plan: {
     difference: "差額",

@@ -10,6 +10,7 @@ export const services: CustomerTexts["services"] = {
     status: "Situação",
     nextPayment: "Próximo pagamento",
     price: "Preço",
+    priceWithTaxes: "Preço com impostos",
     order: "Contratar",
   },
   parts: {
@@ -271,6 +272,7 @@ export const services: CustomerTexts["services"] = {
     withdrawsInvoice: (number: string) => `Fatura ${number} cancelada`,
     reducesInvoice: (number: string) => `Fatura ${number} sem este serviço`,
     stays: "Os dados permanecem, outro serviço os usa",
+    keepsDomain: (domain: string, price: string) => `${domain} permanece, renovação por ${price}`,
   },
   plan: {
     difference: "Diferença",

@@ -90,7 +90,7 @@ export const entrance: Entrance = {
     operation: "操作",
     object: "對象",
     confirm: "確認",
-    nothing: "沒有密碼或通行金鑰；重新登入即可驗證",
+    nothing: "尚未設定密碼或通行金鑰；重新登入即可確認身分",
     again: "重新登入",
   },
   security: {
@@ -142,6 +142,7 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "復原碼",
+      about: "手機或通行金鑰遺失時用於登入；每個復原碼僅可使用一次",
       left: (codes, all) => `剩餘 ${codes} / ${all}`,
       renew: "重新產生",
       made: "產生",

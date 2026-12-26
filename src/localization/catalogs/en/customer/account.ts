@@ -102,6 +102,7 @@ export const account = {
     title: "Close account",
     close: "Close",
     open: "Still open",
+    first: "Possible once all of this has ended or is settled; a domain ends once its automatic renewal is off",
     endless: "No end set",
     draft: "Invoice in preparation",
     payout: "Payout still to be sent",

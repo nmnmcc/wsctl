@@ -391,7 +391,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "失败",
   },
   closers: { requester: "提交人和员工", staff: "仅员工" },
-  ticketTurn: { yours: "待回复", open: "处理中", closed: "已关闭" },
+  ticketTurn: { yours: "已回复", open: "等待回复", closed: "已关闭" },
   rating: { 1: "很差", 2: "差", 3: "一般", 4: "好", 5: "很好" },
   ticketField: {
     requester: "提交人",

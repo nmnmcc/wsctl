@@ -22,6 +22,7 @@ import { Visit } from "../../Visit.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
+import { priceName } from "../products/Cells.ts";
 import { RenewalSwitch } from "../renewals/AutoRenewal.ts";
 import { rightsOf } from "./Rights.ts";
 import { BeginTransfer, isAsked, TransferCode } from "./TransferCode.ts";
@@ -104,7 +105,7 @@ export const Incoming = Html.component({
                     : domain.order.number,
               ],
               [
-                texts.services.list.price,
+                priceName(texts, visit),
                 years === 1
                   ? texts.store.price.annually(format.money(recurring))
                   : texts.products.perYears(format.money(recurring), format.number(years)),

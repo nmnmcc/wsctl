@@ -163,11 +163,17 @@ export const isAmongSupport = (page: MenuPage): boolean => Array.contains<MenuPa
 
 /** Some pages the operator can do without, and that of the projects is only for who has some. */
 const isThere = (
-  { hasProjects }: CustomerSession,
+  { hasPayMethods, hasProjects }: CustomerSession,
   { affiliates, keepsPayMethods }: SiteView,
   tag: Entry["tag"],
 ): boolean =>
-  tag === "Affiliate" ? affiliates : tag === "Projects" ? hasProjects : tag === "PayMethods" ? keepsPayMethods : true;
+  tag === "Affiliate"
+    ? affiliates
+    : tag === "Projects"
+      ? hasProjects
+      : tag === "PayMethods"
+        ? keepsPayMethods || hasPayMethods
+        : true;
 
 /** What somebody may not see has its place in the menu all the same if they can ask for it. */
 const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>

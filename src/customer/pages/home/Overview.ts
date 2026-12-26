@@ -122,7 +122,7 @@ export const Overview = Html.component({
           h,
           { title, more: all(CustomerRoute.Services.href(), title) },
           Loaded(h, words, services, ({ entries }) =>
-            OwnTable(h, words, texts, Array.take(entries, most), {
+            OwnTable(h, words, texts, visit, Array.take(entries, most), {
               text: own.noWebsites,
               add: may("orders")
                 ? { label: texts.services.list.order, href: CustomerRoute.Store.href(), look: "main" }
