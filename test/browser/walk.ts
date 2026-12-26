@@ -41,6 +41,7 @@ import {
   browsers,
   cutOff,
   listenTo,
+  lost,
   narrow,
   obstacles,
   opened,
@@ -138,12 +139,13 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
     yield* Effect.exit(asked(() => page.locator(heading).first().waitFor({ state: "attached" }))),
   );
   const strange = yield* strays(page);
+  const faint = yield* lost(page);
   const found = yield* obstacles(page);
   const links = yield* linksOn(page);
   const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
-  const lost = yield* astray(page);
+  const strayed = yield* astray(page);
   // From here on the page complains, as nothing that it sends arrives.
   const problems = [
     ...(isThere ? [] : ["is never all there"]),
@@ -152,7 +154,8 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
     ...found,
     ...missing,
     ...cut,
-    ...lost,
+    ...strayed,
+    ...faint,
   ];
   return {
     links,

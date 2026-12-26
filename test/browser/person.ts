@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, String, Struct } from "effect";
+import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, Schema, String, Struct } from "effect";
 import {
   type Browser,
   type BrowserContext,
@@ -267,6 +267,111 @@ export const brokenWords = (page: Page) =>
     ),
   );
 
+/** What says of itself that it is chosen, or on. */
+const chosen = `:is([aria-current]:not([aria-current=false]), [aria-pressed=true], [aria-selected=true],
+  [aria-checked=true], [data-highlighted], input:checked)`;
+
+/**
+ * The parts of a page that are nothing but a shape, as a knob, a bar or a dot, and stand out from what they lie on as much
+ * as anything has to that says something.
+ */
+const shapes = `(() => {
+  const clear = "rgba(0, 0, 0, 0)";
+  const brightness = (color) => {
+    const [r, g, b] = color.match(/[\\d.]+/g).map((part) => part / 255)
+      .map((share) => share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+  };
+  const groundOf = (element) => {
+    const { backgroundColor } = getComputedStyle(element);
+    const above = element.parentElement;
+    return backgroundColor === clear && above !== null ? groundOf(above) : backgroundColor;
+  };
+  const found = [];
+  for (const element of document.querySelectorAll("body *:not(script, style, svg, svg *, img, iframe, select, textarea)")) {
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    for (const part of [null, "::before", "::after"]) {
+      const { backgroundColor, content, height, width } = getComputedStyle(element, part);
+      const isShape = part === null ? element.childNodes.length === 0 : content === '""';
+      if (!isShape || backgroundColor === clear || !(parseFloat(width) > 1 && parseFloat(height) > 1)) continue;
+      const behind = part === null ? element.parentElement : element;
+      const [one, other] = [brightness(backgroundColor), brightness(groundOf(behind))];
+      if (Math.max(one, other) / Math.min(one, other) >= 3) found.push((part ?? "") + element.outerHTML);
+    }
+  }
+  return found;
+})()`;
+/**
+ * What is lost for whoever has their system draw all pages in a few colours of its own: grounds and shadows are gone
+ * then, and with them what they alone have said. Whatever is chosen looks another way than it would if it were not, in
+ * more than how bold it is, and a shape that stands out for others does so here.
+ */
+export const lost = Effect.fn("lost")(function* (page: Page) {
+  const standingOut = asked(() => page.evaluate(shapes)).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
+  yield* settled(page);
+  const usual = yield* standingOut;
+  yield* asked(() => page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" }));
+  const seen = yield* standingOut;
+  const alike = yield* asked(() =>
+    page.locator(chosen).evaluateAll((all) => {
+      const { backgroundColor: ground } = getComputedStyle(document.documentElement);
+      const looks = (element: Element) => {
+        const labels = element instanceof HTMLInputElement ? (element.labels ?? []) : [];
+        const drawn: Array<string> = [];
+        for (const part of [element, ...labels, ...element.querySelectorAll("*")]) {
+          for (const pseudo of [null, "::before", "::after"]) {
+            const style = getComputedStyle(part, pseudo);
+            const isClear = style.backgroundColor === "rgba(0, 0, 0, 0)";
+            drawn.push(
+              style.display,
+              style.insetInlineStart,
+              style.textDecorationLine,
+              isClear ? ground : style.backgroundColor,
+              `${style.borderWidth} ${style.borderStyle} ${style.borderColor}`,
+              `${style.outlineWidth} ${style.outlineStyle}`,
+            );
+          }
+        }
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        return drawn.join(" ");
+      };
+      /** How it would look if it were not chosen. */
+      const otherwise = (element: Element) => {
+        if (element instanceof HTMLInputElement) {
+          element.checked = false;
+          const other = looks(element);
+          element.checked = true;
+          return other;
+        }
+        const was = element.cloneNode();
+        for (const name of ["aria-current", "aria-pressed", "aria-selected", "aria-checked", "data-highlighted"]) {
+          element.removeAttribute(name);
+        }
+        const other = looks(element);
+        if (was instanceof Element) for (const { name, value } of was.attributes) element.setAttribute(name, value);
+        return other;
+      };
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      return all.flatMap((element) =>
+        element.checkVisibility({ visibilityProperty: true }) && looks(element) === otherwise(element)
+          ? [element.outerHTML]
+          : [],
+      );
+    }),
+  );
+  yield* asked(() => page.emulateMedia({ forcedColors: null, reducedMotion: null }));
+  return [
+    ...Array.map(alike, (html) => `does not say in forced colours that it is chosen: ${String.takeLeft(200)(html)}`),
+    ...Array.map(
+      Array.difference(usual, seen),
+      (html) => `is not seen in forced colours: ${String.takeLeft(200)(html)}`,
+    ),
+  ];
+});
+
 /** What people cannot read as it is meant at the width that a page has now. */
 const unreadable = Effect.fnUntraced(function* (page: Page) {
   const { width } = page.viewportSize() ?? wide;
@@ -389,6 +494,42 @@ const swayed = (page: Page) =>
     ),
   );
 
+/** Tables of which nobody hears what they are, as they have no name. */
+const nameless = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("table:visible").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((table) => {
+          const named = [...(table.ariaLabelledByElements ?? [])];
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          const name = table.ariaLabel ?? named.map((heading) => heading.textContent).join(" ");
+          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+          return name.trim() === "" ? [table.outerHTML] : [];
+        }),
+      ),
+    ),
+    Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
+  );
+
+/** Menus that are called alike, so that nobody who only hears them knows which is which. */
+const namesakes = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator(".menu > button[popovertarget]:visible").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.map((button) => button.ariaLabel ?? button.textContent ?? ""),
+      ),
+    ),
+    (names) =>
+      pipe(
+        Array.groupBy(names, (name) => name),
+        Record.toEntries,
+        Array.filter(([, alike]) => alike.length > 1),
+        Array.map(([name]) => `has several menus called: ${name}`),
+      ),
+  );
+
 /**
  * What does not keep to the design of all pages: text of another size or weight, and more than one button that stands
  * out, or one that is not the first of its row. A form in front of a page has one of its own.
@@ -427,6 +568,8 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
   );
   return [
     ...Array.dedupe(yield* swayed(page)),
+    ...(yield* namesakes(page)),
+    ...(yield* nameless(page)),
     ...pipe(
       texts,
       Array.filter(
