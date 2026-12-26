@@ -53,6 +53,10 @@ Mail templates are different: each language that you leave alone keeps the text 
 
 ## Names and addresses
 
+Documents and mails name your own address in one line or several, as it is usual where you are, and tell your country to
+readers in another one. If your address is not in Latin letters, **Settings → Company** has a second field for it, **Address
+in Latin letters**: readers of any other language than that of your country get that one, on new invoices too.
+
 A name is one field. People write it as they do, in any script, and with one part or with five. Only for domains do
 registrars want two parts, so wsctl proposes them there and lets the customer correct that.
 

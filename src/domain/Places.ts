@@ -74,7 +74,8 @@ export type FormPart =
   | { readonly part: "lines" }
   | { readonly part: Part; readonly name: PartName; readonly isUsual: boolean };
 
-const speaks = (language: Language, local: string | null): boolean =>
+/** Whether people at a place speak a language, by the one of the place. */
+export const speaks = (language: Language, local: string | null): boolean =>
   local !== null && new Intl.Locale(language).language === new Intl.Locale(local).language;
 
 const tokensIn = (format: string) =>
@@ -117,7 +118,8 @@ const abbreviated = HashSet.make("AU", "BR", "CA", "IT", "US");
 
 const latin = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
 
-const isInLatin = ({ lines, locality }: Pick<Address, "lines" | "locality">): boolean =>
+/** Whether an address is written in Latin letters. */
+export const isInLatin = ({ lines, locality }: Pick<Address, "lines" | "locality">): boolean =>
   latin.test(Array.join([...lines, locality], ""));
 
 /** The area of an address as it is written there: by its name, unless the post of its country wants its code. */
@@ -137,6 +139,32 @@ export const areaOf = (address: Address, place: Place): string => {
         Option.getOrElse(() => address.area),
       );
 };
+
+/** Letters that stand together without a space, where a line ends or begins with one. */
+const endsDense = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u;
+const beginsDense = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/**
+ * The lines of an address as one, such as at the foot of a mail: with commas in Latin letters, and as close together as
+ * people write it in Japan and China.
+ *
+ * **Example** (One address in two scripts)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { inOneLine } from "#domain/Places";
+ *
+ * deepStrictEqual(inOneLine(["〒100-0005", "東京都", "千代田区丸の内1-1-1"]), "〒100-0005 東京都千代田区丸の内1-1-1");
+ * deepStrictEqual(inOneLine(["1-1-1 Marunouchi", "Chiyoda-ku, Tokyo", "100-0005"]), "1-1-1 Marunouchi, Chiyoda-ku, Tokyo, 100-0005");
+ * ```
+ */
+export const inOneLine = (lines: ReadonlyArray<string>): string =>
+  Array.reduce(lines, "", (before, line) => {
+    if (before === "") return line;
+    const [isAfter, isBefore] = [endsDense.test(before), beginsDense.test(line)];
+    return `${before}${isAfter && isBefore ? "" : isAfter || isBefore ? " " : ", "}${line}`;
+  });
 
 type Token = { readonly field: string; readonly text: string } | { readonly field: null; readonly text: string };
 

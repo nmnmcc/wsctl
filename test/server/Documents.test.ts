@@ -244,6 +244,16 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const japanese = yield* sheetFor("JP", "ja", "T1234567890123");
       World.isWith(japanese, { paper: "A4" });
       World.isWith(japanese.buyer, { name: "Ada　様" });
+      // A letter to a person at a company has one form of address, and that is the one of the person.
+      const { id } = yield* World.addCustomer("山田花子", {
+        address: address("JP"),
+        company: "青木商店",
+        language: "ja",
+      });
+      const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("作業", 100)], due: World.begin }));
+      const { buyer } = yield* sheetOf(invoicePdf(invoice.id));
+      World.isWith(buyer, { name: "青木商店" });
+      assert.strictEqual(buyer.lines[0], "山田花子　様");
       World.isWith(factsOf(japanese), { 登録番号: "T1234567890123" });
 
       const brazilian = yield* sheetFor("BR", "en", "12.345.678/0001-95");
@@ -494,7 +504,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       });
       assert.strictEqual(sheet.further?.title, "スケジュール");
       assert.deepStrictEqual(sheet.further?.table.rows, [["Copy", "Payment", "2 days"]]);
-      World.isWith(sheet.buyer, { name: "青木商店　御中" });
+      World.isWith(sheet.buyer, { name: "青木商店" });
       assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
       assert.deepStrictEqual(sheet.schedule, {

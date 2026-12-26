@@ -30,6 +30,7 @@ export const settings: Messages["settings"] = {
     companyName: { label: "公司名稱" },
     companyEmail: { label: "公司電子郵件地址" },
     companyAddress: { label: "公司地址" },
+    companyAddressAbroad: { label: "公司地址（拉丁字母）", help: "向其他語言的讀者顯示" },
     companyTaxId: { label: "稅務編號" },
     language: { label: "預設語言" },
     footerLinks: { label: "頁面底部的連結" },

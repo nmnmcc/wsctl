@@ -163,6 +163,40 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect(
+    "say at their foot where the operator is, as each reader can read it, and the country to those in another",
+    () =>
+      Effect.gen(function* () {
+        const japan = CountryCode.make("JP");
+        const home = {
+          country: japan,
+          area: "13",
+          locality: "千代田区",
+          district: "",
+          postcode: "100-0005",
+          sortingCode: "",
+          lines: ["丸の内1-1-1"],
+        };
+        const abroad = { ...home, locality: "Chiyoda-ku", lines: ["1-1-1 Marunouchi"] };
+        yield* World.setRules({ companyName: "Aoi", companyAddress: home, companyAddressAbroad: abroad });
+        const footFor = Effect.fnUntraced(function* (name: string, values: Parameters<typeof World.addCustomer>[1]) {
+          const { id } = yield* World.addCustomer(name, values);
+          yield* Post.clear;
+          yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
+          const { text } = yield* Post.onlyLetter;
+          return Array.findFirst(String.split(text, /\r?\n/u), String.startsWith("Aoi · "));
+        });
+        assert.deepStrictEqual(
+          yield* footFor("Asha", { address: pune }),
+          Option.some("Aoi · 1-1-1 Marunouchi, Chiyoda-ku, Tokyo, 100-0005 · Japan"),
+        );
+        assert.deepStrictEqual(
+          yield* footFor("Hanako", { address: home, language: "ja" }),
+          Option.some("Aoi · 〒100-0005 東京都千代田区丸の内1-1-1"),
+        );
+      }),
+  );
+
   test.effect("go where the customer wants them, and to the account if nobody else gets them", () =>
     Effect.gen(function* () {
       const { email: owner, id } = yield* World.addCustomer("Asha Rao", { mailKinds: ["general"] });
@@ -610,6 +644,24 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, "Ada");
       assert.include(letter.text, `/admin/orders/${order.id}`);
       assert.notInclude(letter.text, "1 Main Street");
+    }),
+  );
+
+  test.effect("to the staff name what was ordered in the language of the staff, whatever its customer reads", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyEmail: "office@example.com" });
+      const { id } = yield* World.addCustomer("Hanako", { language: "ja" });
+      const productId = yield* World.addProduct({
+        prices: { monthly: 1250 },
+        values: { name: { en: "Starter", ja: "スターター" } },
+      });
+      const { order } = yield* World.order(id, { products: [World.cartProduct(productId)] });
+      yield* Post.deliver(toCustomer(id), { _tag: "OrderConfirmation", orderId: order.id });
+      yield* Post.deliver(toStaff("orders"), { _tag: "StaffNewOrder", orderId: order.id });
+      const [own, office] = yield* Post.letters;
+      assert.include(own?.text, "スターター");
+      assert.notMatch(office?.text ?? "", /[ァ-ヶ]/u);
+      assert.match(office?.text ?? "", /^Starter.*: \D+12\.50$/mu);
     }),
   );
 

@@ -189,6 +189,8 @@ const build = (reader: Reader) => {
       : days.formatRange(midnight(from), midnight(until));
   return {
     locale,
+    /** Where the reader is, as far as that is known. */
+    region: reader.region,
     number: (value: number): string => numbers.format(value),
     /** A number with all its decimals, such as an exchange rate in a field to fill in. */
     decimal: (value: number): string => exact.format(value),

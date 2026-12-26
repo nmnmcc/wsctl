@@ -30,6 +30,7 @@ export const settings: Messages["settings"] = {
     companyName: { label: "Name des Unternehmens" },
     companyEmail: { label: "E-Mail-Adresse des Unternehmens" },
     companyAddress: { label: "Adresse des Unternehmens" },
+    companyAddressAbroad: { label: "Adresse in lateinischer Schrift", help: "Für alle, die eine andere Sprache lesen" },
     companyTaxId: { label: "Steuernummer" },
     language: { label: "Standardsprache" },
     footerLinks: { label: "Links am Ende jeder Seite" },
