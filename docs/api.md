@@ -83,7 +83,7 @@ address. Somebody new gets a mail with a link to choose a password.
 curl "$WSCTL/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
   "name": "Kim Lee", "company": "", "email": "kim@example.com",
   "address": null, "phone": null, "taxId": "",
-  "language": "en", "timeZone": null, "currency": "EUR", "marketing": false
+  "language": "en", "timeZone": null, "currency": "EUR", "marketing": "none"
 }'
 ```
 

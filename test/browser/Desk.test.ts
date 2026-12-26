@@ -287,7 +287,7 @@ layer(services, {
         .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
         .last();
       const front = page.locator("dialog[open]");
-      yield* asked(() => related.getByRole("button", { name: "New", exact: true }).click());
+      yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
       yield* asked(() => entryIn(page, "New billable item").click());
       yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
       yield* asked(() => front.getByRole("textbox", { name: "Unit price" }).fill("12"));
@@ -351,7 +351,7 @@ layer(services, {
       const related = page
         .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
         .last();
-      yield* asked(() => related.getByRole("button", { name: "New", exact: true }).click());
+      yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
       yield* asked(() => entryIn(page, "New project").click());
 
       // It is for whoever asked, whom nobody can change there.

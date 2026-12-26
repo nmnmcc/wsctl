@@ -4,8 +4,7 @@ export const account: CustomerTexts["account"] = {
   profile: {
     billing: "Dados de cobrança",
     name: "Nome",
-    nameReading: "Nome em kana",
-    nameReadingHint: "Hiragana ou katakana",
+    nameReading: { label: "Nome em kana", hint: "Hiragana ou katakana" },
     company: "Empresa",
     phone: "Telefone",
     hasAddress: "Endereço",

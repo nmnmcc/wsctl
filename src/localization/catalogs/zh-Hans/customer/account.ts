@@ -4,8 +4,7 @@ export const account: CustomerTexts["account"] = {
   profile: {
     billing: "账单资料",
     name: "姓名",
-    nameReading: "姓名假名",
-    nameReadingHint: "平假名或片假名",
+    nameReading: { label: "姓名假名", hint: "平假名或片假名" },
     company: "公司",
     phone: "电话",
     hasAddress: "地址",

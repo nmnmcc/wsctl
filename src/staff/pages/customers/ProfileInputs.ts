@@ -5,8 +5,8 @@ import { WhereFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
-import { currencies, languages, newsChoices, ZoneField } from "#components/Profile";
-import { asksReading, NewCustomer } from "#domain/Accounts";
+import { currencies, languages, newsChoices, ReadingField, ZoneField } from "#components/Profile";
+import { NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
@@ -39,8 +39,13 @@ export const ContactInputs = <M, Whole extends object>(
   const own = texts.customers.fields;
   return h.div.class("stack").children(
     fields.text(Form.at(part, "name"), { label: own.name }),
-    asksReading(part.value.address, said) &&
-      fields.text(Form.at(part, "reading"), { label: own.reading, hint: own.readingHint }),
+    ReadingField(
+      fields,
+      Form.at(part, "reading"),
+      part.value.address,
+      { label: own.reading, hint: own.readingHint },
+      said,
+    ),
     fields.text(Form.at(part, "company"), { label: own.company }),
     fields.optionalText(Form.at(part, "phone"), {
       label: own.phone,

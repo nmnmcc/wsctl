@@ -1,5 +1,5 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Array, Schema, SchemaIssue, Struct } from "effect";
+import { Array, Effect, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
@@ -29,8 +29,8 @@ import {
   Line,
   OptionalCode,
   OptionalLine,
-  ZoneName,
   Reading,
+  ZoneName,
 } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
@@ -48,8 +48,8 @@ import {
 const profile = {
   /** The whole name, written as its bearer writes it. */
   name: Line,
-  /** How the name is read, by which a list of names in Japanese is put in order. Empty where nobody asks for it. */
-  reading: Reading,
+  /** How the name is read, by which names in Japanese are put in order. Whoever knows of none leaves it out. */
+  reading: Reading.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
   company: OptionalLine,
   address: Schema.NullOr(Whereabouts),
   phone: Schema.NullOr(Phone),
@@ -60,10 +60,6 @@ const profile = {
   /** How many mails with news and offers are welcome. */
   marketing: NewsChoice,
 };
-
-/** Whether a form asks how a name is read: in Japan, and of whoever has said it already. */
-export const asksReading = (address: { readonly country: string } | null, said = ""): boolean =>
-  said !== "" || address?.country === "JP";
 
 /** What a customer says about themselves. */
 export const Profile = reachable(Schema.Struct(profile));

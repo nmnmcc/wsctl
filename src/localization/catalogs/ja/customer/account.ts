@@ -4,8 +4,7 @@ export const account: CustomerTexts["account"] = {
   profile: {
     billing: "請求先情報",
     name: "お名前",
-    nameReading: "フリガナ",
-    nameReadingHint: "ひらがなでも入力可",
+    nameReading: { label: "フリガナ", hint: "ひらがなでも入力可" },
     company: "会社名",
     phone: "電話番号",
     hasAddress: "住所",

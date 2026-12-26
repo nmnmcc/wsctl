@@ -9,10 +9,10 @@ import type { Fields } from "#components/Fields";
 import { at, type Cell } from "#components/Form";
 import { Icon } from "#components/Icon";
 import { dialled } from "#components/Phone";
-import { currencies } from "#components/Profile";
+import { currencies, ReadingField } from "#components/Profile";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { AccountOpening, asksReading } from "#domain/Accounts";
+import { AccountOpening } from "#domain/Accounts";
 import { givenTo } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
@@ -136,8 +136,7 @@ export const PersonFields = <M, Whole extends object, C extends View.Children<M>
   const { address, phone } = account.value;
   return h.div.class("stack").children(
     fields.text(at(account, "name"), { label: profile.name, autocomplete: "name" }),
-    asksReading(address) &&
-      fields.text(at(account, "reading"), { label: profile.nameReading, hint: profile.nameReadingHint }),
+    ReadingField(fields, at(account, "reading"), address, profile.nameReading),
     place,
     demands(site, "phone") &&
       fields.optionalText(at(account, "phone"), {
