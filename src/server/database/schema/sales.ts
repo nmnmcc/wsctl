@@ -38,6 +38,7 @@ import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AdminId,
   AffiliateId,
+  AwaitedForwardId,
   BillableId,
   CancelRequestId,
   CommissionId,
@@ -52,18 +53,19 @@ import type {
   DomainFindingId,
   DomainId,
   DomainNoticeId,
+  ForwardConsentId,
   InvoiceId,
   InvoiceItemId,
   JointPaymentId,
-  MethodLinkId,
   MailId,
   MeterId,
+  MethodLinkId,
   OrderId,
   OrderLabelId,
+  PassId,
   PayableId,
   PayoutId,
   PayoutRequestId,
-  PassId,
   ProductId,
   PromotionId,
   QuoteFileId,
@@ -83,10 +85,12 @@ import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import { GatewayName, type RegistrarName } from "#domain/Modules";
+import { OrderedAs } from "#domain/Orders";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { PaymentStarter } from "#domain/Payments";
 import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
+import { Named } from "#domain/Purchases";
 import { Prospect, QuoteStep, QuoteWish } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
@@ -407,6 +411,8 @@ export const services = snakeCase.table(
       .references(() => products.id),
     /** What it is, if it is none of the products. */
     custom: json(CustomItem),
+    /** What was ordered with it. Of what it has become since, its order says nothing. */
+    ordered: json(OrderedAs),
     quantity: integer().notNull().default(1),
     serverId: uuid()
       .$type<ServerId>()
@@ -443,6 +449,8 @@ export const services = snakeCase.table(
     remindedOf: day(),
     /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
+    /** The day on which the account of a website that has ended is deleted at its panel. Until then it is there, stopped. */
+    keptUntil: day(),
     /** Why it is suspended, if it is, and since when. */
     suspension: json(Suspension),
     suspendedOn: day(),
@@ -506,15 +514,24 @@ export const services = snakeCase.table(
     index("services_ends_on").on(t.endsOn),
     uniqueIndex("services_address_taken")
       .on(t.domain)
-      .where(sql`${t.isTemporaryDomain} and ${t.status} not in ('cancelled', 'terminated')`),
+      .where(
+        sql`${t.isTemporaryDomain} and (${t.status} not in ('cancelled', 'terminated') or ${t.keptUntil} is not null)`,
+      ),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
+    check("services_ordered", sql`${t.orderId} is null or ${t.ordered} is not null`),
     // What belongs to a suspension is gone with it.
     check(
       "services_suspension",
       sql`${t.status} = 'suspended' or (num_nonnulls(${t.suspension}, ${t.suspendedOn}, ${t.resumesOn}, ${t.billingPausedOn}) = 0
         and ${t.suspensionRemark} = '')`,
     ),
+    // Only what has ended has a day on which it stopped, and only then its account is deleted after some days.
+    check(
+      "services_ended",
+      sql`${t.status} in ('terminated', 'cancelled', 'fraud') or num_nonnulls(${t.terminatedOn}, ${t.keptUntil}) = 0`,
+    ),
+    check("services_kept", sql`${t.keptUntil} is null or ${t.terminatedOn} is not null`),
     check("services_completes_on", sql`${t.completesOn} is null or ${t.nextDue} is not null`),
     ...billed("services", t),
   ],
@@ -730,6 +747,8 @@ export const upgrades = snakeCase.table(
       .notNull()
       .references(() => services.id, { onDelete: "cascade" }),
     ...exchange(),
+    /** What the service is until then. */
+    about: json(Named).notNull(),
     /** The day of the month on which the service is billed then. */
     anchorDay: integer().notNull(),
     starts: changeStart().notNull().default("paid"),
@@ -819,6 +838,8 @@ export const domains = snakeCase.table(
     kind: domainKind().notNull(),
     status: domainStatus().notNull().default("pending"),
     years: integer().notNull(),
+    /** For how many years it was ordered. Later it can be renewed for more or less at a time. */
+    orderedYears: integer(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What a promotion took off that. */
     firstDiscount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
@@ -873,6 +894,7 @@ export const domains = snakeCase.table(
       .where(sql`${t.status} in ('active', 'grace')`),
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
+    check("domains_ordered", sql`${t.orderId} is null or ${t.orderedYears} is not null`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
     check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
     check("domains_language", sql`${t.language} is null or ${t.name} ~ '(^|[.])xn--'`),
@@ -979,6 +1001,52 @@ export const domainOffers = snakeCase.table(
     until: day().notNull(),
   },
   (t) => [index().on(t.email)],
+);
+
+/**
+ * Whether whoever reads at an address has agreed that mail of a customer goes there, or is asked. Only the digest of what
+ * is in the link of the mail is kept.
+ */
+export const forwardConsents = snakeCase.table(
+  "forward_consents",
+  {
+    id: id<ForwardConsentId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    digest: bytes().notNull(),
+    askedAt: instant().notNull(),
+    until: instant().notNull(),
+    agreedAt: instant(),
+  },
+  (t) => [unique().on(t.customerId, t.email), uniqueIndex().on(t.digest), index().on(t.email), index().on(t.until)],
+);
+
+/** A forward of a domain or of a website that begins once its reader has agreed. */
+export const awaitedForwards = snakeCase.table(
+  "awaited_forwards",
+  {
+    id: id<AwaitedForwardId>(),
+    consentId: uuid()
+      .$type<ForwardConsentId>()
+      .notNull()
+      .references(() => forwardConsents.id, { onDelete: "cascade" }),
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "cascade" }),
+    mailbox: text().notNull(),
+  },
+  (t) => [
+    unique().on(t.consentId, t.domainId, t.serviceId, t.mailbox).nullsNotDistinct(),
+    index().on(t.domainId),
+    index().on(t.serviceId),
+    check("awaited_forwards_where", sql`num_nonnulls(${t.domainId}, ${t.serviceId}) = 1`),
+  ],
 );
 
 /**
@@ -1252,6 +1320,11 @@ export const invoiceItems = snakeCase.table(
       .$type<BillableId>()
       .references(() => billables.id),
     description: text().notNull(),
+    /**
+     * What the service was that it pays for. The database notes with the line what it is at the moment, unless whoever
+     * writes the line bills it as something else.
+     */
+    about: json(Named),
     /** The custom fields of the service that a line prints, as they were when the invoice was issued. */
     fields: json(Schema.Array(Printed)).notNull().default([]),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
@@ -1282,6 +1355,10 @@ export const invoiceItems = snakeCase.table(
     // record, which changes nothing that the invoice says.
     check("invoice_items_service", sql`${t.serviceId} is null or ${t.kind} in ('service', 'setup', 'promo')`),
     check("invoice_items_fields", sql`${t.fields} = '[]' or ${t.kind} = 'service'`),
+    check(
+      "invoice_items_about",
+      sql`num_nonnulls(${t.serviceId}, ${t.upgradeId}, ${t.meterId}) = 0 or ${t.about} is not null`,
+    ),
     check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(

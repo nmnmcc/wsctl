@@ -6,14 +6,13 @@ import { Command } from "effect/ui";
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import { PayMethodId, ServiceId } from "#domain/Ids";
-import { InvoiceName } from "#domain/Reference";
-import { ServiceChange } from "#domain/Upgrades";
+import { ChangeInvoice, ServiceChange } from "#domain/Upgrades";
 
 import { CustomerClient } from "../../Client.ts";
 import { Payment, payNow } from "../billing/PayNow.ts";
 
 /** The invoice is nothing if there was nothing to pay. */
-export const Changed = Schema.Struct({ invoice: Schema.NullOr(InvoiceName), payment: Payment });
+export const Changed = Schema.Struct({ invoice: Schema.NullOr(ChangeInvoice), payment: Payment });
 
 export class ChangeNow extends Command.Service<ChangeNow>()("customer/ChangeNow", {
   args: { id: ServiceId, change: Schema.toType(ServiceChange), method: Schema.NullOr(PayMethodId) },

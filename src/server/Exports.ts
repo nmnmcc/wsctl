@@ -8,6 +8,7 @@ import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect"
 
 import type { CustomersInFile } from "#domain/Accounts";
 import type { StaffCorrectionSelection } from "#domain/Corrections";
+import type { DomainsInFile } from "#domain/Domains";
 import {
   columnOf,
   columnsOf,
@@ -35,6 +36,7 @@ import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
+import * as DomainList from "./DomainList.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as OrderList from "./OrderList.ts";
@@ -492,6 +494,19 @@ export const ofCorrections = Effect.fn("Exports.ofCorrections")(function* (
     { name: "corrections", kind: "corrections", columns: Struct.keys(kinds.corrections), filters: [] },
     reader,
     inArray(corrections.id, yield* CorrectionList.thoseThatMatch(filter)),
+  );
+});
+
+/** The same of the domains that staff have chosen, or of all that match. */
+export const ofDomains = Effect.fn("Exports.ofDomains")(function* (
+  { domains: chosen, ...filter }: DomainsInFile,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "domains", kind: "domains", columns: Struct.keys(kinds.domains), filters: [] },
+    reader,
+    inArray(domains.id, yield* DomainList.thoseThatMatch(filter)),
+    ...(chosen === undefined ? [] : [inArray(domains.id, chosen)]),
   );
 });
 

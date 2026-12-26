@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Nachbelastung {{note}} zu Rechnung {{invoice}}, {{total}}",
     ServiceWelcome: `${service}, bereit`,
     ServicePassword: `Passwort: ${service}`,
+    ForwardRequested: "{{customer}} möchte E-Mails an Sie weiterleiten",
     PassGiven: `{{customer}} gibt Zugang zu ${service}`,
     MailboxSettings: "Postfach {{mailbox}}",
     ServiceSuspended: `${service}, gesperrt`,
@@ -74,6 +75,7 @@ export const letters: LetterWords = {
     ServiceEnding: `${service}, endet am {{endsOn}}`,
     LastDayAhead: `${service}, letzter Tag {{endsOn}}`,
     ServiceEnded: `${service}, beendet`,
+    ServiceDeletedSoon: `${service}, Löschen der Daten am {{until}}`,
     HoldingsGiven: "An ein anderes Kundenkonto übertragen: {{holdings}}",
     HoldingsTaken: "Auf Ihr Kundenkonto übertragen: {{holdings}}",
     DomainRegistered: "{{domain}}, registriert",
@@ -216,6 +218,7 @@ export const letters: LetterWords = {
     key: "API-Schlüssel",
     lastUsed: "Zuletzt verwendet",
     limit: "Grenze",
+    forwarded: "E-Mail an",
     linkUntil: "Link gültig bis",
     lockedUntil: "Gesperrt bis",
     mailUser: "Benutzername",
@@ -287,7 +290,6 @@ export const letters: LetterWords = {
       "Bis dahin können Sie sich anmelden und Ihre Rechnungen und Dateien herunterladen. Danach ist keine Anmeldung in diesem Konto mehr möglich.",
     code_by_mail: "Das Konto bleibt, wie es ist. Ein Code für die Anmeldung kommt per E-Mail an diese Adresse.",
     credit_back: "Der Betrag steht im Konto wieder zur Verfügung.",
-    deleted: "Mit dem Ende wird der Dienst mit allen Daten gelöscht.",
     domain_ended: "Sobald die Registry die Domain freigibt, kann sie von allen registriert werden.",
     domain_expired:
       "Websites und E-Mail-Adressen unter dieser Domain funktionieren möglicherweise nicht mehr. Nach dem letzten Tag für die Verlängerung können andere sie registrieren.",
@@ -295,6 +297,7 @@ export const letters: LetterWords = {
     first_come: "Wer die Domain zuerst bestellt, bekommt sie. Dies ist die einzige Nachricht dazu.",
     follow:
       "An diese Adresse sollen Nachrichten über das Netzwerk gesendet werden. Ohne Bestätigung kommen keine weiteren.",
+    forward_consent: "Ohne Ihre Zustimmung wird nichts weitergeleitet. Wenn Sie nichts tun, kommt nichts an.",
     former_links: "Frühere Links gelten nicht mehr.",
     former_methods:
       "Die Zahlungsmittel der Person, der das Konto bisher gehörte, sind gelöscht. Bis ein neues hinterlegt ist, wird nichts automatisch abgebucht.",

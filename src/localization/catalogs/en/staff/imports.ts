@@ -108,6 +108,7 @@ export const imports = {
     Unexplained: ({ amount }) => `${format.money(amount)} paid without a payment in the files`,
     Unallotted: ({ amount }) => `${format.money(amount)} on no invoice`,
     NoLines: () => "One line made from the total",
+    Quiet: () => "Closed without a mail, as nobody answered for too long",
     Unbilled: ({ since }) => `Paid until ${format.day(since)}, then invoiced by the daily work`,
   }),
 };

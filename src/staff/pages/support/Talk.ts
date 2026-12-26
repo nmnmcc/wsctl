@@ -43,6 +43,7 @@ import { activityText } from "#localization/ActivityText";
 
 import * as Answering from "../../Answering.ts";
 import { addresses, commands } from "../../Client.ts";
+import { Sticking } from "../../CustomerBar.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
@@ -584,7 +585,7 @@ export const Talk = Html.component({
                     [own.source, own.sources[ticket.source]],
                     [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
                   ]),
-            notices: [notice],
+            notices: [Sticking(h, customerId), notice],
             // What the help was worth is what there is to know once it is over.
             aside: unsent === null ? [isClosed && opinion, ...aside, ...further] : [],
           },
@@ -614,6 +615,7 @@ export const Talk = Html.component({
                     .class("row")
                     .children(h.span.class("faint small").children(tickets.dueAt), DueBy(h, words, ticket.dueAt)),
               ),
+            Sticking(h, customerId),
             notice,
             Beside(h, unsent === null ? aside : [], ...talk),
           );

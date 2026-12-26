@@ -48,6 +48,7 @@ export const ServiceJob = Schema.Literals([
   "terminateRequested",
   "terminateWithdrawn",
   "terminateOnDay",
+  "deleteKept",
   "suspendWithParent",
   "unsuspendWithParent",
   "terminateWithParent",
@@ -57,6 +58,7 @@ export const ServiceJob = Schema.Literals([
   "alignStatus",
   "rekey",
   "links",
+  "agreedMail",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
 
@@ -70,6 +72,7 @@ export const DomainJob = Schema.Literals([
   "contacts",
   "idProtection",
   "forwards",
+  "agreedForwards",
   "leads",
 ]);
 export type DomainJob = typeof DomainJob.Type;

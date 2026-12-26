@@ -49,6 +49,7 @@ import type { Activity } from "#domain/Activity";
 import type { FieldSetting, TicketAction } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isOver } from "#domain/ContactRights";
+import { sendsAfter } from "#domain/Drafts";
 import { NotFound } from "#domain/Errors";
 import type {
   ActivityId,
@@ -154,7 +155,9 @@ import {
   type KeptSettings,
   known,
   Office,
+  inquiry,
   officeWording,
+  onItsOwn,
   operation,
   withAccount,
 } from "./Operation.ts";
@@ -947,11 +950,27 @@ interface Listed extends Pick<Ticket, "id" | "lastReplyAt" | "number" | "priorit
   readonly waits: ReadonlyArray<{ readonly dueAt: DateTime.Utc | null }>;
 }
 
+/** When a ticket closes by itself as whoever asked does not answer, unless tickets there never do. */
+export const closesAt = (
+  lastReplyAt: DateTime.Utc,
+  { closesAfter }: { readonly closesAfter: number | null },
+  { closeTicketsAfter }: Pick<KeptSettings, "closeTicketsAfter">,
+): DateTime.Utc | null => {
+  const silence = closesAfter ?? closeTicketsAfter;
+  return silence === null ? null : DateTime.addDuration(lastReplyAt, Duration.hours(silence));
+};
+
+/**
+ * Whether that should have happened more than a day ago. Then it only catches up, as after an import or once the operator
+ * has set a shorter time, and nobody wants to hear of something that they have long forgotten.
+ */
+export const isLongDue = (closing: DateTime.Utc | null, now: DateTime.Utc): boolean =>
+  closing !== null && DateTime.isLessThan(DateTime.addDuration(closing, Duration.days(1)), now);
+
 /** What is shown of a ticket in lists. */
 const entryOf =
-  ({ closeTicketsAfter }: KeptSettings) =>
+  (settings: KeptSettings) =>
   ({ assignee, department, id, lastReplyAt, number, priority, state, subject, waits }: Listed): TicketEntry => {
-    const silence = department.closesAfter ?? closeTicketsAfter;
     return {
       id,
       lastReplyAt,
@@ -969,10 +988,7 @@ const entryOf =
               Option.getOrNull,
             )
           : null,
-      closesAt:
-        state.meaning === "resting" && silence !== null
-          ? DateTime.addDuration(lastReplyAt, Duration.hours(silence))
-          : null,
+      closesAt: state.meaning === "resting" ? closesAt(lastReplyAt, department, settings) : null,
     };
   };
 
@@ -1268,11 +1284,13 @@ export const judge = Effect.fn("Support.judge")(function* (
 });
 
 /**
- * Whether whoever asked is to be asked for an opinion now: staff have answered
- * them, the ticket is done, and the department wants to know. It is yes once
- * for each ticket, however often it is closed.
+ * Changes a ticket if whoever asked is to be asked for an opinion about it: staff have answered them, it is over, and the
+ * department wants to know. They are asked once for each ticket, however often it is closed.
  */
-export const isOpinionDue = Effect.fnUntraced(function* (id: TicketId) {
+const ifOpinionIsDue = Effect.fnUntraced(function* (
+  id: TicketId,
+  values: Partial<Pick<typeof tickets.$inferInsert, "askedOpinion" | "asksOpinionAt">>,
+) {
   const writer = yield* Writer;
   const asking = writer.select({ id: departments.id }).from(departments).where(eq(departments.asksOpinion, true));
   const done = writer.select({ id: ticketStatuses.id }).from(ticketStatuses).where(eq(ticketStatuses.meaning, "done"));
@@ -1283,7 +1301,7 @@ export const isOpinionDue = Effect.fnUntraced(function* (id: TicketId) {
   const due = yield* first(
     writer
       .update(tickets)
-      .set({ askedOpinion: true })
+      .set(values)
       .where(
         and(
           eq(tickets.id, id),
@@ -1298,12 +1316,36 @@ export const isOpinionDue = Effect.fnUntraced(function* (id: TicketId) {
   return due !== undefined;
 });
 
-/** Asks whoever asked for an opinion, if it is time for that. */
-export const askOpinion = Effect.fnUntraced(function* (ticket: Ticket) {
-  if (!(yield* isOpinionDue(ticket.id))) return;
-  // Those who only get copies have no access to the page.
-  yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketOpinion", ticketId: ticket.id });
+/** Whether they are to be asked now. It is yes once. */
+export const isOpinionDue = (id: TicketId) => ifOpinionIsDue(id, { askedOpinion: true, asksOpinionAt: null });
+
+/** Has them asked in a moment, unless whoever has closed the ticket takes that back until then. */
+export const planOpinion = Effect.fnUntraced(function* (id: TicketId) {
+  const { now } = yield* Office;
+  yield* ifOpinionIsDue(id, { asksOpinionAt: DateTime.addDuration(now, sendsAfter) });
 });
+
+/** Asks those whose moment has come. */
+export const askOpinions = Effect.gen(function* () {
+  const due = yield* inquiry(
+    Effect.gen(function* () {
+      const { now } = yield* Office;
+      const { read } = yield* Database;
+      return yield* read.query.tickets.findMany({ columns: { id: true }, where: { asksOpinionAt: { lte: now } } });
+    }),
+  );
+  const ask = Effect.fnUntraced(function* (ticket: Ticket) {
+    const writer = yield* Writer;
+    // One that is open again is asked about when it is closed the next time.
+    yield* writer.update(tickets).set({ asksOpinionAt: null }).where(eq(tickets.id, ticket.id));
+    if (!(yield* isOpinionDue(ticket.id))) return;
+    // Those who only get copies have no access to the page.
+    yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketOpinion", ticketId: ticket.id });
+  });
+  yield* Effect.forEach(due, ({ id }) => onItsOwn(operation(locking(id, ask)), "Nobody was asked for an opinion"), {
+    discard: true,
+  });
+}).pipe(Effect.withSpan("Support.askOpinions"));
 
 /** What whoever asked reads of an entry of the log, which names a department by its ID. */
 const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly name: Translated }>) => ({
@@ -1572,7 +1614,7 @@ export const say = Effect.fnUntraced(function* (
     yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
     yield* record(ticket, { _tag: "TicketReplied", ...referenceOf(ticket) }, { customerId, replyId });
   }
-  yield* askOpinion(ticket);
+  yield* planOpinion(ticket.id);
   return replyId;
 });
 
@@ -1968,6 +2010,8 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ord
       assignee: ticket.assignee,
       ...Struct.pick(ticket, ["departmentId", "pinned", "tags"]),
       isNew: ticket.isNew && ticket.state.meaning !== "done",
+      waitsSince:
+        ticket.state.meaning === "waiting" ? ticket[settings.keepPlaceInQueue ? "queuedAt" : "lastReplyAt"] : null,
     })),
   );
   return pageOf(entries);

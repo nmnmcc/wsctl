@@ -40,6 +40,33 @@ export const mentionedIn = <A extends Named>(text: string, people: ReadonlyArray
     ([, found]) => Array.flatten(found),
   );
 
+/**
+ * The names with an @ before them that none of some people has.
+ *
+ * **Example** (A name that is not whole)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { strangersIn } from "#domain/Mentions";
+ *
+ * const grace = { name: "Grace Hopper" };
+ *
+ * deepStrictEqual(strangersIn("@Grace Hopper knows it, and so does @Gr", [grace]), ["Gr"]);
+ * deepStrictEqual(strangersIn("Write to info@grace.example.", [grace]), []);
+ * ```
+ */
+export const strangersIn = (text: string, people: ReadonlyArray<Named>): ReadonlyArray<string> => {
+  const rest = Array.reduce(Array.sort(people, longestFirst), text, (left, { name }) =>
+    String.replaceAll(new RegExp.RegExp(`(?<![\\w.+-])@${RegExp.escape(name)}`, "gi"), "")(left),
+  );
+  return pipe(
+    Array.fromIterable(String.matchAll(/(?<![\w.+-])@(\p{L}[\p{L}\p{N}'’-]*)/gu)(rest)),
+    Array.flatMap(([, name]) => Array.fromNullishOr(name)),
+    Array.dedupe,
+  );
+};
+
 /** What the note or the message is about in which somebody was named. */
 export const MentionPlace = Schema.TaggedUnion({
   Ticket: { id: TicketId, number: TicketNumber, subject: Schema.String },

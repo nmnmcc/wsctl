@@ -23,6 +23,9 @@ export const support: StaffTexts["support"] = {
     closed: "Encerrados",
     all: "Todos",
     pinned: "Fixado",
+    unread: "Não lido",
+    waitsSince: (moment) => `Esperando desde ${moment}`,
+    urgency: { high: "Prioridade alta", low: "Prioridade baixa" },
     high: "Prioridade alta",
     of: (name) => `Chamados de ${name}`,
     ofOne: "Chamados de um cliente",
@@ -73,6 +76,33 @@ export const support: StaffTexts["support"] = {
           other: `Excluir ${tickets.text} chamados`,
         }),
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado encerrado`,
+          many: `${tickets.text} de chamados encerrados`,
+          other: `${tickets.text} chamados encerrados`,
+        }),
+      pinned: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado fixado`,
+          many: `${tickets.text} de chamados fixados`,
+          other: `${tickets.text} chamados fixados`,
+        }),
+      unpinned: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado desafixado`,
+          many: `${tickets.text} de chamados desafixados`,
+          other: `${tickets.text} chamados desafixados`,
+        }),
+      changed: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado alterado`,
+          many: `${tickets.text} de chamados alterados`,
+          other: `${tickets.text} chamados alterados`,
+        }),
+    },
     mergeHint: "O mais antigo permanece, com seu número",
     block: (senders) =>
       plural(senders, {
@@ -92,6 +122,7 @@ export const support: StaffTexts["support"] = {
     message: "Mensagem",
     priority: "Prioridade",
     send: "Enviar",
+    isMailed: "Enviar a mensagem por e-mail",
   },
   ticket: {
     recipient: "Para",

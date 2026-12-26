@@ -832,6 +832,44 @@ const lastDays = part({
     ),
 });
 
+/** Mails about what is deleted soon go out so many days before, if it is kept for longer. */
+const keptNotice = 7;
+
+/** Websites that have ended, and whose files, databases and mailboxes are deleted in some days. */
+const keptAhead = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    if (settings.keepEndedFor === null || settings.keepEndedFor <= keptNotice) return [];
+    return yield* read.query.services.findMany({
+      columns: { id: true, customerId: true, keptUntil: true },
+      where: {
+        keptUntil: { gt: today, lte: CalendarDate.addDays(today, keptNotice) },
+        RAW: ({ keptUntil, remindedOf }) => sql`${remindedOf} is distinct from ${keptUntil}`,
+      },
+    });
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ customerId, id, keptUntil }) =>
+    withAccount(customerId)(
+      Effect.andThen(
+        Services.update(id, { remindedOf: keptUntil }),
+        mailCustomer(customerId, { _tag: "ServiceDeletedSoon", serviceId: id }),
+      ),
+    ),
+});
+
+/** Deletes what was kept of websites that have ended. */
+const keptEnds = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.services.findMany({ columns: { id: true }, where: { keptUntil: { lte: today } } });
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ id }) => provision(id, "deleteKept"),
+});
+
 const resumptions = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
@@ -1216,6 +1254,7 @@ const outdated = Effect.gen(function* () {
     fieldValues,
     formerFiles,
     formerSettings,
+    forwardConsents,
     keptCalls,
     leases,
     methodLinks,
@@ -1242,6 +1281,11 @@ const outdated = Effect.gen(function* () {
     [tokens, lt(tokens.expiresAt, now)],
     // Whoever gave one sees for a while who had it, and how often they came.
     [passes, lt(passes.until, ago(30))],
+    // What nobody has agreed to in time is wanted no more. Whoever has agreed, or was asked today, is not asked again.
+    [
+      forwardConsents,
+      sql`${forwardConsents.agreedAt} is null and ${lt(forwardConsents.until, now)} and ${lt(forwardConsents.askedAt, ago(1))}`,
+    ],
     [passwordLinks, lt(passwordLinks.expiresAt, now)],
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],
@@ -1347,6 +1391,8 @@ const parts = {
   remind_last_day: lastDays,
   end: cancellations,
   last_day: endings,
+  remind_kept: keptAhead,
+  delete_kept: keptEnds,
   resume: resumptions,
   suspend: suspensions,
   terminate: terminations,

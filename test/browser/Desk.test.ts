@@ -62,6 +62,14 @@ const inEnglish = Order.make<string>((self, that) => {
   return result < 0 ? -1 : result > 0 ? 1 : 0;
 });
 
+/** Whether all of it stands in the window, without scrolling. */
+const isInSight = (what: Locator) =>
+  Effect.gen(function* () {
+    yield* asked(() => what.waitFor());
+    const box = yield* asked(() => what.boundingBox());
+    return box !== null && box.y > 0 && box.y + box.height < wide.height;
+  });
+
 /** Whether a button is there, and cannot be pressed. */
 const isOff = (button: Locator) => asked(() => button.getAttribute("aria-disabled"));
 
@@ -651,6 +659,78 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("see a ticket beside a list that is longer than the window, and the row that it is in the list", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      yield* Effect.forEach(Array.range(1, 8), (each) =>
+        writeTicket(office, `Longer list ${each}`, "bo@longer.example"),
+      );
+      const page = yield* opened(office);
+      const low = { width: 1280, height: 480 };
+      yield* asked(() => page.setViewportSize(low));
+      yield* asked(() => page.goto(at("/admin/tickets?status=any&search=longer"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      const rows = page.locator(".pane-list tbody tr");
+      const isSeen = (what: Locator) =>
+        Effect.map(
+          asked(() => what.boundingBox()),
+          (box) => box !== null && box.y >= 0 && box.y + box.height <= low.height,
+        );
+      const count = yield* asked(() => rows.count());
+      assert.isAbove(count, 7);
+      yield* asked(() =>
+        rows
+          .nth(count - 1)
+          .getByRole("link")
+          .click(),
+      );
+      yield* settled(page);
+      const title = page.locator(".pane-entry h1");
+      assert.isTrue(yield* isSeen(title), "the ticket is in sight");
+
+      // The keys go through the list without the focus in it.
+      yield* asked(() => page.goto(at("/admin/tickets?status=any&search=longer"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      yield* asked(() => rows.first().getByRole("link").click());
+      yield* settled(page);
+      yield* asked(() => title.click());
+      yield* Effect.forEach(Array.range(2, count), () =>
+        Effect.andThen(
+          asked(() => page.keyboard.press("j")),
+          settled(page),
+        ),
+      );
+      const current = rows.filter({ has: page.locator("[aria-current]") });
+      assert.isTrue(yield* isSeen(current), "the row is in sight");
+      assert.isTrue(yield* isSeen(title), "so is the ticket");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("close several tickets at once, see how many that were, and take it back", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subjects = ["Is the lift broken", "Is the lift mended"] as const;
+      yield* Effect.forEach(subjects, (subject) => writeTicket(office, subject, "bo@lift.example"));
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() =>
+        page.goto(at("/admin/tickets?status=pending&as=table&search=lift"), { waitUntil: "networkidle" }),
+      );
+      const rows = page.locator("main tbody tr").filter({ hasText: "Is the lift" });
+      const bar = page.getByRole("group", { name: "Selection" });
+      yield* Effect.forEach([0, 1], (place) => asked(() => rows.nth(place).getByRole("checkbox").check()));
+      yield* asked(() => bar.getByRole("button", { name: "Close", exact: true }).click());
+      yield* asked(() => page.getByText("2 tickets closed").waitFor());
+      yield* asked(() => rows.first().waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".toasts .toast").getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => rows.nth(1).waitFor());
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => rows.count()), 2);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("answer tickets one after the other beside the list of them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -685,7 +765,7 @@ layer(services, {
       yield* asked(() => page.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "Priority" }));
       yield* asked(() => page.waitForURL(/[?&]order=priority/u));
       yield* asked(() => rows.nth(0).getByRole("link", { name: subjects[0] }).waitFor());
-      yield* asked(() => rows.nth(0).getByText("High", { exact: true }).waitFor());
+      yield* asked(() => rows.nth(0).getByText("High priority").waitFor());
 
       // What has left the list stays open, so that nobody loses what they look at.
       yield* asked(() => page.goto(at("/admin/tickets?status=pending&search=queue"), { waitUntil: "networkidle" }));
@@ -1644,6 +1724,132 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("name a colleague in a note, and read who hears of it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { id } = yield* firstOf(office, "tickets?status=pending");
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      const composer = page.locator(".composer").first();
+      yield* asked(() => composer.getByRole("radio", { name: "Internal note" }).check());
+      const field = composer.getByRole("textbox", { name: "Internal note" });
+      yield* asked(() => field.pressSequentially("Does @Gr"));
+      const offers = composer.getByRole("listbox", { name: "Mention" });
+      yield* asked(() => offers.getByRole("option", { name: "Grace Hopper", selected: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.keyboard.type("know it, or @Grce?"));
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Does @Grace Hopper know it, or @Grce?");
+      yield* asked(() => composer.getByText("Mail to Grace Hopper").waitFor());
+      yield* asked(() => composer.getByText("Nobody is called “Grce”").waitFor());
+      yield* asked(() => offers.waitFor({ state: "detached" }));
+      // Whoever wants none of them goes on writing.
+      yield* asked(() => page.keyboard.type(" @"));
+      yield* asked(() => offers.waitFor());
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => offers.waitFor({ state: "detached" }));
+      yield* asked(() => field.fill(""));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("write down a call as a ticket that waits, of which the customer hears nothing", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/tickets/new"), { waitUntil: "networkidle" }));
+      const main = page.getByRole("main");
+      const isMailed = main.getByRole("checkbox", { name: "Send the message by mail" });
+      assert.isTrue(yield* asked(() => isMailed.isChecked()));
+      yield* asked(() => main.getByRole("combobox", { name: "Source" }).selectOption({ label: "Phone" }));
+      assert.isFalse(yield* asked(() => isMailed.isChecked()));
+
+      // Whoever is chosen stands beside the form, with what they have asked before.
+      yield* asked(() => main.getByRole("combobox", { name: "Customer", exact: true }).fill("Lena"));
+      yield* asked(() =>
+        page
+          .getByRole("option", { name: /Lena Schmidt/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => main.getByRole("heading", { name: "Open tickets" }).waitFor());
+      yield* asked(() => main.getByRole("combobox", { name: /^Service/u }).waitFor());
+      yield* asked(() => main.getByRole("combobox", { name: "Department" }).selectOption({ label: "Technical help" }));
+      yield* asked(() => main.getByRole("combobox", { name: /^Assigned to/u }).selectOption({ label: "Ada (me)" }));
+      yield* asked(() => main.getByRole("textbox", { name: "Subject" }).fill("Asks about the VPS"));
+      yield* asked(() => main.getByRole("textbox", { name: "Message" }).fill("Wants to know when it is ready."));
+      yield* asked(() => isMailed.check());
+      yield* asked(() => main.getByText("lena@example.com").last().waitFor());
+      yield* asked(() => isMailed.uncheck());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "Asks about the VPS", level: 1 }).waitFor());
+      yield* asked(() => main.getByText("Internal note").first().waitFor());
+      yield* asked(() => main.getByText("Phone", { exact: true }).waitFor());
+      yield* asked(() => main.getByText("Unanswered").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have what sticks to a customer in sight wherever something of them is changed", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      yield* asked(() => page.setViewportSize(wide));
+      const note = page.getByText("Wants a call before anything on toechter.de changes.");
+      const owner = yield* firstOf(office, "customers?search=lena");
+      const service = yield* firstOf(office, `services?customerId=${owner.id}`);
+      yield* Effect.forEach(
+        [
+          `/admin/services/${service.id}`,
+          `/admin/domains/${(yield* firstOf(office, `domains?customerId=${owner.id}`)).id}`,
+          `/admin/invoices/${(yield* firstOf(office, `invoices?customerId=${owner.id}`)).id}`,
+          `/admin/orders/${(yield* firstOf(office, `orders?customerId=${owner.id}`)).id}`,
+          `/admin/tickets/${(yield* firstOf(office, `tickets?customerId=${owner.id}`)).id}`,
+        ],
+        (address) =>
+          Effect.gen(function* () {
+            yield* asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
+            assert.isTrue(yield* isInSight(note), address);
+          }),
+      );
+      yield* asked(() => page.goto(at(`/admin/services/${service.id}?form=suspend`), { waitUntil: "networkidle" }));
+      assert.isTrue(yield* isInSight(page.locator("dialog[open]").locator(note)), "the form that suspends");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("find domains by their customer, and turn off the renewal of those that are chosen", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() =>
+        page.goto(at("/admin/domains?search=lena&status=active&order=expiresOn"), { waitUntil: "networkidle" }),
+      );
+      const row = page.locator(".records tbody tr").first();
+      const renews = row.locator('td[data-name="Automatic renewal"]');
+      yield* asked(() => renews.getByText("On", { exact: true }).waitFor());
+      const turn = Effect.fnUntraced(function* (to: string) {
+        yield* asked(() => row.getByRole("checkbox").check());
+        yield* asked(() =>
+          page.locator(".several").getByRole("link", { name: "Automatic renewal", exact: true }).click(),
+        );
+        const form = page.locator("dialog[open]");
+        yield* asked(() => form.getByRole("radio", { name: to, exact: true }).check());
+        yield* asked(() => form.getByRole("button", { name: "Apply" }).click());
+        yield* asked(() => form.waitFor({ state: "detached" }));
+        yield* asked(() => renews.getByText(to, { exact: true }).waitFor());
+      });
+      yield* turn("Off");
+      yield* turn("On");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff end a service on a day, say before what comes of it, and keep it after all", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -1673,7 +1879,9 @@ layer(services, {
       yield* asked(() => form.getByLabel("Day", { exact: true }).fill("2099-12-31"));
       yield* asked(() => form.getByLabel("Reason", { exact: true }).selectOption({ label: "No longer offered" }));
       yield* asked(() => form.getByLabel(/^Reason shown to the customer/u).fill("Der Server wird abgeschaltet"));
-      yield* asked(() => form.getByText("31 Dec 2099").waitFor());
+      // Its add-on ends with it.
+      yield* asked(() => form.getByText(/^More storage, 10/u).waitFor());
+      yield* asked(() => form.getByText("31 Dec 2099").first().waitFor());
       yield* asked(() => form.getByText("lena@example.com").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));

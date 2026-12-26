@@ -6,8 +6,11 @@
  * `WSCTL_SECRET_KEY` holds keys of 32 bytes in Base64, separated by commas. The
  * first one seals and all of them open, so that keys can be replaced.
  */
-import { Array, Context, Effect, Equivalence, Layer, type Option, Redacted, Schema } from "effect";
+import { Array, Context, Effect, Equivalence, Layer, type Option, Predicate, Redacted, Schema } from "effect";
 import { Aead, Digest, Mac, SecureRandom } from "effect/crypto";
+import { Hex } from "effect/encoding";
+
+import { Refused } from "#domain/Errors";
 
 import * as Variables from "../Variables.ts";
 import { isSame } from "./Sameness.ts";
@@ -58,15 +61,19 @@ const sameBytes = Array.makeEquivalence(Equivalence.strictEqual<number>());
 const isName = (name: Uint8Array, sealed: Uint8Array): boolean =>
   sameBytes(Array.fromIterable(name), Array.fromIterable(sealed.subarray(0, nameLength)));
 
-class KeyMissing extends Schema.TaggedError<KeyMissing, { readonly brand: unique symbol }>()("KeyMissing", {}) {
-  override readonly message = "A secret was sealed with a key that WSCTL_SECRET_KEY does not have any more.";
-}
+/**
+ * What was sealed with a key that is no longer in `WSCTL_SECRET_KEY` cannot be read any more. That is no mistake of wsctl:
+ * the key was lost, or a backup was restored beside another one. So whoever opens something says what happens then.
+ */
+const lost = new Refused({ rule: "secret_lost" });
 
 export class Vault extends Context.Service<
   Vault,
   {
+    /** By which beginning, in hexadecimal digits, the keys that are there know what they have sealed. */
+    readonly names: ReadonlyArray<string>;
     readonly seal: (purpose: Purpose, secret: Redacted.Redacted) => Effect.Effect<Uint8Array>;
-    readonly open: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Redacted.Redacted>;
+    readonly open: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Redacted.Redacted, Refused>;
     /** Opens what comes from outside, where anyone can make something up. */
     readonly tryOpen: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Option.Option<Redacted.Redacted>>;
     /** Shows that a text is wsctl's own, as nobody else can make its mark. The same text gets the same one again. */
@@ -101,7 +108,7 @@ export class Vault extends Context.Service<
       const open = Effect.fn("Vault.open")(function* (purpose: Purpose, sealed: Uint8Array) {
         const { key } = yield* Effect.mapError(
           Effect.fromOption(Array.findFirst(keys, ({ name }) => isName(name, sealed))),
-          () => new KeyMissing(),
+          () => lost,
         );
         const nonce = sealed.slice(nameLength, nameLength + nonceLength);
         const secret = sealed.slice(nameLength + nonceLength);
@@ -113,13 +120,15 @@ export class Vault extends Context.Service<
         Effect.map(mac.sign(key, encoder.encode(`${purpose}\n${text}`)), (tag) => tag.slice(0, markLength));
 
       return Vault.of({
+        names: Array.map(keys, ({ name }) => Hex.encode(name)),
         seal: Effect.fn("Vault.seal")(function* (purpose, secret) {
           const nonce = yield* random.randomBytes(nonceLength);
           const plain = encoder.encode(Redacted.value(secret));
           const sealed = yield* aead.encrypt(current.key, plain, { nonce, aad: encoder.encode(purpose) });
           return Uint8Array.from([...current.name, ...nonce, ...sealed]);
         }, Effect.orDie),
-        open: (purpose, sealed) => Effect.orDie(open(purpose, sealed)),
+        // A key that is there opens what it has sealed, unless somebody has changed that.
+        open: (purpose, sealed) => Effect.catchIf(open(purpose, sealed), Predicate.not(Schema.is(Refused)), Effect.die),
         tryOpen: (purpose, sealed) => Effect.option(open(purpose, sealed)),
         mark: (purpose, text) => Effect.orDie(markWith(current.marking, purpose, text)),
         isMark: (purpose, text, mark) =>

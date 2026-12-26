@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Note de débit {{note}} sur la facture {{invoice}}, {{total}}",
     ServiceWelcome: `Service disponible : ${service}`,
     ServicePassword: `Mot de passe : ${service}`,
+    ForwardRequested: "{{customer}} souhaite rediriger des e-mails vers vous",
     PassGiven: `{{customer}} donne accès à ${service}`,
     MailboxSettings: "Boîte aux lettres {{mailbox}}",
     ServiceSuspended: `Service suspendu : ${service}`,
@@ -74,6 +75,7 @@ export const letters: LetterWords = {
     ServiceEnding: `Fin du service le {{endsOn}} : ${service}`,
     LastDayAhead: `Dernier jour le {{endsOn}} : ${service}`,
     ServiceEnded: `Fin du service : ${service}`,
+    ServiceDeletedSoon: `Suppression des données le {{until}} : ${service}`,
     HoldingsGiven: "Transféré à un autre client : {{holdings}}",
     HoldingsTaken: "Transféré sur votre compte : {{holdings}}",
     DomainRegistered: "{{domain}}, enregistré",
@@ -216,6 +218,7 @@ export const letters: LetterWords = {
     key: "Clé d’API",
     lastUsed: "Dernière utilisation",
     limit: "Limite",
+    forwarded: "E-mails à",
     linkUntil: "Lien valable jusqu’au",
     lockedUntil: "Blocage jusqu’au",
     mailUser: "Nom d’utilisateur",
@@ -286,7 +289,6 @@ export const letters: LetterWords = {
       "D’ici là, vous pouvez vous connecter et télécharger vos factures et vos fichiers. Ensuite, plus personne ne pourra se connecter au compte.",
     code_by_mail: "Le compte reste tel quel. Un code de connexion arrive par e-mail à cette adresse.",
     credit_back: "Le montant est de nouveau disponible sur le compte.",
-    deleted: "À sa fin, le service est supprimé avec toutes ses données.",
     domain_ended: "Dès que le registre libère le domaine, tout le monde peut l’enregistrer.",
     domain_expired:
       "Les sites et les adresses e-mail de ce domaine ne fonctionnent peut-être plus. Après le dernier jour de renouvellement, d’autres peuvent l’enregistrer.",
@@ -294,6 +296,7 @@ export const letters: LetterWords = {
     first_come: "Le domaine revient à la première commande. C’est le seul message à son sujet.",
     follow:
       "Quelqu’un a demandé l’envoi des nouvelles du réseau à cette adresse. Sans confirmation, aucun autre message n’arrive.",
+    forward_consent: "Rien n’est redirigé sans votre accord. Si vous ne faites rien, rien n’arrive.",
     former_links: "Les liens précédents ne fonctionnent plus.",
     former_methods:
       "Les moyens de paiement de l’ancien titulaire sont supprimés. Rien n’est prélevé automatiquement tant qu’il n’y en a pas de nouveau.",

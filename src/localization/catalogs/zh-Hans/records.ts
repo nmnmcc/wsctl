@@ -99,12 +99,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}：${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "；",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "管理员",
@@ -284,7 +294,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `移除订单 ${order} 的推广伙伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `撤销订单 ${order}，将账单 ${number} 中的 ${format.money(amount)} 转为余额`,
-  ServiceEdited: ({ service }) => `修改服务 ${service}`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`修改服务 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服务 ${service} 的“${field}”中的密码`,
   MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
@@ -315,6 +326,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `重启服务 ${service} 的机器`,
       reinstall: `重装服务 ${service} 的机器`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `向 ${to} 征求邮件转发的同意`,
+  ForwardConsentGiven: ({ by }) => `${by} 已同意邮件转发`,
+  ForwardConsentDeclined: ({ by }) => `${by} 已拒绝邮件转发`,
   PassGiven: ({ service, to, until }) => `向 ${to} 发送 ${service} 控制面板的链接，有效期至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 对 ${service} 控制面板的临时登录`,
   PassUsed: ({ by, service }) => `使用发给 ${by} 的链接登录 ${service} 的控制面板`,
@@ -331,6 +345,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `撤回服务 ${service} 的变更`,
   ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,
   ServiceLost: ({ service }) => `结束服务 ${service}：服务器上没有其账户`,
+  UnenteredHidden: ({ names }) => `在待录入对象中隐藏了 ${names}`,
+  UnenteredShown: ({ names }) => `在待录入对象中重新显示了 ${names}`,
   ServiceCorrected: ({ service }) => `按服务器信息更正服务 ${service}`,
   ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `将服务 ${service} 从 ${from} 转移至 ${to}`,
@@ -338,7 +354,8 @@ export const activity: Messages["activity"] = (format) => ({
     `安排 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}自 ${format.day(day)} 起的新价格`,
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `撤回 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}自 ${format.day(day)} 起的新价格`,
-  DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`修改域名 ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `填写了域名 ${format.host(domain)} 的转移码`,
   DomainEntered: ({ domain }) => `手动录入域名 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `将域名 ${format.host(domain)} 从 ${from} 转移至 ${to}`,
@@ -497,10 +514,7 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `取消向 ${name} 转让账户`,
   OfferDeclined: ({ name }) => `拒绝接受账户转让：${name}`,
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "修改账户资料"
-      : `修改账户资料：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) => different("修改账户资料", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) => (on ? `约定：${vocabulary.term[term]}` : `取消约定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "将客户移出客户组" : `将客户加入客户组“${group}”`),
   FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,

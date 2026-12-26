@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Alles in Ordnung",
     fine: "In Ordnung",
     check: {
+      SecretsLost: "Schlüssel der hinterlegten Geheimnisse",
       ServerSilent: "Server",
       DailyWorkLate: "Tägliche Arbeiten",
       JobsWaiting: "Wartezeit der Aufgaben",
@@ -30,6 +31,18 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "Uhren",
       OneStepOnly: "Anmeldung in zwei Schritten bei vollem Zugriff",
       TaskHeldBack: "Obergrenzen der täglichen Arbeiten",
+    },
+    SecretsLost: {
+      text: (what: string) =>
+        `Nicht mehr lesbar, da der Schlüssel in WSCTL_SECRET_KEY fehlt: ${what}. Schlüssel wieder eintragen oder neu eingeben`,
+      connections: (count: Count) =>
+        plural(count, { one: `${count.text} Verbindung`, other: `${count.text} Verbindungen` }),
+      services: (count: Count) =>
+        plural(count, { one: `${count.text} Passwort eines Dienstes`, other: `${count.text} Passwörter von Diensten` }),
+      people: (count: Count) =>
+        plural(count, { one: `${count.text} Authenticator oder PIN`, other: `${count.text} Authenticatoren und PINs` }),
+      others: (count: Count) =>
+        plural(count, { one: `${count.text} weiteres Geheimnis`, other: `${count.text} weitere Geheimnisse` }),
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Server „${name}“ seit ${moment} nicht erreichbar: ${checks}`,

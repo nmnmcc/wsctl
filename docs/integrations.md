@@ -771,6 +771,7 @@ Domain extensions**.
 | Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
 | [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                           | no                                  | yes                                               |
 | [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others  | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
+| Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                      | yes, without their locks            | yes                                               |
 | Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
 | What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
 | Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |
@@ -893,7 +894,8 @@ domains by customers** allows it to customers as well.
 Registrars, and whoever sells for them, have to tell people before a domain of theirs expires and after it has. For
 generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
 expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
-**Settings → Domains** has other days. When nobody can renew a domain any more, wsctl says that as well.
+**Settings → Domains** has other days. It draws them along the days around the expiry, with the invoice for the renewal,
+and says whether they are what ICANN demands. When nobody can renew a domain any more, wsctl says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody
 else. Each is written down with who got it and when: at the domain, and for all domains in the report **Notices of
@@ -925,6 +927,25 @@ For customers, the page of the records has more:
   different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
 
 **Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
+
+#### Mail to somebody else
+
+What a customer forwards to somebody outside the account, at a domain or at a website, waits until whoever reads there has
+agreed. They get a mail with a link, on whose page they see who wants it and the mail of which addresses would come, and agree or
+decline. Until then nothing goes to them. Without an answer, it is over after seven days. The lists show what waits, and it can be
+taken back there like any other forward.
+
+- Nobody is asked for targets at a domain of the account, at a website of the account whose name leads to its server, or for
+  the confirmed address of whoever enters it. The name of a website alone proves nothing: anybody can order one under a domain
+  that is not theirs. So with **Check domains every day** switched off, targets at domains registered elsewhere are asked.
+- Whoever has agreed is not asked again for the same account, and neither is whoever gets mail from the same domain or
+  website already.
+- One account writes to an address once a day at most, however many forwards lead to it. Whoever has declined is left alone for
+  as long. All accounts together write to it up to ten times a day, and one account has up to 20 questions open. Customers
+  have to have [confirmed their own address](security.md#whose-an-address-is). A change that goes beyond any of this is refused
+  before the registrar or the panel is told of it.
+- What staff enter goes on at once.
+- The log of the account says who was asked, and what they said.
 
 #### Another domain for a website
 

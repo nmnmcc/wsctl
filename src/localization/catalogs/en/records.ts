@@ -244,7 +244,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `Removed the affiliate from order ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `Turned ${format.money(amount)} of invoice ${number} into credit: order ${order} cancelled`,
-  ServiceEdited: ({ service }) => `Edited service ${service}`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`Edited service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
@@ -277,6 +278,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Restarted the machine of service ${service}`,
       reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `Asked ${to} to agree to forwarded mail`,
+  ForwardConsentGiven: ({ by }) => `${by} agreed to forwarded mail`,
+  ForwardConsentDeclined: ({ by }) => `${by} declined forwarded mail`,
   PassGiven: ({ service, to, until }) =>
     `Sent ${to} a link to the control panel of ${service}, valid until ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Ended the access of ${to} to the control panel of ${service}`,
@@ -294,6 +298,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Withdrew the change of service ${service}`,
   ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
   ServiceLost: ({ service }) => `Ended service ${service}: no account on its server`,
+  UnenteredHidden: ({ names }) => `Hid ${names} from what is still to be entered`,
+  UnenteredShown: ({ names }) => `Showed ${names} again among what is still to be entered`,
   ServiceCorrected: ({ service }) => `Aligned service ${service} with its server`,
   ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
@@ -317,7 +323,8 @@ export const activity: Messages["activity"] = (format) => ({
           one: `Withdrew the new price for ${format.number(count)} domain from ${format.day(day)}`,
           other: `Withdrew the new prices for ${format.number(count)} domains from ${format.day(day)}`,
         }),
-  DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`Edited domain ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `Added the transfer code of ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `Entered domain ${format.host(domain)} by hand`,
   DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
@@ -489,10 +496,8 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `Took back the offer of the account to ${name}`,
   OfferDeclined: ({ name }) => `Offer of the account declined: ${name}`,
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "Changed the account details"
-      : `Changed in the account details: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) =>
+    different("Changed the account details", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) =>
     on ? `Agreed: ${vocabulary.term[term]}` : `No longer agreed: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>
@@ -710,12 +715,22 @@ export const activity: Messages["activity"] = (format) => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}: ${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "; ",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "administrator",

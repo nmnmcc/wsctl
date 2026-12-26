@@ -14,9 +14,9 @@ import {
   AdminId,
   AffiliateId,
   ApiKeyId,
+  CampaignId,
   CancelRequestId,
   ContactId,
-  CampaignId,
   CorrectionId,
   CustomerFileId,
   CustomerId,
@@ -28,17 +28,18 @@ import {
   DomainId,
   EmailLogId,
   FailureId,
+  ForwardConsentId,
   HookDeliveryId,
   InvoiceId,
   IssueUpdateId,
   JointPaymentId,
-  MethodLinkId,
   MeterId,
+  MethodLinkId,
   NetworkIssueId,
   OrderId,
   PassId,
-  PayMethodId,
   PayableId,
+  PayMethodId,
   PriceChangeId,
   ProductId,
   ProjectId,
@@ -106,7 +107,11 @@ export type Returned = typeof Returned.Type;
 const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
 
 /** What a service was called when it was given away, as whoever had it knew it. */
-export const GivenService = Schema.Struct({ product: MaybeLine, domain: Schema.NullOr(HostName) });
+export const GivenService = Schema.Struct({
+  product: MaybeLine,
+  quantity: Schema.Int,
+  domain: Schema.NullOr(HostName),
+});
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -226,12 +231,16 @@ export const Message = Schema.TaggedUnion({
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
+  /** Asks whoever reads the mails of an address whether mail of a customer may be forwarded to it. */
+  ForwardRequested: { consentId: ForwardConsentId, link: Link },
   /** A customer lets whoever reads the mails of an address into the panel of a website for a while. */
   PassGiven: { passId: PassId, link: Link },
   /** What programs for mail have to be told, for whoever gets a new mailbox. */
   MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
+  /** The files, databases and mailboxes of a website that has ended are deleted in some days. */
+  ServiceDeletedSoon: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
   ServiceChanged: { serviceId: ServiceId },
   /** Some of what a customer has costs something else from a day on. */
@@ -528,6 +537,7 @@ const mails = {
   DebitNoteIssued: ["invoice", "billing"],
   ServiceWelcome: ["product", "services"],
   ServicePassword: ["product", "services"],
+  ForwardRequested: ["domain", "services"],
   PassGiven: ["product", "services"],
   MailboxSettings: ["product", "services"],
   ServiceSuspended: ["product", "services"],
@@ -540,6 +550,7 @@ const mails = {
   ServiceEnding: ["product", "services"],
   LastDayAhead: ["product", "services"],
   ServiceEnded: ["product", "services"],
+  ServiceDeletedSoon: ["product", "services"],
   HoldingsGiven: ["product", "services"],
   HoldingsTaken: ["product", "services"],
   DomainRegistered: ["domain", "services"],

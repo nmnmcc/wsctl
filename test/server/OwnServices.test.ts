@@ -3,16 +3,19 @@ import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ServiceId } from "#domain/Ids";
+import { PriceChangeOrder } from "#domain/PriceChanges";
 import { type Cancellation, OwnServiceEntry, OwnServiceView } from "#domain/Services";
 import { HostName } from "#domain/Text";
 import type { ContactPermission } from "#domain/Vocabulary";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnServices from "#server/OwnServices";
+import * as PriceChanges from "#server/PriceChanges";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
@@ -59,12 +62,76 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
         products: [{ ...World.cartProduct(product), addons: [{ productId: monthly, quantity: 1 }] }],
       });
       const entry = yield* only(id);
-      assert.deepStrictEqual(entry.addons, [{ en: "Backups" }]);
+      assert.deepStrictEqual(entry.addons, [{ product: { en: "Backups" }, quantity: 1 }]);
       assert.deepStrictEqual(entry.prices, [{ cycle: "monthly", price: World.dollars(1300) }]);
       World.isWith(entry, { isWebsite: true, cancellation: null });
 
       yield* World.onAccount(id, Endings.request(entry.id, { kind: "end_of_period", reason: "", stopDomain: false }));
       World.isWith(yield* only(id), { cancellation: { endsOn: "2025-02-15", isOwn: true } });
+    }),
+  );
+
+  test.effect("tell a price that is planned with all that they cost then, and not only with their plan", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const storage = yield* World.addAddon(productId, 100, 0, "monthly", { quantities: "scaling" });
+      const { id: serviceId } = yield* World.running(id, productId, {
+        products: [{ ...World.cartProduct(productId), addons: [{ productId: storage, quantity: 3 }] }],
+      });
+      World.isWith(yield* page(id, serviceId), { later: null });
+      assert.deepStrictEqual((yield* only(id)).addons, [{ product: { en: "Backups" }, quantity: 3 }]);
+      const change = {
+        _tag: "Product",
+        productId,
+        prices: [{ currency: "USD", cycle: "monthly", price: 1100 }],
+        reach: "everybody",
+      } as const;
+      const terms = { sparesUnlisted: false, sparesPromoted: false, notice: null };
+      const order = yield* Schema.decodeEffect(PriceChangeOrder)({ change, count: 1, day: World.begin, ...terms });
+      yield* operation(PriceChanges.plan(order));
+      const { later, prices } = yield* page(id, serviceId);
+      assert.deepStrictEqual(prices, [{ cycle: "monthly", price: World.dollars(1300) }]);
+      assert.deepStrictEqual(later, {
+        from: CalendarDate.make("2025-02-15"),
+        prices: [{ cycle: "monthly", price: World.dollars(1400) }],
+      });
+    }),
+  );
+
+  test.effect("show the change that was ordered for them until it is paid or taken back", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const small = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Starter" } } });
+      const big = yield* World.addProduct({ prices: { monthly: 4000 }, values: { name: { en: "Business" } } });
+      yield* World.makeExchangeable(small, big);
+      const { id: serviceId } = yield* World.running(id, small);
+      const order = World.onAccount(
+        id,
+        Upgrades.order(serviceId, { productId: big, cycle: "monthly", quantity: 1, choices: [] }),
+      );
+      const awaited = Effect.map(page(id, serviceId), Struct.get("awaitedChange"));
+      assert.isNull(yield* awaited);
+
+      const first = yield* known(order);
+      const change = yield* known(Effect.map(awaited, (one) => one ?? undefined));
+      const plan = { quantity: 1, cycle: "monthly" } as const;
+      assert.deepStrictEqual(change.from, { ...plan, product: { en: "Starter" } });
+      assert.deepStrictEqual(change.to, { ...plan, product: { en: "Business" } });
+      World.isWith(change, { isCancellable: true });
+      assert.strictEqual(change.order.id, first.order);
+      World.isWith(change.owed ?? undefined, { id: first.id, balance: World.dollars(3000), hold: null });
+      const own = World.contactOf(id, ["services"]);
+      const unseen = yield* inquiry(ofAccount(id)(OwnServices.view(own, serviceId)));
+      assert.isNull(unseen.awaitedChange?.owed);
+
+      yield* World.onAccount(id, Withdrawals.cancel(first.order));
+      assert.isNull(yield* awaited);
+
+      const second = yield* known(order);
+      yield* World.pay(second, "change");
+      const { awaitedChange, changes, product } = yield* page(id, serviceId);
+      assert.deepStrictEqual([awaitedChange, changes.length, product], [null, 1, { en: "Business" }]);
     }),
   );
 

@@ -1,31 +1,35 @@
-/** The domains of all customers. */
-import { Array, Option, Schema, Struct } from "effect";
+/** The domains of all customers, and what staff do with several of them at once. */
+import { Array, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { LinkButton } from "#components/Button";
+import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Several } from "#components/Several";
 import { Day, Pager } from "#components/Show";
 import { DomainBadge } from "#components/Status";
-import { nextOf, Table } from "#components/Table";
-import { Within } from "#components/Views";
 import { Words } from "#components/Words";
-import { DomainStatus } from "#domain/Vocabulary";
+import { addDays } from "#domain/CalendarDate";
+import { DomainSequence, DomainStanding, soonDays, type StaffDomainEntry, StaffDomainFilter } from "#domain/Domains";
+import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
-import { CustomerLink, DomainLink } from "../../Links.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCounts } from "../../Waiting.ts";
+import { HoldingsActions } from "./ManyHoldings.ts";
 import { Recurring } from "./Recurring.ts";
 
 class ListDomains extends UiHttpApi.QueryService<ListDomains>()("staff/ListDomains", {
@@ -33,6 +37,16 @@ class ListDomains extends UiHttpApi.QueryService<ListDomains>()("staff/ListDomai
   group: "staffDomains",
   endpoint: "list",
 }) {}
+class CountDomains extends UiHttpApi.QueryService<CountDomains>()("staff/CountDomains", {
+  ...queries,
+  group: "staffDomains",
+  endpoint: "counts",
+}) {}
+
+type Search = Extract<StaffRoute, { readonly _tag: "Domains" }>["search"];
+
+/** What the address says of the list, and not of what stands in front of it. */
+const filterOf = (search: Search): StaffDomainFilter => Struct.pick(search, Struct.keys(StaffDomainFilter.fields));
 
 export const Domains = Html.component({
   name: "Domains",
@@ -41,8 +55,11 @@ export const Domains = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    domains: { query: ListDomains, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }) },
-    counts: { query: GetCounts, args: () => ({}) },
+    domains: { query: ListDomains, args: ({ props: { route } }) => ({ query: filterOf(route.search) }) },
+    counts: {
+      query: CountDomains,
+      args: ({ props: { route } }) => ({ query: Struct.omit(filterOf(route.search), ["before", "order", "status"]) }),
+    },
   },
 })
   .make({
@@ -50,10 +67,63 @@ export const Domains = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { vocabulary } = words.messages;
+      const { common, vocabulary } = words.messages;
       const { sales, titles } = texts;
       const own = sales.domains;
-      const { edit, ...search } = h.props.route.search;
+      const { edit, saving } = h.props.route.search;
+      const filter = filterOf(h.props.route.search);
+      const { customerId, orderId } = filter;
+      const kept = Struct.omit(filter, ["before", "status"]);
+      const states: Readonly<Record<DomainStanding, string>> = {
+        ...vocabulary.domainStatus,
+        ...own.states,
+        expiring: own.states.expiring(words.format.count(soonDays)),
+      };
+      const counts = AsyncResult.value(h.queries.counts);
+      const sorting = DomainSequence.sorting(filter);
+      const soon = addDays(words.today, soonDays);
+      const parts = [
+        FilterText({ label: own.search, name: "search", value: filter.search }),
+        FilterChoice({
+          label: sales.state,
+          name: "status",
+          value: filter.status,
+          options: Array.map(DomainStanding.literals, (value) => ({ value, label: states[value] })),
+        }),
+        FilterChoice({
+          label: own.registrar,
+          name: "registrar",
+          value: filter.registrar,
+          options: Array.flatMap(Record.toEntries(words.naming.modules), ([value, { kind }]) =>
+            kind === "registrar" ? [{ value, label: moduleName(value, words.naming) }] : [],
+          ),
+        }),
+        FilterChoice({
+          label: sales.domain.autoRenew,
+          name: "renewal",
+          value: filter.renewal,
+          options: [
+            { value: "automatic", label: sales.domain.isOn },
+            { value: "manual", label: sales.domain.isOff },
+          ],
+        }),
+      ];
+
+      const actions = (chosen: ReadonlyArray<StaffDomainEntry>) => {
+        const { currency = null } = chosen[0]?.recurring ?? {};
+        const isOne = Array.every(chosen, ({ recurring }) => recurring.currency.code === currency?.code);
+        return [
+          HoldingsActions(h, {
+            props: {
+              route: h.props.route,
+              services: [],
+              domains: Array.map(chosen, Struct.get("id")),
+              currency: isOne ? currency : null,
+              customers: Array.dedupe(Array.map(chosen, ({ customer }) => customer.id)),
+            },
+          }),
+        ];
+      };
 
       return Page(h, {
         props: { title: titles.Domains },
@@ -67,75 +137,110 @@ export const Domains = Html.component({
                     label: titles.NewDomain,
                     needs: "services.change",
                     href:
-                      search.customerId === undefined
-                        ? StaffRoute.Domains.href({ search: { ...search, edit: "new" } })
-                        : StaffRoute.NewDomain.href({ params: { id: search.customerId } }),
+                      customerId === undefined
+                        ? StaffRoute.Domains.href({ search: { ...filter, edit: "new" } })
+                        : StaffRoute.NewDomain.href({ params: { id: customerId } }),
                   },
                 }),
+                visit.sees("EnterHoldings") &&
+                  LinkButton(h, { label: titles.EnterHoldings, href: StaffRoute.EnterHoldings.href() }),
+                LinkButton(h, {
+                  label: texts.reports.exports.export,
+                  icon: "download",
+                  href: addressIn(
+                    visit.site,
+                    addresses.staffDomains.file({ query: Struct.omit(filter, ["before", "order"]) }),
+                  ),
+                }).attrs({ rel: "external", download: "" }),
               ],
             }),
             ForWhom(h, { props: { of: "NewDomain", isOpen: edit === "new" } }),
-            Within(
-              h,
-              sales.state,
-              stateViews(words, {
-                names: { active: vocabulary.domainStatus.active },
-                counts: Option.match(AsyncResult.value(h.queries.counts), {
-                  onNone: () => ({}),
-                  onSome: ({ activeDomains }) => (activeDomains === undefined ? {} : { active: activeDomains }),
+            SavedViews(h, {
+              props: {
+                label: sales.state,
+                tabs: stateViews(words, {
+                  names: {
+                    active: states.active,
+                    expiring: states.expiring,
+                    late: states.late,
+                    differing: states.differing,
+                  },
+                  counts: Option.getOrElse(counts, () => ({})),
+                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+                  now: filter.status,
+                  href: (status) => StaffRoute.Domains.href({ search: { ...kept, ...(status && { status }) } }),
                 }),
-                now: search.status,
-                href: (status) =>
-                  StaffRoute.Domains.href({
-                    search: {
-                      ...Struct.omit(search, ["before", "status"]),
-                      ...(status === undefined ? {} : { status }),
-                    },
-                  }),
-              }),
-            ),
+                list: "Domains",
+                asked: { _tag: "Domains", filter: Struct.omit(filter, ["before"]) },
+                parts,
+                saving,
+              },
+            }),
             Filter(
               h,
-              FilterText({ label: own.search, name: "search", value: search.search }),
-              FilterChoice({
-                label: sales.state,
-                name: "status",
-                value: search.status,
-                options: Array.map(DomainStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.domainStatus[value],
-                })),
+              ...parts,
+              FilterOrder(sorting, {
+                added: own.added,
+                name: titles.Domain,
+                customer: titles.Customer,
+                expiresOn: own.expiresOn,
               }),
             ),
-            Selection(h, texts, [search.customerId, search.orderId], StaffRoute.Domains.href()),
-            Loaded(h, words, h.queries.domains, (domains) =>
+            Selection(h, texts, [customerId, orderId], StaffRoute.Domains.href()),
+            Loaded(h, words, h.queries.domains, ({ entries, next }) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: domains.entries,
-                  key: ({ id }) => id,
-                  empty: { add: null },
-                  columns: [
-                    { name: titles.Domain, cell: (domain) => DomainLink(h, words, visit, domain) },
-                    { name: sales.state, cell: ({ status }) => DomainBadge(h, words, status) },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    {
-                      name: own.expiresOn,
-                      cell: ({ expiresOn }) => (expiresOn === null ? null : Day(h, words, expiresOn)),
-                    },
-                    {
-                      name: own.registrar,
-                      cell: ({ registrar }) => (registrar === null ? null : moduleName(registrar, words.naming)),
-                    },
-                    {
-                      name: sales.price,
-                      isNumber: true,
-                      cell: ({ recurring, years }) =>
-                        Recurring(h, words, recurring, sales.order.years(words.format.count(years))),
-                    },
-                  ],
-                }),
-                Pager(h, words, search.before, nextOf(domains), (more) =>
-                  StaffRoute.Domains.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Several(
+                  h,
+                  words,
+                  {
+                    rows: entries,
+                    name: ({ name }) => words.format.host(name),
+                    actions: visit.may("services.change") && actions,
+                  },
+                  List(h, words, {
+                    label: titles.Domains,
+                    rows: entries,
+                    name: ({ name }) => words.format.host(name),
+                    href: ({ id }) => StaffRoute.Domain.href({ params: { id } }),
+                    empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
+                    sorting,
+                    first: { name: titles.Domain, by: "name" },
+                    columns: [
+                      {
+                        name: titles.Customer,
+                        by: "customer",
+                        cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
+                      },
+                      { name: sales.state, cell: (row, { status }) => DomainBadge(row, words, status) },
+                      {
+                        name: own.expiresOn,
+                        by: "expiresOn",
+                        cell: (row, { expiresOn, status }) =>
+                          expiresOn === null
+                            ? null
+                            : row.span
+                                .class(status === "active" && expiresOn <= soon && "late")
+                                .children(Day(row, words, expiresOn)),
+                      },
+                      {
+                        name: sales.domain.autoRenew,
+                        cell: (_, { autoRenew }) => (autoRenew ? sales.domain.isOn : sales.domain.isOff),
+                      },
+                      {
+                        name: own.registrar,
+                        cell: (_, { registrar }) => (registrar === null ? null : moduleName(registrar, words.naming)),
+                      },
+                      {
+                        name: sales.price,
+                        isNumber: true,
+                        cell: (row, { recurring, years }) =>
+                          Recurring(row, words, recurring, sales.order.years(words.format.count(years))),
+                      },
+                    ],
+                  }),
+                ),
+                Pager(h, words, filter.before, next ?? undefined, (more) =>
+                  StaffRoute.Domains.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
                 ),
               ),
             ),
@@ -143,4 +248,4 @@ export const Domains = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListDomains.layer, GetCounts.layer]));
+  .pipe(Component.provide([ListDomains.layer, CountDomains.layer]));

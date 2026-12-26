@@ -4,6 +4,7 @@ import { Schema, Struct } from "effect";
 import { CustomerFilter } from "./Accounts.ts";
 import { BillableFilter } from "./Billables.ts";
 import { StaffCorrectionFilter } from "./Corrections.ts";
+import { StaffDomainFilter } from "./Domains.ts";
 import { SavedViewId } from "./Ids.ts";
 import { StaffInvoiceFilter } from "./Invoices.ts";
 import { StaffOrderFilter } from "./Orders.ts";
@@ -32,6 +33,7 @@ export const ViewConditions = Schema.TaggedUnion({
   Customers: { filter: Schema.Struct(asking(CustomerFilter.fields)) },
   Orders: { filter: Schema.Struct(asking(StaffOrderFilter.fields)) },
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
+  Domains: { filter: Schema.Struct(asking(StaffDomainFilter.fields)) },
   Changes: { filter: Schema.Struct(asking(TransitionFilter.fields)) },
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
   Billables: { filter: Schema.Struct(asking(BillableFilter.fields)) },
@@ -57,6 +59,7 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Customers: "customers",
   Orders: "orders",
   Services: "services",
+  Domains: "services",
   Changes: "services",
   Invoices: "billing",
   Billables: "billing",

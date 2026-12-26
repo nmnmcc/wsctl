@@ -51,6 +51,8 @@ export interface Column<A, By> {
   readonly by?: By;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
+  /** One word, which is never broken. */
+  readonly isShort?: boolean;
   /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
   readonly isBeside?: boolean;
   /** Whether it says of a row what stands beside its name too. A block on a narrow screen has that once. */
@@ -71,6 +73,21 @@ export interface Group {
 type Draw = (h: H, chosen: ReadonlyArray<string> | null) => View.Content<Message, Scope.Scope>;
 
 const Row = Html.ref("Row", "a");
+
+const Here = Html.ref("Here", "span");
+const Sight = UiSchema.TaggedEnum({ Seen: {} });
+
+/** Scrolls the list to the row that is open beside it, whoever opened that. A list can be longer than the window. */
+const InSight = Html.component({
+  name: "InSight",
+  props: Schema.Struct({}),
+  model: Schema.Null,
+  message: Sight,
+}).make({
+  init: ($) => $.set(null).run(HtmlCommand.scrollIntoView(Here, () => Sight.Seen(), { block: "nearest" })),
+  update: { Seen: () => null },
+  parts: (p) => ({ name: p.part("span", (b) => b.ref(Here)) }),
+});
 
 const keys = HtmlKeyboard.shortcuts([
   { key: "ArrowDown", message: Message.Moved({ to: "next" }), repeat: true },
@@ -384,14 +401,22 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                       : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
-                          .children(title(row)),
+                          .children(
+                            row.id === open
+                              ? InSight(within, {
+                                  props: {},
+                                  view: (here) => here.name(within.span).children(title(row)),
+                                })
+                              : title(row),
+                          ),
                     ...(about?.(within, row) ?? []),
                   ),
-                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>
+                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, isShort = false, name: column }, index) =>
                     within.td
                       .key(column)
                       .class(
                         isNumber && "number",
+                        isShort && "short",
                         index === beside && "cell-beside",
                         isSaid?.(row) === true && "cell-said",
                       )

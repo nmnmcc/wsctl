@@ -14,7 +14,6 @@ import { NetworkIssueView } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { Pass, PassInput, PassView } from "../Passes.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
-import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import {
   Cancellation,
@@ -26,9 +25,9 @@ import {
   UsageHistory,
 } from "../Services.ts";
 import { Restoring, SiteBackups } from "../SiteBackups.ts";
-import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMail, Unmatched } from "../SiteMail.ts";
+import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
-import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
+import { AddonOffer, ChangeInvoice, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -160,7 +159,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(CustomerInPerson),
     /** The mailboxes of the service, what is forwarded, and what becomes of the rest. It is as much as being in the panel. */
-    HttpApiEndpoint.get("mail", "/services/:id/mail", { params, success: SiteMail, error: limited }).annotate(
+    HttpApiEndpoint.get("mail", "/services/:id/mail", { params, success: SiteMailView, error: limited }).annotate(
       NeedsOfCustomer,
       "services.access",
     ),
@@ -291,11 +290,11 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.change")
       .annotate(WhileLooking, true),
-    /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
+    /** Answers with the invoice after whose payment it is made, and its order, or with nothing if it is made already. */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,
       payload: ServiceChange,
-      success: Schema.NullOr(InvoiceName),
+      success: Schema.NullOr(ChangeInvoice),
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
     /** The add-ons that it can still get. They are ordered in a cart that names it. */

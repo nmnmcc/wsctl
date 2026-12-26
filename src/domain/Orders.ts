@@ -18,7 +18,7 @@ import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
 import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
-import { Purchase, Purchases } from "./Purchases.ts";
+import { Named, PlanInOrder, Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { AccountChoices } from "./Services.ts";
@@ -202,9 +202,9 @@ const order = {
   invoice: Schema.NullOr(InvoiceName),
 };
 
-/** What a service is or becomes: so many of a product, paid for in a cycle. */
-export const PlanInOrder = Schema.Struct({ product: TranslatedLine, quantity: Schema.Int, cycle: Cycle });
-export type PlanInOrder = typeof PlanInOrder.Type;
+/** A service as it was ordered, which stays so in its order whatever becomes of it. */
+export const OrderedAs = Schema.Struct({ ...Named.fields, cycle: Cycle });
+export type OrderedAs = typeof OrderedAs.Type;
 
 /** What something in an order is, without what it is for. */
 export const OrderContent = Schema.TaggedUnion({

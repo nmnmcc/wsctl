@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Debit note {{note}} for invoice {{invoice}}, {{total}}",
     ServiceWelcome: `${service}, ready`,
     ServicePassword: `Password: ${service}`,
+    ForwardRequested: "{{customer}} would like to forward mail to you",
     PassGiven: `{{customer}} shares access to ${service}`,
     MailboxSettings: "Mailbox {{mailbox}}",
     ServiceSuspended: `${service}, suspended`,
@@ -74,6 +75,7 @@ export const letters: LetterWords = {
     ServiceEnding: `${service}, ends on {{endsOn}}`,
     LastDayAhead: `${service}, last day {{endsOn}}`,
     ServiceEnded: `${service}, ended`,
+    ServiceDeletedSoon: `${service}, data deleted on {{until}}`,
     HoldingsGiven: "Moved to another customer: {{holdings}}",
     HoldingsTaken: "Moved to your account: {{holdings}}",
     DomainRegistered: "{{domain}}, registered",
@@ -216,6 +218,7 @@ export const letters: LetterWords = {
     key: "API key",
     lastUsed: "Last used",
     limit: "Limit",
+    forwarded: "Mail to",
     linkUntil: "Link valid until",
     lockedUntil: "Locked until",
     mailUser: "User name",
@@ -286,7 +289,6 @@ export const letters: LetterWords = {
       "Until then you can sign in and download your invoices and files. After that, nobody can sign in to the account.",
     code_by_mail: "The account stays as it is. A code for signing in comes by mail to this address.",
     credit_back: "The amount is available in the account again.",
-    deleted: "At its end, the service is deleted with all its data.",
     domain_ended: "As soon as the registry releases the domain, anyone can register it.",
     domain_expired:
       "Websites and e-mail addresses under this domain may no longer work. After the last day for the renewal, others can register it.",
@@ -294,6 +296,7 @@ export const letters: LetterWords = {
     first_come: "Whoever orders the domain first gets it. This is the only message about it.",
     follow:
       "Someone wants news about the network to be sent to this address. Without a confirmation, no more messages come.",
+    forward_consent: "No mail is forwarded without your consent. If you do nothing, nothing comes.",
     former_links: "Links from before no longer work.",
     former_methods:
       "The payment methods of the former owner are deleted. Nothing is charged automatically until there is a new one.",

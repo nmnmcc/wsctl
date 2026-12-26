@@ -1,5 +1,5 @@
 /** The servers on which services are set up. Their secrets are sealed and never come out again. */
-import { and, eq, inArray, isNotNull, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, not, notInArray, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Result, Struct } from "effect";
 
@@ -14,7 +14,7 @@ import type {
   ServerView,
   Vitals,
 } from "#domain/Servers";
-import { OpenServiceStatus, type ServerCheck, type ServiceStatus } from "#domain/Vocabulary";
+import type { ServerCheck, ServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import { productTrials, serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
@@ -22,6 +22,7 @@ import { refuse } from "./Ledger.ts";
 import { panelInUse } from "./Modules.ts";
 import type { PanelModule } from "./modules/Panel.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import { accountsAt, hasAccount } from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import { changedSecret } from "./security/Kept.ts";
 import { Vault } from "./security/Vault.ts";
@@ -62,7 +63,7 @@ const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
     where,
     columns: { createdAt: false, secret: false },
     extras: {
-      accounts: ({ id }) => countOf(id, OpenServiceStatus.literals),
+      accounts: ({ id }) => accountsAt(read, id),
       suspended: ({ id }) => countOf(id, ["suspended"]),
       pending: ({ id }) => countOf(id, ["pending"]),
     },
@@ -186,11 +187,11 @@ export const saveGroup = Effect.fn("Servers.saveGroup")(function* ({ filling: ch
 /** Deletes a server on which nothing is set up any more. */
 export const remove = Effect.fn("Servers.remove")(function* (id: ServerId) {
   const writer = yield* Writer;
-  // Services that have ended stay in the records, and have nothing on the server any more.
+  // Services that have ended stay in the records. Unless their data are kept, they have nothing on the server any more.
   yield* writer
     .update(services)
     .set({ serverId: null })
-    .where(and(eq(services.serverId, id), notInArray(services.status, [...OpenServiceStatus.literals])));
+    .where(and(eq(services.serverId, id), not(hasAccount)));
   yield* writer.delete(productTrials).where(and(eq(productTrials.serverId, id), isNotNull(productTrials.goneAt)));
   const { name } = yield* asked(
     first(writer.delete(servers).where(eq(servers.id, id)).returning({ name: servers.name })),

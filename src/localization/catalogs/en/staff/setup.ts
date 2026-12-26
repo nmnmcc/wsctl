@@ -93,6 +93,7 @@ export const setup = {
   },
   settings: {
     others: {
+      window: "Consent window",
       none: "None",
       measurementId: "Measurement ID",
       url: "Service address",
@@ -157,12 +158,13 @@ export const setup = {
       deleting: "Accounts",
       outside: "Outgoing requests",
       signUp: "Sign-up",
-      signIn: "Sign-in",
+      staffAccess: "Staff",
+      customerAccess: "Customers",
       passwords: "Passwords",
-      pauses: "Pauses after failed sign-ins",
       news: "News and offers",
       panel: "Links in control panels",
       payout: "Payout",
+      projectWork: "Rate and visibility",
       colors: "Colours",
       sheet: "Style sheet",
       found: "Search engines",
@@ -221,6 +223,22 @@ export const setup = {
     },
     also: "More about taxes",
     letterhead: "Invoice preview",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count: Count) =>
+        plural(count, { one: `${count.text} affiliate`, other: `${count.text} affiliates` }),
+      projects: (count: Count) =>
+        plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
+    },
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "Notice of expiry",
+      expiry: "Expiry",
+      enough: "Notices as ICANN demands",
+      lacking: "Fewer notices than ICANN demands",
+    },
     flow: {
       steps: "Steps",
       action: "Action",
@@ -360,13 +378,28 @@ export const setup = {
   ownWords: {
     search: "Search texts",
     edit: "Edit text",
-    usually: "Default:",
-    text: "Own text",
     textHint: "Keep {{1}}; empty: default text",
-    usual: "Default text",
-    yours: "Own text",
-    key: "Key",
     more: (count: string) => `Further matches: ${count}`,
+    views: {
+      own: "Own",
+      missing: "Missing translation",
+      outdated: "Default changed",
+      wrong: "Errors",
+      all: "All",
+    },
+    area: "Area",
+    areas: {
+      start: "Start and frame",
+      store: "Store and order",
+      services: "Services and projects",
+      domains: "Domains",
+      billing: "Billing",
+      support: "Help and tickets",
+      account: "Account and sign-in",
+      everywhere: "Everywhere",
+    },
+    outdated: "Default text changed since",
+    wrong: "Placeholders do not match",
   },
   pages: {
     Store: titles.Store,

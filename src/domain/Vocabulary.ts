@@ -57,6 +57,11 @@ export type ContactState = typeof ContactState.Type;
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
 export type ProductKind = typeof ProductKind.Type;
 
+/** What the products of websites are. */
+export const Hosting = ProductKind.pick(["hosting", "reseller"]);
+const isHosting = Schema.is(Hosting);
+export const isForWebsites = (kind: ProductKind | null | undefined): boolean => isHosting(kind);
+
 /**
  * Whether a product is for sale. What was never published is a `draft`, and only staff know of it. What is `unlisted` can
  * be ordered by whoever knows its address, and an add-on is given by staff alone then. Nobody can order what is `retired`,
@@ -386,6 +391,9 @@ export type QueueLook = typeof QueueLook.Type;
 export const TicketSource = Schema.Literals(["web", "mail", "phone", "staff", "system"]);
 export type TicketSource = typeof TicketSource.Type;
 
+/** Whether staff open a ticket because they were called, or have thought of it themselves. */
+export const StaffSource = TicketSource.pick(["phone", "staff"]);
+
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
 
@@ -484,6 +492,47 @@ export type ProfileField = typeof ProfileField.Type;
 /** What customers may not be able to change by themselves, once they have said it. */
 export const LockableField = Schema.Literals(["name", ...ProfileField.literals]);
 export type LockableField = typeof LockableField.Type;
+
+/** What the log tells apart of a service that staff change. The answers to custom fields count as one. */
+export const ServiceField = Schema.Literals([
+  "product",
+  "quantity",
+  "status",
+  "price",
+  "first",
+  "cycle",
+  "nextDue",
+  "completesOn",
+  "endsOn",
+  "domain",
+  "server",
+  "username",
+  "ip",
+  "password",
+  "gateway",
+  "subscription",
+  "overdueExempt",
+  "spareUntil",
+  "notes",
+  "answers",
+]);
+export type ServiceField = typeof ServiceField.Type;
+
+/** The same of a domain. */
+export const DomainField = Schema.Literals([
+  "registrar",
+  "status",
+  "price",
+  "years",
+  "premium",
+  "expiresOn",
+  "nextDue",
+  "registrant",
+  "language",
+  "gateway",
+  "notes",
+]);
+export type DomainField = typeof DomainField.Type;
 
 /** What the log tells apart of what customers say about themselves. The answers to custom fields count as one. */
 export const ProfilePart = Schema.Literals([

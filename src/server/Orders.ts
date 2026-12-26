@@ -1,5 +1,5 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, sql, type SQLWrapper } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -47,6 +47,7 @@ import {
 } from "#domain/Orders";
 import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
+import type { Named } from "#domain/Purchases";
 import { givenUpOn } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import { ownRegistrant } from "#domain/Registrant";
@@ -92,9 +93,18 @@ import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Provisioning from "./Provisioning.ts";
-import { aboutDomain, aboutService, ofOwnDomain, ofOwnService, ofPurchase, purchasesIn } from "./Purchases.ts";
 import {
-  itemName,
+  aboutDomain,
+  aboutNamed,
+  aboutService,
+  nameOf,
+  namedNow,
+  ofOwnDomain,
+  ofOwnService,
+  ofPurchase,
+  purchasesIn,
+} from "./Purchases.ts";
+import {
   itemTaxable,
   ofCustomer,
   ofInvoice,
@@ -161,7 +171,7 @@ const addService = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const { anchorDay, cycle, lines, period, product } = priced;
+  const { anchorDay, cycle, domain, lines, period, product, quantity } = priced;
   if (sshKey !== undefined && !(yield* PanelChoices.takesKey(product))) {
     return yield* new Refused({ rule: "field_unknown", part: "sshKey" });
   }
@@ -194,6 +204,7 @@ const addService = Effect.fnUntraced(function* (
           ]),
           customerId: customer.id,
           ...record,
+          ordered: { ...namedNow({ custom: null, domain, product, quantity }), cycle },
           parentId,
           productId: product.id,
           sshKey,
@@ -267,6 +278,7 @@ const addDomain = Effect.fnUntraced(function* (
           registrar,
           kind: item.kind,
           years: item.years,
+          orderedYears: item.years,
           firstAmount,
           firstDiscount,
           recurringAmount,
@@ -553,27 +565,49 @@ const having = <Service, Domain>(service: Service, domain: Domain) => [
 
 /** What a list reads of what an order changes. */
 const ofChange = {
-  columns: { cycle: true, quantity: true, previousCycle: true, previousQuantity: true, appliedOn: true },
-  with: { product: ofProduct, previousProduct: ofProduct, service: ofOwnService },
+  columns: { about: true, cycle: true, quantity: true, previousCycle: true, previousQuantity: true, appliedOn: true },
+  with: { product: ofProduct, service: ofOwnService },
 } as const;
 
 const changeFrom = ({
+  about,
   cycle,
   previousCycle,
-  previousProduct,
   previousQuantity,
   product,
   quantity,
 }: {
+  readonly about: Named;
   readonly cycle: Cycle;
   readonly previousCycle: Cycle;
-  readonly previousProduct: { readonly name: Translated };
   readonly previousQuantity: number;
   readonly product: { readonly name: Translated };
   readonly quantity: number;
 }) => ({
-  from: { product: previousProduct.name, cycle: previousCycle, quantity: previousQuantity },
+  from: { product: about.product, cycle: previousCycle, quantity: previousQuantity },
   to: { product: product.name, cycle, quantity },
+});
+
+/** The change of a service that was ordered and is not paid yet, with its order and its invoice. */
+export const unpaidChange = Effect.fn("Orders.unpaidChange")(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.orders.findFirst({
+    where: {
+      status: "pending",
+      upgrade: { serviceId: id, appliedOn: { isNull: true } },
+      invoice: { status: "unpaid" },
+    },
+    columns: { id: true, number: true, status: true },
+    with: { upgrade: ofChange, invoice: true },
+  });
+  if (found === undefined || found.upgrade === null || found.invoice === null) return null;
+  const { invoice, status, upgrade, ...order } = found;
+  return {
+    ...changeFrom(upgrade),
+    order,
+    invoice,
+    isCancellable: isUntouched({ status, invoice, services: [], domains: [] }),
+  };
 });
 
 /** Nobody is told what they were suspected of. */
@@ -595,8 +629,8 @@ const ofContents = {
     ...ofInvoice,
     with: { items: { ...ofPurchase, columns: { ...ofPurchase.columns, kind: true } } },
   },
-  services: { ...ofService, columns: { ...ofService.columns, quantity: true }, orderBy: { id: "asc" } },
-  domains: { columns: { id: true, name: true, kind: true, years: true }, orderBy: { id: "asc" } },
+  services: { columns: { id: true, ordered: true }, orderBy: { id: "asc" } },
+  domains: { columns: { id: true, name: true, kind: true, orderedYears: true }, orderBy: { id: "asc" } },
   upgrade: ofChange,
 } as const;
 
@@ -618,21 +652,20 @@ const contentsOf = (
   const isOwn = isOf(customerId);
   const upgrade = change !== null && isOwn(change.service) ? change : null;
   const own = new Set<DomainId | ServiceId>(Array.map([...services, ...domains], Struct.get("id")));
+  const ordered = Array.flatMap(services, ({ id, ordered: as }) => (as === null ? [] : [{ id, as }]));
   const lines = invoice?.items ?? [];
   const contents = Array.dedupeWith(
     [
-      ...Array.map(services, (service): OrderContent => ({
-        _tag: "Service",
-        product: itemName(service),
-        quantity: service.quantity,
-      })),
-      ...Array.map(domains, ({ kind, years }): OrderContent => ({ _tag: "Domain", kind, years })),
+      ...Array.map(ordered, ({ as: { product, quantity } }): OrderContent => ({ _tag: "Service", product, quantity })),
+      ...Array.flatMap(domains, ({ kind, orderedYears: years }): ReadonlyArray<OrderContent> =>
+        years === null ? [] : [{ _tag: "Domain", kind, years }],
+      ),
       ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
       // What an order renews is only on its invoice.
-      ...Array.flatMap(lines, ({ domain, kind, service }): ReadonlyArray<OrderContent> => {
+      ...Array.flatMap(lines, ({ about, domain, kind, service }): ReadonlyArray<OrderContent> => {
         if (kind === "domain_renew" && isOwn(domain)) return [{ _tag: "DomainRenewal" }];
-        return kind === "service" && isOwn(service) && !own.has(service.id)
-          ? [{ _tag: "ServiceRenewal", product: itemName(service) }]
+        return kind === "service" && isOwn(service) && about !== null && !own.has(service.id)
+          ? [{ _tag: "ServiceRenewal", product: about.product }]
           : [];
       }),
     ],
@@ -641,9 +674,9 @@ const contentsOf = (
   return {
     contents: { first: Array.take(contents, mentioned), count: contents.length },
     about: purchasesIn(customerId, lines, [
-      ...Array.map(services, aboutService),
+      ...Array.map(ordered, ({ as, id }) => aboutNamed({ id }, as)),
       ...Array.map(domains, aboutDomain),
-      ...(upgrade === null ? [] : [aboutService(upgrade.service)]),
+      ...(upgrade === null ? [] : [aboutNamed(upgrade.service, upgrade.about)]),
     ]),
   };
 };
@@ -663,6 +696,8 @@ const select = Effect.fnUntraced(function* (
   const { read } = yield* Database;
   const { currency, customer } = yield* Account;
   const isNamed = { RAW: ({ name }: typeof tables.products) => given(matching(search, inAnyLanguage(name))) };
+  /** Whether something was called so when it was ordered. */
+  const isCalled = (ordered: SQLWrapper) => given(matching(search, inAnyLanguage(sql`${ordered} -> 'product'`)));
   const found = yield* read.query.orders.findMany({
     where: {
       customerId: customer.id,
@@ -674,18 +709,11 @@ const select = Effect.fnUntraced(function* (
           ? undefined
           : [
               { RAW: (order: typeof tables.orders) => given(matching(search, searchable.order(order))) },
-              { upgrade: { OR: [{ product: isNamed }, { previousProduct: isNamed }] } },
+              { upgrade: { OR: [{ product: isNamed }, { RAW: (change) => isCalled(change.about) }] } },
+              { services: { RAW: ({ ordered }) => isCalled(ordered) } },
+              { invoice: { items: { RAW: (line) => isCalled(line.about) } } },
               ...having(
-                {
-                  OR: [
-                    { RAW: (service: typeof tables.services) => given(matching(search, searchable.service(service))) },
-                    {
-                      RAW: ({ custom }: typeof tables.services) =>
-                        given(matching(search, inAnyLanguage(sql`${custom} -> 'name'`))),
-                    },
-                    { product: isNamed },
-                  ],
-                },
+                { RAW: (service: typeof tables.services) => given(matching(search, searchable.service(service))) },
                 { RAW: (domain: typeof tables.domains) => given(matching(search, searchable.domain(domain))) },
               ),
             ],
@@ -724,6 +752,7 @@ export const summary = Effect.gen(function* () {
   const parts = yield* Effect.all({ open: count("open"), done: count("done"), withdrawn: count("withdrawn") });
   const services = yield* read.query.services.findMany({
     ...ofService,
+    columns: { ...ofService.columns, quantity: true },
     where: { customerId: customer.id, parentId: { isNull: true } },
     orderBy: { id: "asc" },
   });
@@ -785,7 +814,7 @@ const ofBill = {
   },
   with: {
     items: {
-      columns: { kind: true, amount: true, taxable: true, periodStart: true, periodEnd: true },
+      columns: { about: true, kind: true, amount: true, taxable: true, periodStart: true, periodEnd: true },
       // What a debit note added is about something else.
       where: { correctionId: { isNull: true } },
       with: {
@@ -803,7 +832,7 @@ const ofServer = { columns: { id: true, name: true } } as const;
 
 const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  return yield* asked(
+  const { domains, services, ...order } = yield* asked(
     read.query.orders.findFirst({
       where: { id, customerId: given(customerId) },
       columns: {
@@ -832,7 +861,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             ...ofService.columns,
             parentId: true,
             status: true,
-            quantity: true,
+            ordered: true,
             cycle: true,
             username: true,
             choices: true,
@@ -848,7 +877,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
           with: {
             product: {
               columns: {
-                name: true,
+                ...ofProduct.columns,
                 module: true,
                 moduleSettings: true,
                 serverGroup: true,
@@ -868,6 +897,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             name: true,
             kind: true,
             years: true,
+            orderedYears: true,
             status: true,
             registrar: true,
             orderedFrom: true,
@@ -886,6 +916,14 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
       },
     }),
   );
+  return {
+    ...order,
+    // The database sees to it that whatever came with an order has what was ordered.
+    services: Array.flatMap(services, ({ ordered, ...service }) => (ordered === null ? [] : [{ ...service, ordered }])),
+    domains: Array.flatMap(domains, ({ orderedYears, ...domain }) =>
+      orderedYears === null ? [] : [{ ...domain, orderedYears }],
+    ),
+  };
 });
 type Details = Effect.Success<ReturnType<typeof details>>;
 
@@ -970,21 +1008,27 @@ const told = (order: Details) => {
         ? Result.failVoid
         : Result.succeed(billed({ ...Struct.pick(domain, ["id", "name"]), until: periodEnd })),
     ),
-    renewedServices: Array.filterMap(items, ({ kind, periodEnd: end, periodStart: start, service }) =>
+    renewedServices: Array.filterMap(items, ({ about, kind, periodEnd: end, periodStart: start, service }) =>
       kind !== "service" ||
       !isOwn(service) ||
+      about === null ||
       service.orderId === id ||
       Predicate.isNull(start) ||
       Predicate.isNull(end)
         ? Result.failVoid
-        : Result.succeed(billed({ ...serviceName(service), period: { start, end } })),
+        : Result.succeed(billed({ ...nameOf(service, about), period: { start, end } })),
     ),
     services: Array.map(services, (service) =>
-      billed({ ...serviceName(service), ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]) }),
+      billed({
+        ...nameOf(service, service.ordered),
+        ...Struct.pick(service, ["parentId", "status"]),
+        ...Struct.pick(service.ordered, ["quantity", "cycle"]),
+      }),
     ),
     domains: Array.map(domains, (domain) =>
       billed({
-        ...Struct.pick(domain, ["id", "name", "kind", "years", "status"]),
+        ...Struct.pick(domain, ["id", "name", "kind", "status"]),
+        years: domain.orderedYears,
         lacksCode: Domains.lacksCode(domain),
       }),
     ),
@@ -992,7 +1036,7 @@ const told = (order: Details) => {
       upgrade === null || !isOwn(upgrade.service)
         ? null
         : {
-            service: serviceName(upgrade.service),
+            service: nameOf(upgrade.service, upgrade.about),
             ...changeFrom(upgrade),
             isMade: upgrade.appliedOn !== null,
             billed: billOf(upgrade.service.id),

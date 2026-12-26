@@ -134,12 +134,17 @@ all of it can be ordered. A promotion code that is not valid keeps nobody from o
 ## Say it in your words
 
 Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a
-field. Under **Settings → Page texts**, choose the language, search for the text, and write your own. It shows
+field. Under **Settings → Page texts**, search for the text under **All**, and write your own. It shows
 at once, and the language keeps the text of wsctl wherever you have none. Clear the field to go back.
 
 Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
 order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
 has, such as "1 year" and "2 years".
+
+The page has two languages beside each other: the default one of your company and another. Whoever changes a text writes it in
+all languages at once, and an empty field keeps the default text. Besides **Own** there are views for texts that lack your words in one
+of the two languages, for those whose default text has changed since you wrote yours, as an update of wsctl can do, and
+for those whose places no longer match.
 
 What forms say about a field that is filled in wrongly cannot be changed. The texts of mails have pages of their own, which
 [Mail](mail.md#change-a-text) describes.
@@ -188,6 +193,10 @@ If it writes styles into the page, as many chats do, say so: the pages otherwise
 and e-mail address**, a chat can greet customers by name: its code finds the name in
 `document.currentScript.dataset.wsctlName` and the e-mail address of the account in
 `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
+
+What runs **Only with consent** is asked about in a window that names each service, where it sends to, and what it learns:
+the pages visited, paid orders, or the name and e-mail address. The settings show that window beside the form. An answer
+counts for exactly that. If a service learns more later, or talks to another host, visitors are asked again.
 
 Both run on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
 they do not run either in a browser in which somebody is signed in as staff, nor on pages whose address lets somebody in, such

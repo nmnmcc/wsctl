@@ -2,28 +2,33 @@
  * The tickets that staff work on, those that are to be answered first at the top. They open beside the list, one after
  * the other, or stand in a table, where several are worked on at once.
  */
-import { Array, type DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
+import { Array, DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
+import { explain, Failure } from "#components/Failure";
 import { BriefFilter, Filter, FilterChoice, FilterText, isSaid, ofView } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { early, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
+import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
 import { Day, Empty, Pager, Status } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
+import { told } from "#components/Toasts";
+import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
 import { yearOf } from "#domain/CalendarDate";
 import type { TicketId } from "#domain/Ids";
 import type { Requester, StaffTicketEntry, TicketFilter } from "#domain/Support";
+import { statusName } from "#localization/Statuses";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -34,7 +39,7 @@ import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn, DueBy, statusesIn } from "./Desk.ts";
 import { OpenTicket } from "./Inbox.ts";
-import { TicketsActions } from "./Many.ts";
+import { EditTickets, Former, TicketsActions, TicketsDeed } from "./Many.ts";
 
 /** What tells the usual views of the list from each other. */
 const kinds = ["status", "assigneeId"] as const;
@@ -66,13 +71,25 @@ const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
   /** They go on without the focus in the list, which hears the same keys itself. */
   Turned: { by: Schema.Int },
+  /** Something was done to several of them. */
+  Filed: { deed: TicketsDeed, count: Schema.Int, former: Former },
+  TookBack: {},
+  Restored: {},
+  NotRestored: { failure: Failure },
 });
+
+/** What is told of several tickets, whichever they are. */
+const ofSeveral = "tickets";
 
 export const Tickets = Html.component({
   name: "Tickets",
   props: Schema.Struct({ route: StaffRoute.subset(["Tickets"]) }),
   /** Whether a ticket has room beside the list, which nobody knows before scripts run. */
-  model: Schema.Struct({ isWide: Schema.Boolean }),
+  model: Schema.Struct({
+    isWide: Schema.Boolean,
+    /** What those were to which something was done last, as long as it can be taken back. */
+    former: Former,
+  }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -83,9 +100,32 @@ export const Tickets = Html.component({
   },
 })
   .make({
-    init: () => ({ isWide: false }),
+    init: () => ({ isWide: false, former: null }),
     update: {
-      Measured: (_, { isWide }) => ({ isWide }),
+      Measured: ($, { isWide }) => ({ ...$.model, isWide }),
+      Filed: ($, { count, deed, former }) => {
+        const { texts, words } = $.reads;
+        const text = texts.support.tickets.filed[deed](words.format.count(count));
+        return $.set({ ...$.model, former }).send(
+          ToastProvider,
+          former === null ? told(text) : undoable(words, ofSeveral, text),
+        );
+      },
+      TookBack: ($) => {
+        const { former } = $.model;
+        return $.set({ ...$.model, former: null }).run(
+          ...Array.map(former ?? [], (payload) =>
+            EditTickets.make({ payload }).pipe(
+              Command.match({
+                onSuccess: () => Message.Restored(),
+                onFailure: (failure) => Message.NotRestored({ failure }),
+              }),
+            ),
+          ),
+        );
+      },
+      Restored: ($) => $.send(ToastProvider, told($.reads.words.messages.common.undone)),
+      NotRestored: ($, { failure }) => $.send(ToastProvider, told(explain(failure, $.reads.words))),
       Turned: ($, { by }) => {
         const entries = Option.match(AsyncResult.value($.queries.tickets), {
           onNone: () => [],
@@ -97,8 +137,9 @@ export const Tickets = Html.component({
         });
       },
     },
-    subscriptions: ({ model: { isWide }, props: { route } }) => [
-      HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
+    subscriptions: ({ model: { former, isWide }, props: { route } }) => [
+      former !== null && undone(ofSeveral, () => Message.TookBack()),
+      HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
       isWide &&
         route.search.as === undefined &&
         route.search.open !== undefined &&
@@ -230,14 +271,39 @@ export const Tickets = Html.component({
           StaffRoute.Tickets.href({ search: { ...Struct.omit(shown, ["before"]), ...more } }),
         );
 
-      /** What the list is in the order of is what a ticket has beside its name. */
-      const placed = <M>(row: Html.H<M>, { dueAt, lastReplyAt, priority }: StaffTicketEntry) => {
+      const brief = (at: DateTime.Utc) => {
         const { dayOf, instantInShort } = format;
-        const brief = (at: DateTime.Utc) =>
-          yearOf(dayOf(at)) === yearOf(dayOf(words.openedAt)) ? instantInShort(at) : format.day(dayOf(at));
-        if (order === "priority") return row.span(vocabulary.priority[priority]);
-        if (order === "lastReply" || !isOpenWork) return row.span(brief(lastReplyAt));
-        return dueAt === null ? null : DueBy(row, words, dueAt, brief);
+        return yearOf(dayOf(at)) === yearOf(dayOf(words.openedAt)) ? instantInShort(at) : format.day(dayOf(at));
+      };
+      // Where the last message is what the list is in the order of, that is the time that a ticket has.
+      const isByLast = order === "lastReply" || !isOpenWork;
+
+      /** A moment where many stand below each other. */
+      const Short = <M>(row: Html.H<M>, at: DateTime.Utc) =>
+        row.time.attr("datetime", DateTime.formatIso(at)).children(brief(at));
+
+      /** What there is to know of a ticket where it has no columns: only what is not as one expects it there. */
+      const toldOf = <M>(
+        row: Html.H<M>,
+        { assignee, dueAt, isNew, pinned, priority, status: state, waitsSince }: StaffTicketEntry,
+      ) => {
+        const facts = [
+          ...(isByLast || dueAt !== null || waitsSince === null ? [] : [own.waitsSince(brief(waitsSince))]),
+          ...(state.meaning === "waiting" || state.id === status ? [] : [statusName(words, state)]),
+          ...(priority === "medium" ? [] : [own.urgency[priority]]),
+          ...(assignee === null || assignee.id === assigneeId ? [] : [assignee.name]),
+        ];
+        return isNew || pinned || Array.isReadonlyArrayNonEmpty(facts)
+          ? [
+              row.div
+                .class("row small faint")
+                .children(
+                  isNew && Status(row, "info", own.unread),
+                  pinned && Status(row, "warn", own.pinned),
+                  Array.isReadonlyArrayNonEmpty(facts) && row.span(Array.join(facts, " · ")),
+                ),
+            ]
+          : [];
       };
 
       const waiting = Option.match(AsyncResult.value(result), { onNone: () => [], onSome: ({ entries }) => entries });
@@ -245,22 +311,25 @@ export const Tickets = Html.component({
       const open = opened ?? (AsyncResult.isWaiting(result) ? undefined : waiting[0]?.id);
 
       const split = Panes(h, {
-        isEarly: true,
+        open,
         isSlim: true,
         isOffered: opened === undefined,
         back: { label: own.everyone, href: StaffRoute.Tickets.href({ search: shown }) },
         list: (hasBeside) =>
           h.div.class("inbox").children(
-            BriefFilter(
-              h,
-              FilterText({ label: common.search, name: "search", value: search }),
-              ofOrder,
-              // What else somebody has asked for in the table, or a view.
-              ...Array.filter(
-                choicesOf(ofState),
-                (part) => isSaid(part) && !(isOfTab && part._tag === "Choice" && part.isOfView),
-              ),
-            ),
+            hasBeside
+              ? BriefFilter(
+                  h,
+                  FilterText({ label: common.search, name: "search", value: search }),
+                  ofOrder,
+                  // What else somebody has asked for in the table, or a view.
+                  ...Array.filter(
+                    choicesOf(ofState),
+                    (part) => isSaid(part) && !(isOfTab && part._tag === "Choice" && part.isOfView),
+                  ),
+                )
+              : // There the list is all there is, and has to do what the table does.
+                Filter(h, text, ...choicesOf(ofState), ofOrder),
             Loaded(h, words, result, (found) =>
               h.div.class("stack").children(
                 Several(
@@ -281,7 +350,13 @@ export const Tickets = Html.component({
                     about: (row, entry) => [
                       row.div
                         .class("row-apart small faint")
-                        .children(row.span(entry.requester.name), placed(row, entry)),
+                        .children(
+                          row.span(entry.requester.name),
+                          isByLast
+                            ? Short(row, entry.lastReplyAt)
+                            : entry.dueAt !== null && DueBy(row, words, entry.dueAt, brief),
+                        ),
+                      ...toldOf(row, entry),
                     ],
                     columns: [],
                   }),
@@ -321,7 +396,12 @@ export const Tickets = Html.component({
                 name: ({ subject }) => subject,
                 actions:
                   visit.may("support.change") &&
-                  ((chosen) => [TicketsActions(h, { props: { route, chosen, departments, statuses } })]),
+                  ((chosen) => [
+                    TicketsActions(h, {
+                      props: { route, chosen, departments, statuses },
+                      onEmit: { Filed: ({ count, deed, former }) => Message.Filed({ count, deed, former }) },
+                    }),
+                  ]),
               },
               List(h, words, {
                 label: texts.titles.Tickets,
@@ -331,20 +411,32 @@ export const Tickets = Html.component({
                 href: ({ id }) => StaffRoute.Ticket.href({ params: { id } }),
                 empty: common.notFound,
                 first: { name: own.ticket },
-                about: (row, { number, pinned }) => [
-                  row.div.class("row faint small").children(number, pinned && Status(row, "warn", own.pinned)),
+                about: (row, { isNew, number, pinned }) => [
+                  row.div
+                    .class("row faint small")
+                    .children(
+                      number,
+                      isNew && Status(row, "info", own.unread),
+                      pinned && Status(row, "warn", own.pinned),
+                    ),
                 ],
                 columns: [
                   { name: texts.titles.Customer, cell: (row, { requester }) => Asking(row, requester) },
                   { name: own.department, cell: (_, { department }) => translate(department) },
                   { name: own.state, cell: (row, { status: state }) => TicketBadge(row, words, state) },
                   { name: own.assignee, cell: (_, { assignee }) => assignee?.name ?? null },
-                  { name: newTicket.priority, cell: (_, { priority }) => vocabulary.priority[priority] },
+                  { name: newTicket.priority, isShort: true, cell: (_, { priority }) => vocabulary.priority[priority] },
+                  isByLast
+                    ? { name: own.lastReply, cell: (row, { lastReplyAt }) => Short(row, lastReplyAt) }
+                    : {
+                        name: texts.overview.queue.since,
+                        cell: (row, { waitsSince }) => (waitsSince === null ? null : Short(row, waitsSince)),
+                      },
                   {
                     name: own.dueAt,
                     isNumber: true,
                     isBeside: true,
-                    cell: (row, { dueAt }) => (dueAt === null ? null : DueBy(row, words, dueAt)),
+                    cell: (row, { dueAt }) => (dueAt === null ? null : DueBy(row, words, dueAt, brief)),
                   },
                   {
                     name: own.closesAt,
@@ -416,4 +508,13 @@ export const Tickets = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTickets.layer, CountStates.layer, ListTags.layer, PatchAddress.layer, choicesLayer]));
+  .pipe(
+    Component.provide([
+      ListTickets.layer,
+      CountStates.layer,
+      ListTags.layer,
+      EditTickets.layer,
+      PatchAddress.layer,
+      choicesLayer,
+    ]),
+  );

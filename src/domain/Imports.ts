@@ -126,25 +126,51 @@ const isoDay = (text: string, days: DayOrder): string => {
 };
 
 const clock = /^(\S+)[\sT]+(\d{1,2}:\d{2}(?::\d{2})?)$/;
+/** A moment that says by itself how far its clock is from UTC means the same everywhere. */
+const withOffset = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
+/** A time of the day with its seconds, such as `09:00:00`. */
+const wholeTime = (time: string): string => {
+  const [hour, ...rest] = String.split(time, ":");
+  return Array.join(Array.take([two(hour), ...rest, "00"], 3), ":");
+};
+
+/** Nothing is guessed: what is not written as the plan says is no moment, as another reading would be a wrong one. */
 const momentOf = (text: string, { days, zone }: Writing): Option.Option<DateTime.Utc> => {
-  const [, day = text, time = "00:00"] = clock.exec(String.trim(text)) ?? [];
-  const here = `${isoDay(day, days)}T${String.padStart(8, ":00")(String.length(time) === 4 ? `0${time}` : time)}`;
-  return pipe(
-    DateTime.makeZoned(here, { timeZone: zone, adjustForTimeZone: true }),
-    Option.orElse(() => DateTime.make(text)),
-    Option.map(DateTime.toUtc),
-  );
+  const found = String.trim(text);
+  if (withOffset.test(found)) return DateTime.make(found);
+  const [, day = found, time = "00:00"] = clock.exec(found) ?? [];
+  const date = isoDay(day, days);
+  return Schema.is(CalendarDate)(date)
+    ? pipe(
+        DateTime.makeZoned(`${date}T${wholeTime(time)}`, { timeZone: zone, adjustForTimeZone: true }),
+        Option.map(DateTime.toUtc),
+      )
+    : Option.none();
+};
+
+/**
+ * What can separate thousands beside either mark for decimals. Groups have three digits, and in India two before the last
+ * one. So `4.99` is no number where a comma stands before the decimals, and never `499`.
+ */
+const numbers: Readonly<Record<DecimalMark, RegExp>> = {
+  ",": /^-?(?:\d+|\d{1,3}(?:[\s.'’]\d{2,3})*[\s.'’]\d{3})(?:,\d+)?$/,
+  ".": /^-?(?:\d+|\d{1,3}(?:[\s,'’]\d{2,3})*[\s,'’]\d{3})(?:\.\d+)?$/,
 };
 
 /** A number without what separates its thousands, with a point before its decimals, and without zeros behind them. */
-const plain = (text: string, decimal: DecimalMark): string =>
-  pipe(
-    decimal === ","
-      ? pipe(text, String.replaceAll(/[\s.'’]/g, ""), String.replace(",", "."))
-      : String.replaceAll(/[\s,'’]/g, "")(text),
-    String.replace(/\.0*$|(\.\d*[1-9])0+$/, "$1"),
+const plain = (text: string, decimal: DecimalMark): Option.Option<string> => {
+  const found = String.trim(text);
+  if (!numbers[decimal].test(found)) return Option.none();
+  return Option.some(
+    pipe(
+      decimal === ","
+        ? pipe(found, String.replaceAll(/[\s.'’]/g, ""), String.replace(",", "."))
+        : String.replaceAll(/[\s,'’]/g, "")(found),
+      String.replace(/\.0*$|(\.\d*[1-9])0+$/, "$1"),
+    ),
   );
+};
 
 /** An amount in the currency of its customer, which is known once all records are read. */
 const Decimal = Schema.String.check(
@@ -166,12 +192,32 @@ const address = {
 /** The columns of each file, with what may stand in them. */
 export const columnsFor = (writing: Writing) => {
   const Day = reading((text) => isoDay(text, writing.days)).pipe(Schema.decodeTo(CalendarDate));
-  const Sum = reading((text) => plain(text, writing.decimal)).pipe(Schema.decodeTo(Decimal));
+  const Figure = Schema.String.check(
+    Schema.makeFilter((text) => Option.isSome(plain(text, writing.decimal)), {
+      expected: `an amount such as 12${writing.decimal}50`,
+      problem: notNumber,
+    }),
+  );
+  const Sum = Figure.pipe(
+    Schema.decodeTo(
+      Decimal,
+      SchemaTransformation.transform<string, string>({
+        decode: (text) => Option.getOrElse(plain(text, writing.decimal), () => text),
+        encode: (amount) => amount,
+      }),
+    ),
+  );
   const Percent = Schema.String.pipe(
     Schema.decodeTo(
       Rate.Rate,
       SchemaTransformation.transform({
-        decode: (text) => Option.getOrElse(Rate.parse(plain(text, writing.decimal)), () => Number.POSITIVE_INFINITY),
+        decode: (text) =>
+          pipe(
+            plain(text, writing.decimal),
+            Option.flatMap(Rate.parse),
+            // No rate is so high, so that the schema behind it refuses it.
+            Option.getOrElse(() => Infinity),
+          ),
         encode: (rate) => `${rate}`,
       }),
     ),
@@ -566,6 +612,11 @@ export const ImportRemark = Schema.TaggedUnion({
   Unallotted: { amount: Money },
   /** The invoice has no lines, so one was made with its total. */
   NoLines: {},
+  /**
+   * The ticket is closed here, as whoever asked has not answered for as long as the operator lets them. Nobody is told, who
+   * would not know why.
+   */
+  Quiet: {},
   /** Nobody has paid since this day, and there is no invoice. The daily work will invoice the time since. */
   Unbilled: { since: CalendarDate },
 });

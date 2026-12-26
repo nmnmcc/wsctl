@@ -103,12 +103,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}: ${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "; ",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "conta de administrador",
@@ -317,7 +327,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `Afiliado retirado do pedido ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `${format.money(amount)} da fatura ${number} convertido em crédito: pedido ${order} cancelado`,
-  ServiceEdited: ({ service }) => `Serviço ${service} editado`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`Serviço ${service} editado`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
   ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
@@ -351,6 +362,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Máquina do serviço ${service} reiniciada`,
       reinstall: `Máquina do serviço ${service} reinstalada`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `Consentimento para encaminhar e-mails pedido a ${to}`,
+  ForwardConsentGiven: ({ by }) => `${by} aceitou o encaminhamento de e-mails`,
+  ForwardConsentDeclined: ({ by }) => `${by} recusou o encaminhamento de e-mails`,
   PassGiven: ({ service, to, until }) =>
     `Link do painel de controle de ${service} enviado a ${to}, válido até ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Acesso de ${to} ao painel de controle de ${service} encerrado`,
@@ -369,6 +383,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Alteração do serviço ${service} retirada`,
   ServiceTakenOver: ({ service }) => `Serviço ${service} trazido do servidor`,
   ServiceLost: ({ service }) => `Serviço ${service} encerrado: sem conta no servidor`,
+  UnenteredHidden: ({ names }) => `${names} ocultado do que falta inserir`,
+  UnenteredShown: ({ names }) => `${names} mostrado novamente no que falta inserir`,
   ServiceCorrected: ({ service }) => `Serviço ${service} ajustado ao servidor`,
   ServiceEntered: ({ service }) => `Serviço ${service} cadastrado manualmente`,
   ServiceHandedOver: ({ service, from, to }) => `Serviço ${service} transferido de ${from} para ${to}`,
@@ -396,7 +412,8 @@ export const activity: Messages["activity"] = (format) => ({
           many: `Novos preços de ${format.number(count)} de domínios a partir de ${format.day(day)} retirados`,
           other: `Novos preços de ${format.number(count)} domínios a partir de ${format.day(day)} retirados`,
         }),
-  DomainEdited: ({ domain }) => `Domínio ${format.host(domain)} editado`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`Domínio ${format.host(domain)} editado`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `Código de transferência de ${format.host(domain)} informado`,
   DomainEntered: ({ domain }) => `Domínio ${format.host(domain)} cadastrado manualmente`,
   DomainHandedOver: ({ domain, from, to }) => `Domínio ${format.host(domain)} transferido de ${from} para ${to}`,
@@ -568,10 +585,8 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `Oferta da conta a ${name} retirada`,
   OfferDeclined: ({ name }) => `Oferta da conta recusada: ${name}`,
   OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "Dados da conta alterados"
-      : `Dados da conta alterados: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) =>
+    different("Dados da conta alterados", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) =>
     on ? `Condição combinada: ${vocabulary.term[term]}` : `Condição retirada: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "Cliente retirado do grupo" : `Cliente incluído no grupo ${group}`),

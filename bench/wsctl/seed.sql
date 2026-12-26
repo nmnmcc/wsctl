@@ -40,8 +40,11 @@ select pg_temp.id(bills.number), pg_temp.id(customer), true, 'INV-' || (100000 +
   case when bills.paid then 595 else 0 end, 'banktransfer', issued_at
 from bills, invoices pattern where pattern.number = 'INV-1';
 
-insert into invoice_items (invoice_id, kind, service_id, description, amount, taxable, period_start, period_end)
-select pg_temp.id(number), 'service', pg_temp.id(service), 'Starter – site', 500, true, issued_on, issued_on + 30 from bills;
+insert into invoice_items (invoice_id, kind, service_id, about, description, amount, taxable, period_start, period_end)
+select pg_temp.id(number), 'service', services.id,
+  jsonb_build_object('productId', products.id, 'product', products.name, 'quantity', 1, 'domain', services.domain), 'Starter – site', 500, true,
+  issued_on, issued_on + 30
+from bills join services on services.id = pg_temp.id(service) join products on products.id = services.product_id;
 
 insert into transactions (id, customer_id, gateway, reference, amount, paid_on, created_at)
 select pg_temp.id(number), pg_temp.id(customer), 'banktransfer', 'bulk ' || number, 595, issued_on, issued_at from bills where paid;

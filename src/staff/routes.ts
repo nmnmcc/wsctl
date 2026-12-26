@@ -120,6 +120,7 @@ import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
+import { TextArea, TextView } from "#domain/OwnWords";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
@@ -144,7 +145,7 @@ import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup } from "#domain/Vocabulary";
+import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup, StaffSource } from "#domain/Vocabulary";
 import { WidgetKind } from "#domain/Widgets";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
@@ -423,6 +424,7 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { parent: Schema.optionalKey(ServiceId) },
   }),
+  EnterHoldings: Route.make("/admin/services/enter"),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
     search: {
@@ -453,7 +455,9 @@ export const StaffRoute = Route.union({
   Changes: Route.make("/admin/changes", {
     search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
   }),
-  Domains: Route.make("/admin/domains", { search: { ...StaffDomainFilter.fields, edit: asked } }),
+  Domains: Route.make("/admin/domains", {
+    search: { ...StaffDomainFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
+  }),
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
@@ -585,7 +589,9 @@ export const StaffRoute = Route.union({
       saving,
     },
   }),
-  NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
+  NewTicket: Route.make("/admin/tickets/new", {
+    search: { customer: Schema.optionalKey(CustomerId), source: Schema.optionalKey(StaffSource) },
+  }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
@@ -648,7 +654,10 @@ export const StaffRoute = Route.union({
   SiteClosing: Route.make("/admin/maintenance"),
   OwnWords: Route.make("/admin/texts", {
     search: {
+      /** The one beside that of the house. */
       language: Schema.optionalKey(Language),
+      view: Schema.optionalKey(TextView),
+      area: Schema.optionalKey(TextArea),
       search: Schema.optionalKey(Schema.String),
       edit: Schema.optionalKey(Schema.String),
     },
@@ -1183,6 +1192,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Order: "orders",
   Services: "services",
   NewService: "services.change",
+  EnterHoldings: "services.change",
   Service: "services",
   EditService: "services.change",
   ServiceChange: "services",

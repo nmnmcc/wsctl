@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Nota de débito {{note}} da fatura {{invoice}}, {{total}}",
     ServiceWelcome: `Serviço disponível: ${service}`,
     ServicePassword: `Senha: ${service}`,
+    ForwardRequested: "{{customer}} quer encaminhar e-mails para você",
     PassGiven: `{{customer}} dá acesso a ${service}`,
     MailboxSettings: "Caixa de e-mail {{mailbox}}",
     ServiceSuspended: `Serviço suspenso: ${service}`,
@@ -74,6 +75,7 @@ export const letters: LetterWords = {
     ServiceEnding: `Serviço termina em {{endsOn}}: ${service}`,
     LastDayAhead: `Último dia em {{endsOn}}: ${service}`,
     ServiceEnded: `Serviço encerrado: ${service}`,
+    ServiceDeletedSoon: `Dados excluídos em {{until}}: ${service}`,
     HoldingsGiven: "Transferido para outro cliente: {{holdings}}",
     HoldingsTaken: "Transferido para a sua conta: {{holdings}}",
     DomainRegistered: "{{domain}}, registrado",
@@ -216,6 +218,7 @@ export const letters: LetterWords = {
     key: "Chave de API",
     lastUsed: "Último uso",
     limit: "Limite",
+    forwarded: "E-mails para",
     linkUntil: "Link válido até",
     lockedUntil: "Bloqueio até",
     mailUser: "Nome de usuário",
@@ -286,7 +289,6 @@ export const letters: LetterWords = {
       "Até lá, você pode entrar e baixar suas faturas e seus arquivos. Depois disso, ninguém mais poderá entrar na conta.",
     code_by_mail: "A conta continua como está. Um código de acesso chega por e-mail a este endereço.",
     credit_back: "O valor está disponível novamente na conta.",
-    deleted: "No término, o serviço é excluído com todos os seus dados.",
     domain_ended: "Assim que o registro liberar o domínio, qualquer pessoa poderá registrá-lo.",
     domain_expired:
       "Sites e endereços de e-mail deste domínio talvez não funcionem mais. Depois do último dia para a renovação, outras pessoas podem registrá-lo.",
@@ -294,6 +296,7 @@ export const letters: LetterWords = {
     first_come: "O domínio fica com quem pedir primeiro. Esta é a única mensagem sobre ele.",
     follow:
       "Alguém pediu que as notícias sobre a rede fossem enviadas a este endereço. Sem a confirmação, nenhuma outra mensagem chega.",
+    forward_consent: "Nada é encaminhado sem o seu consentimento. Se você não fizer nada, nada chega.",
     former_links: "Os links anteriores não funcionam mais.",
     former_methods:
       "As formas de pagamento do titular anterior foram excluídas. Nada é cobrado automaticamente até que haja uma nova.",

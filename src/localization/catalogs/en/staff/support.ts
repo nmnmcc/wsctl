@@ -25,6 +25,10 @@ export const support = {
     closed: "Closed",
     all: "All",
     pinned: "Pinned",
+    unread: "Unread",
+    /** Since when somebody waits for an answer. */
+    waitsSince: (moment: string): string => `Waiting since ${moment}`,
+    urgency: { high: "High priority", low: "Low priority" },
     high: "High priority",
     of: (name: string): string => `Tickets of ${name}`,
     ofOne: "Tickets of one customer",
@@ -55,6 +59,17 @@ export const support = {
       remove: (tickets: Count): string =>
         plural(tickets, { one: `Delete ${tickets.text} ticket`, other: `Delete ${tickets.text} tickets` }),
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket closed`, other: `${tickets.text} tickets closed` }),
+      pinned: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket pinned`, other: `${tickets.text} tickets pinned` }),
+      unpinned: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket unpinned`, other: `${tickets.text} tickets unpinned` }),
+      changed: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket changed`, other: `${tickets.text} tickets changed` }),
+    },
     mergeHint: "The oldest one stays, with its number",
     block: (senders: Count): string =>
       plural(senders, { one: `Block ${senders.text} sender`, other: `Block ${senders.text} senders` }),
@@ -70,6 +85,7 @@ export const support = {
     message: "Message",
     priority: "Priority",
     send: "Send",
+    isMailed: "Send the message by mail",
   },
   ticket: {
     recipient: "To",

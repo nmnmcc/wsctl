@@ -9,7 +9,6 @@ import {
   type DomainFilter,
   type DomainView,
   type StaffDomainEntry,
-  type StaffDomainFilter,
   type StaffDomainView,
   TogetherAction,
 } from "#domain/Domains";
@@ -24,6 +23,7 @@ import { type HostName, isInternational } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
 import {
   type DomainExtra,
+  DomainField,
   isComingDomain,
   isLiveDomain,
   LiveDomainStatus,
@@ -33,6 +33,7 @@ import {
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as DomainWork from "./DomainWork.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer, registrar } from "./Jobs.ts";
@@ -423,9 +424,17 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
 
 /** Changes the record of a domain because staff want that, and nothing at its registrar. */
 export const revise = Effect.fn("Domains.revise")(function* (domain: Domain, values: Values) {
+  const before = yield* Described.domain(domain);
   yield* update(domain.id, values);
   yield* settle(domain.id);
-  yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
+  const changes = Described.differing(
+    DomainField.literals,
+    before,
+    yield* Described.domain(yield* domainFrom(domain.id)),
+  );
+  if (Array.isReadonlyArrayNonEmpty(changes)) {
+    yield* auditAccount({ _tag: "DomainEdited", ...reference(domain), changes });
+  }
 });
 
 /** How the record of a domain says from which day on it is to be paid. */
@@ -461,19 +470,19 @@ const endingBefore = (day: CalendarDate.CalendarDate) => ({
   ],
 });
 
-interface Wanted extends StaffDomainFilter {
+interface Wanted extends DomainFilter {
+  readonly customerId?: CustomerId;
   /** Only these, whichever part of the list they are in. */
   readonly ids?: ReadonlyArray<DomainId>;
 }
 
-const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, orderId, search, status }: Wanted) {
+const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, search, status }: Wanted) {
   const { read } = yield* Database;
   const isReached = yield* Reach.ofDomains;
   return yield* read.query.domains.findMany({
     where: {
       id: ids === undefined ? after(before) : { in: [...ids] },
       customerId: given(customerId),
-      orderId: given(orderId),
       status: given(status),
       ...(endsBefore === undefined ? {} : endingBefore(endsBefore)),
       RAW: (domain) => given(and(isReached(domain), matching(search, searchable.domain(domain)))),
@@ -516,11 +525,6 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allo
       return { ...domain, recurring: due(recurringAmount, what), customer, together };
     }),
   );
-});
-
-/** The domains that match, the newest first. */
-export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
 });
 
 /** Some domains as staff see them, not more than fit into a part of a list. */

@@ -78,6 +78,7 @@ const blank: { readonly [Deed in HoldingsDeed]: Work } = {
   Gateway: { _tag: "Gateway", gateway: null },
   ServiceStatus: { _tag: "ServiceStatus", status: "active" },
   DomainStatus: { _tag: "DomainStatus", status: "active" },
+  AutoRenew: { _tag: "AutoRenew", isAutomatic: false },
   Registrar: { _tag: "Registrar", work: "sync" },
   Remove: { _tag: "Remove" },
 };
@@ -141,6 +142,22 @@ const Handling = <M>(
         options: Array.map(DomainStatus.literals, (each) => ({ value: each, label: vocabulary.domainStatus[each] })),
       }),
     ],
+    AutoRenew: (work) => [
+      fields.segments(
+        {
+          path: `${cell.path}.isAutomatic`,
+          value: work.isAutomatic ? "on" : "off",
+          set: (next) => cell.set({ ...work, isAutomatic: next === "on" }),
+        },
+        {
+          label: sales.domain.autoRenew,
+          options: [
+            { value: "off", label: sales.domain.isOff },
+            { value: "on", label: sales.domain.isOn },
+          ],
+        },
+      ),
+    ],
     Panel: (work) => {
       const at = Form.at({ ...cell, value: work }, "work");
       return at.value._tag === "Suspend"
@@ -151,7 +168,7 @@ const Handling = <M>(
             { path: at.path, value: at.value, set: (terms) => at.set({ _tag: "Suspend", ...terms }) },
             true,
           )
-        : [at.value._tag === "Terminate" && certain(sales.service.terminateConsequence)];
+        : [at.value._tag === "Terminate" && certain(sales.service.terminateManyConsequence)];
     },
     Registrar: (work) => [
       fields.select(
@@ -177,17 +194,19 @@ const Handling = <M>(
 const Refused = { refused: Refusals(Schema.String) };
 const Message = UiSchema.TaggedEnum({ Done: Refused, Sent: { refused: HoldingsRefusals } });
 
-const Route = StaffRoute.subset(["CustomerProducts", "Services"]);
+const Route = StaffRoute.subset(["CustomerProducts", "Domains", "Services"]);
 
 /** The page with a form in front of it, or without one. */
 const pageWith = (route: typeof Route.Type, form?: HoldingsDeed) => {
   const asked = form === undefined ? {} : { form };
   return route._tag === "Services"
     ? StaffRoute.Services.href({ search: { ...Struct.omit(route.search, ["form"]), ...asked } })
-    : StaffRoute.CustomerProducts.href({
-        params: route.params,
-        search: { ...Struct.omit(route.search, ["form"]), ...asked },
-      });
+    : route._tag === "Domains"
+      ? StaffRoute.Domains.href({ search: { ...Struct.omit(route.search, ["form"]), ...asked } })
+      : StaffRoute.CustomerProducts.href({
+          params: route.params,
+          search: { ...Struct.omit(route.search, ["form"]), ...asked },
+        });
 };
 
 export const HoldingsActions = Html.component({
@@ -227,6 +246,7 @@ export const HoldingsActions = Html.component({
         ...deeds,
         Price: sales.price,
         Cycle: own.cycle,
+        AutoRenew: sales.domain.autoRenew,
         NextDue: sales.nextDue,
         Suspend: own.suspend,
         Terminate: own.terminate,
@@ -241,6 +261,7 @@ export const HoldingsActions = Html.component({
         Gateway: "payment",
         ServiceStatus: "edit",
         DomainStatus: "edit",
+        AutoRenew: "renew",
         Registrar: "domain",
         Remove: "delete",
       } as const satisfies Record<HoldingsDeed, unknown>;
@@ -255,6 +276,7 @@ export const HoldingsActions = Html.component({
         Gateway: true,
         ServiceStatus: isOf.services,
         DomainStatus: isOf.domains,
+        AutoRenew: isOf.domains,
         Registrar: isOf.domains,
         // Records are not deleted across customers.
         Remove: route._tag === "CustomerProducts",
@@ -287,6 +309,13 @@ export const HoldingsActions = Html.component({
                   label: texts.customers.customer.write,
                   icon: "mail",
                   href: StaffRoute.WriteMail.href({ search: { customers } }),
+                },
+              route._tag === "Domains" &&
+                Array.isReadonlyArrayNonEmpty(domains) && {
+                  label: texts.reports.exports.export,
+                  icon: "download",
+                  isFile: true,
+                  href: addressIn(visit.site, addresses.staffDomains.file({ query: { domains } })),
                 },
               route._tag === "Services" &&
                 Array.isReadonlyArrayNonEmpty(held.services) && {

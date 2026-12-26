@@ -2,8 +2,8 @@
  * A telephone number with its country calling code, such as `+81 3 1234 5678`, stored without spaces. People may leave
  * the code out where the country is known.
  */
-import { Predicate, Schema, SchemaTransformation } from "effect";
-import { isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js";
+import { Array, pipe, Predicate, Record, Schema, SchemaTransformation } from "effect";
+import { getCountries, isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js";
 
 import { completed } from "./Completed.ts";
 import { expects } from "./Problem.ts";
@@ -47,6 +47,22 @@ export const reachable = <S extends Schema.Constraint & { readonly Encoded: Reac
       ? { ...written, phone: dialledIn(written.address?.country, written.phone) }
       : written,
   );
+
+/**
+ * Every number that somebody can mean who writes it as it is dialled, with its calling code, by the digits that follow that
+ * code. What comes before a number differs: 0 in Germany, 06 in Hungary, 8 in Russia, and other digits before one abroad.
+ * Nobody says in which country they are, so each is asked. What is no number has none.
+ */
+export const dialled = (text: string): Readonly<Record<string, ReadonlyArray<string>>> =>
+  /^[\d\s+()/.-]+$/u.test(normalized("NFKC")(text))
+    ? pipe(
+        Array.map(getCountries(), (country) => parse(text, country)),
+        Array.filter((number) => number?.isPossible() === true),
+        Array.filter(Predicate.isNotUndefined),
+        Array.groupBy(({ nationalNumber }) => nationalNumber),
+        Record.map((same) => Array.dedupe(Array.map(same, ({ number }) => number))),
+      )
+    : {};
 
 /** The number in groups, as it is dialled from abroad. */
 export const format = (phone: Phone): string => parse(phone)?.formatInternational() ?? phone;

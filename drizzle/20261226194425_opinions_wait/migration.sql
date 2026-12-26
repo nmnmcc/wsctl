@@ -1,0 +1,2 @@
+ALTER TABLE "tickets" ADD COLUMN "asks_opinion_at" timestamptz;--> statement-breakpoint
+CREATE INDEX "tickets_asks_opinion_at_index" ON "tickets" ("asks_opinion_at") WHERE "asks_opinion_at" is not null;

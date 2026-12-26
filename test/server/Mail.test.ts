@@ -861,9 +861,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           yield* Post.deliver(toCustomer(id), { _tag: "CancellationReceived", requestId: request.id });
           return (yield* Post.onlyLetter).text;
         });
-      assert.include(yield* told("end_of_period"), "End: 15 Feb 2025");
+      const later = yield* told("end_of_period");
+      assert.include(later, "End: 15 Feb 2025");
+      assert.include(later, "Data erased on: 15 Feb 2025");
       const now = yield* told("immediate");
-      assert.include(now, "is deleted with all its data");
+      assert.include(now, "Data erased on: 15 Jan 2025");
       assert.notInclude(now, "End:");
     }),
   );

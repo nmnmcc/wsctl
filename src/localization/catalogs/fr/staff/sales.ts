@@ -26,6 +26,7 @@ export const sales: StaffTexts["sales"] = {
   agreedHint: "Avant remise du groupe",
   orderedOn: "Date de commande",
   endedOn: "Date de fin",
+  keptUntil: "Données supprimées le",
   username: "Nom d’utilisateur",
   ip: "Adresse IP",
   writeToCustomers: "Écrire aux clients",
@@ -99,6 +100,37 @@ export const sales: StaffTexts["sales"] = {
     isInvoiced: "Facturer le premier paiement maintenant",
     isInvoicedHint: "Sinon payé jusqu’à la prochaine échéance",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Objet",
+    source: "Source",
+    byHand: "À la main",
+    add: "Ajouter une ligne",
+    again: "Relire",
+    submit: (count: Count) =>
+      plural(count, {
+        one: `Saisir ${count.text} élément`,
+        many: `Saisir ${count.text} d’éléments`,
+        other: `Saisir ${count.text} éléments`,
+      }),
+    entered: (count: Count) =>
+      plural(count, {
+        one: `${count.text} élément saisi`,
+        many: `${count.text} d’éléments saisis`,
+        other: `${count.text} éléments saisis`,
+      }),
+    left: "Non saisis",
+    none: "Plus rien à saisir",
+    listed: "Selon le tarif",
+    aligns: "Réappliquer le forfait",
+    mails: "Prévenir les clients par e-mail",
+    hides: "Masquer les autres",
+    hidden: "Masqués",
+    show: "Afficher à nouveau",
+    locked: "Verrouillé",
+    plan: (plan: string) => `Forfait ${plan}`,
+    until: (day: string) => `Domaine, jusqu’au ${day}`,
+  },
   orders: {
     search: "Numéro, client, domaine ou IP",
     deeds: { accept: "Accepter", refuse: "Refuser", remove: "Supprimer" },
@@ -138,7 +170,8 @@ export const sales: StaffTexts["sales"] = {
     full: "Aucun serveur disponible",
     byServer: "Celle du serveur",
     endsRunning: "Supprimer aussi les services actifs",
-    endsRunningHint: "Avec toutes leurs données ; les domaines enregistrés restent",
+    endsRunningHint:
+      "Avec toutes leurs données, sauf si un autre service utilise le compte ; les domaines enregistrés restent",
     reopen: "Remettre en attente",
     reopenQuestion: (number: string) => `Remettre la commande ${number} en attente`,
     reopenConsequence: "Ce qui a pris fin attend sa mise en place et est refacturé s’il est impayé",
@@ -334,6 +367,8 @@ export const sales: StaffTexts["sales"] = {
     terminateQuestion: (name: string) => `Supprimer ${name}`,
     terminateConsequence:
       "Tous les fichiers, bases de données et boîtes aux lettres sont supprimés ; action définitive",
+    terminateManyConsequence:
+      "Supprime tous les fichiers, bases de données et boîtes aux lettres, sauf ceux des comptes utilisés par un autre service ; action définitive",
     disk: "Espace disque",
     traffic: "Trafic ce mois-ci",
     ofLimit: (used: string, limit: string) => `${used} sur ${limit}`,
@@ -357,6 +392,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "Entièrement payé à partir du",
     lastDay: "Prend fin automatiquement le",
     lastDayHint: "Suppression avec toutes les données",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Plus rien à payer",
     end: "Mettre fin au service",
     changeEnd: "Modifier la fin",
     ending: {
@@ -371,6 +408,7 @@ export const sales: StaffTexts["sales"] = {
       deletion: "Données supprimées",
       deletionOf: (size: string) => `Données supprimées, ${size}`,
       remains: "Pas de panneau, données conservées sur le serveur",
+      stays: "Le compte reste, un autre service l’utilise",
       credit: "Crédit",
     },
     stopDomain: (domain: string) => `Ne plus renouveler ${domain}`,
@@ -539,7 +577,13 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   domains: {
-    search: "Nom de domaine",
+    search: "Nom de domaine ou client",
+    states: {
+      expiring: (days) => `Expire sous ${days.text} jours`,
+      late: "Renouvellement en retard",
+      differing: "Différent au bureau d’enregistrement",
+    },
+    added: "Ajouté le",
     expiresOn: "Expire le",
     registrar: "Bureau d’enregistrement",
   },

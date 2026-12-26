@@ -189,7 +189,10 @@ const said = Effect.fnUntraced(function* (
   ip: string,
 ) {
   if (sealed === null) return "wrong";
-  const secret = Redacted.value(yield* Vault.use((vault) => vault.open("captcha", sealed)));
+  const kept = yield* Effect.option(Vault.use((vault) => vault.open("captcha", sealed)));
+  // Nobody can ask the service without it, so the puzzle of wsctl stands in until it is entered again.
+  if (Option.isNone(kept)) return "unknown";
+  const secret = Redacted.value(kept.value);
   const { verifying } = yield* Http;
   const request = HttpClientRequest.post(verifiers[service], { acceptJson: true }).pipe(
     HttpClientRequest.bodyUrlParams({

@@ -17,6 +17,9 @@ import { kindOf, nameOf, pageOf } from "./Name.ts";
 
 const monthsIn = (what: Renewing): number => (what._tag === "Domain" ? what.years * 12 : monthsOf(what.cycle));
 
+/** Whether it is over on its day, and nothing is to be paid for it any more. */
+const ends = ({ invoice, isAutomatic }: OutlookEntry): boolean => !isAutomatic && invoice === null;
+
 export const RenewalTable = <M>(
   h: Html.H<M>,
   words: Wording,
@@ -26,7 +29,7 @@ export const RenewalTable = <M>(
   empty: Nothing,
 ) => {
   const { format, messages } = words;
-  const { renewals: own } = texts;
+  const { home, renewals: own } = texts;
   const { document } = messages;
 
   /** What is invoiced waits for its payment, and anything else can be paid for before that. */
@@ -54,13 +57,13 @@ export const RenewalTable = <M>(
           ),
       },
       { name: texts.domains.renewals.term, cell: ({ what }) => format.months(monthsIn(what)) },
-      { name: own.day, cell: ({ day }) => Day(h, words, day) },
+      { name: own.day, cell: (entry) => (ends(entry) ? home.endsOn(format.day(entry.day)) : Day(h, words, entry.day)) },
       {
         name: messages.common.payMethods.method,
         cell: ({ day, method }) => method !== null && Charged(h, words, method, day),
       },
       { name: own.automatic, cell: (entry) => AutoRenewal(h, words, texts, session, entry, true) },
-      { name: document.amount, cell: ({ price }) => format.money(price), isNumber: true },
+      { name: document.amount, cell: (entry) => (ends(entry) ? null : format.money(entry.price)), isNumber: true },
       { name: null, cell: paying },
     ],
   });

@@ -1,6 +1,7 @@
 /** Why another system did not do what it was asked to. */
 import { Effect, Schema } from "effect";
 
+import { Refused } from "#domain/Errors";
 import { FailureCause } from "#domain/Payments";
 import { Fingerprint } from "#domain/Servers";
 
@@ -25,6 +26,18 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
 }
 
 export const isModuleError = Schema.is(ModuleError);
+
+const rules = {
+  Unsupported: "module_unavailable",
+  Refused: "module_refused",
+  Unreachable: "module_unreachable",
+} as const;
+
+/** The rule by which something is refused here that another system did not do. */
+export const ruleOf = ({ reason }: ModuleError) => rules[reason];
+
+/** The same for staff, who learn what the other system said, so that they can do something about it. */
+export const refusalOf = (error: ModuleError) => new Refused({ rule: ruleOf(error), detail: error.detail });
 
 export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
 

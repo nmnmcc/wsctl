@@ -47,8 +47,11 @@ message that nobody has answered. If the last message shall count, turn off **Ke
 last message. The field beside the search puts them in the order of their last message, or of their priority. The list renews
 itself while it is open.
 
-**Due** says until when you are to answer, in red once that has passed. **Auto-close** has the day on which a ticket
-[closes by itself](#silent-tickets) unless the customer writes.
+Each ticket says until when you are to answer, in red once that has passed. Where nothing is due it says since when somebody
+waits, and in the order of the last message when that was written. Below stands what is not as usual: that there is
+something you have not read, a status other than **Unanswered**, a priority other than **Medium**, and who takes care of it. The
+**Table** has columns for these, and in **Auto-close** the day on which a ticket [closes by itself](#silent-tickets) unless the
+customer writes.
 
 The API has more to look at them by. `GET /api/staff/ticket-desk` says how many tickets wait and since when the first one
 does, how many of these you take care of and how many nobody does, and how many are late. `GET /api/staff/ticket-desks`
@@ -61,7 +64,8 @@ whether you take care of a ticket or watch it.
 
 Tick some tickets in the **Table** to work on them all at once: hand them over with a note, set their status, give them tags or take some
 away, pin, merge, close or delete them. When you delete unwanted mail, you can also block its senders: wsctl ignores mail
-from them from now on, as **Settings → Unwanted mail** shows.
+from them from now on, as **Settings → Unwanted mail** shows. What was done to how many is told
+then, and **Undo** takes back for a few seconds that they were closed, pinned or given another status.
 
 Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
 mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic
@@ -183,11 +187,18 @@ the `note` of `POST /api/staff/tickets/{id}/replies`.
 
 ## Opening a ticket for somebody
 
-Staff can write first, to a customer or to somebody without an account. In the API they can say at once who gets copies, who
-takes care of the ticket, by which words it is found again, and a note for their colleagues. If the message is `internal`,
-such as for what somebody said on the telephone, it is a note itself: nobody gets a mail, the ticket waits for your staff, and the
-customer hears of it once somebody answers. A ticket also says how it came (`source`): from the pages, by mail, on the
-telephone, from your staff, or from wsctl for something to do by hand.
+Staff can write first, to a customer or to somebody without an account, with **New ticket**. They say who takes care of the
+ticket, and beside the form stand what the customer has and owes, and the tickets of theirs that are open. Below **Send the
+message by mail** is the address that it goes to.
+
+What somebody has said on the telephone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
+outside gets a mail, the ticket waits for your staff, and the customer hears of it once somebody answers. The **Contact** is who
+has called for the customer, and beside the form you compare their [telephone PIN](security.md#on-the-phone). **Check caller**, in
+the menu of a customer, leads here as well.
+
+In the API staff can also say at once who gets copies, by which words the ticket is found again, and a note for their
+colleagues. If the message is `internal`, it is a note itself. A ticket says how it came (`source`): from the pages, by mail, on
+the telephone, from your staff, or from wsctl for something to do by hand.
 
 ## Drafts
 
@@ -432,7 +443,9 @@ done, what was dropped, and what has failed and why.
 
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
 that says so, with the way back: any answer opens it again. **Close silent tickets** under **Settings → Support** says after how
-many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked.
+many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked. A ticket
+that should have closed more than a day ago closes without a mail, such as those that were silent for long when you switch
+this on or set a shorter time.
 
 ## Numbers
 
@@ -476,7 +489,8 @@ whose key means something else there gets another, such as `server_2`.
 Customers can say of every single answer whether it was useful, and take that back. **Support by department** under **Reports** shows
 which part of them was. If a department asks for an opinion, they can also say how good the help of each colleague was once their ticket is
 closed, from very bad to very good, and write what else they think. They get a mail about it, once per
-ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
+ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail. The mail that asks for it goes out half a
+minute after the ticket was closed, so not if somebody opens it again until then.
 
 The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
 **Reports** shows how each colleague does, **Opinions about tickets** what was written, and **Low scores** each score of one or
