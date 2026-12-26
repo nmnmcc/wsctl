@@ -193,7 +193,7 @@ message by mail** is the address that it goes to.
 
 What somebody has said on the telephone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
 outside gets a mail, the ticket waits for your staff, and the customer hears of it once somebody answers. The **Contact** is who
-has called for the customer, and beside the form you compare their [telephone PIN](security.md#on-the-phone). **On the phone**, in
+has called for the customer, and beside the form you compare their [telephone PIN](security.md#on-the-phone). **Check caller**, in
 the menu of a customer, leads here as well.
 
 In the API staff can also say at once who gets copies, by which words the ticket is found again, and a note for their
