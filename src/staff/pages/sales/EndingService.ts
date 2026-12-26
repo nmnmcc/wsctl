@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
-import { CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { Consequence } from "#domain/Consequences";
 import { ServiceId } from "#domain/Ids";
 import { ServiceCourse } from "#domain/ServiceCourse";
@@ -105,11 +105,13 @@ const EndingEffects = Html.component({
       const more: ReadonlyArray<Effect | false> = [
         service.panel === null
           ? { icon: "server", name: own.remains }
-          : {
-              icon: "delete",
-              name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
-              end: format.day(ending.endsOn),
-            },
+          : service.sharedWith !== null
+            ? { icon: "server", name: own.stays, end: serviceTitle(words, texts, service.sharedWith) }
+            : {
+                icon: "delete",
+                name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
+                end: format.day(addDays(ending.endsOn, service.keptFor ?? 0)),
+              },
         // An add-on does not outlive its service.
         ...pipe(
           service.addons,

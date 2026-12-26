@@ -75,6 +75,7 @@ export const letters: LetterWords = {
     ServiceEnding: `Fin du service le {{endsOn}} : ${service}`,
     LastDayAhead: `Dernier jour le {{endsOn}} : ${service}`,
     ServiceEnded: `Fin du service : ${service}`,
+    ServiceDeletedSoon: `Suppression des données le {{until}} : ${service}`,
     HoldingsGiven: "Transféré à un autre client : {{holdings}}",
     HoldingsTaken: "Transféré sur votre compte : {{holdings}}",
     DomainRegistered: "{{domain}}, enregistré",
@@ -288,7 +289,6 @@ export const letters: LetterWords = {
       "D’ici là, vous pouvez vous connecter et télécharger vos factures et vos fichiers. Ensuite, plus personne ne pourra se connecter au compte.",
     code_by_mail: "Le compte reste tel quel. Un code de connexion arrive par e-mail à cette adresse.",
     credit_back: "Le montant est de nouveau disponible sur le compte.",
-    deleted: "À sa fin, le service est supprimé avec toutes ses données.",
     domain_ended: "Dès que le registre libère le domaine, tout le monde peut l’enregistrer.",
     domain_expired:
       "Les sites et les adresses e-mail de ce domaine ne fonctionnent peut-être plus. Après le dernier jour de renouvellement, d’autres peuvent l’enregistrer.",

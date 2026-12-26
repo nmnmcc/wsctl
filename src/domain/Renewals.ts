@@ -99,7 +99,7 @@ export const Renewing = Schema.TaggedUnion({
   Service: {
     ...ServiceName.fields,
     quantity: Schema.Int,
-    addons: Schema.Array(ServiceName),
+    addons: Schema.Array(Schema.Struct({ ...ServiceName.fields, quantity: Schema.Int })),
     cycle: Recurring,
   },
   Domain: { ...DomainName.fields, years: Schema.Int },

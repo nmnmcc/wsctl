@@ -89,7 +89,7 @@ export const Products = Html.component({
         const { addons, domain, paidOnce, product: name, quantity } = product;
         const all = [
           ...(domain === null ? [] : [counted(words, translate(name), quantity)]),
-          ...Array.map(addons, translate),
+          ...Array.map(addons, (addon) => counted(words, translate(addon.product), addon.quantity)),
           ...(paidOnce === null ? [] : [own.once]),
         ];
         return Array.isReadonlyArrayEmpty(all) ? null : format.list(all);

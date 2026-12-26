@@ -72,6 +72,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceEnding: "サービス終了の予告",
     LastDayAhead: "サービスの最終日の予告",
     ServiceEnded: "サービスの終了",
+    ServiceDeletedSoon: "終了したサイトのデータ削除の予告",
     HoldingsGiven: "移管（これまでの顧客宛て）",
     HoldingsTaken: "移管（新しい顧客宛て）",
     DomainRegistered: "ドメイン登録の完了",

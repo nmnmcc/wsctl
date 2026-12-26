@@ -93,7 +93,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
       const addon = yield* known(read.query.services.findFirst({ where: { parentId: service.id } }));
       World.isWith(together.what, {
         id: service.id,
-        addons: [{ id: addon.id, domain: service.domain, product: { en: "Backups" } }],
+        addons: [{ id: addon.id, domain: service.domain, product: { en: "Backups" }, quantity: 1 }],
       });
 
       yield* World.onAccount(id, end(addon.id));

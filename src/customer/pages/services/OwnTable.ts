@@ -23,7 +23,8 @@ export const OwnTable = <M>(
 ) => {
   const { home: own, services } = texts;
   const { format, translate } = words;
-  const product = ({ product: name, quantity }: OwnServiceEntry) => counted(words, translate(name), quantity);
+  const product = ({ product: name, quantity }: Pick<OwnServiceEntry, "product" | "quantity">) =>
+    counted(words, translate(name), quantity);
 
   const certificate = ({ certificate: shown }: OwnServiceEntry) =>
     shown === null
@@ -45,7 +46,7 @@ export const OwnTable = <M>(
       {
         name: own.plan,
         cell: (entry) =>
-          format.list([...(entry.domain === null ? [] : [product(entry)]), ...Array.map(entry.addons, translate)]),
+          format.list([...(entry.domain === null ? [] : [product(entry)]), ...Array.map(entry.addons, product)]),
       },
       { name: own.space, cell: ({ space }) => spaceIn(words, texts, space) },
       { name: own.certificate, cell: certificate },

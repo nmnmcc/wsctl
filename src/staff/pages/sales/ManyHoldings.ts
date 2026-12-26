@@ -168,7 +168,7 @@ const Handling = <M>(
             { path: at.path, value: at.value, set: (terms) => at.set({ _tag: "Suspend", ...terms }) },
             true,
           )
-        : [at.value._tag === "Terminate" && certain(sales.service.terminateConsequence)];
+        : [at.value._tag === "Terminate" && certain(sales.service.terminateManyConsequence)];
     },
     Registrar: (work) => [
       fields.select(

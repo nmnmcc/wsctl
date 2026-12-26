@@ -258,60 +258,78 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("read what is used, choose another plan, and cancel a website and keep it after all", () =>
-    Effect.gen(function* () {
-      const { page, problems } = yield* arriving(lena);
-      const inFront = page.locator("dialog[open]");
-      const main = page.locator("main");
-      const looksRight = looksRightOn(page, problems);
-      yield* go(page, "/sites/toechter.example");
-      yield* asked(() => main.getByRole("row", { name: /^Hosting/u }).waitFor());
-      yield* looksRight;
+  it.effect(
+    "read what is used, order another plan and take that back, and cancel a website and keep it after all",
+    () =>
+      Effect.gen(function* () {
+        const { page, problems } = yield* arriving(lena);
+        const inFront = page.locator("dialog[open]");
+        const main = page.locator("main");
+        const looksRight = looksRightOn(page, problems);
+        yield* go(page, "/sites/toechter.example");
+        yield* asked(() => main.getByRole("row", { name: /^Hosting/u }).waitFor());
+        yield* looksRight;
 
-      yield* follow(page, "Usage");
-      yield* press(page, "Refresh");
-      yield* asked(() => page.getByText("Usage updated", { exact: true }).waitFor());
-      yield* asked(() => main.getByRole("row", { name: /^Disk space/u }).waitFor());
-      // It lies over the end of a short page for a moment.
-      yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
-      yield* looksRight;
-      yield* follow(page, "Set limit");
-      yield* asked(() => inFront.getByRole("textbox", { name: /^Limit per month/u }).fill("5"));
-      yield* asked(() => inFront.locator("label", { hasText: "Suspend at the limit" }).click());
-      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => main.getByText("€5.00, then suspended").waitFor());
-      yield* asked(() => inFront.waitFor({ state: "detached" }));
-      yield* looksRight;
-      yield* follow(page, "Access");
-      yield* asked(() => main.getByRole("heading", { name: "Sign-in details" }).waitFor());
-      yield* looksRight;
+        yield* follow(page, "Usage");
+        yield* press(page, "Refresh");
+        yield* asked(() => page.getByText("Usage updated", { exact: true }).waitFor());
+        yield* asked(() => main.getByRole("row", { name: /^Disk space/u }).waitFor());
+        // It lies over the end of a short page for a moment.
+        yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
+        yield* looksRight;
+        yield* follow(page, "Set limit");
+        yield* asked(() => inFront.getByRole("textbox", { name: /^Limit per month/u }).fill("5"));
+        yield* asked(() => inFront.locator("label", { hasText: "Suspend at the limit" }).click());
+        yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+        yield* asked(() => main.getByText("€5.00, then suspended").waitFor());
+        yield* asked(() => inFront.waitFor({ state: "detached" }));
+        yield* looksRight;
+        yield* follow(page, "Access");
+        yield* asked(() => main.getByRole("heading", { name: "Sign-in details" }).waitFor());
+        yield* looksRight;
 
-      yield* follow(page, "Plan");
-      yield* asked(() => main.locator("label", { hasText: "Business" }).click());
-      const pay = main.getByRole("button", { name: /^Pay /u });
-      yield* asked(() => pay.waitFor());
-      yield* looksRight;
-      yield* asked(() => pay.click());
-      yield* asked(() => page.waitForURL("**/invoices/*"));
-      yield* follow(page, "Calculation");
-      // Lena's invoices are written in German, whatever language she reads the page in.
-      yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());
-      yield* looksRight;
+        yield* follow(page, "Plan");
+        yield* asked(() => main.locator("label", { hasText: "Business" }).click());
+        const pay = main.getByRole("button", { name: /^Pay /u });
+        yield* asked(() => pay.waitFor());
+        yield* looksRight;
+        yield* asked(() => pay.click());
+        yield* asked(() => page.waitForURL("**/orders/*"));
+        yield* asked(() => main.getByText("Change from Starter to Business").waitFor());
+        yield* looksRight;
+        yield* asked(() => main.getByRole("link", { name: /^INV-/u }).first().click());
+        yield* follow(page, "Calculation");
+        // Lena's invoices are written in German, whatever language she reads the page in.
+        yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());
+        yield* looksRight;
 
-      yield* go(page, "/sites/toechter.example");
-      yield* press(page, "More actions");
-      yield* asked(() => entryIn(page, "Cancel service").click());
-      const end = main.getByRole("button", { name: "Cancel service" });
-      yield* asked(() => end.waitFor());
-      yield* looksRight;
-      yield* asked(() => end.click());
-      const keep = main.getByRole("button", { name: "Withdraw cancellation" });
-      yield* asked(() => keep.waitFor());
-      yield* looksRight;
-      yield* asked(() => keep.click());
-      yield* asked(() => main.getByRole("button", { name: "Control panel" }).waitFor());
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
+        const waits = main.locator(".notice", { hasText: "Change from Starter to Business" });
+        yield* go(page, "/sites/toechter.example");
+        yield* asked(() => waits.getByRole("link", { name: /^Pay /u }).waitFor());
+        yield* looksRight;
+        yield* follow(page, "Plan");
+        yield* asked(() => waits.waitFor());
+        assert.strictEqual(yield* asked(() => main.getByRole("radio").count()), 0, "one change after the other");
+        yield* looksRight;
+        yield* asked(() => waits.getByRole("button", { name: "Cancel order" }).click());
+        yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Cancel order" }).click());
+        yield* asked(() => main.locator("label", { hasText: "Business" }).waitFor());
+        assert.strictEqual(yield* asked(() => waits.count()), 0);
+
+        yield* go(page, "/sites/toechter.example");
+        yield* press(page, "More actions");
+        yield* asked(() => entryIn(page, "Cancel service").click());
+        const end = main.getByRole("button", { name: "Cancel service" });
+        yield* asked(() => end.waitFor());
+        yield* looksRight;
+        yield* asked(() => end.click());
+        const keep = main.getByRole("button", { name: "Withdraw cancellation" });
+        yield* asked(() => keep.waitFor());
+        yield* looksRight;
+        yield* asked(() => keep.click());
+        yield* asked(() => main.getByRole("button", { name: "Control panel" }).waitFor());
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("have their statement sent by itself, and read on which day the next one comes", () =>
@@ -346,6 +364,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => renewing.waitFor());
       assert.isTrue(yield* isOn());
       yield* asked(() => renewing.click());
+      const row = page.locator("main .list tr", { hasText: "schmidt-und-toechter.org" });
+      yield* asked(() => row.getByText(/^Ends on /u).waitFor());
+      assert.strictEqual(yield* asked(() => row.getByText("€").count()), 0, "nothing is paid for what ends");
       yield* asked(() => undo.click());
       yield* asked(() => page.getByText("Undone", { exact: true }).waitFor());
       assert.isTrue(yield* isOn());
@@ -363,6 +384,16 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.getByRole("button", { name: /^Pay /u }).click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see in the list of invoices what is left to pay, as in its sum", () =>
+    Effect.gen(function* () {
+      const { page } = yield* arriving(lena);
+      yield* go(page, "/invoices");
+      const corrected = page.locator("main .list tr", { hasText: "of €267.75" });
+      yield* asked(() => corrected.waitFor());
+      assert.include(yield* asked(() => corrected.innerText()), "€214.20");
     }).pipe(Effect.scoped),
   );
 

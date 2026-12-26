@@ -268,6 +268,7 @@ export const services = {
     reason: "Reason",
     withdrawsInvoice: (number: string) => `Invoice ${number} withdrawn`,
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
+    stays: "Data stay, another service uses them",
   },
   plan: {
     difference: "Difference",
@@ -280,5 +281,7 @@ export const services = {
     from: (day: string, cycle: string) => `${cycle} from ${day}`,
     apply: "Change",
     changed: "Plan changed",
+    /** Below a change that was ordered. */
+    oncePaid: "Made once it is paid",
   },
 };

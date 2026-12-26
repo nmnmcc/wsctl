@@ -1,0 +1,104 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8b3673fb-c173-4a2a-8856-6a2d933ad47b",
+  "prevIds": [
+    "06064152-e3e3-479c-ba43-78e1edb94d36",
+    "0d78e8a2-f24d-488b-8224-a7c049b0a836"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_address_taken"
+      ],
+      "writes": [
+        "s|idx|public.services_address_taken",
+        "n|idx|public.services_address_taken",
+        "e|idx|public.services_address_taken",
+        "n|rel|public.services_address_taken"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.domain"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "c4f3f4a5084ba415"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_ended",
+        "n|ck|public.services.services_ended",
+        "e|ck|public.services.services_ended",
+        "n|con|public.services.services_ended"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.status",
+        "n|col|public.services.terminated_on",
+        "n|col|public.services.kept_until"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_kept",
+        "n|ck|public.services.services_kept",
+        "e|ck|public.services.services_kept",
+        "n|con|public.services.services_kept"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.kept_until",
+        "n|col|public.services.terminated_on"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_ended",
+        "value": "\"status\" in ('terminated', 'cancelled', 'fraud') or num_nonnulls(\"terminated_on\", \"kept_until\") = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_kept",
+        "value": "\"kept_until\" is null or \"terminated_on\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"services_address_taken\"]",
+      "set": {
+        "where": "\"is_temporary_domain\" and (\"status\" not in ('cancelled', 'terminated') or \"kept_until\" is not null)"
+      }
+    }
+  ]
+}

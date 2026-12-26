@@ -20,8 +20,8 @@ import { NotFound } from "#domain/Errors";
 import type { OptionValueId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { rangeFrom } from "#domain/Options";
-import type { PlanInOrder } from "#domain/Orders";
 import * as Proration from "#domain/Proration";
+import type { PlanInOrder } from "#domain/Purchases";
 import * as Tax from "#domain/Tax";
 import type {
   CycleShare,
@@ -49,6 +49,7 @@ import * as Ordering from "./Ordering.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { isBilled, isPlanned, plannedOn } from "./PlannedChanges.ts";
 import * as Pricing from "./Pricing.ts";
+import { namedNow } from "./Purchases.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
@@ -633,6 +634,7 @@ const enter = Effect.fnUntraced(function* (situation: Situation, wanted: Priced,
         .insert(tables.upgrades)
         .values({
           ...exchangeOf(situation, wanted),
+          about: namedNow({ ...service, product: situation.product }),
           serviceId: service.id,
           anchorDay: wanted.anchorDay,
           starts,
@@ -716,12 +718,13 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });
     return undefined;
   }
-  const { line, ...invoice } = yield* billed(situation, wanted, id, {
+  const { line, orderId, ...invoice } = yield* billed(situation, wanted, id, {
     description: nameOf(yield* accountWording, situation, wanted),
     amount: owed,
     taxable: product.taxable,
   });
-  return yield* Invoices.raise({ ...invoice, lines: [line], due: today, announce: true });
+  const raised = yield* Invoices.raise({ ...invoice, orderId, lines: [line], due: today, announce: true });
+  return { ...raised, order: orderId };
 });
 
 /** What customers order is made when it is paid. */
