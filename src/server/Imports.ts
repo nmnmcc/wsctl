@@ -107,6 +107,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
     faults,
     ignored,
     unassigned: [],
+    met: [],
     counts: [],
     sums: [],
     numbers: [],
@@ -114,11 +115,16 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   };
   if (Array.isReadonlyArrayNonEmpty(faults)) return nothing;
 
-  const ground = yield* survey(source, rows);
+  const ground = yield* survey(plan, rows);
   const judged = yield* judge(ground, rows, source);
   const entries = entriesOf(judged);
   const counts = countsOf(entries);
-  const seen = { ...nothing, counts, entries, unassigned: unassignedIn(rows, entries) };
+  const met = Array.map(Array.fromIterable(ground.met), ([id, { account, ...meeting }]) => ({
+    id,
+    ...meeting,
+    here: Struct.pick(account, ["id", "name"]),
+  }));
+  const seen = { ...nothing, counts, entries, met, unassigned: unassignedIn(rows, entries) };
   const isWhole = Array.every(counts, ({ refused }) => refused === 0);
   if (!isWhole && !mode.isPartial && !mode.isTrial) return seen;
 

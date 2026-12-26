@@ -51,6 +51,8 @@ export const imports: StaffTexts["imports"] = {
   here: "In wsctl",
   unread: "Nicht gelesen",
   unassigned: "Nicht zugeordnet",
+  met: "Schon vorhanden",
+  isSame: "Dasselbe Kundenkonto",
   tryIt: "Probelauf starten",
   trial: "Probelauf",
   state: {
@@ -67,7 +69,13 @@ export const imports: StaffTexts["imports"] = {
   undone: "Nicht umkehrbar",
   rest: "Abgelehntes bleibt mit allem, was dazugehört, außen vor; nicht umkehrbar",
   outcome: { added: "Neu", known: "Unverändert", changed: "Dort geändert", refused: "Abgelehnt" },
-  sum: { invoiced: "Berechnet", paid: "Bezahlt", open: "Offen", credit: "Guthaben" },
+  sum: {
+    invoiced: "Berechnet",
+    paid: "Bezahlt",
+    open: "Offen",
+    credit: "Guthaben",
+    recurring: "Wiederkehrend pro Jahr",
+  },
   amount: "Betrag",
   thereSum: "Dort",
   hereSum: "Hier",
@@ -79,6 +87,7 @@ export const imports: StaffTexts["imports"] = {
   problem: "Problem",
   more: (count) => `${count} weitere`,
   one,
+  written: (value: string, problem: string) => `„${value}“: ${problem}`,
   fault: (format) => ({
     NotUtf8: () => "Nicht in UTF-8",
     Unreadable: () => "Ab dieser Zeile nicht lesbar",
@@ -103,6 +112,7 @@ export const imports: StaffTexts["imports"] = {
     Unallotted: ({ amount }) => `${format.money(amount)} auf keiner Rechnung`,
     NoLines: () => "Ein Posten aus der Summe gebildet",
     Quiet: () => "Geschlossen ohne Nachricht, da zu lange ohne Antwort",
+    Joined: () => "Dem vorhandenen Kundenkonto hinzugefügt",
     Unbilled: ({ since }) => `Bezahlt bis ${format.day(since)}, danach Rechnung durch die tägliche Arbeit`,
   }),
 };

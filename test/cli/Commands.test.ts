@@ -329,6 +329,25 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       const { mode } = yield* files.stat(join(report, "report.csv"));
       assert.strictEqual(mode & 0o777, 0o600);
 
+      // What is wrong everywhere stands there once, with what helps.
+      const awry = join(home, "awry");
+      yield* files.makeDirectory(awry);
+      yield* files.writeFileString(join(awry, "import.json"), '{"source": "old-system"}');
+      yield* files.writeFileString(
+        join(awry, "customers.csv"),
+        'id,email,name,registeredOn,credit,status\n1,a@b.example,A,31.12.2019,1,Active\n2,c@d.example,C,30.12.2019,2,Gone\n3,e@f.example,E,29.12.2019,"3,50",Gone\n',
+      );
+      const { out: advised } = yield* run(["import", "try", awry], env);
+      for (const line of [
+        "✗ customers.csv:2 registeredOn: “31.12.2019”: Date required (and 2 more lines)",
+        "✗ customers.csv:3 status: “Gone”: Not possible here (and 1 more line)",
+        "✗ customers.csv:4 credit: “3,50”: Number such as 1,234.5",
+        'Days are read as 2026-12-31. import.json can say otherwise: "days": "ymd" for 2026-12-31, "dmy" for 31.12.2026, "mdy" for 12/31/2026.',
+        'Amounts are read with “.” before the decimals. import.json can say otherwise: "decimal": ",".',
+        "Settings → Imports → New import on the pages of the staff offers a choice for each of them.",
+      ])
+        assert.include(advised, line);
+
       const customers = join(home, "customers");
       yield* files.makeDirectory(customers);
       yield* Effect.forEach(["customers.csv", "contacts.csv", "import.json"], (name) =>

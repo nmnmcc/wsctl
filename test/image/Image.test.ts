@@ -181,7 +181,7 @@ const tried = Effect.fnUntraced(function* (image: string) {
       Array.filter(checks, ({ ok }) => !ok),
       Struct.get("name"),
     ),
-    ["MailsOnlyLogged", "OneStepOnly"],
+    ["BackupLate", "MailsOnlyLogged", "OneStepOnly"],
   );
   assert.notInclude(yield* composes("exec", "wsctl", "wsctl", "plugins"), "cannot be loaded");
   assert.strictEqual(yield* composes("exec", "wsctl", "pnpm", "--version"), `${pnpm}\n`);

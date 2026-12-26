@@ -58,7 +58,8 @@ sides. What nobody here knows gets a line above it, and you choose what it means
 
 - under **Columns** each column of the files that has no meaning here, such as “VAT number” for `taxId`,
 - under **Values** each product, server, status, country or the like that is not here by that name. “Basic 5 GB” there may be the
-  product “Starter” here.
+  product “Starter” here,
+- under **Already here** each customer whose address [an account here](#a-customer-who-is-here-already) has.
 
 Try it again until nothing is refused. **Import** then does what was tried last. **Import the rest** leaves out [what is
 refused](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
@@ -81,6 +82,10 @@ They are called `customers.csv`, `contacts.csv`, `services.csv`, `domains.csv`, 
 `tickets.csv` and `messages.csv`. One that you do not have is left out. The first line has the names of the columns, in any order.
 Fields are separated by commas, semicolons or tabs, and the text is UTF-8. A column that is empty everywhere can be left out,
 and one that wsctl does not know is not read, and the report says so.
+
+Capitals, spaces and hyphens in the names of columns, in statuses and in cycles do not matter, and wsctl knows some other words
+that can mean one thing only: “VAT number” is `taxId`, “Next due date” is `paidUntil`, “Semi-Annually” is `semiannually`, and a country or
+a language can stand there by its name, such as “Germany” or “German”.
 
 `id` is the ID of the record in the other system. It can be a number or any other text, and is only compared within one
 file. With it other files refer to the record: `customer` in `services.csv` is an `id` in `customers.csv`, or one that came
@@ -188,8 +193,9 @@ says it, and the page reads that as well:
   "days": "dmy",
   "decimal": ",",
   "timeZone": "Europe/Berlin",
-  "columns": { "customers": { "taxId": "VAT number" } },
-  "values": { "services": { "product": { "Basic 5 GB": "Starter" } } }
+  "columns": { "customers": { "credit": "Balance" } },
+  "values": { "services": { "product": { "Basic 5 GB": "Starter" } } },
+  "same": ["1042"]
 }
 ```
 
@@ -200,12 +206,16 @@ says it, and the page reads that as well:
 - `timeZone` is that of the times. Without it, it is that of the company.
 - `columns` says what a column is called in your file, if not as here.
 - `values` says what stands here for what stands in a column: that “Basic 5 GB” there is the product “Starter” here.
+- `same` has the IDs of customers who are the same as [those here](#a-customer-who-is-here-already) with their address.
 
 ## What it says
 
-`import try` and `import run` list what is wrong with its file, line and column, then what is worth knowing, then how many
-records of each kind are new, known, different there now, or refused. Below that are the sums of the invoices, the payments, what
-is still to be paid and the credit, each **there and here**. If they differ, something was left out.
+`import try` and `import run` list what is wrong with its file, line and column, and with what stood there unless it is a
+password. What is wrong in the same way on many lines stands there once, with how many there are and with what helps. Then comes
+what is worth knowing, and how many records of each kind are new, known, different there now, or refused. Below that are the sums
+of the invoices, the payments, what is still to be paid, the credit, and what all services and domains that go on cost in a year
+before taxes, each **there and here**. If they differ, something was left out. Compare what recurs with what the other system
+says of it: a wrong decimal sign or a wrong cycle shows there first.
 
 With `--report tried` the folder `tried` gets a file `report.csv` with a line for each record. What was refused is in `tried/refused` as
 files of their own, with what is wrong in a last column. Correct them there and take that folder over later: what belongs to a
@@ -220,14 +230,23 @@ invoice stands there half paid.
 These are refused most often:
 
 - **An address that is there already.** Somebody has an account here with the e-mail address of a customer of the
-  files. As anybody could have signed up with it, the customer is only given to that person if they have [shown that the
-  address is theirs](security.md#whose-an-address-is) or came with an import from the same system.
+  files. [You say](#a-customer-who-is-here-already) whether both are the same.
 - **A name that nothing has here**: a product, a server, a group, a department, a registrar. Set it up, or say in the plan what stands for it.
 - **A number that is there already**, or twice in the files.
 - **Amounts that do not come to the total.**
 
 What cannot be used but does no harm is left out, and the report says so: a telephone number that is none, an area that its
 country does not have, a payment provider that you do not use, a hash that wsctl cannot check.
+
+### A customer who is here already
+
+Who orders in your new store before the move is over has an account here, and is refused by the import with all that belongs to
+them. Say that both are the same customer: with **Same customer** under **Already here** on the page, or with their ID under `same`
+in the plan. Then their services, domains, invoices, tickets and credit from there go to the account here, and what you have noted
+about them there becomes a note. The account itself stays as it is, with its name, its address and its password.
+
+That can only be said of an account whose owner has [shown that the address is theirs](security.md#whose-an-address-is), since
+anybody could have signed up with the address of a customer of yours. Until then the page says **E-mail address not confirmed**.
 
 ## Passwords
 

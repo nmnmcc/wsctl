@@ -13,8 +13,9 @@ const csv = (name: string, ...lines: ReadonlyArray<string>) => ({
 
 const customers = csv(
   "customers.csv",
-  "id,email,name,country,registeredOn,VAT number",
-  "1,kim@old.example,Kim Lee,Germany,01.04.2021,DE136695976",
+  "ID,E-mail,Name,VAT number,Balance,Country,Registered On",
+  "1,kim@old.example,Kim Lee,DE123456789,0,Germania,01.04.2021",
+  "2,lena@example.com,Lena,,5.00,Germany,01.04.2021",
 );
 /** Its name does not say what is in it. */
 const hosting = csv(
@@ -49,8 +50,10 @@ layer(services, {
       assert.strictEqual(yield* asked(() => source.inputValue()), "old-panel");
 
       yield* tried("Some refused");
-      yield* choose("VAT number", "taxId");
-      yield* choose("Germany", "Germany");
+      yield* choose("Balance", "credit");
+      yield* choose("Germania", "Germany");
+      // Somebody has ordered here before the move is over.
+      yield* asked(() => main.getByRole("checkbox", { name: "Same customer" }).check());
       // With all of its parts, which the walk through the pages never sees.
       const wrong = [...(yield* strays(page)), ...(yield* obstacles(page)), ...(yield* cutOff(page))];
       assert.deepStrictEqual(wrong, []);
@@ -60,10 +63,10 @@ layer(services, {
       yield* tried("Nothing refused");
 
       yield* asked(() => main.getByRole("button", { name: "Import", exact: true }).click());
-      const doubt = page.getByRole("alertdialog", { name: "Import 2 records" });
+      const doubt = page.getByRole("alertdialog", { name: "Import 3 records" });
       yield* asked(() => doubt.getByRole("button", { name: "Import", exact: true }).click());
       yield* asked(() => page.waitForURL("**/admin/imports"));
-      yield* asked(() => main.getByText("Customers 1 · Services 1", { exact: true }).waitFor());
+      yield* asked(() => main.getByText("Customers 2 · Services 1", { exact: true }).waitFor());
 
       yield* asked(() => page.goto(at("/admin/customers?search=kim@old.example"), { waitUntil: "networkidle" }));
       yield* asked(() => main.getByRole("link", { name: "Kim Lee" }).first().waitFor());

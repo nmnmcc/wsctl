@@ -6,7 +6,7 @@ import { and, eq, inArray, isNotNull, type SQL, type SQLWrapper, sql } from "dri
 import { Array, Effect, Function, Option, Record, Result, String, Struct } from "effect";
 
 import type { CustomerId } from "#domain/Ids";
-import { type ImportFault, type ImportFile, ImportKind, type ImportNames } from "#domain/Imports";
+import { type ImportFault, type ImportFile, ImportKind, type ImportNames, type ImportPlan } from "#domain/Imports";
 import { Language } from "#domain/Language";
 import type { Translated } from "#domain/Translated";
 import { OpenDomainStatus } from "#domain/Vocabulary";
@@ -226,16 +226,50 @@ const accountsBy = Effect.fnUntraced(function* (source: string, column: "email" 
   return Array.map(found, (account) => ({ ...account, isBrought: isBrought.has(account.id) }));
 });
 
+/**
+ * The customers of the files with the address of an account here that did not come from there, by their IDs there, with
+ * that account. The other customers of the files are new.
+ */
+const metBy = Effect.fnUntraced(function* (source: string, files: Tables, before: ReadonlyMap<string, unknown>) {
+  const { read } = yield* Database;
+  const rows = Array.filter(readIn(files.customers), ({ id }) => !before.has(originName("customers", id)));
+  const found = Array.filter(
+    yield* accountsBy(source, "email", Array.map(rows, Struct.get("email"))),
+    ({ isBrought }) => !isBrought,
+  );
+  const accounts = yield* read
+    .select()
+    .from(tables.customers)
+    .where(oneOf(tables.customers.id, Array.map(found, Struct.get("id")), "uuid"));
+  const owners = yield* read.query.users.findMany({
+    ...Logins.proof,
+    where: {
+      RAW: (user) =>
+        oneOf(
+          user.id,
+          Array.flatMap(accounts, ({ ownerId }) => Array.fromNullishOr(ownerId)),
+          "uuid",
+        ),
+    },
+  });
+  const proven = only(Array.map(Array.filter(owners, Logins.isProven), ({ email, id }) => pair(id, email)));
+  const byEmail = new Map(Array.map(accounts, (account) => [account.email, account] as const));
+  return new Map(
+    Array.flatMap(rows, ({ email, id, name }) => {
+      const account = byEmail.get(email);
+      if (account === undefined) return [];
+      const isProven = account.ownerId !== null && proven.has(pair(account.ownerId, email));
+      return [[id, { name, email, account: { ...account, email }, isProven }] as const];
+    }),
+  );
+});
+
 /** What has to be the only one of its name, and is here already. */
-const takenBy = Effect.fnUntraced(function* (source: string, files: Tables, customers: ReadonlyArray<string>) {
+const takenBy = Effect.fnUntraced(function* (files: Tables, customers: ReadonlyArray<string>) {
   const { read } = yield* Database;
   const { contacts, domains, invoices, services, ticketAliases, tickets, transactions } = tables;
   const numbers = cellsOf(files.tickets, "number");
   return yield* Effect.all({
-    emails: Effect.map(
-      accountsBy(source, "email", Array.map(readIn(files.customers), Struct.get("email"))),
-      Array.filterMap(({ email: name, isBrought }) => (isBrought ? Result.failVoid : Result.succeed({ name }))),
-    ),
     contacts: read
       .select({ customerId: contacts.customerId, email: contacts.email })
       .from(contacts)
@@ -294,13 +328,25 @@ const peopleOf = Effect.fnUntraced(function* (source: string, files: Tables) {
 });
 
 /** Reads all that the check of some files needs to know. */
-export const survey = Effect.fn("Ground.survey")(function* (source: string, files: Tables) {
+export const survey = Effect.fn("Ground.survey")(function* (
+  { same: chosen, source }: Pick<ImportPlan, "same" | "source">,
+  files: Tables,
+) {
   const { read } = yield* Database;
   const { customers, domains, invoices, services, tickets } = tables;
   const before = yield* originsOf(source, files);
-  const owners = Array.filterMap(Array.fromIterable(before.values()), ({ customerId }) =>
-    Result.fromNullishOr(customerId, Function.constVoid),
+  const met = yield* metBy(source, files, before);
+  const same = new Map(
+    Array.flatMap(Array.fromIterable(met), ([id, { account, isProven }]) =>
+      isProven && Array.contains(chosen, id) ? [[id, account] as const] : [],
+    ),
   );
+  const owners = [
+    ...Array.filterMap(Array.fromIterable(before.values()), ({ customerId }) =>
+      Result.fromNullishOr(customerId, Function.constVoid),
+    ),
+    ...Array.map(Array.fromIterable(same.values()), Struct.get("id")),
+  ];
   const [accounts, running, held, billed, asked] = yield* Effect.all([
     read
       .select()
@@ -325,9 +371,12 @@ export const survey = Effect.fn("Ground.survey")(function* (source: string, file
   ]);
   return {
     before,
+    met,
+    /** The accounts here of which staff have said that they are customers of the files, by the IDs of those there. */
+    same,
     catalog: yield* catalog,
     people: yield* peopleOf(source, files),
-    taken: yield* takenBy(source, files, owners),
+    taken: yield* takenBy(files, owners),
     customers: byId(accounts),
     services: byId(running),
     domains: byId(held),

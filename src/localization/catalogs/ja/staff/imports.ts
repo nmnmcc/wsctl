@@ -48,6 +48,8 @@ export const imports: StaffTexts["imports"] = {
   here: "wsctl",
   unread: "読み込まない",
   unassigned: "未割り当て",
+  met: "登録済み",
+  isSame: "同じ顧客",
   tryIt: "試す",
   trial: "試行",
   state: {
@@ -63,7 +65,7 @@ export const imports: StaffTexts["imports"] = {
   undone: "元に戻せません",
   rest: "拒否されたデータと、それに属するデータは引き継がれません。元に戻せません",
   outcome: { added: "新規", known: "変更なし", changed: "引き継ぎ元で変更", refused: "拒否" },
-  sum: { invoiced: "請求額", paid: "入金額", open: "未払い", credit: "残高" },
+  sum: { invoiced: "請求額", paid: "入金額", open: "未払い", credit: "残高", recurring: "継続分（年額）" },
   amount: "金額",
   thereSum: "引き継ぎ元",
   hereSum: "wsctl",
@@ -75,6 +77,7 @@ export const imports: StaffTexts["imports"] = {
   problem: "問題",
   more: (count) => `ほか ${count} 件`,
   one,
+  written: (value: string, problem: string) => `「${value}」：${problem}`,
   fault: (format) => ({
     NotUtf8: () => "UTF-8 ではありません",
     Unreadable: () => "この行から先を読み取れません",
@@ -99,6 +102,7 @@ export const imports: StaffTexts["imports"] = {
     Unallotted: ({ amount }) => `${format.money(amount)} はどの請求書にも充てられていません`,
     NoLines: () => "合計から明細を 1 行作成",
     Quiet: () => "返信のない期間が長いため、通知なしで終了",
+    Joined: () => "登録済みの顧客に追加",
     Unbilled: ({ since }) => `${format.day(since)}まで支払い済み。以降は毎日の処理で請求`,
   }),
 };
