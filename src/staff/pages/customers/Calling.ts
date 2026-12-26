@@ -3,6 +3,7 @@ import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { SelectField } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -18,6 +19,7 @@ import { ContactPermission } from "#domain/Vocabulary";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { PinCheck } from "./PinCheck.ts";
 
 class ListCallers extends UiHttpApi.QueryService<ListCallers>()("staff/ListCallers", {
@@ -47,14 +49,14 @@ export const Calling = Html.component({
   props: Schema.Struct({ customer: CustomerView.mapFields(({ id, owner }) => ({ id, owner })) }),
   model: Schema.Struct({ callerId: UserId }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { contacts: { query: ListCallers, args: ({ props }) => ({ params: { id: props.customer.id } }) } },
 })
   .make({
     init: ({ props }) => ({ callerId: props.customer.owner.id }),
     update: { Picked: (_, { callerId }) => ({ callerId }) },
     view: (h, { callerId }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { call: own, people } = texts.customers;
       const { id, owner } = h.props.customer;
       const { rights: labels, vocabulary } = words.messages;
@@ -118,7 +120,18 @@ export const Calling = Html.component({
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.area(fields.cell("text"), { label: own.note }),
-                fields.finish(own.save, StaffRoute.Customer.href({ params: { id } })),
+                fields.finish(
+                  own.save,
+                  StaffRoute.Customer.href({ params: { id } }),
+                  undefined,
+                  // What has to be worked on is a ticket, which waits with the others.
+                  visit.sees("NewTicket") &&
+                    LinkButton(h, {
+                      label: texts.titles.NewTicket,
+                      look: "text",
+                      href: StaffRoute.NewTicket.href({ search: { customer: id, source: "phone" } }),
+                    }),
+                ),
               );
             },
           }),

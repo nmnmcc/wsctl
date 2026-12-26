@@ -15,7 +15,7 @@ import { ProjectMessage } from "#components/Projects";
 import { Part } from "#components/Record";
 import { Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
-import { quotesIn } from "#components/Writing";
+import { peopleIn, quotesIn } from "#components/Writing";
 import { ProjectId } from "#domain/Ids";
 import { ProjectMessageInput, ProjectView } from "#domain/Projects";
 import { addressIn } from "#domain/Site";
@@ -58,7 +58,6 @@ export const ProjectTalk = Html.component({
       const { talk: own } = texts.projects;
       const { project, workers } = h.props;
       const { customer, id, messages } = project;
-      const named = Array.filter(workers, (worker) => worker.id !== visit.session?.id);
 
       const writing = WritingForm(h, {
         props: {
@@ -97,10 +96,7 @@ export const ProjectTalk = Html.component({
                   rows: 4,
                   isOwn: true,
                   ready: [
-                    {
-                      title: own.mention,
-                      texts: Array.map(named, ({ id: worker, name }) => ({ id: worker, name, text: `@${name} ` })),
-                    },
+                    peopleIn(own.mention, workers, visit.session),
                     quotesIn(
                       words,
                       messages,

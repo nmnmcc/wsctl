@@ -21,6 +21,7 @@ import * as BillableList from "./BillableList.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DomainList from "./DomainList.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -45,7 +46,9 @@ interface Match {
 }
 
 const being =
-  <Kind extends "Billable" | "Customer" | "Invoice" | "Order" | "Project" | "Service" | "Ticket">(_tag: Kind) =>
+  <Kind extends "Billable" | "Customer" | "Domain" | "Invoice" | "Order" | "Project" | "Service" | "Ticket">(
+    _tag: Kind,
+  ) =>
   <Id extends string>(rows: ReadonlyArray<{ readonly id: Id }>) =>
     Array.map(rows, ({ id }) => ({ id, about: { _tag, id }, title: null }));
 
@@ -56,6 +59,7 @@ const matches = (conditions: ViewConditions, most: number) =>
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
     Orders: ({ filter }) => Effect.map(OrderList.idsOf(filter, most), being("Order")),
     Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
+    Domains: ({ filter }) => Effect.map(DomainList.idsOf(filter, most), being("Domain")),
     Changes: ({ filter }) =>
       Effect.map(Transitions.idsOf(filter, most), (found) =>
         Array.map(found, ({ id, serviceId }) => ({

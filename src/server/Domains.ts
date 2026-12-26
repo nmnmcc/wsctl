@@ -9,7 +9,6 @@ import {
   type DomainFilter,
   type DomainView,
   type StaffDomainEntry,
-  type StaffDomainFilter,
   type StaffDomainView,
   TogetherAction,
 } from "#domain/Domains";
@@ -471,19 +470,19 @@ const endingBefore = (day: CalendarDate.CalendarDate) => ({
   ],
 });
 
-interface Wanted extends StaffDomainFilter {
+interface Wanted extends DomainFilter {
+  readonly customerId?: CustomerId;
   /** Only these, whichever part of the list they are in. */
   readonly ids?: ReadonlyArray<DomainId>;
 }
 
-const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, orderId, search, status }: Wanted) {
+const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, search, status }: Wanted) {
   const { read } = yield* Database;
   const isReached = yield* Reach.ofDomains;
   return yield* read.query.domains.findMany({
     where: {
       id: ids === undefined ? after(before) : { in: [...ids] },
       customerId: given(customerId),
-      orderId: given(orderId),
       status: given(status),
       ...(endsBefore === undefined ? {} : endingBefore(endsBefore)),
       RAW: (domain) => given(and(isReached(domain), matching(search, searchable.domain(domain)))),
@@ -531,11 +530,6 @@ const entriesOf = Effect.fnUntraced(function* (
       return { ...domain, recurring, customer, together };
     }),
   );
-});
-
-/** The domains that match, the newest first. */
-export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals, "staff"));
 });
 
 /** Some domains as staff see them, not more than fit into a part of a list. */

@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { OrderedWith } from "#components/OrderedWith";
@@ -27,7 +26,7 @@ import { QuoteAcceptance, QuoteInput, QuoteRead, type QuoteSetback, type StaffQu
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
 import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
@@ -283,6 +282,7 @@ export const Quote = Html.component({
                     h,
                     {
                       ...head,
+                      notices: [Sticking(h, recipient._tag === "Customer" ? recipient.id : null)],
                       figures: Figures(h, [
                         [
                           titles.Customer,
@@ -355,7 +355,7 @@ export const Quote = Html.component({
                       ),
                     notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
                   ),
-              Front(h, {
+              CustomerFront(h, recipient._tag === "Customer" ? recipient.id : null, {
                 props: { name: "form", title: isAccepting ? own.accept : null },
                 slots: { form: isAccepting ? accepting(quote) : null },
               }),

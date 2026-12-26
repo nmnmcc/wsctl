@@ -4,14 +4,13 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Front } from "#components/Front";
 import { Beside } from "#components/Record";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words, type Wording } from "#components/Words";
 import type { ProjectView } from "#domain/Projects";
 import { projectStatusName } from "#localization/Statuses";
 
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront } from "../../CustomerBar.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -125,7 +124,7 @@ export const Project = Html.component({
             ProjectTasks(h, { props: { project, edit: search.edit, workers } }),
             ProjectTalk(h, { props: { project, workers } }),
           ),
-          Front(h, {
+          CustomerFront(h, customer?.id ?? null, {
             props: { name: "form", title: form === undefined ? null : own.forms[form] },
             slots: {
               form:

@@ -1,12 +1,16 @@
 /** The domains of customers, for staff: their records, and what is done at their registrars. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Answers } from "../CustomFields.ts";
 import {
+  DomainCounts,
+  DomainCountsFilter,
   DomainEdit,
   DomainFinding,
   DomainFindingFilter,
+  DomainSequence,
+  DomainsInFile,
   StaffDomainEntry,
   StaffDomainFilter,
   StaffDomainView,
@@ -33,13 +37,22 @@ import {
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: DomainId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
   .add(changeMany, ...registrarWork, setContacts, release, remove)
   .annotateEndpoints(NeedsOfStaff, "services.commands")
   .add(
-    /** The domains, the newest first. */
-    HttpApiEndpoint.get("list", "/domains", { query: StaffDomainFilter, success: Page(StaffDomainEntry), error }),
+    /** The domains, the newest first unless another order is asked for. */
+    HttpApiEndpoint.get("list", "/domains", {
+      query: StaffDomainFilter,
+      success: DomainSequence.Part(StaffDomainEntry),
+      error,
+    }),
+    /** How many domains match in each part of the list. */
+    HttpApiEndpoint.get("counts", "/domain-counts", { query: DomainCountsFilter, success: DomainCounts, error }),
+    /** Some domains, or all that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("file", "/domain-file", { query: DomainsInFile, success: csv, error }),
     /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: StaffDomainView, error }),
     /** Changes the record, and nothing at the registrar. */

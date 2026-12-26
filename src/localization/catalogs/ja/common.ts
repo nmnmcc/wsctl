@@ -330,6 +330,8 @@ export const common: Common = {
     list: "リスト",
     quote: "引用",
     preview: "プレビュー",
+    told: (names) => `${names}にメールを送信`,
+    nobody: (name) => `「${name}」という名前のスタッフはいません`,
     quoteFrom: "メッセージを引用",
     insert: "挿入",
     kept: "下書きをこのブラウザーに保存",

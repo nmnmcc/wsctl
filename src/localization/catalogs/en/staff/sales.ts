@@ -571,7 +571,13 @@ export const sales = {
     },
   },
   domains: {
-    search: "Domain name",
+    search: "Name of the domain or customer",
+    states: {
+      expiring: (days: Count): string => `Expires within ${days.text} days`,
+      late: "Late renewal",
+      differing: "Differs at the registrar",
+    },
+    added: "Added on",
     expiresOn: "Expires on",
     registrar: "Registrar",
   },

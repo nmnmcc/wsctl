@@ -20,6 +20,9 @@ export const support: StaffTexts["support"] = {
     closed: "終了",
     all: "すべて",
     pinned: "ピン留め",
+    unread: "未読",
+    waitsSince: (moment) => `${moment}から待機`,
+    urgency: { high: "優先度：高", low: "優先度：低" },
     high: "優先度：高",
     of: (name) => `${name} のお問い合わせ`,
     ofOne: "顧客 1 件分のお問い合わせ",
@@ -66,6 +69,7 @@ export const support: StaffTexts["support"] = {
     message: "メッセージ",
     priority: "優先度",
     send: "送信",
+    isMailed: "メッセージをメールで送信",
   },
   ticket: {
     recipient: "宛先",
