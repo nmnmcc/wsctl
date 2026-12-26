@@ -8,6 +8,7 @@ import { assert } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
 import {
   Array,
+  Cause,
   Config,
   ConfigProvider,
   Context,
@@ -18,6 +19,7 @@ import {
   HashMap,
   HashSet,
   Layer,
+  Logger,
   Option,
   Predicate,
   Record,
@@ -268,6 +270,8 @@ export class Outside extends Context.Service<
     /** The questions that change nothing, by which wsctl finds out whether a connection works or a name is free. */
     readonly questions: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
+    /** Why jobs did not succeed, as the log has it. A test sees nothing else of one that would be tried again later. */
+    readonly mishaps: Ref.Ref<ReadonlyArray<string>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
     /** What programs and chats were told. */
     readonly told: Ref.Ref<ReadonlyArray<Told>>;
@@ -307,6 +311,7 @@ export class Outside extends Context.Service<
       questions: Ref.make<ReadonlyArray<string>>([]),
       knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
+      mishaps: Ref.make<ReadonlyArray<string>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       told: Ref.make<ReadonlyArray<Told>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
@@ -1601,14 +1606,27 @@ export const invite = (email: Email, roleId: RoleId) =>
 /** Does a job as a worker does that takes it out of the queue, for the first time or once more. */
 export const handle = (job: Job, attempt: number) => Worker.handle(job, { id: "job", attempt, occasion: null });
 
+/** Does a job once, and keeps what the log says if it does not succeed. */
+const tryOnce = Effect.fnUntraced(function* ({ id = "", job, occasion }: Waiting) {
+  const { mishaps } = yield* Outside;
+  const causes = Array.empty<string>();
+  const noting = Logger.make(({ cause }) => {
+    const said = Cause.pretty(cause);
+    if (said !== "") causes.push(`${job._tag}: ${said}`);
+  });
+  yield* Effect.exit(Worker.handle(job, { id, attempt: 1, occasion })).pipe(
+    Effect.updateService(Logger.CurrentLoggers, (loggers) => new Set([...loggers, noting])),
+  );
+  yield* Ref.update(mishaps, Array.appendAll(causes));
+});
+
 /** Has the waiting jobs done, and those that follow from them. A job that shall be tried again later is dropped. */
 export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnType<typeof Worker.handle>>> = Effect.gen(
   function* () {
     const { waiting: all } = yield* Outside;
     const next = yield* Ref.modify(all, (jobsNow) => [Array.head(jobsNow), Array.drop(jobsNow, 1)] as const);
     if (Option.isNone(next)) return;
-    const { id = "", job, occasion } = next.value;
-    yield* Effect.exit(Worker.handle(job, { id, attempt: 1, occasion }));
+    yield* tryOnce(next.value);
     yield* Effect.suspend(() => work);
   },
 );
@@ -1674,7 +1692,9 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     const service = yield* known(
       read.query.services.findFirst({ where: { orderId: placed.id, parentId: { isNull: true } } }),
     );
-    assert.strictEqual(service.status, "active");
+    // Where it was not set up, the reason says more than its status.
+    const { mishaps } = yield* Outside;
+    assert.strictEqual(service.status, "active", Array.join(yield* Ref.get(mishaps), "\n"));
     return service;
   });
 
