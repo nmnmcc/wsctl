@@ -8,6 +8,7 @@ import { OrderView } from "#domain/Orders";
 import { ServiceView, type StaffServiceFilter, StaffServiceView } from "#domain/Services";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as DomainList from "#server/DomainList";
 import * as Domains from "#server/Domains";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
@@ -153,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       assert.deepStrictEqual(yield* services({ search: bob.service.username }), [bob.service.id]);
       assert.deepStrictEqual(yield* services({ search: "%" }), []);
       assert.deepStrictEqual(yield* services({ customerId: ada.id, status: "suspended" }), []);
-      assert.deepStrictEqual(idsOf(yield* inquiry(Domains.staffList({ search: "BÜCHER.net" }))), [ada.domain.id]);
+      assert.deepStrictEqual(idsOf(yield* inquiry(DomainList.list({ search: "BÜCHER.net" }))), [ada.domain.id]);
       assert.deepStrictEqual(idsOf(yield* inquiry(OrderList.list({ search: bob.order.number }))), [bob.order.id]);
     }),
   );

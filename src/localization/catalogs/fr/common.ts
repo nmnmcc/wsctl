@@ -342,6 +342,8 @@ export const common: Common = {
     list: "Liste",
     quote: "Citation",
     preview: "Aperçu",
+    told: (names) => `E-mail à ${names}`,
+    nobody: (name) => `Personne ne s’appelle « ${name} »`,
     quoteFrom: "Citer un message",
     insert: "Insérer",
     kept: "Brouillon conservé dans ce navigateur",

@@ -23,6 +23,9 @@ export const support: StaffTexts["support"] = {
     closed: "Geschlossen",
     all: "Alle",
     pinned: "Angeheftet",
+    unread: "Ungelesen",
+    waitsSince: (moment) => `Wartet seit ${moment}`,
+    urgency: { high: "Hohe Priorität", low: "Niedrige Priorität" },
     high: "Hohe Priorität",
     of: (name) => `Anfragen von ${name}`,
     ofOne: "Anfragen eines Kundenkontos",
@@ -84,6 +87,7 @@ export const support: StaffTexts["support"] = {
     message: "Nachricht",
     priority: "Priorität",
     send: "Senden",
+    isMailed: "Nachricht per E-Mail senden",
   },
   ticket: {
     recipient: "An",

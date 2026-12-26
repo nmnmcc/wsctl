@@ -72,6 +72,7 @@ export interface Parts<Whole> {
   readonly receives: View.Part<"div", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
   readonly sends: View.Part<"button", [next: Whole]>;
   readonly changes: View.Part<"button", [next: Whole]>;
+  readonly completes: View.Part<"textarea", [next: Whole]>;
 }
 
 export interface Labelled {

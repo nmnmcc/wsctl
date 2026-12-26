@@ -1,11 +1,14 @@
 import { assert, describe, it } from "@effect/vitest";
-import { String } from "effect";
+import { Array, String, Struct } from "effect";
 
-import { around, asCode, before, inserted, quoted } from "#components/Insertion";
+import { around, asCode, before, begunName, inserted, namedSo, quoted } from "#components/Insertion";
 
 /** A text in which brackets stand around what is selected. */
 const selected = ({ end, start, text }: { readonly text: string; readonly start: number; readonly end: number }) =>
   `${String.slice(0, start)(text)}[${String.slice(start, end)(text)}]${String.slice(end)(text)}`;
+
+/** The name that has begun where the cursor is, which is at the end if nothing else is said. */
+const at = (text: string, end = text.length) => begunName(text, { start: end, end });
 
 describe("Insertion", () => {
   it("puts a text where the cursor is, and what comes after it behind", () => {
@@ -26,6 +29,24 @@ describe("Insertion", () => {
 
   it("stays within the text when that is shorter by now", () => {
     assert.strictEqual(selected(inserted("ab", "c", { start: 9, end: 9 })), "abc[]");
+  });
+
+  it("knows a name that somebody has begun behind an @, and an address of mail from one", () => {
+    assert.deepStrictEqual(at("Ask @"), { start: 4, part: "" });
+    assert.deepStrictEqual(at("Ask @Grace H, please", 12), { start: 4, part: "Grace H" });
+    assert.isNull(at("bo@Gr"));
+    assert.isNull(at("Ask @ "));
+    assert.isNull(begunName("Ask @Gr", { start: 5, end: 7 }), "what is selected is about to be replaced");
+  });
+
+  it("offers those who are called so, by any part of their name, until it is one of them", () => {
+    const people = [{ name: "Grace Hopper" }, { name: "Ann" }, { name: "Ann Lee" }];
+    const names = (part: string) => Array.map(namedSo(people, part), Struct.get("name"));
+    assert.deepStrictEqual(names("gr"), ["Grace Hopper"]);
+    assert.deepStrictEqual(names("Hop"), ["Grace Hopper"]);
+    assert.deepStrictEqual(names("An"), ["Ann", "Ann Lee"]);
+    assert.deepStrictEqual(names("Ann"), []);
+    assert.deepStrictEqual(names("Ann l"), ["Ann Lee"]);
   });
 
   it("sets marks around what is selected, or where the cursor is", () => {
