@@ -514,7 +514,9 @@ export const services = snakeCase.table(
     index("services_ends_on").on(t.endsOn),
     uniqueIndex("services_address_taken")
       .on(t.domain)
-      .where(sql`${t.isTemporaryDomain} and ${t.status} not in ('cancelled', 'terminated')`),
+      .where(
+        sql`${t.isTemporaryDomain} and (${t.status} not in ('cancelled', 'terminated') or ${t.keptUntil} is not null)`,
+      ),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
     check("services_ordered", sql`${t.orderId} is null or ${t.ordered} is not null`),
@@ -524,6 +526,12 @@ export const services = snakeCase.table(
       sql`${t.status} = 'suspended' or (num_nonnulls(${t.suspension}, ${t.suspendedOn}, ${t.resumesOn}, ${t.billingPausedOn}) = 0
         and ${t.suspensionRemark} = '')`,
     ),
+    // Only what has ended has a day on which it stopped, and only then its account is deleted after some days.
+    check(
+      "services_ended",
+      sql`${t.status} in ('terminated', 'cancelled', 'fraud') or num_nonnulls(${t.terminatedOn}, ${t.keptUntil}) = 0`,
+    ),
+    check("services_kept", sql`${t.keptUntil} is null or ${t.terminatedOn} is not null`),
     check("services_completes_on", sql`${t.completesOn} is null or ${t.nextDue} is not null`),
     ...billed("services", t),
   ],

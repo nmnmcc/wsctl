@@ -27,6 +27,7 @@ import {
 import {
   isBilledService,
   isLiveService,
+  isOpenService,
   isRunningService,
   LiveDomainStatus,
   LiveServiceStatus,
@@ -212,6 +213,9 @@ export const notSuspended = {
   billingPausedOn: null,
 } satisfies Values;
 
+/** What the record of a service says of its end once it goes on, or is to be set up again. Its account is deleted no more. */
+const notEnded = { terminatedOn: null, keptUntil: null } satisfies Values;
+
 /**
  * Moves all days of a service and its add-ons on by as long as its time stood still. An add-on and its service can both
  * stand still. What they share of that counts once, when the last of the two goes on.
@@ -257,15 +261,16 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   const { services } = tables;
   const isMetered = "productId" in values || "quantity" in values || "status" in values;
   const before = isMetered ? yield* known(first(writer.select().from(services).where(eq(services.id, id)))) : undefined;
-  const ofState =
+  const ofSuspension =
     values.status === undefined
       ? {}
       : values.status === "suspended"
         ? { suspendedOn: sql`coalesce(${services.suspendedOn}, ${today}::date)` }
         : notSuspended;
+  const ofEnd = values.status !== undefined && isOpenService(values.status) ? notEnded : {};
   // A package that was chosen in place of that of one product says nothing of another.
   const ofPlan = values.productId === undefined || values.productId === before?.productId ? {} : { packageName: null };
-  const next = { ...ofPlan, ...values, ...ofState };
+  const next = { ...ofPlan, ...values, ...ofSuspension, ...ofEnd };
   // Its time goes on from where it stood still.
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);

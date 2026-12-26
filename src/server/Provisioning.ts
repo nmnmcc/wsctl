@@ -7,7 +7,7 @@
  * second transaction records what that means. So the records never claim what
  * the panel did not do, and an action that broke off can be done again.
  */
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, ne } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -774,11 +774,8 @@ export const unsuspend = (subject: Subject, which: Lifted) =>
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
-        yield* Services.update(service.id, {
-          status: Services.runningStatus(service),
-          // One that has ended goes on, as its account was still there. What it was billed for before does not come back.
-          ...(service.keptUntil === null ? {} : { ...Services.notSuspended, terminatedOn: null, keptUntil: null }),
-        });
+        // One that has ended goes on, as its account was still there. What it was billed for before does not come back.
+        yield* Services.update(service.id, { status: Services.runningStatus(service) });
         if (which === "withParent") return;
         yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
@@ -890,27 +887,47 @@ const keptUntil = Effect.fnUntraced(function* (service: Services.Service, why: E
   return day > today ? day : null;
 });
 
+/**
+ * Whether what is kept of a service that has ended belongs to another one by now, such as when staff have entered the
+ * website anew for its account. At a panel that knows the customer as one user, all websites of theirs have one name.
+ */
+const isTakenOver = Effect.fnUntraced(function* (service: Services.Service) {
+  const { domain, id, serverId, username } = service;
+  if (service.keptUntil === null || serverId === null || username === "") return false;
+  const { read } = yield* Database;
+  const { services } = tables;
+  const isShared = domain !== null && (yield* hasOneUser(service));
+  const others = and(
+    ne(services.id, id),
+    eq(services.serverId, serverId),
+    eq(services.username, username),
+    isShared ? eq(services.domain, domain) : undefined,
+    hasAccount,
+  );
+  return (yield* read.$count(services, others)) > 0;
+});
+
 const end = (subject: Subject, why: End) =>
   Effect.gen(function* () {
     const { messages } = yield* inquiry(officeWording);
-    const until = yield* inquiry(
+    const { isAnothers, until } = yield* inquiry(
       ofAccount(subject.customerId)(
-        Effect.flatMap(Services.serviceOf(subject.id), (service) => keptUntil(service, why)),
+        Effect.flatMap(Services.serviceOf(subject.id), (service) =>
+          Effect.all({ isAnothers: isTakenOver(service), until: keptUntil(service, why) }),
+        ),
       ),
     );
     yield* perform(subject, {
       name: "terminate",
       leaves: "off",
       begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
-      ask: (panel, account, service) =>
-        until !== null
-          ? Effect.as(panel.suspend(account, messages.vocabulary.serviceStatus.terminated), until)
-          : Effect.as(
-              isLiveService(service.status) || service.keptUntil !== null
-                ? panel.terminate(account)
-                : clear(panel, account),
-              null,
-            ),
+      ask: (panel, account, service) => {
+        if (until !== null)
+          return Effect.as(panel.suspend(account, messages.vocabulary.serviceStatus.terminated), until);
+        if (isAnothers) return Effect.succeed(null);
+        const isThere = isLiveService(service.status) || service.keptUntil !== null;
+        return Effect.as(isThere ? panel.terminate(account) : clear(panel, account), null);
+      },
       otherwise: null,
       record: (service, kept) =>
         Effect.gen(function* () {

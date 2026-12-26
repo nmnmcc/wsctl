@@ -7,6 +7,7 @@
  * Whatever staff choose, the server is asked again, so that nothing is done
  * that the server does not say now.
  */
+import { isNotNull } from "drizzle-orm";
 import { Array, Effect, HashMap, Match, Number, Option, pipe, Predicate, Record, Result, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -93,7 +94,8 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
       product: { columns: { ...ofProduct.columns, moduleSettings: true } },
       customer: ofName,
     },
-    orderBy: { id: "asc" },
+    // An account that another service has by now is that one's.
+    orderBy: (service, { asc }) => [asc(isNotNull(service.keptUntil)), asc(service.id)],
   });
   const { plan: key } = (yield* panelOf(server.module)).nature;
   const chosen = yield* read.query.optionValues.findMany({

@@ -4,10 +4,10 @@ import { Array, Effect, Predicate } from "effect";
 
 import { givenUnder, isTemporary, isWithin, type Naming } from "#domain/TemporaryAddress";
 import type { HostName } from "#domain/Text";
-import { OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { products, services } from "./database/schema/index.ts";
+import { hasAccount } from "./PanelPackages.ts";
 
 /**
  * Says for some names whether a product can be ordered for them. What is below a name of the operator belongs to them, so
@@ -29,7 +29,7 @@ export const among = Effect.fn("TemporaryAddresses.among")(function* (names: Rea
     : yield* read
         .select({ name: services.domain })
         .from(services)
-        .where(and(inArray(services.domain, within), inArray(services.status, OpenServiceStatus.literals)));
+        .where(and(inArray(services.domain, within), hasAccount));
   return (product: Naming, name: HostName): boolean => {
     const under = givenUnder(product);
     return Array.contains(within, name)

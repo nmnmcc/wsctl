@@ -2033,6 +2033,9 @@ are deleted, and a mail reminds of it seven days before, if they are kept for lo
 
 - Until then staff can have the service go on, with **Resume** on its page. It is invoiced from the day until which it was paid, so
   [move that day](#changing-a-plan) first if the time in between is not to be paid. Add-ons that ended with it do not come back.
+- If staff choose another state in **Edit**, such as **Active**, nothing is deleted any more either. As that changes nothing on the
+  server, the website stays stopped there until **Update server** settles this difference in the
+  [comparison with the server](first-steps.md#customers-you-already-have).
 - **Terminate** there deletes the data at once, as a customer may want.
 - It is the same whoever ended the website, its customer or staff, and for one whose [last day](#a-last-day) has come. One that is
   deleted because [nobody pays](#suspension-and-deletion) was suspended for some days before, and goes at once. So does an order
@@ -2040,7 +2043,10 @@ are deleted, and a mail reminds of it seven days before, if they are kept for lo
 - Only websites are kept: products of the kinds **Web hosting** and **Reseller hosting** that have a domain and a panel. A machine that
   is kept would cost you as much as one that runs.
 - The account counts among those of its server until it is deleted. A panel that knows the domain already refuses it for a new
-  website there, so have the old one go on, or delete it first.
+  website there, so have the old one go on, or delete it first. Until then neither the server nor the record of the service can be
+  deleted, and nobody else can have the account.
+- If you enter the website anew for the same account, as another service of the customer, the account belongs to that one, and is
+  not deleted with what was kept.
 - An account of a customer is not [erased](security.md#erasing-a-customer) as long as data of theirs are kept.
 
 ### All changes and cancellations
