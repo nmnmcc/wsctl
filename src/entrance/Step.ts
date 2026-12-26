@@ -28,6 +28,6 @@ export const Step = Html.component({
   .make({
     init: ($) => $.set(null).run(FocusFirst.make({}).pipe(Command.asNoop)),
     update: ($) => $.model,
-    view: (h) => h.div.ref(Place).attr("tabindex", "-1").children(h.slots.step),
+    view: (h) => h.div.class("next-step").ref(Place).attr("tabindex", "-1").children(h.slots.step),
   })
   .pipe(Component.provide(FocusFirst.layer));

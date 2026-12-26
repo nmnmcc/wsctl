@@ -218,10 +218,12 @@ export const rule: Messages["rule"] = {
   application_unknown: "アプリケーションまたは戻り先のアドレスが登録されていません",
   phone_pin_off: "電話用 PIN はオフになっています",
   phone_pin_wrong: "電話用 PIN が違います",
-  module_refused: "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに拒否されました",
+  module_refused:
+    "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
   module_settings_incomplete: "設定または秘密の値が入力されていません",
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
-  module_unreachable: "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに接続できません",
+  module_unreachable:
+    "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
   hook_not_encrypted: "アドレスが https:// で始まっていません",
   hook_out_of_reach: "インターネット上にないアドレスで、WSCTL_REACHABLE_NETWORKS にもありません",

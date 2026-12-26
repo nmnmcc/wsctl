@@ -62,7 +62,6 @@ export const currentValues = (
     registrar: named(state.registrars),
     accessPoint: named(state.accessPoints),
     authority: named(state.authorities),
-    connector: named(state.connectors),
     mail: now.mail(number(state.mailboxes.read), number(state.mailboxes.sending)),
     hook: number(state.hooks),
     signIn: list(state.signIns),

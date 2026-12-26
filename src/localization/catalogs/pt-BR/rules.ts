@@ -220,10 +220,12 @@ export const rule: Messages["rule"] = {
   application_unknown: "Aplicativo não configurado aqui ou endereço de retorno não registrado",
   phone_pin_off: "PINs de telefone desativados",
   phone_pin_wrong: "PIN de telefone incorreto",
-  module_refused: "Recusado pelo painel, registrador, provedor de pagamento, servidor de e-mail ou armazenamento",
+  module_refused:
+    "Recusado pelo painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema",
   module_settings_incomplete: "Falta uma configuração ou chave secreta",
   module_unavailable: "Sem suporte do painel, registrador, servidor de e-mail ou armazenamento",
-  module_unreachable: "Painel, registrador, provedor de pagamento, servidor de e-mail ou armazenamento inacessível",
+  module_unreachable:
+    "Painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema inacessível",
   plugin_refused: "Recusado por um plugin; nada alterado",
   hook_not_encrypted: "Endereço sem https://",
   hook_out_of_reach: "Endereço fora da internet e não incluído em WSCTL_REACHABLE_NETWORKS",

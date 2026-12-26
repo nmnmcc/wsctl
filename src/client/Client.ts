@@ -85,7 +85,8 @@ const named = <C extends object>(client: C, name = "wsctl"): C =>
           const { stack = "" } = new Error("Called");
           const result: unknown = Reflect.apply(member, undefined, given);
           return Effect.isEffect(result)
-            ? // The first two lines are what this error says and where it was made.
+            ? // The first two lines of the stack are what this error says and where it was made.
+              // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- Each call has types of its own, which its caller sees and this does not.
               Effect.withSpan(result, whole, { captureStackTrace: () => String.split("\n")(stack)[2] })
             : result;
         };

@@ -222,12 +222,12 @@ export const rule: Messages["rule"] = {
   phone_pin_off: "Codes téléphoniques désactivés",
   phone_pin_wrong: "Code téléphonique erroné",
   module_refused:
-    "Refusé par le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage",
+    "Refusé par le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie, le stockage ou un autre système",
   module_settings_incomplete: "Paramètre ou clé secrète manquant",
   module_unavailable:
     "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
   module_unreachable:
-    "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie ou stockage injoignable",
+    "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
   hook_not_encrypted: "Adresse sans https://",
   hook_out_of_reach: "Adresse hors d’Internet, absente de WSCTL_REACHABLE_NETWORKS",
