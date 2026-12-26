@@ -102,6 +102,8 @@ export const account: CustomerTexts["account"] = {
     title: "Konto schließen",
     close: "Schließen",
     open: "Noch offen",
+    first:
+      "Möglich, sobald all das beendet oder erledigt ist; eine Domain endet, wenn ihre automatische Verlängerung aus ist",
     endless: "Kein Ende gesetzt",
     draft: "Rechnung in Vorbereitung",
     payout: "Auszahlung steht noch aus",

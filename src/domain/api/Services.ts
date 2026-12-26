@@ -27,7 +27,7 @@ import {
 import { Restoring, SiteBackups } from "../SiteBackups.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
-import { AddonOffer, ChangeInvoice, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
+import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, ServiceChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -275,10 +275,13 @@ export class ServicesApi extends HttpApiGroup.make("services")
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
 
-    /** The plans that the service has and can have instead, in each of their cycles, with the options of each. */
+    /**
+     * The plans that the service has and can have instead, in each of their cycles, with the options of each and what the
+     * store compares them by.
+     */
     HttpApiEndpoint.get("plans", "/services/:id/plans", {
       params,
-      success: Schema.Array(PlanOffer),
+      success: OwnPlans,
       error,
     }).annotate(NeedsOfCustomer, "services.change"),
     /** What a change costs. Nothing is ordered. */

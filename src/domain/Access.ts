@@ -91,6 +91,8 @@ export const CustomerSession = Schema.Struct({
   gateway: Schema.NullOr(GatewayName),
   /** Whether there are projects for the account, and the operator shows customers theirs. */
   hasProjects: Schema.Boolean,
+  /** Whether payment methods are kept for the account, also where no way of now takes one. */
+  hasPayMethods: Schema.Boolean,
 });
 export type CustomerSession = typeof CustomerSession.Type;
 

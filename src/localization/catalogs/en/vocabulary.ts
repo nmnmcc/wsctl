@@ -408,7 +408,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Failed",
   },
   closers: { requester: "Requester and staff", staff: "Only staff" },
-  ticketTurn: { yours: "Reply needed", open: "In progress", closed: "Closed" },
+  ticketTurn: { yours: "Answered", open: "Answer pending", closed: "Closed" },
   rating: { 1: "Very bad", 2: "Bad", 3: "Fair", 4: "Good", 5: "Very good" },
   ticketField: {
     requester: "Requester",

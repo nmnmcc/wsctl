@@ -260,6 +260,7 @@ export const services: CustomerTexts["services"] = {
     reason: "Grund",
     withdrawsInvoice: (number: string) => `Rechnung ${number} zurückgezogen`,
     reducesInvoice: (number: string) => `Rechnung ${number} ohne diesen Dienst`,
+    keepsDomain: (domain: string, price: string) => `${domain} bleibt, Verlängerung für ${price}`,
   },
   plan: {
     difference: "Differenz",

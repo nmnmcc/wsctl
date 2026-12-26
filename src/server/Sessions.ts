@@ -68,6 +68,7 @@ const {
   errands,
   passkeys,
   portraits,
+  payMethods,
   projects,
   roles,
   sessionAccounts,
@@ -731,6 +732,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         session: sessions,
         ownerId: customers.ownerId,
         projects: read.$count(projects, eq(projects.customerId, customers.id)),
+        payMethods: read.$count(payMethods, eq(payMethods.customerId, customers.id)),
         address: customers.address,
         email: customers.email,
         customer: {
@@ -783,6 +785,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
     email,
     region: address?.country ?? null,
     hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
+    hasPayMethods: found.payMethods > 0,
   };
   if (session.adminId === null) {
     // Who has to set up a second step gets into no account before.

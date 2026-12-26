@@ -18,11 +18,19 @@ import { RadioRows } from "#components/RadioRows";
 import { Head } from "#components/Record";
 import { Outcome, type Submission, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
+import { traitColumns } from "#components/Traits";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { PayMethodId, ServiceId } from "#domain/Ids";
 import { OwnServiceView } from "#domain/Services";
-import { ChangeInvoice, type ChangeQuote, type PlanOffer, ServiceChange, type ServiceOption } from "#domain/Upgrades";
+import {
+  ChangeInvoice,
+  type ChangeQuote,
+  type OwnPlans,
+  type PlanOffer,
+  ServiceChange,
+  type ServiceOption,
+} from "#domain/Upgrades";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { queries } from "../../Client.ts";
@@ -234,7 +242,8 @@ export const Plan = Html.component({
       const usable = usableIn(h.queries.methods);
       const money = (offer: PlanOffer) => texts.store.price[offer.cycle](format.money(offer.recurring));
 
-      const changing = (offers: Array.NonEmptyReadonlyArray<PlanOffer>) => {
+      type Compared = OwnPlans["plans"][number];
+      const changing = (offers: Array.NonEmptyReadonlyArray<Compared>, traits: OwnPlans["traits"]) => {
         const offerOf = ({ cycle: term, productId: plan }: Pick<Written, "cycle" | "productId">) => {
           const same = Array.filter(offers, ({ product }) => product.id === plan);
           return pipe(
@@ -302,7 +311,10 @@ export const Plan = Html.component({
                         value: offer.product.id,
                         onPick: (plan) =>
                           tell(set(taking(written, offerOf({ cycle: written.cycle, productId: plan })))),
-                        columns: [{ name: texts.services.list.price, cell: (row) => money(row.offer), isNumber: true }],
+                        columns: [
+                          ...traitColumns(words, traits, (row: (typeof plans)[number]) => row.offer.traits),
+                          { name: texts.services.list.price, cell: (row) => money(row.offer), isNumber: true },
+                        ],
                       }),
                     ),
                   ),
@@ -366,7 +378,7 @@ export const Plan = Html.component({
                 words,
                 // Whoever pays by hand does not wait for the methods that others keep.
                 h.queries.plans,
-                (offers) => {
+                ({ plans: offers, traits }) => {
                   const isFixed =
                     offers.length === 1 &&
                     Array.every(
@@ -374,7 +386,7 @@ export const Plan = Html.component({
                       ({ options, quantities }) => Array.isReadonlyArrayEmpty(options) && quantities !== "scaling",
                     );
                   return Array.isReadonlyArrayNonEmpty(offers) && !isFixed
-                    ? changing(offers)
+                    ? changing(offers, traits)
                     : h.p.class("faint").children(common.none);
                 },
               ),

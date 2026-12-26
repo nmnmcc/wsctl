@@ -92,6 +92,8 @@ export const domains: CustomerTexts["domains"] = {
     codeSaved: "转移码已保存",
   },
   dns: {
+    keptAt: (servers: string) => `记录由 ${servers} 管理`,
+    keptElsewhere: "记录在域名服务器所在处管理，不在此处",
     kind: "类型",
     name: "名称",
     value: "值",

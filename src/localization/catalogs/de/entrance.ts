@@ -90,7 +90,7 @@ export const entrance: Entrance = {
     operation: "Vorgang",
     object: "Betrifft",
     confirm: "Bestätigen",
-    nothing: "Weder Passwort noch Passkey; nur eine neue Anmeldung bestätigt die Identität",
+    nothing: "Weder Passwort noch Passkey eingerichtet; eine neue Anmeldung bestätigt, wer da ist",
     again: "Neu anmelden",
   },
   security: {
@@ -142,6 +142,7 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "Wiederherstellungscodes",
+      about: "Zum Anmelden, wenn Telefon oder Passkey verloren sind; jeder Code gilt einmal",
       left: (codes, all) => `Noch ${codes} von ${all}`,
       renew: "Neue Codes",
       made: "Erstellt",

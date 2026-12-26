@@ -27,6 +27,7 @@ import { isOwner, mayAccess } from "#domain/Access";
 import { type AccountView, ProfileChange } from "#domain/Accounts";
 import { addressIn } from "#domain/Address";
 import { questionsOf } from "#domain/CustomFields";
+import { receivesAsUsual } from "#domain/Electronic";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { LockableField } from "#domain/Vocabulary";
@@ -175,7 +176,16 @@ export const Account = Html.component({
                 unit: profile.locked,
               }),
               Option.match(residence, { onNone: () => null, onSome: (props) => TaxField(h, { props }) }),
-              ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices, value.address?.country),
+              // Only who buys for a company or an office needs any of that.
+              (value.company !== "" || !Equal.equals(value.receiving, receivesAsUsual)) &&
+                ReceivingFields(
+                  h,
+                  words,
+                  fields,
+                  fields.cell("receiving"),
+                  visit.site.einvoices,
+                  value.address?.country,
+                ),
               ...QuestionFields(h, words, fields, fields.cell("questions"), account.fields),
             ),
           ),

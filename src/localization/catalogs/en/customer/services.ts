@@ -268,6 +268,7 @@ export const services = {
     reason: "Reason",
     withdrawsInvoice: (number: string) => `Invoice ${number} withdrawn`,
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
+    keepsDomain: (domain: string, price: string) => `${domain} stays, renewal for ${price}`,
   },
   plan: {
     difference: "Difference",

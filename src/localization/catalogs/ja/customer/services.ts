@@ -249,6 +249,7 @@ export const services: CustomerTexts["services"] = {
     reason: "理由",
     withdrawsInvoice: (number: string) => `請求書 ${number} の取り消し`,
     reducesInvoice: (number: string) => `請求書 ${number} からこのサービスを除外`,
+    keepsDomain: (domain: string, price: string) => `${domain} は残り、${price} で更新`,
   },
   plan: {
     difference: "差額",

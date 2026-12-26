@@ -95,6 +95,8 @@ export const domains = {
     codeSaved: "Transfer code saved",
   },
   dns: {
+    keptAt: (servers: string) => `Records kept at ${servers}`,
+    keptElsewhere: "Records are kept where the name servers are, not here",
     kind: "Type",
     name: "Name",
     value: "Value",

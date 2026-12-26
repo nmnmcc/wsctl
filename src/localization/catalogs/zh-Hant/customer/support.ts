@@ -12,6 +12,7 @@ export const support: CustomerTexts["support"] = {
     search: "編號、主旨、內容",
   },
   question: {
+    articles: "相關說明文章",
     department: "部門",
     service: "相關服務",
     noService: "無",

@@ -65,15 +65,24 @@ export const Cancel = Html.component({
                   }
                 : { icon: "invoice" as const, name: own.reducesInvoice(owed.number) },
             ]),
-        ...(stopDomain && registration !== null
-          ? [
-              {
-                icon: "domain" as const,
-                name: times.domainEnds,
-                end: format.day(registration.expiresOn ?? registration.nextDue),
-              },
-            ]
-          : []),
+        // The domain is no part of the service, and goes on or ends by itself.
+        ...(registration === null
+          ? []
+          : registration.autoRenew && !stopDomain
+            ? [
+                {
+                  icon: "domain" as const,
+                  name: own.keepsDomain(format.host(registration.name), format.money(registration.recurring)),
+                  end: format.day(registration.nextDue),
+                },
+              ]
+            : [
+                {
+                  icon: "domain" as const,
+                  name: times.domainEnds,
+                  end: format.day(registration.expiresOn ?? registration.nextDue),
+                },
+              ]),
         {
           icon: "delete",
           name: common.deletion,

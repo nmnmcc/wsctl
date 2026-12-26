@@ -92,6 +92,8 @@ export const domains: CustomerTexts["domains"] = {
     codeSaved: "認証コードを保存しました",
   },
   dns: {
+    keptAt: (servers: string) => `レコードの管理先は ${servers}`,
+    keptElsewhere: "レコードはここではなく、ネームサーバーのある場所で管理",
     kind: "種類",
     name: "名前",
     value: "値",
