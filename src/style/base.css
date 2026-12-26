@@ -47,7 +47,7 @@
   --corner: 16px;
 }
 
-@media (width < 600px) {
+@media (width < 37.5rem) {
   :root {
     --margin: 1rem;
     --bar: 3.5rem;
@@ -151,7 +151,7 @@ h1 {
   font: 700 var(--size-64) var(--face);
   letter-spacing: -0.03em;
 
-  @media (width < 600px) {
+  @media (width < 37.5rem) {
     font: 700 var(--size-48) var(--face);
   }
 }

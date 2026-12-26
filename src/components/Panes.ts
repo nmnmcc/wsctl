@@ -9,7 +9,7 @@ import { PatchAddress } from "./Searching.ts";
 import { Empty } from "./Show.ts";
 
 /** Where a list that needs little room has its entries beside it. */
-export const early = "(width >= 840px)";
+export const early = "(width >= 52.5rem)";
 
 /** Shows another entry beside the list. The way back leads out of the list, and not through all that was looked at. */
 export const opening = (id: string) => PatchAddress.make({ patch: { open: id }, isStep: false }).pipe(Command.asNoop);
@@ -46,7 +46,7 @@ export const opensBeside = <M>(link: Html.H<M>["a"], opened: () => M) =>
   );
 
 /** Where every other list has them. */
-const late = "(width >= 1200px)";
+const late = "(width >= 75rem)";
 
 const Message = UiSchema.TaggedEnum({ Measured: { isWide: Schema.Boolean } });
 
