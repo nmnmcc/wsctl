@@ -112,7 +112,9 @@ const things = Effect.gen(function* () {
   const servers = yield* read.query.servers.findMany({
     columns: { id: true, name: true, hostname: true, module: true },
   });
-  const departments = yield* read.query.departments.findMany({ columns: { id: true, name: true, email: true } });
+  const departments = yield* read.query.departments.findMany({
+    columns: { id: true, name: true, email: true, closesAfter: true },
+  });
   const statuses = yield* read.query.ticketStatuses.findMany({ columns: { id: true, name: true, meaning: true } });
   const admins = yield* read.query.admins.findMany({ columns: { id: true, name: true, email: true } });
   const currencies = yield* read.query.currencies.findMany({

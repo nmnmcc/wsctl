@@ -344,6 +344,20 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
     }),
   );
 
+  test.effect("closes without a word what was silent for too long before anybody wanted that", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      yield* World.setRules({ closeTicketsAfter: null });
+      const { id: ticket } = yield* open(id, desk);
+      yield* answer(admin, ticket, { status: yield* addStatus("We have asked", "resting") });
+      yield* TestClock.adjust("40 days");
+      assert.deepStrictEqual(yield* telling(Automation.run), []);
+      yield* World.setRules({ closeTicketsAfter: 72 });
+      assert.deepStrictEqual(yield* telling(Automation.run), []);
+      assert.strictEqual(yield* status(ticket), "closed");
+    }),
+  );
+
   test.effect("puts another status in the place of one that goes, wherever it is named", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;

@@ -947,11 +947,27 @@ interface Listed extends Pick<Ticket, "id" | "lastReplyAt" | "number" | "priorit
   readonly waits: ReadonlyArray<{ readonly dueAt: DateTime.Utc | null }>;
 }
 
+/** When a ticket closes by itself as whoever asked does not answer, unless tickets there never do. */
+export const closesAt = (
+  lastReplyAt: DateTime.Utc,
+  { closesAfter }: { readonly closesAfter: number | null },
+  { closeTicketsAfter }: Pick<KeptSettings, "closeTicketsAfter">,
+): DateTime.Utc | null => {
+  const silence = closesAfter ?? closeTicketsAfter;
+  return silence === null ? null : DateTime.addDuration(lastReplyAt, Duration.hours(silence));
+};
+
+/**
+ * Whether that should have happened more than a day ago. Then it only catches up, as after an import or once the operator
+ * has set a shorter time, and nobody wants to hear of something that they have long forgotten.
+ */
+export const isLongDue = (closing: DateTime.Utc | null, now: DateTime.Utc): boolean =>
+  closing !== null && DateTime.isLessThan(DateTime.addDuration(closing, Duration.days(1)), now);
+
 /** What is shown of a ticket in lists. */
 const entryOf =
-  ({ closeTicketsAfter }: KeptSettings) =>
+  (settings: KeptSettings) =>
   ({ assignee, department, id, lastReplyAt, number, priority, state, subject, waits }: Listed): TicketEntry => {
-    const silence = department.closesAfter ?? closeTicketsAfter;
     return {
       id,
       lastReplyAt,
@@ -969,10 +985,7 @@ const entryOf =
               Option.getOrNull,
             )
           : null,
-      closesAt:
-        state.meaning === "resting" && silence !== null
-          ? DateTime.addDuration(lastReplyAt, Duration.hours(silence))
-          : null,
+      closesAt: state.meaning === "resting" ? closesAt(lastReplyAt, department, settings) : null,
     };
   };
 

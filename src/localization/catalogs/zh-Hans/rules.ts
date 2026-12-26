@@ -313,6 +313,7 @@ export const rule: Messages["rule"] = {
   registration_closed: "目前不开放新账户",
   registration_with_order: "新账户只能在下单时创建",
   second_step_demanded: "必须使用两步验证；没有设置其他方式",
+  secret_lost: "已保存的机密无法读取；需重新输入",
   second_step_missing: "未设置两步验证",
   second_step_first: "已设置两步验证；通行密钥可在登录后添加",
   recovery_codes_expired: "恢复码已过期或已保存",

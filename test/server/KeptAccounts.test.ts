@@ -294,6 +294,7 @@ layer(World.layer, { buildPerTest: true })("An account that several services sta
       const session = World.contactOf(first.customerId, ["services"]);
       const seen = inquiry(ofAccount(first.customerId)(OwnServices.view(session, first.id)));
       const { sharedWith } = yield* inquiry(Services.staffView(first.id));
+      assert(sharedWith !== null);
       World.isWith(sharedWith, { id: second.id, domain });
       World.isWith(yield* seen, { isShared: true });
 

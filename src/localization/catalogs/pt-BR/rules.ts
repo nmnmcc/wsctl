@@ -315,6 +315,7 @@ export const rule: Messages["rule"] = {
   registration_closed: "Criação de contas fechada",
   registration_with_order: "Conta nova só junto com um pedido",
   second_step_demanded: "Segunda etapa obrigatória; nenhuma outra configurada",
+  secret_lost: "Segredo guardado ilegível; a ser informado de novo",
   second_step_missing: "Acesso em duas etapas não configurado",
   second_step_first: "Acesso em duas etapas configurado; uma chave de acesso pode ser adicionada depois de entrar",
   recovery_codes_expired: "Códigos expirados ou já salvos",

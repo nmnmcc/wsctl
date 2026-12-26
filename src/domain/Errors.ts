@@ -318,6 +318,7 @@ export const ProgramRule = Schema.Literals([
   "registration_with_order",
   "reset_closed",
   "second_step_demanded",
+  "secret_lost",
   "second_step_missing",
   "second_step_first",
   "recovery_codes_expired",

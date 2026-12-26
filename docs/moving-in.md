@@ -19,7 +19,8 @@ An import
   database would refuse as well,
 - is done **at once or not at all**, in one transaction,
 - **never changes what is there**. A record that came before stays as it is here, whatever the files say of it now,
-- **tells nobody**. It sends no mail and no notification, writes no invoice, and calls no panel and no registrar,
+- **tells nobody**. It sends no mail and no notification, writes no invoice, and calls no panel and no registrar. A ticket whose
+  time to answer is over under **Settings → Support → Close silent tickets** is closed here at once, and the trial says so of each,
 - says of **every record** what became of it.
 
 ## The way

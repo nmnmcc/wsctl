@@ -264,8 +264,15 @@ export class Jobs extends Context.Service<
         redirect: (from, to, beside) => Effect.provideService(redirect(from, to, beside), Vault, vault),
         take: (lane) => (does) =>
           queues[lane].take(({ job, occasion }, { attempts: attempt, id }) =>
-            Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>
-              does(opened, { id, attempt, occasion }),
+            JobStore.open(job).pipe(
+              Effect.provideService(Vault, vault),
+              Effect.catchTag("Refused", () =>
+                Effect.andThen(
+                  Effect.logError("A job cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY"),
+                  new Unsettled(),
+                ),
+              ),
+              Effect.flatMap((opened) => does(opened, { id, attempt, occasion })),
             ),
           ),
       });
