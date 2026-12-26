@@ -185,7 +185,6 @@ export const Account = Html.component({
             h.div.class("stack").children(
               fields.select(fields.cell("language"), {
                 label: profile.language,
-                hint: profile.languageHint,
                 options: languages,
               }),
               ZoneField(h, words, fields, fields.cell("timeZone"), {

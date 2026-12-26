@@ -9,8 +9,10 @@ traditional characters. All of them are complete. [Contributing](contributing.md
 
 ## Who gets which language
 
-A customer who is signed in gets the language of their account, on the pages and in mails and documents. A visitor gets the
-first of these that wsctl has:
+Whoever is signed in reads the pages in a language of their own. They choose it at the foot of every page, or under
+**Account → Sign-in and security**, and have it wherever they sign in. Mails and documents of an account, such as invoices
+and quotes, are in the language of the account, which its **Profile** has: several people can work in one account, each in
+another language. A visitor gets the first of these that wsctl has:
 
 1. the one that they chose on the page, which the browser keeps for a year,
 2. the one that the browser asks for,

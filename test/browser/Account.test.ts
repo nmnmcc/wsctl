@@ -17,6 +17,8 @@ import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
+const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
+
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
 
@@ -59,6 +61,48 @@ layer(services, {
       yield* signIn(context, url, "customer", hanako);
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are read in the language that somebody chooses at their foot, who has it everywhere from then on", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const email = yield* newcomer("Polyglot");
+      const enters = Effect.fnUntraced(function* () {
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "ja", viewport: wide });
+        yield* signIn(context, url, "customer", email);
+        return yield* opened(context);
+      });
+      const page = yield* enters();
+      yield* asked(() => page.goto(at("/invoices"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* language(page), "en");
+      const foot = page.locator("footer").getByRole("navigation", { name: "Language" });
+      yield* asked(() =>
+        Promise.all([page.waitForEvent("load"), foot.getByRole("button", { name: "Français" }).click()]),
+      );
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Factures" }).waitFor());
+      assert.strictEqual(new URL(page.url()).pathname, at("/invoices"));
+
+      const elsewhere = yield* enters();
+      yield* asked(() => elsewhere.goto(at("/account"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* language(elsewhere), "fr");
+      // What the account has is about something else, and says so.
+      yield* asked(() => elsewhere.getByLabel("Langue des e-mails et des documents").waitFor());
+
+      // The form about the person says it as well, and the page follows at once.
+      yield* asked(() => elsewhere.goto(at("/account/security"), { waitUntil: "networkidle" }));
+      yield* asked(() => elsewhere.getByLabel("Langue des pages").selectOption("de"));
+      yield* asked(() =>
+        Promise.all([
+          elsewhere.waitForEvent("load"),
+          elsewhere
+            .locator("form")
+            .filter({ has: elsewhere.locator("[name=language]") })
+            .locator("button[type=submit]")
+            .click(),
+        ]),
+      );
+      assert.strictEqual(yield* language(elsewhere), "de");
     }).pipe(Effect.scoped),
   );
 
