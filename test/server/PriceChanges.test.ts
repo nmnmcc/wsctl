@@ -138,7 +138,7 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       const planned = { price: World.dollars(1050), from: CalendarDate.make("2025-03-15") };
       World.isWith(yield* inquiry(Services.staffView(own.id)), { planned });
       World.isWith(yield* inquiry(ofAccount(ada.id)(OwnServices.view(World.contactOf(ada.id, ["services"]), own.id))), {
-        planned,
+        later: { from: planned.from, prices: [{ cycle: "monthly", price: planned.price }] },
       });
       assert.deepStrictEqual(yield* billed(ada.id), [1000], "what is invoiced already stays");
 

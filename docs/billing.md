@@ -723,6 +723,10 @@ panel](integrations.md) has something for them and a contact may see them. The u
 completed or cancelled. Customers do not read that an order was marked as fraud, but that it is cancelled. The list can be
 narrowed down by status, product and day, searched by number and by what is in an order, and kept as a CSV file.
 
+An order stays what it was. If a service gets another plan, quantity or domain later, its order and its invoices still say
+what was ordered and billed then, for customers as for staff. So do the report on products, and what a
+promotion has sold.
+
 The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
 and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
 invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
@@ -735,7 +739,8 @@ invoices, services and domains what they may see of them.
 
 The page **Renewals** has every service with its add-ons and every domain that is paid for again and again: until when it is
 paid, by which [kept payment method](#kept-payment-methods), and what the next period costs with the taxes. Below it is what each of the next
-twelve months will cost, with what is overdue in the first of them. It can be kept as a CSV file.
+twelve months will cost, with what is overdue in the first of them. It can be kept as a CSV file. What does not renew itself has the
+day on which it ends in the place of an amount.
 
 **Auto-renewal** is a switch for each of them, and what it did can be undone right away. For a domain it says whether the domain is
 renewed. For a service, off asks for its end after the time that is paid, and on withdraws that. So it can be switched for
@@ -744,7 +749,7 @@ services only with **Cancellation by customers**.
 ### The invoices of a customer
 
 **Invoices** has every invoice of a customer, with what it is for, how it was paid or what will be charged for it, and how it
-stands. Above them is what is unpaid, when the next payment is due, and what the customer has paid this year; as soon as
+stands. Of an unpaid invoice the list has what is left to pay, and below that its total if it differs. Above them is what is unpaid, when the next payment is due, and what the customer has paid this year; as soon as
 something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
 narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
 ticked are downloaded as one PDF.
@@ -1788,8 +1793,9 @@ the same reason, a product keeps its panel once it has services at servers.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
 A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
-made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. If a renewal is invoiced before that,
-the order is cancelled, as its price no longer fits.
+made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. Until then the service and its page
+**Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
+invoiced before that, the order is cancelled, as its price no longer fits.
 
 If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit, but
 never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and
@@ -1995,7 +2001,7 @@ have one. It can be narrowed to the add-ons of one product.
 With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is
 paid, with **Cancel service** in the menu of its page. Nothing more is invoiced for the service and its add-ons, and a
 credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time. Before anything happens,
-the form says on which day the data are deleted, and whether an unpaid invoice is withdrawn or only becomes less.
+the form says on which day [the data are deleted](#the-data-of-an-ended-website), and whether an unpaid invoice is withdrawn or only becomes less.
 
 Staff end one with **End service** in the menu of its page, whatever that setting says. They choose
 
@@ -2017,6 +2023,34 @@ on the page of the service. Customers have **Withdraw cancellation** there, and 
 that staff have decided for another reason, they cannot take back.
 
 When the time comes, the account is deleted at the panel with everything in it.
+
+### The data of an ended website
+
+With **Keep the data of ended websites** in **Settings → Orders and services**, the account of a website is not deleted on
+that day, but stopped, and deleted so many days later. For the customer the service has ended: nothing is invoiced any more, and
+nobody gets into the panel or reads mail there. The forms, the mails and the page of the service name the day on which the data
+are deleted, and a mail reminds of it seven days before, if they are kept for longer than that.
+
+- Until then staff can have the service go on, with **Resume** on its page. It is invoiced from the day until which it was paid, so
+  [move that day](#changing-a-plan) first if the time in between is not to be paid. Add-ons that ended with it do not come back.
+- If staff choose another state in **Edit**, such as **Active**, nothing is deleted any more either. As that changes nothing on the
+  server, the website stays stopped there until **Update server** settles this difference in the
+  [comparison with the server](first-steps.md#customers-you-already-have).
+- **Terminate** there deletes the data at once, as a customer may want.
+- It is the same whoever ended the website, its customer or staff, and for one whose [last day](#a-last-day) has come. One that is
+  deleted because [nobody pays](#suspension-and-deletion) was suspended for some days before, and goes at once. So does an order
+  that is withdrawn.
+- Only websites are kept: products of the kinds **Web hosting** and **Reseller hosting** that have a domain and a panel. A machine that
+  is kept would cost you as much as one that runs.
+- The account counts among those of its server until it is deleted. A panel that knows the domain already refuses it for a new
+  website there, so have the old one go on, or delete it first. Until then neither the server nor the record of the service can be
+  deleted, and nobody else can have the account.
+
+Several services of a customer can stand for one account, such as when you have entered a website anew. The account then stays, and
+runs on, until the last of them has ended. If one of them ends before that, or is terminated, only its record ends. The forms for
+that say so, with the name of the other service, and customers read it as well when they cancel.
+
+- An account of a customer is not [erased](security.md#erasing-a-customer) as long as data of theirs are kept.
 
 ### All changes and cancellations
 

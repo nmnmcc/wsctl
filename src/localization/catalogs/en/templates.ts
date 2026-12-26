@@ -72,6 +72,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceEnding: "Service about to end",
     LastDayAhead: "Service with a last day ahead",
     ServiceEnded: "Service ended",
+    ServiceDeletedSoon: "Data of an ended website deleted soon",
     HoldingsGiven: "Moved to another customer, to the old one",
     HoldingsTaken: "Moved to another customer, to the new one",
     DomainRegistered: "Domain registered",

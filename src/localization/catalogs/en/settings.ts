@@ -125,6 +125,7 @@ export const settings: Messages["settings"] = {
     firstInvoiceDays: { label: "Time to pay for an order" },
     priceNoticeDays: { label: "Notice of new prices" },
     cancellation: { label: "Cancellation by customers" },
+    keepEndedFor: { label: "Keep the data of ended websites" },
     panelLinks: { label: "Links in cPanel" },
 
     taxes: { label: "Charge taxes" },

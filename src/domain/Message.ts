@@ -107,7 +107,11 @@ export type Returned = typeof Returned.Type;
 const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
 
 /** What a service was called when it was given away, as whoever had it knew it. */
-export const GivenService = Schema.Struct({ product: MaybeLine, domain: Schema.NullOr(HostName) });
+export const GivenService = Schema.Struct({
+  product: MaybeLine,
+  quantity: Schema.Int,
+  domain: Schema.NullOr(HostName),
+});
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -235,6 +239,8 @@ export const Message = Schema.TaggedUnion({
   MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
+  /** The files, databases and mailboxes of a website that has ended are deleted in some days. */
+  ServiceDeletedSoon: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
   ServiceChanged: { serviceId: ServiceId },
   /** Some of what a customer has costs something else from a day on. */
@@ -544,6 +550,7 @@ const mails = {
   ServiceEnding: ["product", "services"],
   LastDayAhead: ["product", "services"],
   ServiceEnded: ["product", "services"],
+  ServiceDeletedSoon: ["product", "services"],
   HoldingsGiven: ["product", "services"],
   HoldingsTaken: ["product", "services"],
   DomainRegistered: ["domain", "services"],

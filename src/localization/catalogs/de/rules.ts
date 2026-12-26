@@ -78,6 +78,7 @@ export const rule: Messages["rule"] = {
   name_differs: "Name stimmt nicht mit dem des Kontos überein",
   action_not_offered: "Aktion für diese Maschine nicht verfügbar",
   account_has_credit: "Konto enthält noch Guthaben der Kundschaft",
+  account_has_data: "Daten einer beendeten Website werden noch im Panel aufbewahrt",
   account_has_payouts: "Auszahlung auf ein Bankkonto noch offen",
   accounts_grown_together: "Konten haben inzwischen gemeinsame Vorgänge",
   account_disputed: "Rückbuchung einer Zahlung des Kontos noch offen",

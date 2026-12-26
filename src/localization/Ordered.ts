@@ -1,7 +1,8 @@
 /** What is ordered, in the words of its reader. */
 import { Array } from "effect";
 
-import { OrderContent, type OrderEntry, type PlanInOrder } from "#domain/Orders";
+import { OrderContent, type OrderEntry } from "#domain/Orders";
+import type { PlanInOrder } from "#domain/Purchases";
 
 import { counted } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";

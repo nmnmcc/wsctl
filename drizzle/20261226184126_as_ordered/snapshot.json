@@ -1,0 +1,241 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "06064152-e3e3-479c-ba43-78e1edb94d36",
+  "prevIds": [
+    "f6515e2a-13af-45f8-8501-8275bb28b6b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "ordered_years"
+      ],
+      "writes": [
+        "s|col|public.domains.ordered_years",
+        "n|col|public.domains.ordered_years",
+        "e|col|public.domains.ordered_years"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "about"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.about",
+        "n|col|public.invoice_items.about",
+        "e|col|public.invoice_items.about"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "ordered"
+      ],
+      "writes": [
+        "s|col|public.services.ordered",
+        "n|col|public.services.ordered",
+        "e|col|public.services.ordered"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "about"
+      ],
+      "writes": [
+        "s|col|public.upgrades.about",
+        "n|col|public.upgrades.about",
+        "e|col|public.upgrades.about"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|ck|public.domains.domains_ordered",
+        "n|ck|public.domains.domains_ordered",
+        "e|ck|public.domains.domains_ordered",
+        "n|con|public.domains.domains_ordered"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.order_id",
+        "n|col|public.domains.ordered_years"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_about",
+        "n|ck|public.invoice_items.invoice_items_about",
+        "e|ck|public.invoice_items.invoice_items_about",
+        "n|con|public.invoice_items.invoice_items_about"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.invoice_items.upgrade_id",
+        "n|col|public.invoice_items.meter_id",
+        "n|col|public.invoice_items.about"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_ordered",
+        "n|ck|public.services.services_ordered",
+        "e|ck|public.services.services_ordered",
+        "n|con|public.services.services_ordered"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.order_id",
+        "n|col|public.services.ordered"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "ordered_years",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "about",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "ordered",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "about",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_ordered",
+        "value": "\"order_id\" is null or \"ordered_years\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_about",
+        "value": "num_nonnulls(\"service_id\", \"upgrade_id\", \"meter_id\") = 0 or \"about\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_ordered",
+        "value": "\"order_id\" is null or \"ordered\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

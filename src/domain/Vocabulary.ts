@@ -57,6 +57,11 @@ export type ContactState = typeof ContactState.Type;
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
 export type ProductKind = typeof ProductKind.Type;
 
+/** What the products of websites are. */
+export const Hosting = ProductKind.pick(["hosting", "reseller"]);
+const isHosting = Schema.is(Hosting);
+export const isForWebsites = (kind: ProductKind | null | undefined): boolean => isHosting(kind);
+
 /**
  * Whether a product is for sale. What was never published is a `draft`, and only staff know of it. What is `unlisted` can
  * be ordered by whoever knows its address, and an add-on is given by staff alone then. Nobody can order what is `retired`,
