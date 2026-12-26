@@ -52,6 +52,37 @@ const someone = (name: string, values: Partial<typeof tables.customers.$inferIns
   );
 
 layer(World.layer, { buildPerTest: true })("The search", (test) => {
+  test.effect("finds whoever calls by their number, as a telephone shows it and as people say it", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* someone("Lena Schmidt", { phone: Phone.make("+4930901820") });
+      // Her number has the same digits at its end, and is another one.
+      yield* someone("Grace Hopper", { phone: Phone.make("+12125901820") });
+      yield* someone("Kovács Anna", { phone: Phone.make("+3612345678") });
+      yield* someone("Иван Петров", { phone: Phone.make("+74951234567") });
+      yield* someone("Maria Rossi", { phone: Phone.make("+390655512345") });
+      const expected = {
+        "+49 30 901820": "Lena Schmidt",
+        "030 901820": "Lena Schmidt",
+        "030901820": "Lena Schmidt",
+        "030/90 18 20": "Lena Schmidt",
+        "0049 30 901820": "Lena Schmidt",
+        "+49 (0)30 901820": "Lena Schmidt",
+        "011 49 30 901820": "Lena Schmidt",
+        // Other countries have other digits before a number.
+        "06 1 234 5678": "Kovács Anna",
+        "8 (495) 123-45-67": "Иван Петров",
+        "06 5551 2345": "Maria Rossi",
+      };
+      assert.deepStrictEqual(
+        yield* Effect.all(Record.map(expected, (_, q) => named(q))).pipe(Desk.asAdmin(ada)),
+        Record.map(expected, (name) => [name]),
+      );
+      // A part of a number is found as any other part of a word.
+      assert.sameMembers(yield* named("901820").pipe(Desk.asAdmin(ada)), ["Lena Schmidt", "Grace Hopper"]);
+    }),
+  );
+
   test.effect("finds parts of words, however they are written, and what fits best first", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");

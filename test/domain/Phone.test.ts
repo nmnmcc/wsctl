@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Redacted, Result, Schema, Struct } from "effect";
+import { Array, Effect, Record, Redacted, Result, Schema, Struct } from "effect";
 
 import {
   AccountOpening,
@@ -10,7 +10,7 @@ import {
   Profile,
   Registration,
 } from "#domain/Accounts";
-import { format, Phone, reachable } from "#domain/Phone";
+import { dialled, format, Phone, reachable } from "#domain/Phone";
 import * as Problem from "#domain/Problem";
 import { Registrant } from "#domain/Registrant";
 import { Settings, SettingsForm } from "#domain/Settings";
@@ -137,4 +137,29 @@ describe("A telephone number", () => {
       assert.strictEqual(invoicePhone, number);
     }),
   );
+});
+
+/** Whether a number is among those that somebody can mean by what they write. */
+const means = (text: string, meant: string) => Array.contains(Array.flatten(Record.values(dialled(text))), meant);
+
+describe("A number that somebody dials", () => {
+  it("is known wherever they are, by what comes before it there", () => {
+    const written: ReadonlyArray<readonly [text: string, number: string]> = [
+      ["030 901820", "+4930901820"],
+      ["0049 30 901820", "+4930901820"],
+      ["+49 (0)30 901820", "+4930901820"],
+      ["06 1 234 5678", "+3612345678"],
+      ["8 (495) 123-45-67", "+74951234567"],
+      ["０３-１２３４-５６７８", "+81312345678"],
+    ];
+    assert.deepStrictEqual(
+      Array.filter(written, ([text, meant]) => !means(text, meant)),
+      [],
+    );
+    assert.isFalse(means("030 901820", "+12125901820"));
+  });
+
+  it("is none if it is something else", () => {
+    assert.deepStrictEqual(Array.map(["", "INV-2026-0012345", "192.0.2.1 host"], dialled), [{}, {}, {}]);
+  });
 });

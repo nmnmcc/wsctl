@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Order, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -7,6 +8,7 @@ import * as Rate from "#domain/Rate";
 import type { Leniency } from "#domain/Services";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as ServiceCourse from "#server/ServiceCourse";
@@ -130,6 +132,34 @@ layer(Post.layer, { buildPerTest: true })("The course of a service", (test) => {
         Array.map(charges, ({ amount, kind, on }) => `${kind} ${on} ${amount?.amount}`),
         ["charge 2025-02-15 1560"],
       );
+    }),
+  );
+
+  test.effect("costs nothing any more once it ends with what is paid, and neither do its add-ons", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const storage = yield* World.addAddon(plan, 300, 0);
+      const { id } = yield* World.running(customerId, plan, {
+        products: [{ ...World.cartProduct(plan), addons: [{ productId: storage, quantity: 1 }] }],
+      });
+      assert.strictEqual((yield* courseOf(id)).cost?.total.amount, 1300);
+      yield* World.onAccount(customerId, Endings.request(id, { kind: "end_of_period", reason: "", stopDomain: false }));
+      assert.deepStrictEqual(Struct.pick(yield* courseOf(id), ["cost"]), { cost: null });
+    }),
+  );
+
+  test.effect("costs nothing any more once it ends by itself on the day up to which it is paid", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id, nextDue } = yield* World.running(customerId, plan);
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.services).set({ endsOn: nextDue }).where(eq(tables.services.id, id)),
+        ),
+      );
+      assert.deepStrictEqual(Struct.pick(yield* courseOf(id), ["cost"]), { cost: null });
     }),
   );
 

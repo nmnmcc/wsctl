@@ -1,5 +1,5 @@
 /** How staff have a service end: on which day, why, and what becomes of its data, its domain and what is paid ahead. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,7 +14,7 @@ import { Consequence } from "#domain/Consequences";
 import { ServiceId } from "#domain/Ids";
 import { ServiceCourse } from "#domain/ServiceCourse";
 import { type EndingQuotes, PanelAbilities, ServiceEnding, StaffServiceView } from "#domain/Services";
-import { EndCause } from "#domain/Vocabulary";
+import { EndCause, isLiveService } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
@@ -112,6 +112,16 @@ const EndingEffects = Html.component({
                 name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
                 end: format.day(addDays(ending.endsOn, service.keptFor ?? 0)),
               },
+        // An add-on does not outlive its service.
+        ...pipe(
+          service.addons,
+          Array.filter(({ status }) => isLiveService(status)),
+          Array.map((addon) => ({
+            icon: "delete" as const,
+            name: serviceTitle(words, texts, addon),
+            end: format.day(ending.endsOn),
+          })),
+        ),
         ending.isRefunded &&
           refund !== null &&
           refund.amount > 0 && { icon: "payment", name: own.credit, end: format.money(refund) },

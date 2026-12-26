@@ -11,7 +11,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { early, opening, Panes } from "#components/Panes";
+import { beside, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -103,7 +103,7 @@ export const Changes = Html.component({
     subscriptions: ({ model: { isWide }, props: { route }, queries: { transitions } }) => {
       const first = Option.flatMap(AsyncResult.value(transitions), ({ entries }) => Array.head(entries));
       return [
-        HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
+        HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
         // The address keeps it from now on, so that it stays once it is no longer to come.
         isWide &&
           viewOf(changesAsked(route.search)) === "open" &&
@@ -244,7 +244,7 @@ export const Changes = Html.component({
               }
               const open = search.open ?? Option.getOrNull(Option.map(Array.head(entries), Struct.get("id")));
               return Panes(h, {
-                isEarly: true,
+                open,
                 isOffered: search.open === undefined,
                 back: { label: own.back, href: StaffRoute.Changes.href({ search: filter }) },
                 none: own.none,

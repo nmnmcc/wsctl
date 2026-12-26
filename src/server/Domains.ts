@@ -24,6 +24,7 @@ import { type HostName, isInternational } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
 import {
   type DomainExtra,
+  DomainField,
   isComingDomain,
   isLiveDomain,
   LiveDomainStatus,
@@ -33,6 +34,7 @@ import {
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as DomainWork from "./DomainWork.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer, registrar } from "./Jobs.ts";
@@ -423,9 +425,17 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
 
 /** Changes the record of a domain because staff want that, and nothing at its registrar. */
 export const revise = Effect.fn("Domains.revise")(function* (domain: Domain, values: Values) {
+  const before = yield* Described.domain(domain);
   yield* update(domain.id, values);
   yield* settle(domain.id);
-  yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
+  const changes = Described.differing(
+    DomainField.literals,
+    before,
+    yield* Described.domain(yield* domainFrom(domain.id)),
+  );
+  if (Array.isReadonlyArrayNonEmpty(changes)) {
+    yield* auditAccount({ _tag: "DomainEdited", ...reference(domain), changes });
+  }
 });
 
 /** How the record of a domain says from which day on it is to be paid. */

@@ -124,7 +124,7 @@ export const Books = Html.component({
               shown === undefined
                 ? Empty(h, { text: own.empty, add: null })
                 : Panes(h, {
-                    isEarly: true,
+                    open: shown,
                     isSlim: true,
                     isOffered: month === undefined,
                     back: { label: title, href: StaffRoute.Books.href({ search: { year } }) },

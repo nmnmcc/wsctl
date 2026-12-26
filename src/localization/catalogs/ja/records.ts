@@ -99,12 +99,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}：${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "；",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "管理者",
@@ -293,7 +303,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `注文 ${order} の紹介者を解除`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
-  ServiceEdited: ({ service }) => `サービス ${service} を編集`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`サービス ${service} を編集`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
@@ -355,7 +366,8 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.day(day)} からの${of === "Services" ? "サービス" : "ドメイン"} ${format.number(count)} 件の新しい料金を予定`,
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `${format.day(day)} からの${of === "Services" ? "サービス" : "ドメイン"} ${format.number(count)} 件の新しい料金を取り消し`,
-  DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`ドメイン ${format.host(domain)} を編集`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `${format.host(domain)} の認証コードを追加`,
   DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
@@ -519,10 +531,8 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `${name} へのアカウントの譲渡の申し出を取り消し`,
   OfferDeclined: ({ name }) => `アカウントの譲受を辞退：${name}`,
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "アカウント情報を変更"
-      : `アカウント情報を変更：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) =>
+    different("アカウント情報を変更", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) =>
     on ? `取引条件を設定：${vocabulary.term[term]}` : `取引条件を解除：${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "顧客グループから除外" : `顧客グループ「${group}」に追加`),
