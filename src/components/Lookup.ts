@@ -6,7 +6,7 @@
  */
 import { Array, Option, Predicate, Schema } from "effect";
 import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
 import { About, Field, saying } from "./Control.ts";
@@ -28,7 +28,11 @@ const Message = UiSchema.TaggedEnum({
   Closed: {},
   Typed: { text: Schema.String },
   Picked: { value: Schema.String },
+  Entered: {},
+  Selected: {},
 });
+
+const Line = Html.ref("Lookup", "input");
 
 const Events = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
@@ -46,27 +50,43 @@ export const Lookup = Html.component({
     value: Schema.NullOr(Schema.String),
     /** What stands there as long as nothing is found. */
     empty: Schema.String,
+    /**
+     * Whether what the options say of the one that is chosen is still on its way. Nobody writes into the field until then,
+     * as the name would come in the middle of what they write.
+     */
+    isComing: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Struct({
     isOpen: Schema.Boolean,
     /** What someone looks for. Otherwise the name of what is chosen stands there. */
     typed: Schema.NullOr(Schema.String),
+    /** What was picked last. Its name stands there at once, as what the options say of it may take a moment. */
+    picked: Schema.NullOr(Offer),
   }),
   message: Message,
   events: Events,
   reads: { words: Words },
 }).make({
-  init: () => ({ isOpen: false, typed: null }),
+  init: () => ({ isOpen: false, typed: null, picked: null }),
   update: {
     Opened: ($) => $.evolve({ isOpen: () => true }),
-    Closed: () => ({ isOpen: false, typed: null }),
-    Typed: ($, { text }) => $.set({ isOpen: true, typed: text }).emit(Events.Typed({ text })),
-    Picked: ($, { value }) => $.set({ isOpen: false, typed: null }).emit(Events.Picked({ value })),
+    Closed: ($) => ({ ...$.model, isOpen: false, typed: null }),
+    Typed: ($, { text }) => $.set({ ...$.model, isOpen: true, typed: text }).emit(Events.Typed({ text })),
+    Picked: ($, { value }) => {
+      const picked = Option.getOrNull(Array.findFirst($.props.options, (option) => option.value === value));
+      return $.set({ isOpen: false, typed: null, picked }).emit(Events.Picked({ value }));
+    },
+    // Whoever comes into the field looks for somebody else, so that what they write takes the place of the name.
+    Entered: ($) => $.run(HtmlCommand.select(Line, () => Message.Selected())),
+    Selected: ($) => $.model,
   },
-  view: (h, { isOpen, typed }) => {
-    const { about, empty, options, value } = h.props;
+  view: (h, { isOpen, picked, typed }) => {
+    const { about, empty, isComing = false, options, value } = h.props;
     const { words } = h.reads;
-    const chosen = Array.findFirst(options, (option) => option.value === value);
+    const chosen = Option.orElse(
+      Array.findFirst(options, (option) => option.value === value),
+      () => Option.filter(Option.fromNullOr(picked), (option) => option.value === value),
+    );
     const details = new Map(Array.map(options, ({ detail, value: own }) => [own, detail] as const));
     return Combobox(h, {
       props: {
@@ -74,6 +94,7 @@ export const Lookup = Html.component({
         value: Option.isSome(chosen) ? value : null,
         items: options,
         required: about.isRequired,
+        disabled: isComing && typed === null && Option.isNone(chosen),
         inputValue: typed ?? Option.match(chosen, { onNone: () => "", onSome: ({ label }) => label }),
         locale: words.language,
         autoHighlight: true,
@@ -83,7 +104,7 @@ export const Lookup = Html.component({
       onEmit: {
         RequestedOpen: () => Message.Opened(),
         RequestedClose: () => Message.Closed(),
-        Picked: (picked) => (Predicate.isString(picked.value) ? Message.Picked({ value: picked.value }) : undefined),
+        Picked: ({ value: own }) => (Predicate.isString(own) ? Message.Picked({ value: own }) : undefined),
         RequestedInputValue: ({ inputValue, reason }) =>
           reason === "input-change" || reason === "input-clear" ? Message.Typed({ text: inputValue }) : undefined,
         Highlighted: () => undefined,
@@ -95,7 +116,12 @@ export const Lookup = Html.component({
           words,
           about,
           combobox.inputGroup(h.div.class("box")).children(
-            combobox.input(h.input.attrs({ ...saying(about), spellcheck: "false" })),
+            combobox.input(
+              h.input
+                .ref(Line)
+                .attrs({ ...saying(about), spellcheck: "false" })
+                .on("focus", Message.Entered()),
+            ),
             Icon(h, "search"),
             combobox.positioner(h.div.class("lookup")).children(
               combobox.popup(h.div.class("lookup-list")).children(

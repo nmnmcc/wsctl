@@ -182,6 +182,8 @@ export const needsOfEvent = {
   ServiceHandedOver: "services",
   ServiceTakenOver: "services",
   ServiceLost: "services",
+  UnenteredHidden: "services",
+  UnenteredShown: "services",
   ServiceCorrected: "services",
   PricesChanged: "services",
   PriceChangeWithdrawn: "services",

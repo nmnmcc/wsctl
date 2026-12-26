@@ -879,6 +879,8 @@ export const of = <M, Whole extends object>(
       readonly found: ReadonlyArray<Offer>;
       /** What stands there as long as nothing was found. */
       readonly empty: string;
+      /** Whether what is said of the one that is chosen is still on its way. */
+      readonly isComing?: boolean;
     },
   ) => {
     const isRequired = form.isRequired(cell, "");
@@ -889,6 +891,7 @@ export const of = <M, Whole extends object>(
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
+          ...(options.isComing === undefined ? {} : { isComing: options.isComing }),
         },
         onEmit: {
           Picked: ({ value }) => tell(cell.set(value), { [searchOf(cell)]: "" }),

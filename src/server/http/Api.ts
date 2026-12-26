@@ -54,6 +54,7 @@ import { StoreLive } from "./Store.ts";
 import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
 import { TrialsLive } from "./Trials.ts";
+import { UnenteredLive } from "./Unentered.ts";
 import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
 export const layer = HttpApiBuilder.layer(Api).pipe(
@@ -119,6 +120,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     CatalogLive,
     SetupLive,
     ComparisonLive,
+    UnenteredLive,
     PackagesLive,
     TrialsLive,
     StatementsLive,

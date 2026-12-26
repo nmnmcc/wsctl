@@ -52,6 +52,42 @@ const PeoplePage = Component.provide(
   [{ provider: Words, props: () => reader }],
 );
 
+/** The same with somebody chosen whose name is still on its way, until a button brings it. */
+const LatePage = Component.provide(
+  Html.component({
+    name: "LatePage",
+    props: Schema.Struct({}),
+    model: Schema.Struct({ isThere: Schema.Boolean, chosen: Schema.String }),
+    message: UiSchema.TaggedEnum({ Came: {}, Typed: {}, Picked: { value: Schema.String } }),
+    reads: { words: Words },
+  }).make({
+    init: () => ({ isThere: false, chosen: "1" }),
+    update: {
+      Came: ($) => ({ ...$.model, isThere: true }),
+      Typed: ($) => $.model,
+      // Of whoever is picked, the page knows no more than of the first one.
+      Picked: (_, { value }) => ({ chosen: value, isThere: false }),
+    },
+    view: (h, { chosen, isThere }) =>
+      Telling(h, h.reads.words.messages.common, null, () => [
+        h.main(
+          Lookup(h, {
+            props: {
+              about: { id: "person", label: "Person", isRequired: true },
+              options: isThere ? everyone : [],
+              value: chosen,
+              empty: "Nobody",
+              isComing: !isThere,
+            },
+            onEmit: { Typed: () => ({ _tag: "Typed" }), Picked: ({ value }) => ({ _tag: "Picked", value }) },
+          }),
+          h.button.on("click", { _tag: "Came" }).children("Bring it"),
+        ),
+      ]),
+  }),
+  [{ provider: Words, props: () => reader }],
+);
+
 const person = HtmlLocator.role("combobox", { name: "Person" });
 
 layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })(
@@ -63,6 +99,27 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
         yield* play.type(person, "bob@example");
         yield* play.click(HtmlLocator.role("option", { name: /Bob/ }));
         yield* play.expect(HtmlLocator.role("status")).toHaveText("2");
+      }),
+    );
+
+    effect("cannot be written into before the name of who is chosen is there", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(LatePage, {});
+        yield* play.expect(person).toBeDisabled();
+        yield* play.click(HtmlLocator.role("button", { name: "Bring it" }));
+        yield* play.expect(person).toBeEnabled();
+        yield* play.expect(person).toHaveValue("Ada");
+      }),
+    );
+
+    effect("goes on with the name of whoever was picked, without waiting for it", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(LatePage, {});
+        yield* play.click(HtmlLocator.role("button", { name: "Bring it" }));
+        yield* play.type(person, "Bo");
+        yield* play.click(HtmlLocator.role("option", { name: /Bob/ }));
+        yield* play.expect(person).toBeEnabled();
+        yield* play.expect(person).toHaveValue("Bob");
       }),
     );
   },
