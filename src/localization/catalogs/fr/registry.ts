@@ -2,6 +2,27 @@ import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
   nameLanguage: "Langue du nom",
+  rareLanguages: {
+    ae: "avestique",
+    awa: "awadhi",
+    ba: "bachkir",
+    bal: "baloutchi",
+    ban: "balinais",
+    bas: "bassa",
+    bo: "tibétain",
+    car: "caribe",
+    ce: "tchétchène",
+    cop: "copte",
+    cv: "tchouvache",
+    fj: "fidjien",
+    gon: "gondi",
+    inh: "ingouche",
+    ks: "cachemiri",
+    os: "ossète",
+    raj: "rajasthani",
+    sc: "sarde",
+    syr: "syriaque",
+  },
   person: {
     givenName: "Prénom",
     givenNameHint: "Aussi un nom unique",

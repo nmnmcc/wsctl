@@ -2,6 +2,28 @@
 export const registry = {
   /** In which language a name in other letters than a to z is. */
   nameLanguage: "Language of the name",
+  /** Languages of names whose own names some browsers do not know. */
+  rareLanguages: {
+    ae: "Avestan",
+    awa: "Awadhi",
+    ba: "Bashkir",
+    bal: "Baluchi",
+    ban: "Balinese",
+    bas: "Basaa",
+    bo: "Tibetan",
+    car: "Carib",
+    ce: "Chechen",
+    cop: "Coptic",
+    cv: "Chuvash",
+    fj: "Fijian",
+    gon: "Gondi",
+    inh: "Ingush",
+    ks: "Kashmiri",
+    os: "Ossetian",
+    raj: "Rajasthani",
+    sc: "Sardinian",
+    syr: "Syriac",
+  },
   /** What registries want to know of someone. */
   person: {
     givenName: "Given name",

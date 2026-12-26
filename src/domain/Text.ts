@@ -9,6 +9,7 @@
 import { Array, DateTime, Option, pipe, Schema, SchemaTransformation, String } from "effect";
 import punycode from "punycode/punycode.js";
 
+import type { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { normalized } from "./Unicode.ts";
 
@@ -291,16 +292,35 @@ const scripts: ReadonlyArray<readonly [RegExp, NameLanguage]> = [
   [/[çéèêëàâîïôûœ]/u, "fr"],
 ];
 
-/** The language that a name is most likely in, for people to correct. Nothing for one in letters a to z, or if nothing tells. */
-export const likelyLanguage = (name: HostName): NameLanguage | null => {
+/** What each language of wsctl is written with beside the letters a to z. Several of them share letters. */
+const letters: Readonly<Record<Language, readonly [RegExp, NameLanguage]>> = {
+  en: [/[^\s\S]/u, "en"],
+  de: [/[äöüß]/u, "de"],
+  fr: [/[àâæçéèêëîïôœùû]/u, "fr"],
+  "pt-BR": [/[áàâãçéêíóôõú]/u, "pt"],
+  ja: [/[\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Han}]/u, "ja"],
+  "zh-Hans": [/\p{Script_Extensions=Han}/u, "zh"],
+  "zh-Hant": [/\p{Script_Extensions=Han}/u, "zh"],
+};
+
+/**
+ * The language that a name is most likely in, for people to correct: that of
+ * whoever asks if it is written with all of its letters, as 日本語 is Japanese
+ * for one reader and Chinese for another. Nothing for a name in letters a to z,
+ * or if nothing tells.
+ */
+export const likelyLanguage = (name: HostName, reader: Language): NameLanguage | null => {
+  if (!isInternational(name)) return null;
   const written = punycode.toUnicode(name);
-  return isInternational(name)
-    ? pipe(
-        Array.findFirst(scripts, ([letters]) => letters.test(written)),
-        Option.map(([, language]) => language),
+  const beyond = Array.fromIterable(String.replaceAll(/[a-z\d.-]/gu, "")(written));
+  const [own, language] = letters[reader];
+  return Array.every(beyond, (letter) => own.test(letter))
+    ? language
+    : pipe(
+        Array.findFirst(scripts, ([some]) => some.test(written)),
+        Option.map(([, one]) => one),
         Option.getOrNull,
-      )
-    : null;
+      );
 };
 
 /** A domain extension with its dot, such as `.co.uk`, in ASCII form. It may be typed without the dot. */

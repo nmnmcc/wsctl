@@ -2,6 +2,27 @@ import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
   nameLanguage: "名稱的語言",
+  rareLanguages: {
+    ae: "阿維斯陀文",
+    awa: "阿瓦德文",
+    ba: "巴什基爾文",
+    bal: "俾路支文",
+    ban: "峇里文",
+    bas: "巴薩文",
+    bo: "藏文",
+    car: "加勒比文",
+    ce: "車臣文",
+    cop: "科普特文",
+    cv: "楚瓦什文",
+    fj: "斐濟文",
+    gon: "岡德文",
+    inh: "印古什文",
+    ks: "喀什米爾文",
+    os: "奧塞提文",
+    raj: "拉賈斯坦文",
+    sc: "薩丁文",
+    syr: "敘利亞文",
+  },
   person: {
     givenName: "名字",
     givenNameHint: "單名也填此處",

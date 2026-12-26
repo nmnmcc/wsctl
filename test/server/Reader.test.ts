@@ -13,10 +13,10 @@ const closed = (value: string) => {
   return closedIssuesOf(HttpServerRequest.fromWeb(new Request("https://my.example.com/", { headers: { cookie } })));
 };
 
-/** What the server has a browser keep that comes with this link. */
-const keptOf = (search: string) => {
+/** What the server has a browser keep that comes with this link, to a page that has some of it for itself. */
+const keptOf = (search: string, own: ReadonlyArray<string> = []) => {
   const request = HttpServerRequest.fromWeb(new Request(`https://my.example.com/store?${search}`));
-  const { headers } = HttpServerResponse.toWeb(remembering(request, HttpServerResponse.empty()));
+  const { headers } = HttpServerResponse.toWeb(remembering(request, HttpServerResponse.empty(), own));
   return Array.map(headers.getSetCookie(), (cookie) => String.split(cookie, ";")[0]);
 };
 
@@ -38,7 +38,7 @@ describe("The week of a reader", () => {
 describe("What a browser keeps of a reader", () => {
   it("is sent over encrypted connections only, whether the server or a page writes it", () => {
     const request = HttpServerRequest.fromWeb(new Request("https://my.example.com/?language=de"));
-    const response = remembering(request, HttpServerResponse.empty());
+    const response = remembering(request, HttpServerResponse.empty(), []);
     const ofServer = HttpServerResponse.toWeb(response).headers.get("set-cookie") ?? "";
     const names: ReadonlyArray<Preference> = ["language", "currency", "country", "prices", "timeZone", "mode"];
     const ofPages = Array.map(names, (name) => Cookies.serializeCookie(cookieOf(name, "Europe/Berlin")));
@@ -53,6 +53,10 @@ describe("What a browser keeps of a reader", () => {
       "wsctl_prices=with_taxes",
     ]);
     assert.deepStrictEqual(keptOf("country=France&currency=euro&prices=low&mode=dark"), []);
+  });
+
+  it("is nothing that a page says of itself, such as that it lists the customers of a country", () => {
+    assert.deepStrictEqual(keptOf("country=FR&currency=EUR", ["country"]), ["wsctl_currency=EUR"]);
   });
 
   it("is read as it was written", () => {

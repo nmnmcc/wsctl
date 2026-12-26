@@ -158,38 +158,38 @@ const productsOf = (
 
 const namesOf = ({ domain, hosts }: Configuration): ReadonlyArray<HostName | null> => hosts ?? [domain?.name ?? null];
 
-const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<KeptDomain> => {
+const domainsOf = (domain: Configuration["domain"], { language: reader }: Look): ReadonlyArray<KeptDomain> => {
   if (domain === null) return [];
   const { source: kind, wanted: _, ...terms } = domain;
   // Any other name is there already, or is one of the operator's.
   if (kind !== "register" && kind !== "transfer") return [];
-  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
+  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language, reader) }];
 };
 
-export const wantedOf = (configuration: Configuration, { name: called, shelf, ...which }: Subject): Wanted => ({
+export const wantedOf = (configuration: Configuration, { look, name: called, shelf, ...which }: Subject): Wanted => ({
   items: Array.map(productsOf(configuration, which, namesOf(configuration)), (product) => ({
     product,
     shelf,
     name: called,
   })),
-  domains: domainsOf(configuration.domain),
+  domains: domainsOf(configuration.domain, look),
 });
 
 /** A cart with what is configured and nothing else. */
 export const cartWith = (
   configuration: Configuration,
-  which: Pick<Subject, "productId" | "waitId">,
+  { look, ...which }: Omit<Subject, "name" | "shelf">,
   names = namesOf(configuration),
 ): Cart => ({
   products: productsOf(configuration, which, names),
-  domains: domainsOf(configuration.domain),
+  domains: domainsOf(configuration.domain, look),
   renewals: [],
   renewedServices: [],
   promotion: null,
 });
 
 /** As much of a configuration as a price can be asked for while it is written. */
-export const pricedOf = (written: Written, which: Pick<Subject, "productId" | "waitId">): Option.Option<Cart> =>
+export const pricedOf = (written: Written, which: Omit<Subject, "name" | "shelf">): Option.Option<Cart> =>
   pipe(
     Schema.decodeOption(Configuration)({ ...written, domain: null, hosts: null, sshKey: null }),
     Option.map((configuration) => {

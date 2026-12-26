@@ -2,6 +2,27 @@ import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
   nameLanguage: "名前の言語",
+  rareLanguages: {
+    ae: "アヴェスタ語",
+    awa: "アワディー語",
+    ba: "バシキール語",
+    bal: "バルーチー語",
+    ban: "バリ語",
+    bas: "バサ語",
+    bo: "チベット語",
+    car: "カリブ語",
+    ce: "チェチェン語",
+    cop: "コプト語",
+    cv: "チュヴァシ語",
+    fj: "フィジー語",
+    gon: "ゴーンディー語",
+    inh: "イングーシ語",
+    ks: "カシミール語",
+    os: "オセット語",
+    raj: "ラージャスターン語",
+    sc: "サルデーニャ語",
+    syr: "シリア語",
+  },
   person: {
     givenName: "名",
     givenNameHint: "名前が 1 つだけの場合もここ",

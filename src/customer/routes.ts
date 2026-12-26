@@ -143,7 +143,7 @@ export const CustomerRoute = Route.union({
       /** For how long the domains of a list shall be had. */
       years: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Years))),
       /** The language of a name in other letters than a to z, if it is not the one that is likely. */
-      language: Schema.optionalKey(NameLanguage),
+      nameLanguage: Schema.optionalKey(NameLanguage),
       /** What stands in front of the search. */
       form: Schema.optionalKey(Schema.Literals(["transfer", "record"])),
       /** The domain that is to come here, also in front of it. */
