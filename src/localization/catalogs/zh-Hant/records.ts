@@ -286,6 +286,7 @@ export const activity: Messages["activity"] = (format) => ({
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
+  ConsoleOpened: ({ service }) => `開啟 ${service} 的主控台`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,

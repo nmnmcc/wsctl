@@ -216,6 +216,9 @@ catalogs:
     '@formatjs/intl-localematcher':
       specifier: ^0.10.4
       version: 0.10.4
+    '@novnc/novnc':
+      specifier: ^1.7.0
+      version: 1.7.0
     '@peculiar/asn1-schema':
       specifier: ^3.2.0
       version: 3.2.0
@@ -240,6 +243,9 @@ catalogs:
     '@types/nodemailer':
       specifier: ^8.0.2
       version: 8.0.2
+    '@types/novnc__novnc':
+      specifier: ^1.7.0
+      version: 1.7.0
     '@types/pdfkit':
       specifier: ^0.17.7
       version: 0.17.7
@@ -526,6 +532,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.2
+      '@novnc/novnc':
+        specifier: 'catalog:'
+        version: 1.7.0
       '@stripe/stripe-js':
         specifier: 'catalog:'
         version: 10.5.1
@@ -544,6 +553,9 @@ importers:
       '@types/nodemailer':
         specifier: 'catalog:'
         version: 8.0.2
+      '@types/novnc__novnc':
+        specifier: 'catalog:'
+        version: 1.7.0
       '@types/pdfkit':
         specifier: 'catalog:'
         version: 0.17.7
@@ -1337,6 +1349,9 @@ packages:
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
+  '@novnc/novnc@1.7.0':
+    resolution: {integrity: sha512-ucEJOx4T2avIRCleodk7YobZj5O2Ga2AeLfQ69A/yjG9HHba2+PDgwSkN3FttrmG+70ZGx21sElNFouK13RzyA==}
+
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
 
@@ -1901,6 +1916,9 @@ packages:
 
   '@types/nodemailer@8.0.2':
     resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
+
+  '@types/novnc__novnc@1.7.0':
+    resolution: {integrity: sha512-AvKDMuBFo+yBRIWIjSnTvrSPdTn6VeGuq1QEAepF9BqbQkLE+y/ltgRTiB/Gk2RRm3T+xikh0OKqhvYQIUh84A==}
 
   '@types/pdfkit@0.17.7':
     resolution: {integrity: sha512-VMOZDWw7HtNtLbjIuHIhVArm9PlV0gxpz32jAl1IuXWlIgbr1lKFoTsrtvEzY8a9BIpQJEE5DwNPKD50otTs6g==}
@@ -3364,6 +3382,8 @@ snapshots:
 
   '@noble/hashes@2.5.1': {}
 
+  '@novnc/novnc@1.7.0': {}
+
   '@oxc-project/types@0.163.0': {}
 
   '@oxfmt/binding-android-arm-eabi@0.84.0':
@@ -3694,6 +3714,8 @@ snapshots:
   '@types/nodemailer@8.0.2':
     dependencies:
       '@types/node': 26.6.12
+
+  '@types/novnc__novnc@1.7.0': {}
 
   '@types/pdfkit@0.17.7':
     dependencies:

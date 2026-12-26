@@ -11,7 +11,15 @@ export const services: CustomerTexts["services"] = {
     priceWithTaxes: "含税价格",
     order: "订购",
   },
-  parts: { overview: "概览", mail: "邮箱", backups: "备份", usage: "用量", access: "登录", plan: "方案" },
+  parts: {
+    overview: "概览",
+    mail: "邮箱",
+    backups: "备份",
+    usage: "用量",
+    access: "登录",
+    console: "控制台",
+    plan: "方案",
+  },
   service: {
     visit: "打开网站",
     parent: "所属服务",
@@ -155,6 +163,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "留空：默认名称",
+  },
+  console: {
+    open: "打开控制台",
+    keys: "发送 Ctrl+Alt+Del",
+    once: "直接连接到机器的提供商；仅可使用一次，每次均有记录",
+    leave: "按 Shift+Esc 可使键盘脱离机器",
+    connecting: "正在连接",
+    connected: "已连接",
+    refused: "连接被拒绝",
+    ended: "连接已结束",
+    screen: (name: string) => `${name} 的屏幕`,
   },
   backups: {
     reinstalling: "正在重装机器",

@@ -318,6 +318,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} da fatura ${number} convertido em crédito: pedido ${order} cancelado`,
   ServiceEdited: ({ service }) => `Serviço ${service} editado`,
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
+  ConsoleOpened: ({ service }) => `Console de ${service} aberto`,
   ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
   MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,

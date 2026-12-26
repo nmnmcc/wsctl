@@ -7,7 +7,7 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
+import { ConsoleAccess, MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
@@ -120,6 +120,15 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error: limited,
     })
       .annotate(NeedsOfCustomer, "services.change")
+      .middleware(Confirmed),
+    /**
+     * Lets one browser to the screen and the keyboard of the machine, once and within a minute, where its provider gives
+     * that. The browser connects to the provider itself. Each time is in the log, and staff who act for a customer cannot
+     * do it.
+     */
+    HttpApiEndpoint.post("console", "/services/:id/console", { params, success: ConsoleAccess, error: limited })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(CustomerInPerson)
       .middleware(Confirmed),
     /** Has an address of the machine lead back to a name, where its panel can do that. */
     HttpApiEndpoint.put("nameAddress", "/services/:id/reverse-names", {

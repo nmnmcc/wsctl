@@ -295,6 +295,7 @@ export const activity: Messages["activity"] = (format) => ({
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  ConsoleOpened: ({ service }) => `${service} のコンソールを開く`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,

@@ -320,6 +320,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Conversion en crédit de ${format.money(amount)} de la facture ${number} : commande ${order} annulée`,
   ServiceEdited: ({ service }) => `Modification du service ${service}`,
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
+  ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) =>
     `Consultation du mot de passe sous « ${field} » du service ${service}`,
   MailboxMade: ({ service, address }) => `Création de la boîte aux lettres ${address} du service ${service}`,

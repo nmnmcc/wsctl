@@ -265,6 +265,8 @@ export class Outside extends Context.Service<
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
+    /** Where the provider of a machine lets somebody to its screen. */
+    readonly console: Ref.Ref<URL>;
     /** The questions that change nothing, by which wsctl finds out whether a connection works or a name is free. */
     readonly questions: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
@@ -304,6 +306,7 @@ export class Outside extends Context.Service<
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
+      console: Ref.make(new URL("wss://console.hetzner.cloud/?token=one")),
       questions: Ref.make<ReadonlyArray<string>>([]),
       knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
@@ -555,6 +558,11 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
       act: actingAt(outside),
       machine: telling(outside, ({ machine }) => machine, idle),
       nameAddress: ({ domain }, address, name) => called(outside, `name ${domain} ${address} ${name}`),
+      console: ({ domain }) =>
+        Effect.andThen(
+          called(outside, `console ${domain}`),
+          Effect.map(Ref.get(outside.console), (url) => ({ url, password: Redacted.make("only-once") })),
+        ),
     });
   },
 });

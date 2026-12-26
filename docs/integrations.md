@@ -489,6 +489,11 @@ as `nbg1`.
   says, seven at first, and all of them with the machine. Hetzner bills you for each by its size, so a machine has no more than
   three. Without a number none are made. To go back to one, wsctl gives Hetzner no new user data, and the passwords of that day
   count again.
+- Customers get to the screen and the keyboard of their machine on its page **Console**, such as when it does not start any more or
+  its network is set up wrong. Hetzner gives an address and a password for that, which are good once and for a minute. wsctl hands
+  them to the browser, which connects to `console.hetzner.cloud` itself. wsctl sees and keeps nothing of what is typed or shown.
+  Customers have to confirm that it is them, each time is in the log of the account, and it is given 20 times in an hour at most. Staff who
+  act for a customer with [View as customer](security.md#staff-in-the-account-of-a-customer) cannot open it.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 

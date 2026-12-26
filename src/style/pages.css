@@ -226,6 +226,16 @@
 
   padding-inline-start: var(--grip);
 }
+/* The screen of a machine keeps its proportions, and is as large as the window lets it be. */
+.screen {
+  block-size: min(70vh, 48rem);
+  background: #000;
+
+  &:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
 .mail-value > .icon-button {
   block-size: 3rem;
 }

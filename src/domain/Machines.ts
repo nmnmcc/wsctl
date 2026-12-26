@@ -39,6 +39,17 @@ export type MachineState = typeof MachineState.Type;
 export const MachineRead = Schema.Struct({ readAt: Schema.DateTimeUtc, ...MachineState.fields });
 export type MachineRead = typeof MachineRead.Type;
 
+/**
+ * What lets one browser to the screen and the keyboard of a machine, once and within a minute. The browser connects to the
+ * provider itself.
+ */
+export const ConsoleAccess = Schema.Struct({
+  /** Where a program for VNC over WebSocket connects to. */
+  url: Schema.Redacted(Schema.String),
+  password: Schema.Redacted(Schema.String),
+});
+export type ConsoleAccess = typeof ConsoleAccess.Type;
+
 /** An operating system that a machine can have. */
 const System = Schema.Struct({ id: OptionValueId, name: TranslatedLine });
 

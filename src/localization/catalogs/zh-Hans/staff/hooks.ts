@@ -172,6 +172,7 @@ export const hooks: StaffTexts["hooks"] = {
     PricesChanged: "已为客户安排新价格",
     PriceChangeWithdrawn: "客户的新价格已撤回",
     ServicePasswordShown: "已查看服务的密码",
+    ConsoleOpened: "已打开机器的控制台",
     ServiceFieldPasswordShown: "已查看服务的自定义字段的密码",
     CancellationRequested: "已申请取消服务",
     CancellationDismissed: "已撤销取消申请",

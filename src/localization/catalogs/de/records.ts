@@ -319,6 +319,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt: Bestellung ${order} storniert`,
   ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
+  ConsoleOpened: ({ service }) => `Konsole von ${service} geöffnet`,
   ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
   MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
   MailboxChanged: ({ service, address }) => `Postfach ${address} von Dienst ${service} geändert`,

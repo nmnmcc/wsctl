@@ -172,6 +172,7 @@ export const hooks: StaffTexts["hooks"] = {
     PricesChanged: "顧客の新しい料金の予定",
     PriceChangeWithdrawn: "顧客の新しい料金の取り消し",
     ServicePasswordShown: "サービスのパスワードの表示",
+    ConsoleOpened: "マシンのコンソールの利用",
     ServiceFieldPasswordShown: "サービスのカスタム項目のパスワードの表示",
     CancellationRequested: "解約の申請",
     CancellationDismissed: "解約申請の取下げ",

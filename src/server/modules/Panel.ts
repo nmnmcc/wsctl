@@ -180,6 +180,13 @@ export interface PanelBackups {
 /** Whether a panel still brings something back, or what has become of that. */
 export type RestoreState = "running" | "done" | "failed";
 
+/** Lets one browser to the screen and the keyboard of a machine, once and only for a short while. */
+export interface ConsoleAccess {
+  /** Where the browser connects to, which is the provider itself. It has the token in it, so it is a secret as well. */
+  readonly url: URL;
+  readonly password: Redacted.Redacted;
+}
+
 /** A panel, opened for accounts of one product. */
 export interface Panel {
   /**
@@ -217,6 +224,11 @@ export interface Panel {
   readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
   readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
+  /**
+   * Has the provider let somebody to the screen and the keyboard of a machine. Only for a provider that gives a way of its
+   * own for once, as wsctl passes nothing on that comes through there. Without that, there is no console.
+   */
+  readonly console?: (account: Held) => Effect.Effect<ConsoleAccess, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
@@ -268,6 +280,8 @@ export interface Nature {
   readonly options: ReadonlyArray<string>;
   /** The settings that say which operating system a machine gets. */
   readonly systems: ReadonlyArray<string>;
+  /** The hosts of the provider to which a browser connects for the console of a machine. It is let to no other. */
+  readonly consoleHosts: ReadonlyArray<string>;
   /** What staff, and customers where the operator allows it, can do to a machine. */
   readonly actions: ReadonlyArray<MachineAction>;
   /** The parts of the panel that a customer can be signed in to directly. */

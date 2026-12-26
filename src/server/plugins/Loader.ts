@@ -285,7 +285,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
     ];
   },
   load: (kind, module, { said, say }, shared) => {
-    const { actions, hasOwnAddress, languages, oneUser, options, plan, port, reservedPrefixes } = kind;
+    const { actions, consoleHosts, hasOwnAddress, languages, oneUser, options, plan, port, reservedPrefixes } = kind;
     const { shortcuts, systems, takesKey, usernameLength } = kind;
     const entry = ({ hint, label }: typeof EntryWords.Type, ...path: ReadonlyArray<string>) => ({
       label: say(label, ...path, "label"),
@@ -305,6 +305,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
     const nature = {
       access,
       actions,
+      consoleHosts,
       hasOwnAddress,
       languages,
       oneUser,

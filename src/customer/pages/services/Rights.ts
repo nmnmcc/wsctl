@@ -38,6 +38,8 @@ export const rightsOf = (
     seesPassword: opens && hasPassword,
     actions: may("services.change") ? abilities.actions : [],
     names: may("services.change") && abilities.naming,
+    /** Staff who are there for the customer get to no machine of theirs. */
+    console: opens && abilities.console && !isStaff,
     /** Only the domains of services that run are looked at. */
     isLooked: status === "active" && site.looksAtDomains,
     isAstray:
@@ -52,7 +54,7 @@ export type ServiceRights = ReturnType<typeof rightsOf>;
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
-  { backups, changesPlan, ends, mail }: ServiceRights,
+  { backups, changesPlan, console, ends, mail }: ServiceRights,
   { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
@@ -61,6 +63,7 @@ export const partsOf = (
     backups,
     usage: abilities.usage || space !== null || isMetered,
     access: isLive && (server !== null || abilities.login || abilities.password !== null),
+    console,
     plan: changesPlan,
     cancel: ends && cancellation === null,
   };

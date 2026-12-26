@@ -246,6 +246,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of invoice ${number} into credit: order ${order} cancelled`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
+  ConsoleOpened: ({ service }) => `Opened the console of ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,

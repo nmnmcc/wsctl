@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     backups: "Sauvegardes",
     usage: "Utilisation",
     access: "Accès",
+    console: "Console",
     plan: "Offre",
   },
   service: {
@@ -179,6 +180,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "Vide : nom par défaut",
+  },
+  console: {
+    open: "Ouvrir la console",
+    keys: "Envoyer Ctrl+Alt+Suppr",
+    once: "Connexion directe au fournisseur de la machine ; valable une fois, chaque accès est journalisé",
+    leave: "Maj+Échap libère le clavier de la machine",
+    connecting: "Connexion en cours",
+    connected: "Connecté",
+    refused: "Connexion refusée",
+    ended: "Connexion terminée",
+    screen: (name: string) => `Écran de ${name}`,
   },
   backups: {
     reinstalling: "Réinstallation de la machine en cours",

@@ -12,6 +12,7 @@ import { Visit } from "../../Visit.ts";
 import { ServiceRoute } from "./Address.ts";
 import { Backups } from "./Backups.ts";
 import { Cancel } from "./Cancel.ts";
+import { MachineConsole } from "./MachineConsole.ts";
 import { Mailboxes } from "./Mailboxes.ts";
 import { Panel } from "./Panel.ts";
 import { Plan } from "./Plan.ts";
@@ -46,6 +47,7 @@ const Asked = Html.component({
       backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props }),
+      console: () => MachineConsole(h, { props }),
       plan: () => Plan(h, { props }),
       cancel: () => Cancel(h, { props }),
     }[params.part]();
