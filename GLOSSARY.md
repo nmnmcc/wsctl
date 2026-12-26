@@ -183,7 +183,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `zh-Hant`      | 滯納金                            | 逾期費用                         |
 | `zh-Hant`      | 閘道                              | 付款平台                         |
 | `zh-Hans`      | 网关                              | 支付平台                         |
-| `en`           | gateway                           | payment provider                 |
+| `en`           | gateway(?!\.)                     | payment provider                 |
 | `en`           | processor                         | payment provider                 |
 | `de`           | Zahlungsdienst                    | Zahlungsanbieter                 |
 | `pt-BR`        | processador                       | provedor de pagamento            |

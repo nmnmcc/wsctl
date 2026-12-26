@@ -65,7 +65,7 @@ export const texts = Plugin.texts({
           label: "区域",
           choices: { asia: "亚洲", northAmerica: "北美", unitedStates: "北美（美国商户）", europe: "欧洲" },
         },
-        settlementCurrency: { label: "结算货币", hint: "与 Antom 合同中的币种" },
+        settlementCurrency: { label: "结算货币", hint: "与 Antom 合同中的货币" },
         keepAccounts: {
           label: "保存支付宝账户",
           hint: "需要在 Antom 开通 Tokenized Payment",
@@ -91,7 +91,7 @@ export const texts = Plugin.texts({
           label: "區域",
           choices: { asia: "亞洲", northAmerica: "北美", unitedStates: "北美（美國商戶）", europe: "歐洲" },
         },
-        settlementCurrency: { label: "結算貨幣", hint: "與 Antom 合約中的幣別" },
+        settlementCurrency: { label: "結算貨幣", hint: "與 Antom 合約中的貨幣" },
         keepAccounts: {
           label: "保存支付寶帳戶",
           hint: "需要在 Antom 開通 Tokenized Payment",

@@ -138,7 +138,7 @@ export const texts = Plugin.texts({
   fr: words(
     {
       label: "UnionPay",
-      about: "Chine continentale, CNY ; cartes, banque en ligne, 云闪付",
+      about: "Chine continentale, CNY ; cartes, banque en ligne, 云闪付",
       pay: "Payer avec UnionPay",
       settings: {
         merchantNumber: {
