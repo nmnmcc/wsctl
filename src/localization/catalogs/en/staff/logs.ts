@@ -163,6 +163,8 @@ export const logs = {
       remind_last_day: "Send reminders about last days",
       end: "End cancelled services",
       last_day: "End services on their last day",
+      remind_kept: "Announce the deletion of kept data",
+      delete_kept: "Delete the data of ended websites",
       resume: "Resume suspended services on their day",
       suspend: "Suspend overdue services",
       terminate: "Terminate overdue services",

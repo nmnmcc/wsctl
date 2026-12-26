@@ -109,7 +109,7 @@ export const paidWith = (
 
 /** What a change of the credit is about: what it has paid for, with what it was bought, or else why it changed. */
 export const creditContents = (
-  words: Words<Pick<Messages, "credit">>,
+  words: Words<Pick<Messages, "credit" | "document">>,
   naming: Naming,
   { invoice, paidBy, reason }: Pick<OwnCreditEntry, "invoice" | "paidBy" | "reason">,
 ): string => {

@@ -4,14 +4,22 @@ import { Array, Effect, HashSet, Option, Order, Predicate, Result, Struct } from
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import { isRecurring, Recurring } from "#domain/Cycle";
 import type { ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
+import type { PlannedPrice } from "#domain/Prices";
 import { lateBy } from "#domain/Pursuit";
-import type { OwnEnding, OwnServiceEntry, OwnServiceView, ServiceEntry, ServiceFilter } from "#domain/Services";
+import {
+  isWebsite,
+  type OwnEnding,
+  type OwnServiceEntry,
+  type OwnServiceView,
+  type ServiceEntry,
+  type ServiceFilter,
+} from "#domain/Services";
 import type { HostName } from "#domain/Text";
-import { type EndCause, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
+import { type EndCause, Hosting, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
@@ -21,12 +29,14 @@ import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
+import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
 import { ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { otherHolder } from "./SharedAccounts.ts";
 import * as Taxes from "./Taxes.ts";
 
 interface Wanted extends ServiceFilter {
@@ -70,7 +80,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wante
 type Found = Effect.Success<ReturnType<typeof find>>[number];
 
 /** What is paid again and again for some services, together where they are paid in the same cycle. */
-const pricesOf = (services: ReadonlyArray<ServiceEntry>): OwnServiceEntry["prices"] =>
+const pricesOf = (services: ReadonlyArray<Pick<ServiceEntry, "cycle" | "recurring">>): OwnServiceEntry["prices"] =>
   Array.flatMap(Recurring.literals, (cycle) => {
     const [first, ...others] = Array.filter(services, (service) => service.cycle === cycle);
     if (first === undefined) return [];
@@ -79,17 +89,40 @@ const pricesOf = (services: ReadonlyArray<ServiceEntry>): OwnServiceEntry["price
     return [{ cycle, price: { amount, currency } }];
   });
 
-/** Whether a service is a website for its customer: hosting that has a domain. */
-export const isWebsite = ({
-  domain,
-  product,
-}: {
-  readonly domain: Found["domain"];
-  readonly product: Pick<NonNullable<Found["product"]>, "kind"> | null;
-}): boolean => Predicate.isNotNull(domain) && Array.some(hosting, (kind) => kind === product?.kind);
+/** The first day on which one of some services has another price that is planned for it, and what they cost together then. */
+const laterOf = (
+  services: ReadonlyArray<Pick<ServiceEntry, "cycle" | "recurring"> & { readonly planned: PlannedPrice | null }>,
+): OwnServiceView["later"] => {
+  const days = Array.flatMap(services, ({ planned }) => (planned === null ? [] : [planned.from]));
+  if (!Array.isReadonlyArrayNonEmpty(days)) return null;
+  const from = Array.min(days, Order.String);
+  return {
+    from,
+    prices: pricesOf(
+      Array.map(services, ({ cycle, planned, recurring }) => ({
+        cycle,
+        recurring: planned !== null && planned.from <= from ? planned.price : recurring,
+      })),
+    ),
+  };
+};
 
-/** What the products of websites are. */
-const hosting = ["hosting", "reseller"] as const;
+/** The change that waits for its payment, with what is to be paid if whoever asks sees the invoices. */
+const awaitedChange = Effect.fnUntraced(function* (session: CustomerSession, id: ServiceId) {
+  const change = yield* Orders.unpaidChange(id);
+  if (change === null) return null;
+  const { invoice, ...ordered } = change;
+  return {
+    ...ordered,
+    owed: mayAccess(session, "billing")
+      ? {
+          ...Struct.pick(invoice, ["id", "number"]),
+          balance: yield* accountMoney(Ledger.balanceOf(invoice)),
+          hold: invoice.hold?._tag ?? null,
+        }
+      : null,
+  } satisfies OwnServiceView["awaitedChange"];
+});
 
 /**
  * The websites of the account by which some domains are known. Of several with one domain, that is one that goes on
@@ -103,7 +136,7 @@ const sitesOf = Effect.fnUntraced(function* (domains: ReadonlyArray<HostName>) {
       customerId: customer.id,
       parentId: { isNull: true },
       domain: { in: [...domains] },
-      product: { kind: { in: [...hosting] } },
+      product: { kind: { in: [...Hosting.literals] } },
     },
     columns: { id: true, domain: true, status: true },
     orderBy: { id: "desc" },
@@ -116,7 +149,13 @@ const sitesOf = Effect.fnUntraced(function* (domains: ReadonlyArray<HostName>) {
 });
 
 /** The end that was asked for. What staff have decided for a reason of their own, its customer cannot take back. */
-const endingOf = ({ cause, endsOn }: { readonly cause: EndCause; readonly endsOn: CalendarDate }): OwnEnding => ({
+const endingOf = ({
+  cause,
+  endsOn,
+}: {
+  readonly cause: EndCause;
+  readonly endsOn: CalendarDate.CalendarDate;
+}): OwnEnding => ({
   endsOn,
   isOwn: cause === "wish",
 });
@@ -143,7 +182,7 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
       ...own,
       isWebsite: isWebsite(service),
       site: Array.some(sites, ({ id }) => id === service.id) ? service.domain : null,
-      addons: Array.map(addons, Struct.get("product")),
+      addons: Array.map(addons, Struct.pick(["product", "quantity"])),
       prices: pricesOf(Array.filter([own, ...addons], ({ cycle }) => isRecurring(cycle))),
       paidOnce: service.cycle === "onetime" ? money(service.firstAmount) : null,
       space: spaceOf(service),
@@ -204,7 +243,7 @@ const deletionOf = Effect.fnUntraced(function* (service: Services.Service, lines
 export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSession, id: ServiceId) {
   const { read } = yield* Database;
   const service = yield* Services.serviceOf(id);
-  const { registration, server, ...own } = yield* Services.view(id);
+  const { planned, registration, server, ...own } = yield* Services.view(id);
   const [entry] = yield* those([id]);
   const [domain] = yield* Domains.those(registration === null ? [] : [registration.id]);
   const request = yield* read.query.cancelRequests.findFirst({
@@ -218,6 +257,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     orderBy: { id: "asc" },
   });
   const unpaid = yield* Services.unpaidLines(id);
+  const isShared = (yield* otherHolder(service)) !== undefined;
   const plan = (yield* Services.productOf(service)) ?? null;
   const systems = yield* PanelChoices.systemsAmong(service.choices, plan);
   const [chosen, others] = Array.partition(service.choices, (choice) =>
@@ -231,6 +271,8 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     server: yield* PanelChoices.wayIn({ product: plan, server }),
     location: server?.publicName ?? "",
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
+    later: laterOf([{ ...own, planned }, ...Array.filter(own.addons, ({ status }) => isOpenService(status))]),
+    awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),
     hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),
@@ -239,7 +281,13 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
       on === null ? [] : [{ on, product: product.name, ...change }],
     ),
     suspendedOn: service.suspendedOn,
-    deletedOn: yield* deletionOf(service, unpaid),
+    isShared,
+    deletedOn: isShared
+      ? null
+      : (service.keptUntil ??
+        (request === undefined
+          ? yield* deletionOf(service, unpaid)
+          : CalendarDate.addDays(request.endsOn, own.keptFor ?? 0))),
     owed: mayAccess(session, "billing") ? yield* owedFirst(service, unpaid) : null,
     cancellation:
       request === undefined ? null : { ...endingOf(request), reason: request.reason, askedAt: request.createdAt },

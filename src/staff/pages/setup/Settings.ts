@@ -266,6 +266,7 @@ export const Settings = Html.component({
           name:
             | "cancelOrdersAfter"
             | "closeTicketsAfter"
+            | "keepEndedFor"
             | "postponeDays"
             | "remindLastDay"
             | "remindQuotes"
@@ -411,6 +412,7 @@ export const Settings = Html.component({
               "customers",
               fields.checkbox(cell("cancellation"), said("cancellation")),
               possibly("remindLastDay", 3, "days", "beforeLast"),
+              possibly("keepEndedFor", 30, "days"),
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
               fields.checks(cell("customerActions"), {
                 ...said("customerActions"),

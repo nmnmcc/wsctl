@@ -271,6 +271,7 @@ export const services: CustomerTexts["services"] = {
     reason: "Motivo",
     withdrawsInvoice: (number: string) => `Fatura ${number} cancelada`,
     reducesInvoice: (number: string) => `Fatura ${number} sem este serviço`,
+    stays: "Os dados permanecem, outro serviço os usa",
   },
   plan: {
     difference: "Diferença",
@@ -283,5 +284,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle} a partir de ${day}`,
     apply: "Alterar",
     changed: "Plano alterado",
+    oncePaid: "Feita assim que for paga",
   },
 };

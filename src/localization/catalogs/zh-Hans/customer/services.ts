@@ -243,6 +243,7 @@ export const services: CustomerTexts["services"] = {
     reason: "原因",
     withdrawsInvoice: (number: string) => `账单 ${number} 取消`,
     reducesInvoice: (number: string) => `账单 ${number} 去除此服务`,
+    stays: "数据保留，另一项服务仍在使用",
   },
   plan: {
     difference: "差额",
@@ -255,5 +256,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle}，${day} 起`,
     apply: "更改",
     changed: "方案已更改",
+    oncePaid: "付款后生效",
   },
 };

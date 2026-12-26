@@ -1,11 +1,29 @@
 /** What an invoice or an order is about, in a few names. */
 import { Array, Schema } from "effect";
 
+import { Cycle } from "./Cycle.ts";
+import { ProductId } from "./Ids.ts";
 import { DomainName, ServiceName } from "./Reference.ts";
+import { HostName } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
+
+/** What a service was when something was written down of it. Whatever becomes of it later, that is told like this. */
+export const Named = Schema.Struct({
+  /** Nothing if it was none of the products. */
+  productId: Schema.NullOr(ProductId),
+  product: TranslatedLine,
+  quantity: Schema.Int,
+  domain: Schema.NullOr(HostName),
+});
+export type Named = typeof Named.Type;
+
+/** What a service is or becomes: so many of a product, paid for in a cycle. */
+export const PlanInOrder = Schema.Struct({ product: TranslatedLine, quantity: Schema.Int, cycle: Cycle });
+export type PlanInOrder = typeof PlanInOrder.Type;
 
 /** A service, a domain, or something that has only the words on its line. */
 export const Purchase = Schema.TaggedUnion({
-  Service: ServiceName.fields,
+  Service: { ...ServiceName.fields, quantity: Schema.Int },
   Domain: DomainName.fields,
   Words: { text: Schema.String },
 });

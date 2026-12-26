@@ -75,6 +75,7 @@ export const letters: LetterWords = {
     ServiceEnding: `サービスの終了予定 {{endsOn}}：${service}`,
     LastDayAhead: `サービスの最終日 {{endsOn}}：${service}`,
     ServiceEnded: `サービスの終了：${service}`,
+    ServiceDeletedSoon: `データの削除日 {{until}}：${service}`,
     HoldingsGiven: "別のお客様への移管：{{holdings}}",
     HoldingsTaken: "お客様のアカウントへの移管：{{holdings}}",
     DomainRegistered: "{{domain}} の登録完了",
@@ -290,7 +291,6 @@ export const letters: LetterWords = {
       "それまではログインして、請求書やファイルをダウンロードできます。閉鎖後は、このアカウントにはログインできません。",
     code_by_mail: "アカウントはそのままです。ログイン用のコードは、このアドレスにメールで届きます。",
     credit_back: "この金額は、アカウントで再びご利用になれます。",
-    deleted: "サービスの終了時に、すべてのデータとともに削除されます。",
     domain_ended: "レジストリがドメインを開放すると、どなたでも登録できるようになります。",
     domain_expired:
       "このドメインのウェブサイトとメールアドレスは使えなくなっている可能性があります。更新可能な期限を過ぎると、第三者が登録できるようになります。",

@@ -78,6 +78,7 @@ export const rule: Messages["rule"] = {
   name_differs: "Name differs from that of the account",
   action_not_offered: "Action not available for this machine",
   account_has_credit: "Account still holds credit of the customer",
+  account_has_data: "Data of an ended website still kept at its panel",
   account_has_payouts: "Payout to a bank account still to be sent",
   accounts_grown_together: "Accounts now share records",
   account_disputed: "Dispute about a payment of the account still open",

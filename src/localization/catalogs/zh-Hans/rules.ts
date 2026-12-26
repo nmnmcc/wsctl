@@ -77,6 +77,7 @@ export const rule: Messages["rule"] = {
   name_differs: "与账户名称不符",
   action_not_offered: "此机器不提供该操作",
   account_has_credit: "账户仍有客户余额",
+  account_has_data: "控制面板仍保留着已终止网站的数据",
   account_has_payouts: "仍有待汇至银行账户的提取",
   accounts_grown_together: "两个账户已有共同的记录",
   account_disputed: "账户有一笔付款的争议尚未解决",

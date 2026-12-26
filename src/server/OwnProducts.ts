@@ -15,6 +15,7 @@ import {
 } from "#domain/OwnProducts";
 import { size } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
+import { isWebsite } from "#domain/Services";
 import { DomainStatus, isLiveDomain, ServiceStatus } from "#domain/Vocabulary";
 
 import * as Domains from "./Domains.ts";
@@ -27,7 +28,7 @@ import * as OwnServices from "./OwnServices.ts";
 const partOf = (held: Held.Held): OwnProductPart => {
   if (held.isOver) return "ended";
   if (held._tag === "Domain") return "domain";
-  return OwnServices.isWebsite(held) ? "website" : "service";
+  return isWebsite(held) ? "website" : "service";
 };
 
 /** All that the account has and had, as far as whoever asks may see it. */

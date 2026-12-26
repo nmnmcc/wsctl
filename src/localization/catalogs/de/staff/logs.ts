@@ -168,6 +168,8 @@ export const logs: StaffTexts["logs"] = {
       remind_last_day: "Erinnerungen an einen letzten Tag senden",
       end: "Gekündigte Dienste beenden",
       last_day: "Dienste an ihrem letzten Tag beenden",
+      remind_kept: "Löschen aufbewahrter Daten ankündigen",
+      delete_kept: "Daten beendeter Websites löschen",
       resume: "Gesperrte Dienste am vorgesehenen Tag entsperren",
       suspend: "Überfällige Dienste sperren",
       terminate: "Überfällige Dienste löschen",

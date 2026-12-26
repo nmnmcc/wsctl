@@ -12,6 +12,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "Numéro, site web, montant",
     download: "Télécharger",
     late: "En retard",
+    ofTotal: (total: string) => `sur ${total}`,
     nextCharge: "Prochain prélèvement",
     nextDue: "Prochaine échéance",
     paidIn: (year: string) => `Payé en ${year}`,

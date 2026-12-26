@@ -21,6 +21,8 @@ export const sales = {
   agreedHint: "Before group discount",
   orderedOn: "Ordered on",
   endedOn: "Ended on",
+  /** Of a website that has ended, whose account is still kept. */
+  keptUntil: "Data deleted on",
   username: "Username",
   ip: "IP address",
   writeToCustomers: "Write to customers",
@@ -160,7 +162,7 @@ export const sales = {
     /** The language of an account whose panel does not have that of the customer. */
     byServer: "Server default",
     endsRunning: "Delete running services too",
-    endsRunningHint: "With all their data; registered domains stay",
+    endsRunningHint: "With all their data, unless another service uses the account; registered domains stay",
     reopen: "Set back to pending",
     reopenQuestion: (number: string) => `Set order ${number} back to pending`,
     reopenConsequence: "Ended items wait for setup and are invoiced again unless paid",
@@ -352,6 +354,9 @@ export const sales = {
     terminate: "Terminate",
     terminateQuestion: (name: string) => `Terminate ${name}`,
     terminateConsequence: "Deletes all files, databases and mailboxes; cannot be undone",
+    /** The same for several at once. */
+    terminateManyConsequence:
+      "Deletes all files, databases and mailboxes, except those of accounts that another service uses; cannot be undone",
     disk: "Storage",
     traffic: "Traffic this month",
     ofLimit: (used: string, limit: string) => `${used} of ${limit}`,
@@ -392,6 +397,7 @@ export const sales = {
       deletion: "Data deleted",
       deletionOf: (size: string) => `Data deleted, ${size}`,
       remains: "No panel, data stays on the server",
+      stays: "Account stays, as another service uses it",
       credit: "Credit",
     },
     stopDomain: (domain: string) => `Stop renewing ${domain} too`,

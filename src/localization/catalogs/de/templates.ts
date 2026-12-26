@@ -72,6 +72,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceEnding: "Dienst endet bald",
     LastDayAhead: "Letzter Tag eines Dienstes steht bevor",
     ServiceEnded: "Dienst beendet",
+    ServiceDeletedSoon: "Daten einer beendeten Website werden bald gelöscht",
     HoldingsGiven: "Übertragung, an das bisherige Kundenkonto",
     HoldingsTaken: "Übertragung, an das neue Kundenkonto",
     DomainRegistered: "Domain registriert",

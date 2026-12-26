@@ -13,9 +13,10 @@ import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import * as Proration from "#domain/Proration";
 import {
-  type Leniency,
   Billing,
+  isWebsite,
   Item,
+  type Leniency,
   type ServiceEdit,
   type ServiceEntry,
   type ServicePlaces,
@@ -26,6 +27,7 @@ import {
 import {
   isBilledService,
   isLiveService,
+  isOpenService,
   isRunningService,
   LiveDomainStatus,
   LiveServiceStatus,
@@ -76,6 +78,7 @@ import {
   serviceName,
 } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
+import { otherHolder } from "./SharedAccounts.ts";
 import * as SshKeys from "./SshKeys.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
@@ -188,9 +191,16 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   reinstall: RunningServiceStatus.literals,
 };
 
-/** Whether an action makes sense for a service as it is now. */
-export const isPossible = (action: ServiceAction, { status }: Pick<Service, "status">): boolean =>
-  Array.contains(states[action], status);
+/**
+ * Whether an action makes sense for a service as it is now. While the account of one that has ended is kept, staff can
+ * delete it or have the service go on.
+ */
+export const isPossible = (
+  action: ServiceAction,
+  { keptUntil, status }: Pick<Service, "keptUntil" | "status">,
+): boolean =>
+  Array.contains(states[action], status) ||
+  (Predicate.isNotNull(keptUntil) && (action === "terminate" || action === "unsuspend"));
 
 const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
 const isMachineAction = Schema.is(MachineAction);
@@ -205,6 +215,9 @@ export const notSuspended = {
   resumesOn: null,
   billingPausedOn: null,
 } satisfies Values;
+
+/** What the record of a service says of its end once it goes on, or is to be set up again. Its account is deleted no more. */
+const notEnded = { terminatedOn: null, keptUntil: null } satisfies Values;
 
 /**
  * Moves all days of a service and its add-ons on by as long as its time stood still. An add-on and its service can both
@@ -251,15 +264,16 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   const { services } = tables;
   const isMetered = "productId" in values || "quantity" in values || "status" in values;
   const before = isMetered ? yield* known(first(writer.select().from(services).where(eq(services.id, id)))) : undefined;
-  const ofState =
+  const ofSuspension =
     values.status === undefined
       ? {}
       : values.status === "suspended"
         ? { suspendedOn: sql`coalesce(${services.suspendedOn}, ${today}::date)` }
         : notSuspended;
+  const ofEnd = values.status !== undefined && isOpenService(values.status) ? notEnded : {};
   // A package that was chosen in place of that of one product says nothing of another.
   const ofPlan = values.productId === undefined || values.productId === before?.productId ? {} : { packageName: null };
-  const next = { ...ofPlan, ...values, ...ofState };
+  const next = { ...ofPlan, ...values, ...ofSuspension, ...ofEnd };
   // Its time goes on from where it stood still.
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);
@@ -702,7 +716,10 @@ export const endAddons = Effect.fn("Services.endAddons")(function* ({ id }: Pick
 });
 
 /** Ends the records of a service that does not exist any more, and has its add-ons ended too. */
-export const ended = Effect.fn("Services.ended")(function* (service: Service) {
+export const ended = Effect.fn("Services.ended")(function* (
+  service: Service,
+  keptUntil: CalendarDate.CalendarDate | null = null,
+) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { cancelRequests } = tables;
@@ -718,7 +735,11 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
   const isWished = Array.some(closed, ({ cause }) => cause === "wish");
   const status = isWished || service.status === "pending" ? "cancelled" : "terminated";
   // What never ran has no day on which it stopped.
-  yield* update(service.id, { status, terminatedOn: service.status === "pending" ? null : today });
+  yield* update(service.id, {
+    status,
+    terminatedOn: service.status === "pending" ? null : today,
+    keptUntil,
+  });
   yield* release(service);
   if (service.status === "pending") yield* Stock.giveBack([service]);
   yield* endAddons(service);
@@ -822,7 +843,14 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
         product: {
-          columns: { ...ofProduct.columns, module: true, moduleSettings: true, quantities: true, taxable: true },
+          columns: {
+            ...ofProduct.columns,
+            kind: true,
+            module: true,
+            moduleSettings: true,
+            quantities: true,
+            taxable: true,
+          },
         },
         customer: ofPayer,
         order: ofOrder,
@@ -835,7 +863,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
           with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
         },
         parent: ofService,
-        addons: { ...ofEntry, orderBy: { id: "asc" } },
+        addons: { ...ofEntry, with: { ...ofEntry.with, ...withPlanned }, orderBy: { id: "asc" } },
         cancelRequests: {
           where: { done: false },
           columns: { cause: true, endsOn: true, isMailed: true, isRefunded: true, reason: true },
@@ -844,6 +872,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     }),
   );
   const { customer: payer, firstAmount, addons, cancelRequests, parent, upgrades, ...rest } = service;
+  const { settings } = yield* Office;
   const { customer, money, ...paying } = payerFrom(payer, yield* Taxes.now);
   const [ending] = cancelRequests;
   const [change] = upgrades;
@@ -854,6 +883,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "order",
       "registeredOn",
       "completesOn",
+      "keptUntil",
       "endsOn",
       "username",
       "ip",
@@ -868,7 +898,10 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     options: (yield* chosenAmong([rest.choices]))(rest.choices),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
-    addons: Array.map(addons, (addon) => entryOf(addon, paying)),
+    addons: Array.map(addons, (addon) => ({
+      ...entryOf(addon, paying),
+      planned: plannedView(addon.planned, (agreed) => paying.due(agreed, itemTaxable(addon))),
+    })),
     // What was planned for its price is about the plan that it has now.
     planned: change === undefined ? plannedView(rest.planned, (agreed) => paying.due(agreed, itemTaxable(rest))) : null,
     renewsAs:
@@ -882,6 +915,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             isBilled: PlannedChanges.isBilled(change, rest),
           },
     cancellation: ending?.endsOn ?? null,
+    keptFor: isWebsite({ domain: rest.domain, product: rest.product }) ? settings.keepEndedFor : null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };
   return {
@@ -903,6 +937,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
   const { own, rest, customer, ending, first: firstPeriod, panel } = yield* details(id);
+  const other = yield* otherHolder(rest);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
@@ -937,6 +972,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
     account: yield* PanelChoices.view(rest, rest.product),
+    sharedWith: other === undefined ? null : serviceName(other),
     failedSetup: rest.status === "pending" ? yield* Failures.setupOf(id) : null,
     // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(

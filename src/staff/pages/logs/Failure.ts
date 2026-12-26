@@ -77,6 +77,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   terminateRequested: panel,
   terminateWithdrawn: panel,
   terminateOnDay: panel,
+  deleteKept: panel,
   suspendWithParent: panel,
   unsuspendWithParent: panel,
   terminateWithParent: panel,
