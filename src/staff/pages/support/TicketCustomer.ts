@@ -1,13 +1,13 @@
-/** The customer who asks: what they have and owe here, and what staff have noted. Everyone sees of it what they may see elsewhere. */
+/** The customer who asks: what they have and owe here. Everyone sees of it what they may see elsewhere. */
 import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Prose } from "#components/Prose";
+import { Lines } from "#components/Lines";
 import { Part } from "#components/Record";
 import { Facts } from "#components/Show";
-import { CustomerBadge, DomainBadge, ServiceBadge } from "#components/Status";
+import { CustomerBadge, DomainBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerId, TicketId, UserId } from "#domain/Ids";
 import type { StaffInvoiceFilter } from "#domain/Invoices";
@@ -22,7 +22,6 @@ import { Visit } from "../../Visit.ts";
 import { GetCustomer } from "../customers/Frame.ts";
 import { mayCheckCallers, PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
-import { ListStickyNotes } from "../customers/StickyNotes.ts";
 import { ListProjects } from "../projects/Queries.ts";
 
 /** Few enough that the whole card is seen beside the conversation. */
@@ -40,8 +39,9 @@ export const TicketCustomer = Html.component({
     email: Email,
     /** The same person, if they sign in. */
     userId: Schema.NullOr(UserId),
-    ticketId: TicketId,
-    /** Whether only what an answer needs is there, for want of room: what they have and owe, and what is noted. */
+    /** The ticket that a page is about, or none while one is written. */
+    ticketId: Schema.NullOr(TicketId),
+    /** Whether only what an answer needs is there, for want of room: what they have and owe. */
     isBrief: Schema.Boolean,
   }),
   model: Schema.Null,
@@ -75,9 +75,8 @@ export const TicketCustomer = Html.component({
     projects: {
       query: ListProjects,
       args: ({ props: { isBrief, ticketId }, reads: { visit } }) =>
-        isBrief && visit.sees("Projects") ? { query: { ticketId } } : undefined,
+        isBrief && ticketId !== null && visit.sees("Projects") ? { query: { ticketId } } : undefined,
     },
-    notes: { query: ListStickyNotes, args: ({ props: { customer } }) => ({ params: { id: customer.id } }) },
   },
 })
   .make({
@@ -86,7 +85,7 @@ export const TicketCustomer = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { contact, customer, email, isBrief, ticketId, userId } = h.props;
-      const { domains, found, invoices, notes, projects, services, tickets } = h.queries;
+      const { domains, found, invoices, projects, services, tickets } = h.queries;
       const { format, messages } = words;
       const { fields: labels } = texts.customers;
       const { ticket: own } = texts.support;
@@ -115,7 +114,6 @@ export const TicketCustomer = Html.component({
         onNone: () => [],
         onSome: ({ entries }) => Array.filter(entries, ({ id }) => id !== ticketId),
       });
-      const sticky = Option.getOrElse(AsyncResult.value(notes), Array.empty);
 
       return h.div.class("stack stack-l").children(
         Part(
@@ -166,9 +164,11 @@ export const TicketCustomer = Html.component({
             ],
             [
               titles.Projects,
-              some(projects, StaffRoute.Projects.href({ search: { ticketId } }), ({ id, title }) => [
-                h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title),
-              ]),
+              some(
+                projects,
+                StaffRoute.Projects.href({ search: ticketId === null ? {} : { ticketId } }),
+                ({ id, title }) => [h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title)],
+              ),
             ],
             [
               labels.credit,
@@ -176,22 +176,32 @@ export const TicketCustomer = Html.component({
             ],
             [
               titles.Tickets,
-              Array.isReadonlyArrayEmpty(others)
+              ticketId === null || Array.isReadonlyArrayEmpty(others)
                 ? null
                 : h.a
                     .attr("href", StaffRoute.Tickets.href({ search: openOf(customer.id) }))
                     .children(own.moreOpen(format.count(others.length))),
             ],
-            [
-              texts.customers.notes.stickyNote,
-              Array.isReadonlyArrayEmpty(sticky)
-                ? null
-                : h.div
-                    .class("stack stack-s")
-                    .children(...Array.map(sticky, ({ id, text }) => h.div.key(id).children(Prose(h, text)))),
-            ],
           ]),
         ),
+        // Whoever calls may ask about what they have written before.
+        ticketId === null &&
+          Array.isReadonlyArrayNonEmpty(others) &&
+          Part(
+            h,
+            { title: texts.support.handover.load },
+            Lines(
+              h,
+              texts.support.handover.load,
+              Array.map(others, ({ id, number, status, subject }) => ({
+                key: id,
+                name: subject,
+                about: number,
+                href: StaffRoute.Ticket.href({ params: { id } }),
+                end: TicketBadge(h, words, status),
+              })),
+            ),
+          ),
         !isBrief &&
           Predicate.isNotNull(userId) &&
           mayCheckCallers(visit) &&
@@ -206,7 +216,6 @@ export const TicketCustomer = Html.component({
       Records.ListCustomerServices.layer,
       Records.ListCustomerDomains.layer,
       Records.ListCustomerTickets.layer,
-      ListStickyNotes.layer,
       ListProjects.layer,
     ]),
   );

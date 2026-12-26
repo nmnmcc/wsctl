@@ -360,6 +360,10 @@ export const common = {
     list: "List",
     quote: "Quote",
     preview: "Preview",
+    /** Who hears of what is written, as it names them. */
+    told: (names: string): string => `Mail to ${names}`,
+    /** Behind an @ stands a name that nobody has. */
+    nobody: (name: string): string => `Nobody is called “${name}”`,
     quoteFrom: "Quote a message",
     insert: "Insert",
     /** Below a text that is there again after the page was closed. */

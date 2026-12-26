@@ -2010,6 +2010,8 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ord
       assignee: ticket.assignee,
       ...Struct.pick(ticket, ["departmentId", "pinned", "tags"]),
       isNew: ticket.isNew && ticket.state.meaning !== "done",
+      waitsSince:
+        ticket.state.meaning === "waiting" ? ticket[settings.keepPlaceInQueue ? "queuedAt" : "lastReplyAt"] : null,
     })),
   );
   return pageOf(entries);

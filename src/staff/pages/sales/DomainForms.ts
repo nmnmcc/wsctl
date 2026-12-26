@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { Words } from "#components/Words";
 import { addYears } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
@@ -16,6 +15,7 @@ import type { HandWork } from "#domain/Job";
 import { Questions } from "#domain/Questions";
 
 import { commands } from "../../Client.ts";
+import { CustomerFront } from "../../CustomerBar.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
@@ -153,7 +153,7 @@ export const DomainForms = Html.component({
         nameservers: { title: own.nameservers, form: () => leading() },
         registry: { title: own.registry.edit, form: () => answering() },
       };
-      return Front(h, {
+      return CustomerFront(h, domain.customer.id, {
         props: { name: "form", title: open === null ? null : forms[open].title },
         slots: { form: open === null ? null : h.div.key(open).children(forms[open].form()) },
       });

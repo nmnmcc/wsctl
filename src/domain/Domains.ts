@@ -11,12 +11,13 @@ import { HandWork } from "./Job.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { ordering } from "./Page.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
-import { Refusal } from "./Several.ts";
+import { Refusal, some } from "./Several.ts";
 import { CurrencyCode, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
@@ -340,9 +341,60 @@ export const DomainFilter = Schema.Struct({
 });
 export type DomainFilter = typeof DomainFilter.Type;
 
-export const StaffDomainFilter = Schema.Struct({
-  ...DomainFilter.fields,
+/** So many days before it expires a domain is among those that do so soon. */
+export const soonDays = 30;
+
+/** Where a domain stands, as staff look for it: its status, or what somebody may have to do something about. */
+export const DomainStanding = Schema.Literals([
+  ...DomainStatus.literals,
+  /** It runs, and expires within 30 days. */
+  "expiring",
+  /** It has expired, and can still be renewed. */
+  "late",
+  /** Its registrar says something else of it than wsctl, and nobody has decided yet. */
+  "differing",
+]);
+export type DomainStanding = typeof DomainStanding.Type;
+
+export const DomainSequence = ordering({
+  traits: { added: "age", name: "text", customer: "text", expiresOn: "number" },
+  usual: { by: "added", isDescending: true },
+});
+
+/** Which domains are counted. */
+export const DomainCountsFilter = Schema.Struct({
+  /** Part of a name, in any script, or of what customers are found by. */
+  search: Schema.optionalKey(OptionalLine),
+  registrar: Schema.optionalKey(RegistrarName),
+  /** Whether they are renewed by themselves. */
+  renewal: Schema.optionalKey(Schema.Literals(["automatic", "manual"])),
+  /** Lost before this day unless someone does something: it has expired, or it is not renewed. */
+  endsBefore: Schema.optionalKey(CalendarDate),
   customerId: Schema.optionalKey(CustomerId),
   orderId: Schema.optionalKey(OrderId),
 });
+export type DomainCountsFilter = typeof DomainCountsFilter.Type;
+
+export const StaffDomainFilter = Schema.Struct({
+  ...DomainCountsFilter.fields,
+  status: Schema.optionalKey(DomainStanding),
+  ...DomainSequence.fields,
+});
 export type StaffDomainFilter = typeof StaffDomainFilter.Type;
+
+/** How many domains match in each part of the list, whichever of them is shown. */
+export const DomainCounts = Schema.Struct({
+  all: Schema.Int,
+  active: Schema.Int,
+  expiring: Schema.Int,
+  late: Schema.Int,
+  differing: Schema.Int,
+});
+export type DomainCounts = typeof DomainCounts.Type;
+
+/** Which domains a file is about: those that staff have chosen, or all that match. */
+export const DomainsInFile = Schema.Struct({
+  ...Struct.omit(StaffDomainFilter.fields, ["before", "order"]),
+  domains: Schema.optionalKey(some(DomainId)),
+});
+export type DomainsInFile = typeof DomainsInFile.Type;

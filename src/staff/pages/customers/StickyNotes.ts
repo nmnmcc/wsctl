@@ -30,7 +30,11 @@ export class ListNotes extends UiHttpApi.QueryService<ListNotes>()("staff/ListNo
 
 export const StickyNotes = Html.component({
   name: "StickyNotes",
-  props: Schema.Struct({ customerId: CustomerId }),
+  props: Schema.Struct({
+    customerId: CustomerId,
+    /** Whether they stand in a form, out of which nothing leads and whose first field gets the focus. */
+    isInForm: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -44,7 +48,7 @@ export const StickyNotes = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const own = texts.customers.notes;
-      const { customerId } = h.props;
+      const { customerId, isInForm } = h.props;
       const notes: ReadonlyArray<NoteView> = Option.getOrElse(AsyncResult.value(h.queries.notes), Array.empty);
       return h.div.class("sticky-notes stack stack-s").children(
         ...Array.map(notes, ({ author, createdAt, id, text }) =>
@@ -57,7 +61,7 @@ export const StickyNotes = Html.component({
                 .class("with-icon faint")
                 .children(
                   Icon(h, "flag"),
-                  visit.sees("CustomerNotes")
+                  !isInForm && visit.sees("CustomerNotes")
                     ? h.a
                         .attr("href", StaffRoute.CustomerNotes.href({ params: { id: customerId } }))
                         .children(own.byline(author?.name ?? null, words.format.instant(createdAt)))

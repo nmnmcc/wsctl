@@ -331,6 +331,8 @@ export const common: Common = {
     list: "列表",
     quote: "引用",
     preview: "预览",
+    told: (names) => `将发邮件给${names}`,
+    nobody: (name) => `没有名为“${name}”的同事`,
     quoteFrom: "引用消息",
     insert: "插入",
     kept: "草稿保存在此浏览器",

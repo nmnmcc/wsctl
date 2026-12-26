@@ -577,7 +577,13 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   domains: {
-    search: "Nom de domaine",
+    search: "Nom de domaine ou client",
+    states: {
+      expiring: (days) => `Expire sous ${days.text} jours`,
+      late: "Renouvellement en retard",
+      differing: "Différent au bureau d’enregistrement",
+    },
+    added: "Ajouté le",
     expiresOn: "Expire le",
     registrar: "Bureau d’enregistrement",
   },

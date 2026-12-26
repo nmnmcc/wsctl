@@ -145,7 +145,7 @@ import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup } from "#domain/Vocabulary";
+import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup, StaffSource } from "#domain/Vocabulary";
 import { WidgetKind } from "#domain/Widgets";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
@@ -455,7 +455,9 @@ export const StaffRoute = Route.union({
   Changes: Route.make("/admin/changes", {
     search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
   }),
-  Domains: Route.make("/admin/domains", { search: { ...StaffDomainFilter.fields, edit: asked } }),
+  Domains: Route.make("/admin/domains", {
+    search: { ...StaffDomainFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
+  }),
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
@@ -587,7 +589,9 @@ export const StaffRoute = Route.union({
       saving,
     },
   }),
-  NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
+  NewTicket: Route.make("/admin/tickets/new", {
+    search: { customer: Schema.optionalKey(CustomerId), source: Schema.optionalKey(StaffSource) },
+  }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
