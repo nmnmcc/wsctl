@@ -130,6 +130,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "單一檔案超過 500 張帳單",
   watched_too_many: "關注的網域超過 50 個",
   backup_gives_way: "新備份會取代此備份",
+  snapshots_full: "每台機器最多保留 3 個快照",
   text_places_wrong: "雙大括號中的預留位置與原文不一致",
   picture_too_large: "檔案大於 1 MB",
   picture_unreadable: "檔案已損毀或類型不符",

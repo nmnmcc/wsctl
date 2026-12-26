@@ -466,6 +466,8 @@ const usual = {
   cancellation: setting(Schema.Boolean, true),
   /** For how many days the account of a website stays at its panel, stopped, once the website has ended. */
   keepEndedFor: setting(Schema.NullOr(KeptDays), null),
+  /** For how many days a machine is kept as it was before it was made anew. */
+  keepSnapshotsFor: setting(Schema.NullOr(KeptDays), 7),
   /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
   panelLinks: setting(PanelLinks, []),
 
@@ -783,6 +785,7 @@ export const sectionOf: Readonly<
   priceNoticeDays: "services",
   cancellation: "services",
   keepEndedFor: "services",
+  keepSnapshotsFor: "services",
   panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",

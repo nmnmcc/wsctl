@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "Mehr als 500 Rechnungen für eine Datei",
   watched_too_many: "Mehr als 50 beobachtete Domains",
   backup_gives_way: "Würde durch die neue Sicherung ersetzt",
+  snapshots_full: "Höchstens 3 Snapshots einer Maschine",
   text_places_wrong: "Platzhalter in doppelten geschweiften Klammern weichen vom Originaltext ab",
   picture_too_large: "Datei größer als 1 MB",
   picture_unreadable: "Datei beschädigt oder vom falschen Typ",

@@ -123,6 +123,7 @@ export const settings: Messages["settings"] = {
     priceNoticeDays: { label: "调价提前通知" },
     cancellation: { label: "客户取消服务" },
     keepEndedFor: { label: "保留已终止网站的数据" },
+    keepSnapshotsFor: { label: "重装前的快照保留天数" },
     panelLinks: { label: "cPanel 中的链接" },
 
     taxes: { label: "收取税费" },

@@ -161,6 +161,9 @@ export const services: CustomerTexts["services"] = {
     key: { name: "Name", type: "Typ", fingerprint: "Fingerabdruck" },
     /** What is asked when a machine is made anew, and what becomes of it. */
     reinstall: {
+      snapshot: (days: string) => `Snapshot, ${days} aufbewahrt`,
+      snapshotUntil: (day: string) => `Snapshot bis ${day}`,
+
       otherKey: "Anderer Schlüssel",
       confirm: "Hostname zur Bestätigung",
       erased: "Inhalt der Festplatte gelöscht",
@@ -169,6 +172,9 @@ export const services: CustomerTexts["services"] = {
     usualName: "Leer: Standardname",
   },
   backups: {
+    reinstalling: "Maschine wird neu installiert",
+    notReinstalled: "Maschine nicht neu installiert",
+    keptUntil: "Aufbewahrt bis",
     make: "Jetzt sichern",
     ordered: "Sicherung angefordert",
     none: "Keine Sicherungen",

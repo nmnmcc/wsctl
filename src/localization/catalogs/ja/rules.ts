@@ -130,6 +130,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "1 つのファイルに入れられる 500 件を超えています",
   watched_too_many: "通知を設定できるドメインは 50 件までです",
   backup_gives_way: "新しいバックアップと入れ替わるバックアップです",
+  snapshots_full: "スナップショットは 1 台につき 3 つまで",
   text_places_wrong: "二重波かっこの差し込み項目が元の文言と異なります",
   picture_too_large: "ファイルが 1 MB を超えています",
   picture_unreadable: "ファイルが壊れているか、形式が正しくありません",
