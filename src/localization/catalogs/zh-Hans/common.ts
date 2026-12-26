@@ -266,6 +266,7 @@ export const common: Common = {
   place: {
     area: "地区",
     city: "城市",
+    cep: "CEP",
     county: "县",
     department: "省",
     district: "区",

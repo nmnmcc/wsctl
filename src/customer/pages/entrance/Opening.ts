@@ -22,6 +22,7 @@ import type { TaxIdState } from "#domain/TaxId";
 import { Line } from "#domain/Text";
 import type { ProfileField } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { taxIdField } from "#localization/TaxId";
 
 /** What a form asks for an account. Only whoever says that it is for a company is asked for its name. */
 export const OpeningInput = reachable(
@@ -195,8 +196,8 @@ export const CompanyFields = <M, Whole extends object>(
             }),
         },
         {
-          label: profile.taxId,
-          hint: known === null ? profile.taxIdHint : profile.taxIdState[known],
+          ...taxIdField(account.value.address.country, { label: profile.taxId, hint: profile.taxIdHint }),
+          ...(known === null ? {} : { hint: profile.taxIdState[known] }),
           isDemanded,
         },
       ),

@@ -30,6 +30,7 @@ import { questionsOf } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { LockableField } from "#domain/Vocabulary";
+import { taxIdField } from "#localization/TaxId";
 
 import { commands, queries } from "../../Client.ts";
 import { History } from "../../History.ts";
@@ -160,11 +161,11 @@ export const Account = Html.component({
               open(
                 "taxId",
                 fields.text(fields.cell("taxId"), {
-                  label: profile.taxId,
-                  hint:
-                    isChecked && account.taxIdState !== null
-                      ? profile.taxIdState[account.taxIdState]
-                      : profile.taxIdHint,
+                  ...taxIdField(fields.cell("address").value?.country, {
+                    label: profile.taxId,
+                    hint: profile.taxIdHint,
+                  }),
+                  ...(isChecked && account.taxIdState !== null ? { hint: profile.taxIdState[account.taxIdState] } : {}),
                   isDemanded: demands(visit.site, "taxId"),
                 }),
               ),

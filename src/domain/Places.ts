@@ -11,6 +11,7 @@ import { CountryCode, CurrencyCode } from "./Text.ts";
 /** What a part of an address is called somewhere, in the words of CLDR and of Google's address data. */
 export const PartName = Schema.Literals([
   "area",
+  "cep",
   "city",
   "county",
   "department",

@@ -10,6 +10,7 @@ import { NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
+import { taxIdField } from "#localization/TaxId";
 
 import type { Reads as Shared } from "./Frame.ts";
 
@@ -59,11 +60,14 @@ export const BillingInputs = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
-  part: Part<Whole, "currency" | "taxId">,
+  part: Part<Whole, "address" | "currency" | "taxId">,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
-    fields.text(Form.at(part, "taxId"), { label: own.taxId, hint: own.taxIdHint }),
+    fields.text(
+      Form.at(part, "taxId"),
+      taxIdField(Form.at(part, "address").value?.country, { label: own.taxId, hint: own.taxIdHint }),
+    ),
     fields.select(Form.at(part, "currency"), {
       label: own.currency,
       hint: own.currencyHint,

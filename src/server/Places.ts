@@ -37,6 +37,9 @@ const usual = "%N%n%O%n%A%n%D%n%C%n%S%n%Z";
 const nameOf = (type: string | undefined, usualName: PartName): PartName =>
   Option.getOrElse(Schema.decodeUnknownOption(PartName)(type), () => usualName);
 
+/** What people call the postcode where the data have a name for it that nobody there uses. */
+const postcodes: Readonly<Record<string, PartName>> = { BR: "cep" };
+
 /** How the addresses of a country are written, as the data of the package have it. */
 export const placeOf = (country: CountryCode): Place => {
   const data = dataOf(country);
@@ -49,7 +52,7 @@ export const placeOf = (country: CountryCode): Place => {
       area: nameOf(data?.state_name_type, "province"),
       locality: nameOf(data?.locality_name_type, "city"),
       district: nameOf(data?.sublocality_name_type, "suburb"),
-      postcode: nameOf(data?.zip_name_type, "postal"),
+      postcode: postcodes[country] ?? nameOf(data?.zip_name_type, "postal"),
     },
     areas: Array.map(data?.sub_regions ?? [], ({ key, name }) => ({
       code: key,

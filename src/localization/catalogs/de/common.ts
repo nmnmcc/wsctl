@@ -270,6 +270,7 @@ export const common: Common = {
   place: {
     area: "Gebiet",
     city: "Ort",
+    cep: "CEP",
     county: "County",
     department: "Departamento",
     district: "Bezirk",

@@ -64,6 +64,13 @@ describe("The area of an address", () => {
   });
 });
 
+describe("The postcode", () => {
+  it("has the name that people of a country have for it", () => {
+    const names = Array.map(["BR", "US", "IN", "DE"], (code) => placeOf(CountryCode.make(code)).names.postcode);
+    assert.deepStrictEqual(names, ["cep", "zip", "pin", "postal"]);
+  });
+});
+
 describe("The address of the company", () => {
   it("is in Latin letters for readers of other languages than that of its place, if it was written so", () => {
     const abroad = { ...tokyo("13"), locality: "Chiyoda-ku", lines: ["1-1-1 Marunouchi"] };

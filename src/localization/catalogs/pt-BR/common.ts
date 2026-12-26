@@ -273,6 +273,7 @@ export const common: Common = {
   place: {
     area: "Área",
     city: "Cidade",
+    cep: "CEP",
     county: "Condado",
     department: "Departamento",
     district: "Distrito",
