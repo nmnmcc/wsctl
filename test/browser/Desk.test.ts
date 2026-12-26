@@ -1050,7 +1050,7 @@ layer(services, {
       const agreed = CalendarDate.addDays(CalendarDate.fromMidnight(yield* DateTime.now), 5);
       yield* asked(() => inFront.getByLabel("Agreed payment date").fill(agreed));
       assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => inFront.getByRole("button", { name: "Send 1 mail" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Send 1 email" }).click());
       yield* asked(() => bar.waitFor({ state: "detached" }));
       yield* asked(() => page.waitForURL((address) => !address.searchParams.has("form")));
       // The mail goes out a moment later.
@@ -1362,7 +1362,7 @@ layer(services, {
       yield* asked(() => grip.press("Enter"));
       yield* asked(() => grip.press("ArrowUp"));
       yield* asked(() => grip.press("Enter"));
-      yield* asked(() => inFront.getByText("Called: place 1 of 2").waitFor({ state: "attached" }));
+      yield* asked(() => inFront.getByText("Called: position 1 of 2").waitFor({ state: "attached" }));
       assert.deepStrictEqual(yield* grips, ["Move Called", "Move Ask on Monday"]);
       const other = inFront.getByRole("button", { name: "Move Ask on Monday" });
       yield* asked(() => grip.dragTo(other));

@@ -62,7 +62,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => main.getByRole("link", { name: "Planned 2" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Scheduled 2" }).waitFor());
       const { entries } = yield* staff.staffBilling.billables({ query: { customerId: id } });
       assert.deepStrictEqual(
         Array.map(entries, ({ plan }) => (plan?._tag === "On" ? [plan.daysToPay, plan.notify] : null)),

@@ -241,8 +241,8 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/*#*"));
       const reached = yield* asked(() => main.locator(new URL(page.url()).hash).textContent());
       assert.strictEqual(reached, "If it does not work");
-      yield* asked(() => main.getByRole("button", { name: "Useful 38", exact: true }).click());
-      yield* asked(() => main.getByRole("button", { name: "Useful 39", exact: true, pressed: true }).waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Helpful 38", exact: true }).click());
+      yield* asked(() => main.getByRole("button", { name: "Helpful 39", exact: true, pressed: true }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
 
       yield* asked(() => page.goto(at("/help"), { waitUntil: "networkidle" }));

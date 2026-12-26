@@ -131,7 +131,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       yield* asked(() => front.getByRole("button", { name: "Reverse payment" }).click());
       const doubt = page.getByRole("alertdialog");
       yield* asked(() => doubt.getByRole("button", { name: "Reverse payment" }).click());
-      yield* asked(() => main.getByText("Reversed").waitFor());
+      yield* asked(() => main.getByText("Reversed", { exact: true }).waitFor());
       yield* asked(() => main.getByRole("link", { name: "Edit" }).waitFor({ state: "hidden" }));
       assert.deepStrictEqual(yield* statuses, ["unpaid", "unpaid"]);
       assert.deepStrictEqual(problems, []);

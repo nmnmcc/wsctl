@@ -132,7 +132,7 @@ layer(World.layer, { buildPerTest: true })("The credit of an account", (test) =>
         ofAccount(id)(OwnCredit.file(World.contactOf(id, ["billing"]), { kind: "used" })),
       );
       const [head, row, none] = String.split("\r\n")(yield* Stream.mkString(Stream.decodeText(content)));
-      assert.strictEqual(head, "Date,Kind,Contents,Invoice,Amount,Credit");
+      assert.strictEqual(head, "Date,Type,Contents,Invoice,Amount,Credit");
       assert.match(row ?? "", /^[\d-]{10},Used,Website work,[^,]+,-10\.00,20\.00$/u);
       assert.strictEqual(none, "");
     }),

@@ -239,7 +239,7 @@ layer(services, {
       yield* asked(() => other.goto(at("/store"), { waitUntil: "networkidle" }));
       yield* fillCart(other);
       yield* checkOut(other);
-      yield* asked(() => other.locator("main").getByText("Inhaberschaft").waitFor());
+      yield* asked(() => other.locator("main").getByText("Kontoinhaber/-in").waitFor());
       assert.strictEqual(yield* asked(() => other.locator("main input[name=way]").count()), 0);
       yield* looks(other, wrong);
       yield* asked(() => other.getByRole("button", { name: "Angebot senden" }).click());

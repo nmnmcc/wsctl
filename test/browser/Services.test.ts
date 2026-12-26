@@ -240,7 +240,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       assert.strictEqual(yield* asked(() => each.count()), 5);
       yield* looksRight;
       yield* asked(() => each.first().click());
-      yield* asked(() => inFront.getByText("Restored in any case: Files and Mail").waitFor());
+      yield* asked(() => inFront.getByText("Restored in any case: Files and Email").waitFor());
       // Whoever restores after a break-in learns before that the passwords of that day come back, and what to do then.
       const passwords = inFront.getByRole("status");
       yield* asked(() => passwords.getByText(/ valid again: Control panel, FTP and Mailboxes$/u).waitFor());

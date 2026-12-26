@@ -797,14 +797,14 @@ layer(services, {
       yield* asked(() => page.getByLabel("Purpose").fill("Website"));
       const template = page.getByLabel("Template");
       const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
-      assert.isFalse(yield* asked(() => box("Billing: See").isChecked()));
+      assert.isFalse(yield* asked(() => box("Billing: View").isChecked()));
       yield* asked(() => box("Refunds").check());
       // Whoever pays something back has to see it.
-      assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
-      yield* asked(() => box("Billing: See").uncheck());
+      assert.isTrue(yield* asked(() => box("Billing: View").isChecked()));
+      yield* asked(() => box("Billing: View").uncheck());
       assert.isFalse(yield* asked(() => box("Refunds").isChecked()));
       yield* asked(() => template.selectOption({ label: "Accounting export" }));
-      assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
+      assert.isTrue(yield* asked(() => box("Billing: View").isChecked()));
       yield* asked(() => box("Billing: Change").check());
       const chosen = asked(() => template.evaluate((select: HTMLSelectElement) => select.selectedOptions[0]?.label));
       assert.strictEqual(yield* chosen, "Own selection");

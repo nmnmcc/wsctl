@@ -9,8 +9,8 @@ traditional characters. All of them are complete. [Contributing](contributing.md
 
 ## Who gets which language
 
-Whoever is signed in reads the pages in a language of their own. They choose it at the foot of every page, or under
-**Account → Sign-in and security**, and have it wherever they sign in. Mails and documents of an account, such as invoices
+Whoever is signed in reads the pages in a language of their own. They choose it at the foot of every page, or on the page
+**Sign-in and security** of their account, and have it wherever they sign in. Mails and documents of an account, such as invoices
 and quotes, are in the language of the account, which its **Profile** has: several people can work in one account, each in
 another language. A visitor gets the first of these that wsctl has:
 

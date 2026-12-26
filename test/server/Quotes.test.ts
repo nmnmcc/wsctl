@@ -331,8 +331,8 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
         "Deposit (33.333%): Launch",
       ]);
       assert.deepStrictEqual(Array.map(rest.items, Struct.get("description")), [
-        "Rest (66.667%): 3 × Design",
-        "Rest (66.667%): Launch",
+        "Remainder (66.667%): 3 × Design",
+        "Remainder (66.667%): Launch",
       ]);
 
       // One invoice can take the place of both.

@@ -136,14 +136,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Schedule 1 change");
       yield* asked(() =>
         page
-          .getByText(/Planned: .*2099/u)
+          .getByText(/Scheduled: .*2099/u)
           .first()
           .waitFor(),
       );
       yield* press(page, "Cancel schedule");
       yield* asked(() =>
         page
-          .getByText(/Planned: .*2099/u)
+          .getByText(/Scheduled: .*2099/u)
           .first()
           .waitFor({ state: "detached" }),
       );
