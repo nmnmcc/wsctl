@@ -219,7 +219,7 @@ export const Project = Html.component({
                       h.span
                         .class("faint small")
                         .children(
-                          shown.progress(format.number(project.progress.done), format.count(project.progress.tasks)),
+                          shown.progress(format.count(project.progress.done), format.count(project.progress.tasks)),
                         ),
                   },
                   Table(h, words, {

@@ -336,8 +336,11 @@ export const common = {
     start: "Start",
     billed: "Billed",
     nextInvoice: "Next invoice",
-    progress: (done: string, tasks: Count): string =>
-      plural(tasks, { one: `${done} of ${tasks.text} task done`, other: `${done} of ${tasks.text} tasks done` }),
+    progress: (done: Count, tasks: Count): string =>
+      plural(tasks, {
+        one: `${done.text} of ${tasks.text} task done`,
+        other: `${done.text} of ${tasks.text} tasks done`,
+      }),
     noTasks: "No tasks",
     worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
     dueOn: "Due",
