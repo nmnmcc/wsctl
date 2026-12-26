@@ -315,6 +315,7 @@ export const rule: Messages["rule"] = {
   registration_closed: "Derzeit keine neuen Konten",
   registration_with_order: "Neues Konto nur zusammen mit einer Bestellung",
   second_step_demanded: "Zweiter Schritt vorgeschrieben; kein anderer eingerichtet",
+  secret_lost: "Hinterlegtes Geheimnis nicht mehr lesbar; neu einzugeben",
   second_step_missing: "Anmeldung in zwei Schritten nicht eingerichtet",
   second_step_first: "Anmeldung in zwei Schritten eingerichtet; ein Passkey lässt sich nach der Anmeldung hinzufügen",
   recovery_codes_expired: "Codes abgelaufen oder schon gespeichert",

@@ -28,7 +28,9 @@ import {
   actionOf,
   amongWorkersAt,
   asStaff,
+  closesAt,
   fieldsChanged,
+  isLongDue,
   isOpinionDue,
   latestEvent,
   locking,
@@ -292,9 +294,14 @@ const closeSilent = Effect.gen(function* () {
       id,
       Effect.fnUntraced(function* (ticket) {
         const writer = yield* Writer;
-        const still = yield* writer.query.tickets.findFirst({ where: { id, ...silent }, columns: { id: true } });
+        const still = yield* writer.query.tickets.findFirst({
+          where: { id, ...silent },
+          columns: { lastReplyAt: true },
+          with: { department: { columns: { closesAfter: true } } },
+        });
         if (still === undefined) return;
         yield* update(id, { status: "closed" });
+        if (isLongDue(closesAt(still.lastReplyAt, still.department, settings), now)) return;
         yield* tellRequester(ticket, { _tag: "TicketClosed", ticketId: id, asksOpinion: yield* isOpinionDue(id) });
         yield* tellWatchers(id);
       }),

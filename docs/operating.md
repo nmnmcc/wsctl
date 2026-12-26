@@ -428,8 +428,8 @@ your domains, your notifications and the API keys that end in it, with those of 
 your customers. It also tells where you are weak, such as how many administrators sign in with a password alone, so do not put
 it where everybody reads it.
 
-**`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell
-whether mails leave or panels answer.
+**`/healthz`** answers 200 when the database can be reached and pages can be made of what is in it, and 503 otherwise. It does
+not tell whether mails leave or panels answer.
 
 **The log** goes to the standard output, so that systemd keeps it: `journalctl -u wsctl`. Outside of a terminal each
 event is one line of names and values:

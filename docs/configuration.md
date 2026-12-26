@@ -154,7 +154,9 @@ A key is 32 random bytes in Base64. Make one with:
 node src/main.ts keygen
 ```
 
-**If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars, payment providers,
+**If the key is lost**, what it sealed is lost. wsctl goes on without it: all pages open, and what needs a lost secret says so.
+`wsctl doctor`, **Status** and the log of `serve` say how much is lost. If you still have the key, put it behind the present one.
+Otherwise you would enter the credentials of panels, registrars, payment providers,
 mail accounts and buckets and the destinations of notifications anew, make a new key for the backups, set new passwords
 for services, and remove two-step sign-in from everyone who has an authenticator. Invoices and everything else, passkeys
 too, are not affected. Keep the key apart from the backups of the database: whoever has both has everything.
