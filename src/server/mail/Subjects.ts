@@ -47,6 +47,7 @@ import {
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { WithdrawnStatus } from "#domain/Orders";
+import { keyOf } from "#domain/Purchases";
 import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { needsOfHit } from "#domain/Search";
@@ -67,6 +68,7 @@ import {
 import { permissionsIn } from "#localization/Allowed";
 import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
+import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
@@ -98,6 +100,7 @@ import * as Payments from "../Payments.ts";
 import { agreedFor, withPlanned } from "../PlannedPrices.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
+import { ofPurchase, purchaseOf } from "../Purchases.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
@@ -441,17 +444,33 @@ const aboutCorrection = Effect.fnUntraced(function* ({ correctionId: id }: { rea
 
 const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   const { read } = yield* Database;
+  const items = { ...withItems.items, with: ofPurchase.with };
   const order = yield* asked(
-    read.query.orders.findFirst({ where: { id }, with: { invoice: { with: withItems }, ...withMoney } }),
+    read.query.orders.findFirst({ where: { id }, with: { invoice: { with: { items } }, ...withMoney } }),
   );
   const { customer, invoice } = order;
+  /**
+   * What it costs, thing by thing, each by its name in the language of whoever reads. The lines of the invoice are in that
+   * of the customer, whom the staff may not understand.
+   */
+  const thingsOf = (wording: Wording) => {
+    if (Predicate.isNull(invoice)) return {};
+    const policy = policyOf(invoice);
+    const lines = Array.map(invoice.items, (item) => ({ about: purchaseOf(customer.id)(item), amount: item.amount }));
+    const things = Array.map(Record.values(Array.groupBy(lines, ({ about }) => keyOf(about))), (alike) => ({
+      description: purchaseName(wording, alike[0].about),
+      amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
+    }));
+    const taxes = Tax.charges(policy, invoice.items, wording.translate, invoice);
+    return costOf(things, taxes, policy.inclusive, customer.money, wording);
+  };
   const factsOf = (wording: Wording) => ({
     order: order.number,
     customer: customer.name,
     ...(Predicate.isNull(invoice) ? { items: "", lines: [] } : costOfInvoice(invoice, customer.money, wording)),
     total: wording.format.money(money(order.total, customer.money)),
   });
-  return { invoice, factsOf };
+  return { invoice, factsOf, thingsOf };
 });
 
 const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
@@ -1677,9 +1696,9 @@ const abouts = {
     return { facts: () => ({ taxId: customer.taxId, link }) };
   }),
   StaffNewOrder: Effect.fnUntraced(function* ({ orderId }) {
-    const { factsOf } = yield* findOrder(orderId);
+    const { factsOf, thingsOf } = yield* findOrder(orderId);
     const { href: link } = yield* Site.staffOrderPage(orderId);
-    return { facts: (wording) => ({ ...factsOf(wording), link }) };
+    return { facts: (wording) => ({ ...factsOf(wording), ...thingsOf(wording), link }) };
   }),
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
