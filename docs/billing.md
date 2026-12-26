@@ -2024,7 +2024,7 @@ that staff have decided for another reason, they cannot take back.
 
 When the time comes, the account is deleted at the panel with everything in it.
 
-#### The data of an ended website
+### The data of an ended website
 
 With **Keep the data of ended websites** in **Settings → Orders and services**, the account of a website is not deleted on
 that day, but stopped, and deleted so many days later. For the customer the service has ended: nothing is invoiced any more, and
