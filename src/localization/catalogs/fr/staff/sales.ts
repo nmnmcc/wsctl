@@ -388,6 +388,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "Entièrement payé à partir du",
     lastDay: "Prend fin automatiquement le",
     lastDayHint: "Suppression avec toutes les données",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Plus rien à payer",
     end: "Mettre fin au service",
     changeEnd: "Modifier la fin",
     ending: {

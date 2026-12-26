@@ -99,12 +99,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}：${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "；",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "管理員",
@@ -283,7 +293,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `移除訂單 ${order} 的推廣夥伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
-  ServiceEdited: ({ service }) => `修改服務 ${service}`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`修改服務 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
@@ -342,7 +353,8 @@ export const activity: Messages["activity"] = (format) => ({
     `安排 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `撤回 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
-  DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`修改網域 ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `填寫了網域 ${format.host(domain)} 的轉移碼`,
   DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
@@ -501,10 +513,7 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `取消向 ${name} 轉讓帳戶`,
   OfferDeclined: ({ name }) => `拒絕接受帳戶轉讓：${name}`,
   OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "修改帳戶資料"
-      : `修改帳戶資料：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) => different("修改帳戶資料", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) => (on ? `約定：${vocabulary.term[term]}` : `取消約定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "將客戶移出群組" : `將客戶加入群組「${group}」`),
   FieldPasswordShown: ({ field }) => `查看「${field}」中的密碼`,

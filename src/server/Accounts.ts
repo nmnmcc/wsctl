@@ -76,6 +76,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -272,10 +273,15 @@ export const written = ({
 const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, answered: ReadonlyArray<string>) {
   const { customer } = yield* Account;
   const isNew = (fact: keyof CustomerFacts) => after[fact] !== undefined && !Equal.equals(after[fact], customer[fact]);
-  const parts = Array.filter(ProfilePart.literals, (part) =>
-    part === "answers" ? Array.isReadonlyArrayNonEmpty(answered) : isNew(part),
-  );
-  if (Array.isReadonlyArrayNonEmpty(parts)) yield* auditAccount({ _tag: "ProfileChanged", parts });
+  const changes = [
+    ...Described.differing(
+      ProfilePart.literals,
+      yield* Described.customer(customer),
+      yield* Described.customer({ ...customer, ...after }),
+    ),
+    ...(Array.isReadonlyArrayNonEmpty(answered) ? [{ field: "answers" as const, from: null, to: null }] : []),
+  ];
+  if (Array.isReadonlyArrayNonEmpty(changes)) yield* auditAccount({ _tag: "ProfileChanged", changes });
   const { entryLinks, language = customer.language, marketing = customer.marketing } = after;
   if (isNew("receiving")) yield* auditAccount({ _tag: "ReceivingChosen" });
   if (entryLinks !== undefined && isNew("entryLinks")) {

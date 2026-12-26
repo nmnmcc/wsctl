@@ -59,6 +59,17 @@ export const support: StaffTexts["support"] = {
       remove: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage löschen`, other: `${tickets.text} Anfragen löschen` }),
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage geschlossen`, other: `${tickets.text} Anfragen geschlossen` }),
+      pinned: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage angeheftet`, other: `${tickets.text} Anfragen angeheftet` }),
+      unpinned: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage losgelöst`, other: `${tickets.text} Anfragen losgelöst` }),
+      changed: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage geändert`, other: `${tickets.text} Anfragen geändert` }),
+    },
     mergeHint: "Die älteste bleibt, mit ihrer Nummer",
     block: (senders) => `${senders.text} Absender blockieren`,
     everyone: "Alle Anfragen",

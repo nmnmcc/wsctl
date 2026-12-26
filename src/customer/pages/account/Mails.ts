@@ -162,7 +162,7 @@ export const Mails = Html.component({
               }),
             ),
             Panes(h, {
-              isEarly: true,
+              open,
               isOffered: false,
               list: (isWide) =>
                 Loaded(h, words, h.queries.mails, (mails) =>

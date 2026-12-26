@@ -359,6 +359,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "付清日期",
     lastDay: "自动终止日期",
     lastDayHint: "连同全部数据删除",
+    /** The price of one that ends with what is paid. */
+    paidUp: "无后续应付款项",
     end: "终止服务",
     changeEnd: "更改终止日期",
     ending: {

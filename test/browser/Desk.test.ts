@@ -651,6 +651,78 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("see a ticket beside a list that is longer than the window, and the row that it is in the list", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      yield* Effect.forEach(Array.range(1, 8), (each) =>
+        writeTicket(office, `Longer list ${each}`, "bo@longer.example"),
+      );
+      const page = yield* opened(office);
+      const low = { width: 1280, height: 480 };
+      yield* asked(() => page.setViewportSize(low));
+      yield* asked(() => page.goto(at("/admin/tickets?status=any&search=longer"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      const rows = page.locator(".pane-list tbody tr");
+      const isSeen = (what: Locator) =>
+        Effect.map(
+          asked(() => what.boundingBox()),
+          (box) => box !== null && box.y >= 0 && box.y + box.height <= low.height,
+        );
+      const count = yield* asked(() => rows.count());
+      assert.isAbove(count, 7);
+      yield* asked(() =>
+        rows
+          .nth(count - 1)
+          .getByRole("link")
+          .click(),
+      );
+      yield* settled(page);
+      const title = page.locator(".pane-entry h1");
+      assert.isTrue(yield* isSeen(title), "the ticket is in sight");
+
+      // The keys go through the list without the focus in it.
+      yield* asked(() => page.goto(at("/admin/tickets?status=any&search=longer"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      yield* asked(() => rows.first().getByRole("link").click());
+      yield* settled(page);
+      yield* asked(() => title.click());
+      yield* Effect.forEach(Array.range(2, count), () =>
+        Effect.andThen(
+          asked(() => page.keyboard.press("j")),
+          settled(page),
+        ),
+      );
+      const current = rows.filter({ has: page.locator("[aria-current]") });
+      assert.isTrue(yield* isSeen(current), "the row is in sight");
+      assert.isTrue(yield* isSeen(title), "so is the ticket");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("close several tickets at once, see how many that were, and take it back", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subjects = ["Is the lift broken", "Is the lift mended"] as const;
+      yield* Effect.forEach(subjects, (subject) => writeTicket(office, subject, "bo@lift.example"));
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() =>
+        page.goto(at("/admin/tickets?status=pending&as=table&search=lift"), { waitUntil: "networkidle" }),
+      );
+      const rows = page.locator("main tbody tr").filter({ hasText: "Is the lift" });
+      const bar = page.getByRole("group", { name: "Selection" });
+      yield* Effect.forEach([0, 1], (place) => asked(() => rows.nth(place).getByRole("checkbox").check()));
+      yield* asked(() => bar.getByRole("button", { name: "Close", exact: true }).click());
+      yield* asked(() => page.getByText("2 tickets closed").waitFor());
+      yield* asked(() => rows.first().waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".toasts .toast").getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => rows.nth(1).waitFor());
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => rows.count()), 2);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("answer tickets one after the other beside the list of them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -1675,7 +1747,9 @@ layer(services, {
       yield* asked(() => form.getByLabel("Day", { exact: true }).fill("2099-12-31"));
       yield* asked(() => form.getByLabel("Reason", { exact: true }).selectOption({ label: "No longer offered" }));
       yield* asked(() => form.getByLabel(/^Reason shown to the customer/u).fill("Der Server wird abgeschaltet"));
-      yield* asked(() => form.getByText("31 Dec 2099").waitFor());
+      // Its add-on ends with it.
+      yield* asked(() => form.getByText(/^More storage, 10/u).waitFor());
+      yield* asked(() => form.getByText("31 Dec 2099").first().waitFor());
       yield* asked(() => form.getByText("lena@example.com").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));

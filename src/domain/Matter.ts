@@ -1,5 +1,5 @@
 /** What something is about: the record behind an entry of a log, a call to another system, a job, a mail or a to-do. */
-import { Schema, Struct } from "effect";
+import { Array, Option, Record, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import {
@@ -49,6 +49,26 @@ export type AccountMatter = typeof AccountMatter.Type;
 /** The records that have a page of their own, where it is read what happened to them. */
 export const Related = Schema.TaggedUnion(Struct.omit(matters, ["MailAccount"]));
 export type Related = typeof Related.Type;
+
+/** By what the entry of a log, a mail or a job names each of them. */
+const names = {
+  serviceId: "Service",
+  domainId: "Domain",
+  invoiceId: "Invoice",
+  orderId: "Order",
+  quoteId: "Quote",
+  ticketId: "Ticket",
+  projectId: "Project",
+  billableId: "Billable",
+  transactionId: "Payment",
+  serverId: "Server",
+} as const satisfies Readonly<Record<string, Exclude<Related["_tag"], "Customer">>>;
+
+/** The records that something names, in the order above. */
+export const relatedIn = (said: Readonly<Record<string, unknown>>): ReadonlyArray<Related> =>
+  Array.flatMap(Record.toEntries(names), ([key, _tag]) =>
+    Option.toArray(Schema.decodeUnknownOption(Related)({ _tag, id: said[key] })),
+  );
 
 /** Those of which staff can say that they watch them. Whoever watches a ticket or a project gets mails about it as well. */
 export const Watchable = Schema.TaggedUnion(

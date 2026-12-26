@@ -359,6 +359,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "支払い完了日",
     lastDay: "自動終了日",
     lastDayHint: "データもすべて削除",
+    /** The price of one that ends with what is paid. */
+    paidUp: "今後の支払いなし",
     end: "サービスを終了する",
     changeEnd: "終了日を変更する",
     ending: {

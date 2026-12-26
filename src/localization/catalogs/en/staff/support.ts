@@ -55,6 +55,17 @@ export const support = {
       remove: (tickets: Count): string =>
         plural(tickets, { one: `Delete ${tickets.text} ticket`, other: `Delete ${tickets.text} tickets` }),
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket closed`, other: `${tickets.text} tickets closed` }),
+      pinned: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket pinned`, other: `${tickets.text} tickets pinned` }),
+      unpinned: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket unpinned`, other: `${tickets.text} tickets unpinned` }),
+      changed: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket changed`, other: `${tickets.text} tickets changed` }),
+    },
     mergeHint: "The oldest one stays, with its number",
     block: (senders: Count): string =>
       plural(senders, { one: `Block ${senders.text} sender`, other: `Block ${senders.text} senders` }),

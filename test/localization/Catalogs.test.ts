@@ -62,7 +62,15 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   at: ["2026-03-31T16:00:00.000Z"],
   as: ["Grace Hopper"],
   by: ["INV-2049"],
-  changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
+  changes: [
+    [{ field: "department", from: "Desk", to: "Sales" }],
+    [{ field: "dueOn", from: null, to: "1 Mar 2026" }],
+    [
+      { field: "price", from: "US$5.00", to: "US$6.00" },
+      { field: "notes", from: null, to: null },
+    ],
+    [{ field: "phone", from: "+49 30 901820", to: "+49 30 901821" }],
+  ],
   country: ["FI"],
   customers: [1, 1200],
   choice: NewsChoice.literals,

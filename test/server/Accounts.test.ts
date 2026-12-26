@@ -193,7 +193,13 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* changeProfile(id, { company: "Engines Ltd", language: "de" });
       yield* changeProfile(id, { receiving: { ...receivesAsUsual, reference: "PO 7" } });
       assert.deepStrictEqual(yield* logged, [
-        { _tag: "ProfileChanged", parts: ["company", "language"] },
+        {
+          _tag: "ProfileChanged",
+          changes: [
+            { field: "company", from: null, to: "Engines Ltd" },
+            { field: "language", from: "English", to: "German" },
+          ],
+        },
         { _tag: "ReceivingChosen" },
       ]);
     }),

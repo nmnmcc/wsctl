@@ -73,6 +73,33 @@ export const support: StaffTexts["support"] = {
           other: `Supprimer ${tickets.text} demandes`,
         }),
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} demande fermée`,
+          many: `${tickets.text} de demandes fermées`,
+          other: `${tickets.text} demandes fermées`,
+        }),
+      pinned: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} demande épinglée`,
+          many: `${tickets.text} de demandes épinglées`,
+          other: `${tickets.text} demandes épinglées`,
+        }),
+      unpinned: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} demande désépinglée`,
+          many: `${tickets.text} de demandes désépinglées`,
+          other: `${tickets.text} demandes désépinglées`,
+        }),
+      changed: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} demande modifiée`,
+          many: `${tickets.text} de demandes modifiées`,
+          other: `${tickets.text} demandes modifiées`,
+        }),
+    },
     mergeHint: "La plus ancienne reste, avec son numéro",
     block: (senders) =>
       plural(senders, {

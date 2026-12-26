@@ -39,6 +39,9 @@ const closeOwn = (id: CustomerId, ticket: TicketNumber) =>
 const closeByStaff = (admin: AdminId, id: TicketId) =>
   Filing.editSome({ status: "closed", tickets: [id] }).pipe(asAdmin(admin));
 
+/** By then nobody takes back any more that a ticket is closed. */
+const inAMoment = Effect.andThen(TestClock.adjust("31 seconds"), Support.askOpinions);
+
 layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
   test.effect("is asked for once, when a ticket is closed that staff have answered", () =>
     Effect.gen(function* () {
@@ -48,8 +51,8 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
       const ticket = yield* open(id, desk);
       assert.deepStrictEqual(yield* telling(answer(admin, ticket.id, { status: "closed" })), [
         "TicketReplied to Customer",
-        "TicketOpinion to Customer",
       ]);
+      assert.deepStrictEqual(yield* telling(inAMoment), ["TicketOpinion to Customer"]);
       yield* reply(id, ticket.number, "Thank you!");
       assert.deepStrictEqual(yield* telling(closeByStaff(admin, ticket.id)), []);
       const sales = yield* addDepartment("Sales");
@@ -57,6 +60,25 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
       assert.deepStrictEqual(yield* telling(answer(admin, other.id, { status: "closed" })), [
         "TicketReplied to Customer",
       ]);
+    }),
+  );
+
+  test.effect("is not asked for as long as whoever closed the ticket can take that back", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const ticket = yield* open(id, desk);
+      yield* answer(admin, ticket.id);
+      assert.deepStrictEqual(yield* telling(closeByStaff(admin, ticket.id)), []);
+      yield* TestClock.adjust("20 seconds");
+      const reopen = Filing.editSome({ status: "open", tickets: [ticket.id] }).pipe(asAdmin(admin));
+      yield* reopen;
+      assert.deepStrictEqual(yield* telling(inAMoment), []);
+      // Closed for good, it is asked for, and only then.
+      yield* closeByStaff(admin, ticket.id);
+      assert.deepStrictEqual(yield* telling(inAMoment), ["TicketOpinion to Customer"]);
+      yield* reopen;
+      yield* closeByStaff(admin, ticket.id);
+      assert.deepStrictEqual(yield* telling(inAMoment), []);
     }),
   );
 
