@@ -139,7 +139,12 @@ export const Addons = Html.component({
                   );
                 },
               },
-              { name: priceName(texts, visit), cell: price, isNumber: true },
+              {
+                name: priceName(texts, visit),
+                // What is paid only once costs what is due for it now.
+                cell: (offer) => price(offer.cycle === "onetime" ? { ...offer, recurring: offer.due } : offer),
+                isNumber: true,
+              },
               {
                 name: common.change.dueNow,
                 cell: ({ due, period }) =>
