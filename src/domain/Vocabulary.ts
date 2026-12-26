@@ -386,6 +386,9 @@ export type QueueLook = typeof QueueLook.Type;
 export const TicketSource = Schema.Literals(["web", "mail", "phone", "staff", "system"]);
 export type TicketSource = typeof TicketSource.Type;
 
+/** Whether staff open a ticket because they were called, or have thought of it themselves. */
+export const StaffSource = TicketSource.pick(["phone", "staff"]);
+
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
 

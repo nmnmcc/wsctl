@@ -1,5 +1,5 @@
 /** What buttons do to a text that somebody is writing: insert another one, and set the marks of Markdown. */
-import { Array, pipe, String } from "effect";
+import { Array, Option, pipe, String } from "effect";
 
 /** What is selected of a text. The cursor is a selection of nothing. */
 export interface Selection {
@@ -65,6 +65,49 @@ export const asCode = (text: string, selection: Selection | null): Inserted =>
   String.includes("\n")(within(text, selection).chosen)
     ? around("```\n", "\n```")(text, selection)
     : around("`")(text, selection);
+
+/**
+ * The beginning of a name that somebody is writing after an @ where the cursor is, and where the @ stands. An address of
+ * mail has none, as something stands before its @.
+ */
+export const begunName = (
+  text: string,
+  selection: Selection | null,
+): { readonly start: number; readonly part: string } | null => {
+  if (selection === null || selection.start !== selection.end) return null;
+  const upTo = String.slice(0, selection.start)(text);
+  const part = Option.getOrNull(
+    Option.flatMap(String.match(/(?<![\w.+-])@((?:[\p{L}\p{N}][\p{L}\p{N} .'’-]{0,60})?)$/u)(upTo), Array.get(1)),
+  );
+  return part === null ? null : { start: selection.start - part.length - 1, part };
+};
+
+const known = ({ name }: { readonly name: string }) => String.toLowerCase(name);
+
+/** Those whose name, or a further part of it, begins so. Once it is the whole name of somebody, nobody needs an offer. */
+export const namedSo = <A extends { readonly name: string }>(
+  people: ReadonlyArray<A>,
+  part: string,
+): ReadonlyArray<A> => {
+  const sought = String.toLowerCase(part);
+  return Array.some(people, (person) => known(person) === sought)
+    ? []
+    : Array.filter(
+        people,
+        (person) => String.startsWith(sought)(known(person)) || String.includes(` ${sought}`)(known(person)),
+      );
+};
+
+/** The keys that take what is offered into a text. */
+export const isTaking = ({
+  alt,
+  composing,
+  ctrl,
+  key,
+  meta,
+  shift,
+}: Readonly<Record<"alt" | "composing" | "ctrl" | "meta" | "shift", boolean>> & { readonly key: string }): boolean =>
+  (key === "Enter" || key === "Tab") && !alt && !composing && !ctrl && !meta && !shift;
 
 /** What somebody has said, to be answered below. */
 export const quoted = (message: string): string => `${inLines(String.trim(message), "> ")}\n\n`;

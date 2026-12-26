@@ -542,7 +542,9 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   domains: {
-    search: "域名",
+    search: "域名或客户",
+    states: { expiring: (days) => `${days.text} 天内到期`, late: "续费逾期", differing: "与注册商不一致" },
+    added: "添加日期",
     expiresOn: "到期日",
     registrar: "注册商",
   },

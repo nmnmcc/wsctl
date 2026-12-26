@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
@@ -16,6 +15,7 @@ import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdraw
 import { ReceivedPayment, RefundOutcome, StaffPaymentView } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
+import { CustomerFront } from "../../CustomerBar.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -297,7 +297,7 @@ export const InvoiceForms = Html.component({
               await: () => [own.await, awaiting()] as const,
               refund: ({ payment }) => [refunding.title, payingBack(payment)] as const,
             });
-      return Front(h, {
+      return CustomerFront(h, invoice.customer.id, {
         props: { name: open?._tag === "refund" ? "refund" : "form", title },
         slots: { form: h.div.key(open?._tag ?? "none").children(form) },
       });

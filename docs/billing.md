@@ -357,6 +357,21 @@ customers](mail.md#write-to-customers).
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
 customer, domain, address and user name, and **Export** makes a file of what the list has just then.
 
+### Domains of all customers
+
+**Sales → Domains** has such views too:
+
+| View                         | What is in it                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Active**                   | Those that are registered and not expired                                                           |
+| **Expires within 30 days**   | Active ones that expire so soon, whether they are renewed by themselves or not                      |
+| **Late renewal**             | Those that have expired and can still be renewed, for a fee in their last days                      |
+| **Differs at the registrar** | Those of which [the registrar says something else](integrations.md#what-registrars-know) than wsctl |
+
+The search finds domains by their name in any script and by their customer. You narrow the list down to a registrar and to
+those that are renewed by themselves or not, put it in order by the day on which they expire, and **Export** makes a file of
+what is left.
+
 ### One service
 
 The page of a service says at its head what counts now: when it is due next and how that is paid, or since when it is late and
@@ -404,7 +419,7 @@ items that wait for an invoice.
 
 ### Several services at once
 
-Tick services in **Sales → Services**, or services and domains under **Products** on the page of a customer, and choose
+Tick services in **Sales → Services**, domains in **Sales → Domains**, or both under **Products** on the page of a customer, and choose
 below the list what is to be done with all of them:
 
 - set the price for each period, the billing cycle, the next due date or the payment method, put off the suspension, or set

@@ -3,7 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { type CustomerSession, mayAccess, personIn } from "#domain/Access";
 import type { DomainAction } from "#domain/Activity";
-import { CurrentCustomer } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { type Delegation, needOfDomainAction } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
@@ -23,9 +23,11 @@ import type {
 
 import * as Delegations from "../Delegations.ts";
 import * as DomainExtras from "../DomainExtras.ts";
+import * as DomainList from "../DomainList.ts";
 import * as DomainOffers from "../DomainOffers.ts";
 import * as Domains from "../Domains.ts";
 import * as DomainTransfers from "../DomainTransfers.ts";
+import * as Exports from "../Exports.ts";
 import * as Findings from "../Findings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Management from "../Management.ts";
@@ -41,6 +43,7 @@ import * as Whois from "../Whois.ts";
 import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained, manyWisher, summarized, wisher } from "./Elsewhere.ts";
+import { send } from "./Reports.ts";
 
 interface Asked {
   readonly params: { readonly id: DomainId };
@@ -169,7 +172,10 @@ const subjectOf = (id: DomainId) => inquiry(Domains.subjectOf(id));
 
 export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => inquiry(Domains.staffList(query)),
+    list: ({ query }) => inquiry(DomainList.list(query)),
+    counts: ({ query }) => inquiry(DomainList.counts(query)),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofDomains(query, session)), send)),
     findings: ({ query }) => inquiry(Findings.list(query)),
     whois: ({ params }) => Whois.record(params.name),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),

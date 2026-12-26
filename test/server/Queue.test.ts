@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { type AdminId, TicketId } from "#domain/Ids";
@@ -138,6 +138,27 @@ layer(Post.layer, { buildPerTest: true })("The queue", (test) => {
       yield* wait;
       yield* reply(id, first.number);
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), [second.id, third.id, first.id]);
+    }),
+  );
+
+  test.effect("says since when somebody waits, and whether there is something to read", () =>
+    Effect.gen(function* () {
+      const { admin, first, id } = yield* office;
+      const told = inquiry(Support.staffList({ status: "pending" })).pipe(
+        asAdmin(admin),
+        Effect.flatMap(({ entries }) => Effect.fromOption(Array.findFirst(entries, (entry) => entry.id === first.id))),
+        Effect.map(({ isNew, lastReplyAt, waitsSince }) => ({
+          isNew,
+          // That of the first message, that of the last one, or none.
+          since: waitsSince === null ? null : DateTime.isLessThan(waitsSince, lastReplyAt) ? "first" : "last",
+        })),
+      );
+      yield* reply(id, first.number);
+      assert.deepStrictEqual(yield* told, { isNew: true, since: "first" });
+      yield* World.setRules({ keepPlaceInQueue: false });
+      assert.deepStrictEqual(yield* told, { isNew: true, since: "last" });
+      yield* answer(admin, first.id);
+      World.isWith(yield* told, { since: null });
     }),
   );
 

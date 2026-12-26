@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import { LinkButton } from "#components/Button";
-import { Front } from "#components/Front";
 import { Lines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -22,7 +21,7 @@ import { addressIn } from "#domain/Site";
 import { moduleName, paymentName } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
@@ -190,6 +189,7 @@ export const Transaction = Html.component({
                         href: addressIn(visit.site, addresses.staffDocuments.receipt({ params: { id } })),
                       }).attrs({ rel: "external", download: "" }),
                   ],
+                  notices: [Sticking(h, customer.id)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [
@@ -310,7 +310,7 @@ export const Transaction = Html.component({
                     }),
                   ),
               ),
-              Front(h, {
+              CustomerFront(h, customer.id, {
                 props: {
                   name: "form",
                   title: isEditing ? own.edit : isRefunding ? billing.refunding.title : null,

@@ -53,6 +53,7 @@ import {
   Priority,
   ReplyAuthor,
   TicketMeaning,
+  StaffSource,
   TicketSource,
 } from "./Vocabulary.ts";
 
@@ -202,8 +203,7 @@ const note = Schema.optionalKey(Notes);
 const byStaff = {
   assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   tags: Schema.optionalKey(Tags),
-  /** Whether they were called, or thought of it themselves. */
-  source: Schema.optionalKey(TicketSource.pick(["phone", "staff"])),
+  source: Schema.optionalKey(StaffSource),
   /** Only staff see the message, and nobody gets a mail, such as for what was said on the telephone. */
   internal: Schema.optionalKey(Schema.Boolean),
   note,
@@ -618,6 +618,8 @@ export const StaffTicketEntry = Schema.Struct({
   tags: Schema.Array(Tag),
   /** Whether something was written there since the one who asks has had it open, and it is not done yet. */
   isNew: Schema.Boolean,
+  /** Since when somebody waits for staff, as the queue counts it. Nothing while staff wait themselves, or it is done. */
+  waitsSince: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type StaffTicketEntry = typeof StaffTicketEntry.Type;
 
@@ -653,7 +655,7 @@ export const StaffFieldsInput = Schema.Struct({ ...TicketFieldsInput.fields, see
 export type StaffFieldsInput = typeof StaffFieldsInput.Type;
 
 export const StaffTicketView = Schema.Struct({
-  ...Struct.omit(StaffTicketEntry.fields, ["isNew"]),
+  ...Struct.omit(StaffTicketEntry.fields, ["isNew", "waitsSince"]),
   ...filled(TicketField),
   /** How it came. */
   source: TicketSource,

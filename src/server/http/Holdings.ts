@@ -58,6 +58,7 @@ const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
       Spare: ({ until }) => revise(() => Effect.succeed({ spareUntil: until })),
       Panel: ({ work }) =>
         Effect.flatMap(inquiry(Services.subjectOf(id)), (subject) => explained(Provisioning.work(subject, work))),
+      AutoRenew: () => unfit,
       Registrar: () => unfit,
       Remove: () => operation(own(Services.remove(id))),
     });
@@ -80,6 +81,7 @@ const onDomain = (wanted: HoldingsWork) => (id: DomainId) => {
       NextDue: ({ on }) => revise(Domains.dueOn(on)),
       Spare: () => unfit,
       Panel: () => unfit,
+      AutoRenew: ({ isAutomatic }) => operation(own(Domains.setAutoRenew(id, isAutomatic))),
       Registrar: ({ work }) =>
         Effect.flatMap(inquiry(Domains.subjectOf(id)), (subject) => explained(Registration.run(subject, work))),
       Remove: () => operation(own(Domains.remove(id))),
