@@ -10,6 +10,7 @@ export const entrance: CustomerTexts["entrance"] = {
     create: "新建账户",
     elsewhere: (provider: string) => `使用 ${provider} 登录`,
     emailHint: "其他地址需验证",
+    accountHint: "将以此创建账户；凭发送到该地址的验证码登录，无需密码",
     confirmed: "已确认",
     details: "资料",
     company: "公司",

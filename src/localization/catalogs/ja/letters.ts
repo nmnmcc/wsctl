@@ -171,6 +171,7 @@ export const letters: LetterWords = {
   },
   label: {
     account: "アカウント",
+    accountNumber: "口座番号",
     closesOn: "閉鎖日",
     erasedOn: "データの消去日",
     actor: "実行者",
@@ -180,6 +181,8 @@ export const letters: LetterWords = {
     atMost: "上限",
     awaitedUntil: "入金予定日",
     balance: "お支払い残額",
+    bank: "銀行",
+    bic: "BIC",
     begin: "開始",
     changedBy: "変更額",
     chargeOn: "自動決済日",
@@ -209,6 +212,7 @@ export const letters: LetterWords = {
     heldBack: "承認待ち",
     holder: "口座名義",
     holdings: "サービスとドメイン",
+    iban: "IBAN",
     included: "無料分",
     incoming: "受信メール",
     invited: "招待した方",
@@ -271,6 +275,7 @@ export const letters: LetterWords = {
     time: "期間",
     total: "合計",
     transaction: "取引番号",
+    transferReference: "振込時の記載事項",
     triedAs: "最後に試されたアドレス",
     until: "有効期限",
     used: "使用量",
@@ -279,6 +284,7 @@ export const letters: LetterWords = {
     work: "作業",
   },
   said: {
+    account_made: "このアドレスでアカウントを作成しました。",
     apart: "別のメールに記載（1 回だけ表示）",
     ask_code:
       "コードは、コードを申請したブラウザーでのみ使えます。{{company}} がコードをお尋ねすることはありません。誰にも教えないでください。",
@@ -322,6 +328,7 @@ export const letters: LetterWords = {
     old_address: "以前のアドレスではログインできなくなりました。",
     open_ways:
       "ログインには、パスワード、パスキー、連携したサービスを使えます。いずれも使えない場合は、{{company}} にご連絡ください。",
+    order_received: "ご注文ありがとうございます。",
     password_stays: "このリンクから新しいパスワードが設定されるまで、現在のパスワードは変わりません。",
     phone_code:
       "このコードで、{{company}} はお電話の相手がご本人であることを確認します。お電話をかけていない場合は、誰に聞かれてもコードを教えず、{{company}} にお知らせください。",

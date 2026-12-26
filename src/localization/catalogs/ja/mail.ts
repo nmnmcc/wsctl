@@ -111,6 +111,8 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "2 段階認証の解除",
     let_in: "別の端末によるブラウザーの許可（2 段階目なし）",
   },
+  onceArrived: "ご入金を確認した後、設定を行います。",
+  withoutPassword: "このアカウントにパスワードはありません。ログインの際は、このアドレスにコードをお送りします。",
   disputeOutcome: {
     won: "異議申し立てに勝訴しました。代金はそのまま受け取れます。",
     takenBack:

@@ -146,7 +146,12 @@ then due on the last day of the link, so what they pay stays as it was ordered u
 on themselves. If they have chosen a transfer, they press **Change payment method** there first. If somebody has to decide
 first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
 
-**Mail the first invoice** says whether the invoice of an order also comes by mail.
+By mail they get one confirmation of the order. It says what was ordered, what is left to pay until when and what comes next, and
+for a transfer the bank account and the reference. With **Mail the first invoice** the invoice goes along as a file. Members of the
+account who get the mails about invoices but not those about products get the invoice by itself.
+
+Somebody new gets one mail besides, which says that there is an account now and asks them to confirm the address. If they have
+chosen no password, it also says how they sign in: with a code that comes by mail.
 
 ### What costs nothing
 

@@ -190,10 +190,14 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   yield* requireComplete(values, settings.requiredFields);
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
-  yield* mailCustomer(id, { _tag: "Welcome" });
-  yield* Predicate.isNullish(login.verifiedAt)
-    ? Credentials.sendVerification(person, values.email)
-    : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
+  if (Predicate.isNullish(login.verifiedAt)) {
+    // One mail says both, that there is an account and that the address is to be confirmed.
+    const hasPassword = Predicate.isNotNullish(login.passwordHash);
+    yield* Credentials.sendVerification(person, values.email, { account: values.name, hasPassword });
+  } else {
+    yield* mailCustomer(id, { _tag: "Welcome" });
+    yield* GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
+  }
   return { person, customerId: id };
 });
 

@@ -386,7 +386,7 @@ export const admit = Effect.gen(function* () {
 interface Entering extends Pick<Placement, "autoRenew" | "gateway" | "leadsTo" | "notes" | "referrer" | "registrant"> {
   /** Whether the customer gets the mail that confirms the order. */
   readonly isConfirmed: boolean;
-  readonly bill: Omit<Invoices.Bill, "gateway" | "lines" | "orderId">;
+  readonly bill: Omit<Invoices.Bill, "gateway" | "isConfirmed" | "lines" | "orderId">;
 }
 
 /** Records an order at the prices that were found for it, and raises its invoice. */
@@ -405,7 +405,13 @@ export const enter = Effect.fnUntraced(function* (
   }
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
-  const invoice = yield* Invoices.raise({ ...bill, lines, orderId: order.id, gateway: gateway ?? undefined });
+  const invoice = yield* Invoices.raise({
+    ...bill,
+    lines,
+    orderId: order.id,
+    gateway: gateway ?? undefined,
+    isConfirmed,
+  });
   return { order, invoice };
 });
 

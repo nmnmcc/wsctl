@@ -198,6 +198,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
         orderId: id,
         gateway: sale.gateway ?? undefined,
         announce: invoicing === "sent",
+        isConfirmed,
       });
   if (isPaid) {
     yield* Effect.forEach(booked.services, (service) => Services.paid(service.id), { discard: true });

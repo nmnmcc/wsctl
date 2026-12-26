@@ -4,7 +4,7 @@ import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect
 import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
 import { isOver, mayRead } from "#domain/ContactRights";
-import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, QuoteId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, OrderId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
@@ -155,6 +155,22 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
     ...(isWanted ? [ownerOf(customer)] : nobody),
     ...Array.map(copied, (contact) => contactOf(contact, customer)),
   ];
+});
+
+/**
+ * Those who get the mails about invoices, and not the one that confirms an order. That says the same, and has the invoice
+ * with it. If the operator does without it, the mail about the invoice is for all.
+ */
+const ofUntold = Effect.fnUntraced(function* (id: CustomerId, message: Message, orderId: OrderId) {
+  const { read } = yield* Database;
+  const all = yield* ofCustomer(id, message);
+  const template = yield* read.query.mailTemplates.findFirst({
+    where: { message: "OrderConfirmation" },
+    columns: { disabled: true },
+  });
+  if (template?.disabled === true) return all;
+  const told = yield* ofCustomer(id, { _tag: "OrderConfirmation", orderId });
+  return Array.filter(all, ({ address }) => !Array.some(told, (one) => one.address === address));
 });
 
 const ofOwner = Effect.fnUntraced(function* (id: CustomerId) {
@@ -485,7 +501,10 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   const account = accountIn(recipient);
   if (account !== null && !(yield* isAboutOwn(message, account))) return nobody;
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
-    Customer: ({ id }) => ofCustomer(id, message),
+    Customer: ({ id }) =>
+      message._tag === "InvoiceCreated" && message.confirmed !== undefined
+        ? ofUntold(id, message, message.confirmed)
+        : ofCustomer(id, message),
     Owner: ({ customerId }) => ofOwner(customerId),
     Chosen: (chosen) => ofChosen(chosen, message),
     Again: (again) => ofAgain(again, message),

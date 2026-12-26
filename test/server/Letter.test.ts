@@ -87,7 +87,7 @@ layer(Post.layer)("Letters", (test) => {
     Effect.gen(function* () {
       const usual = yield* seen("InvoicePaid");
       assert.match(usual.html, new RegExp(`<h1[^>]*>${RegExp.escape(usual.subject)}</h1>`, "u"));
-      assert.isTrue(String.startsWith(`${usual.subject}\n\nTotal: `)(usual.text));
+      assert.match(usual.text, new RegExp(`^${RegExp.escape(usual.subject)}\\n\\nHello [^\\n]*,\\n\\nTotal: `, "u"));
       // The subject is that of the ticket, by which a mail program knows the conversation.
       const answer = yield* seen("TicketReplied");
       assert.strictEqual(answer.subject, "[#ABCD2345] Question about my website");
@@ -136,7 +136,7 @@ layer(Post.layer)("Letters", (test) => {
     Effect.gen(function* () {
       const { preview } = yield* seen("InvoiceCreated");
       // What the subject says already is not said again.
-      assert.strictEqual(preview, "Issued on: 15 Jan 2025 · Payment method: Visa •••• 4242");
+      assert.match(preview, /^Issued on: 15 Jan 2025 · Payment method: Visa •••• 4242 · Account holder: /u);
       assert.match((yield* seen("NewSignIn")).preview, /^Time: .* · Network address: \S+ · If that was not you, /);
       assert.strictEqual(
         (yield* written("Customer", "{{greeting}}", "", "we move.", "", "{{link}}")).preview,

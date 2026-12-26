@@ -170,6 +170,7 @@ export const letters: LetterWords = {
   },
   label: {
     account: "帳戶",
+    accountNumber: "帳號",
     closesOn: "關閉日期",
     erasedOn: "資料清除日期",
     actor: "操作人",
@@ -179,6 +180,8 @@ export const letters: LetterWords = {
     atMost: "上限",
     awaitedUntil: "預計入帳期限",
     balance: "待付金額",
+    bank: "銀行",
+    bic: "BIC",
     begin: "開始",
     changedBy: "變動",
     chargeOn: "自動扣款日期",
@@ -208,6 +211,7 @@ export const letters: LetterWords = {
     heldBack: "等待核准",
     holder: "帳戶持有人",
     holdings: "服務和網域",
+    iban: "IBAN",
     included: "已包含",
     incoming: "收件",
     invited: "受邀人",
@@ -270,6 +274,7 @@ export const letters: LetterWords = {
     time: "期限",
     total: "合計",
     transaction: "交易編號",
+    transferReference: "轉帳備註",
     triedAs: "最近嘗試的地址",
     until: "有效期限至",
     used: "已使用",
@@ -278,6 +283,7 @@ export const letters: LetterWords = {
     work: "工作內容",
   },
   said: {
+    account_made: "已使用此電子郵件地址建立帳戶。",
     apart: "另寄郵件，僅顯示一次",
     ask_code: "驗證碼僅在申請它的瀏覽器中有效。{{company}} 的任何人都不會索取驗證碼，請勿告訴他人。",
     beyond: "超出包含用量的部分按方案價格計費。",
@@ -310,6 +316,7 @@ export const letters: LetterWords = {
     now_billed: "今後的費用計入此帳戶。",
     old_address: "原地址已無法用於登入。",
     open_ways: "可以使用密碼、通行金鑰或已連結的服務登入。如果都沒有，請聯絡 {{company}}。",
+    order_received: "感謝您的訂購。",
     password_stays: "在透過此連結設定新密碼之前，原密碼保持不變。",
     phone_code:
       "該驗證碼用於在電話中向 {{company}} 證明是您本人。如果您沒有撥打電話，無論誰索取都不要透露，並請告知 {{company}}。",

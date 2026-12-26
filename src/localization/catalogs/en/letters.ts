@@ -170,6 +170,7 @@ export const letters: LetterWords = {
   },
   label: {
     account: "Account",
+    accountNumber: "Account number",
     closesOn: "Closes on",
     erasedOn: "Data erased on",
     actor: "By",
@@ -179,6 +180,8 @@ export const letters: LetterWords = {
     atMost: "At most",
     awaitedUntil: "Expected by",
     balance: "Still to pay",
+    bank: "Bank",
+    bic: "BIC",
     begin: "Begin",
     changedBy: "Change",
     chargeOn: "Charged automatically on",
@@ -208,6 +211,7 @@ export const letters: LetterWords = {
     heldBack: "Waiting for approval",
     holder: "Account holder",
     holdings: "Services and domains",
+    iban: "IBAN",
     included: "Included",
     incoming: "Incoming mail",
     invited: "Invited",
@@ -270,6 +274,7 @@ export const letters: LetterWords = {
     time: "For",
     total: "Total",
     transaction: "Reference",
+    transferReference: "Payment reference",
     triedAs: "Last tried as",
     until: "Valid until",
     used: "Used",
@@ -278,6 +283,7 @@ export const letters: LetterWords = {
     work: "Work",
   },
   said: {
+    account_made: "An account has been created with this address.",
     apart: "in a mail of its own, shown once",
     ask_code:
       "The code works only in the browser in which it was requested. Nobody at {{company}} asks for it, so give it to nobody.",
@@ -321,6 +327,7 @@ export const letters: LetterWords = {
     old_address: "The former address can no longer be used to sign in.",
     open_ways:
       "Signing in works with the password, a passkey or a connected service. Without any of these, contact {{company}}.",
+    order_received: "Thank you for the order.",
     password_stays: "The password stays as it is until somebody chooses a new one with this link.",
     phone_code:
       "The code shows {{company}} on the phone that the caller is you. If you have not called, give it to nobody, whoever asks for it, and tell {{company}}.",
