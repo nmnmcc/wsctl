@@ -157,7 +157,7 @@ const inEuros = (monthly: number, setupFee = 0) =>
       ] as const,
   );
 
-const profile = { company: "", phone: null, taxId: "", timeZone: null, marketing: "all" } as const;
+const profile = { reading: "", company: "", phone: null, taxId: "", timeZone: null, marketing: "all" } as const;
 export const people = [
   {
     ...profile,
@@ -181,6 +181,7 @@ export const people = [
   {
     ...profile,
     name: "山田花子",
+    reading: "ヤマダハナコ",
     email: hanako,
     language: "ja",
     currency: "JPY",

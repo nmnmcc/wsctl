@@ -268,6 +268,7 @@ export const report: Messages["report"] = {
     marginFull: "満杯時の差益",
     rating: "平均評価",
     useful: "役に立った回答",
+    reading: "フリガナ",
     company: "会社名",
     phone: "電話番号",
     language: "言語",

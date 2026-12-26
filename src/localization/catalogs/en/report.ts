@@ -296,6 +296,7 @@ export const report: Messages["report"] = {
     marginFull: "Margin when full",
     rating: "Average rating",
     useful: "Helpful replies",
+    reading: "Name in kana",
     company: "Company",
     phone: "Phone",
     language: "Language",

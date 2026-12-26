@@ -430,6 +430,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const email = "kim@example.com";
       yield* signUp({
         name: "Kim",
+        reading: "",
         company: "",
         email,
         phone: null,

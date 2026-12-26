@@ -468,6 +468,7 @@ const ownerFor = Effect.fnUntraced(function* (
   const added = yield* Accounts.create(
     {
       name: account.name || account.company || account.domain || account.username,
+      reading: "",
       company: account.company,
       address: null,
       phone: null,

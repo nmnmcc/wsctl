@@ -21,7 +21,17 @@ import { CustomerName, GroupName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Terms } from "./Terms.ts";
-import { CountryCode, CurrencyCode, Email, HostName, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
+import {
+  CountryCode,
+  CurrencyCode,
+  Email,
+  HostName,
+  Line,
+  OptionalCode,
+  OptionalLine,
+  ZoneName,
+  Reading,
+} from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
   AccountMailKind,
@@ -38,6 +48,8 @@ import {
 const profile = {
   /** The whole name, written as its bearer writes it. */
   name: Line,
+  /** How the name is read, by which a list of names in Japanese is put in order. Empty where nobody asks for it. */
+  reading: Reading,
   company: OptionalLine,
   address: Schema.NullOr(Whereabouts),
   phone: Schema.NullOr(Phone),
@@ -48,6 +60,10 @@ const profile = {
   /** How many mails with news and offers are welcome. */
   marketing: NewsChoice,
 };
+
+/** Whether a form asks how a name is read: in Japan, and of whoever has said it already. */
+export const asksReading = (address: { readonly country: string } | null, said = ""): boolean =>
+  said !== "" || address?.country === "JP";
 
 /** What a customer says about themselves. */
 export const Profile = reachable(Schema.Struct(profile));

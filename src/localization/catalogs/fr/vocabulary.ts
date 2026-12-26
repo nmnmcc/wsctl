@@ -493,6 +493,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   profileField: {
     name: "Nom",
+    reading: "Nom en kana",
     company: "Entreprise",
     address: "Adresse",
     phone: "Téléphone",

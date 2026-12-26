@@ -32,10 +32,38 @@ export const OptionalLine = Schema.String.pipe(Schema.decode(cleaned)).check(
   single,
 );
 
+const half = (text: string): string => String.trim(normalized("NFKC")(text));
+
+/** Each letter of hiragana stands as far before the same one of katakana in Unicode. */
+const kanaApart = 0x60;
+const inKatakana = (text: string): string =>
+  Array.join(
+    Array.map(Array.fromIterable(text), (letter) =>
+      /[ぁ-ゖ]/u.test(letter)
+        ? Option.match(String.codePointAt(0)(letter), {
+            onNone: () => letter,
+            onSome: (code) => globalThis.String.fromCodePoint(code + kanaApart),
+          })
+        : letter,
+    ),
+    "",
+  );
+
+/**
+ * How a name is read, as people in Japan write it beside the name, whose characters do not tell it. It is kept in katakana,
+ * and may be typed in hiragana or in half its width.
+ */
+export const Reading = Schema.String.pipe(
+  Schema.decode(
+    SchemaTransformation.transform<string, string>({
+      decode: (text) => inKatakana(half(text)),
+      encode: (text) => text,
+    }),
+  ),
+).check(wellFormed, Schema.isMaxLength(200), single);
+
 /** One line that is not empty, such as a name or a subject. */
 export const Line = OptionalLine.check(Schema.isNonEmpty());
-
-const half = (text: string): string => String.trim(normalized("NFKC")(text));
 
 /** What is a code rather than prose, however wide its characters were typed. */
 export const Code = Schema.String.pipe(

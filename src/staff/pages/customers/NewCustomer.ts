@@ -69,6 +69,7 @@ export const NewCustomer = Html.component({
                   initial: {
                     questions: Array.map(asked, (field) => questionOf(field)),
                     name: "",
+                    reading: "",
                     company: "",
                     address: blankAddress(visit.reading.region),
                     phone: null,

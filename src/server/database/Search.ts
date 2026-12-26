@@ -11,8 +11,8 @@ import { normalized } from "#domain/Unicode";
 export const containing = (text: string): string => `%${String.replace(/[\\%_]/g, "\\$&")(text)}%`;
 
 /**
- * What texts are compared by: without capitals, without accents, and without
- * the widths that letters have in East Asia. It is a function of the
+ * What texts are compared by: without capitals, without accents, without the
+ * widths that letters have in East Asia, and with hiragana as katakana. It is a function of the
  * database, so that its indexes know it too.
  */
 export const folded = (text: SQLWrapper | string) => sql`folded(${text})`;
@@ -42,8 +42,15 @@ export const searchable = {
     joined(party, partyAccount, text),
   billable: ({ description }: Columns<"description">) => joined(description),
   contact: ({ email, name, phone }: Columns<"email" | "name" | "phone">) => joined(name, email, phone),
-  customer: ({ company, email, name, phone, taxId }: Columns<"company" | "email" | "name" | "phone" | "taxId">) =>
-    joined(name, company, email, phone, taxId),
+  customer: ({
+    company,
+    email,
+    name,
+    phone,
+    reading,
+    taxId,
+  }: Columns<"company" | "email" | "name" | "phone" | "reading" | "taxId">) =>
+    joined(name, reading, company, email, phone, taxId),
   /** The provider writes it in a mail about the dispute. */
   dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),

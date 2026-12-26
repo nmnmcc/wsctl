@@ -238,6 +238,7 @@ export const report: Messages["report"] = {
     marginFull: "滿載利潤",
     rating: "平均評分",
     useful: "有用的回覆",
+    reading: "姓名假名",
     company: "公司",
     phone: "電話",
     language: "語言",

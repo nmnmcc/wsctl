@@ -12,7 +12,7 @@ import { dialled } from "#components/Phone";
 import { currencies } from "#components/Profile";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { AccountOpening } from "#domain/Accounts";
+import { AccountOpening, asksReading } from "#domain/Accounts";
 import { givenTo } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
@@ -65,6 +65,7 @@ export const beginningOf = (
     Array.findFirst(site.currencies, (currency) => currency.code === code);
   return {
     name,
+    reading: "",
     company: demands(site, "company") ? "" : null,
     // No country is proposed that the browser does not tell, as people may not notice that it is wrong.
     address: demands(site, "address") ? blankAddress(region) : { country: region ?? "", area: "" },
@@ -135,6 +136,8 @@ export const PersonFields = <M, Whole extends object, C extends View.Children<M>
   const { address, phone } = account.value;
   return h.div.class("stack").children(
     fields.text(at(account, "name"), { label: profile.name, autocomplete: "name" }),
+    asksReading(address) &&
+      fields.text(at(account, "reading"), { label: profile.nameReading, hint: profile.nameReadingHint }),
     place,
     demands(site, "phone") &&
       fields.optionalText(at(account, "phone"), {

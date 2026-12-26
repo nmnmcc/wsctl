@@ -24,7 +24,7 @@ import { Day } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { isOwner, mayAccess } from "#domain/Access";
-import { type AccountView, ProfileChange } from "#domain/Accounts";
+import { type AccountView, asksReading, ProfileChange } from "#domain/Accounts";
 import { addressIn } from "#domain/Address";
 import { questionsOf } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
@@ -142,6 +142,8 @@ export const Account = Html.component({
             { title: profile.billing },
             h.div.class("stack").children(
               open("name", fields.text(fields.cell("name"), { label: profile.name, autocomplete: "name" })),
+              asksReading(value.address, account.reading) &&
+                fields.text(fields.cell("reading"), { label: profile.nameReading, hint: profile.nameReadingHint }),
               open(
                 "company",
                 fields.text(fields.cell("company"), {

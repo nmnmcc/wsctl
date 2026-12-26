@@ -267,6 +267,7 @@ export const newcomer = Effect.fnUntraced(function* (name: string) {
   const email = `${String.toLowerCase(name)}@example.com`;
   yield* signUp({
     name,
+    reading: "",
     company: "",
     email,
     phone: null,

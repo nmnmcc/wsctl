@@ -471,6 +471,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   profileField: {
     name: "姓名",
+    reading: "姓名假名",
     company: "公司",
     address: "地址",
     phone: "電話",

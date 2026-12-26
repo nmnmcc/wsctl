@@ -6,6 +6,8 @@ const plural = pluralOf("ja");
 export const customers: StaffTexts["customers"] = {
   fields: {
     name: "名前",
+    reading: "フリガナ",
+    readingHint: "ひらがなでも入力可",
     company: "会社名",
     phone: "電話番号",
     hasAddress: "住所",

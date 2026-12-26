@@ -5,6 +5,8 @@ const plural = pluralOf("en");
 export const customers = {
   fields: {
     name: "Name",
+    reading: "Name in kana",
+    readingHint: "Hiragana or katakana",
     company: "Company",
     phone: "Phone",
     hasAddress: "Address",

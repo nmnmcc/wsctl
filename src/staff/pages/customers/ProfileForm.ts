@@ -43,7 +43,7 @@ export const needOf = (part: ProfilePart) => (part === "email" ? "customers.acce
 const factsOf = <const Names extends ReadonlyArray<keyof typeof CustomerFacts.fields>>(names: Names) =>
   Schema.Struct(Struct.pick(CustomerFacts.fields, names));
 
-const Contact = reachable(factsOf(["name", "company", "phone", "address"]));
+const Contact = reachable(factsOf(["name", "reading", "company", "phone", "address"]));
 const Address = reachable(factsOf(["address"]));
 const Billing = factsOf(["taxId", "currency", "groupId", "gateway"]);
 const Receiving = factsOf(["receiving"]);
@@ -119,7 +119,10 @@ export const ProfileForm = Html.component({
             onEmit: saved,
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              return fields.form(ContactInputs(h, h.reads, fields, form.whole), fields.finish(common.save, back));
+              return fields.form(
+                ContactInputs(h, h.reads, fields, form.whole, customer.reading),
+                fields.finish(common.save, back),
+              );
             },
           }),
         email: () =>

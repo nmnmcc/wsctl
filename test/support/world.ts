@@ -1897,6 +1897,7 @@ export const installed = (
 /** What somebody new says of themselves, unless a test says something else. */
 export const newcomer = {
   name: "Ada Lovelace",
+  reading: "",
   company: "",
   address: registrant.address,
   phone: null,

@@ -6,6 +6,8 @@ const plural = pluralOf("zh-Hant");
 export const customers: StaffTexts["customers"] = {
   fields: {
     name: "姓名",
+    reading: "姓名假名",
+    readingHint: "平假名或片假名",
     company: "公司",
     phone: "電話",
     hasAddress: "地址",

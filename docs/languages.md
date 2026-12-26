@@ -58,7 +58,9 @@ readers in another one. If your address is not in Latin letters, **Settings → 
 in Latin letters**: readers of any other language than that of your country get that one, on new invoices too.
 
 A name is one field. People write it as they do, in any script, and with one part or with five. Only for domains do
-registrars want two parts, so wsctl proposes them there and lets the customer correct that.
+registrars want two parts, so wsctl proposes them there and lets the customer correct that. Whoever has an address in Japan
+is asked for the name in kana too, and may leave it empty. The list of customers is in the order of that where there is
+one, and the search finds it, typed in hiragana or in katakana.
 
 An address has the parts that are usual in its country, under the names that people use there, and in their order: a
 prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since

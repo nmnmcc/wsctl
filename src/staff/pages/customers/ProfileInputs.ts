@@ -6,7 +6,7 @@ import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
 import { currencies, languages, newsChoices, ZoneField } from "#components/Profile";
-import { NewCustomer } from "#domain/Accounts";
+import { asksReading, NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
@@ -32,11 +32,15 @@ export const ContactInputs = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, words }: Reads,
   fields: Fields.Fields<M, Whole>,
-  part: Part<Whole, "address" | "company" | "name" | "phone">,
+  part: Part<Whole, "address" | "company" | "name" | "phone" | "reading">,
+  /** How the name is read, as far as that is known. */
+  said?: string,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
     fields.text(Form.at(part, "name"), { label: own.name }),
+    asksReading(part.value.address, said) &&
+      fields.text(Form.at(part, "reading"), { label: own.reading, hint: own.readingHint }),
     fields.text(Form.at(part, "company"), { label: own.company }),
     fields.optionalText(Form.at(part, "phone"), {
       label: own.phone,

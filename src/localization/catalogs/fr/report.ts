@@ -310,6 +310,7 @@ export const report: Messages["report"] = {
     marginFull: "Marge à pleine charge",
     rating: "Note moyenne",
     useful: "Réponses utiles",
+    reading: "Nom en kana",
     company: "Société",
     phone: "Téléphone",
     language: "Langue",

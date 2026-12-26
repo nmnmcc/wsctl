@@ -4,6 +4,8 @@ export const account = {
   profile: {
     billing: "Billing details",
     name: "Name",
+    nameReading: "Name in kana",
+    nameReadingHint: "Hiragana or katakana",
     company: "Company",
     phone: "Phone",
     hasAddress: "Address",

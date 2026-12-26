@@ -319,6 +319,7 @@ export const report: Messages["report"] = {
     marginFull: "Marge bei voller Belegung",
     rating: "Durchschnittliche Bewertung",
     useful: "Hilfreiche Antworten",
+    reading: "Name in Kana",
     company: "Firma",
     phone: "Telefon",
     language: "Sprache",
