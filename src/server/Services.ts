@@ -13,9 +13,10 @@ import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import * as Proration from "#domain/Proration";
 import {
-  type Leniency,
   Billing,
+  isWebsite,
   Item,
+  type Leniency,
   type ServiceEdit,
   type ServiceEntry,
   type ServicePlaces,
@@ -186,9 +187,16 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   reinstall: RunningServiceStatus.literals,
 };
 
-/** Whether an action makes sense for a service as it is now. */
-export const isPossible = (action: ServiceAction, { status }: Pick<Service, "status">): boolean =>
-  Array.contains(states[action], status);
+/**
+ * Whether an action makes sense for a service as it is now. While the account of one that has ended is kept, staff can
+ * delete it or have the service go on.
+ */
+export const isPossible = (
+  action: ServiceAction,
+  { keptUntil, status }: Pick<Service, "keptUntil" | "status">,
+): boolean =>
+  Array.contains(states[action], status) ||
+  (Predicate.isNotNull(keptUntil) && (action === "terminate" || action === "unsuspend"));
 
 const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
 const isMachineAction = Schema.is(MachineAction);
@@ -692,7 +700,10 @@ export const endAddons = Effect.fn("Services.endAddons")(function* ({ id }: Pick
 });
 
 /** Ends the records of a service that does not exist any more, and has its add-ons ended too. */
-export const ended = Effect.fn("Services.ended")(function* (service: Service) {
+export const ended = Effect.fn("Services.ended")(function* (
+  service: Service,
+  keptUntil: CalendarDate.CalendarDate | null = null,
+) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { cancelRequests } = tables;
@@ -708,7 +719,11 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
   const isWished = Array.some(closed, ({ cause }) => cause === "wish");
   const status = isWished || service.status === "pending" ? "cancelled" : "terminated";
   // What never ran has no day on which it stopped.
-  yield* update(service.id, { status, terminatedOn: service.status === "pending" ? null : today });
+  yield* update(service.id, {
+    status,
+    terminatedOn: service.status === "pending" ? null : today,
+    keptUntil,
+  });
   yield* release(service);
   if (service.status === "pending") yield* Stock.giveBack([service]);
   yield* endAddons(service);
@@ -812,7 +827,14 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
         product: {
-          columns: { ...ofProduct.columns, module: true, moduleSettings: true, quantities: true, taxable: true },
+          columns: {
+            ...ofProduct.columns,
+            kind: true,
+            module: true,
+            moduleSettings: true,
+            quantities: true,
+            taxable: true,
+          },
         },
         customer: ofPayer,
         order: ofOrder,
@@ -834,6 +856,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     }),
   );
   const { customer: payer, firstAmount, addons, cancelRequests, parent, upgrades, ...rest } = service;
+  const { settings } = yield* Office;
   const { customer, money, ...paying } = payerFrom(payer, yield* Taxes.now);
   const [ending] = cancelRequests;
   const [change] = upgrades;
@@ -844,6 +867,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "order",
       "registeredOn",
       "completesOn",
+      "keptUntil",
       "endsOn",
       "username",
       "ip",
@@ -872,6 +896,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             isBilled: PlannedChanges.isBilled(change, rest),
           },
     cancellation: ending?.endsOn ?? null,
+    keptFor: isWebsite({ domain: rest.domain, product: rest.product }) ? settings.keepEndedFor : null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };
   return {

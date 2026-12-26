@@ -77,6 +77,7 @@ export const rule: Messages["rule"] = {
   name_differs: "アカウントの名前と一致しません",
   action_not_offered: "この操作はこのマシンでは利用できません",
   account_has_credit: "アカウントに顧客の残高があります",
+  account_has_data: "終了したサイトのデータがまだコントロールパネルに保管されています",
   account_has_payouts: "銀行口座への未送金の支払いがあります",
   accounts_grown_together: "両方のアカウントにまたがる記録があります",
   account_disputed: "アカウントの支払いに未解決の異議申し立てがあります",

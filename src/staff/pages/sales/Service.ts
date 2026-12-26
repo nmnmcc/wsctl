@@ -218,6 +218,7 @@ export const Service = Html.component({
           [own.lastDay, service.endsOn],
           [own.completesOn, service.completesOn],
           [sales.endedOn, service.terminatedOn],
+          [sales.keptUntil, service.keptUntil],
         ]);
 
         const agreed = Part(

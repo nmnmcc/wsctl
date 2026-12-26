@@ -4,14 +4,21 @@ import { Array, Effect, HashSet, Option, Order, Predicate, Result, Struct } from
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import { isRecurring, Recurring } from "#domain/Cycle";
 import type { ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { lateBy } from "#domain/Pursuit";
-import type { OwnEnding, OwnServiceEntry, OwnServiceView, ServiceEntry, ServiceFilter } from "#domain/Services";
+import {
+  isWebsite,
+  type OwnEnding,
+  type OwnServiceEntry,
+  type OwnServiceView,
+  type ServiceEntry,
+  type ServiceFilter,
+} from "#domain/Services";
 import type { HostName } from "#domain/Text";
-import { type EndCause, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
+import { type EndCause, Hosting, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
@@ -79,18 +86,6 @@ const pricesOf = (services: ReadonlyArray<ServiceEntry>): OwnServiceEntry["price
     return [{ cycle, price: { amount, currency } }];
   });
 
-/** Whether a service is a website for its customer: hosting that has a domain. */
-export const isWebsite = ({
-  domain,
-  product,
-}: {
-  readonly domain: Found["domain"];
-  readonly product: Pick<NonNullable<Found["product"]>, "kind"> | null;
-}): boolean => Predicate.isNotNull(domain) && Array.some(hosting, (kind) => kind === product?.kind);
-
-/** What the products of websites are. */
-const hosting = ["hosting", "reseller"] as const;
-
 /**
  * The websites of the account by which some domains are known. Of several with one domain, that is one that goes on
  * before one that has ended, and the newest of those.
@@ -103,7 +98,7 @@ const sitesOf = Effect.fnUntraced(function* (domains: ReadonlyArray<HostName>) {
       customerId: customer.id,
       parentId: { isNull: true },
       domain: { in: [...domains] },
-      product: { kind: { in: [...hosting] } },
+      product: { kind: { in: [...Hosting.literals] } },
     },
     columns: { id: true, domain: true, status: true },
     orderBy: { id: "desc" },
@@ -116,7 +111,13 @@ const sitesOf = Effect.fnUntraced(function* (domains: ReadonlyArray<HostName>) {
 });
 
 /** The end that was asked for. What staff have decided for a reason of their own, its customer cannot take back. */
-const endingOf = ({ cause, endsOn }: { readonly cause: EndCause; readonly endsOn: CalendarDate }): OwnEnding => ({
+const endingOf = ({
+  cause,
+  endsOn,
+}: {
+  readonly cause: EndCause;
+  readonly endsOn: CalendarDate.CalendarDate;
+}): OwnEnding => ({
   endsOn,
   isOwn: cause === "wish",
 });
@@ -239,7 +240,11 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
       on === null ? [] : [{ on, product: product.name, ...change }],
     ),
     suspendedOn: service.suspendedOn,
-    deletedOn: yield* deletionOf(service, unpaid),
+    deletedOn:
+      service.keptUntil ??
+      (request === undefined
+        ? yield* deletionOf(service, unpaid)
+        : CalendarDate.addDays(request.endsOn, own.keptFor ?? 0)),
     owed: mayAccess(session, "billing") ? yield* owedFirst(service, unpaid) : null,
     cancellation:
       request === undefined ? null : { ...endingOf(request), reason: request.reason, askedAt: request.createdAt },

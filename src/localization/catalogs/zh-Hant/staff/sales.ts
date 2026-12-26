@@ -21,6 +21,7 @@ export const sales: StaffTexts["sales"] = {
   agreedHint: "客戶群組折扣前",
   orderedOn: "下單日期",
   endedOn: "終止日期",
+  keptUntil: "資料刪除日期",
   username: "使用者名稱",
   ip: "IP 位址",
   writeToCustomers: "寫信給這些客戶",

@@ -21,6 +21,8 @@ export const sales = {
   agreedHint: "Before group discount",
   orderedOn: "Ordered on",
   endedOn: "Ended on",
+  /** Of a website that has ended, whose account is still kept. */
+  keptUntil: "Data deleted on",
   username: "User name",
   ip: "IP address",
   writeToCustomers: "Write to customers",

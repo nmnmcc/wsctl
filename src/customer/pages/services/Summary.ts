@@ -217,6 +217,7 @@ export const Summary = Html.component({
                 plan,
                 [own.asked, Moment(h, words, cancellation.askedAt)],
                 [own.ends, dayOf(lastDay)],
+                [own.deletion, dayOf(deletedOn)],
                 [own.reason, cancellation.reason],
               ])
             : isAstray && look !== null
@@ -233,27 +234,31 @@ export const Summary = Html.component({
                   ],
                   [texts.services.checks.checkedAt, Moment(h, words, look.checkedAt)],
                 ])
-              : Figures(h, [
-                  plan,
-                  [own.server, server === null ? service.location : format.host(server.hostname)],
-                  // What a machine has more of is among the ways into it.
-                  [own.ip, abilities.machine ? null : addressOf(service)],
-                  [texts.home.renewal, outlook === null ? null : dayOf(outlook.day)],
-                  [
-                    messages.common.payMethods.method,
-                    outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, outlook.day),
-                  ],
-                  [
-                    list.price,
-                    h.div(
-                      Prices(h, words, texts, service),
-                      later !== null &&
-                        h.div
-                          .class("small faint")
-                          .children(messages.common.priceFrom(later.price, format.day(later.from))),
-                    ),
-                  ],
-                ]);
+              : service.keptUntil !== null
+                ? Figures(h, [plan, [own.deletion, dayOf(service.keptUntil)]])
+                : Figures(h, [
+                    plan,
+                    [own.server, server === null ? service.location : format.host(server.hostname)],
+                    // What a machine has more of is among the ways into it.
+                    [own.ip, abilities.machine ? null : addressOf(service)],
+                    [texts.home.renewal, outlook === null ? null : dayOf(outlook.day)],
+                    [
+                      messages.common.payMethods.method,
+                      outlook === null || outlook.method === null
+                        ? null
+                        : Charged(h, words, outlook.method, outlook.day),
+                    ],
+                    [
+                      list.price,
+                      h.div(
+                        Prices(h, words, texts, service),
+                        later !== null &&
+                          h.div
+                            .class("small faint")
+                            .children(messages.common.priceFrom(later.price, format.day(later.from))),
+                      ),
+                    ],
+                  ]);
 
       const goesOn = isLive && cancellation === null;
       const certificate = rights.isLooked && look?.certificate._tag === "Shown" ? look.certificate : null;

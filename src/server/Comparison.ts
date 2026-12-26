@@ -70,7 +70,11 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const server = yield* asked(read.query.servers.findFirst({ where: { id } }));
   const services = yield* read.query.services.findMany({
-    where: { serverId: id, status: { in: [...OpenServiceStatus.literals] } },
+    where: {
+      serverId: id,
+      // What is kept of a website that has ended is known as well, and nobody has to do anything about it.
+      OR: [{ status: { in: [...OpenServiceStatus.literals] } }, { keptUntil: { isNotNull: true } }],
+    },
     columns: {
       id: true,
       customerId: true,

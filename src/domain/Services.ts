@@ -3,7 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
 import { Price } from "./Amount.ts";
-import { CalendarDate, isBefore } from "./CalendarDate.ts";
+import { addDays, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { FilledField } from "./CustomFields.ts";
@@ -28,7 +28,15 @@ import { Suspension } from "./Suspension.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { MaybeLine, TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
-import { CancelKind, EndCause, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
+import {
+  CancelKind,
+  EndCause,
+  isForWebsites,
+  OptionKind,
+  type ProductKind,
+  Quantities,
+  ServiceStatus,
+} from "./Vocabulary.ts";
 
 /** Something that a customer has and that is none of the products, in the words of the staff. */
 export const CustomItem = Schema.Struct({ name: TranslatedLine, taxable: Schema.Boolean });
@@ -126,6 +134,21 @@ export const Leniency = Schema.Struct({
   remindsWhileSpared: Schema.Boolean,
 });
 export type Leniency = typeof Leniency.Type;
+
+interface Hosted {
+  readonly domain: HostName | null;
+  readonly product: { readonly kind: ProductKind } | null;
+}
+
+/** Whether a service is a website for its customer: hosting that has a domain. */
+export const isWebsite = ({ domain, product }: Hosted): boolean => domain !== null && isForWebsites(product?.kind);
+
+/**
+ * The day on which all that is in a service is deleted that ends on a day. The files, databases and mailboxes of a website
+ * can be kept for some days more, as the operator decides. A machine that is kept costs as much as one that runs.
+ */
+export const deletionOn = (service: Hosted, endsOn: CalendarDate, keptFor: number | null): CalendarDate =>
+  keptFor === null || !isWebsite(service) ? endsOn : addDays(endsOn, keptFor);
 
 /** Which account at which server a record stands for. */
 type Placed = Pick<ServiceEdit, "serverId" | "username">;
@@ -396,6 +419,10 @@ export const ServiceView = Schema.Struct({
   registeredOn: CalendarDate,
   /** The day from which on it is paid for in full. */
   completesOn: Schema.NullOr(CalendarDate),
+  /** For how many days what is in it is kept once it has ended. Nothing if that is deleted with it. */
+  keptFor: Schema.NullOr(Schema.Int),
+  /** The day on which that is deleted, of a service that has ended. Nothing if it is gone. */
+  keptUntil: Schema.NullOr(CalendarDate),
   /** The day on which it ends by itself. */
   endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,

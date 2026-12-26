@@ -34,6 +34,7 @@ import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
   type ByHandInput,
+  deletionOn,
   type PanelAbilities,
   PanelWork,
   type PasswordChange,
@@ -47,7 +48,6 @@ import {
   isOpenService,
   isRunningService,
   LiveServiceStatus,
-  OpenServiceStatus,
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
@@ -83,6 +83,7 @@ import {
 } from "./Operation.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
+import { hasAccount } from "./PanelPackages.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import * as Registry from "./plugins/Registry.ts";
@@ -460,12 +461,7 @@ export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   const occupied = yield* read
     .select({ id: services.serverId, accounts: count() })
     .from(services)
-    .where(
-      and(
-        inArray(services.serverId, Array.map(found, Struct.get("id"))),
-        inArray(services.status, OpenServiceStatus.literals),
-      ),
-    )
+    .where(and(inArray(services.serverId, Array.map(found, Struct.get("id"))), hasAccount))
     .groupBy(services.serverId);
   const accountsAt = (id: ServerId) =>
     pipe(
@@ -768,7 +764,7 @@ const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, whi
   return service.suspension?._tag === "WithParent" && (yield* isParent(service, isRunningService));
 });
 
-/** Lifts a suspension if what it was for is over. Staff lift any. */
+/** Lifts a suspension if what it was for is over. Staff lift any, and have a service go on whose account is still kept. */
 export const unsuspend = (subject: Subject, which: Lifted) =>
   perform(subject, {
     name: "unsuspend",
@@ -778,7 +774,11 @@ export const unsuspend = (subject: Subject, which: Lifted) =>
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
-        yield* Services.update(service.id, { status: Services.runningStatus(service) });
+        yield* Services.update(service.id, {
+          status: Services.runningStatus(service),
+          // One that has ended goes on, as its account was still there. What it was billed for before does not come back.
+          ...(service.keptUntil === null ? {} : { ...Services.notSuspended, terminatedOn: null, keptUntil: null }),
+        });
         if (which === "withParent") return;
         yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
@@ -798,7 +798,7 @@ export const running = placed(isRunningService);
 const live = placed(isLiveService);
 
 /** Why the account of a service is deleted. */
-type End = "asked" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
+type End = "asked" | "kept" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
 
 /** Whether the day has come for which the end of the service was asked for. */
 const isEndRequested = Effect.fnUntraced(function* ({ id }: Services.Service) {
@@ -824,6 +824,7 @@ const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End)
   if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOwedFor(service));
   if (why === "withParent") return yield* isParent(service, (status) => !isOpenService(status));
   if (why === "onDay") return isLiveService(service.status) && (yield* isOver(service));
+  if (why === "kept") return service.keptUntil !== null && service.keptUntil <= (yield* Office).today;
   if (why === "requested") return isLiveService(service.status) && (yield* isEndRequested(service));
   if (why === "withdrawn") return yield* isWithdrawn(service);
   return Services.isPossible("terminate", service);
@@ -869,28 +870,68 @@ const measureLast = (subject: Subject) =>
     ),
   );
 
+/** Which ends leave what is in a website for some days. Whoever does not pay had time before, and staff can delete at once. */
+const keeps: Readonly<Record<End, boolean>> = {
+  asked: false,
+  kept: false,
+  onDay: true,
+  overdue: false,
+  requested: true,
+  withParent: false,
+  withdrawn: false,
+};
+
+/** The day until which the account of a service stays at its panel that ends now, if it does. */
+const keptUntil = Effect.fnUntraced(function* (service: Services.Service, why: End) {
+  const { settings, today } = yield* Office;
+  if (!keeps[why] || !isLiveService(service.status)) return null;
+  const product = (yield* Services.productOf(service)) ?? null;
+  const day = deletionOn({ ...service, product }, today, settings.keepEndedFor);
+  return day > today ? day : null;
+});
+
 const end = (subject: Subject, why: End) =>
-  perform(subject, {
-    name: "terminate",
-    leaves: "off",
-    begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
-    ask: (panel, account, { status }) => (isLiveService(status) ? panel.terminate(account) : clear(panel, account)),
-    otherwise: undefined,
-    record: (service) =>
-      Effect.gen(function* () {
-        if (!isOpenService(service.status)) return;
-        const request = yield* Endings.openOf(service.id);
-        if (request?.isRefunded) yield* Endings.refund(service, request);
-        yield* Services.ended(service);
-        const isMailed = request?.isMailed ?? true;
-        // An add-on that ends with its service has nothing to say of its own.
-        if (isMailed && isLiveService(service.status) && why !== "withParent") {
-          yield* mailCustomer(service.customerId, { _tag: "ServiceEnded", serviceId: service.id });
-        }
-      }),
+  Effect.gen(function* () {
+    const { messages } = yield* inquiry(officeWording);
+    const until = yield* inquiry(
+      ofAccount(subject.customerId)(
+        Effect.flatMap(Services.serviceOf(subject.id), (service) => keptUntil(service, why)),
+      ),
+    );
+    yield* perform(subject, {
+      name: "terminate",
+      leaves: "off",
+      begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
+      ask: (panel, account, service) =>
+        until !== null
+          ? Effect.as(panel.suspend(account, messages.vocabulary.serviceStatus.terminated), until)
+          : Effect.as(
+              isLiveService(service.status) || service.keptUntil !== null
+                ? panel.terminate(account)
+                : clear(panel, account),
+              null,
+            ),
+      otherwise: null,
+      record: (service, kept) =>
+        Effect.gen(function* () {
+          if (!isOpenService(service.status)) {
+            // What was kept of it is gone now.
+            if (service.keptUntil !== null) yield* Services.update(service.id, { keptUntil: null });
+            return;
+          }
+          const request = yield* Endings.openOf(service.id);
+          if (request?.isRefunded) yield* Endings.refund(service, request);
+          yield* Services.ended(service, kept);
+          const isMailed = request?.isMailed ?? true;
+          // An add-on that ends with its service has nothing to say of its own.
+          if (isMailed && isLiveService(service.status) && why !== "withParent") {
+            yield* mailCustomer(service.customerId, { _tag: "ServiceEnded", serviceId: service.id });
+          }
+        }),
+    });
   });
 
-/** Deletes the account of a service with everything in it. */
+/** Deletes the account of a service with everything in it, or stops it for some days before that. */
 export const terminate = (subject: Subject, why: End) => Effect.andThen(measureLast(subject), end(subject, why));
 
 /** Gives the account the limits of the plan and the options that the service has now. */

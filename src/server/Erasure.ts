@@ -173,6 +173,9 @@ export const isDisputed = { state: { in: ["answer" as const, "waits" as const] }
 /** Money that the customer waits for. */
 export const isWaiting = { outcome: { isNull: true as const } };
 
+/** A website that has ended, and whose data are still at its panel. */
+const isKept = { keptUntil: { isNotNull: true as const } };
+
 /** Accounts for which nothing runs and nothing is open. */
 export const atRest = {
   NOT: {
@@ -211,7 +214,8 @@ export const forgettable = Effect.fnUntraced(function* (months: number | null, i
           ? []
           : [isForgotten(CalendarDate.addMonths(today, -months, CalendarDate.dayOfMonth(today)))]),
       ],
-      AND: [atRest, { NOT: { OR: [{ disputes: isDisputed }, { payoutRequests: isWaiting }] } }],
+      // What is kept of a website is only found at its panel as long as the account is here.
+      AND: [atRest, { NOT: { OR: [{ disputes: isDisputed }, { payoutRequests: isWaiting }, { services: isKept }] } }],
     },
   });
 });
@@ -335,6 +339,8 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
     columns: { id: true },
   });
   if (isOwed !== undefined) return yield* Ledger.refuse("account_has_payouts");
+  const kept = yield* read.query.services.findFirst({ where: { customerId, ...isKept }, columns: { id: true } });
+  if (kept !== undefined) return yield* Ledger.refuse("account_has_data");
   yield* together((holder) => holder.erase(customerId));
   const lone = withUsers ? yield* leaving : [];
   // From here on the database lets go of what it keeps only while an account is there.
@@ -363,10 +369,10 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
     .where(eq(customers.id, customerId));
   yield* forgetPayMethods(customerId);
   yield* letGo(customerId);
-  const kept = sql.param(Array.map(books, getTableName));
+  const staying = sql.param(Array.map(books, getTableName));
   const gone = yield* writer
     .select({ id: sql<string>`gone.id` })
-    .from(sql`sweep_account(${customerId}, ${kept}::text[]::regclass[]) as gone(id)`);
+    .from(sql`sweep_account(${customerId}, ${staying}::text[]::regclass[]) as gone(id)`);
   const trimmed = yield* trim(customerId);
   yield* forgetUsers(Array.map(lone, Struct.get("id")));
   yield* forgetCopies([customerId, ...Array.map(gone, Struct.get("id")), ...trimmed]);

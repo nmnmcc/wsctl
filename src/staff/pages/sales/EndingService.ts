@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
-import { CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { Consequence } from "#domain/Consequences";
 import { ServiceId } from "#domain/Ids";
 import { ServiceCourse } from "#domain/ServiceCourse";
@@ -107,7 +107,7 @@ const EndingEffects = Html.component({
           : {
               icon: "delete",
               name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
-              end: format.day(ending.endsOn),
+              end: format.day(addDays(ending.endsOn, service.keptFor ?? 0)),
             },
         ending.isRefunded &&
           refund !== null &&

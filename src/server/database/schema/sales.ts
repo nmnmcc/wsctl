@@ -445,6 +445,8 @@ export const services = snakeCase.table(
     remindedOf: day(),
     /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
+    /** The day on which the account of a website that has ended is deleted at its panel. Until then it is there, stopped. */
+    keptUntil: day(),
     /** Why it is suspended, if it is, and since when. */
     suspension: json(Suspension),
     suspendedOn: day(),

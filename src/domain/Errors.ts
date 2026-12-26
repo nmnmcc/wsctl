@@ -96,6 +96,7 @@ export const ProgramRule = Schema.Literals([
   "name_differs",
   "action_not_offered",
   "account_has_credit",
+  "account_has_data",
   "account_has_payouts",
   "account_disputed",
   "accounts_grown_together",

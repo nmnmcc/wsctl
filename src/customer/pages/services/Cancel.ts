@@ -11,6 +11,7 @@ import { Figures, Head } from "#components/Record";
 import { Day } from "#components/Show";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
+import { addDays } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { Cancellation, OwnServiceView } from "#domain/Services";
 
@@ -76,7 +77,7 @@ export const Cancel = Html.component({
         {
           icon: "delete",
           name: common.deletion,
-          end: format.day(kind === "immediate" || nextDue === null ? today : nextDue),
+          end: format.day(addDays(kind === "immediate" || nextDue === null ? today : nextDue, service.keptFor ?? 0)),
         },
       ];
 

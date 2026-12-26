@@ -50,6 +50,7 @@ import { WithdrawnStatus } from "#domain/Orders";
 import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { needsOfHit } from "#domain/Search";
+import { deletionOn } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
@@ -477,6 +478,10 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     return { service, factsOf };
   });
 
+/** The day on which all that is in a service is deleted that ends on a day. */
+const deletedOn = (service: Parameters<typeof deletionOn>[0], endsOn: CalendarDate) =>
+  Effect.map(Office, ({ settings }) => deletionOn(service, endsOn, settings.keepEndedFor));
+
 /** What a service costs from now on, and with the taxes that its customer pays. Nothing if it costs nothing. */
 const priceOf = Effect.fnUntraced(function* ({
   customer,
@@ -493,13 +498,15 @@ const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
   const { endsOn, reason, serviceId } = yield* asked(
     read.query.cancelRequests.findFirst({ where: { id, withdrawnOn: { isNull: true } } }),
   );
-  const { factsOf } = yield* aboutService(...ServiceStatus.literals)(serviceId);
+  const { factsOf, service } = yield* aboutService(...ServiceStatus.literals)(serviceId);
   const isAhead = endsOn > today;
+  const until = yield* deletedOn(service, endsOn);
   return {
     isAhead,
     facts: (wording: Wording) => ({
       ...factsOf(wording),
       endsOn: isAhead ? wording.format.day(endsOn) : "",
+      until: wording.format.day(until),
       reason,
     }),
   };
@@ -1416,12 +1423,34 @@ const abouts = {
         ? undefined
         : yield* read.query.productUpgrades.findFirst({ where: { productId, by: "customer" }, columns: { by: true } });
     const change = other === undefined ? "" : (yield* Site.planPage(serviceId)).href;
-    return { facts: (wording) => ({ ...factsOf(wording), endsOn: wording.format.day(endsOn), change }) };
+    const until = yield* deletedOn(service, endsOn);
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        endsOn: wording.format.day(endsOn),
+        until: wording.format.day(until),
+        change,
+      }),
+    };
+  }),
+  ServiceDeletedSoon: Effect.fnUntraced(function* ({ serviceId }) {
+    const { factsOf, service } = yield* aboutService("terminated", "cancelled")(serviceId);
+    const { keptUntil } = service;
+    // Staff may have had it go on, or have deleted it already.
+    if (keptUntil === null) return yield* new NotFound();
+    return { facts: (wording) => ({ ...factsOf(wording), until: wording.format.day(keptUntil) }) };
   }),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
-    return { template: service.product?.farewell ?? undefined, facts };
+    const { keptUntil } = service;
+    return {
+      template: service.product?.farewell ?? undefined,
+      facts: (wording, reader) => ({
+        ...facts(wording, reader),
+        until: keptUntil === null ? "" : wording.format.day(keptUntil),
+      }),
+    };
   }),
   // Whoever has given something away hears of it as it was then, also when the mail is sent again.
   HoldingsGiven: ({ domains, named }) =>

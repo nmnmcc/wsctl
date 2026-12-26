@@ -1995,7 +1995,7 @@ have one. It can be narrowed to the add-ons of one product.
 With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is
 paid, with **Cancel service** in the menu of its page. Nothing more is invoiced for the service and its add-ons, and a
 credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time. Before anything happens,
-the form says on which day the data are deleted, and whether an unpaid invoice is withdrawn or only becomes less.
+the form says on which day [the data are deleted](#the-data-of-an-ended-website), and whether an unpaid invoice is withdrawn or only becomes less.
 
 Staff end one with **End service** in the menu of its page, whatever that setting says. They choose
 
@@ -2017,6 +2017,25 @@ on the page of the service. Customers have **Withdraw cancellation** there, and 
 that staff have decided for another reason, they cannot take back.
 
 When the time comes, the account is deleted at the panel with everything in it.
+
+#### The data of an ended website
+
+With **Keep the data of ended websites** in **Settings → Orders and services**, the account of a website is not deleted on
+that day, but stopped, and deleted so many days later. For the customer the service has ended: nothing is invoiced any more, and
+nobody gets into the panel or reads mail there. The forms, the mails and the page of the service name the day on which the data
+are deleted, and a mail reminds of it seven days before, if they are kept for longer than that.
+
+- Until then staff can have the service go on, with **Resume** on its page. It is invoiced from the day until which it was paid, so
+  [move that day](#changing-a-plan) first if the time in between is not to be paid. Add-ons that ended with it do not come back.
+- **Terminate** there deletes the data at once, as a customer may want.
+- It is the same whoever ended the website, its customer or staff, and for one whose [last day](#a-last-day) has come. One that is
+  deleted because [nobody pays](#suspension-and-deletion) was suspended for some days before, and goes at once. So does an order
+  that is withdrawn.
+- Only websites are kept: products of the kinds **Web hosting** and **Reseller hosting** that have a domain and a panel. A machine that
+  is kept would cost you as much as one that runs.
+- The account counts among those of its server until it is deleted. A panel that knows the domain already refuses it for a new
+  website there, so have the old one go on, or delete it first.
+- An account of a customer is not [erased](security.md#erasing-a-customer) as long as data of theirs are kept.
 
 ### All changes and cancellations
 

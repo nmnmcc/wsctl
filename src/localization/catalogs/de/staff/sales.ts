@@ -22,6 +22,7 @@ export const sales: StaffTexts["sales"] = {
   agreedHint: "Vor Gruppenrabatt",
   orderedOn: "Bestellt am",
   endedOn: "Beendet am",
+  keptUntil: "Löschen der Daten am",
   username: "Benutzername",
   ip: "IP-Adresse",
   writeToCustomers: "E-Mail schreiben",
