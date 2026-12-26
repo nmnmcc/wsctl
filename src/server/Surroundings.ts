@@ -63,6 +63,7 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
       cancellation: settings.cancellation,
       renewAhead: settings.renewAhead,
       keepsPayMethods: Array.isReadonlyArrayNonEmpty(keepers),
+      chargesTaxes: settings.taxes,
       looksAtDomains: settings.lookAtDomains,
       jointPayments: settings.jointPayments,
       projects: settings.projects,

@@ -40,6 +40,7 @@ import { Visit } from "../../Visit.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { Payment } from "../billing/PayNow.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "../billing/Way.ts";
+import { priceName } from "../products/Cells.ts";
 import { Additions, Entry, Total } from "../store/Quoted.ts";
 import { Addons } from "./Addons.ts";
 import { visit as going } from "./Address.ts";
@@ -313,7 +314,7 @@ export const Plan = Html.component({
                           tell(set(taking(written, offerOf({ cycle: written.cycle, productId: plan })))),
                         columns: [
                           ...traitColumns(words, traits, (row: (typeof plans)[number]) => row.offer.traits),
-                          { name: texts.services.list.price, cell: (row) => money(row.offer), isNumber: true },
+                          { name: priceName(texts, visit), cell: (row) => money(row.offer), isNumber: true },
                         ],
                       }),
                     ),

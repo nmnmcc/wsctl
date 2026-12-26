@@ -265,6 +265,40 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
     }),
   );
 
+  test.effect("cost their customer what the invoice will say, with the taxes, and staff read what was agreed", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* World.addTax(null, 19_000);
+      const plan = yield* World.addProduct({ prices: { monthly: 455 } });
+      const bigger = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.makeExchangeable(plan, bigger);
+      const backups = yield* World.addAddon(plan, 265, 0);
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, plan, {
+        products: [{ ...World.cartProduct(plan), addons: [{ productId: backups, quantity: 1 }] }],
+      });
+      // One invoice has both, and its taxes are rounded once: 7.20 and 1.37 of them.
+      const monthly = [{ cycle: "monthly", price: World.dollars(857) } as const];
+      const own = yield* only(id);
+      assert.deepStrictEqual(own.prices, monthly);
+      assert.deepStrictEqual(own.recurring, World.dollars(541));
+      const seen = yield* page(id, service.id);
+      assert.deepStrictEqual(seen.prices, monthly);
+      assert.deepStrictEqual(
+        Array.map(seen.addons, ({ recurring }) => recurring),
+        [World.dollars(315)],
+      );
+      World.isWith(yield* inquiry(Services.staffView(service.id)), { recurring: World.dollars(455) });
+
+      const { plans } = yield* World.onAccount(id, Upgrades.plans(service.id));
+      assert.deepStrictEqual(Array.map(plans, Struct.get("recurring")), [World.dollars(541), World.dollars(1190)]);
+      const change = { productId: bigger, cycle: "monthly", quantity: 1, choices: [] } as const;
+      World.isWith(yield* World.onAccount(id, Upgrades.quote(service.id, change)), { recurring: World.dollars(1190) });
+      const { plans: offered } = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
+      assert.deepStrictEqual(Array.map(offered, Struct.get("recurring")), [World.dollars(455), World.dollars(1000)]);
+    }),
+  );
+
   test.effect(
     "are found by their domain, the one that goes on before those that ended, and only by their customer",
     () =>

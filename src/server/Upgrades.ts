@@ -270,12 +270,20 @@ const inMoney = Effect.fnUntraced(function* ({ amount, price: full, ...days }: P
   return { ...days, price: yield* accountMoney(full), amount: yield* accountMoney(amount) } satisfies CycleShare;
 });
 
+/** What somebody reads that something costs from now on. Customers read what they pay in the end, with the taxes. */
+const costing = (
+  { buyer: { taxes }, by }: Situation,
+  amount: Amount.Amount,
+  { taxable }: { readonly taxable: boolean },
+) => (by === "customer" ? Tax.compute(taxes, [{ amount, taxable }]).total : amount);
+
 /** What a customer sees of a change. */
 const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
+  const recurring = due(priced.recurringAmount, situation.buyer.terms, priced.product);
   return {
     ...Struct.pick(priced, ["cycle", "quantity", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
-    recurring: yield* accountMoney(due(priced.recurringAmount, situation.buyer.terms, priced.product)),
+    recurring: yield* accountMoney(costing(situation, recurring, priced.product)),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
     shares: {
@@ -388,11 +396,20 @@ const offered = Effect.fnUntraced(
         cycle: wanted.cycle,
         quantities: target.quantities,
         recurring: {
-          amount: due((change ?? service).recurringAmount, buyer.terms, target),
+          amount: costing(situation, due((change ?? service).recurringAmount, buyer.terms, target), target),
           currency: shownIn,
         },
         choices: wanted.choices,
-        options: optionsIn(target, wanted.cycle, buyer, shownIn, service.choices),
+        options: Array.map(
+          optionsIn(target, wanted.cycle, buyer, shownIn, service.choices),
+          ({ values, ...option }): ServiceOption => ({
+            ...option,
+            values: Array.map(values, ({ price: each, ...value }) => ({
+              ...value,
+              price: { ...each, amount: costing(situation, each.amount, target) },
+            })),
+          }),
+        ),
       } satisfies PlanOffer,
     });
   },
@@ -807,7 +824,9 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(
         return {
           ...Struct.pick(addon, ["id", "name", "description", "quantities", "stock"]),
           cycle,
-          recurring: yield* accountMoney(Cycle.isRecurring(cycle) ? fees.price : Amount.zero),
+          recurring: yield* accountMoney(
+            Cycle.isRecurring(cycle) ? costing(situation, fees.price, addon) : Amount.zero,
+          ),
           due: atOnce,
           period: period ?? null,
         } satisfies AddonOffer;

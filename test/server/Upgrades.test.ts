@@ -155,9 +155,9 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert.deepStrictEqual(
         Array.map(offered, ({ cycle, product, recurring }) => [product.id, cycle, recurring]),
         [
-          [small, "monthly", World.dollars(1000)],
-          [big, "monthly", World.dollars(4000)],
-          [yearly, "annually", World.dollars(9000)],
+          [small, "monthly", World.dollars(1200)],
+          [big, "monthly", World.dollars(4800)],
+          [yearly, "annually", World.dollars(10_800)],
         ],
       );
       World.isWith(yield* quote(id, service.id, { productId: big }), {

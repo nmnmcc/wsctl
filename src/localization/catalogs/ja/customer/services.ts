@@ -8,6 +8,7 @@ export const services: CustomerTexts["services"] = {
     status: "状態",
     nextPayment: "次回のお支払い",
     price: "料金",
+    priceWithTaxes: "料金（税込）",
     order: "注文",
   },
   parts: {

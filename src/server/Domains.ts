@@ -503,35 +503,43 @@ type Found = Effect.Success<ReturnType<typeof select>>[number];
 const taxed = Effect.map(Office, ({ settings }) => ({ taxable: settings.taxDomains }));
 
 /** Entries of the list, with what whoever may do these actions can have done with each together with other domains. */
-const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allowed: ReadonlyArray<DomainAction>) {
+const entriesOf = Effect.fnUntraced(function* (
+  found: ReadonlyArray<Found>,
+  allowed: ReadonlyArray<DomainAction>,
+  reader: "customer" | "staff",
+) {
   const taxation = yield* Taxes.now;
   const what = yield* taxed;
   return yield* Effect.forEach(found, ({ recurringAmount, customer: payer, kind, ...domain }) =>
     Effect.map(offeredAt(domain.registrar), (isOffered): StaffDomainEntry => {
-      const { customer, due } = payerFrom(payer, taxation);
+      const { customer, due, whole } = payerFrom(payer, taxation);
+      const recurring = (reader === "customer" ? whole : due)(recurringAmount, what);
       const together = Array.filter(
         TogetherAction.literals,
         (action) => Array.contains(allowed, action) && isOffered(action) && isInState(action, { ...domain, kind }),
       );
-      return { ...domain, recurring: due(recurringAmount, what), customer, together };
+      return { ...domain, recurring, customer, together };
     }),
   );
 });
 
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
+  return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals, "staff"));
 });
 
 /** Some domains as staff see them, not more than fit into a part of a list. */
 export const staffThose = Effect.fn("Domains.staffThose")(function* (ids: ReadonlyArray<DomainId>) {
-  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* select({ ids }), DomainAction.literals);
+  return Array.isReadonlyArrayEmpty(ids)
+    ? []
+    : yield* entriesOf(yield* select({ ids }), DomainAction.literals, "staff");
 });
 
 const ownEntries = Effect.fnUntraced(function* (wanted: Wanted) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const entries = yield* entriesOf(yield* select({ ...wanted, customerId: customer.id }), forCustomers(settings));
+  const found = yield* select({ ...wanted, customerId: customer.id });
+  const entries = yield* entriesOf(found, forCustomers(settings), "customer");
   return Array.map(entries, Struct.omit(["customer", "registrar", "gateway"]));
 });
 
@@ -569,7 +577,9 @@ const details = Effect.fnUntraced(function* (
       },
     }),
   );
-  const { customer, due, money } = payerFrom(domain.customer, yield* Taxes.now);
+  const { customer, due: agreedNow, money, whole } = payerFrom(domain.customer, yield* Taxes.now);
+  // Customers read what they pay in the end, and staff what was agreed.
+  const due = customerId === undefined ? agreedNow : whole;
   const what = yield* taxed;
   const hosting = yield* read.query.services.findFirst({
     where: {

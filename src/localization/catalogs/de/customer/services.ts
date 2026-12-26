@@ -10,6 +10,7 @@ export const services: CustomerTexts["services"] = {
     status: "Status",
     nextPayment: "Nächste Zahlung",
     price: "Preis",
+    priceWithTaxes: "Preis inkl. Steuern",
     order: "Bestellen",
   },
   parts: {

@@ -569,6 +569,10 @@ product and a search for domains they can choose another one. If their browser t
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
 counts for the invoices that follow.
 
+In their account, customers read what they pay in the end, with their taxes: for each service and domain, for a plan that they can
+change to, and for a renewal. The prices say so, wherever you charge taxes. In the store it is as you enter your prices, with a line below them that names
+the taxes. Staff read what was agreed.
+
 Customers read in **Profile** which taxes they pay. Before they save another country, area or tax ID there, they see the
 taxes and what they pay each month with them, as it is and as it will be, and on which day the first invoice says so.
 Invoices that are issued stay as they are.

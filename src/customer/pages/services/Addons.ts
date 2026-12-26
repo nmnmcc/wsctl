@@ -28,6 +28,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { priceName } from "../products/Cells.ts";
 import { lookOf } from "../store/Queries.ts";
 import { Trial, Wanted } from "../store/Trial.ts";
 
@@ -138,7 +139,7 @@ export const Addons = Html.component({
                   );
                 },
               },
-              { name: list.price, cell: price, isNumber: true },
+              { name: priceName(texts, visit), cell: price, isNumber: true },
               {
                 name: common.change.dueNow,
                 cell: ({ due, period }) =>
@@ -175,7 +176,7 @@ export const Addons = Html.component({
                 name: list.nextPayment,
                 cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
               },
-              { name: list.price, cell: price, isNumber: true },
+              { name: priceName(texts, visit), cell: price, isNumber: true },
             ],
           }),
         !hasNoOffers && Offered(h, words, h.queries.offers, offered),

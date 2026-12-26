@@ -30,7 +30,7 @@ import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
 import { GetOwed, OwedTable } from "../billing/Owed.ts";
 import { payLink } from "../billing/PayLink.ts";
-import { Prices } from "../products/Cells.ts";
+import { priceName, Prices } from "../products/Cells.ts";
 import { Access, addressOf, ShowPassword } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { deedOf, hrefOf } from "./Address.ts";
@@ -85,7 +85,7 @@ export const Summary = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { metering, vocabulary } = messages;
-      const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
+      const { pieces, service: own, times, usage: usageTexts } = texts.services;
       const { deeds, service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look } = service;
       const { awaitedChange, later, options, order, outlook, owed, parent, registration, renewsAs, server, status } =
@@ -253,7 +253,7 @@ export const Summary = Html.component({
                         : Charged(h, words, outlook.method, outlook.day),
                     ],
                     [
-                      list.price,
+                      priceName(texts, visit),
                       h.div(
                         Prices(h, words, texts, service),
                         later !== null &&

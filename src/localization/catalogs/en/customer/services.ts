@@ -10,6 +10,7 @@ export const services = {
     status: "Status",
     nextPayment: "Next payment",
     price: "Price",
+    priceWithTaxes: "Price incl. tax",
     order: "Order",
   },
   /** The pages about a service. */

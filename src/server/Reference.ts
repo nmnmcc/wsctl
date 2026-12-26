@@ -8,6 +8,7 @@ import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { CustomerName, GroupName, ProductName, ServiceName } from "#domain/Reference";
 import type { CustomItem } from "#domain/Services";
+import * as Tax from "#domain/Tax";
 import type { Taxation, Taxed } from "#domain/TaxRules";
 import type { Translated } from "#domain/Translated";
 
@@ -43,12 +44,20 @@ export interface Payer extends Omit<typeof CustomerName.Type, "group">, Taxed {
 
 /** Who pays, and how what was agreed becomes what they pay now. */
 export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer, taxation: Taxation) => {
-  const relief = taxation.reliefFor(taxation.policyFor(taxed));
+  const policy = taxation.policyFor(taxed);
+  const relief = taxation.reliefFor(policy);
   const terms: Terms = { discount: group?.discount ?? Rate.zero, relief };
+  /** What an invoice for all of it comes to, with its taxes. */
+  const total = (lines: ReadonlyArray<Tax.Line>): Money => ({ amount: Tax.compute(policy, lines).total, currency });
+  const dueOf = (agreed: Agreed, what: Taxable) => due(agreed, terms, what);
   return {
     customer: { id, name, group: group === null ? null : Struct.pick(group, ["name", "hue"]) },
     money: (amount: Amount): Money => ({ amount, currency }),
-    due: (agreed: Agreed, what: Taxable): Money => ({ amount: due(agreed, terms, what), currency }),
+    due: (agreed: Agreed, what: Taxable): Money => ({ amount: dueOf(agreed, what), currency }),
+    /** The same as customers read it in their own account: what they pay in the end, with the taxes. */
+    whole: (agreed: Agreed, what: Taxable): Money => total([{ amount: dueOf(agreed, what), taxable: what.taxable }]),
+    dueOf,
+    total,
   };
 };
 

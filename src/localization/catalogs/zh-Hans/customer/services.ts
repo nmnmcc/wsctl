@@ -8,6 +8,7 @@ export const services: CustomerTexts["services"] = {
     status: "状态",
     nextPayment: "下次付款",
     price: "价格",
+    priceWithTaxes: "含税价格",
     order: "订购",
   },
   parts: { overview: "概览", mail: "邮箱", backups: "备份", usage: "用量", access: "登录", plan: "方案" },
