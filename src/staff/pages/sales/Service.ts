@@ -159,9 +159,16 @@ export const Service = Html.component({
                   .children(format.host(service.server.hostname))
               : format.host(service.server.hostname),
         ] as const;
+        /** Its last day, whether that was agreed on or asked for. If nothing is due until then, nothing is due any more. */
+        const lastDay = service.cancellation?.endsOn ?? service.endsOn;
+        const isPaidUp = cost === null && lastDay !== null && isOpenService(status);
         const price = [
           sales.price,
-          cost === null ? null : Recurring(h, words, cost.total, vocabulary.cycle[service.cycle]),
+          cost === null
+            ? isPaidUp
+              ? own.paidUp
+              : null
+            : Recurring(h, words, cost.total, vocabulary.cycle[service.cycle]),
         ] as const;
         const howPaid = [
           common.payMethods.method,
@@ -204,7 +211,13 @@ export const Service = Html.component({
                 howPaid,
                 price,
               ])
-            : Figures(h, [whose, where, [sales.nextDue, dayOf(nextDue)], howPaid, price]);
+            : Figures(h, [
+                whose,
+                where,
+                isPaidUp ? [own.lastDay, dayOf(lastDay)] : [sales.nextDue, dayOf(nextDue)],
+                howPaid,
+                price,
+              ]);
 
         // One that staff have suspended stays so whatever is paid.
         const isGoingOn = isOpenService(status) && (!isSuspended || suspension?._tag === "Overdue");
@@ -215,9 +228,10 @@ export const Service = Html.component({
           ...(isLate ? [] : [[own.since, service.registeredOn] as const]),
           ...(isGoingOn ? Array.map(steps, (step) => [stepText(words, texts, step), step.on] as const) : []),
           [own.moves, service.move?.day ?? null],
-          [own.lastDay, service.endsOn],
+          [own.lastDay, lastDay],
           [own.completesOn, service.completesOn],
           [sales.endedOn, service.terminatedOn],
+          [sales.keptUntil, service.keptUntil],
         ]);
 
         const agreed = Part(
@@ -245,7 +259,7 @@ export const Service = Html.component({
                   : own.suspension.paused,
             ],
             [own.completesOn, dayOf(service.completesOn)],
-            [own.lastDay, dayOf(service.endsOn) ?? none],
+            [own.lastDay, dayOf(lastDay) ?? none],
             [
               own.whenUnpaid,
               suspendAfter === null

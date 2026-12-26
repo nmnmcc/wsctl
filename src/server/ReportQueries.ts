@@ -43,7 +43,6 @@ const {
   invoiceItems,
   invoices,
   looks,
-  meters,
   monthlyFigures,
   orders,
   payMethods,
@@ -455,26 +454,25 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   products: (question) => ({
     given: sql`${entries(question)},
       sold as (
-        select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
-          count(*) as sold, count(*) filter (where ${inArray(services.status, RunningServiceStatus.literals)}) as active,
+        select ${products.id}::text as product_id, coalesce(${products.name}, ${services.ordered} -> 'product', ${itemName}) as name,
+          ${customers.currency} as currency, count(*) as sold, count(*) filter (where ${inArray(services.status, RunningServiceStatus.literals)}) as active,
           sum(${services.firstAmount}) as amount
         from ${services}
         join ${customers} on ${customers.id} = ${services.customerId}
-        left join ${products} on ${products.id} = ${services.productId}
+        -- What it has become since was not sold.
+        left join ${products} on ${products.id} = coalesce((${services.ordered} ->> 'productId')::uuid, ${services.productId})
         where ${services.status} <> 'fraud' and ${within(services.createdAt, question)}
         group by 1, 2, 3
       ),
       invoiced as (
-        select coalesce(${meters.productId}, ${services.productId})::text as product_id, ${itemName} as name, ${customers.currency} as currency,
-          sum(entries.amount) as amount
+        select ${products.id}::text as product_id, coalesce(${products.name}, ${invoiceItems.about} -> 'product') as name,
+          ${customers.currency} as currency, sum(entries.amount) as amount
         from entries
         join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
-        left join ${upgrades} on ${upgrades.id} = ${invoiceItems.upgradeId}
-        left join ${meters} on ${meters.id} = ${invoiceItems.meterId}
-        join ${services} on ${services.id} =
-          coalesce(${invoiceItems.serviceId}, ${upgrades.serviceId}, ${meters.serviceId})
-        join ${customers} on ${customers.id} = ${services.customerId}
-        left join ${products} on ${products.id} = coalesce(${meters.productId}, ${services.productId})
+        join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+        join ${customers} on ${customers.id} = ${invoices.customerId}
+        left join ${products} on ${products.id} = (${invoiceItems.about} ->> 'productId')::uuid
+        where ${invoiceItems.about} is not null
         group by 1, 2, 3
       )`,
     columns: {

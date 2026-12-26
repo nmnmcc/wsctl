@@ -15,8 +15,7 @@ import { mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, auditAccount, first, known } from "./Operation.ts";
-import { ofOwnService } from "./Purchases.ts";
-import { serviceName } from "./Reference.ts";
+import { ofService, serviceName } from "./Reference.ts";
 
 const shown = {
   columns: {
@@ -30,7 +29,7 @@ const shown = {
     isSent: true,
     createdAt: true,
   },
-  with: { service: ofOwnService },
+  with: { service: { ...ofService, columns: { ...ofService.columns, customerId: true } } },
 } as const;
 
 type Service = Parameters<typeof serviceName>[0] & { readonly customerId: CustomerId };

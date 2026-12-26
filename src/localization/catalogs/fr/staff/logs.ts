@@ -168,6 +168,8 @@ export const logs: StaffTexts["logs"] = {
       remind_last_day: "Envoyer les rappels du dernier jour",
       end: "Arrêter les services résiliés",
       last_day: "Arrêter les services à leur dernier jour",
+      remind_kept: "Annoncer la suppression des données conservées",
+      delete_kept: "Supprimer les données des sites arrêtés",
       resume: "Rétablir les services suspendus au jour prévu",
       suspend: "Suspendre les services impayés",
       terminate: "Supprimer les services impayés",

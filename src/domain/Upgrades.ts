@@ -5,11 +5,11 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { OptionId, OptionValueId, ProductId, TraitId } from "./Ids.ts";
+import { OptionId, OptionValueId, OrderId, ProductId, TraitId } from "./Ids.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { Range } from "./Options.ts";
-import { ProductName } from "./Reference.ts";
+import { InvoiceName, ProductName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { ChangeStart, OptionKind, Quantities } from "./Vocabulary.ts";
@@ -127,3 +127,7 @@ export const AddonOffer = Schema.Struct({
   period: Schema.NullOr(Period),
 });
 export type AddonOffer = typeof AddonOffer.Type;
+
+/** The invoice of a change that waits for its payment, and its order. */
+export const ChangeInvoice = Schema.Struct({ ...InvoiceName.fields, order: OrderId });
+export type ChangeInvoice = typeof ChangeInvoice.Type;

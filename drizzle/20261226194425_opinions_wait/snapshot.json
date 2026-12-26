@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f7d32a0-be7d-46bb-8007-6f05e17d85e1",
+  "prevIds": [
+    "8e308cb4-0937-4ead-9a32-a67a94234169"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "asks_opinion_at"
+      ],
+      "writes": [
+        "s|col|public.tickets.asks_opinion_at",
+        "n|col|public.tickets.asks_opinion_at",
+        "e|col|public.tickets.asks_opinion_at"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tickets",
+        "tickets_asks_opinion_at_index"
+      ],
+      "writes": [
+        "s|idx|public.tickets_asks_opinion_at_index",
+        "n|idx|public.tickets_asks_opinion_at_index",
+        "e|idx|public.tickets_asks_opinion_at_index",
+        "n|rel|public.tickets_asks_opinion_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.asks_opinion_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "asks_opinion_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "tickets_asks_opinion_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "asks_opinion_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"asks_opinion_at\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

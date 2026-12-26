@@ -167,6 +167,7 @@ export const settings: Messages["settings"] = {
       help: "Days between the mail and the change",
     },
     cancellation: { label: "Cancellation by customers" },
+    keepEndedFor: { label: "Keep the data of ended websites" },
     panelLinks: { label: "Links in cPanel" },
 
     taxes: { label: "Charge taxes" },

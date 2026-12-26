@@ -249,6 +249,7 @@ export const services: CustomerTexts["services"] = {
     reason: "理由",
     withdrawsInvoice: (number: string) => `請求書 ${number} の取り消し`,
     reducesInvoice: (number: string) => `請求書 ${number} からこのサービスを除外`,
+    stays: "別のサービスが使用中のため、データは残る",
   },
   plan: {
     difference: "差額",
@@ -261,5 +262,6 @@ export const services: CustomerTexts["services"] = {
     from: (day: string, cycle: string) => `${cycle}、${day}から`,
     apply: "変更",
     changed: "プランを変更しました",
+    oncePaid: "支払い後に変更",
   },
 };

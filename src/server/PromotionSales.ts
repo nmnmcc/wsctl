@@ -25,9 +25,9 @@ const sold = Effect.map(Database, ({ read }) =>
     read
       .select({
         orderId: services.orderId,
-        productId: services.productId,
+        productId: sql<ProductId | null>`(${services.ordered} ->> 'productId')::uuid`.as("product_id"),
         extension: sql<Extension | null>`null::text`.as("extension"),
-        cycle: sql<Cycle | null>`${services.cycle}::text`.as("cycle"),
+        cycle: sql<Cycle | null>`${services.ordered} ->> 'cycle'`.as("cycle"),
         years: sql<number | null>`null::int`.as("years"),
         amount: services.firstAmount,
         off: services.firstDiscount,
@@ -39,7 +39,7 @@ const sold = Effect.map(Database, ({ read }) =>
         productId: sql<ProductId | null>`null::uuid`.as("product_id"),
         extension: sql<Extension | null>`${domains.extension}`.as("extension"),
         cycle: sql<Cycle | null>`null::text`.as("cycle"),
-        years: sql<number | null>`${domains.years}`.as("years"),
+        years: sql<number | null>`${domains.orderedYears}`.as("years"),
         amount: domains.firstAmount,
         off: domains.firstDiscount,
       })

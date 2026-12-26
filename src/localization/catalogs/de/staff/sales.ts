@@ -22,6 +22,7 @@ export const sales: StaffTexts["sales"] = {
   agreedHint: "Vor Gruppenrabatt",
   orderedOn: "Bestellt am",
   endedOn: "Beendet am",
+  keptUntil: "Löschen der Daten am",
   username: "Benutzername",
   ip: "IP-Adresse",
   writeToCustomers: "E-Mail schreiben",
@@ -157,7 +158,7 @@ export const sales: StaffTexts["sales"] = {
     full: "Kein Server mit freiem Platz",
     byServer: "Wie am Server eingestellt",
     endsRunning: "Auch laufende Dienste löschen",
-    endsRunningHint: "Mit allen Daten; registrierte Domains bleiben",
+    endsRunningHint: "Mit allen Daten, sofern kein anderer Dienst das Konto nutzt; registrierte Domains bleiben",
     reopen: "Auf „Ausstehend“ zurücksetzen",
     reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen`,
     reopenConsequence: "Beendetes wartet wieder auf die Einrichtung und wird, falls unbezahlt, erneut berechnet",
@@ -339,6 +340,8 @@ export const sales: StaffTexts["sales"] = {
     terminate: "Löschen",
     terminateQuestion: (name: string) => `${name} löschen`,
     terminateConsequence: "Alle Dateien, Datenbanken und Postfächer werden gelöscht; nicht rückgängig zu machen",
+    terminateManyConsequence:
+      "Alle Dateien, Datenbanken und Postfächer werden gelöscht, außer von Konten, die ein anderer Dienst nutzt; nicht rückgängig zu machen",
     disk: "Speicherplatz",
     traffic: "Datenverkehr in diesem Monat",
     ofLimit: (used: string, limit: string) => `${used} von ${limit}`,
@@ -362,6 +365,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "Vollständig bezahlt ab",
     lastDay: "Endet automatisch am",
     lastDayHint: "Löschung mit allen Daten",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Nichts mehr fällig",
     end: "Dienst beenden",
     changeEnd: "Ende ändern",
     ending: {
@@ -376,6 +381,7 @@ export const sales: StaffTexts["sales"] = {
       deletion: "Daten gelöscht",
       deletionOf: (size: string) => `Daten gelöscht, ${size}`,
       remains: "Kein Panel, Daten bleiben auf dem Server",
+      stays: "Konto bleibt, ein anderer Dienst nutzt es",
       credit: "Guthaben",
     },
     stopDomain: (domain: string) => `${domain} nicht mehr verlängern`,

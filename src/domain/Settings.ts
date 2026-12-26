@@ -69,6 +69,8 @@ const Days = counting("days", 0, 3650);
 /** For how long something is kept. A slip must not empty a log in the next night. */
 const Age = counting("days", 30, 36_500);
 const Months = counting("months", 1, 1200);
+/** For how long an account is kept that nobody pays for any more. It takes room on its server. */
+const KeptDays = counting("days", 1, 365);
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = counting("hours", 1, 8760);
 /** A day that every month has. */
@@ -463,6 +465,8 @@ const usual = {
   consentText: setting(MaybeLine, {}),
   chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
+  /** For how many days the account of a website stays at its panel, stopped, once the website has ended. */
+  keepEndedFor: setting(Schema.NullOr(KeptDays), null),
   /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
   panelLinks: setting(PanelLinks, []),
 
@@ -781,6 +785,7 @@ export const sectionOf: Readonly<
   firstInvoiceDays: "services",
   priceNoticeDays: "services",
   cancellation: "services",
+  keepEndedFor: "services",
   panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",

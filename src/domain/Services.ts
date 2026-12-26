@@ -3,7 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
 import { Price } from "./Amount.ts";
-import { CalendarDate, isBefore } from "./CalendarDate.ts";
+import { addDays, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { FilledField } from "./CustomFields.ts";
@@ -20,6 +20,7 @@ import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { fitting } from "./Problem.ts";
+import { PlanInOrder } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
@@ -28,7 +29,15 @@ import { Suspension } from "./Suspension.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { MaybeLine, TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
-import { CancelKind, EndCause, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
+import {
+  CancelKind,
+  EndCause,
+  isForWebsites,
+  OptionKind,
+  type ProductKind,
+  Quantities,
+  ServiceStatus,
+} from "./Vocabulary.ts";
 
 /** Something that a customer has and that is none of the products, in the words of the staff. */
 export const CustomItem = Schema.Struct({ name: TranslatedLine, taxable: Schema.Boolean });
@@ -126,6 +135,21 @@ export const Leniency = Schema.Struct({
   remindsWhileSpared: Schema.Boolean,
 });
 export type Leniency = typeof Leniency.Type;
+
+interface Hosted {
+  readonly domain: HostName | null;
+  readonly product: { readonly kind: ProductKind } | null;
+}
+
+/** Whether a service is a website for its customer: hosting that has a domain. */
+export const isWebsite = ({ domain, product }: Hosted): boolean => domain !== null && isForWebsites(product?.kind);
+
+/**
+ * The day on which all that is in a service is deleted that ends on a day. The files, databases and mailboxes of a website
+ * can be kept for some days more, as the operator decides. A machine that is kept costs as much as one that runs.
+ */
+export const deletionOn = (service: Hosted, endsOn: CalendarDate, keptFor: number | null): CalendarDate =>
+  keptFor === null || !isWebsite(service) ? endsOn : addDays(endsOn, keptFor);
 
 /** Which account at which server a record stands for. */
 type Placed = Pick<ServiceEdit, "serverId" | "username">;
@@ -335,6 +359,8 @@ export const OwnEnding = Schema.Struct({
 });
 export type OwnEnding = typeof OwnEnding.Type;
 
+const Prices = Schema.Array(Schema.Struct({ cycle: Recurring, price: Money }));
+
 /** A line in the list of the services of the reader: a service with its add-ons, and how it does. */
 export const OwnServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
@@ -342,10 +368,10 @@ export const OwnServiceEntry = Schema.Struct({
   isWebsite: Schema.Boolean,
   /** The domain by which it is found among the websites. Nothing if it is none, or if another one has the domain now. */
   site: Schema.NullOr(HostName),
-  /** The add-ons that it has, by their names. */
-  addons: Schema.Array(TranslatedLine),
+  /** The add-ons that it has, and how many of each. */
+  addons: Schema.Array(Schema.Struct({ product: TranslatedLine, quantity: Schema.Int })),
   /** What it costs with its add-ons again and again, for each cycle in which some of that is billed. */
-  prices: Schema.Array(Schema.Struct({ cycle: Recurring, price: Money })),
+  prices: Prices,
   /** What it cost, if it is paid for only once. */
   paidOnce: Schema.NullOr(Money),
   /** Nothing if its panel does not tell. */
@@ -396,6 +422,10 @@ export const ServiceView = Schema.Struct({
   registeredOn: CalendarDate,
   /** The day from which on it is paid for in full. */
   completesOn: Schema.NullOr(CalendarDate),
+  /** For how many days what is in it is kept once it has ended. Nothing if that is deleted with it. */
+  keptFor: Schema.NullOr(Schema.Int),
+  /** The day on which that is deleted, of a service that has ended. Nothing if it is gone. */
+  keptUntil: Schema.NullOr(CalendarDate),
   /** The day on which it ends by itself. */
   endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
@@ -424,7 +454,13 @@ export const ServiceView = Schema.Struct({
   /** The service that it is an add-on for. */
   parent: Schema.NullOr(ServiceName),
   quantities: Quantities,
-  addons: Schema.Array(ServiceEntry),
+  addons: Schema.Array(
+    Schema.Struct({
+      ...ServiceEntry.fields,
+      /** What it costs later, if a change of its price is planned. */
+      planned: Schema.NullOr(PlannedPrice),
+    }),
+  ),
   /** The day on which it ends, if that was asked for. */
   cancellation: Schema.NullOr(CalendarDate),
   /** The registration of its domain, if the customer has that here too, and whether it renews itself. */
@@ -438,7 +474,7 @@ export type ServicePart = typeof ServicePart.Type;
 
 /** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */
 export const OwnServiceView = Schema.Struct({
-  ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
+  ...Struct.omit(ServiceView.fields, ["cancellation", "planned", "registration"]),
   /**
    * Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. Nothing
    * for what has an address of its own, such as a machine: what that runs on leads nobody to it.
@@ -447,6 +483,11 @@ export const OwnServiceView = Schema.Struct({
   /** What the operator calls the server on which it is before everybody. Empty if it is not shown to them. */
   location: Schema.String,
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
+  /**
+   * What it costs with its add-ons from a day on, which is the first one on which a price of one of them changes. Nothing
+   * if no change is planned.
+   */
+  later: Schema.NullOr(Schema.Struct({ from: CalendarDate, prices: Prices })),
   abilities: PanelAbilities,
   /** The operating system that was chosen for it, which is not among the options then. */
   system: Schema.NullOr(ChosenOption),
@@ -466,12 +507,29 @@ export const OwnServiceView = Schema.Struct({
       isWaived: Schema.Boolean,
     }),
   ),
+  /** The change that was ordered for it, and is made once it is paid. */
+  awaitedChange: Schema.NullOr(
+    Schema.Struct({
+      from: PlanInOrder,
+      to: PlanInOrder,
+      order: OrderName,
+      /** Whether its customer can still take it back. */
+      isCancellable: Schema.Boolean,
+      /** What is to be paid for it, for whoever sees the invoices. */
+      owed: Schema.NullOr(Schema.Struct(Struct.pick(InvoiceEntry.fields, ["id", "number", "balance", "hold"]))),
+    }),
+  ),
   /** The changes of its plan, the first before the others. */
   changes: Schema.Array(
     Schema.Struct({ on: CalendarDate, product: TranslatedLine, quantity: Schema.Int, cycle: Cycle }),
   ),
   /** Since when it is suspended, if it is and that is known. */
   suspendedOn: Schema.NullOr(CalendarDate),
+  /**
+   * Whether another service of the customer has the same account at the panel. When this one ends, the account stays with
+   * all that is in it.
+   */
+  isShared: Schema.Boolean,
   /** The day on which it is deleted with all its data if nobody pays for it, once it is suspended for that. */
   deletedOn: Schema.NullOr(CalendarDate),
   /** On which day it ends and why, if that was asked for. */
@@ -609,6 +667,8 @@ export const StaffServiceView = Schema.Struct({
   panel: Schema.NullOr(PanelName),
   /** What was chosen of its account there. Nothing without a panel. */
   account: Schema.NullOr(AccountChoices),
+  /** Another service that has the same account there. When this one ends, the account stays with all that is in it. */
+  sharedWith: Schema.NullOr(ServiceName),
   /** Why it is not set up although that was tried. */
   failedSetup: Schema.NullOr(FailedSetup),
   /** What can be done as it is now, at its panel or without one. */

@@ -10,6 +10,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "番号、Web サイト、金額",
     download: "ダウンロード",
     late: "延滞",
+    ofTotal: (total: string) => `${total}のうち`,
     nextCharge: "次回の引き落とし",
     nextDue: "次回のお支払い期限",
     paidIn: (year: string) => `${year} 年のお支払い`,

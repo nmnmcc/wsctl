@@ -21,6 +21,7 @@ import type {
 } from "#domain/Ids";
 import type { LinePart } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
+import type { Named } from "#domain/Purchases";
 import { chargeDays, following } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
@@ -61,6 +62,8 @@ export interface Content {
   readonly amount: Amount.Amount;
   readonly taxable: boolean;
   readonly period?: Period | undefined;
+  /** What the service is that it bills, if that is not what it is now. */
+  readonly about?: Named | null | undefined;
   /** How the amount comes about if that is not the price of one cycle. */
   readonly parts?: ReadonlyArray<LinePart> | undefined;
 }

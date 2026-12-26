@@ -93,7 +93,7 @@ export const entriesOf = (
 ): { readonly front: ReadonlyArray<More.Entry>; readonly rest: ReadonlyArray<More.Entry> } => {
   const { sales, titles } = texts;
   const own = sales.service;
-  const { cancellation, customer, failedSetup, id, nextDue, panel, parent, status } = service;
+  const { cancellation, customer, failedSetup, id, nextDue, panel, parent, sharedWith, status } = service;
   const can = new Set(service.actions);
   const mayChange = visit.may("services.change");
   const mayWork = visit.may("services.commands");
@@ -203,7 +203,8 @@ export const entriesOf = (
           isBad: true,
           doubt: {
             question: own.terminateQuestion(title),
-            consequence: panel === null ? own.endConsequence : own.terminateConsequence,
+            consequence:
+              panel === null ? own.endConsequence : sharedWith === null ? own.terminateConsequence : own.ending.stays,
           },
         },
       !isOpenService(status) && {

@@ -164,6 +164,7 @@ export const settings: Messages["settings"] = {
       help: "メール送信から変更までの日数",
     },
     cancellation: { label: "顧客による解約" },
+    keepEndedFor: { label: "終了したサイトのデータを保管する" },
     panelLinks: { label: "cPanel に表示するリンク" },
 
     taxes: { label: "税金を請求する" },

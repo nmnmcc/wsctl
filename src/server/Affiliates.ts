@@ -48,6 +48,7 @@ import { convert, type Money } from "#domain/Money";
 import { inDefault } from "#domain/OwnAmount";
 import { pageOf, size } from "#domain/Page";
 import { endingOf } from "#domain/Payouts";
+import type { Named } from "#domain/Purchases";
 import type { Settings } from "#domain/Settings";
 import { type Span, usualSpans } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
@@ -75,6 +76,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as OwnAccount from "./OwnAccount.ts";
+import { nameOf } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Several from "./Several.ts";
@@ -520,10 +522,16 @@ const selectCommissions = Effect.fnUntraced(function* (
       invoice: { ...ofInvoice, with: { customer: ofCustomer } },
       referral: {
         columns: {},
-        with: { service: ofService },
+        with: { service: { columns: { id: true } } },
       },
     },
     extras: {
+      /** What was paid for, which may be something else by now. */
+      about: (commission) =>
+        sql<Named | null>`(select ${invoiceItems.about} from ${invoiceItems}
+          join ${referrals} on ${referrals.serviceId} = ${invoiceItems.serviceId}
+          where ${referrals.id} = ${commission.referralId} and ${invoiceItems.invoiceId} = ${commission.invoiceId}
+          order by ${invoiceItems.id} limit 1)`,
       isRenewal: (commission) => sql<boolean>`exists (select from ${tables.commissions} as earlier
         where earlier.referral_id = ${commission.referralId} and earlier.id < ${commission.id})`,
       /** What is left of its lines, or what they were at first if they do not tell any more what they were for. */
@@ -537,19 +545,19 @@ const selectCommissions = Effect.fnUntraced(function* (
     ...(limit === undefined ? {} : { limit }),
   });
   return Array.map(found, ({ affiliate: { customer }, amount, invoice, referral: { service }, ...commission }) => {
-    const named = service === null ? null : serviceName(service);
+    const { about } = commission;
     const { money: currency, ...payer } = invoice.customer;
     const entry: CommissionEntry = {
       id: commission.id,
       maturesOn: amount > 0 ? commission.maturesOn : null,
       ...Struct.pick(commission, ["isRenewal", "rate", "reversed", "createdAt"]),
-      product: named?.product ?? null,
+      product: about?.product ?? null,
       paid: { amount: commission.maturesOn === null ? Amount.zero : commission.rest, currency },
       amount: { amount, currency: customer.money },
     };
     const details: StaffCommissionEntry = {
       ...entry,
-      service: named,
+      service: service === null || about === null ? null : nameOf(service, about),
       invoice: Struct.omit(invoice, ["customer"]),
       customer: payer,
     };
@@ -618,7 +626,10 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
     where: { id: after(before), affiliateId: id },
     with: {
       affiliate: { columns: {}, with: { customer: ofCustomer } },
-      service: { ...ofService, with: { ...ofService.with, customer: ofCustomer } },
+      service: {
+        columns: { ...ofService.columns, ordered: true },
+        with: { ...ofService.with, customer: ofCustomer },
+      },
     },
     extras: {
       payments: (referral) =>
@@ -637,7 +648,12 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
     Array.map(found, ({ affiliate, commission, createdAt, id: referralId, payments, service }): BroughtEntry => ({
       id: referralId,
       bought:
-        service === null ? null : { customer: Struct.omit(service.customer, ["money"]), service: serviceName(service) },
+        service === null
+          ? null
+          : {
+              customer: Struct.omit(service.customer, ["money"]),
+              service: service.ordered === null ? serviceName(service) : nameOf(service, service.ordered),
+            },
       payments,
       commission: { amount: commission, currency: affiliate.customer.money },
       createdAt,

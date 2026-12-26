@@ -7,6 +7,7 @@ import { Array, Effect, Predicate } from "effect";
 
 import type { DomainId, ServiceId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
+import { isWebsite } from "#domain/Services";
 import type { SiteLead } from "#domain/SiteLeads";
 import { namesAt } from "#domain/SiteMail";
 import type { HostName } from "#domain/Text";
@@ -19,7 +20,6 @@ import { registrar as orderWork } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Management from "./Management.ts";
 import { Account, inquiry, ofAccount, operation } from "./Operation.ts";
-import { isWebsite } from "./OwnServices.ts";
 import { redirectsAt } from "./Pricing.ts";
 import * as Reach from "./Reach.ts";
 import type { Subject } from "./Registrars.ts";

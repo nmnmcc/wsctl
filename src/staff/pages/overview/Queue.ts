@@ -12,7 +12,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { early, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
+import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -121,7 +121,7 @@ export const Queue = Html.component({
         $.evolve({ look: () => null }).send(ToastProvider, told(explain(failure, $.reads.words))),
     },
     subscriptions: ({ model: { isWide }, props: { route } }) => [
-      HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
+      HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
       isWide && route.search.open !== undefined && turning((by) => Message.Turned({ by })),
     ],
     view: (h, { isWide, look: wished }) => {
@@ -312,7 +312,7 @@ export const Queue = Html.component({
               look === "list"
                 ? list(false)
                 : Panes(h, {
-                    isEarly: true,
+                    open,
                     isOffered: opened === undefined,
                     back: { label: own.back, href: StaffRoute.Queue.href({ search: shown }) },
                     none: overview.quiet,

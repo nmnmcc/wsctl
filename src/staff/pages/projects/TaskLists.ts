@@ -232,7 +232,7 @@ export const TaskLists = Html.component({
                 );
 
               return Panes(h, {
-                isEarly: true,
+                open: edit === "new" ? edit : list?.id,
                 isOffered: edit === undefined,
                 back: { label: texts.titles.TaskLists, href: all },
                 none: own.empty,

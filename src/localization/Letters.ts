@@ -147,7 +147,6 @@ export type Said =
   | "closes"
   | "code_by_mail"
   | "credit_back"
-  | "deleted"
   | "domain_ended"
   | "domain_expired"
   | "draft_waits"
@@ -363,10 +362,11 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
-  CancellationReceived: [rows("service", maybe("endsOn")), say("deleted"), link],
-  ServiceEnding: [rows("service", "endsOn", maybe("reason")), say("deleted"), link],
-  LastDayAhead: [rows("service", "endsOn", maybe("plans")), say("deleted"), link],
-  ServiceEnded: [rows("service")],
+  CancellationReceived: [rows("service", maybe("endsOn"), maybe("erasedOn")), link],
+  ServiceEnding: [rows("service", "endsOn", maybe("erasedOn"), maybe("reason")), link],
+  LastDayAhead: [rows("service", "endsOn", maybe("erasedOn"), maybe("plans")), link],
+  ServiceEnded: [rows("service", maybe("erasedOn"))],
+  ServiceDeletedSoon: [rows("service", "erasedOn"), link],
   HoldingsGiven: [rows("holdings"), say("no_more_billed"), say("unknown")],
   HoldingsTaken: [rows("holdings"), say("now_billed"), link],
   DomainRegistered: [rows("domain", maybe("expiresOn")), link],

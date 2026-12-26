@@ -45,6 +45,13 @@ export const support: StaffTexts["support"] = {
       merge: (tickets) => `合并 ${tickets.text} 个工单`,
       remove: (tickets) => `删除 ${tickets.text} 个工单`,
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) => `已关闭 ${tickets.text} 个工单`,
+      pinned: (tickets) => `已置顶 ${tickets.text} 个工单`,
+      unpinned: (tickets) => `已取消置顶 ${tickets.text} 个工单`,
+      changed: (tickets) => `已更改 ${tickets.text} 个工单`,
+    },
     mergeHint: "保留最早的工单及其编号",
     block: (senders) => `屏蔽 ${senders.text} 个发件人`,
     everyone: "全部工单",

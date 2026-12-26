@@ -261,12 +261,20 @@ const converted = (terms: ProjectTerms, from: Quoted, to: Quoted): ProjectTerms 
     Ordered: (ordered) => ordered,
   });
 
+const ofCounted = { ...ofService, columns: { ...ofService.columns, quantity: true } } as const;
+
+/** What a service is called, with how many of it there are. */
+const called = ({ quantity, ...service }: Parameters<typeof serviceName>[0] & { readonly quantity: number }) => ({
+  ...serviceName(service),
+  quantity,
+});
+
 /** A service of the customer that a project is for. */
 const serviceOf = Effect.fnUntraced(function* (customerId: CustomerId | null, id: ServiceId | null) {
   if (id === null) return null;
   if (customerId === null) return yield* new NotFound();
   const { read } = yield* Database;
-  return serviceName(yield* asked(read.query.services.findFirst({ ...ofService, where: { id, customerId } })));
+  return called(yield* asked(read.query.services.findFirst({ ...ofCounted, where: { id, customerId } })));
 });
 
 /** What the fields of a project say, in the operator's words, for the log. */
@@ -1169,7 +1177,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
       with: {
         customer: { ...ofName, with: { ...ofName.with, money: true } },
         assignee: colleague,
-        service: ofService,
+        service: ofCounted,
         state,
         watchers: { ...colleague, orderBy: { name: "asc" } },
         tasks: { orderBy: { position: "asc", id: "asc" }, with: { assignee: colleague } },
@@ -1219,7 +1227,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
     status: project.state,
     startsOn: project.startsOn,
     dueOn: project.dueOn,
-    service: project.service === null ? null : serviceName(project.service),
+    service: project.service === null ? null : called(project.service),
     draft: project.draft,
     shown: customer === null ? null : Option.getOrNull(yield* shownOf(project)),
     progress: {
@@ -1309,7 +1317,7 @@ const lastSeen = alias(projects, "last_seen");
 const ofOwn = {
   state,
   assignee: { columns: { name: true } },
-  service: ofService,
+  service: ofCounted,
   tasks: { orderBy: { position: "asc", id: "asc" }, with: { assignee: { columns: { name: true } } } },
 } as const;
 
@@ -1341,7 +1349,7 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
   return (project: OwnProject): OwnProjectEntry => ({
     ...Struct.pick(project, ["id", "title", "startsOn", "dueOn"]),
     assignee: project.assignee?.name ?? null,
-    service: project.service === null ? null : serviceName(project.service),
+    service: project.service === null ? null : called(project.service),
     status: project.state,
     progress: {
       tasks: project.tasks.length,

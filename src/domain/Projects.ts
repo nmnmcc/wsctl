@@ -614,10 +614,13 @@ export type TicketLink = typeof TicketLink.Type;
 export const InvoiceLink = Schema.Struct({ invoiceId: InvoiceId });
 export type InvoiceLink = typeof InvoiceLink.Type;
 
+/** What a project is about, with how many of it there are. */
+const ServiceOfProject = Schema.Struct({ ...ServiceName.fields, quantity: Schema.Int });
+
 export const ProjectView = Schema.Struct({
   ...everywhere,
   startsOn: CalendarDate,
-  service: Schema.NullOr(ServiceName),
+  service: Schema.NullOr(ServiceOfProject),
   draft: Schema.NullOr(Schema.String),
   /** What its customer sees of it. None if there is no customer, or if the operator shows them no projects. */
   shown: Schema.NullOr(ProjectParts),
@@ -678,7 +681,7 @@ export const OwnProjectEntry = Schema.Struct({
   title: Schema.String,
   /** Who sees to it that it gets done. */
   assignee: Schema.NullOr(Schema.String),
-  service: Schema.NullOr(ServiceName),
+  service: Schema.NullOr(ServiceOfProject),
   status: ProjectStatus,
   startsOn: CalendarDate,
   dueOn: Schema.NullOr(CalendarDate),

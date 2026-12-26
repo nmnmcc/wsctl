@@ -12,6 +12,8 @@ export const billing = {
     search: "Number, website, amount",
     download: "Download",
     late: "Overdue",
+    /** What is left to pay stands above it. */
+    ofTotal: (total: string) => `of ${total}`,
     nextCharge: "Next charge",
     nextDue: "Next due date",
     paidIn: (year: string) => `Paid in ${year}`,

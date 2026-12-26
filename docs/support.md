@@ -61,7 +61,8 @@ whether you take care of a ticket or watch it.
 
 Tick some tickets in the **Table** to work on them all at once: hand them over with a note, set their status, give them tags or take some
 away, pin, merge, close or delete them. When you delete unwanted mail, you can also block its senders: wsctl ignores mail
-from them from now on, as **Settings → Unwanted mail** shows.
+from them from now on, as **Settings → Unwanted mail** shows. What was done to how many is told
+then, and **Undo** takes back for a few seconds that they were closed, pinned or given another status.
 
 Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
 mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic
@@ -478,7 +479,8 @@ whose key means something else there gets another, such as `server_2`.
 Customers can say of every single answer whether it was useful, and take that back. **Support by department** under **Reports** shows
 which part of them was. If a department asks for an opinion, they can also say how good the help of each colleague was once their ticket is
 closed, from very bad to very good, and write what else they think. They get a mail about it, once per
-ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
+ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail. The mail that asks for it goes out half a
+minute after the ticket was closed, so not if somebody opens it again until then.
 
 The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
 **Reports** shows how each colleague does, **Opinions about tickets** what was written, and **Low scores** each score of one or

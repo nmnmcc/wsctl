@@ -21,6 +21,8 @@ export const sales = {
   agreedHint: "Before group discount",
   orderedOn: "Ordered on",
   endedOn: "Ended on",
+  /** Of a website that has ended, whose account is still kept. */
+  keptUntil: "Data deleted on",
   username: "User name",
   ip: "IP address",
   writeToCustomers: "Write to customers",
@@ -161,7 +163,7 @@ export const sales = {
     /** The language of an account whose panel does not have that of the customer. */
     byServer: "As set at the server",
     endsRunning: "Delete running services too",
-    endsRunningHint: "With all their data; registered domains stay",
+    endsRunningHint: "With all their data, unless another service uses the account; registered domains stay",
     reopen: "Set back to pending",
     reopenQuestion: (number: string) => `Set order ${number} back to pending`,
     reopenConsequence: "What ended waits for setup and is invoiced again unless paid",
@@ -353,6 +355,9 @@ export const sales = {
     terminate: "Terminate",
     terminateQuestion: (name: string) => `Terminate ${name}`,
     terminateConsequence: "Deletes all files, databases and mailboxes; cannot be undone",
+    /** The same for several at once. */
+    terminateManyConsequence:
+      "Deletes all files, databases and mailboxes, except of accounts that another service uses; cannot be undone",
     disk: "Storage",
     traffic: "Traffic this month",
     ofLimit: (used: string, limit: string) => `${used} of ${limit}`,
@@ -376,6 +381,8 @@ export const sales = {
     completesOn: "Paid in full from",
     lastDay: "Ends automatically on",
     lastDayHint: "Deleted with all its data",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Nothing more is due",
     end: "End service",
     changeEnd: "Change the end",
     /** The form with which staff have it end. */
@@ -391,6 +398,7 @@ export const sales = {
       deletion: "Data deleted",
       deletionOf: (size: string) => `Data deleted, ${size}`,
       remains: "No panel, data stay on the server",
+      stays: "Account stays, another service uses it",
       credit: "Credit",
     },
     stopDomain: (domain: string) => `Stop renewing ${domain} too`,
