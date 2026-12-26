@@ -170,6 +170,7 @@ export const letters: LetterWords = {
   },
   label: {
     account: "账户",
+    accountNumber: "账号",
     closesOn: "关闭日期",
     erasedOn: "资料清除日期",
     actor: "操作人",
@@ -179,6 +180,8 @@ export const letters: LetterWords = {
     atMost: "上限",
     awaitedUntil: "预计到账期限",
     balance: "待付金额",
+    bank: "开户行",
+    bic: "BIC",
     begin: "开始",
     changedBy: "变动",
     chargeOn: "自动扣款日期",
@@ -208,6 +211,7 @@ export const letters: LetterWords = {
     heldBack: "等待批准",
     holder: "账户持有人",
     holdings: "服务和域名",
+    iban: "IBAN",
     included: "已包含",
     incoming: "收件",
     invited: "受邀人",
@@ -270,6 +274,7 @@ export const letters: LetterWords = {
     time: "期限",
     total: "合计",
     transaction: "交易号",
+    transferReference: "转账附言",
     triedAs: "最近尝试的邮箱",
     until: "有效期至",
     used: "已使用",
@@ -278,6 +283,7 @@ export const letters: LetterWords = {
     work: "工作内容",
   },
   said: {
+    account_made: "已使用此电子邮箱创建账户。",
     apart: "另发邮件，仅显示一次",
     ask_code: "验证码仅在申请它的浏览器中有效。{{company}} 的任何人都不会索要验证码，请勿告诉他人。",
     beyond: "超出包含用量的部分按套餐价格计费。",
@@ -310,6 +316,7 @@ export const letters: LetterWords = {
     now_billed: "今后的费用计入此账户。",
     old_address: "原邮箱已无法用于登录。",
     open_ways: "可以使用密码、通行密钥或已关联的服务登录。如果都没有，请联系 {{company}}。",
+    order_received: "感谢您的订购。",
     password_stays: "在通过此链接设置新密码之前，原密码保持不变。",
     phone_code:
       "该验证码用于在电话中向 {{company}} 证明是您本人。如果您没有拨打电话，无论谁索要都不要透露，并请告知 {{company}}。",

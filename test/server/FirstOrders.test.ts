@@ -122,8 +122,10 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid", purchaseOrder: "KA-31" });
       World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token, "")), { id: customer.id });
       yield* World.work;
-      assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
-      assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 1);
+      // One mail says that there is an account and that its address is to be confirmed, and another one all of the order.
+      const mails = yield* World.Outside.use(({ mails: all }) => Ref.get(all));
+      const told = Array.filter(Array.map(mails, Struct.get("_tag")), (tag) => !String.startsWith("Staff")(tag));
+      assert.sameMembers(told, ["VerifyEmail", "OrderConfirmation", "InvoiceCreated"]);
     }),
   );
 

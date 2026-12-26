@@ -1129,17 +1129,11 @@ div.empty {
     margin-block-end: var(--end, 0rem);
   }
 }
+/* How much room the columns need (`Table.ts`) is told in the letters of the place that they stand in, of which 40 are too few. */
 .scroll {
   overflow-x: auto;
-}
-/* How much room columns need is told in the letters of the place that they stand in. A few short ones need less. */
-.scroll-narrow {
-  font-size: 0.75rem;
-}
-.scroll-broad {
-  font-size: 1.25rem;
-}
-:is(.scroll-narrow, .scroll-broad) {
+  font-size: calc(var(--room, 40) / 40 * 1rem);
+
   & > .list {
     font-size: 1rem;
   }
@@ -1168,11 +1162,17 @@ div.empty {
     text-align: start;
     vertical-align: baseline;
     overflow-wrap: anywhere;
+    /* A word is only broken if it is longer than its column can be. */
+    hyphens: manual;
   }
   & :is(th, td):first-child {
     padding-inline-start: 1rem;
   }
-  & time {
+  & tbody td:not(:where(.cell-box, .tick, .grip)) {
+    min-inline-size: 7.25rem;
+  }
+  /* A day stays whole. What has a time as well may have it in a second line. */
+  & time:not([datetime*="T"]) {
     white-space: nowrap;
   }
   & .row {
@@ -1209,7 +1209,6 @@ div.empty {
   /* Short words, which end a line only between two of them. */
   & .words {
     overflow-wrap: break-word;
-    hyphens: manual;
   }
   & .number {
     overflow-wrap: normal;
@@ -1239,7 +1238,6 @@ div.empty {
   /* Numbers stay whole, but what they are called may take a line for each word. */
   & thead .number {
     white-space: normal;
-    hyphens: manual;
   }
   & tbody tr {
     position: relative;
@@ -1275,7 +1273,7 @@ div.empty {
     background: var(--field);
   }
   & tbody th {
-    min-inline-size: 8rem;
+    min-inline-size: 10rem;
 
     & > .tag {
       margin-inline-start: 0.5rem;
@@ -1372,6 +1370,9 @@ div.empty {
 .list-fixed {
   & :is(th, td) {
     overflow-wrap: break-word;
+  }
+  & tbody td {
+    min-inline-size: 0;
   }
   /* A width gives way where there is little room, and this does not. */
   & .tick {
@@ -1558,6 +1559,10 @@ div.empty {
       color: var(--dim);
       hyphens: auto;
       overflow-wrap: anywhere;
+    }
+    /* What is paid neither by the month nor by the year says itself when. */
+    & td:has(> .price-other)::before {
+      content: "";
     }
     /* Buttons are higher than the name beside them. */
     & td:has(.order, .cell-had) {
@@ -1899,6 +1904,12 @@ div.empty {
   }
 }
 /* Where the rows are chosen already as they come, it is the first thing to see of them. */
+/* Beside an order that is always in sight, nothing has to say what is in the cart. */
+@media (width >= 600px) {
+  .chosen-cart {
+    display: none;
+  }
+}
 .chosen-above {
   inset-block: var(--bar) auto;
   margin-block-start: 0;

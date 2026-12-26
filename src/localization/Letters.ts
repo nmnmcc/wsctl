@@ -1,6 +1,6 @@
 /**
  * What stands in each mail of wsctl, from top to bottom. A mail is a record:
- * its subject says what has happened, then come the values with their names,
+ * its subject says what has happened, and below a greeting come the values with their names,
  * and at the end the page where the reader goes on. Sentences are only there
  * where a value is not enough, above all in what protects an account.
  *
@@ -12,7 +12,7 @@
 import { Array, Option, Predicate, Record } from "effect";
 
 import { given } from "#domain/MailText";
-import type { Draft, WordedName } from "#domain/Message";
+import { type Draft, kinds, type WordedName } from "#domain/Message";
 import type { Variable } from "#domain/Templates";
 
 /** What stands behind a name, for each that is not that of a fact by itself. */
@@ -43,6 +43,7 @@ const others = {
   soFar: "amount",
   takenBackUntil: "until",
   transaction: "reference",
+  transferReference: "reference",
   triedAs: "email",
   work: "description",
 } as const satisfies Record<string, Variable>;
@@ -50,11 +51,14 @@ const others = {
 /** The facts that stand in a line of their own by the name that they have. */
 type Plain = Extract<
   Variable,
+  | "accountNumber"
   | "actor"
   | "amount"
   | "at"
   | "awaitedUntil"
   | "balance"
+  | "bank"
+  | "bic"
   | "chargeOn"
   | "closing"
   | "credit"
@@ -75,6 +79,7 @@ type Plain = Extract<
   | "file"
   | "holder"
   | "holdings"
+  | "iban"
   | "included"
   | "invited"
   | "invoice"
@@ -139,6 +144,7 @@ export type Label = Plain | keyof typeof joined | keyof typeof others | Fixed;
 
 /** What only a sentence can say. */
 export type Said =
+  | "account_made"
   | "apart"
   | "ask_code"
   | "beyond"
@@ -171,6 +177,7 @@ export type Said =
   | "now_billed"
   | "old_address"
   | "open_ways"
+  | "order_received"
   | "password_stays"
   | "phone_code"
   | "refund_booked"
@@ -264,9 +271,20 @@ const link = plain("{{link}}");
 const code = plain("{{code}}");
 const message = plain("{{message}}");
 const details = plain(given("details", "{{details}}"));
+const event = plain(given("event", "{{event}}"));
 
 /** What something costs, line by line, and below that all of it. */
 const cost: Part = (words) => lines("{{items}}", lineOf("total", words));
+
+/** Where the money goes, for whoever sends it from their bank. */
+const transfer = rows(
+  maybe("holder"),
+  maybe("iban"),
+  maybe("accountNumber"),
+  maybe("bank"),
+  maybe("bic"),
+  maybe("transferReference"),
+);
 
 /** What a person wrote, below their name. */
 const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}}, {{at}}{{/at}}\n{{message}}`);
@@ -282,7 +300,13 @@ const mailServers: Part = (words) =>
 
 const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   Welcome: [rows(maybe("name"), "email"), link],
-  VerifyEmail: [rows("email", "until"), link],
+  VerifyEmail: [
+    // Whoever has just made an account hears of both at once.
+    ({ said }) => given("customer", said.account_made),
+    rows(maybe("account"), "email", "until"),
+    event,
+    link,
+  ],
   ResetPassword: [rows("email", maybe("device"), maybe("origin"), "until"), say("password_stays"), link],
   SignInCode: [code, rows("until", "device", "origin"), say("ask_code")],
   AccountCode: [code, rows("email", "until", "device", "origin"), say("ask_code")],
@@ -312,11 +336,11 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   AccountCloses: [rows("account", "closesOn", maybe("erasedOn")), say("closes"), say("unknown"), link],
   AccountClosed: [rows("account", maybe("erasedOn")), say("closed"), say("unknown")],
   SignatureWanted: [rows("file", maybe("dueOn")), link],
-  OrderConfirmation: [cost, link],
+  OrderConfirmation: [say("order_received"), cost, rows(maybe("balance"), maybe("dueOn")), transfer, event, link],
   OrderCancelled: [message, link],
-  InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), link],
-  InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), link],
-  InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), link],
+  InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), transfer, link],
+  InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
+  InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
   InvoicePaid: [rows("total", "paidOn", maybe("payMethod")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [
@@ -460,6 +484,9 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffKeyEnding: [rows("key", "ending", "endsAt", maybe("lastUsed")), say("key_replaced"), link],
 };
 
+/** Whoever reads a mail is called by their name, as far as it is known. */
+const greeting = "{{greeting}}";
+
 /** What begins the first line of a text that has its own title. */
 const heading = "# ";
 
@@ -471,6 +498,8 @@ export const draftsOf = (words: LetterWords): Readonly<Record<WordedName, Draft>
     body: Array.join(
       [
         ...Option.match(Record.get(titles, name), { onNone: () => [], onSome: (title) => [`${heading}${title}`] }),
+        // Staff get many of them, and want to see what it is about at once.
+        ...(kinds[name] === "staff" ? [] : [greeting]),
         ...Array.map(of, (part) => part(words)),
       ],
       "\n\n",

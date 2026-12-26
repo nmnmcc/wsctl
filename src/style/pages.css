@@ -229,6 +229,10 @@
 .mail-value > .icon-button {
   block-size: 3rem;
 }
+/* The parts of a mail are moved as a whole, each by the grip beside its name. */
+.mail-parts > div > .sorting {
+  gap: var(--gap-m);
+}
 /* A value has the room of the button until somebody comes to it. */
 .mail-value .marked:not(:hover, :focus-within) .icon-button {
   position: absolute;

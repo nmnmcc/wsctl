@@ -197,6 +197,11 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       assert.deepStrictEqual<unknown>(yield* listed({}), [1000, 1200, false, []]);
       assert.deepStrictEqual<unknown>(yield* listed({ country }), [1000, 1200, false, levels]);
       assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "with_taxes" }), [1200, 1440, true, levels]);
+      assert.strictEqual((yield* inquiry(Store.front({ ...guest, country }))).taxes.country, country);
+
+      yield* World.setRules({ taxes: true });
+      const { extensions, taxes } = yield* inquiry(Store.extensions({ ...guest, country, prices: "with_taxes" }));
+      assert.deepStrictEqual<unknown>([extensions[0]?.prices[0]?.register, taxes.levels], [1200, []]);
       yield* World.setRules({ taxes: true, taxDomains: true, taxInclusive: true });
       assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "without_taxes" }), [833, 1000, false, levels]);
     }),

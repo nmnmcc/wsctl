@@ -246,6 +246,25 @@ const tellIfNew = Effect.fnUntraced(function* (
   );
 });
 
+/**
+ * Keeps by which clocks somebody lives, as their browser says it. That of a strange browser does not count, or the mail about
+ * it would tell the time that whoever came in their place lives by.
+ */
+const keepClocks = Effect.fnUntraced(function* (
+  person: Extract<Person, { readonly _tag: "User" }>,
+  knownSince: DateTime.Utc | null,
+) {
+  const arriving = yield* Arrival;
+  if (Predicate.isNull(arriving.timeZone)) return;
+  const writer = yield* Writer;
+  yield* writer
+    .update(users)
+    .set({ timeZone: arriving.timeZone })
+    .where(
+      and(eq(users.id, person.id), hasSeen(arriving, { person, knownSince }) ? undefined : isNull(users.timeZone)),
+    );
+});
+
 const signInUser = Effect.fnUntraced(function* (
   userId: UserId,
   customerId: CustomerId | null,
@@ -281,6 +300,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, ways
       ),
     );
     yield* tellIfNew(person, before);
+    yield* keepClocks(person, before.knownSince);
     const [only, ...others] = yield* memberships(person.id);
     // An account that lets them in only with a second step waits until they have one.
     const isOpen = only !== undefined && Array.isReadonlyArrayEmpty(others) && !only.needsSecondStep;

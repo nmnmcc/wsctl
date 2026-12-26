@@ -59,14 +59,14 @@ export const beginningOf = (
   } = {},
 ): OpeningWritten => {
   const { reading, site } = visit;
-  const { region } = reading;
+  const { country } = reading;
   const offered = (code: string | null | undefined) =>
     Array.findFirst(site.currencies, (currency) => currency.code === code);
   return {
     name,
     company: demands(site, "company") ? "" : null,
     // No country is proposed that the browser does not tell, as people may not notice that it is wrong.
-    address: demands(site, "address") ? blankAddress(region) : { country: region ?? "", area: "" },
+    address: demands(site, "address") ? blankAddress(country) : { country: country ?? "", area: "" },
     phone: null,
     taxId: "",
     language: reading.language,
@@ -75,7 +75,7 @@ export const beginningOf = (
     marketing: "none",
     currency: pipe(
       offered(reading.currency),
-      Option.orElse(() => offered(region === null ? null : local[region])),
+      Option.orElse(() => offered(country === null ? null : local[country])),
       Option.orElse(() => Array.head(site.currencies)),
       Option.match({ onNone: () => "", onSome: ({ code }) => code }),
     ),
@@ -117,7 +117,7 @@ export const PlaceFields = <M, Whole extends object>(
           options: currencies(words, site.currencies),
         }),
     ),
-    demands(site, "address") && PartFields(h, words, fields, wholly(at(account, "address"))),
+    demands(site, "address") && PartFields(h, words, fields, wholly(at(account, "address")), true),
   );
 };
 

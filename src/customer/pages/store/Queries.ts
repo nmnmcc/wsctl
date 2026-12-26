@@ -119,8 +119,9 @@ export class QuoteCart extends UiHttpApi.QueryService<QuoteCart>()("customer/Quo
 }) {}
 
 /** How the reader of a page looks at the store. */
-export const lookOf = ({ country, currency, language }: Reading): Look => ({
+export const lookOf = ({ country, currency, language, region }: Reading): Look => ({
   language,
+  ...(region === null ? {} : { region }),
   ...(country === null ? {} : { country }),
   ...(currency === null ? {} : { currency }),
 });

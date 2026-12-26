@@ -17,12 +17,13 @@ import type { StoreTexts } from "./Shelf.ts";
 export const taxName = (
   { format }: Wording,
   texts: StoreTexts,
-  { taxInclusive }: Pick<CartQuote, "taxInclusive">,
+  { taxedIn, taxInclusive }: Pick<CartQuote, "taxedIn" | "taxInclusive">,
   { name, rate }: CartQuote["taxes"][number],
 ): string => {
   // The name of one that nobody pays says why.
   const tax = rate === 0 ? name : texts.tax(name, format.rate(rate));
-  return taxInclusive ? texts.taxed(tax) : tax;
+  const told = taxInclusive ? texts.taxed(tax) : tax;
+  return taxedIn === null ? told : texts.taxIn(told, format.country(taxedIn));
 };
 
 /** How often something is paid, such as "Monthly". Domains can be had for more years than anything else. */

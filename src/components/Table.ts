@@ -1,5 +1,5 @@
 /** Lists of things that have the same columns. The first column names the thing of each row, unless another one does. */
-import { Array, Equal, Option } from "effect";
+import { Array, Equal, Number, Option, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -56,6 +56,32 @@ export interface Sorting<M, A> {
   readonly grip: (of: A) => Begun<M, "button">;
 }
 
+/** What a word of a heading needs. One in Chinese or Japanese goes on in another line after some letters. */
+const widthOf = (word: string): number =>
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word) ? Math.min(word.length, 4) : word.length * 0.6;
+
+/**
+ * How much room the columns need, so that no word is broken in two: that of the longest word of their heads, and what is
+ * usual for what they hold. It is counted in the letters of the page, so that it grows with these. A list that has less turns
+ * into blocks (`parts.css`, where the least widths are the same).
+ */
+const roomOf = <A, C>(
+  columns: ReadonlyArray<Column<A, C>>,
+  naming: number,
+  { hasGrips, hasTicks }: { readonly hasGrips: boolean; readonly hasTicks: boolean },
+): number =>
+  Array.reduce(
+    columns,
+    1 + (hasTicks ? 3.25 : 0) + (hasGrips ? 2.75 : 0),
+    (room, { isBox = false, isNumber = false, name }, index) => {
+      const usual = isBox ? 2.5 : index === naming ? 9 : name === null ? 7.5 : 6.25;
+      const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), widthOf);
+      // Numbers keep their distance from words that follow them.
+      const isApart = isNumber && Option.exists(Array.get(columns, index + 1), (next) => next.isNumber !== true);
+      return room + Math.max(usual, ...words) + (isApart ? 2.5 : 1);
+    },
+  );
+
 /** Whether nobody can choose it now. */
 const isShut = <M, A>({ areAlike, chosen, isOff }: Choosing<M, A>, row: A): boolean =>
   isOff?.(row) === true ||
@@ -95,10 +121,6 @@ interface Shown<M, A, Cells> {
   readonly current?: string | undefined;
   /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
   readonly isFixed?: boolean;
-  /** The columns are few and short, so that they stay beside each other in half a page too. */
-  readonly isNarrow?: boolean;
-  /** The columns are many, so that a window is too narrow for them sooner than for others. */
-  readonly isBroad?: boolean;
   /**
    * What a table is about that has a column for each of many things. It can be wider than its page, and is moved
    * sideways then, with the keys as well, while the names of its rows stay in sight.
@@ -120,9 +142,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     choosing,
     columns,
     current,
-    isBroad = false,
     isFixed = false,
-    isNarrow = false,
     key,
     moved,
     rows,
@@ -144,12 +164,10 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  const around = h.div.class(
-    "scroll",
-    isNarrow && "scroll-narrow",
-    isBroad && "scroll-broad",
-    moved !== undefined && "scroll-moved",
-  );
+  const room = roomOf(all, naming, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined });
+  const around = h.div
+    .class("scroll", moved !== undefined && "scroll-moved")
+    .style(isFixed || moved !== undefined ? {} : { "--room": `${Number.round(room, 1)}` });
   return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
     h.table.class("list", isFixed && "list-fixed").children(
       h.thead(

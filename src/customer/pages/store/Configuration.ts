@@ -81,11 +81,15 @@ const nothing: Kept = { choices: [], quantity: 1 };
 /** What is known of a product before anybody has chosen anything. */
 type Offered = Pick<StoreProduct, "addons" | "naming" | "offers" | "options" | "quantities" | "sources" | "takesKey">;
 
-/** The product as it is offered at first: as it was asked for or else for the shortest time, with as little as possible. */
+/**
+ * The product as it is offered at first: as it was asked for or else for the shortest time, with as little as possible.
+ * It is for the domain in the cart that nothing is ordered for yet, if there is one.
+ */
 export const usual = (
   { addons, naming, offers, options, quantities, sources, takesKey }: Offered,
   asked: Asked,
   { choices, quantity }: Kept = nothing,
+  inCart: string | null = null,
 ): Written => ({
   ...(naming === "hostname" && quantities === "several"
     ? { quantity: 1, hosts: Array.makeBy(quantity, () => "") }
@@ -108,14 +112,14 @@ export const usual = (
   ),
   addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
   domain: pipe(
-    Array.findFirst(sources, (source) => source === asked.domain),
+    Array.findFirst(sources, (source) => source === (asked.domain ?? (inCart === null ? undefined : "own"))),
     Option.orElse(() => Array.head(sources)),
     Option.match({
       onNone: () => null,
       onSome: (source) => ({
         source,
         wanted: "",
-        name: "",
+        name: source === "own" ? (inCart ?? "") : "",
         years: 1,
         authCode: null,
         extras: [],

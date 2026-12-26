@@ -85,11 +85,14 @@ export const assortment = Effect.gen(function* () {
         }),
       ),
     })),
-    extensions: yield* Effect.forEach(yield* Store.extensionsFor({ ...buyer, prices: undefined }), (offered) => {
-      const { extension } = offered;
-      const registrar = Option.getOrNull(HashMap.get(registrars, extension));
-      return Effect.map(RegistryFields.askedAt({ extension, registrar }), (fields) => ({ ...offered, fields }));
-    }),
+    extensions: yield* Effect.forEach(
+      yield* Store.extensionsFor({ ...buyer, prices: undefined, country: null }),
+      (offered) => {
+        const { extension } = offered;
+        const registrar = Option.getOrNull(HashMap.get(registrars, extension));
+        return Effect.map(RegistryFields.askedAt({ extension, registrar }), (fields) => ({ ...offered, fields }));
+      },
+    ),
     contact: {
       ...Struct.pick(customer, ["name", "company", "email", "address"]),
       phone: customer.phone ?? "",
@@ -195,6 +198,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
         orderId: id,
         gateway: sale.gateway ?? undefined,
         announce: invoicing === "sent",
+        isConfirmed,
       });
   if (isPaid) {
     yield* Effect.forEach(booked.services, (service) => Services.paid(service.id), { discard: true });

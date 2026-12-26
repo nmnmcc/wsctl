@@ -27,8 +27,11 @@ export const Course = <M>(h: Html.H<M>, steps: ReadonlyArray<Step>) =>
     ),
   );
 
-/** What happens on a day, or not at all as long as there is none. */
-export type Event = readonly [name: string, day: CalendarDate | null];
+/**
+ * What happens on a day, or not at all as long as there is none. What is to be done until the end of its day is still
+ * ahead while that lasts.
+ */
+export type Event = readonly [name: string, day: CalendarDate | null, lasts?: "all day"];
 
 export const Timeline = <M>(
   h: Html.H<M>,
@@ -38,7 +41,9 @@ export const Timeline = <M>(
   events: ReadonlyArray<Event>,
 ) => {
   const dated = Array.sort(
-    Array.flatMap(events, ([name, day]) => (day === null ? [] : [{ name, day, isAhead: isAfter(day, today) }])),
+    Array.flatMap(events, ([name, day, lasts]) =>
+      day === null ? [] : [{ name, day, isAhead: isAfter(day, today) || (lasts !== undefined && day === today) }],
+    ),
     Order.mapInput(Order.String, ({ day }: { readonly day: CalendarDate }) => day),
   );
   const step = (when: Step["when"], { day, name }: { readonly name: string; readonly day: CalendarDate }): Step => ({

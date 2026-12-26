@@ -368,7 +368,6 @@ export const EnterHoldings = Html.component({
                   Rows(h, words, {
                     rows: all.hidden,
                     key: (one) => keyOf(thingOf(one)),
-                    isNarrow: true,
                     columns: [
                       {
                         name: own.object,

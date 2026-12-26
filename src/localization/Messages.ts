@@ -499,6 +499,10 @@ export interface MailWords {
   /** What a mail with reports says of each: how many entries it has, and why its file is missing. */
   readonly reports: Names<"entries" | "tooLarge">;
   readonly signInChange: Names<SignInChange>;
+  /** What comes next of an order that is not paid yet. */
+  readonly onceArrived: string;
+  /** How whoever has made an account without a password signs in. */
+  readonly withoutPassword: string;
   /** What a dispute that is over means for the payment. */
   readonly disputeOutcome: Names<DisputeOutcome>;
   /** Made-up words for a look at a template. */

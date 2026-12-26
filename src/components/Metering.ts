@@ -41,7 +41,8 @@ export const OfferedUse = <M>(
       key: ({ metric }) => metric,
       empty: { add: null },
       columns: [
-        { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric] },
+        // Without another column at its side, each of them keeps its name in a narrow window, as the price needs it.
+        { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric], isBeside: true },
         { name: own.includedMonthly, isNumber: true, cell: ({ tariff }) => format.quantity(tariff.included) },
         { name: own.perUnit, cell: ({ tariff }) => Prices(h, words, currency, tariff) },
       ],

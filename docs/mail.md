@@ -184,9 +184,10 @@ today, passage by passage. Tick what you want back and save. **Compare with defa
 that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
 default text**. Look at them there and take over what you like. **Keep own text** says that you have seen them.
 
-The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Then come the
-values, each with its name, and at the end a button to the page where the reader goes on. Nobody is greeted or thanked. A
-sentence is only there where a value is not enough, such as when the reader may have to act because somebody else has signed in.
+The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Customers are
+greeted with their name, as it is usual in their language. Then come the values, each with its name, and at the end a button
+to the page where the reader goes on. A sentence is only there where a value is not enough, such as when the reader may have to
+act because somebody else has signed in. Mails to staff have no greeting, as they get many of them.
 
 That is also how you change them:
 
@@ -194,8 +195,9 @@ That is also how you change them:
 - **Values** has a row for each value, with its name and what it says. Drag a row by its grip to put it elsewhere, or press the
   grip, choose a place with the arrow keys and press it again. **Shown** says whether the row is always there, or only if there is a
   value: a service without a domain needs no row for one.
-- **Text** is for sentences, before or after the values, and **Button** leads to the page of the mail. Each can be added and
-  taken out.
+- **Text** is for sentences. The one above has the greeting, and there is room below it for what you want to say first. **Text**
+  above and below the parts adds more. **Button** leads to the page of the mail. All parts are moved by their grips, and one
+  without a text is not sent.
 
 To have wsctl fill something in, type `{` in a field or press the plus at its end, and choose. Beside each name stands what
 it is in the mail that you see.

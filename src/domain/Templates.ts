@@ -13,11 +13,14 @@ import { MailKind } from "./Vocabulary.ts";
 
 /** The names by which a template refers to facts. A name means the same in every message that has it. */
 export const Variable = Schema.Literals([
+  "accountNumber",
   "actor",
   "amount",
   "at",
   "awaitedUntil",
   "balance",
+  "bank",
+  "bic",
   "change",
   "changes",
   "chargeOn",
@@ -53,6 +56,7 @@ export const Variable = Schema.Literals([
   "greeting",
   "holder",
   "holdings",
+  "iban",
   "included",
   "invited",
   "invoice",
@@ -191,13 +195,16 @@ const ofService = [
 const ofDomain = ["domain", "expiresOn", "link"] as const;
 const ofInvoice = ["invoice", "items", "lines", "total", "balance", "dueOn", "link"] as const;
 
+/** Where the money goes if whoever pays sends it from their bank. Without that, all of it is empty. */
+export const ofTransfer = ["holder", "iban", "accountNumber", "bank", "bic", "reference"] as const;
+
 /**
  * What the template of each message can say besides. What a message may lack,
  * such as the domain of a service, is empty then.
  */
 const ofMessages = {
   Welcome: ["email", "link"],
-  VerifyEmail: ["email", "until", "link"],
+  VerifyEmail: ["customer", "email", "until", "event", "link"],
   ResetPassword: ["email", "until", "device", "origin", "link"],
   SignInCode: ["code", "until", "device", "origin"],
   AccountCode: ["code", "email", "until", "device", "origin"],
@@ -227,11 +234,11 @@ const ofMessages = {
   AccountCloses: ["customer", "day", "until", "link"],
   AccountClosed: ["customer", "until"],
   SignatureWanted: ["file", "dueOn", "link"],
-  OrderConfirmation: ["order", "items", "lines", "total", "link"],
+  OrderConfirmation: ["order", "items", "lines", "total", "balance", "dueOn", ...ofTransfer, "event", "link"],
   OrderCancelled: ["order", "message", "link"],
-  InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod"],
-  InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", "link"],
-  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", "link"],
+  InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod", ...ofTransfer],
+  InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", ...ofTransfer, "link"],
+  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", ...ofTransfer, "link"],
   InvoicePaid: ["invoice", "total", "paidOn", "payMethod", "link"],
   PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
   PaymentFailed: ["invoice", "balance", "dueOn", "payMethod", "reason", "chargeOn", "suspendOn", "link"],
@@ -412,7 +419,7 @@ const actions = {
   PermissionsGranted: "see_account",
   AccountOffered: "see_accounts",
   AccountCloses: "see_account",
-  OrderConfirmation: "see_invoice",
+  OrderConfirmation: "see_order",
   OrderCancelled: "see_order",
   InvoiceCreated: "see_invoice",
   InvoiceReminder: "pay",

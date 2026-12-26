@@ -420,11 +420,18 @@ export const BulkSearch = Html.component({
                       ),
                     OrderCard(h, words, store, {
                       currency: offered.currency,
-                      domains: domainsOf(chosenFrom(rows, left)),
+                      contents: { ...empty, domains: domainsOf(chosenFrom(rows, left)) },
                       isAwaited: found !== null && Array.isReadonlyArrayNonEmpty(found.awaited),
                       linesOf: (priced) => linesFor(words, store, domainsOf(chosenFrom(rows, left)), priced),
-                      onTaken: (leadsTo) => Message.Taken({ domains: domainsOf(chosenFrom(rows, left)), leadsTo }),
                       priced: h.queries.priced,
+                      waysOn: (isOff) => {
+                        const domains = domainsOf(chosenFrom(rows, left));
+                        const taken = (leadsTo: "cart" | "checkout") => Message.Taken({ domains, leadsTo });
+                        return [
+                          Button(h, { label: store.cart.checkOut, look: "main", isOff, onPress: taken("checkout") }),
+                          Button(h, { label: store.put, isOff, onPress: taken("cart") }),
+                        ];
+                      },
                     }),
                   );
                 },

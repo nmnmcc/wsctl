@@ -53,7 +53,8 @@ const Message = UiSchema.TaggedEnum({
   Moved: { part: Schema.Int, from: Schema.Int, to: Schema.Int },
   RowAdded: { part: Schema.Int },
   RowRemoved: { part: Schema.Int, row: Schema.Int },
-  Added: { kind: Schema.Literals(["Values", "Text", "Link"]) },
+  Added: { kind: Schema.Literals(["Values", "Text", "Link"]), isFirst: Schema.Boolean },
+  PartMoved: { from: Schema.Int, to: Schema.Int },
   Removed: { part: Schema.Int },
 });
 
@@ -83,6 +84,13 @@ const sectionOf = (part: Part): Section =>
 
 const textOf = ({ parts, title }: Model, language: Language): string =>
   putTogether({ title, sections: Array.map(parts, sectionOf) }, language);
+
+/** The same with one of them in another place. */
+const moved = <A>(all: ReadonlyArray<A>, from: number, to: number): ReadonlyArray<A> =>
+  Option.match(Array.get(all, from), {
+    onNone: () => all,
+    onSome: (one) => Option.getOrElse(Array.insertAt(Array.remove(all, from), to, one), () => all),
+  });
 
 /** The first variable that a value says, for want of which it can be left out. */
 const saidIn = (value: string): string | null =>
@@ -155,13 +163,8 @@ export const RecordSheet = Html.component({
       ValueWritten: ({ field, part, row, text }) => inRow(part, row, (each) => ({ ...each, [field]: text })),
       Shown: ({ isAlways, part, row }) =>
         inRow(part, row, (each) => ({ ...each, needs: isAlways ? null : (each.needs ?? saidIn(each.value)) })),
-      Moved: ({ from, part, to }) =>
-        inRows(part, (rows) =>
-          Option.match(Array.get(rows, from), {
-            onNone: () => rows,
-            onSome: (row) => Option.getOrElse(Array.insertAt(Array.remove(rows, from), to, row), () => rows),
-          }),
-        ),
+      Moved: ({ from, part, to }) => inRows(part, (rows) => moved(rows, from, to)),
+      PartMoved: ({ from, to }) => tell({ ...$.model, parts: moved(parts, from, to) }),
       RowAdded: ({ part: id }) =>
         tell({
           ...$.model,
@@ -175,7 +178,7 @@ export const RecordSheet = Html.component({
           part,
           Array.filter(({ id }) => id !== row),
         ),
-      Added: ({ kind }) => {
+      Added: ({ isFirst, kind }) => {
         const added = {
           Values: () => Part.cases.Values.make({ id: next, rows: [{ ...blank, id: next + 1 }] }),
           Text: () => Part.cases.Text.make({ id: next, text: "" }),
@@ -183,10 +186,11 @@ export const RecordSheet = Html.component({
         }[kind]();
         // The way on stays the last.
         const isBefore = kind !== "Link" && parts.at(-1)?._tag === "Link";
+        const after = isBefore ? [added, ...Array.takeRight(parts, 1)] : [added];
         return tell({
           title,
           next: next + 2,
-          parts: isBefore ? [...Array.dropRight(parts, 1), added, ...Array.takeRight(parts, 1)] : [...parts, added],
+          parts: isFirst ? [added, ...parts] : [...Array.dropRight(parts, isBefore ? 1 : 0), ...after],
         });
       },
       Removed: ({ part: id }) => tell({ ...$.model, parts: Array.filter(parts, (part) => part.id !== id) }),
@@ -285,6 +289,40 @@ export const RecordSheet = Html.component({
           }),
         );
 
+    const drawn = Part.match({
+      Values: valuesOf,
+      Text: ({ id, text }) =>
+        h.section
+          .key(`${id}`)
+          .class("stack")
+          .children(
+            MarkedField(h, {
+              props: {
+                ...marked,
+                id: `${paths.body}-${id}`,
+                label: own.text,
+                isRequired: false,
+                rows: 4,
+                value: text,
+              },
+              onEmit: { Changed: (changed) => Message.TextWritten({ part: id, text: changed.text }) },
+            }),
+          ),
+      Link: ({ id }) =>
+        h.section
+          .key(`${id}`)
+          .class("stack")
+          .children(
+            h.div
+              .class("row-apart")
+              .children(
+                h.h2(own.button),
+                maySend && Button(h, { label: common.remove, look: "text", onPress: Message.Removed({ part: id }) }),
+              ),
+            h.p.attr("lang", language).children(button),
+          ),
+    });
+
     return h.div.class("form").children(
       h.section.class("stack").children(
         MarkedField(h, {
@@ -312,43 +350,28 @@ export const RecordSheet = Html.component({
           onEmit: { Changed: ({ text }) => Message.TitleWritten({ text }) },
         }),
       ),
-      ...Array.map(
-        parts,
-        Part.match({
-          Values: valuesOf,
-          Text: ({ id, text }) =>
-            h.section
-              .key(`${id}`)
-              .class("stack")
-              .children(
-                MarkedField(h, {
-                  props: {
-                    ...marked,
-                    id: `${paths.body}-${id}`,
-                    label: own.text,
-                    isRequired: false,
-                    rows: 4,
-                    value: text,
-                  },
-                  onEmit: { Changed: (changed) => Message.TextWritten({ part: id, text: changed.text }) },
-                }),
-              ),
-          Link: ({ id }) =>
-            h.section
-              .key(`${id}`)
-              .class("stack")
-              .children(
-                h.div
-                  .class("row-apart")
-                  .children(
-                    h.h2(own.button),
-                    maySend &&
-                      Button(h, { label: common.remove, look: "text", onPress: Message.Removed({ part: id }) }),
-                  ),
-                h.p.attr("lang", language).children(button),
-              ),
-        }),
-      ),
+      maySend &&
+        h.div.children(
+          Button(h, {
+            label: own.text,
+            icon: "add",
+            look: "text",
+            onPress: Message.Added({ kind: "Text", isFirst: true }),
+          }),
+        ),
+      // Whoever only reads it has nothing to move, and what stands alone has no other place.
+      maySend && parts.length > 1
+        ? h.div.class("mail-parts").children(
+            Sorting(h, words, {
+              rows: Array.map(parts, (part) => ({
+                id: `part-${part.id}`,
+                name: { Values: own.values, Text: own.text, Link: own.button }[part._tag],
+              })),
+              moved: (from, to) => Message.PartMoved({ from, to }),
+              row: (index) => Option.getOrNull(Option.map(Array.get(parts, index), drawn)),
+            }),
+          )
+        : h.div.class("form").children(...Array.map(parts, drawn)),
       maySend &&
         h.div.class("stack").children(
           h.div.class("row").children(
@@ -357,12 +380,22 @@ export const RecordSheet = Html.component({
                 label: own.values,
                 icon: "add",
                 look: "text",
-                onPress: Message.Added({ kind: "Values" }),
+                onPress: Message.Added({ kind: "Values", isFirst: false }),
               }),
-            Button(h, { label: own.text, icon: "add", look: "text", onPress: Message.Added({ kind: "Text" }) }),
+            Button(h, {
+              label: own.text,
+              icon: "add",
+              look: "text",
+              onPress: Message.Added({ kind: "Text", isFirst: false }),
+            }),
             !has("Link") &&
               button !== null &&
-              Button(h, { label: own.button, icon: "add", look: "text", onPress: Message.Added({ kind: "Link" }) }),
+              Button(h, {
+                label: own.button,
+                icon: "add",
+                look: "text",
+                onPress: Message.Added({ kind: "Link", isFirst: false }),
+              }),
           ),
         ),
       problems.body !== null && Note(h, { id: paths.body, problem: problems.body }),

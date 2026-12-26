@@ -34,7 +34,7 @@ export const RegistrantFields = <M, Whole extends object>(
       ...dialled(words, registrant.value.phone, registrant.value.address),
       autocomplete: "tel",
     }),
-    AddressFields(h, words, fields, Form.at(registrant, "address")),
+    AddressFields(h, words, fields, Form.at(registrant, "address"), true),
   );
 };
 

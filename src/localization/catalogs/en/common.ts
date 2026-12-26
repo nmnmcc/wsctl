@@ -63,7 +63,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} exactly once; besides it only {YEAR}, {MONTH} and {DAY}",
   number_formats: "Same format as another kind of document",
   number_period: "{YEAR} required for numbers that begin anew each year, and {MONTH} too for each month",
-  phone: "Number in the country of the address, or with country calling code: +81 3 1234 5678",
+  phone: "Number in the country of the address, or beginning with + and the country calling code",
   promotion_code: "Letters, digits, hyphens and underscores only",
   readable: "Unreadable characters",
   return_address: "https://… or http://localhost…, without #",
@@ -284,7 +284,7 @@ export const common = {
   /** Where the city is part of it. */
   address: "Address",
   /** Beside a part of an address that is still empty. Nobody can know that every address has it. */
-  usualPart: "Usual in this country",
+  usualPart: "Empty only if the address has none",
   phoneHint: "National, or with + and country code",
   /** How a number without a calling code was understood. */
   phoneRead: (number: string) => `Saved as ${number}`,

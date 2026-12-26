@@ -1952,6 +1952,7 @@ export const knowing = ({ id }: Person) =>
   Effect.provideService(Arrival, {
     device: deviceOf(""),
     before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
+    timeZone: null,
   });
 
 /** Chooses a password with the link from a mail. */

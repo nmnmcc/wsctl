@@ -83,7 +83,6 @@ export const SignUpTable = <M>(
   );
   return Rows(h, words, {
     rows,
-    isNarrow: true,
     key: (row) => (row._tag === "Own" ? row.field : row.field.id),
     columns: [
       {

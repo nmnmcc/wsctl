@@ -122,13 +122,17 @@ the first one on, everything goes by itself, in all accounts of that person.
 ### What customers see after ordering
 
 What the customer chose at the checkout is paid at once: with a kept payment method, or on the page of the payment
-provider. Then they are on the page of their order, which shows what is left to do:
+provider. Then they are on the page of their order, which says that it was received, how far it is, from the payment to the
+setup, and what is left to do:
 
 - **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. wsctl
-  waits for the transfer as if the customer had announced it. They can still change the payment method or cancel the order.
+  waits for the transfer as if the customer had announced it, and the page names the last day for that and, if you
+  [cancel unpaid orders](#what-staff-do-with-an-order), the day on which the order is cancelled. They can still change the
+  payment method, or cancel the order in its menu.
 - **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
   "Not enough money or no credit left". What the provider said exactly stands in the history that staff see.
-- **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
+- **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next. An order
+  is in progress until everything in it is set up and registered, and completed after that.
   Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
 
 As long as a service is not set up, its own page has what is left to do as well: to pay, to review the order and to set it
@@ -142,7 +146,12 @@ then due on the last day of the link, so what they pay stays as it was ordered u
 on themselves. If they have chosen a transfer, they press **Change payment method** there first. If somebody has to decide
 first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
 
-**Mail the first invoice** says whether the invoice of an order also comes by mail.
+By mail they get one confirmation of the order. It says what was ordered, what is left to pay until when and what comes next, and
+for a transfer the bank account and the reference. With **Mail the first invoice** the invoice goes along as a file. Members of the
+account who get the mails about invoices but not those about products get the invoice by itself.
+
+Somebody new gets one mail besides, which says that there is an account now and asks them to confirm the address. If they have
+chosen no password, it also says how they sign in: with a code that comes by mail.
 
 ### What costs nothing
 
@@ -535,8 +544,9 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company. For visitors with something in their cart, wsctl begins with the country that
-their browser tells, and at the checkout goes by what they enter there.
+as someone at the address of your company. Visitors see the taxes of the country that their browser tells, from the first
+page to the checkout, where what they enter counts. The prices name that country, and beside the list of products, a
+product and a search for domains they can choose another one. If their browser tells none, it is that of your company.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -729,7 +739,8 @@ promotion has sold.
 
 The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
 and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
-invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
+invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order),
+the page also says on which day that happens, which is never before the last day on which a transfer is waited for.
 What the customer wrote can be changed until the order is accepted.
 
 What happened names those who sign in to the account. Of your staff it says only that it was staff. Contacts read about
@@ -1008,8 +1019,8 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
-can announce the transfer: the invoice then shows **Transfer announced**, and wsctl waits as many days as **Wait for announced
-transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
+can say that they have made it: the invoice then shows **Waiting for bank transfer**, and wsctl waits as many days as **Wait for announced
+transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot say so. Saying it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,
@@ -1215,8 +1226,8 @@ with each extension, and below it names that come near to it. All of them are th
 as soon as its registry has answered. Customers narrow them down by extension, status and length.
 
 For a name in other letters than a to z, such as `töchter`, the search has the code by which registries know it, and below it
-the same name in the letters a to z. What somebody adds is summed up beside the search, and goes to the checkout or into the
-cart from there.
+the same name in the letters a to z. What somebody adds is in the cart at once. Beside the search is what all of it comes to, and
+the way to the checkout or to the plans for a website, where the domain is filled in.
 
 **Bulk search** looks up as many as 200 names at once, such as those of a company that comes to you. There is one in each line, and
 a name without an extension gets the one that is chosen beside the list. What is available is selected for a registration, and what

@@ -106,6 +106,18 @@ export const formOf = (place: Place, language: Language) => {
   };
 };
 
+/** Whether an address has all that those of its country usually have. */
+export const hasUsualParts = (address: Address, { required }: Place): boolean => {
+  const parts: Readonly<Record<string, string>> = {
+    S: address.area,
+    C: address.locality,
+    D: address.district,
+    Z: address.postcode,
+    X: address.sortingCode,
+  };
+  return Array.every(Record.toEntries(parts), ([token, text]) => text !== "" || !String.includes(token)(required));
+};
+
 /** Whom an address is for, as the first lines of a letter name them. */
 export interface Recipient {
   readonly name: string;

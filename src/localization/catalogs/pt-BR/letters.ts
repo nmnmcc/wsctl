@@ -170,6 +170,7 @@ export const letters: LetterWords = {
   },
   label: {
     account: "Conta",
+    accountNumber: "Número da conta",
     closesOn: "Encerramento em",
     erasedOn: "Dados eliminados em",
     actor: "Por",
@@ -179,6 +180,8 @@ export const letters: LetterWords = {
     atMost: "No máximo",
     awaitedUntil: "Esperado até",
     balance: "Valor a pagar",
+    bank: "Banco",
+    bic: "BIC",
     begin: "Início",
     changedBy: "Alteração",
     chargeOn: "Cobrança automática em",
@@ -208,6 +211,7 @@ export const letters: LetterWords = {
     heldBack: "À espera de aprovação",
     holder: "Titular da conta",
     holdings: "Serviços e domínios",
+    iban: "IBAN",
     included: "Incluído",
     incoming: "Recebimento",
     invited: "Convite para",
@@ -270,6 +274,7 @@ export const letters: LetterWords = {
     time: "Prazo",
     total: "Total",
     transaction: "Referência",
+    transferReference: "Identificação do pagamento",
     triedAs: "Última tentativa como",
     until: "Válido até",
     used: "Usado",
@@ -278,6 +283,7 @@ export const letters: LetterWords = {
     work: "Trabalho",
   },
   said: {
+    account_made: "Uma conta foi criada com este endereço.",
     apart: "em um e-mail separado, exibida uma vez",
     ask_code:
       "O código só funciona no navegador em que foi pedido. Ninguém da {{company}} pergunta por ele, por isso não o informe a ninguém.",
@@ -322,6 +328,7 @@ export const letters: LetterWords = {
     old_address: "Não é mais possível entrar com o endereço anterior.",
     open_ways:
       "O acesso funciona com a senha, uma chave de acesso ou um serviço vinculado. Sem nenhum deles, entre em contato com a {{company}}.",
+    order_received: "Agradecemos o seu pedido.",
     password_stays: "A senha continua a mesma até que uma nova seja escolhida com este link.",
     phone_code:
       "O código mostra à {{company}}, ao telefone, que quem ligou é você. Se você não ligou, não o informe a ninguém, seja quem for que pergunte, e avise a {{company}}.",

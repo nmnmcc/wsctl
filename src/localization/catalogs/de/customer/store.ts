@@ -64,11 +64,13 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => plural(n, { one: `Endet nach ${n.text} Tag`, other: `Endet nach ${n.text} Tagen` }),
   addons: "Zusatzleistungen",
   put: "In den Warenkorb",
+  addHosting: "Webhosting hinzufügen",
   taxed: (taxes: string): string => `Einschließlich ${taxes}`,
   untaxed: (taxes: string): string => `Zuzüglich ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
   listed: { label: "Preise", with_taxes: "Mit Steuern", without_taxes: "Ohne Steuern" },
-  stages: { configure: "Konfiguration", checkout: "Kasse", done: "Fertig" },
+  stages: { configure: "Konfiguration", checkout: "Kasse", done: "Bestellung" },
   bill: {
     title: "Bestellung",
     subtotal: "Zwischensumme",
@@ -107,6 +109,7 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `Ein Server je Zeile, höchstens ${most}`,
     temporaryHint: (least: string, most: string): string => `${least} bis ${most} Zeichen: a–z, 0–9 und Bindestriche`,
     wanted: "Name oder Wörter",
+    noneChosen: "Noch keine Domain ausgewählt",
     state: "Status",
     asking: "Wird geprüft",
     states: {
