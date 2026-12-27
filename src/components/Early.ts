@@ -78,6 +78,8 @@ export type UnsentMark = "data-unsent";
   let done: ReadonlyArray<Deed> = [];
   /** Whether something is filled in that whoever leaves is asked about. */
   let isBegun = false;
+  /** Whether the scripts are at it. What is open was noted when they began, and they shut what is opened after that. */
+  let isBeingTaken = false;
 
   let told: Told | null = null;
   const show = () => {
@@ -237,9 +239,10 @@ export type UnsentMark = "data-unsent";
   window.addEventListener(
     "click",
     (event) => {
-      const control = event.target instanceof Element ? event.target.closest<HTMLElement>("a[href], button") : null;
-      // What opens in front of the page is opened by the browser itself.
-      if (control === null || control.matches("[popovertarget]")) return;
+      const control =
+        event.target instanceof Element ? event.target.closest<HTMLElement>("a[href], button, summary") : null;
+      // What opens in front of the page or unfolds is opened by the browser itself, as long as nobody shuts it again.
+      if (control === null || (!isBeingTaken && control.matches("[popovertarget], summary"))) return;
       if (control instanceof HTMLAnchorElement) {
         // Whoever leaves is asked about what is filled in, and what was pressed before is done first.
         const isLeaving =
@@ -287,7 +290,14 @@ export type UnsentMark = "data-unsent";
   };
   window.addEventListener("error", ({ target }) => target instanceof HTMLScriptElement && giveUp(), early);
   document.addEventListener(stuck, giveUp, early);
-  document.addEventListener(taking, () => (done = noted()), early);
+  document.addEventListener(
+    taking,
+    () => {
+      isBeingTaken = true;
+      done = noted();
+    },
+    early,
+  );
   document.addEventListener(
     ready,
     () => {

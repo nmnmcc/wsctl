@@ -179,6 +179,7 @@ export const hooks: StaffTexts["hooks"] = {
     PricesChanged: "Neue Preise für ein Kundenkonto geplant",
     PriceChangeWithdrawn: "Neue Preise für ein Kundenkonto zurückgezogen",
     ServicePasswordShown: "Passwort eines Dienstes angezeigt",
+    ConsoleOpened: "Konsole einer Maschine geöffnet",
     ServiceFieldPasswordShown: "Passwort eines Zusatzfeldes eines Dienstes angezeigt",
     CancellationRequested: "Kündigung beantragt",
     CancellationDismissed: "Kündigung zurückgenommen",

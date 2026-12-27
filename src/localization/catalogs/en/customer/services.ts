@@ -20,6 +20,7 @@ export const services = {
     backups: "Backups",
     usage: "Usage",
     access: "Access",
+    console: "Console",
     plan: "Plan",
   },
   service: {
@@ -182,6 +183,17 @@ export const services = {
     usualName: "Empty: default name",
   },
   /** The backups of a website at its panel. */
+  console: {
+    open: "Open console",
+    keys: "Send Ctrl+Alt+Del",
+    once: "Connects directly to the provider of the machine; works once, and is logged each time",
+    leave: "Shift+Esc releases the keyboard from the machine",
+    connecting: "Connecting",
+    connected: "Connected",
+    refused: "Connection refused",
+    ended: "Connection ended",
+    screen: (name: string) => `Screen of ${name}`,
+  },
   backups: {
     reinstalling: "Machine is being reinstalled",
     notReinstalled: "Machine not reinstalled",

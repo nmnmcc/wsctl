@@ -17,6 +17,7 @@ export const services: CustomerTexts["services"] = {
     backups: "バックアップ",
     usage: "使用量",
     access: "接続情報",
+    console: "コンソール",
     plan: "プラン",
   },
   service: {
@@ -163,6 +164,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "空欄：既定の名前",
+  },
+  console: {
+    open: "コンソールを開く",
+    keys: "Ctrl+Alt+Del を送信",
+    once: "マシンの提供元への直接接続、1 回限り有効、毎回記録",
+    leave: "Shift+Esc でキーボードをマシンから解放",
+    connecting: "接続中",
+    connected: "接続済み",
+    refused: "接続を拒否されました",
+    ended: "接続終了",
+    screen: (name: string) => `${name} の画面`,
   },
   backups: {
     reinstalling: "マシンを再インストール中",

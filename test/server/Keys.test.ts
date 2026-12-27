@@ -2,14 +2,16 @@
 import * as zlib from "node:zlib";
 
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Function, Iterable, Layer, pipe, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Function, Iterable, Layer, pipe, Redacted, Ref, Schema, String } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
 import { customerCookie, StaffAccess } from "#domain/api/Access";
 import { StaffSide } from "#domain/api/StaffSide";
+import type { ErrandRequest } from "#domain/Errands";
 import { Forbidden, Unauthorized } from "#domain/Errors";
+import type { CustomerId } from "#domain/Ids";
 import { looking } from "#domain/Permission";
 import { type ApiKeyInput, ApiKeySecret } from "#domain/Staff";
 import { Backend } from "#server/http/Backend";
@@ -41,6 +43,17 @@ const bodyOf = <A, I>(answer: Response, schema: Schema.Codec<A, I>) =>
     Effect.promise(() => answer.json()),
     Schema.decodeUnknownEffect(schema),
   );
+
+/** Begins a session in the account of a customer with a key, and gives what the program shows from then on. */
+const actingFor = Effect.fnUntraced(function* (key: string, id: CustomerId, body: typeof ErrandRequest.Encoded) {
+  const begun = yield* show(key, `/api/staff/customers/${id}/session`, { method: "POST", body });
+  const cookie = pipe(
+    begun.headers.getSetCookie(),
+    Array.filter(String.startsWith(customerCookie.key)),
+    Array.join("; "),
+  );
+  return { cookie };
+});
 
 /** What a program is told whose key does not work. */
 const refusal = Effect.fnUntraced(function* (key: string) {
@@ -146,17 +159,34 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
       const { id } = yield* World.addCustomer();
       const key = Redacted.value((yield* make({ permissions: ["customers.act"], days: 30 })).key);
       yield* TestClock.adjust("719 hours");
-      const body = { as: null, mayChange: false, minutes: 480, reason: "" };
-      const begun = yield* show(key, `/api/staff/customers/${id}/session`, { method: "POST", body });
-      const cookie = pipe(
-        begun.headers.getSetCookie(),
-        Array.filter(String.startsWith(customerCookie.key)),
-        Array.join("; "),
-      );
-      const status = Effect.map(send("/api/account", { headers: { cookie } }), (answer) => answer.status);
+      const headers = yield* actingFor(key, id, { as: null, mayChange: false, minutes: 480, reason: "" });
+      const status = Effect.map(send("/api/account", { headers }), (answer) => answer.status);
       assert.strictEqual(yield* status, 200);
       yield* TestClock.adjust("2 hours");
       assert.strictEqual(yield* status, 401);
+    }),
+  );
+
+  test.effect("gets to no screen and no password of a machine that a customer has, as those are for people", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* World.runningCloudMachine;
+      const key = Redacted.value((yield* make()).key);
+      const headers = yield* actingFor(key, customerId, {
+        as: null,
+        mayChange: true,
+        minutes: 60,
+        reason: "On the phone",
+      });
+      assert.strictEqual((yield* send(`/api/services/${id}`, { headers })).status, 200, "it sees the machine");
+      for (const way of ["console", "shown-password", "new-password"]) {
+        const path = `/api/services/${id}/${way}`;
+        assert.strictEqual((yield* show(key, path, { method: "POST" })).status, 401, way);
+        const inside = yield* send(path, { method: "POST", headers });
+        assert.strictEqual(inside.status, 403, way);
+        assert.strictEqual((yield* bodyOf(inside, Forbidden)).why, "in_person", way);
+      }
+      const asked = yield* World.Outside.use(({ calls }) => Ref.get(calls));
+      assert.isFalse(Array.some(asked, String.startsWith("console")), "nobody asked the provider for it");
     }),
   );
 

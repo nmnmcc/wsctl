@@ -131,6 +131,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
     reinstall: ({ params: { id }, payload }) =>
       wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
+    console: ({ params: { id } }) => wished((customerId) => Provisioning.openConsole({ customerId, id })),
     nameAddress: ({ params: { id }, payload }) =>
       wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 

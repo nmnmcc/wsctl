@@ -342,6 +342,8 @@ export const Activity = Schema.TaggedUnion({
   ServiceEdited: { ...Service, changes: Schema.optionalKey(Schema.Array(ServiceChange)) },
   /** Somebody looked up its password: staff, or whoever has it. */
   ServicePasswordShown: Service,
+  /** Somebody was let to the screen and the keyboard of a machine. */
+  ConsoleOpened: Service,
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
