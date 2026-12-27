@@ -250,6 +250,7 @@ export const common: Common = {
   nothing: "Rien",
   notFound: "Aucun résultat",
   missingPage: "Page introuvable",
+  notThere: "N’existe pas",
   forbiddenPage: "Accès refusé",
   einvoice: {
     title: "Factures électroniques",

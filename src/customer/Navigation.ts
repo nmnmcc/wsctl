@@ -358,6 +358,8 @@ export const waysOn = (
   const mayWrite = session === null || mayAccess(session, "support");
   return {
     path,
+    // Whoever asked for something that is not theirs is told nothing else than if there were no such page.
+    about: null,
     links: [
       ...upwards,
       ...(isElsewhere
@@ -375,6 +377,7 @@ export const waysOn = (
     search: {
       address: CustomerRoute.Help.href(),
       label: texts.content.help.search,
+      name: "search",
       sought: pipe(
         near,
         Option.match({

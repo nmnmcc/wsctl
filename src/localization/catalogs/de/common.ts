@@ -247,6 +247,7 @@ export const common: Common = {
   nothing: "Nichts",
   notFound: "Nichts gefunden",
   missingPage: "Seite nicht gefunden",
+  notThere: "Nicht vorhanden",
   forbiddenPage: "Kein Zugriff",
   einvoice: {
     title: "E-Rechnungen",
