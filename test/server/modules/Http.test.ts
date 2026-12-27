@@ -142,6 +142,8 @@ layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed
         const { detail } = yield* Effect.flip(exchange(outward, request));
         assert.include(detail, barred, host);
       }
+      const open = yield* Effect.flip(exchange(outward, HttpClientRequest.get("http://8.8.8.8/")));
+      assert.include(open.detail, "the address has no https://");
       assert.deepStrictEqual(yield* asked, []);
     }),
   );

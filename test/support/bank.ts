@@ -20,7 +20,7 @@ export const statement = (lines: ReadonlyArray<Line>, currency = "USD") =>
     ),
   );
 
-export const byHand: StatementInput = { gateway: "Bank", isAutomatic: false, layout: null };
+export const byHand: StatementInput = { gateway: "banktransfer", isAutomatic: false, layout: null };
 
 /** A bank tells of money that pays all of an invoice, and staff see whose it is. */
 export const payByBank = Effect.fn("bank.payByBank")(function* (

@@ -117,7 +117,7 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
       World.isWith((yield* look(next)).accounts[0], {
         fresh: 1,
         known: 3,
-        former: { gateway: "Bank", isAutomatic: true },
+        former: { gateway: "banktransfer", isAutomatic: true },
       });
       assert.deepStrictEqual(yield* enter(next), { entered: 1, matched: 0 });
       assert.deepStrictEqual(yield* enter(next), { entered: 0, matched: 0 });
@@ -178,7 +178,7 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
         BankEntries.look(table("13.01.2025;Ada;INV-1;10,00;1", "15.01.2025;Charles;INV-2;7,00;1")),
       );
       World.isWith(second.table ?? undefined, { layout, isKnown: true });
-      World.isWith(second.accounts[0], { fresh: 1, known: 1, former: { gateway: "Bank", isAutomatic: false } });
+      World.isWith(second.accounts[0], { fresh: 1, known: 1, former: { gateway: "banktransfer", isAutomatic: false } });
       const other = yield* inquiry(BankEntries.look(new TextEncoder().encode("Day;Who;Sum\n13.01.2025;Ada;10,00")));
       assert.deepStrictEqual(other.accounts, []);
     }),
@@ -374,7 +374,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       yield* match(ada, [yield* from("Two")]);
       assert.strictEqual(yield* World.creditOf(ada), 300);
 
-      const note = { paidOn: World.begin, gateway: "Bank", reference: "B-3", fee: Amount.zero, note: "" };
+      const note = { paidOn: World.begin, gateway: "banktransfer", reference: "B-3", fee: Amount.zero, note: "" };
       yield* World.onAccount(
         ada,
         Transactions.receive({

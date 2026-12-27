@@ -45,7 +45,10 @@ export class FollowingApi extends HttpApiGroup.make("following")
     HttpApiEndpoint.get("get", "/network-following", { success: Following, error }),
     /** Chooses about what of the network mails are sent, and to whom. */
     HttpApiEndpoint.put("choose", "/network-following", { payload: FollowingInput, error }),
-    /** With what a browser agrees to notices about the network, before it is chosen as one that shows them. */
+    /**
+     * Answers with the key by which a browser agrees to notices about the network, before it is chosen as one that
+     * shows them.
+     */
     HttpApiEndpoint.post("pushKey", "/network-following/push-key", { success: PushKey, error }),
     /** Whether mails are sent about an outage or planned work. */
     HttpApiEndpoint.get("ofIssue", "/network-issues/:id/following", { params: issue, success: IssueFollowing, error }),

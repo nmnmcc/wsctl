@@ -34,6 +34,8 @@ export interface Fake {
   >;
   /** Pays a payment as the customer would in Alipay's app, and gives the notification that Antom then sends. */
   readonly pay: (trade: string) => Effect.Effect<Gateway.Notification>;
+  /** Fails a payment that waits, as when the bank of the customer declines it. */
+  readonly end: (trade: string) => Effect.Effect<void>;
   /** The holder agrees on the page of an authorisation, and is sent back to the address that Alipay gives. */
   readonly authorize: (page: URL) => Effect.Effect<URL>;
   /** A notification as Antom signs it, to an address set in Antom Dashboard. */
@@ -58,7 +60,7 @@ const base = "/ams/sandbox/api";
 const Amount = Schema.Struct({ currency: Schema.String, value: Schema.String });
 type Amount = typeof Amount.Type;
 
-type Status = "PROCESSING" | "SUCCESS" | "CANCELLED";
+type Status = "PROCESSING" | "SUCCESS" | "FAIL" | "CANCELLED";
 
 interface Payment {
   /** Ours, `paymentRequestId`. */
@@ -130,12 +132,16 @@ const decimalOf = ({ currency, value }: Amount) =>
     }),
   );
 
+/** Why the simulated bank declines. */
+const poor = "The balance is not enough.";
+
 /** What Antom tells of a payment. */
 const told = ({ amount, id, request, status }: Payment) => ({
   paymentRequestId: request,
   paymentId: id,
   paymentAmount: amount,
   paymentStatus: status,
+  ...(status === "FAIL" ? { paymentResultCode: "USER_BALANCE_NOT_ENOUGH", paymentResultMessage: poor } : {}),
 });
 
 const success = { resultCode: "SUCCESS", resultStatus: "S", resultMessage: "success" };
@@ -443,6 +449,8 @@ export const make = Effect.gen(function* () {
         paymentMethodType: "ALIPAY_CN",
       });
     }),
+
+    end: (request) => changePayment(request, (open) => ({ ...open, status: "FAIL" })),
 
     authorize: Effect.fn("AntomFake.authorize")(function* (page: URL) {
       const asked = page.searchParams.get("authState") ?? "";

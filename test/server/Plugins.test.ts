@@ -120,6 +120,15 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), {
         World.isWith(yield* Effect.flip(elsewhere), { rule: "module_settings_incomplete", detail: "API key" });
         yield* saveBank("https://bank.example/new", "second-key");
         World.isWith(yield* Effect.flip(saveBank("http://bank.example/new", "second-key")), {
+          rule: "address_not_encrypted",
+          detail: "Address",
+        });
+        // It is there, and only wrong.
+        World.isWith(yield* Effect.flip(saveBank("bank.example", "second-key")), {
+          rule: "module_settings_unfit",
+          detail: "Address",
+        });
+        World.isWith(yield* Effect.flip(saveBank("", "second-key")), {
           rule: "module_settings_incomplete",
           detail: "Address",
         });

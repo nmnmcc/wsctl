@@ -63,7 +63,7 @@ const note = (id: InvoiceId, amount: number, reference: string) =>
   operation(
     Billing.withOwnerOf(id)(
       Transactions.pay(id, {
-        gateway: "Cheque",
+        gateway: { other: "Cheque" },
         reference,
         amount: positive(amount),
         fee: Amount.make(0),

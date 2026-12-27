@@ -324,17 +324,21 @@ export const alipay = Gateway.make({
 
       // What Alipay puts on the way back is not believed: "支付结果必须以异步通知或查询接口返回为准".
       returned: Effect.fn("Alipay.returned")(function* (payable: Gateway.Payable) {
+        const { payableId } = payable;
         const found = yield* Effect.forEach(
-          yield* tradesOf(payable.payableId),
-          Effect.fnUntraced(function* ({ number }) {
+          yield* tradesOf(payableId),
+          Effect.fnUntraced(function* ({ number }, place) {
             const answered = yield* ask("alipay.trade.query", { out_trade_no: number });
             if (answered.outcome.sub_code === "ACQ.TRADE_NOT_EXIST") return [];
-            const trade = yield* succeeded(Query)(answered);
-            if (!Array.contains(paid, trade.trade_status)) return [];
-            return yield* paymentOf(number, trade.trade_no, trade.total_amount);
+            const { total_amount, trade_no: reference, trade_status: reason } = yield* succeeded(Query)(answered);
+            if (Array.contains(paid, reason)) return yield* paymentOf(number, reference, total_amount);
+            // Each trade before the last was closed for it.
+            if (place > 0 || reason !== "TRADE_CLOSED") return [];
+            const closed: Gateway.Event = { _tag: "Failed", payableId, reference, reason, cause: "abandoned" };
+            return [closed];
           }),
         );
-        return Array.flatten(found);
+        return Gateway.amongAttempts(Array.flatten(found));
       }),
 
       // Only `fund_change` `Y` is a refund; a repeated one says `N`, and the refund query finds it done.

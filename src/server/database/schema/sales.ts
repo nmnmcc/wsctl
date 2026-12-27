@@ -276,6 +276,8 @@ export const invoices = snakeCase.table(
     transferUntil: day(),
     /** Who was the last to have a provider take what is owed. It may tell of the payment days later. */
     startedBy: paymentStarter(),
+    /** Whether the last attempt to pay it is known to have failed. One that has begun since has not, as far as anybody knows. */
+    lastFailed: boolean().notNull().default(false),
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
@@ -1700,6 +1702,8 @@ export const jointPayments = snakeCase.table(
       .$type<CustomerId>()
       .notNull()
       .references(() => customers.id),
+    /** Whether the last attempt to pay it is known to have failed, as for an invoice. */
+    lastFailed: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

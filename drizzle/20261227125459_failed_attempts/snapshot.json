@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5eb5274f-fbf5-4e81-ba07-4129097b493b",
+  "prevIds": [
+    "36001f7b-a588-4fb0-885d-58099c8eb4b2",
+    "c1250f56-b49c-4a35-93dc-fa75f5b05b4c",
+    "9d8339e0-0e79-4e8f-95f5-ca676713294d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "last_failed"
+      ],
+      "writes": [
+        "s|col|public.invoices.last_failed",
+        "n|col|public.invoices.last_failed",
+        "e|col|public.invoices.last_failed"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "joint_payments",
+        "last_failed"
+      ],
+      "writes": [
+        "s|col|public.joint_payments.last_failed",
+        "n|col|public.joint_payments.last_failed",
+        "e|col|public.joint_payments.last_failed"
+      ],
+      "reads": [
+        "n|tbl|public.joint_payments",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "last_failed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "last_failed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

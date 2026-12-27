@@ -23,8 +23,8 @@ export class ComparisonApi extends HttpApiGroup.make("comparison")
       error: limited,
     }).annotate(NeedsOfStaff, "services.change"),
     /**
-     * What a takeover would bring with it: new customers, the first invoice of each service, mails. Nothing changes.
-     * If none of the accounts could be taken over, it is refused.
+     * Says what a takeover of accounts would bring with it: new customers, the first invoice of each service, mails.
+     * Nothing changes. If none of the accounts could be taken over, it is refused.
      */
     HttpApiEndpoint.post("foreseeTakeover", "/servers/:id/accounts/consequences", {
       params,

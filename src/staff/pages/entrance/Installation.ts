@@ -2,7 +2,7 @@
  * Where the link leads that the server writes to its output for as long as nobody has set it up: who the first
  * administrator is, what the company is, and the recovery codes for the passkey.
  */
-import { Array, Effect, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Duration, Effect, Record, Redacted, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -320,7 +320,9 @@ export const Installation = Html.component({
                               .class("faint")
                               .children(
                                 seconds !== null &&
-                                  (seconds === 0 ? own.expired : own.left(format.minutes(Math.ceil(seconds / 60)))),
+                                  (seconds === 0
+                                    ? own.expired
+                                    : own.left(format.duration(Duration.minutes(Math.ceil(seconds / 60))))),
                               ),
                         }),
                       )

@@ -34,7 +34,7 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
       NeedsOfCustomer,
       "whole",
     ),
-    /** By what that list can be narrowed down. */
+    /** What the quotes of the account can be narrowed down by. */
     HttpApiEndpoint.get("summary", "/quotes/summary", { success: OwnQuoteSummary, error }),
     /** A quote, with what both sides have written about it. */
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),

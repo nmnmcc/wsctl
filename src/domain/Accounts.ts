@@ -1,5 +1,5 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Array, Effect, Schema, SchemaIssue, Struct } from "effect";
+import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
@@ -33,6 +33,7 @@ import {
   ZoneName,
 } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { usually } from "./Usual.ts";
 import {
   AccountMailKind,
   ContactPermission,
@@ -49,7 +50,7 @@ const profile = {
   /** The whole name, written as its bearer writes it. */
   name: Line,
   /** How the name is read, by which names in Japanese are put in order. Whoever knows of none leaves it out. */
-  reading: Reading.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  reading: Reading.pipe(usually("")),
   company: OptionalLine,
   address: Schema.NullOr(Whereabouts),
   phone: Schema.NullOr(Phone),

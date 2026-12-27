@@ -64,6 +64,8 @@ export const billing = {
     issuer: "Issued by",
     pay: "Pay",
     pending: "Payment under way",
+    /** Beside it, for whoever has left the page of the provider without paying. */
+    payAgain: "Pay again",
     awaited: "Payment under way, may take a few days",
     failed: "Payment failed",
     payAmount: (amount: string) => `Pay ${amount}`,

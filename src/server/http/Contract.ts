@@ -42,6 +42,7 @@ import { Event } from "#domain/Hooks";
 import packageJson from "../../../package.json" with { type: "json" };
 import { Site } from "../Site.ts";
 import { exampleOf, singular } from "./Examples.ts";
+import { wordsOfQuery } from "./Filters.ts";
 import { modulesIn, remarks } from "./Remarks.ts";
 
 const named = (needs: string): string => `\`${needs}\``;
@@ -248,6 +249,14 @@ const titled = Api.annotateMerge(
   }),
 );
 
+const shelf = "#/components/schemas/";
+
+/** The name of the schema to which a part of the document refers, if that is what it does. */
+const referredBy = (part: unknown): Option.Option<string> =>
+  Predicate.hasProperty(part, "$ref") && Predicate.isString(part.$ref)
+    ? Option.some(String.replace(shelf, "")(part.$ref))
+    : Option.none();
+
 /** The name of an alternative that says itself which one it is, such as `Paid` of what a payment provider tells. */
 const tagOf = (schema: unknown): string | undefined => {
   const properties = Predicate.hasProperty(schema, "properties") ? schema.properties : undefined;
@@ -256,27 +265,49 @@ const tagOf = (schema: unknown): string | undefined => {
   return values.length === 1 && Predicate.isString(values[0]) ? values[0] : undefined;
 };
 
+/** A tag, and where the schema is that has it. */
+type Told = readonly [tag: string, at: string];
+
 /**
- * Gives each alternative within a schema a name of its own, such as `ReductionCode`, by which the tools that make clients call its
- * type. They would count otherwise. No two may have the same, so each begins with where it is.
+ * Makes a schema of its own of each alternative that says which one it is, such as `ReductionCode`, to which what takes one of
+ * them refers. So the tools that make clients have a type for each and find the right one by its tag. They count otherwise, or
+ * leave out what they cannot name. Each name begins with where the alternative is.
  */
-const alternatives = (schema: unknown, name: string): unknown => {
-  if (Array.isArray(schema)) return Array.map(schema, (one) => alternatives(one, name));
-  if (!Predicate.isObject(schema)) return schema;
-  return Record.map({ ...schema }, (part: unknown, key) => {
-    if (key === "properties" && Predicate.isObject(part)) {
-      return Record.map({ ...part }, (field: unknown, property) =>
-        alternatives(field, `${name}${String.capitalize(property)}`),
-      );
-    }
-    if (key !== "anyOf" || !Array.isArray(part)) return alternatives(part, name);
-    return Array.map(part, (one: unknown) => {
-      const tag = tagOf(one);
-      const title = `${name}${tag ?? ""}`;
-      const own = alternatives(one, title);
-      return tag === undefined || !Predicate.isObject(own) ? own : { title, ...own };
-    });
-  });
+const namingAlternatives = (schemas: Readonly<Record<string, unknown>>) => {
+  const made = Array.empty<readonly [name: string, schema: unknown]>();
+  /** What stands for an alternative, and by which tag it is found. */
+  const alternative = (schema: unknown, name: string): readonly [schema: unknown, told: ReadonlyArray<Told>] => {
+    const elsewhere = referredBy(schema);
+    const tag = tagOf(Option.match(elsewhere, { onNone: () => schema, onSome: (known) => schemas[known] }));
+    if (tag === undefined) return [within(schema, name), []];
+    const own = Option.getOrElse(elsewhere, () => `${name}${tag}`);
+    if (Option.isNone(elsewhere)) made.push([own, within(schema, own)]);
+    return [{ $ref: `${shelf}${own}` }, [[tag, `${shelf}${own}`]]];
+  };
+  const within = (schema: unknown, name: string): unknown => {
+    if (Array.isArray(schema)) return Array.map(schema, (one) => within(one, name));
+    if (!Predicate.isObject(schema)) return schema;
+    const parts: Readonly<Record<string, unknown>> = { ...schema };
+    const { anyOf, properties, ...others } = parts;
+    const alternatives = Array.isArray(anyOf) ? Array.map(anyOf, (one: unknown) => alternative(one, name)) : [];
+    const mapping = Array.flatMap(alternatives, ([, told]) => told);
+    return {
+      ...Record.map(others, (part) => within(part, name)),
+      ...(Predicate.isObject(properties)
+        ? {
+            properties: Record.map({ ...properties }, (field: unknown, property) =>
+              within(field, `${name}${String.capitalize(property)}`),
+            ),
+          }
+        : {}),
+      ...(Array.isReadonlyArrayEmpty(alternatives) ? {} : { anyOf: Array.map(alternatives, ([one]) => one) }),
+      // A tag tells them apart only if each has one.
+      ...(alternatives.length > 1 && mapping.length === alternatives.length
+        ? { discriminator: { propertyName: "_tag", mapping: Record.fromEntries(mapping) } }
+        : {}),
+    };
+  };
+  return { made, within };
 };
 
 /** What everything in a part of the document refers to, by the names of the schemas. */
@@ -284,11 +315,7 @@ const referredIn = (part: unknown): ReadonlyArray<string> =>
   Array.isArray(part)
     ? Array.flatMap(part, referredIn)
     : Predicate.isObject(part)
-      ? Array.flatMap(Record.toEntries({ ...part }), ([key, value]: readonly [string, unknown]) =>
-          key === "$ref" && Predicate.isString(value)
-            ? [String.replace("#/components/schemas/", "")(value)]
-            : referredIn(value),
-        )
+      ? [...Option.toArray(referredBy(part)), ...Array.flatMap(Record.values({ ...part }), referredIn)]
       : [];
 
 /** The part of the document about one side, with no schema that its calls do not need. */
@@ -296,7 +323,10 @@ export const sideOf = (side: keyof typeof openapiPaths, whole: Effect.Success<Re
   const paths = Record.filter(whole.paths, (_, path) => String.startsWith("/api/staff/")(path) === (side === "staff"));
   const { schemas } = whole.components;
   const needed = new Set<string>();
-  const { webhooks, ...rest } = whole;
+  const { tags, webhooks, ...rest } = whole;
+  const groups = Array.flatMap(Record.values(paths), (item) =>
+    Array.flatMap(Record.values(item), ({ tags: own }) => own),
+  );
   // Only staff have events sent elsewhere.
   const sent = side === "staff" ? { webhooks } : {};
   const open = [...referredIn([paths, sent])];
@@ -307,6 +337,7 @@ export const sideOf = (side: keyof typeof openapiPaths, whole: Effect.Success<Re
   }
   return {
     ...rest,
+    tags: Array.filter(tags, ({ name }) => Array.contains(groups, name)),
     paths,
     components: { ...whole.components, schemas: Record.filter(schemas, (_, name) => needed.has(name)) },
     ...sent,
@@ -329,7 +360,12 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
       }),
     ),
   );
-  const described = Array.empty<{ readonly path: string; readonly method: string; readonly operation: object }>();
+  const { made, within } = namingAlternatives(components.schemas);
+  const described = Array.empty<{
+    readonly path: string;
+    readonly method: string;
+    readonly operation: { readonly tags: ReadonlyArray<string>; readonly [part: string]: unknown };
+  }>();
   HttpApi.reflect(Api, {
     onGroup: Function.constVoid,
     onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
@@ -338,9 +374,17 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
       const { method, operation, path } = found;
       const { parameters, requestBody } = operation;
       const responses = possible(method, operation);
-      const words = said.ofCall(group.identifier, { name: endpoint.identifier, method, path: endpoint.path });
+      const call = { name: endpoint.identifier, method, path: endpoint.path };
+      const words = said.ofCall(group.identifier, call);
+      const filters = wordsOfQuery(
+        `${group.identifier}.${endpoint.identifier}`,
+        Array.map(parameters, ({ name, schema }) => [name, Option.getOrUndefined(referredBy(schema))]),
+        said.ofQuery(group.identifier, call),
+        (label) => said.schemas[places[label] ?? ""],
+      );
       const bodies = endpoint.payload.get(json)?.schemas ?? [];
       const about = singular(nounOf(group.identifier));
+      const called = `${String.capitalize(group.identifier)}${String.capitalize(endpoint.identifier)}`;
       described.push({
         path,
         method,
@@ -349,19 +393,32 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
           summary: summaryOf(words),
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
           parameters: [
-            ...parameters,
+            ...Array.map(parameters, (parameter) =>
+              parameter.in === "query" ? saying(parameter, filters[parameter.name]) : parameter,
+            ),
             ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
             ...(Record.has(responses, reused) ? [repeatable] : []),
           ],
-          ...(requestBody === undefined ? {} : { requestBody: shown(requestBody, bodies, about) }),
+          ...(requestBody === undefined
+            ? {}
+            : { requestBody: within(shown(requestBody, bodies, about), `${called}Input`) }),
           responses: Record.map(responses, (response, status) =>
-            shown(response, successes.get(Number(status)) ?? [], about),
+            within(shown(response, successes.get(Number(status)) ?? [], about), `${called}${status}`),
           ),
         },
       });
     },
   });
 
+  const schemas = Record.map(components.schemas, (schema, label) => {
+    const at = places[label] ?? `Errors.${label}`;
+    return within(saying(explained(schema, said.fields[at] ?? {}), said.schemas[at]), label);
+  });
+  const webhooks = { event: { post: within(event(), "Sent") } };
+  const all = [...Record.toEntries(schemas), ...made];
+  if (Array.dedupe(Array.map(all, ([name]) => name)).length < all.length) {
+    return yield* Effect.die(new Error("Two schemas have the same name in the description of the API."));
+  }
   return {
     ...rest,
     servers: [server],
@@ -370,14 +427,8 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
       Array.groupBy(described, ({ path }) => path),
       (several) => Record.fromEntries(Array.map(several, ({ method, operation }) => [method, operation])),
     ),
-    components: {
-      ...components,
-      schemas: Record.map(components.schemas, (schema, label) => {
-        const place = places[label] ?? `Errors.${label}`;
-        return alternatives(saying(explained(schema, said.fields[place] ?? {}), said.schemas[place]), label);
-      }),
-    },
-    webhooks: { event: { post: event() } },
+    components: { ...components, schemas: Record.fromEntries(all) },
+    webhooks,
   };
 });
 

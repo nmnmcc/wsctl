@@ -318,14 +318,14 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
   test.effect("need an encrypted way unless whoever runs wsctl opened the own network", () =>
     Effect.gen(function* () {
       const inside = addHook({}, { _tag: "Program", url: "http://10.0.0.1/" });
-      assert.strictEqual(yield* Desk.answerOf(inside), "hook_not_encrypted");
+      assert.strictEqual(yield* Desk.answerOf(inside), "address_not_encrypted");
       const hosts = ["127.0.0.1", "10.0.0.5", "localhost:9999", "[::1]", "169.254.169.254"];
       yield* Effect.forEach(hosts, (host) =>
         Effect.gen(function* () {
           const webhook = { _tag: "Program", url: `https://${host}/hook` } as const;
-          assert.strictEqual(yield* Desk.answerOf(addHook({}, webhook)), "hook_out_of_reach", host);
+          assert.strictEqual(yield* Desk.answerOf(addHook({}, webhook)), "address_out_of_reach", host);
           const slack = { _tag: "Slack", url: Redacted.make(webhook.url) } as const;
-          assert.strictEqual(yield* Desk.answerOf(addHook({}, slack)), "hook_out_of_reach", host);
+          assert.strictEqual(yield* Desk.answerOf(addHook({}, slack)), "address_out_of_reach", host);
         }),
       );
     }),

@@ -6,9 +6,10 @@
  * The database holds the names of drivers too. `Enrolment.ts` sees to it that
  * it holds none that is not here, so a name from there always leads to one.
  */
-import { Context, Effect } from "effect";
+import { Array, Context, Effect, Order } from "effect";
 
-import type { ModuleKind, ModuleName } from "#domain/Modules";
+import { Refused } from "#domain/Errors";
+import type { GatewayName, ModuleKind, ModuleName } from "#domain/Modules";
 
 import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
@@ -30,6 +31,14 @@ export interface ModuleOf {
 export type Modules = { readonly [Kind in ModuleKind]: ReadonlyMap<ModuleName, ModuleOf[Kind]> };
 
 export class Registry extends Context.Service<Registry, Modules>()("wsctl/server/plugins/Registry") {}
+
+/** Refuses the name of a payment provider that there is not, as somebody may have mistyped it, and tells which there are. */
+export const requireProvider = Effect.fnUntraced(function* (name: GatewayName) {
+  const { gateway } = yield* Registry;
+  if (gateway.has(name)) return undefined;
+  const known = Array.sort(Array.fromIterable(gateway.keys()), Order.String);
+  return yield* new Refused({ rule: "gateway_unknown", detail: Array.join(known, ", ") });
+});
 
 /** The panel that a record of the database names. */
 export const panelOf = (name: ModuleName) =>

@@ -51,7 +51,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       success: DomainSequence.Part(StaffDomainEntry),
       error,
     }),
-    /** The same domains, and with them the names of hosting services that are registered elsewhere. */
+    /** The domains, and with them the names of hosting services that are registered elsewhere. */
     HttpApiEndpoint.get("names", "/domain-names", {
       query: StaffDomainFilter,
       success: DomainSequence.Part(ListedName),
@@ -76,7 +76,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     }).annotate(NeedsOfStaff, "services.commands"),
     /** Deletes the record of one that is not here any more, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("removeRecord", "/domains/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
-    /** `sync` brings the record up to date with the registrar. */
+    /** Has work done for a domain in the background. `sync` brings the record up to date with the registrar. */
     HttpApiEndpoint.post("work", "/domains/:id/work", {
       params,
       payload: Schema.Struct({ work: DomainJob }),

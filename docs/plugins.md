@@ -152,9 +152,24 @@ up, and its test plays that API. Change both to those of the other system. `pnpm
 folder in `WSCTL_PLUGINS` with its whole path, and `wsctl plugins` says whether it loads. It ends with 78 if one does not, so that a
 deployment stops there and not when wsctl is to start.
 
-The folder links to the checkout of wsctl that wrote it, and to the packages in there, so nothing is downloaded. The
-checkout needs what wsctl is [developed](contributing.md) with. The peers in its `package.json` name the versions that it
-was written with. Drizzle is there as well, for a plugin that has [tables](#tables).
+The folder takes wsctl from the checkout that wrote it, and all packages from there, so nothing is downloaded. The
+checkout needs what wsctl is [developed](contributing.md) with. Where it is stands in `pnpm-workspace.yaml`, which is of this machine
+and never part of the package, and `package.json` names the versions that the plugin was written with. Drizzle is there as well, for
+a plugin that has [tables](#tables).
+
+### Trying it against a system on your own machine
+
+wsctl goes to addresses on the internet alone, and only with `https://`. For a system that runs beside it, such as a simulated one,
+open your own machine, and nothing else, where you try the plugin:
+
+```sh
+WSCTL_REACHABLE_NETWORKS=127.0.0.1/32
+```
+
+Then `http://127.0.0.1:8080` is taken where an address belongs, such as in a setting made with `Setting.Address`, and the plugin may call
+it. The page to which a payment provider sends the customer has `https://`, or is on `localhost` as well. If the system of your
+own has `https://` with a certificate that nobody else knows, name the file of the authority that made it in `NODE_EXTRA_CA_CERTS`
+when you start wsctl, as for every program that runs on Node.
 
 ## The package
 
@@ -190,8 +205,7 @@ pnpm publish
 ```
 
 `pnpm pack` compiles `src` to `dist` with `pnpm build` and packs that, with `exports` as `publishConfig` has them. The second
-line tries the package as wsctl would get it. The links to the checkout stand among the `devDependencies`, which nobody
-installs with it.
+line tries the package as wsctl would get it.
 
 ## The definition
 
@@ -463,7 +477,7 @@ if customers pay by themselves and staff enter what arrives, `instructions`. Wha
 | `checkout`                                   | begins a payment: sends the customer to a page (`Redirect`), posts a form there (`Posted`), shows a form on the page (`Embedded`), shows a code that a telephone scans (`Scan`), or says that it cannot be paid in this browser (`Elsewhere`) |
 | `instructions`                               | how to pay without the provider taking part: the account that a transfer goes to (`payee`), if it is one, and a text in several languages                                                                                                     |
 | `notified`                                   | reads a notification, checks that it came from the provider, and answers what it tells                                                                                                                                                        |
-| `returned`                                   | finds out, when the customer comes back, what became of the payment                                                                                                                                                                           |
+| `returned`                                   | finds out, when the customer comes back, what became of the payment, with what the provider has put into the address                                                                                                                          |
 | `refund`                                     | pays back a part or the whole of a payment                                                                                                                                                                                                    |
 | `currencies`                                 | the currencies that the account takes, if not every one                                                                                                                                                                                       |
 | `merchant`                                   | tells whose account it is, so that a new key of another one is not taken in the place of the old one                                                                                                                                          |
@@ -476,9 +490,27 @@ if customers pay by themselves and staff enter what arrives, `instructions`. Wha
 Whoever pays is the `payer` of the payment. That can be somebody to whom the customer has sent a link, and then `holder`
 is `null`: nothing of theirs is kept, neither here nor at the provider.
 
-What the provider tells is a list of events: `Paid`, `Pending`, `Failed`, `Refunded`, `RefundFailed`, `Disputed`, and
-those of kept payment methods. wsctl books them, each once, however often the provider tells them. Of a payment by
-card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is not that of the customer.
+What the provider tells is a list of events. `notified`, `returned`, `charge` and `refund` all answer with one:
+
+| Event          | Fields                                                                                                       | When                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `Paid`         | `payableId`, `reference`, `amount`, `fee` and `kept` or `null`; `method` and `cardCountry` if they are known | The money is there                                                   |
+| `Pending`      | `payableId`, `reference`                                                                                     | The customer has paid, and the money takes some days                 |
+| `Failed`       | `payableId`, `reference`, `reason`, and `cause` if it is known                                               | The payment came to nothing                                          |
+| `Refunded`     | `payment`, `reference`, `amount`                                                                             | Money went back. `payment` is the `reference` of the payment         |
+| `RefundFailed` | `payment`, `reference`, `reason`                                                                             | A refund that the provider took did not arrive                       |
+| `Disputed`     | `payment`, `reference`, `amount`, `reason`, `state`, `dueBy`, `fee`, `takesBack`, and `cause` if it is known | The customer questions a payment at the bank, or how that stands now |
+| `Kept`         | `customerId`, `kept`                                                                                         | A payment method is kept without a payment                           |
+| `Renewed`      | `kept`                                                                                                       | A kept one has changed, such as a card that the bank sent anew       |
+| `Lapsed`       | `token`                                                                                                      | A kept one can be charged no more                                    |
+
+`reference` is what the provider calls the payment, the refund or the dispute. wsctl books each once by it, however often the
+provider tells of it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
+not that of the customer.
+
+If a provider has no `returned`, or it answers with nothing, the customer reads that the payment is under way until a notification
+tells more. They can pay again at once, as not every provider tells of somebody who gave up. If several attempts were
+asked about, `Gateway.amongAttempts` has the one count that was paid.
 
 If a payment fails, customers read why, but not in the words of the provider: these are for staff. `Failed` and
 `Failure.refused` therefore take a `cause` beside the reason, one of `funds`, `expired`, `details`, `unconfirmed`,
@@ -555,7 +587,7 @@ A plugin hears of what happens in wsctl: of the entries of the log of activities
 [web hooks](notifications.md) use. [Which there are](https://nmnmcc.github.io/wsctl/docs/api/reference/staff/events/), what each
 tells, and an example of each stand in the reference. `listens` names the activities that the plugin hears of, and what it does with each.
 That of a plugin needs no settings, and works with its own tables. That of a [connector](#a-connector) gets in its second place what
-the connector was opened as:
+the connector was opened as. A plugin can have both, also if its connector has its name:
 
 ```ts
 import { Plugin, Tables } from "@nmnmcc/wsctl/plugin";

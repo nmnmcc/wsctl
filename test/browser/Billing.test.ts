@@ -15,7 +15,7 @@ import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
-import { at, services } from "./walk.ts";
+import { at, firstUnpaid, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -107,6 +107,49 @@ layer(services, {
       yield* asked(() => page.locator("main .head .status").waitFor({ state: "detached" }));
       assert.isNull((yield* standing).hold);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "wait for a payment that was begun only until it is known to have failed, and can be paid again meanwhile",
+    () =>
+      Effect.gen(function* () {
+        const { decline, url } = yield* Installation;
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(context, url, "customer", lena);
+        const page = yield* opened(context);
+        const problems = listenTo(page);
+        const main = page.locator("main");
+        const { id } = yield* firstUnpaid(context);
+        const pay = main.getByRole("link", { name: /€ bezahlen$/ });
+        // So they come back from a provider that says nothing yet.
+        yield* asked(() => page.goto(at(`/invoices/${id}?payment=pending`), { waitUntil: "networkidle" }));
+        yield* asked(() => main.getByText("Zahlung unterwegs").waitFor());
+        assert.strictEqual(yield* asked(() => pay.count()), 0);
+        assert.deepStrictEqual(yield* obstacles(page), []);
+
+        yield* decline(id);
+        yield* asked(() => main.getByText("Zahlung fehlgeschlagen").first().waitFor());
+        yield* asked(() => pay.waitFor());
+        yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+        yield* asked(() => pay.waitFor());
+        assert.strictEqual(yield* asked(() => main.getByText("Zahlung unterwegs").count()), 0);
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("leave the wait for a payment that they gave up, and pay", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", joao);
+      const page = yield* opened(context);
+      const main = page.locator("main");
+      const { id } = yield* firstUnpaid(context);
+      yield* asked(() => page.goto(at(`/invoices/${id}?payment=pending`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "Pagar novamente" }).click());
+      yield* asked(() => page.locator("dialog[open]").waitFor());
+      assert.strictEqual(new URL(page.url()).searchParams.get("payment"), null);
     }).pipe(Effect.scoped),
   );
 

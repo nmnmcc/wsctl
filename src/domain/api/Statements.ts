@@ -26,7 +26,7 @@ export class StatementsApi extends HttpApiGroup.make("statements")
     HttpApiEndpoint.get("get", "/statement", { query: SpanFilter, success: Statement, error }),
     /** The statement of the account as PDF. */
     HttpApiEndpoint.get("document", "/statement/document", { query: SpanFilter, success: document, error }),
-    /** The same statement for a spreadsheet. */
+    /** The statement of the account as a file for a spreadsheet. */
     HttpApiEndpoint.get("file", "/statement/file", {
       query: SpanFilter,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),

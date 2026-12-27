@@ -202,6 +202,7 @@ export const rule: Messages["rule"] = {
   email_not_verified: "メールアドレスが未確認です",
   language_not_offered: "この言語には対応していません",
   gateway_disabled: "このお支払い方法は利用できません",
+  gateway_unknown: "インストールされている決済サービスにありません",
   gateway_currency: "このお支払い方法は請求書の通貨に対応していません",
   gateway_currencies: "決済サービスが対応する通貨がありません",
   invitation_not_open: "承諾待ちの招待がありません",
@@ -239,13 +240,14 @@ export const rule: Messages["rule"] = {
   module_refused:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
   module_settings_incomplete: "設定または秘密の値が入力されていません",
+  module_settings_unfit: "設定または秘密の値が正しくありません",
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
   merchant_differs: "新しい値は別のアカウントのもの",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
-  hook_not_encrypted: "アドレスが https:// で始まっていません",
-  hook_out_of_reach: "インターネット上にないアドレスで、WSCTL_REACHABLE_NETWORKS にもありません",
+  address_not_encrypted: "アドレスが https:// で始まっていません",
+  address_out_of_reach: "インターネット上にないアドレスで、WSCTL_REACHABLE_NETWORKS にもありません",
   only_staff: "スタッフのみが行える操作です",
   number_given: "最後に使われた番号以下です",
   numbers_alike: "2 種類の書類で番号の形式が同じです",
@@ -411,6 +413,7 @@ export const denial: Messages["denial"] = {
     unknown: "ログインしていません",
     malformed: "キーが不完全か、このシステムのものではありません",
     expired: "キーは有効期限が切れています",
+    not_for_keys: "顧客向けの呼び出しです。キーで使える呼び出しは /api/staff で始まります",
   },
   forbidden: {
     permission: "権限がありません",

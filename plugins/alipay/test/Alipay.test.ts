@@ -368,6 +368,22 @@ layer(services, { buildPerTest: true })("Alipay", (it) => {
         assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
       }),
     );
+
+    it.effect("says that the last trade was closed, and nothing of one before that", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        yield* visit(fake, yield* gateway.checkout(payable, computer));
+        const [first] = yield* fake.waiting;
+        assert.isDefined(first);
+        yield* fake.end(first.trade);
+        const { payableId } = payable;
+        const [closed] = yield* gateway.returned(payable, {});
+        assert.deepInclude(closed, { _tag: "Failed", payableId, reason: "TRADE_CLOSED", cause: "abandoned" });
+        yield* TestClock.adjust("1 minute");
+        yield* visit(fake, yield* gateway.checkout(payable, computer));
+        assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
+      }),
+    );
   });
 
   describe("refunds", () => {

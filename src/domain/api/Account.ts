@@ -67,7 +67,9 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.get("productSummary", "/account/products/summary", { success: OwnProductSummary, error })
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
-    /** The same list for a spreadsheet, with a row for each cycle in which something is paid. */
+    /**
+     * The products of the account as a file for a spreadsheet, with a row for each cycle in which something is paid.
+     */
     HttpApiEndpoint.get("productsFile", "/account/products/file", {
       query: OwnProductSelection,
       success: csv,
@@ -82,7 +84,7 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.get("renewals", "/account/renewals", { query: OutlookFilter, success: Outlook, error })
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
-    /** The same for a spreadsheet, with a row for each service and each domain. */
+    /** What renews in the account as a file for a spreadsheet, with a row for each service and each domain. */
     HttpApiEndpoint.get("renewalsFile", "/account/renewals/file", { success: csv, error })
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),

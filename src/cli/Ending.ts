@@ -16,6 +16,7 @@ import {
   Predicate,
   Runtime,
   Schema,
+  SchemaIssue,
   String,
   Struct,
 } from "effect";
@@ -60,6 +61,18 @@ export class Ended extends Data.TaggedError("Ended")<{ readonly code: number; re
 /** The code for what is missing. A database may be back in a moment, so whoever waits for it can try again. */
 export const codeOf = (lacks: ReadonlyArray<Check>): number =>
   Array.every(lacks, ({ name }) => name === "DatabaseSilent") ? codes.unavailable : codes.configuration;
+
+const issuesOf = SchemaIssue.makeFormatterStandardSchemaV1();
+
+/** What is wrong with a variable. Of several ways in which it could have been written, the one that it comes nearest to says so. */
+const wrongIn = ({ cause, message }: Config.ConfigError): string => {
+  if (!Schema.isSchemaError(cause)) return String.replaceAll(/\s*\n\s*/g, " ")(message);
+  const { issues } = issuesOf(cause.issue);
+  const nearest = Array.reduce(issues, issues[0], (best, one) =>
+    (one.path?.length ?? 0) > (best?.path?.length ?? 0) ? one : best,
+  );
+  return `${globalThis.String(nearest?.path?.[0] ?? "")}: ${String.uncapitalize(nearest?.message ?? message)}.`;
+};
 
 /** What an error says, whatever it is. */
 const messageOf = (error: unknown): string =>
@@ -132,7 +145,7 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
     return Option.some(
       new Ended({
         code: codes.configuration,
-        says: `A variable cannot be used as it is: ${String.replaceAll(/\s*\n\s*/g, " ")(error.message)}`,
+        says: `A variable cannot be used as it is: ${wrongIn(error)}`,
       }),
     );
   }

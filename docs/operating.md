@@ -324,8 +324,8 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 
 - A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
   be published until one of both is changed, and the others can.
-- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
-  publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
+- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first, unless
+  nothing else waits. Whoever publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
 A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
 first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule

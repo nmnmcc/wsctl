@@ -363,7 +363,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const toCustomer = yield* refusalIn(told.body);
       assert.deepStrictEqual([toCustomer.rule, toCustomer.detail], [rule, undefined]);
       const toStaff = yield* refusalIn(explained.body);
-      assert.deepStrictEqual([toStaff.rule, toStaff.detail], [rule, "No answer."]);
+      assert.deepStrictEqual([toStaff.rule, toStaff.detail], [rule, "NameSilo – No answer."]);
     }),
   );
 

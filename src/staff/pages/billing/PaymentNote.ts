@@ -11,6 +11,7 @@ import { TransactionEdit, TransactionView } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { wayCalled } from "./MoneyFields.ts";
 
 class NotePayment extends UiHttpApi.CommandService<NotePayment>()("staff/NotePayment", {
   ...commands,
@@ -38,7 +39,10 @@ export const PaymentNote = Html.component({
       const { texts, words } = h.reads;
       const { fee, gateway, id, note, paidOn, reference } = h.props.transaction;
       return NoteForm(h, {
-        props: { subject: id, initial: { paidOn, gateway, reference, fee: fee.amount, note } },
+        props: {
+          subject: id,
+          initial: { paidOn, gateway: wayCalled(words.naming, gateway), reference, fee: fee.amount, note },
+        },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(

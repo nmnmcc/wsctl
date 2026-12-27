@@ -23,6 +23,7 @@ import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { Payment } from "./Payment.ts";
 
 class GetSharedPayment extends UiHttpApi.QueryService<GetSharedPayment>()("customer/GetSharedPayment", {
@@ -36,7 +37,8 @@ class AwaitSharedPayment extends UiHttpApi.QueryService<AwaitSharedPayment>()("c
   group: "paymentLinks",
   endpoint: "view",
   refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) && (result.value._tag !== "Open" || result.value.ways === null)
+    AsyncResult.isSuccess(result) &&
+    (result.value._tag !== "Open" || result.value.ways === null || result.value.lastFailed)
       ? undefined
       : "5 seconds",
 }) {}
@@ -83,17 +85,18 @@ export const SharedPayment = Html.component({
       const { invoice, invoices: list, joint, owed, share: own } = texts.billing;
       const { params, search } = h.props.route;
       const token = Redacted.make(params.token);
-      const isPending = search.payment === "pending";
       const payee = [own.payee, site.companyName] as const;
 
       /** What became of the last attempt, or why nothing is to be paid now. */
-      const notice = ({ ways }: Pick<Open, "ways">) => {
+      const notice = ({ lastFailed, ways }: Pick<Open, "lastFailed" | "ways">) => {
         if (ways === null) return h.p.class("notice").children(invoice.awaited);
-        if (isPending) return h.p.class("notice notice-warn").children(invoice.pending);
-        return search.payment === "failed" ? h.p.class("notice notice-bad").children(invoice.failed) : null;
+        const outcome = outcomeOf(search.payment, { lastFailed });
+        return (
+          outcome !== null && OutcomeNotice(h, texts, { outcome, again: CustomerRoute.SharedPayment.href({ params }) })
+        );
       };
 
-      return LoadedPage(h, words, isPending ? h.queries.awaited : h.queries.shared, (shared) =>
+      return LoadedPage(h, words, search.payment === "pending" ? h.queries.awaited : h.queries.shared, (shared) =>
         Page(h, {
           props: { title: texts.titles.SharedPayment, isPrivate: true },
           view: (page) => {
@@ -195,9 +198,9 @@ export const SharedPayment = Html.component({
                       ),
                 ],
               },
-              // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
+              // Whoever waits for a payment shall not pay twice without meaning to.
               ways !== null &&
-                !isPending &&
+                outcomeOf(search.payment, shared) !== "pending" &&
                 h.div.class("card").children(
                   Payment(h, {
                     props: {

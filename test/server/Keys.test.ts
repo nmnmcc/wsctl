@@ -62,6 +62,13 @@ const refusal = Effect.fnUntraced(function* (key: string) {
   return (yield* bodyOf(answer, Unauthorized)).why;
 });
 
+/** What whoever calls with these headers is told who is not let in. */
+const whyAt = Effect.fnUntraced(function* (path: string, headers: Readonly<Record<string, string>>) {
+  const answer = yield* send(path, { headers, isProgram: true });
+  assert.strictEqual(answer.status, 401, path);
+  return (yield* bodyOf(answer, Unauthorized)).why;
+});
+
 const digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 /** The checksum of a key, as somebody else reads it who has nothing but the key and its description. */
@@ -103,6 +110,16 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
       assert.strictEqual((yield* show(key)).status, 200);
       yield* TestClock.adjust("1 day");
       assert.strictEqual(yield* refusal(key), "expired");
+    }),
+  );
+
+  test.effect("is not for the calls of customers, and says so", () =>
+    Effect.gen(function* () {
+      const key = Redacted.value((yield* make({})).key);
+      for (const path of ["/api/services", "/api/self"]) {
+        assert.strictEqual(yield* whyAt(path, { authorization: `Bearer ${key}` }), "not_for_keys");
+        assert.strictEqual(yield* whyAt(path, {}), "unknown");
+      }
     }),
   );
 

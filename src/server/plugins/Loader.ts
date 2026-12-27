@@ -488,14 +488,9 @@ const check = (
         (name) => `The name ${name} is that of two of its modules.`,
       ),
     ];
-    // What is told of something is known by its name alone as well.
-    const isTwofold = exported.listens !== undefined && Record.has(provides.connectors ?? {}, exported.name);
     const problems = [
       ...Array.flatten(Array.getFailures(Record.values(modules))),
       ...wrongEars(exported.listens ?? {}),
-      ...(isTwofold
-        ? [`Both it and its connector ${exported.name} listen, so that one of them needs another name.`]
-        : []),
       ...holding,
       ...clashes,
     ];

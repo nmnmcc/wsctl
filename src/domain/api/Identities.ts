@@ -105,7 +105,7 @@ export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
       success: Schema.Struct({ next: Schema.String }),
       error,
     }).middleware(Confirmed),
-    /** Does not let somebody sign in with that service any more. */
+    /** Disconnects a service, so that somebody does not sign in with it any more. */
     HttpApiEndpoint.delete("disconnect", "/self/identities/:slug", { params: service, error }),
   )
   .annotate(NeedsOfCustomer, "self")
@@ -143,13 +143,16 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
     HttpApiEndpoint.post("offer", "/identity-providers/:id/offer", { params, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** Does not offer it any more. What people have connected stays, for the case that it is offered again. */
+    /**
+     * Stops offering a service for signing in. What people have connected stays, for the case that it is offered
+     * again.
+     */
     HttpApiEndpoint.post("withdraw", "/identity-providers/:id/withdraw", {
       params,
       payload: ProviderEnding,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** Whoever signed in with it signs in otherwise from then on. */
+    /** Deletes a service for signing in. Whoever signed in with it signs in otherwise from then on. */
     HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }).annotate(
       NeedsOfStaff,
       "settings.delete",

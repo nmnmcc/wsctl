@@ -121,7 +121,10 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       NeedsOfStaff,
       "customers.delete",
     ),
-    /** How many customers some conditions mean now, and how many are left after each of them. It changes nothing. */
+    /**
+     * Counts how many customers some conditions mean now, and how many are left after each of them. It changes
+     * nothing.
+     */
     HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: ReachedInSteps, error }).annotate(
       NeedsOfStaff,
       "customers",
@@ -165,7 +168,7 @@ export class FollowUpsApi extends HttpApiGroup.make("followUps")
       success: Page(FollowUpMail),
       error,
     }),
-    /** Who would get such a mail in the next 60 days. It changes nothing. */
+    /** Says who would get such a mail in the next 60 days. It changes nothing. */
     HttpApiEndpoint.post("outlook", "/follow-ups/outlook", {
       payload: Outlook,
       success: FollowUpPlan,
@@ -176,7 +179,10 @@ export class FollowUpsApi extends HttpApiGroup.make("followUps")
       NeedsOfStaff,
       "customers.change",
     ),
-    /** One that is switched on begins with this day. It does not make up for what was before. */
+    /**
+     * Changes a mail that goes out by itself after something. One that is switched on begins with this day. It does
+     * not make up for what was before.
+     */
     HttpApiEndpoint.put("edit", "/follow-ups/:id", { params: followUp, payload: FollowUpInput, error }).annotate(
       NeedsOfStaff,
       "customers.change",

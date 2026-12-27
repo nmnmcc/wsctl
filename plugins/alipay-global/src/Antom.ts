@@ -95,9 +95,14 @@ const Created = Schema.Struct({
 
 const Inquired = Schema.Struct({
   paymentStatus: Schema.optionalKey(Schema.String),
+  /** Why, in words. */
+  paymentResultMessage: Schema.optionalKey(Schema.String),
   paymentId: Schema.optionalKey(Schema.String),
   paymentAmount: Schema.optionalKey(Amount),
 });
+
+/** Statuses of a payment that are final without the money. */
+const unpaid = ["FAIL", "CANCELLED"];
 
 const Charged = Schema.Struct({ paymentId: Schema.String, paymentAmount: Amount });
 
@@ -561,17 +566,30 @@ export const alipayGlobal = Gateway.make({
       }),
 
       returned: Effect.fn("Antom.returned")(function* (payable: Gateway.Payable) {
+        const { payableId } = payable;
         const found = yield* Effect.forEach(
-          yield* tradesOf(payable.payableId),
-          Effect.fnUntraced(function* ({ id }) {
+          yield* tradesOf(payableId),
+          Effect.fnUntraced(function* ({ id }, place) {
             const inquired = yield* inquiry(id);
             if (inquired.result.resultCode === "ORDER_NOT_EXIST") return [];
-            const { paymentAmount, paymentId, paymentStatus } = yield* succeeded(Inquired)(inquired);
-            if (paymentStatus !== "SUCCESS" || paymentId === undefined || paymentAmount === undefined) return [];
-            return yield* paymentOf(id, paymentId, paymentAmount);
+            const {
+              paymentAmount,
+              paymentId = id,
+              paymentResultMessage,
+              paymentStatus = "",
+            } = yield* succeeded(Inquired)(inquired);
+            // Each request before the last was cancelled for it.
+            if (place === 0 && Array.contains(unpaid, paymentStatus)) {
+              const reason = paymentResultMessage ?? paymentStatus;
+              const event: Gateway.Event = { _tag: "Failed", payableId, reference: paymentId, reason };
+              return [event];
+            }
+            return paymentStatus === "SUCCESS" && paymentAmount !== undefined
+              ? yield* paymentOf(id, paymentId, paymentAmount)
+              : [];
           }),
         );
-        return Array.flatten(found);
+        return Gateway.amongAttempts(Array.flatten(found));
       }),
 
       refund: Effect.fn("Antom.refund")(function* (payment: string, amount: Money.Money, key: string) {

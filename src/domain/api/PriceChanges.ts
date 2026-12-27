@@ -43,7 +43,7 @@ export class PriceChangesApi extends HttpApiGroup.make("priceChanges")
     }),
     /** What prices can be changed for, and how early customers are told. */
     HttpApiEndpoint.get("choices", "/price-change-choices", { success: PriceChangeChoices, error }),
-    /** What a change would do, and what keeps its price for which reason. Nothing is changed. */
+    /** Says what a change of prices would do, and what keeps its price for which reason. Nothing is changed. */
     HttpApiEndpoint.post("preview", "/price-changes/preview", {
       payload: PriceChangeTerms,
       success: PriceChangePreview,

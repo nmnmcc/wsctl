@@ -1,11 +1,11 @@
 /** What the payment processors have in common. */
-import { Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 import { PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { CountryCode } from "#domain/Text";
 
-import type { Notification, Payable } from "../Gateway.ts";
+import type { Event, Notification, Payable } from "../Gateway.ts";
 import { ModuleError, refused, unreachable } from "../ModuleError.ts";
 
 /**
@@ -15,9 +15,13 @@ import { ModuleError, refused, unreachable } from "../ModuleError.ts";
  */
 export const payableIn = Schema.decodeUnknownOption(PayableId);
 
-/** An address that a customer may be sent to. */
+/** An address that a customer may be sent to. A page on their own computer needs no encryption, as whoever tries a plugin has one. */
 export const Page = Schema.URLFromString.check(
-  Schema.makeFilter(({ protocol }) => protocol === "https:", { expected: "an address with https" }),
+  Schema.makeFilter(
+    ({ hostname, protocol }) =>
+      protocol === "https:" || (protocol === "http:" && /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(hostname)),
+    { expected: "an address with https" },
+  ),
 );
 
 /** Reads a name that came from outside. It becomes part of an address, so it must have the shape of a name. */
@@ -33,6 +37,12 @@ export const notice =
     Schema.decodeEffect(Schema.fromJsonString(schema))(body).pipe(
       Effect.mapError(() => new ModuleError({ reason: "Unreachable", detail: "The notification makes no sense." })),
     );
+
+/** What became of several attempts to pay the same, all of which were asked about: one that was paid counts, and no other. */
+export const amongAttempts = (events: ReadonlyArray<Event>): ReadonlyArray<Event> => {
+  const paid = Array.filter(events, ({ _tag }) => _tag === "Paid");
+  return Array.isReadonlyArrayNonEmpty(paid) ? paid : events;
+};
 
 /** What a payment says of where its card is from, as the processor writes the country. Many know none. */
 export const cardFrom = (country: string | null | undefined): { readonly cardCountry?: CountryCode } =>

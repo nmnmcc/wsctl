@@ -17,7 +17,10 @@ export class BackupsApi extends HttpApiGroup.make("backups")
      * last one was made and the next one will be.
      */
     HttpApiEndpoint.get("backups", "/backups", { success: BackupView, error }),
-    /** A place for the copies is only saved once wsctl has written, read, listed and removed a file there. */
+    /**
+     * Says when wsctl backs itself up, and where the copies go. A place for them is only saved once wsctl has written,
+     * read, listed and removed a file there.
+     */
     HttpApiEndpoint.put("planBackups", "/backups", { payload: BackupPlan, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),

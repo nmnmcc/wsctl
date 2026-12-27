@@ -64,12 +64,12 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     /** A job that wsctl has given up: each time that it was tried, what it was to do, and what was answered. */
     HttpApiEndpoint.get("failure", "/failures/:id", { params: failure, success: FailureView, error }),
-    /** Does a job again that was given up. */
+    /** Repeats a job that was given up. */
     HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Does all jobs again that were given up, or those that are named. */
+    /** Repeats all jobs that were given up, or those that are named. */
     HttpApiEndpoint.post("retryAll", "/failures/retry", { payload: RetryInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
@@ -152,7 +152,10 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
     /** Records of any kind that have each word of what is looked for, as far as the one who asks may see them. */
     HttpApiEndpoint.get("search", "/search", { query: Search, success: Found, error }).annotate(NeedsOfStaff, "any"),
-    /** The same in one list, with what fits best first, in parts, and how many records there are of each kind. */
+    /**
+     * What a search finds everywhere in one list, with what fits best first, in parts, and how many records there are
+     * of each kind.
+     */
     HttpApiEndpoint.get("searchList", "/search/list", { query: SearchFilter, success: SearchList, error }).annotate(
       NeedsOfStaff,
       "any",

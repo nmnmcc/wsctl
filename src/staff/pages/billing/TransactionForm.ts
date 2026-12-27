@@ -19,7 +19,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CorrectionEffects, readCorrection } from "./MoneyEffects.ts";
-import { MoneyFields } from "./MoneyFields.ts";
+import { MoneyFields, wayCalled } from "./MoneyFields.ts";
 import { StrikePayment } from "./StrikePayment.ts";
 
 const group = "staffBilling";
@@ -102,7 +102,7 @@ export const TransactionForm = Html.component({
       const back = StaffRoute.Transaction.href({ params: { id } });
       const about = { texts, words };
       const labelOf = (number: string | null) => (number === null ? invoice.draftTitle : invoice.title(number));
-      const noted = { paidOn, gateway, reference, fee: fee.amount, note };
+      const noted = { paidOn, gateway: wayCalled(words.naming, gateway), reference, fee: fee.amount, note };
 
       const striking = () =>
         StrikePayment(h, { props: { id, reference }, onEmit: { Struck: () => Message.Saved({ id }) } });

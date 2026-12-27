@@ -601,7 +601,7 @@ const http = Layer.effect(
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
   http,
-  Reach.layer,
+  Layer.succeed(Reach, Reach.within([])),
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
   Layer.succeed(Probe, probe),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),

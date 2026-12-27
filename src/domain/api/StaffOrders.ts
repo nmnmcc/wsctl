@@ -90,7 +90,10 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       ...several,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Changes nothing. It says which credit notes and mails there would be, and which invoices would be withdrawn. */
+    /**
+     * Says what refusing orders would bring with it: which credit notes and mails there would be, and which invoices
+     * would be withdrawn. It changes nothing.
+     */
     HttpApiEndpoint.post("foreseeRefusal", "/order-refusals/consequences", {
       payload: Schema.Struct({ orders, ...Refusal.fields }),
       success: Consequences,
