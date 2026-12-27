@@ -2075,8 +2075,8 @@ then customers find it only at a service that they have. Staff can add it to any
   name and its price, and invoices it at once if you want.
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
-**Products → Options and add-ons** lists them with the products that they are sold with, their prices, and how many services
-have one. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
+**Products → Options and add-ons** lists them with the products that they are sold with, their prices, how many services
+have one, and what they bring in within a month. Options count there as they cost now, since a service has one price for all of it. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
 that are in one state.
 
 ## The end of a service
