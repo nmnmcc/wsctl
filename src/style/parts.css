@@ -2859,9 +2859,12 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   z-index: 10;
   inline-size: min(100% - 2rem, 30rem);
   background: none;
+  /* What lies below it can be pressed, but for where something is told. */
+  pointer-events: none;
 }
 .toast {
   display: flex;
+  pointer-events: auto;
   align-items: start;
   gap: 1rem;
   padding: 1rem 1.25rem;

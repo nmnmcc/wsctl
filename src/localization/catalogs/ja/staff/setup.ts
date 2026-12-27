@@ -166,7 +166,6 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "書類の文面",
       published: "公開する内容",
       downloads: "ダウンロード",
-      expiry: "有効期限",
       registrars: "レジストラとの連携",
       names: "販売する名前",
       receiving: "顧客に送る書類",
@@ -183,7 +182,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "支払い期限の後",
       silent: "新しいメッセージなし",
       beforeLast: "有効期限の前",
-      beforeExpiry: "有効期限の前",
       afterExpiry: "有効期限の後",
       afterPaid: "最後のお支払いの後",
     },
@@ -229,6 +227,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "期限の通知",
+      from: "有効期限から",
+      addNotice: { before: "期限前の通知を追加", after: "期限後の通知を追加" },
+      removeNotice: "期限の通知を削除",
       expiry: "有効期限",
       enough: "ICANN の要件を満たす通知",
       lacking: "ICANN の要件に足りない通知",

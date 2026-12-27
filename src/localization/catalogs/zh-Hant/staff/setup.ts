@@ -166,7 +166,6 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "單據文字",
       published: "公開的資訊",
       downloads: "下載",
-      expiry: "到期",
       registrars: "與註冊商同步",
       names: "出售的網域",
       receiving: "寄給客戶的單據",
@@ -183,7 +182,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "到期日之後",
       silent: "沒有新訊息",
       beforeLast: "有效期限結束之前",
-      beforeExpiry: "過期之前",
       afterExpiry: "過期之後",
       afterPaid: "最後一次付款之後",
     },
@@ -229,6 +227,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "到期通知",
+      from: "距到期日",
+      addNotice: { before: "新增到期前通知", after: "新增到期後通知" },
+      removeNotice: "移除到期通知",
       expiry: "到期日",
       enough: "通知符合 ICANN 要求",
       lacking: "通知少於 ICANN 的要求",

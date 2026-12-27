@@ -26,7 +26,7 @@ import { isInLatin } from "#domain/Places";
 import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import type { SecondStepShares } from "#domain/SecondSteps";
-import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
+import { AccountNames, isGuarded, RulesPage, type SettingsForm } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -48,6 +48,7 @@ import { Letterhead } from "./Consequences.ts";
 import { DailyFigures, GetDailyLatest } from "./DailyFigures.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
+import { DomainSteps } from "./DomainSteps.ts";
 import { DomainTimeline } from "./DomainTimeline.ts";
 import { EinvoiceFormats } from "./EinvoiceFormats.ts";
 import { ListFields } from "./FieldForm.ts";
@@ -224,7 +225,7 @@ export const Settings = Html.component({
         form: Fields.Parts<Values>,
         fields: Fields.Fields<never, Values>,
         currency: Currency,
-        published: Values,
+        published: SettingsForm,
       ) => {
         const { cell } = fields;
         const said = saying(texts);
@@ -339,7 +340,7 @@ export const Settings = Html.component({
               ),
             ];
           },
-          look: () => lookFields(h, words, texts, fields, form, said, published.brandColor),
+          look: () => lookFields(h, words, texts, fields, form, said, filled(published).brandColor),
 
           web: () => webFields(texts, fields, said),
           documents: () => documentFields(texts, fields, said),
@@ -461,21 +462,7 @@ export const Settings = Html.component({
             ),
           ],
           domains: () => [
-            group(
-              "expiry",
-              fields.integers(cell("domainNoticesBefore"), {
-                ...said("domainNoticesBefore"),
-                none: setup.never,
-                unit: unitOf("days", noNumber),
-              }),
-              fields.integers(cell("domainNoticesAfter"), {
-                ...said("domainNoticesAfter"),
-                none: setup.never,
-                unit: unitOf("days", noNumber),
-              }),
-              counted(cell("domainsDueBefore"), "days", { ...said("domainsDueBefore"), from: "beforeExpiry" }),
-              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
-            ),
+            DomainSteps(h, words, texts, fields, form.known, { currencies: visit.site.currencies, published }),
             group(
               "registrars",
               counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
@@ -503,6 +490,7 @@ export const Settings = Html.component({
               "customers",
               fields.checkbox(cell("customersRelease"), said("customersRelease")),
               fields.checkbox(cell("customersRemove"), said("customersRemove")),
+              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
             ),
             group(
               "names",
@@ -891,7 +879,7 @@ export const Settings = Html.component({
                       view: (form) => {
                         const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
                         const aside = besides(form.whole.value);
-                        const parts = groupsOf(form, fields, currency, filled(settings));
+                        const parts = groupsOf(form, fields, currency, settings);
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
                         const sheet = fields.sheet(...parts, fields.save("main", setup.versions.atOnce));
 

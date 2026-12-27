@@ -181,7 +181,6 @@ export const setup = {
       documentTexts: "Document texts",
       published: "Published information",
       downloads: "Downloads",
-      expiry: "Expiry",
       registrars: "At registrars",
       names: "Names on sale",
       receiving: "Documents for customers",
@@ -199,7 +198,6 @@ export const setup = {
       afterDue: "After the due date",
       silent: "Without a new message",
       beforeLast: "Before the last day",
-      beforeExpiry: "Before expiry",
       afterExpiry: "After expiry",
       afterPaid: "After the last payment",
     },
@@ -247,6 +245,10 @@ export const setup = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Expiry notice",
+      /** Above how many days before or after the expiry each step is. */
+      from: "From expiry",
+      addNotice: { before: "Add notice before expiry", after: "Add notice after expiry" },
+      removeNotice: "Remove expiry notice",
       expiry: "Expiry",
       enough: "Notices as required by ICANN",
       lacking: "Fewer notices than required by ICANN",

@@ -169,7 +169,6 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "Texte auf Dokumenten",
       published: "Veröffentlichte Angaben",
       downloads: "Downloads",
-      expiry: "Ablauf",
       registrars: "Bei Registraren",
       names: "Namen im Angebot",
       receiving: "Dokumente für die Kundschaft",
@@ -186,7 +185,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "Nach der Fälligkeit",
       silent: "Ohne neue Nachricht",
       beforeLast: "Vor dem letzten Tag",
-      beforeExpiry: "Vor dem Ablauf",
       afterExpiry: "Nach dem Ablauf",
       afterPaid: "Nach der letzten Zahlung",
     },
@@ -233,6 +231,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Hinweis zum Ablauf",
+      from: "Zum Ablauf",
+      addNotice: { before: "Hinweis vor dem Ablauf hinzufügen", after: "Hinweis nach dem Ablauf hinzufügen" },
+      removeNotice: "Hinweis zum Ablauf entfernen",
       expiry: "Ablauf",
       enough: "Hinweise wie von der ICANN verlangt",
       lacking: "Weniger Hinweise, als die ICANN verlangt",
