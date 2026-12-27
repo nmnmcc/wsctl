@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -10,6 +11,8 @@ import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
 import { Actor, inPerson } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
+import { Writer } from "#server/database/Database";
+import { admins } from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as LettingIn from "#server/LettingIn";
 import * as Logins from "#server/Logins";
@@ -22,6 +25,7 @@ import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
 
+import { addAdmin, addClerk } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const ada = Email.make("ada@example.com");
@@ -371,6 +375,7 @@ layer(World.layer, { buildPerTest: true })("Staff who take a second step away", 
       assert.isTrue(yield* isIn(device));
       yield* TestClock.adjust("1 hour");
       yield* Credentials.endDue;
+      yield* World.work;
       assert.isFalse(yield* isTwoStep(person.id));
       assert.isFalse(yield* isIn(device));
       // The link has nothing left to keep.
@@ -403,8 +408,35 @@ layer(World.layer, { buildPerTest: true })("Staff who take a second step away", 
     assert.isNull((yield* inquiry(Logins.byPerson(person))).secondStepsEndAt);
     yield* TestClock.adjust("2 days");
     yield* Credentials.endDue;
+    yield* World.work;
     assert.isTrue(yield* isTwoStep(person.id));
   });
+
+  test.effect("do not, once they are signed out everywhere, or may not do it any more a day later", () =>
+    Effect.gen(function* () {
+      const { person } = yield* register;
+      yield* addAdmin("Root");
+      const [ben, kim] = [yield* addClerk("Ben", ["customers.access"]), yield* addClerk("Kim", ["customers.access"])];
+      const failed = Effect.map(
+        World.failures,
+        Array.map(({ subject, task, trouble }) => [task, subject, trouble._tag === "Rule" ? trouble.rule : null]),
+      );
+      yield* Credentials.removeSecondSteps(person, { pin: null, reason }).pipe(as(ben));
+      yield* operation(Staff.endSessions(ben, null));
+      yield* World.work;
+      assert.deepStrictEqual(yield* failed, [["endSecondSteps", ada, "planner_signed_out"]]);
+      yield* kept(person);
+
+      yield* Credentials.removeSecondSteps(person, { pin: null, reason }).pipe(as(kim));
+      const roleId = yield* operation(Staff.addRole({ name: "Readers", permissions: ["customers"], leavesOut: [] }));
+      yield* operation(Writer.use((writer) => writer.update(admins).set({ roleId }).where(eq(admins.id, kim))));
+      yield* TestClock.adjust("1 day");
+      yield* Credentials.endDue;
+      yield* World.work;
+      assert.deepStrictEqual((yield* failed)[1], ["endSecondSteps", ada, "permission_lost"]);
+      yield* kept(person);
+    }),
+  );
 
   test.effect("are stopped by the link in the mail, which works once", () =>
     Effect.gen(function* () {

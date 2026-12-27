@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a8b15cba-410b-4196-a1da-0cfbc3ee2420",
+  "prevIds": [
+    "7865ce0e-df0f-483e-b6f0-fbc120d53dba",
+    "47ad3e2f-0696-4c96-a31e-5cdc2b05434d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "second_steps_end_by_id"
+      ],
+      "writes": [
+        "s|col|public.users.second_steps_end_by_id",
+        "n|col|public.users.second_steps_end_by_id",
+        "e|col|public.users.second_steps_end_by_id"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|fk|public.users.users_second_steps_end_by_id_admins_id_fkey",
+        "n|fk|public.users.users_second_steps_end_by_id_admins_id_fkey",
+        "e|fk|public.users.users_second_steps_end_by_id_admins_id_fkey",
+        "n|con|public.users.users_second_steps_end_by_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.users.second_steps_end_by_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "second_steps_end_by_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_second_steps_end_by_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "second_steps_end_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}
