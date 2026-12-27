@@ -63,6 +63,7 @@ import { escaped } from "../Markup.ts";
 import * as Modules from "../Modules.ts";
 import { inquiry, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
+import * as OwnWords from "../OwnWords.ts";
 import * as Payments from "../Payments.ts";
 import * as Previews from "../Previews.ts";
 import * as Sessions from "../Sessions.ts";
@@ -565,8 +566,17 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
     const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(Preview));
     if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
 
-    const { language, mode, page, ...chosen } = wanted.value;
-    const settings = { ...(yield* inquiry(Rules.proposed)), ...chosen };
+    const { language, mode, page, texts, ...chosen } = wanted.value;
+    const proposed = yield* inquiry(Rules.proposed);
+    const { ownWords } = proposed;
+    const settings = {
+      ...proposed,
+      ...chosen,
+      ownWords:
+        texts === undefined
+          ? ownWords
+          : { ...ownWords, [language]: yield* OwnWords.allMarked(language, ownWords[language] ?? {}) },
+    };
     const { url } = yield* Site;
     const { styles, vite } = yield* Assets;
     const pictured = Effect.gen(function* () {

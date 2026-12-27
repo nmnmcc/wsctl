@@ -801,8 +801,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Fin d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`
       : `Fin d’une partie des tâches quotidiennes avec ${failed} : ${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) =>
-    `Nouvel examen ${plural(format.count(services), { one: `du domaine de ${format.number(services)} service d’hébergement`, many: `des domaines de ${format.number(services)} de services d’hébergement`, other: `des domaines de ${format.number(services)} services d’hébergement` })} demandé`,
+  HostedLooksOrdered: ({ names }) =>
+    `Nouvel examen de ${plural(format.count(names), { one: `${format.number(names)} nom de domaine`, many: `${format.number(names)} de noms de domaine`, other: `${format.number(names)} noms de domaine` })} demandé`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>

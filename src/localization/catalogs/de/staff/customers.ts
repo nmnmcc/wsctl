@@ -201,6 +201,7 @@ export const customers: StaffTexts["customers"] = {
   holdings: {
     go: "Anwenden",
     deeds: {
+      Renew: "Verlängern",
       Spare: "Sperrung aufschieben",
       Gateway: "Zahlungsmittel",
       ServiceStatus: "Status der Dienste",

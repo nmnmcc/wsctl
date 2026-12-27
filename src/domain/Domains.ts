@@ -6,7 +6,8 @@ import { Price } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
-import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
+import { DomainSight } from "./Hosted.ts";
+import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId, ServiceId } from "./Ids.ts";
 import { HandWork } from "./Job.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
@@ -18,7 +19,7 @@ import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { Refusal, some } from "./Several.ts";
-import { CurrencyCode, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Extension, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
@@ -283,6 +284,21 @@ export const StaffDomainEntry = Schema.Struct({
 });
 export type StaffDomainEntry = typeof StaffDomainEntry.Type;
 
+/** A name in the list of all customers, with what somebody may have to do something about. */
+export const ListedName = Schema.TaggedUnion({
+  /** One that is registered here, or was. */
+  Domain: {
+    ...StaffDomainEntry.fields,
+    /** Whether its registrar says something else of it than wsctl, and nobody has decided yet. */
+    isDiffering: Schema.Boolean,
+    /** What was seen of it when it was looked at last. Nothing before the first look, and once it has ended. */
+    sight: Schema.NullOr(DomainSight),
+  },
+  /** One that somebody has registered elsewhere, with the newest hosting service that its customer has for it here. */
+  External: { id: ServiceId, name: HostName, customer: CustomerName, sight: Schema.NullOr(DomainSight) },
+});
+export type ListedName = typeof ListedName.Type;
+
 /** A notice about the expiry of a domain, as it can be shown to whoever asks whether it was sent. */
 export const DomainNotice = Schema.Struct({
   id: DomainNoticeId,
@@ -353,6 +369,12 @@ export const DomainStanding = Schema.Literals([
   "late",
   /** Its registrar says something else of it than wsctl, and nobody has decided yet. */
   "differing",
+  /** Its name leads to another server than that of its hosting service or, without such a service, to none from here. */
+  "elsewhere",
+  /** The website of its hosting service has a certificate that browsers do not trust or that ends soon, or none. */
+  "unsafe",
+  /** It is registered elsewhere, and has only a hosting service here. */
+  "external",
 ]);
 export type DomainStanding = typeof DomainStanding.Type;
 
@@ -366,6 +388,7 @@ export const DomainCountsFilter = Schema.Struct({
   /** Part of a name, in any script, or of what customers are found by. */
   search: Schema.optionalKey(OptionalLine),
   registrar: Schema.optionalKey(RegistrarName),
+  extension: Schema.optionalKey(Extension),
   /** Whether they are renewed by themselves. */
   renewal: Schema.optionalKey(Schema.Literals(["automatic", "manual"])),
   /** Lost before this day unless someone does something: it has expired, or it is not renewed. */
@@ -382,13 +405,16 @@ export const StaffDomainFilter = Schema.Struct({
 });
 export type StaffDomainFilter = typeof StaffDomainFilter.Type;
 
-/** How many domains match in each part of the list, whichever of them is shown. */
+/** How many names match in each part of the list, whichever of them is shown. */
 export const DomainCounts = Schema.Struct({
   all: Schema.Int,
   active: Schema.Int,
   expiring: Schema.Int,
   late: Schema.Int,
   differing: Schema.Int,
+  elsewhere: Schema.Int,
+  /** The extensions of those that match whichever extension is asked for. */
+  extensions: Schema.Array(Extension),
 });
 export type DomainCounts = typeof DomainCounts.Type;
 

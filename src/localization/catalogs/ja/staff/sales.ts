@@ -550,7 +550,18 @@ export const sales: StaffTexts["sales"] = {
   },
   domains: {
     search: "ドメイン名または顧客名",
-    states: { expiring: (days) => `${days.text} 日以内に期限切れ`, late: "更新遅れ", differing: "レジストラと不一致" },
+    states: {
+      expiring: (days) => `${days.text} 日以内に期限切れ`,
+      late: "更新遅れ",
+      differing: "レジストラと不一致",
+      elsewhere: "向き先が他のサーバー",
+      unsafe: "問題のある証明書",
+      external: "外部",
+    },
+    lookAgain: "すべて再確認する",
+    ordered: "確認を開始済み",
+    differs: "不一致",
+    certificateUntil: "証明書の期限",
     added: "追加日",
     expiresOn: "有効期限",
     registrar: "レジストラ",
@@ -558,14 +569,6 @@ export const sales: StaffTexts["sales"] = {
   whois: {
     name: "ドメイン名",
     record: "レジストリの登録情報（WHOIS）",
-  },
-  hosted: {
-    show: "表示",
-    astray: "向き先が他社またはなし",
-    certificates: "問題のある証明書",
-    none: "ドメインなし",
-    lookAgain: "すべて再確認する",
-    ordered: "確認を開始済み",
   },
   findings: {
     none: "差異なし",

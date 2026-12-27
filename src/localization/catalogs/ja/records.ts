@@ -696,7 +696,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `日次処理の一部を完了：${dailyTasks(format, tasks)}`
       : `日次処理の一部を完了（${format.number(failures)} 件失敗）：${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
+  HostedLooksOrdered: ({ names }) => `${format.number(names)} 件のドメイン名を再確認`,
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,

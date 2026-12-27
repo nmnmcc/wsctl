@@ -198,7 +198,6 @@ export const titles: StaffTexts["titles"] = {
   Log: "紀錄",
   LogEntry: "紀錄詳情",
   DomainFindings: "與註冊商的差異",
-  HostedDomains: "託管的網域",
   Whois: "查詢網域",
   Failure: "失敗的工作",
   Calendar: "行事曆",

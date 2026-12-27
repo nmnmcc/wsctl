@@ -245,7 +245,7 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
 
   test.effect("do not end the worker that tells them if they interrupt themselves", () =>
     Effect.gen(function* () {
-      yield* happens({ _tag: "HostedLooksOrdered", services: 1 });
+      yield* happens({ _tag: "HostedLooksOrdered", names: 1 });
       yield* World.handle(yield* onlyFor("attentive"), 8);
       assert.lengthOf(yield* failures, 1);
     }),

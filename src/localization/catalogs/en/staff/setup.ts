@@ -102,6 +102,10 @@ export const setup = {
   settings: {
     others: {
       window: "Consent window",
+      /** A link to the map for search engines. */
+      mapped: (count: Count) =>
+        plural(count, { one: `${count.text} page in the site map`, other: `${count.text} pages in the site map` }),
+      addScript: "Add script",
       none: "None",
       measurementId: "Measurement ID",
       url: "Service address",
@@ -176,7 +180,8 @@ export const setup = {
       colors: "Colours",
       sheet: "Style sheet",
       found: "Search engines",
-      others: "Statistics and external scripts",
+      others: "Statistics",
+      scripts: "Scripts",
       paper: "Paper and logo",
       documentTexts: "Document texts",
       published: "Published information",
@@ -321,6 +326,8 @@ export const setup = {
     widths: { wide: "Desktop", narrow: "Phone" },
   },
   front: {
+    /** Back from the texts to what the pages are made of. */
+    everyPart: "Page sections",
     everywhere: "All pages",
     start: "Start page",
     parts: {
@@ -392,6 +399,14 @@ export const setup = {
   ownWords: {
     search: "Search texts",
     edit: "Edit text",
+    /** To the texts where they stand. */
+    inPreview: "In the preview",
+    unchosen: "No text selected",
+    /** How often the text is there. */
+    onPage: "On this page",
+    /** Those that do not stand open. */
+    others: (count: Count) =>
+      plural(count, { one: `${count.text} more language`, other: `${count.text} more languages` }),
     textHint: "Keep {{1}}; empty: default text",
     more: (count: string) => `More matches: ${count}`,
     views: {

@@ -197,7 +197,6 @@ export const titles = {
   Log: "Logs",
   LogEntry: "Entry",
   DomainFindings: "Differences at registrars",
-  HostedDomains: "Hosted domains",
   Whois: "Look up a domain",
   Failure: "Failed job",
   Calendar: "Calendar",

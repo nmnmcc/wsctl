@@ -201,6 +201,7 @@ export const customers = {
   holdings: {
     go: "Apply",
     deeds: {
+      Renew: "Renew",
       Spare: "Postpone suspension",
       Gateway: "Payment method",
       ServiceStatus: "Service status",
