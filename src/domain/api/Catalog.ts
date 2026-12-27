@@ -397,8 +397,8 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       error,
     }),
     /**
-     * The same as a file for a spreadsheet, a row for each extension with what a registration, a renewal and a transfer
-     * cost, what customers pay for them, and what is left.
+     * The extensions of domains that are sold, as a file for a spreadsheet (CSV): a row for each with what a registration, a
+     * renewal and a transfer cost, what customers pay for them, and what is left.
      */
     HttpApiEndpoint.get("extensionsFile", "/extension-file", { query: ExtensionLook, success: csv, error }),
     /** Begins to sell domains with an extension. */
