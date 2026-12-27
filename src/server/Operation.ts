@@ -8,7 +8,7 @@
  * which makes changes to one account happen one after the other. A change
  * requires `Account`, and only `withAccount` provides it.
  */
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { Array, Context, DateTime, Effect, MutableRef, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -24,7 +24,7 @@ import { companyCountry, setting, Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { CustomerStatus } from "#domain/Vocabulary";
 
-import { Actor, type ActorKind, columns } from "./Actor.ts";
+import { actingAdmin, Actor, type ActorKind, columns } from "./Actor.ts";
 import { apart, remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -290,6 +290,27 @@ const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concer
 /** Writes into the log what the operation does, and whose account it concerns. A hook that is named is told of it. */
 export const audit = (activity: Activity, customerId: CustomerId | null = null, hook?: HookId) =>
   note(activity, { customerId }, hook);
+
+/**
+ * Writes into the log that an administrator works on something, and then not again for some minutes. A draft that saves
+ * itself whenever nobody types would hide there whatever else happens. What has an ID is the same thing under another
+ * name too, as that may be what is being typed.
+ */
+export const auditWork = Effect.fn("auditWork")(function* (activity: Activity) {
+  const writer = yield* Writer;
+  const actorId = yield* actingAdmin;
+  const { activities } = tables;
+  const given = sql`${sql.param(activity, activities.activity)}::jsonb`;
+  const isSame = sql`${activities.activity} - 'name' = ${given} - 'name'
+    and (${activities.names} <> '[]' or ${activities.activity} = ${given})`;
+  const isSaid =
+    actorId !== null &&
+    (yield* writer.$count(
+      activities,
+      and(eq(activities.actorId, actorId), gt(activities.createdAt, sql`now() - interval '10 minutes'`), isSame),
+    )) > 0;
+  if (!isSaid) yield* audit(activity);
+});
 
 /** Writes into the log what the operation does about someone who signs in, and in which account they are. */
 export const auditPerson = (person: Person, activity: Activity, customerId: CustomerId | null = null) =>

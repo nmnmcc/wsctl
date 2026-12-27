@@ -1,5 +1,6 @@
 /** The help as staff write it: what readers see of it, how translations fall behind, and the sections around it. */
 import { assert, layer } from "@effect/vitest";
+import { sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema } from "effect";
 
 import type { ArticleTextInput } from "#domain/ArticleTexts";
@@ -17,6 +18,8 @@ import type { Readers } from "#domain/Vocabulary";
 import * as Articles from "#server/Articles";
 import * as Categories from "#server/Categories";
 import * as Content from "#server/Content";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
 import { inquiry, operation } from "#server/Operation";
 
@@ -173,6 +176,32 @@ layer(World.layer, { buildPerTest: true })("The articles of the help", (test) =>
       assert.deepStrictEqual(yield* stateOf(id, "de"), [["missing", 0, 3, false]]);
       assert.deepStrictEqual(yield* readIn(id, "de"), ["Point a domain", steps]);
       yield* Schema.encodeEffect(ArticleRecord)(yield* viewed(id));
+    }),
+  );
+
+  test.effect("are in the log once for as long as somebody goes on writing", () =>
+    Effect.gen(function* () {
+      const [ada, grace] = [yield* addAdmin("Ada"), yield* addAdmin("Grace")];
+      const id = yield* addArticle(yield* addSection("Domains")).pipe(asAdmin(ada));
+      const { read } = yield* Database;
+      const written = Effect.map(
+        read.query.activities.findMany({ orderBy: { id: "asc" } }),
+        Array.filter(({ activity }) => activity._tag === "ArticleWritten"),
+      );
+      const saves = (title: string) => write(id, "en", { title, body: "Text" });
+      yield* saves("One").pipe(asAdmin(ada));
+      yield* saves("One t").pipe(asAdmin(ada));
+      yield* saves("One two").pipe(asAdmin(grace));
+      yield* saves("One two three").pipe(asAdmin(ada));
+      assert.lengthOf(yield* written, 2);
+      World.isWith(yield* viewed(id), { title: { en: "One two three" } });
+
+      // Whoever writes again later is named again.
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.activities).set({ createdAt: sql`now() - interval '11 minutes'` })),
+      );
+      yield* saves("One two four").pipe(asAdmin(ada));
+      assert.lengthOf(yield* written, 3);
     }),
   );
 

@@ -156,6 +156,7 @@ export const common: Common = {
     done: "Concluído",
     refused: "Não alterados",
   },
+  savesItself: "Salvo automaticamente",
   unsaved: (changes: Count): string =>
     plural(changes, {
       one: `${changes.text} alteração`,

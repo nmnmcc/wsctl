@@ -37,8 +37,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
       yield* fill("Paragraph: 1", "Öffnen Sie die Mail.");
       yield* press("Save");
       yield* figure("1 of 2");
+      // It saves itself once nobody types any more.
       yield* fill("Paragraph: 2", "Drücken Sie **Drucken**.");
-      yield* press("Save");
       yield* figure("2 of 2");
       yield* looksRight;
       yield* press("Publish");

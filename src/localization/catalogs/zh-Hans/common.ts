@@ -154,6 +154,7 @@ export const common: Common = {
     done: "已完成",
     refused: "未更改",
   },
+  savesItself: "自动保存",
   unsaved: (changes: Count): string => `${changes.text} 处更改`,
   discarding: {
     question: "放弃更改",

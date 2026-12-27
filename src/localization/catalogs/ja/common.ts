@@ -154,6 +154,7 @@ export const common: Common = {
     done: "完了",
     refused: "変更できなかった項目",
   },
+  savesItself: "自動的に保存されます",
   unsaved: (changes: Count): string => `${changes.text} 件の変更`,
   discarding: {
     question: "変更を破棄",
