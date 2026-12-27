@@ -98,7 +98,6 @@ const own = [
   "Customer",
   "CustomerContacts",
   "CustomerCredit",
-  "CustomerData",
   "CustomerFiles",
   "CustomerMail",
   "CustomerMails",
