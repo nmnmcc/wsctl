@@ -104,7 +104,7 @@ export const PriceList = <M>(
       {
         name: cycle.monthly,
         isNumber: true,
-        room: 7,
+        room: 7.5,
         cell: ({ offers }) => Costs(h, words, store, currency, shortestOf(offers)),
       },
       {
@@ -114,6 +114,7 @@ export const PriceList = <M>(
       },
       {
         name: null,
+        room: 8,
         cell: (row) =>
           row.isSoldOut
             ? Status(h, "quiet", store.soldOut)

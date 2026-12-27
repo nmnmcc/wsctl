@@ -768,25 +768,27 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("propose the country of a visitor only if its prices are those of the store, and that one first", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const browser = yield* browsers;
-      const proposed = Effect.fnUntraced(function* (locale: string) {
-        const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
-        yield* asked(() => page.goto(at("/store")));
-        yield* fillCart(page);
-        yield* checkOut(page);
-        const country = page.getByRole("combobox", { name: "Land" });
-        // Nothing is chosen before the list has come.
-        const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
-        return { first, chosen: yield* asked(() => country.inputValue()) };
-      });
-      assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
-      // The store has shown the prices of Japan, so whoever is elsewhere says that, and sees what changes.
-      assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "" });
-      assert.deepStrictEqual(yield* proposed("de-JP"), { first: "Japan", chosen: "JP" });
-    }).pipe(Effect.scoped),
+  it.effect(
+    "begin at the checkout with the country whose prices they have shown, and offer that of the operator first",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const browser = yield* browsers;
+        const proposed = Effect.fnUntraced(function* (locale: string) {
+          const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
+          yield* asked(() => page.goto(at("/store")));
+          yield* fillCart(page);
+          yield* checkOut(page);
+          const country = page.getByRole("combobox", { name: "Land" });
+          // Nothing is chosen before the list has come.
+          const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
+          return { first, chosen: yield* asked(() => country.inputValue()) };
+        });
+        assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
+        // The store has shown the prices of Austria already.
+        assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "AT" });
+        assert.deepStrictEqual(yield* proposed("de-JP"), { first: "Japan", chosen: "JP" });
+      }).pipe(Effect.scoped),
   );
 
   it.effect("tell a visitor the taxes of where their browser is from the first page to the checkout", () =>
@@ -806,9 +808,9 @@ layer(services, {
       yield* asked(() => page.getByText("Japan", { exact: false }).first().waitFor());
       yield* asked(() => said.waitFor({ state: "detached" }));
       assert.notStrictEqual(yield* due, before);
-      // Domains have no taxes in the sample, so nothing is said of any.
+      // Domains are taxed as well, and for the country that was chosen.
       yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => page.getByText("Zuzüglich", { exact: false }).count()), 0);
+      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
     }).pipe(Effect.scoped),
   );
 
