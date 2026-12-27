@@ -8,15 +8,26 @@ import { Find } from "./Find.ts";
 import { IconName } from "./Icon.ts";
 import { Page } from "./Page.ts";
 import { Head } from "./Record.ts";
+import { Status } from "./Show.ts";
 import { Words } from "./Words.ts";
 
 const WaysOn = Schema.Struct({
   /** The address that was asked for. */
   path: Schema.String,
+  /** What it would be about, such as an order, if the address tells. */
+  about: Schema.NullOr(Schema.String),
   /** The likeliest first. */
   links: Schema.Array(Schema.Struct({ label: Schema.String, icon: IconName, href: Schema.String })),
   /** Where to look for what was meant, if there is such a place, beginning with what the address tells of it. */
-  search: Schema.NullOr(Schema.Struct({ address: Schema.String, label: Schema.String, sought: Schema.String })),
+  search: Schema.NullOr(
+    Schema.Struct({
+      address: Schema.String,
+      label: Schema.String,
+      sought: Schema.String,
+      /** What the address of the search calls it. */
+      name: Schema.String,
+    }),
+  ),
 });
 export type WaysOn = typeof WaysOn.Type;
 
@@ -39,17 +50,20 @@ export const Missing = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const { ways, words } = h.reads;
-    const title = words.messages.common.missingPage;
+    const { common } = words.messages;
+    const title = ways.about ?? common.missingPage;
     return Page(h, {
       props: { title, isPrivate: true },
       view: (page) =>
-        h.section
-          .class("stack stack-l")
-          .children(
-            Head(h, { title: page.title(h.h1.class("display")), about: h.code(ways.path) }),
-            ways.search !== null && Find(h, words, ways.search),
-            h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
-          ),
+        h.section.class("stack stack-l").children(
+          Head(h, {
+            title: page.title(ways.about === null ? h.h1.class("display") : h.h1),
+            state: ways.about !== null && Status(h, "bad", common.notThere),
+            about: h.code(ways.path),
+          }),
+          ways.search !== null && Find(h, words, ways.search),
+          h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
+        ),
     });
   },
 });
@@ -68,10 +82,10 @@ export const above = <A extends { readonly href: () => string }>(
 
 const identifiers = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
 
-/** The words in a part of an address, without what only programs read. */
+/** The words and numbers in a part of an address, without what only programs read. */
 export const wordsIn = (part: string): string => {
   const text = Option.getOrElse(Option.liftThrowable(decodeURIComponent)(part), () => part);
-  const words = pipe(text, String.replace(identifiers, " "), String.matchAll(/\p{L}[\p{L}\p{M}\p{N}]*/gu));
+  const words = pipe(text, String.replace(identifiers, " "), String.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu));
   return String.takeLeft(100)(
     Array.join(
       Array.map(Array.fromIterable(words), ([word]) => word),

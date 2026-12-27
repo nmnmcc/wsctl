@@ -46,7 +46,7 @@ const Message = UiSchema.TaggedEnum({
 const plain = (text: string) => pipe(normalized("NFKD")(text), String.replace(/\p{M}/gu, ""), String.toLowerCase);
 
 /** Whether a text has every word that someone has typed. */
-const has = (search: string) => {
+export const has = (search: string) => {
   const words = Array.filter(String.split(/\s+/)(plain(search)), String.isNonEmpty);
   return (text: string) => {
     const whole = plain(text);

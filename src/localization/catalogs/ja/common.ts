@@ -243,6 +243,7 @@ export const common: Common = {
   nothing: "ありません",
   notFound: "見つかりませんでした",
   missingPage: "ページが見つかりません",
+  notThere: "存在しません",
   forbiddenPage: "アクセスできません",
   einvoice: {
     title: "電子請求書",

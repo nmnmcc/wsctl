@@ -243,6 +243,13 @@ export const support: StaffTexts["support"] = {
     name: "名前",
     message: "本文",
     question: (name) => `「${name}」を削除`,
+    search: "名前、カテゴリー、本文",
+    languages: (count) => `${count.text} 言語`,
+    preview: "プレビュー",
+    usage: "使用回数",
+    used: (days) => `過去 ${days.text} 日間`,
+    rewritten: "送信前に変更",
+    changed: "最終更新",
   },
   succession: {
     successor: "置き換え先",

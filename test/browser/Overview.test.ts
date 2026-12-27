@@ -23,6 +23,35 @@ layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The pages for staff", (it) => {
+  it.effect("lead on from a page that is missing: to its list, and to a search for what the address tells", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const main = page.locator("main");
+      const search = main.getByRole("searchbox");
+      const here = page.locator("nav [aria-current=page]");
+      yield* asked(() =>
+        page.goto(at("/admin/orders/01981b6c-0000-7000-8000-000000000003"), { waitUntil: "networkidle" }),
+      );
+      yield* asked(() => main.getByRole("heading", { level: 1, name: "Order", exact: true }).waitFor());
+      yield* asked(() => main.getByText("Does not exist").waitFor());
+      assert.strictEqual(yield* asked(() => search.inputValue()), "");
+      assert.deepStrictEqual(yield* asked(() => here.allInnerTexts()), ["Orders"]);
+      yield* asked(() => main.locator("a.button", { hasText: "Orders" }).click());
+      yield* asked(() => page.waitForURL("**/admin/orders"));
+
+      // Whoever knows the number of an order gets to it, as no address has it.
+      yield* asked(() => page.goto(at("/admin/orders/1402"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("heading", { level: 1, name: "Page not found" }).waitFor());
+      assert.strictEqual(yield* asked(() => search.inputValue()), "1402");
+      assert.deepStrictEqual(yield* asked(() => here.allInnerTexts()), ["Orders"]);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => search.press("Enter"));
+      yield* asked(() => page.waitForURL("**/admin/search?q=1402"));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show staff what waits, by kind and by who looks after it", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

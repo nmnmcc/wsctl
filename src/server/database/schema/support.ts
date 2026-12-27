@@ -766,6 +766,11 @@ export const cannedReplies = snakeCase.table("canned_replies", {
   category: text().notNull().default(""),
   name: text().notNull(),
   message: json(TranslatedBody).notNull(),
+  /** When it was changed last, and by whom. */
+  changedAt: instant(),
+  changedById: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
 });
 
 /** Into which messages a canned reply was put, by which staff see which ones are of use. */
@@ -780,6 +785,8 @@ export const cannedReplyUses = snakeCase.table(
       .$type<TicketReplyId>()
       .notNull()
       .references(() => ticketReplies.id, { onDelete: "cascade" }),
+    /** Whether the message went out without the text as it was put in. */
+    isRewritten: boolean().notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.cannedReplyId, t.replyId] }), index().on(t.replyId)],
 );
