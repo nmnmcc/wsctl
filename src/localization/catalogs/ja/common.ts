@@ -295,6 +295,7 @@ export const common: Common = {
   conversation: {
     label: "やり取り",
     earlier: (count) => `以前のメッセージ（${count}件）`,
+    ofTicket: (number, count) => `お問い合わせ ${number} のメッセージ（${count}件）`,
     stale: "接続なし。新しいメッセージを取得できません",
     edited: "編集済み",
     formerNumbers: "以前の番号",

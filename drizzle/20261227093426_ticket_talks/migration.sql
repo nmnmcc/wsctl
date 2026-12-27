@@ -1,0 +1,1 @@
+ALTER TABLE "project_tickets" ADD COLUMN "talk_until" timestamptz;

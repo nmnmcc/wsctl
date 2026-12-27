@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { AttachmentId } from "#domain/Ids";
+import type { TicketTalk } from "#domain/Projects";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
 import { Attached } from "./Attached.ts";
@@ -98,3 +99,29 @@ export const Conversation = <
       !isReversed && inView,
     );
 };
+
+/**
+ * What was written in a ticket before its work became the project that somebody looks at. It opens by its title, as the
+ * project has a conversation of its own.
+ */
+export const TalkBefore = <M, C extends View.Children<M>[number]>(
+  h: Html.H<M>,
+  words: Wording,
+  { number, replies }: TicketTalk,
+  {
+    link,
+    ...each
+  }: {
+    /** What leads to the ticket. */
+    readonly link: C;
+    readonly voice: (reply: ReplyView) => Voice;
+    readonly href: (file: AttachmentId) => string;
+  },
+) =>
+  Unfold(
+    h,
+    words.messages.common.conversation.ofTicket(number, words.format.number(replies.length)),
+    h.div
+      .class("stack")
+      .children(h.p(link), Conversation(h, words, replies, { ...each, actions: () => null, below: () => null })),
+  ).key(number);

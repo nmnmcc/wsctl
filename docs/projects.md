@@ -146,6 +146,11 @@ is billed by the hour at the rate that they accepted, and has the hours as agree
 pay at most, and **Costs** how much of it is used up. Further hours that they accept in the same ticket at the same
 rate are added, as long as the project is open. Hours at another rate become a project of their own.
 
+What both sides wrote in the ticket until the hours were accepted goes along: it stands folded up among the messages of the
+project, with its files. It stays in the ticket, so that what you change, black out or delete there changes here as well. Only
+those see it who may read the ticket. Your notes and what was written later stay in the ticket alone, until more hours
+are accepted there.
+
 ## Messages, files and mails
 
 A **note** is for staff alone. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail and watches the

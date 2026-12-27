@@ -299,6 +299,7 @@ export const common: Common = {
   conversation: {
     label: "Nachrichten",
     earlier: (count) => `Frühere Nachrichten (${count})`,
+    ofTicket: (number, count) => `Nachrichten der Anfrage ${number} (${count})`,
     stale: "Keine Verbindung, neue Nachrichten fehlen",
     edited: "Bearbeitet",
     formerNumbers: "Frühere Nummern",
