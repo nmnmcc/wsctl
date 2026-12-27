@@ -90,6 +90,10 @@ const blankFilter = (column: string, kind: Filterable, modules: NamedModules): W
     } satisfies Record<ReturnType<typeof askedOf>, Written>
   )[askedOf(kind)];
 
+/** A day and a number of days have nothing in common, so that another test begins afresh. */
+const dayFilter = (column: string, test: (typeof tests.day)[number]): Written =>
+  test === "last" || test === "next" ? { column, test, value: 30 } : { column, test, value: "" };
+
 const decodeCell = Schema.decodeUnknownOption(Cell);
 const readDay = Schema.decodeUnknownOption(CalendarDate);
 const readContents = Schema.decodeUnknownOption(ExportContents);
@@ -111,6 +115,10 @@ const choiceText = ({ texts, words }: Reads, filterable: Filterable, value: stri
 /** What a filter asks, in one line. */
 export const filterText = (reads: Reads, kind: ExportKind, { column, test, value }: Filter): string => {
   const { format } = reads.words;
+  const own = reads.texts.reports.exports;
+  if (test === "last" || test === "next") {
+    return own.around[test](reads.texts.report.column[column], format.count(value));
+  }
   const written = Predicate.isNumber(value)
     ? format.number(value)
     : test === "from" || test === "until"
@@ -119,7 +127,7 @@ export const filterText = (reads: Reads, kind: ExportKind, { column, test, value
           onNone: () => value,
           onSome: (filterable) => (test === "is" ? choiceText(reads, filterable, value) : value),
         });
-  return reads.texts.reports.exports.conditions[test](reads.texts.report.column[column], written);
+  return own.conditions[test](reads.texts.report.column[column], written);
 };
 
 export const ExportInputs = <M>(
@@ -167,8 +175,10 @@ export const ExportInputs = <M>(
         );
       case "from":
       case "until":
-        return fields.segments(
-          { path, value: filter.test, set: (test) => cell.set({ ...filter, test }) },
+      case "last":
+      case "next":
+        return fields.select(
+          { path, value: filter.test, set: (test) => cell.set(dayFilter(filter.column, test)) },
           { label: own.test, options: Array.map(tests.day, (value) => ({ value, label: own.tests[value] })) },
         );
       default:
@@ -204,6 +214,12 @@ export const ExportInputs = <M>(
         return fields.decimal(
           { path, value: filter.value, set: (value) => cell.set({ ...filter, value }) },
           { label: own.value, ...(filterable === "Money" ? { hint: own.amountHint } : {}) },
+        );
+      case "last":
+      case "next":
+        return fields.integer(
+          { path, value: filter.value, set: (value) => cell.set({ ...filter, value }) },
+          { label: own.value, unit: own.days(words.format.count(filter.value)) },
         );
       default:
         return fields.day(

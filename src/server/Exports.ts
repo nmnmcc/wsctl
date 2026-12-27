@@ -7,6 +7,7 @@ import { eq, inArray, type SQL, sql, type SQLWrapper, type Table } from "drizzle
 import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { StaffCorrectionSelection } from "#domain/Corrections";
 import type { DomainsInFile } from "#domain/Domains";
 import {
@@ -330,7 +331,7 @@ const asNumber = (value: SQLWrapper, isMoney: boolean) =>
     ? sql`((${value} ->> 'amount')::numeric / 10::numeric ^ (${value} -> 'currency' ->> 'decimals')::int)`
     : sql`(${value})::numeric`;
 
-const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter): SQL => {
+const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter, today: CalendarDate.CalendarDate): SQL => {
   switch (filter.test) {
     case "contains":
       return sql`${asText(value)} ilike ${containing(filter.value)}`;
@@ -342,8 +343,12 @@ const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter): SQL =
       return sql`${asNumber(value, isMoney)} <= ${filter.value}`;
     case "from":
       return sql`(${value})::date >= ${filter.value}::date`;
-    default:
+    case "until":
       return sql`(${value})::date <= ${filter.value}::date`;
+    case "last":
+      return sql`(${value})::date between ${CalendarDate.addDays(today, -filter.value)}::date and ${today}::date`;
+    default:
+      return sql`(${value})::date between ${today}::date and ${CalendarDate.addDays(today, filter.value)}::date`;
   }
 };
 
@@ -352,13 +357,13 @@ const foundBy = Effect.fnUntraced(function* (
   { filters, kind }: Pick<ExportContents, "filters" | "kind">,
   ...only: ReadonlyArray<SQL>
 ) {
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const query: Query<ExportKind> = zoned(DateTime.zoneToString(settings.timeZone))[kind];
   const values: Readonly<Record<string, SQLWrapper>> = query.columns;
   const conditions = Array.getSomes(
     Array.map(filters, (filter) =>
       Option.map(Record.get(values, filter.column), (value) =>
-        conditionOf(value, Option.contains(columnOf(kind, filter.column), "Money"), filter),
+        conditionOf(value, Option.contains(columnOf(kind, filter.column), "Money"), filter, today),
       ),
     ),
   );
