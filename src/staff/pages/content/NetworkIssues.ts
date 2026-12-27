@@ -12,13 +12,13 @@ import { Page } from "#components/Page";
 import { Moment, Pager, Status } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { IssueStage, type NetworkIssueRecord } from "#domain/IssueRecords";
 import { IssueKind } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Texts } from "../../Texts.ts";
 
 class ListNetworkIssues extends UiHttpApi.QueryService<ListNetworkIssues>()("staff/ListNetworkIssues", {
@@ -44,7 +44,7 @@ export const NetworkIssues = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
-    issues: { query: ListNetworkIssues, args: ({ props }) => ({ query: props.route.search }) },
+    issues: { query: ListNetworkIssues, args: ({ props }) => ({ query: Struct.omit(props.route.search, ["saving"]) }) },
     counts: { query: CountNetworkIssues, args: () => ({}) },
     servers: { query: ListDisturbedServers, args: () => ({}) },
   },
@@ -58,7 +58,7 @@ export const NetworkIssues = Html.component({
       const { common, vocabulary } = messages;
       const { announcements, networkIssues: own } = texts.content;
       const { setup, titles } = texts;
-      const filter = h.props.route.search;
+      const { before, saving, ...filter } = h.props.route.search;
       const servers = Option.getOrElse(AsyncResult.value(h.queries.servers), Array.empty);
       const counts = AsyncResult.value(h.queries.counts);
       const add = { label: titles.NewNetworkIssue, href: StaffRoute.NewNetworkIssue.href() };
@@ -72,7 +72,7 @@ export const NetworkIssues = Html.component({
         ),
         isCurrent: filter.stage === stage,
         href: StaffRoute.NetworkIssues.href({
-          search: { ...Struct.omit(filter, ["before", "stage"]), ...(stage === undefined ? {} : { stage }) },
+          search: { ...Struct.omit(filter, ["stage"]), ...(stage === undefined ? {} : { stage }) },
         }),
       });
 
@@ -84,38 +84,51 @@ export const NetworkIssues = Html.component({
             ? "–"
             : format.duration(DateTime.distance(startsAt, endsAt));
 
+      const parts = [
+        FilterText({ label: announcements.title, name: "search", value: filter.search }),
+        FilterChoice({
+          label: own.kind,
+          name: "kind",
+          value: filter.kind,
+          options: Array.map(IssueKind.literals, (value) => ({ value, label: vocabulary.issueKind[value] })),
+        }),
+        ...(servers.length > 1
+          ? [
+              FilterChoice({
+                label: own.server,
+                name: "serverId",
+                value: filter.serverId,
+                options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
+              }),
+            ]
+          : []),
+        FilterSpan({
+          label: own.startsAt,
+          from: { name: "from", value: filter.from },
+          until: { name: "until", value: filter.until },
+        }),
+      ];
+
       return Page(h, {
         props: { title: titles.NetworkIssues },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Heading(h, page.title(h.h1), add),
             h.div.class("stack").children(
-              Views(h, titles.NetworkIssues, [
-                view(undefined, common.all),
-                ...Array.map(IssueStage.literals, (stage) => view(stage, own.stages[stage])),
-              ]),
-              Filter(
-                h,
-                FilterText({ label: announcements.title, name: "search", value: filter.search }),
-                FilterChoice({
-                  label: own.kind,
-                  name: "kind",
-                  value: filter.kind,
-                  options: Array.map(IssueKind.literals, (value) => ({ value, label: vocabulary.issueKind[value] })),
-                }),
-                servers.length > 1 &&
-                  FilterChoice({
-                    label: own.server,
-                    name: "serverId",
-                    value: filter.serverId,
-                    options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
-                  }),
-                FilterSpan({
-                  label: own.startsAt,
-                  from: { name: "from", value: filter.from },
-                  until: { name: "until", value: filter.until },
-                }),
-              ),
+              SavedViews(h, {
+                props: {
+                  label: titles.NetworkIssues,
+                  tabs: [
+                    view(undefined, common.all),
+                    ...Array.map(IssueStage.literals, (stage) => view(stage, own.stages[stage])),
+                  ],
+                  list: "NetworkIssues",
+                  asked: { _tag: "NetworkIssues", filter },
+                  parts,
+                  saving,
+                },
+              }),
+              Filter(h, ...parts),
               Loaded(h, words, h.queries.issues, (issues) =>
                 h.div.class("stack").children(
                   Table(h, words, {
@@ -141,7 +154,7 @@ export const NetworkIssues = Html.component({
                       { name: setup.servers.lasted, isNumber: true, cell: lasted },
                     ],
                   }),
-                  Pager(h, words, filter.before, nextOf(issues), (search) =>
+                  Pager(h, words, before, nextOf(issues), (search) =>
                     StaffRoute.NetworkIssues.href({ search: { ...filter, ...search } }),
                   ),
                 ),

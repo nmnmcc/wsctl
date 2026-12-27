@@ -1,16 +1,20 @@
 /** The lists that staff narrow down and keep: what is in them for whom, who may change them, and who is told of it. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref } from "effect";
+import { Array, DateTime, Effect, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AdminId, SavedViewId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
 import type { ListCondition, ListConditions } from "#domain/TicketConditions";
+import type { IssueKind } from "#domain/Vocabulary";
+import * as Articles from "#server/Articles";
+import * as Categories from "#server/Categories";
 import { Writer } from "#server/database/Database";
 import { domains } from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
+import * as Network from "#server/Network";
 import { inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as SavedViews from "#server/SavedViews";
@@ -73,6 +77,23 @@ const addClerk = Effect.fnUntraced(function* (name: string, permissions: Readonl
   const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut: [] }));
   return { roleId, id: yield* addAdmin(name, [], { roleId }) };
 });
+
+/** Notes an outage or some work that nobody is told of yet. */
+const issue = (kind: IssueKind, title: string) =>
+  Effect.flatMap(DateTime.now, (startsAt) =>
+    operation(
+      Network.addIssue({
+        title: { en: title },
+        kind,
+        serverId: null,
+        parts: [],
+        priority: "medium",
+        startsAt,
+        assigneeId: null,
+        update: null,
+      }),
+    ),
+  );
 
 /** What mails have said is new, with how many there were. */
 const news = Effect.gen(function* () {
@@ -224,6 +245,51 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
         Array.map(yield* countsFor(ben, "Customers"), ([name]) => name),
         ["All", "Renamed", "Role"],
       );
+    }),
+  );
+
+  test.effect("are there for promotions, help articles and network issues, and tell of new ones by their names", () =>
+    Effect.gen(function* () {
+      const ann = yield* addAdmin("Ann");
+      const { id: ben } = yield* addClerk("Ben", ["content"]);
+      const outages: ViewConditions = { _tag: "NetworkIssues", filter: { kind: "outage" } };
+      yield* issue("outage", "Mails arrive late");
+      yield* issue("maintenance", "Another disk");
+      const categoryId = yield* operation(
+        Categories.add({ parentId: null, name: { en: "Mail" }, readers: "everyone", position: 0 }),
+      );
+      yield* operation(
+        Articles.add({
+          categoryId,
+          title: { en: "Read your mail" },
+          body: { en: "Sign in." },
+          readers: "customers",
+          position: 0,
+          tags: [],
+          publishedAt: null,
+        }),
+      );
+      assert.strictEqual(yield* countOf(ann, outages), 1);
+      assert.strictEqual(yield* countOf(ann, { _tag: "NetworkIssues", filter: { stage: "draft" } }), 2);
+      assert.strictEqual(yield* countOf(ann, { _tag: "NetworkIssues", filter: { search: "disk" } }), 1);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Articles", filter: { state: "draft" } }), 1);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Articles", filter: { readers: "nobody" } }), 0);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Promotions", filter: { state: "running" } }), 0);
+
+      // Who sees no promotions finds no views of them, also if they are for everybody.
+      yield* keep(ann, {
+        name: "Running",
+        conditions: { _tag: "Promotions", filter: {} },
+        reader: { _tag: "Everyone" },
+      });
+      yield* keep(ann, { name: "Outages", conditions: outages, reader: { _tag: "Everyone" }, isWatched: true });
+      assert.isEmpty(yield* countsFor(ben, "Promotions"));
+      assert.deepStrictEqual(yield* countsFor(ben, "NetworkIssues"), [["Outages", 1]]);
+      yield* SavedViews.tell;
+      yield* issue("outage", "Websites are down");
+      yield* TestClock.adjust("1 hour");
+      yield* SavedViews.tell;
+      assert.deepStrictEqual(yield* news, [[1, "Websites are down"]]);
     }),
   );
 

@@ -16,7 +16,6 @@ import { Day, Moment, Pager } from "#components/Show";
 import { Sorting } from "#components/Sorting";
 import { nextOf, Rows, Table } from "#components/Table";
 import { told } from "#components/Toasts";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
 import type { CategoryId } from "#domain/Ids";
@@ -24,6 +23,7 @@ import { endonyms, Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -70,7 +70,7 @@ export const Articles = Html.component({
   queries: {
     articles: {
       query: ListArticles,
-      args: ({ props }) => ({ query: Struct.omit(props.route.search, ["edit", "remove"]) }),
+      args: ({ props }) => ({ query: Struct.omit(props.route.search, ["edit", "remove", "saving"]) }),
     },
     figures: { query: GetArticleFigures, args: () => ({}) },
     categories: { query: ListCategories, args: () => ({}) },
@@ -107,7 +107,7 @@ export const Articles = Html.component({
       const { common, vocabulary } = messages;
       const { articles: own, categories: sections, announcements } = texts.content;
       const { route } = h.props;
-      const { before, edit: _, remove: __, ...search } = route.search;
+      const { before, edit: _, remove: __, saving, ...search } = route.search;
       const at = (next: typeof route.search) => StaffRoute.Articles.href({ search: next });
       const figures = Option.getOrUndefined(AsyncResult.value(h.queries.figures));
       const states = articleStates(texts);
@@ -200,6 +200,28 @@ export const Articles = Html.component({
         );
       };
 
+      const parts = [
+        FilterText({ label: common.search, name: "search", value: search.search }),
+        FilterChoice({
+          label: own.readers,
+          name: "readers",
+          value: search.readers,
+          options: readersIn(words),
+        }),
+        FilterChoice({
+          label: common.language,
+          name: "language",
+          value: search.language,
+          options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
+        }),
+        FilterChoice({
+          label: own.writer,
+          name: "writer",
+          value: search.writer,
+          options: Array.map(figures?.writers ?? [], ({ id, name }) => ({ value: id, label: name })),
+        }),
+      ];
+
       return Page(h, {
         props: { title: texts.titles.Articles },
         view: (page) =>
@@ -214,39 +236,23 @@ export const Articles = Html.component({
                 }),
               ],
             }),
-            Views(
-              h,
-              announcements.state,
-              stateViews(words, {
-                names: states,
-                counts: figures?.states ?? {},
-                all: figures?.all,
-                now: search.state,
-                href: (state) => at(state === undefined ? {} : { state }),
-              }),
-            ),
-            Filter(
-              h,
-              FilterText({ label: common.search, name: "search", value: search.search }),
-              FilterChoice({
-                label: own.readers,
-                name: "readers",
-                value: search.readers,
-                options: readersIn(words),
-              }),
-              FilterChoice({
-                label: common.language,
-                name: "language",
-                value: search.language,
-                options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
-              }),
-              FilterChoice({
-                label: own.writer,
-                name: "writer",
-                value: search.writer,
-                options: Array.map(figures?.writers ?? [], ({ id, name }) => ({ value: id, label: name })),
-              }),
-            ),
+            SavedViews(h, {
+              props: {
+                label: announcements.state,
+                tabs: stateViews(words, {
+                  names: states,
+                  counts: figures?.states ?? {},
+                  all: figures?.all,
+                  now: search.state,
+                  href: (state) => at(state === undefined ? {} : { state }),
+                }),
+                list: "Articles",
+                asked: { _tag: "Articles", filter: search },
+                parts,
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Loaded(h, words, h.queries.categories, (categories) =>
               h.div
                 .class("stack")

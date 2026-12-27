@@ -95,6 +95,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
  * anew, which changes nothing there. Whoever sees a role that may do no more than they do may look at the pages as it does.
  */
 const own = [
+  "Articles",
   "Balances",
   "Billables",
   "Calendar",
@@ -117,6 +118,7 @@ const own = [
   "Domains",
   "Invoice",
   "Invoices",
+  "NetworkIssues",
   "NewKey",
   "Note",
   "Notes",
@@ -124,6 +126,7 @@ const own = [
   "Orders",
   "Profile",
   "Projects",
+  "Promotions",
   "Queue",
   "Quote",
   "Role",

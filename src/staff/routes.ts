@@ -735,7 +735,7 @@ export const StaffRoute = Route.union({
   }),
   /** With the form for one of the sections of the help in front of it, or the question of what becomes of what is in it. */
   Articles: Route.make("/admin/articles", {
-    search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId) },
+    search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId), saving },
   }),
   /** With the last answer of a ticket in it, if it is about one. */
   NewArticle: Route.make("/admin/articles/new", { search: { ticket: Schema.optionalKey(TicketId) } }),
@@ -757,7 +757,7 @@ export const StaffRoute = Route.union({
       part: Schema.optionalKey(Schema.Literal("file")),
     },
   }),
-  NetworkIssues: Route.make("/admin/network-issues", { search: NetworkIssueFilter.fields }),
+  NetworkIssues: Route.make("/admin/network-issues", { search: { ...NetworkIssueFilter.fields, saving } }),
   /** Filled in with what does not answer at a server, if that is named. */
   NewNetworkIssue: Route.make("/admin/network-issues/new", { search: { server: Schema.optionalKey(ServerId) } }),
   /** With what staff do with it in front of it. */
@@ -842,7 +842,7 @@ export const StaffRoute = Route.union({
       shows: Schema.optionalKey(Schema.Literal("setupFee")),
     },
   }),
-  Promotions: Route.make("/admin/promotions", { search: PromotionFilter.fields }),
+  Promotions: Route.make("/admin/promotions", { search: { ...PromotionFilter.fields, saving } }),
   NewPromotion: Route.make("/admin/promotions/new", {
     search: {
       /** The one that it begins as a copy of. */

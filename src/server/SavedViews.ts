@@ -14,9 +14,11 @@ import {
   ViewConditions,
   type ViewedList,
 } from "#domain/SavedViews";
+import type { Translated } from "#domain/Translated";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, inPerson } from "./Actor.ts";
+import * as Articles from "./Articles.ts";
 import * as BillableList from "./BillableList.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -25,9 +27,21 @@ import * as DomainList from "./DomainList.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, inquiry, known as certain, Office, onItsOwn, operation } from "./Operation.ts";
+import * as Network from "./Network.ts";
+import {
+  asked,
+  audit,
+  first,
+  inquiry,
+  known as certain,
+  Office,
+  officeWording,
+  onItsOwn,
+  operation,
+} from "./Operation.ts";
 import * as OrderList from "./OrderList.ts";
 import * as ProjectList from "./ProjectList.ts";
+import * as Promotions from "./Promotions.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
@@ -51,6 +65,12 @@ const being =
   ) =>
   <Id extends string>(rows: ReadonlyArray<{ readonly id: Id }>) =>
     Array.map(rows, ({ id }) => ({ id, about: { _tag, id }, title: null }));
+
+/** What has no kind of its own among the records that staff work on is known by its name. */
+const called = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly id: string; readonly title: Translated }>) {
+  const { translate } = yield* officeWording;
+  return Array.map(rows, ({ id, title }): Match => ({ id, about: null, title: translate(title) }));
+});
 
 /** What a view has in it for the one who asks, that which was made last first. */
 const matches = (conditions: ViewConditions, most: number) =>
@@ -79,6 +99,12 @@ const matches = (conditions: ViewConditions, most: number) =>
         })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
+    Promotions: ({ filter }) =>
+      Effect.map(Promotions.newest(filter, most), (found) =>
+        Array.map(found, ({ code, id }) => ({ id, about: null, title: code })),
+      ),
+    Articles: ({ filter }) => Effect.flatMap(Articles.newest(filter, most), called),
+    NetworkIssues: ({ filter }) => Effect.flatMap(Network.newest(filter, most), called),
     Projects: ({ filter }) => Effect.map(ProjectList.idsOf(filter, most), being("Project")),
     Tasks: ({ filter }) =>
       Effect.map(ProjectList.matchingTasks(filter, most), (found) =>

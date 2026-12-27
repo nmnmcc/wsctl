@@ -82,19 +82,29 @@ const meant = Effect.fnUntraced(function* ({ kind, product, search }: PromotionC
   );
 });
 
+/** The same with the part of the list that is shown. */
+const isChosen = Effect.fnUntraced(function* ({ state, ...filter }: Omit<PromotionFilter, "before">) {
+  return and(state === undefined ? undefined : inArray(yield* standingOf, standingsIn(state)), yield* meant(filter));
+});
+
+/** So many of the newest that a filter asks for. */
+export const newest = Effect.fn("Promotions.newest")(function* (filter: Omit<PromotionFilter, "before">, most: number) {
+  const { read } = yield* Database;
+  return yield* read
+    .select(Struct.pick(promotions, ["id", "code"]))
+    .from(promotions)
+    .where(yield* isChosen(filter))
+    .orderBy(desc(promotions.id))
+    .limit(most);
+});
+
 /** The part of a list that a filter asks for, by the IDs of its promotions, and one more if there are more. */
-export const chosen = Effect.fn("Promotions.chosen")(function* ({ before, state, ...filter }: PromotionFilter) {
+export const chosen = Effect.fn("Promotions.chosen")(function* ({ before, ...filter }: PromotionFilter) {
   const { read } = yield* Database;
   return read
     .select({ id: promotions.id })
     .from(promotions)
-    .where(
-      and(
-        before === undefined ? undefined : lt(promotions.id, before),
-        state === undefined ? undefined : inArray(yield* standingOf, standingsIn(state)),
-        yield* meant(filter),
-      ),
-    )
+    .where(and(before === undefined ? undefined : lt(promotions.id, before), yield* isChosen(filter)))
     .orderBy(desc(promotions.id))
     .limit(size + 1);
 });

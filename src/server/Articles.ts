@@ -423,11 +423,11 @@ const inState = Effect.gen(function* () {
   } satisfies { readonly [state in ArticleState]: unknown };
 });
 
-/** The articles for staff, the newest first. */
-export const list = Effect.fn("Articles.list")(function* (filter: ArticleFilter) {
+/** Which articles a filter asks for. */
+const isMeant = Effect.fnUntraced(function* (filter: Omit<ArticleFilter, "before">) {
   const { read } = yield* Database;
   const states = yield* inState;
-  const { before, categoryId, language, readers, search = "", state, ticketId, writer } = filter;
+  const { categoryId, language, readers, search = "", state, ticketId, writer } = filter;
   const isOf = Effect.map(
     isTheirs,
     (areSeen) => (of: TicketId) =>
@@ -448,6 +448,31 @@ export const list = Effect.fn("Articles.list")(function* (filter: ArticleFilter)
           and(eq(articleTexts.articleId, articles.id), isNull(articleTexts.source), eq(articleTexts.adminId, adminId)),
         ),
     );
+  return and(
+    categoryId === undefined ? undefined : eq(articles.categoryId, categoryId),
+    readers === undefined ? undefined : eq(articles.readers, readers),
+    language === undefined ? undefined : sql`${articles.title} ? ${language}`,
+    state === undefined ? undefined : states[state],
+    writer === undefined ? undefined : isWrittenBy(writer),
+    ticketId === undefined ? undefined : (yield* isOf)(ticketId),
+    Option.getOrUndefined(matching(articles.searchable, search))?.where,
+  );
+});
+
+/** So many of the newest that a filter asks for. */
+export const newest = Effect.fn("Articles.newest")(function* (filter: Omit<ArticleFilter, "before">, most: number) {
+  const { read } = yield* Database;
+  return yield* read
+    .select(Struct.pick(articles, ["id", "title"]))
+    .from(articles)
+    .where(yield* isMeant(filter))
+    .orderBy(desc(articles.id))
+    .limit(most);
+});
+
+/** The articles for staff, the newest first. */
+export const list = Effect.fn("Articles.list")(function* ({ before, ...filter }: ArticleFilter) {
+  const { read } = yield* Database;
   const found = yield* read
     .select(
       Struct.pick(articles, [
@@ -463,18 +488,7 @@ export const list = Effect.fn("Articles.list")(function* (filter: ArticleFilter)
       ]),
     )
     .from(articles)
-    .where(
-      and(
-        before === undefined ? undefined : lt(articles.id, before),
-        categoryId === undefined ? undefined : eq(articles.categoryId, categoryId),
-        readers === undefined ? undefined : eq(articles.readers, readers),
-        language === undefined ? undefined : sql`${articles.title} ? ${language}`,
-        state === undefined ? undefined : states[state],
-        writer === undefined ? undefined : isWrittenBy(writer),
-        ticketId === undefined ? undefined : (yield* isOf)(ticketId),
-        Option.getOrUndefined(matching(articles.searchable, search))?.where,
-      ),
-    )
+    .where(and(before === undefined ? undefined : lt(articles.id, before), yield* isMeant(filter)))
     .orderBy(desc(articles.id))
     .limit(size + 1);
   const page = pageOf(found);
