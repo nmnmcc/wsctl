@@ -186,6 +186,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Draft without a line",
   billable_recurs: "Item with invoice days of its own",
   email_not_verified: "E-mail address not confirmed",
+  language_not_offered: "Language not offered here",
   gateway_disabled: "Payment method not available",
   gateway_currency: "Payment method not available in the currency of the invoice",
   gateway_currencies: "No currency in the list that the provider accepts",

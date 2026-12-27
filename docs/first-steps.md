@@ -109,7 +109,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 ## 7. A product
 
 1. Choose **New product** in **Products → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price**
-   are enough. From the page of the first steps it is in the store at once. From the list it begins as a
+   are enough. Above every field for prices stands whether they are written **with taxes** or **without** them, which **Prices
+   include taxes** in **Settings → Taxes** decides for all. From the page of the first steps it is in the store at once. From the list it begins as a
    [draft](billing.md#changes-of-a-product), which only staff see until you press **Put on sale**. Groups are the sections
    of the store, and **New group** makes one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
    there. In your other currencies the product costs as much by their exchange rate, until you enter prices of their

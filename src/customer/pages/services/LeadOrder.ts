@@ -223,7 +223,7 @@ export const LeadOrder = Html.component({
                 leadsTo: leads(lead) ? { ...lead, serviceId } : null,
               },
               initial: {
-                order: beginningOrder(priced, paidBy, { gateway: session?.gateway, site: visit.site }),
+                order: beginningOrder(priced, paidBy, { gateway: session?.gateway, frame: visit.frame }),
                 registrant: usual === null ? proposed : null,
                 authCode: null,
                 language: domain.language,
@@ -325,7 +325,7 @@ export const LeadOrder = Html.component({
                   Option.getOrNull(
                     Option.map(AsyncResult.error(quoted), (failure) => Wrong(h, explain(failure, words))),
                   ),
-                  Agreement(texts, fields, Form.at(order, "isAgreed"), visit.site),
+                  Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                   Outcome(h, words, submission),
                   Submit(h, payLabel(words, texts.store, quote), submission, "main", isRefused || quoted.waiting),
                 ),

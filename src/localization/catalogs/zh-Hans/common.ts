@@ -95,6 +95,7 @@ const shape: Readonly<Record<Shape, string>> = {
   buyer_reference: "此格式需要 Leitweg-ID 或买方参考号",
   number_pattern: "大写字母、数字、连字符，以及 {{number}} 或 {{code}}；最多 20 个字符",
   web_address: "格式：https://example.com",
+  page_address: "格式：https://example.com 或 /help/terms",
   one_file: "只能选择一个文件",
   measurement_id: "格式：G-ABC123DEF4",
   month: "格式：2027-04",

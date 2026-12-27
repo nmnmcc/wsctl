@@ -164,7 +164,7 @@ const Frame = Html.component({
     const foot = h.footer.class("foot").children(
       around("footer", own.footer),
       h.span(site.companyName),
-      site.termsUrl !== null && h.a.attrs({ href: site.termsUrl, "data-part": "links" }).children(frame.terms),
+      own.termsUrl !== null && h.a.attrs({ href: own.termsUrl, "data-part": "links" }).children(frame.terms),
       own.privacyUrl !== null && h.a.attrs({ href: own.privacyUrl, "data-part": "links" }).children(frame.privacy),
       OtherMakers(h, { props: { others: visit.others } }),
       ...Array.map(own.links, ({ label, url }) =>
@@ -191,7 +191,10 @@ const Frame = Html.component({
                 ),
             ),
           ),
-      session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
+      session === null &&
+        person === null &&
+        site.languages.length > 1 &&
+        Languages(h, words, CustomerRoute.print(route), site.languages),
       session === null && person === null && Currencies(h, words, texts.store, visit, CustomerRoute.print(route)),
     );
 

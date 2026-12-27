@@ -93,6 +93,7 @@ const shapes = {
   whole_account: "the whole account, as some of the permissions are about all of it",
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
+  page_address: "a web address such as https://example.com, or the path of a page here such as /help/terms",
   word: "a single word",
   vat_number: "a whole VAT number such as DE123456789",
   leitweg_id: "a Leitweg-ID with right check digits, such as 04011000-1234512345-06",

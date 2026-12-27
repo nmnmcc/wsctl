@@ -5,12 +5,12 @@ import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { Cart } from "#domain/Cart";
 import { answersOf, type AskedField, questionOf } from "#domain/CustomFields";
+import type { FrameView } from "#domain/Front";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { type FirstOrder, Placement } from "#domain/Orders";
 import type { PayMethodView, WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
-import type { SiteView } from "#domain/Site";
 import type { CartQuote } from "#domain/Store";
 import { OptionalCode } from "#domain/Text";
 import { moduleName, ownWayName } from "#localization/Cells";
@@ -125,12 +125,12 @@ export const beginningOrder = (
   {
     gateway = null,
     isForQuote = false,
-    site,
+    frame,
   }: {
     readonly gateway?: GatewayName | null | undefined;
     /** The rules are accepted with the quote then, and not when it is made. */
     readonly isForQuote?: boolean;
-    readonly site: SiteView;
+    readonly frame: Pick<FrameView, "termsUrl">;
   },
 ): OrderWritten => {
   const products = Array.zipWith(ids, quote.products, (id, { fields }) => {
@@ -153,6 +153,6 @@ export const beginningOrder = (
       ? {}
       : Record.fromEntries(Array.map(products, ({ id, passwords }) => [id, asking(passwords)])),
     domains: Record.fromEntries(Array.map(quote.domains, ({ fields, name }) => [name, asking(fields)])),
-    isAgreed: isForQuote || site.termsUrl === null,
+    isAgreed: isForQuote || frame.termsUrl === null,
   };
 };

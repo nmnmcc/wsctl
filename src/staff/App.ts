@@ -24,6 +24,7 @@ import { SessionOver } from "#components/SessionOver";
 import { Sign } from "#components/Sign";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
+import { Language } from "#domain/Language";
 import { Mode, StaffVisit } from "#domain/Site";
 import { Confirm } from "#entrance/Confirm";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -184,7 +185,7 @@ const Frame = Html.component({
                 h.footer
                   .class("foot")
                   .children(
-                    Languages(h, words, StaffRoute.print(route)),
+                    Languages(h, words, StaffRoute.print(route), Language.literals),
                     h.a.attr("href", site.sourceUrl).children(common.source),
                   ),
               ),

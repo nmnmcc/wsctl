@@ -35,7 +35,7 @@ import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { OwnTaxId } from "./TaxId.ts";
-import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { CountryCode, Email, Extension, Line, Notes, OptionalLine, PageAddress, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
   type DocumentKind,
@@ -282,10 +282,13 @@ const usual = {
   companyTaxId: setting(OwnTaxId, ""),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
+  /** The languages that customers can choose. The default one is always among them, whether it stands here or not. */
+  offeredLanguages: setting(Schema.UniqueArray(Language), Language.literals),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
-  termsUrl: setting(Schema.NullOr(WebAddress), null),
-  privacyUrl: setting(Schema.NullOr(WebAddress), null),
+  /** Where the terms and the privacy policy are, in as many languages as wanted. Whoever orders accepts the terms. */
+  termsPage: setting(inEach(PageAddress), {}),
+  privacyPage: setting(inEach(PageAddress), {}),
 
   /** The colour of the company, from which all others follow. */
   brandColor: setting(Color, usualColor),
@@ -700,9 +703,10 @@ export const sectionOf: Readonly<
   companyAddress: "company",
   companyTaxId: "company",
   language: "company",
+  offeredLanguages: "company",
   timeZone: "company",
-  termsUrl: "pages",
-  privacyUrl: "pages",
+  termsPage: "pages",
+  privacyPage: "pages",
   brandColor: "look",
   brandPalette: "look",
   brandCorners: "look",
@@ -885,3 +889,7 @@ export const sectionOf: Readonly<
   untaxedReason: "einvoicing",
   peppolId: "einvoicing",
 };
+
+/** The languages that customers can choose, in the order of all of them. */
+export const languagesOffered = ({ language, offeredLanguages }: Pick<Settings, "language" | "offeredLanguages">) =>
+  Array.filter(Language.literals, (one) => one === language || Array.contains(offeredLanguages, one));

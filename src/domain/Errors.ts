@@ -175,6 +175,7 @@ export const ProgramRule = Schema.Literals([
   "end_too_early",
   "resumption_too_early",
   "email_not_verified",
+  "language_not_offered",
   "gateway_disabled",
   "gateway_currency",
   "gateway_currencies",

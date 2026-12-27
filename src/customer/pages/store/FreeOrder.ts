@@ -164,7 +164,7 @@ export const FreeOrder = Html.component({
             subject: { productId: id, waitId, referrer: basket.contents.referral?.code ?? null },
             initial: {
               configuration,
-              order: beginningOrder(priced, [], { site }),
+              order: beginningOrder(priced, [], { frame: visit.frame }),
               newcomer: session === null ? { account: beginningOf(visit, ""), email: "" } : null,
             },
           },
@@ -269,7 +269,7 @@ export const FreeOrder = Html.component({
                     submission._tag === "Failed"
                       ? Outcome(h, words, submission)
                       : refusal !== null && Wrong(h, refusal),
-                    Agreement(texts, fields, Form.at(order, "isAgreed"), site),
+                    Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     Submit(h, own.orderFree, submission, "main", refusal !== null || quoted.waiting),
                   );
                 },

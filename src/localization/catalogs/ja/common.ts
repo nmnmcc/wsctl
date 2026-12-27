@@ -95,6 +95,7 @@ const shape: Readonly<Record<Shape, string>> = {
   buyer_reference: "この形式には Leitweg-ID または購入者参照番号が必要",
   number_pattern: "英大文字、数字、ハイフンと {{number}} または {{code}}（20 文字まで）",
   web_address: "形式：https://example.com",
+  page_address: "形式：https://example.com または /help/terms",
   one_file: "ファイルは 1 つのみ",
   measurement_id: "形式：G-ABC123DEF4",
   month: "形式：2027-04",

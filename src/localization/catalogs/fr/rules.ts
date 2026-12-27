@@ -188,6 +188,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Brouillon sans ligne",
   billable_recurs: "Élément avec ses propres dates de facturation",
   email_not_verified: "Adresse e-mail non confirmée",
+  language_not_offered: "Langue non proposée ici",
   gateway_disabled: "Moyen de paiement non disponible",
   gateway_currency: "Moyen de paiement non disponible dans la devise de la facture",
   gateway_currencies: "Aucune devise acceptée par le prestataire",

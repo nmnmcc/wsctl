@@ -487,7 +487,10 @@ export const Checkout = Html.component({
               success: null,
               subject: { ...subjectOf(priced, paidBy), handedOn: goesTo },
               initial: {
-                order: goingOn(beginningOrder(priced, paidBy, { gateway: reader.gateway, isForQuote, site }), begun),
+                order: goingOn(
+                  beginningOrder(priced, paidBy, { gateway: reader.gateway, isForQuote, frame: visit.frame }),
+                  begun,
+                ),
               },
             },
             onEmit: {
@@ -551,7 +554,8 @@ export const Checkout = Html.component({
                     card(
                       submission,
                       orderLabel,
-                      !isForQuote && Agreement(texts, fields, Form.at(order, "isAgreed"), site),
+                      !isForQuote &&
+                        Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     ),
                 }),
               );
@@ -576,7 +580,7 @@ export const Checkout = Html.component({
                   currency: priced.quote.currency.code,
                 },
                 email: newcomer?.email ?? "",
-                order: beginningOrder(priced, paidBy, { site }),
+                order: beginningOrder(priced, paidBy, { frame: visit.frame }),
               },
             },
             onEmit: {
@@ -617,7 +621,12 @@ export const Checkout = Html.component({
                     },
                   },
                   onEmit: { Said: Message.Said },
-                  view: () => card(submission, orderLabel, Agreement(texts, fields, Form.at(order, "isAgreed"), site)),
+                  view: () =>
+                    card(
+                      submission,
+                      orderLabel,
+                      Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                    ),
                 }),
               );
             },

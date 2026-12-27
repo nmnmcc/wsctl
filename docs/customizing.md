@@ -61,8 +61,11 @@ These stand around every page:
 - **Announcement**: a text above every page, such as an offer. With a **Last day** it is gone by itself on the day after.
 - **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find
   domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
-- **Footer links**: the addresses of your terms and of your privacy policy, and more links, such as a legal notice. The first two
-  are there as soon as you enter them, also with the switch off, as whoever orders agrees to them.
+- **Footer links**: your **Terms of service** and your **Privacy policy**, and more links, such as a legal notice. The first two
+  are there as soon as you enter them, also with the switch off, as whoever orders agrees to them. Each is an address, one for
+  each language if you like. That can be a page of another website, such as `https://example.com/terms`, or one here by its path.
+  If you have no other website, write the text as a [help article](content.md#articles) and enter `/help/terms`, or whatever
+  the end of its address is. Whoever follows it reads the article in their own language.
 - **Social accounts**: each shows as the sign of its network.
 - **Text at the foot** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
   what it is, letters.

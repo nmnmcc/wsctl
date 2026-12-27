@@ -212,9 +212,12 @@ export const DetailFields = <M, Whole extends object>(
   whole: Form.Cell<Described, Whole>,
   {
     labels,
+    languages: offered = languages,
     payer,
     region,
   }: {
+    /** The languages to choose from. Staff write down any. */
+    readonly languages?: ReadonlyArray<(typeof languages)[number]>;
     /** Where the reader is, for an address that is not there yet. */
     readonly region: CountryCode | null;
     /** Whether invoices are written to the contact, if that is said here. For that they need an address. */
@@ -235,7 +238,7 @@ export const DetailFields = <M, Whole extends object>(
           .class("stack")
           .children(
             fields.text(Form.at(whole, "email"), { label: entrance.signIn.email, type: "email" }),
-            fields.select(Form.at(whole, "language"), { label: labels.language, options: languages }),
+            fields.select(Form.at(whole, "language"), { label: labels.language, options: offered }),
           ),
       ),
     fields.group(

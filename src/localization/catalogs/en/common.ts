@@ -99,6 +99,7 @@ const shape: Readonly<Record<Shape, string>> = {
   buyer_reference: "Leitweg-ID or buyer reference required for this format",
   number_pattern: "Capital letters, digits, hyphens, and {{number}} or {{code}}; 20 characters at most",
   web_address: "Format: https://example.com",
+  page_address: "Format: https://example.com or /help/terms",
   one_file: "Exactly one file",
   measurement_id: "Format: G-ABC123DEF4",
   month: "Format: 2027-04",

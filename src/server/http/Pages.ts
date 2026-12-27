@@ -43,8 +43,8 @@ import { Language } from "#domain/Language";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
-import type { Settings } from "#domain/Settings";
-import { addressIn, CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
+import { languagesOffered, type Settings } from "#domain/Settings";
+import { addressIn, CustomerVisit, officeRules, type Reading, type SiteView, StaffVisit } from "#domain/Site";
 import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
 import type { SharedMessages } from "#localization/Messages";
@@ -121,6 +121,8 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   readonly early: (route: A) => string | null;
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
+  /** The languages that whoever has none yet can read the pages in. */
+  readonly languages: (settings: Settings) => ReadonlyArray<Language>;
   /** The names of modules that whoever looks may know. */
   readonly names: (viewer: Viewer) => typeof Modules.named;
   /** Whether whoever asks finds the pages closed while they are. */
@@ -171,7 +173,7 @@ const inScript = (id: string, json: string): string =>
 const telling = ["language", "before"];
 
 /** Tells search engines the one address of a page, and where it is in each language. */
-const addressesOf = (asked: URL): string => {
+const addressesOf = (asked: URL, languages: ReadonlyArray<Language>): string => {
   const own = new URL(asked.pathname, asked);
   for (const name of telling) {
     const value = asked.searchParams.get(name);
@@ -184,7 +186,7 @@ const addressesOf = (asked: URL): string => {
     return `<link rel="alternate" hreflang="${language ?? "x-default"}" href="${escaped(other.href)}">`;
   };
   return Array.join(
-    [`<link rel="canonical" href="${escaped(own.href)}">`, ...Array.map([null, ...Language.literals], inLanguage)],
+    [`<link rel="canonical" href="${escaped(own.href)}">`, ...Array.map([null, ...languages], inLanguage)],
     "",
   );
 };
@@ -316,7 +318,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const { settings } = yield* office;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
     if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
-    const reading = readingOf(request, settings, side.preferences(viewer));
+    const reading = readingOf(request, settings, side.preferences(viewer), side.languages(settings));
     const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, standing, viewer });
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
@@ -333,7 +335,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const head = [
       zoneOf(reading),
       tags({ side: side.folder, page: side.page(viewer, route), language: reading.language }),
-      isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
+      isOpen && isKnown ? addressesOf(new URL(here, url), side.languages(settings)) : "",
       side.head(url, settings),
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, ""), lively(shown)), {
@@ -421,6 +423,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     }),
     preferences: ({ person, session }) => session ?? person,
     early: () => null,
+    languages: languagesOffered,
     detour: ({ person, session }, route: Customer.CustomerRoute, here) => {
       const home = CustomerRoute.Home.href();
       if (person === null && session === null) {
@@ -456,7 +459,12 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         const visit: CustomerVisit = {
           ...seen,
           ...SiteClosings.noticesOf(seen.isStaff ? { ...standing, closed: null } : standing, settings, language),
-          frame: frameOf(settings, language, ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone))),
+          frame: frameOf(
+            settings,
+            language,
+            ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone)),
+            seen.site,
+          ),
           others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
           words: inUse(settings.ownWords[language]),
         };
@@ -490,6 +498,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
       return { session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)) };
     }),
     preferences: ({ session }) => session,
+    languages: () => Language.literals,
     // There is nobody yet who could sign in.
     early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),
     detour: ({ session }, route: Staff.StaffRoute, here) =>
@@ -510,7 +519,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     folder: "staff",
     head: Look.staffTags,
     render: (seen: { readonly session: StaffSession | null } & Visit, settings) => {
-      const visit: StaffVisit = { ...seen, ...Struct.pick(settings, ["mailsCarryDocuments", "taxWrittenLines"]) };
+      const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
       const catalog = catalogs[visit.reading.language];
       return Effect.all({
         rendered: HtmlServer.renderToHtml(

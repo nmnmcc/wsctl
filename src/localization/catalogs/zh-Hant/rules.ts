@@ -185,6 +185,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "草稿沒有項目",
   billable_recurs: "此項有自己的出帳日期",
   email_not_verified: "電子郵件地址未驗證",
+  language_not_offered: "此處不提供該語言",
   gateway_disabled: "付款方式無法使用",
   gateway_currency: "付款方式不支援帳單的貨幣",
   gateway_currencies: "沒有付款平台支援的貨幣",

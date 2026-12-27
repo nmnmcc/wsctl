@@ -16,8 +16,12 @@ first of these that wsctl has:
 2. the one that the browser asks for,
 3. the **Default language** in **Settings → Company**.
 
+**Languages for customers** beside it says which of the seven they can choose. Take off those that nobody in your company reads:
+then your pages offer them no more, a visitor whose browser asks for one gets the default language, and no customer can choose it.
+Whoever has one in their account already keeps it until they choose another. Pages for staff can always be read in all of them.
+
 A link can name a language: `https://my.example.com/store?language=de`. Use that on your website if it is in German. Search
-engines find each page in all languages by such addresses.
+engines find each page by such addresses in all languages that you offer.
 
 Every administrator has a language of their own, in their profile. Tickets and notes are shown as they were written.
 wsctl translates nothing.

@@ -281,6 +281,7 @@ export const Settings = Html.component({
                 identity.address,
                 OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
                 fields.select(cell("language"), { ...said("language"), options: languages }),
+                fields.checks(cell("offeredLanguages"), { ...said("offeredLanguages"), options: languages }),
               ),
               group(
                 "registration",

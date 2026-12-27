@@ -34,6 +34,7 @@ import { Actor, seenAs } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invitations from "./Invitations.ts";
+import { requireOffered } from "./Languages.ts";
 import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
@@ -175,6 +176,7 @@ export const add = Effect.fn("Contacts.add")(function* (input: ContactInput) {
   const { customer } = yield* Account;
   yield* requireOwn(input);
   yield* requireCopied(input);
+  yield* requireOffered(input.language);
   if (Predicate.isNotNull(input.rights)) yield* requireGrantable(input.rights);
   const address = yield* verifyArea(input.address);
   const contact = yield* known(
@@ -221,6 +223,7 @@ const describe = Effect.fnUntraced(function* (before: Contact, input: Omit<Conta
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* requireOwn({ copies: input.copies, rights: before.rights });
+  yield* requireOffered(input.language, before.language);
   const address = yield* verifyArea(input.address);
   if (customer.payerId === before.id) {
     if (Predicate.isNull(address)) return yield* refuse("payer_without_address");

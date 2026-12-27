@@ -21,6 +21,7 @@ import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { categoriesOf, registrarsOf } from "./ExtensionForm.ts";
 import { GetCatalogChoices, GetCostState, ListCurrencies } from "./Parts.ts";
+import { TaxNote } from "./TaxNote.ts";
 
 class GetOffers extends UiHttpApi.QueryService<GetOffers>()("staff/OfferedExtensions", {
   ...queries,
@@ -173,6 +174,7 @@ export const NewExtension = Html.component({
                     currency,
                     { label: own.cost, hint: own.costHint },
                   ),
+                TaxNote(h, { key: `${path}.taxes`, props: {} }),
                 ...Array.map(kinds, (kind) =>
                   fields.optionalAmount(
                     {

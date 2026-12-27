@@ -22,7 +22,7 @@ const blankLink: Link = { label: {}, url: "" };
 const rulesOf = {
   header: ["pageHeader", "pageHeaderUntil"],
   menu: ["menu"],
-  links: ["termsUrl", "privacyUrl", "footerLinks"],
+  links: ["termsPage", "privacyPage", "footerLinks"],
   accounts: ["socialAccounts"],
   footer: ["pageFooter"],
   headline: ["startHeadline", "startText"],
@@ -67,7 +67,7 @@ export const partFields = <M>(
   const linkFields = (label: Form.Cell<Link["label"], Values>, url: Form.Cell<string, Values>) =>
     [
       fields.translated(label, { label: settings.linkText }),
-      fields.text(url, { label: settings.linkUrl, type: "url" }),
+      fields.text(url, { label: settings.linkUrl, hint: said("termsPage").hint }),
     ] as const;
   const ownLink = ({ path, set, value }: Form.Cell<Values["menu"][number], Values>) => {
     if (value._tag === "Page") return [];
@@ -107,8 +107,8 @@ export const partFields = <M>(
       }),
     ],
     links: () => [
-      fields.optionalText(cell("termsUrl"), { ...said("termsUrl"), type: "url" }),
-      fields.optionalText(cell("privacyUrl"), { ...said("privacyUrl"), type: "url" }),
+      fields.translated(cell("termsPage"), said("termsPage")),
+      fields.translated(cell("privacyPage"), said("privacyPage")),
       fields.entries(cell("footerLinks"), {
         label: front.ownLinks,
         add: settings.addLink,

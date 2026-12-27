@@ -17,7 +17,7 @@ import { SettingLines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
-import { languages, newsChoices, ZoneField } from "#components/Profile";
+import { languagesFor, newsChoices, ZoneField } from "#components/Profile";
 import { Beside, Figures, Part } from "#components/Record";
 import { Settled } from "#components/Settled";
 import { Day } from "#components/Show";
@@ -186,7 +186,7 @@ export const Account = Html.component({
               fields.select(fields.cell("language"), {
                 label: profile.language,
                 hint: profile.languageHint,
-                options: languages,
+                options: languagesFor(visit.site, account.language),
               }),
               ZoneField(h, words, fields, fields.cell("timeZone"), {
                 label: profile.timeZone,

@@ -2,18 +2,23 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { endonyms, Language } from "#domain/Language";
+import { endonyms, type Language } from "#domain/Language";
 
 import { choosing } from "./Searching.ts";
 import type { Wording } from "./Words.ts";
 
-export const Languages = <M>(h: Html.H<M>, { language, messages }: Wording, path: string) =>
+export const Languages = <M>(
+  h: Html.H<M>,
+  { language, messages }: Wording,
+  path: string,
+  offered: ReadonlyArray<Language>,
+) =>
   h.nav
     .class("languages")
     .attr("aria-label", messages.common.language)
     .children(
       h.ul.children(
-        Array.map(Language.literals, (other) =>
+        Array.map(offered, (other) =>
           h.li.key(other).children(
             h.a
               .attrs({

@@ -27,8 +27,12 @@ export const accepted = (header: string | undefined): ReadonlyArray<string> =>
  * language that is not available may be served by one that its readers
  * understand, as CLDR knows them.
  */
-export const languageFor = (tags: ReadonlyArray<string>, fallback: Language): Language => {
-  const matched = match(tags, Language.literals, fallback);
+export const languageFor = (
+  tags: ReadonlyArray<string>,
+  fallback: Language,
+  offered: ReadonlyArray<Language> = Language.literals,
+): Language => {
+  const matched = match(tags, offered, fallback);
   return isLanguage(matched) ? matched : fallback;
 };
 

@@ -187,6 +187,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Entwurf ohne Posten",
   billable_recurs: "Posten mit eigenen Rechnungstagen",
   email_not_verified: "E-Mail-Adresse nicht bestätigt",
+  language_not_offered: "Sprache hier nicht angeboten",
   gateway_disabled: "Zahlungsart nicht verfügbar",
   gateway_currency: "Zahlungsart in der Währung der Rechnung nicht verfügbar",
   gateway_currencies: "Keine Währung vorhanden, die der Anbieter annimmt",

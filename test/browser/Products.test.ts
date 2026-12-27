@@ -161,6 +161,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/admin/products?search=starter");
       yield* follow(page, "Starter");
       yield* follow(page, "Prices");
+      yield* asked(() => page.getByRole("main").getByText("Prices without taxes", { exact: true }).waitFor());
       const row = (name: string) => page.getByRole("row", { name });
       yield* asked(() => row("Company, France").getByText("Reverse charge").waitFor());
       yield* fill(page, "payment.prices.EUR.monthly.price", "100");

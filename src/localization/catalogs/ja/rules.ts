@@ -185,6 +185,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "下書きに明細が残りません",
   billable_recurs: "請求日が個別に決まっている項目です",
   email_not_verified: "メールアドレスが未確認です",
+  language_not_offered: "この言語には対応していません",
   gateway_disabled: "このお支払い方法は利用できません",
   gateway_currency: "このお支払い方法は請求書の通貨に対応していません",
   gateway_currencies: "決済サービスが対応する通貨がありません",

@@ -16,6 +16,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing } from "./database/Search.ts";
 import * as Erasure from "./Erasure.ts";
+import { requireOffered } from "./Languages.ts";
 import * as Logins from "./Logins.ts";
 import { asked, audit, auditPerson, first, known, Office, withAccount } from "./Operation.ts";
 import * as Payer from "./Payer.ts";
@@ -48,6 +49,7 @@ export const add = Effect.fn("Users.add")(function* (values: Values) {
 /** Changes what people say about themselves. */
 export const changeProfile = Effect.fn("Users.changeProfile")(function* (id: UserId, profile: UserProfile) {
   const writer = yield* Writer;
+  yield* requireOffered(profile.language, (yield* introduced(id)).language);
   yield* asked(first(writer.update(users).set(profile).where(eq(users.id, id)).returning({ id: users.id })));
   yield* auditPerson({ _tag: "User", id }, { _tag: "ProfileChanged" });
 });

@@ -5,6 +5,7 @@ import { addressesIn } from "#domain/Links";
 import { titled } from "#domain/MailText";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
+import { pageAt } from "#domain/Site";
 import { taggedNumber, ticketTag } from "#domain/Support";
 import { actionOf, type FootPage, pages, type Rendition, TemplateName } from "#domain/Templates";
 
@@ -67,11 +68,12 @@ const footerOf = (
   { companyAddress, companyName, footerLinks, mailFooter }: Settings,
   { messages, translate }: Wording,
   foot: Words["foot"],
+  home: { readonly url: string },
 ) => {
   const company = Array.join([companyName, ...companyLines({ companyAddress })], " · ");
   const own = translate(mailFooter);
   const links = [
-    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: url.href })),
+    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: pageAt(home, url) })),
     ...Array.map(foot, ({ page, what }) => ({ label: messages.mail.foot[what], address: page.href })),
   ];
   return {
@@ -165,7 +167,7 @@ export const compose = (
   const logged = fillBoth(template, openTexts);
   const subject = withTag(fillLine(draft.subject, texts), ticket);
   const header = isForStaff ? "" : translate(settings.mailHeader);
-  const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot);
+  const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot, { url: url.href });
   const links = [...addressesIn(template.body), ...addressesIn(signature), ...linksIn(texts)];
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
   const text = Array.join(Array.filter([border, header, title, body], String.isNonEmpty), "\n\n");

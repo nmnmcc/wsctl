@@ -101,10 +101,20 @@ export const slugOf = (name: string): string =>
     String.replaceAll(/^-|-$/g, ""),
   );
 
+const isOnWeb = (text: string): boolean => /^https?:\/\//i.test(text) && URL.canParse(text);
+
 /** The address of a page that people follow. Only the web is meant, as an address can also hold a script. */
-export const WebAddress = Schema.String.check(
-  Schema.makeFilter((text) => /^https?:\/\//i.test(text) && URL.canParse(text), expects("web_address")),
-).pipe(Schema.decodeTo(Schema.URLFromString));
+export const WebAddress = Schema.String.check(Schema.makeFilter(isOnWeb, expects("web_address"))).pipe(
+  Schema.decodeTo(Schema.URLFromString),
+);
+
+/**
+ * A page that the operator leads to: one anywhere on the web, or one of the pages here for customers by its path, such as
+ * `/help/terms`, which everybody reads in their own language.
+ */
+export const PageAddress = Schema.String.check(
+  Schema.makeFilter((text) => isOnWeb(text) || /^\/(?![/\\])[^\s\\]*$/u.test(text), expects("page_address")),
+);
 
 /** The address of a server that wsctl speaks to over HTTPS only, so that nobody between can change what it says. */
 export const SecureAddress = Schema.String.check(
