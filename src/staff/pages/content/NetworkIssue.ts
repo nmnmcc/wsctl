@@ -31,6 +31,7 @@ import {
   Audience,
   issueFields,
   ListAffectedServers,
+  ListIssueColleagues,
   mailField,
   partsField,
   standingFields,
@@ -111,6 +112,10 @@ export const NetworkIssue = Html.component({
   queries: {
     issue: { query: ReadNetworkIssue, args: ({ props: { route } }) => ({ params: route.params }) },
     pictures: { query: ListPictures, args: () => ({ query: {} }) },
+    colleagues: {
+      query: ListIssueColleagues,
+      args: ({ reads: { visit } }) => (visit.may("content.change") ? {} : undefined),
+    },
     servers: { query: ListAffectedServers, args: ({ reads: { visit } }) => (visit.may("settings") ? {} : undefined) },
   },
 })
@@ -130,6 +135,7 @@ export const NetworkIssue = Html.component({
         StaffRoute.NetworkIssue.href({ params, search: { do: what } });
       const pictures = newestOf(h.queries.pictures);
       const servers = Option.getOrElse(AsyncResult.value(h.queries.servers), Array.empty);
+      const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const Saved = { Sent: () => Message.Saved() };
 
       /** The form for what is told next. If it closes the issue, that is not asked again. */
@@ -172,7 +178,7 @@ export const NetworkIssue = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               fields.translated(fields.cell("title"), { label: announcements.title }),
-              ...issueFields(h.reads, fields, form.whole, servers),
+              ...issueFields(h.reads, fields, form.whole, servers, colleagues),
               partsField(h.reads, fields, form.whole),
               fields.finish(common.save, back),
             );
@@ -226,11 +232,13 @@ export const NetworkIssue = Html.component({
           ? DateTime.makeUnsafe(h.queries.issue.timestamp)
           : words.openedAt;
         const wasMailed = Number.sumAll(Record.values(mails)) > 0;
+        const isLate = !isOver && nextAt !== null && DateTime.isLessThan(nextAt, now);
         const blank = {
           status: status ?? "investigating",
           body: {},
           endsAt,
-          nextAt,
+          // What was promised for a time that has passed is told now, and not promised once more.
+          nextAt: isLate ? null : nextAt,
           // Whoever was told that something is wrong is told that it is over.
           isMailed: status === null || Array.some(updates, ({ mailed }) => mailed > 0),
         } as const;
@@ -319,7 +327,11 @@ export const NetworkIssue = Html.component({
                     : null,
                 ],
                 [isOver ? own.endsAt : own.expected, endsAt === null ? null : Moment(h, words, endsAt)],
-                [own.nextAt, nextAt === null ? null : Moment(h, words, nextAt)],
+                [
+                  own.nextAt,
+                  nextAt === null ? null : h.span.class(isLate && "late").children(Moment(h, words, nextAt)),
+                ],
+                [texts.support.tickets.assignee, issue.assignee],
               ]),
               Beside(
                 h,
@@ -466,6 +478,7 @@ export const NetworkIssue = Html.component({
       ReadNetworkIssue.layer,
       ListPictures.layer,
       ListAffectedServers.layer,
+      ListIssueColleagues.layer,
       EditNetworkIssue.layer,
       TellOfNetworkIssue.layer,
       Compensate.layer,

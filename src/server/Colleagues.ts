@@ -13,26 +13,32 @@ import { admins, sessions } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Sessions from "./Sessions.ts";
 
-/** Those who may see what waits of a kind. A to-do is seen by whoever has to do it, so everybody can have one. */
-export const able = Effect.fn("Colleagues.able")(function* (kind: QueueKind) {
+/** Those who may do something. */
+export const granted = Effect.fn("Colleagues.granted")(function* (needed: Permission | "any") {
   const { read } = yield* Database;
-  const needed = needsOfWaiting[kind];
   const found = yield* read.query.admins.findMany({
     where: { disabled: false },
     columns: { id: true, name: true },
     with: { role: { columns: { permissions: true } } },
-    orderBy: { name: "asc" },
+    orderBy: { name: "asc", id: "asc" },
   });
   return Array.flatMap(found, ({ role, ...colleague }) =>
     needed === "any" || grants(role.permissions, needed) ? [colleague] : [],
   );
 });
 
-/** The one to whom something is given. Whoever may not see it would never learn of it. */
-export const requireAble = Effect.fn("Colleagues.requireAble")(function* (id: AdminId, kind: QueueKind) {
-  const one = Array.findFirst(yield* able(kind), (colleague) => colleague.id === id);
+/** Those who may see what waits of a kind. A to-do is seen by whoever has to do it, so everybody can have one. */
+export const able = (kind: QueueKind) => granted(needsOfWaiting[kind]);
+
+/** The one to whom something is given. Whoever may not do what it needs would never learn of it. */
+export const requireGranted = Effect.fn("Colleagues.requireGranted")(function* (
+  id: AdminId,
+  needed: Permission | "any",
+) {
+  const one = Array.findFirst(yield* granted(needed), (colleague) => colleague.id === id);
   return yield* Effect.fromOption(one).pipe(Effect.catch(() => refuse("not_for_assignee")));
 });
+export const requireAble = (id: AdminId, kind: QueueKind) => requireGranted(id, needsOfWaiting[kind]);
 
 /** Somebody to whom something was to be given at some time, or nobody if they may not see it any more. */
 export const still = Effect.fn("Colleagues.still")(function* (id: AdminId | null, kind: QueueKind) {

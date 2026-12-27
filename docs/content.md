@@ -185,6 +185,9 @@ what of that server is **affected**, such as the web or the mail, and when it be
 says how far you are, when it will be over, and by when you tell more. An update stays as you wrote it, so readers can follow what
 happened when. What was wrong in one is put right by the next.
 
+**Assigned to** says who of you looks after an issue: at first whoever begins it, or whoever writes its first update. If the time has come by which more
+was promised, [the bell](operating.md#what-you-are-told) tells that person, until there is an update or another time.
+
 **Give credit** in the menu of an issue is for those whom it has hit: whoever has a paid service on its server that was there
 before the issue was over gets a **Share of the monthly price** of each, 10 % at first, as credit in their account. The form
 names them with what each gets, and the total. It is given once for an issue, to one customer after the other, and the page

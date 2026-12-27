@@ -15,6 +15,7 @@ import { AudienceQuery } from "#domain/IssueRecords";
 import type { IssueUpdateInput, NetworkIssueEdit } from "#domain/NetworkIssues";
 import type { PictureView } from "#domain/Pictures";
 import type { ServerView } from "#domain/Servers";
+import type { Colleague } from "#domain/Support";
 import { IssueKind, IssueStatus, Priority, ServerPart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -29,6 +30,13 @@ export class ListAffectedServers extends UiHttpApi.QueryService<ListAffectedServ
   ...queries,
   group: "setup",
   endpoint: "servers",
+}) {}
+
+/** Those who can look after an issue. */
+export class ListIssueColleagues extends UiHttpApi.QueryService<ListIssueColleagues>()("staff/ListIssueColleagues", {
+  ...queries,
+  group: "staffContent",
+  endpoint: "networkIssueColleagues",
 }) {}
 
 class CountAudience extends UiHttpApi.QueryService<CountAudience>()("staff/CountAudience", {
@@ -48,6 +56,7 @@ export const issueFields = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,
   issue: Form.Cell<typeof NetworkIssueEdit.Encoded, Whole>,
   servers: ReadonlyArray<ServerView>,
+  colleagues: ReadonlyArray<Colleague>,
 ) => {
   const { networkIssues: own } = texts.content;
   const { vocabulary } = words.messages;
@@ -66,6 +75,10 @@ export const issueFields = <M, Whole extends object>(
     fields.select(Form.at(issue, "priority"), {
       label: own.priority,
       options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
+    }),
+    fields.optionalSelect(Form.at(issue, "assigneeId"), {
+      label: texts.support.tickets.assignee,
+      options: Array.map(colleagues, ({ id, name }) => ({ value: id, label: name })),
     }),
   ] as const;
 };

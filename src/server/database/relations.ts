@@ -134,6 +134,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   networkIssues: {
     server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }),
+    assignee: r.one.admins({ from: r.networkIssues.assigneeId, to: r.admins.id }),
     updates: r.many.issueUpdates({ from: r.networkIssues.id, to: r.issueUpdates.issueId }),
     summary: r.one.issueSummaries({ from: r.networkIssues.id, to: r.issueSummaries.issueId }),
   },

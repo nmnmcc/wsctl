@@ -2,7 +2,7 @@
 import { DateTime, Predicate, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
+import { AdminId, IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { ServiceName } from "./Reference.ts";
 import { ServerHealth } from "./Servers.ts";
 import { Line } from "./Text.ts";
@@ -17,6 +17,8 @@ const issue = {
   parts: Schema.UniqueArray(ServerPart),
   priority: Priority,
   startsAt: Schema.DateTimeUtc,
+  /** Who of the staff looks after it. They are told when more should have been told by now. Whoever tells of it first is it, if nobody is named. */
+  assigneeId: Schema.NullOr(AdminId),
 };
 
 /** What is told of an issue at a time. It stays as it was written, and the next one says what has changed. */

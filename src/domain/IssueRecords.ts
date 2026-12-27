@@ -69,6 +69,8 @@ export type IssueTicket = typeof IssueTicket.Type;
 /** An issue with all that was told of it, and what became of that. */
 export const NetworkIssueDetail = Schema.Struct({
   ...known,
+  /** The name of whoever looks after it. */
+  assignee: Schema.NullOr(Schema.String),
   server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String, answers: ServerHealth.fields.answers })),
   /** The latest first. */
   updates: Schema.Array(

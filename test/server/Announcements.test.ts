@@ -215,6 +215,7 @@ layer(World.layer, { buildPerTest: true })("News of something", (test) => {
           parts: [],
           priority: "low",
           startsAt,
+          assigneeId: null,
           update: null,
         }),
       );

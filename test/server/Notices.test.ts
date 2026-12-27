@@ -1,14 +1,17 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect } from "effect";
+import { TestClock } from "effect/testing";
 
 import type { AdminId, CustomerId } from "#domain/Ids";
 import { Watchable } from "#domain/Matter";
 import { Notice } from "#domain/Notices";
 import type { Permission } from "#domain/Permission";
+import type { IssueStatus } from "#domain/Vocabulary";
 import * as CustomerNotes from "#server/CustomerNotes";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Merging from "#server/Merging";
+import * as Network from "#server/Network";
 import * as Notices from "#server/Notices";
 import { auditAccount, inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
@@ -248,6 +251,82 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
       // What is older than two weeks goes once it was read.
       yield* settle(ada, yield* DateTime.now, "99.0.0");
       assert.deepStrictEqual(yield* systemOf(ada), [["Release", false]]);
+    }),
+  );
+});
+
+/** Until when more was promised of the issues that somebody looks after, of those where that time has come. */
+const dueFor = (who: AdminId) =>
+  Effect.map(
+    told(who),
+    Array.flatMap((notice) => (notice._tag === "UpdateDue" ? [notice.createdAt] : [])),
+  );
+
+layer(World.layer, { buildPerTest: true })("Whoever looks after a network issue", (test) => {
+  test.effect("is told when more was promised by then, until somebody tells more", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const bob = yield* Desk.addAdmin("Bob");
+      const startsAt = yield* DateTime.now;
+      const [first, second] = [DateTime.add(startsAt, { hours: 1 }), DateTime.add(startsAt, { hours: 2 })];
+      const id = yield* operation(
+        Network.addIssue({
+          title: { en: "Outage" },
+          kind: "outage",
+          serverId: null,
+          parts: [],
+          priority: "high",
+          startsAt,
+          assigneeId: null,
+          update: null,
+        }),
+      );
+      const tell = (who: AdminId, status: IssueStatus, nextAt: DateTime.Utc | null) =>
+        operation(
+          Network.tell(id, { status, body: { en: "We work on it." }, endsAt: null, nextAt, isMailed: false }),
+        ).pipe(Desk.asAdmin(who));
+      const record = inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(ada));
+      World.isWith(yield* record, { assignee: null });
+
+      // Whoever tells of it first looks after it from then on, whoever tells more later.
+      yield* tell(ada, "investigating", first);
+      assert.isEmpty(yield* dueFor(ada));
+      yield* TestClock.adjust("61 minutes");
+      assert.deepStrictEqual(yield* dueFor(ada), [first]);
+      assert.isEmpty(yield* dueFor(bob));
+      yield* tell(bob, "identified", second);
+      World.isWith(yield* record, { assignee: "Ada" });
+      assert.isEmpty(yield* dueFor(ada));
+      yield* TestClock.adjust("60 minutes");
+      assert.deepStrictEqual(yield* dueFor(ada), [second]);
+      yield* tell(bob, "resolved", null);
+      assert.isEmpty(yield* dueFor(ada));
+    }),
+  );
+
+  test.effect("is somebody who may tell of it, and nobody any more once they leave", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const clerk = yield* Desk.addClerk("Clara", ["content"]);
+      const issue = {
+        title: { en: "Outage" },
+        kind: "outage",
+        serverId: null,
+        parts: [],
+        priority: "high",
+        startsAt: yield* DateTime.now,
+      } as const;
+      World.isWith(yield* Effect.flip(operation(Network.addIssue({ ...issue, assigneeId: clerk, update: null }))), {
+        rule: "not_for_assignee",
+      });
+      const id = yield* operation(Network.addIssue({ ...issue, assigneeId: ada, update: null }));
+      World.isWith(yield* Effect.flip(operation(Network.editIssue(id, { ...issue, assigneeId: clerk }))), {
+        rule: "not_for_assignee",
+      });
+      const record = inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(ada));
+      World.isWith(yield* record, { assignee: "Ada", assigneeId: ada });
+      yield* operation(Network.letGo(ada));
+      World.isWith(yield* record, { assignee: null, assigneeId: null });
     }),
   );
 });

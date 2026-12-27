@@ -50,6 +50,7 @@ import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInpu
 import { Page } from "../Page.ts";
 import { PictureFigures, PictureFilter, PictureInput, PictureOrder, PictureView } from "../Pictures.ts";
 import { Refusals, some } from "../Several.ts";
+import { Colleague } from "../Support.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
 import { Download, FilesFor, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
@@ -295,6 +296,11 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       success: IssueAudience,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** The administrators who can look after an issue: those who may tell of one. */
+    HttpApiEndpoint.get("networkIssueColleagues", "/network-issue-colleagues", {
+      success: Schema.Array(Colleague),
+      error,
+    }),
     /** What was told of each server in the last 90 days, from which it follows how much of that time it was there. */
     HttpApiEndpoint.get("disturbedServers", "/disturbed-servers", { success: Schema.Array(DisturbedServer), error }),
     /** Writes down something that disturbs the operation or will. Customers learn of it as soon as something is told. */

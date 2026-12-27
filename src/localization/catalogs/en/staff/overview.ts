@@ -44,6 +44,8 @@ export const overview = {
     /** What somebody wrote or did. */
     said: (who: string, what: string) => `${who}: ${what}`,
     dailyWork: (day: string) => `Daily work, ${day}`,
+    /** Of a network issue that they look after. */
+    updateDue: (at: string) => `The next update was promised by ${at}`,
     settings: "Notification settings",
     watch: "Watch",
     unwatch: "Stop watching",

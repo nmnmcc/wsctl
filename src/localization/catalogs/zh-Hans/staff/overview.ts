@@ -36,6 +36,8 @@ export const overview: StaffTexts["overview"] = {
     numbered: (kind, number) => `${kind} ${number}`,
     said: (who, what) => `${who}：${what}`,
     dailyWork: (day) => `每日任务，${day}`,
+    /** Of a network issue that they look after. */
+    updateDue: (at: string) => `下次更新原定于 ${at}`,
     settings: "通知设置",
     watch: "关注",
     unwatch: "取消关注",

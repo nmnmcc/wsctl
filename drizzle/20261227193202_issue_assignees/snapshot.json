@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5ba6ae45-2256-4093-b6d4-9cb4f1cf3a70",
+  "prevIds": [
+    "adc87db5-1b17-44ff-b1f7-0405fe4a56af"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "network_issues",
+        "assignee_id"
+      ],
+      "writes": [
+        "s|col|public.network_issues.assignee_id",
+        "n|col|public.network_issues.assignee_id",
+        "e|col|public.network_issues.assignee_id"
+      ],
+      "reads": [
+        "n|tbl|public.network_issues",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "network_issues",
+        "network_issues_assignee_id_index"
+      ],
+      "writes": [
+        "s|idx|public.network_issues_assignee_id_index",
+        "n|idx|public.network_issues_assignee_id_index",
+        "e|idx|public.network_issues_assignee_id_index",
+        "n|rel|public.network_issues_assignee_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.network_issues",
+        "n|sch|public",
+        "n|col|public.network_issues.assignee_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "network_issues"
+      ],
+      "writes": [
+        "s|fk|public.network_issues.network_issues_assignee_id_admins_id_fkey",
+        "n|fk|public.network_issues.network_issues_assignee_id_admins_id_fkey",
+        "e|fk|public.network_issues.network_issues_assignee_id_admins_id_fkey",
+        "n|con|public.network_issues.network_issues_assignee_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.network_issues",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.network_issues.assignee_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_issues",
+        "name": "assignee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_issues",
+        "name": "network_issues_assignee_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "assignee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_issues",
+        "name": "network_issues_assignee_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "assignee_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import * as Announcements from "../Announcements.ts";
 import * as Articles from "../Articles.ts";
 import { withFiles } from "../Attachments.ts";
 import * as Categories from "../Categories.ts";
+import * as Colleagues from "../Colleagues.ts";
 import * as Compensations from "../Compensations.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
@@ -141,6 +142,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     networkIssueCounts: () => inquiry(Network.issueCounts),
     networkIssueAudience: ({ query }) => inquiry(Following.audience(query)),
     disturbedServers: () => inquiry(Network.disturbedServers),
+    networkIssueColleagues: () => inquiry(Colleagues.granted("content.change")),
     addNetworkIssue: ({ payload }) => operation(Network.addIssue(payload)),
     networkIssue: ({ params }) => inquiry(Network.issueRecord(params.id)),
     foreseeCompensation: ({ params, query }) => inquiry(Compensations.outlook(params.id, query.share)),

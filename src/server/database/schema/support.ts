@@ -1065,6 +1065,10 @@ export const networkIssues = snakeCase.table(
     parts: json(Schema.Array(ServerPart)).notNull(),
     priority: priority().notNull(),
     startsAt: instant().notNull(),
+    /** Who looks after it. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
     /** How it stands, as the last of its updates has it. */
     status: issueStatus(),
     endsAt: instant(),
@@ -1077,6 +1081,7 @@ export const networkIssues = snakeCase.table(
   },
   (t) => [
     index().on(t.serverId),
+    index().on(t.assigneeId),
     check("network_issues_end", sql`${t.endsAt} >= ${t.startsAt}`),
     check("network_issues_resolved", sql`${t.status} is distinct from 'resolved' or ${t.endsAt} is not null`),
     check("network_issues_draft", sql`${t.status} is not null or (${t.endsAt} is null and ${t.nextAt} is null)`),

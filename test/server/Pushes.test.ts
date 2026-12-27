@@ -105,6 +105,7 @@ const outage = Effect.gen(function* () {
       parts: ["web"],
       priority: "high",
       startsAt: yield* DateTime.now,
+      assigneeId: null,
       update: {
         status: "investigating",
         body: { en: "We look for the **cause**." },
