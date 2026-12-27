@@ -91,7 +91,10 @@ layer(World.layer, { buildPerTest: true })("A product that is sold out", (test) 
       const waitId = yield* keptFor(ada, product);
       const kept = [{ ...World.cartProduct(product), quantity: 2, waitId }];
       const quote = yield* inquiry(
-        Store.quote({ domains, products: kept, promotion: null, renewals: [], renewedServices: [] }, guest),
+        Store.quote(
+          { domains, products: kept, promotion: null, renewals: [], renewedServices: [], renewedNames: [] },
+          guest,
+        ),
       );
       assert.isNull(quote.products[0]?.refusal ?? null);
       // What is not needed of it is there for the next one.

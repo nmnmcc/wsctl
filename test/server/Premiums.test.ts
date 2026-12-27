@@ -91,6 +91,7 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
         products: [],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: null,
         domains: [World.cartDomain("premium.com")],
       };
@@ -126,7 +127,7 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       yield* operation(Extensions.change({ extensions: [Extension.make(".com")], years: 3 }));
       yield* search("premium.com");
       const domains = [World.cartDomain("example.com", { years: 2 }), World.cartDomain("premium.com", { years: 2 })];
-      const cart = { products: [], renewals: [], renewedServices: [], promotion: null, domains };
+      const cart = { products: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null, domains };
       const quoted = yield* inquiry(Store.quote(cart, guest));
       assert.deepStrictEqual(Array.map(quoted.domains, Struct.get("refusal")), [null, { rule: "premium_yearly" }]);
       assert.strictEqual(quoted.total, 2400);

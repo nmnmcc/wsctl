@@ -204,6 +204,7 @@ export const hooks: StaffTexts["hooks"] = {
     TransferPrepared: "Code de transfert d’un domaine ajouté",
     DomainEntered: "Domaine saisi à la main",
     DomainHandedOver: "Domaine transféré à un autre client",
+    DomainRenewedByOther: "Domaine renouvelé par quelqu’un d’autre",
     DomainOffered: "Domaine proposé à un autre client",
     DomainOfferWithdrawn: "Proposition d’un domaine retirée",
     DomainOfferDeclined: "Reprise d’un domaine refusée",

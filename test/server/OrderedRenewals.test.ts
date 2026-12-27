@@ -129,6 +129,7 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
         domains: [],
         renewals: [{ domainId: domain.id, years: 1 }],
         renewedServices: [],
+        renewedNames: [],
         promotion: null,
       };
       World.isWith(yield* Effect.flip(orderYears({ customerId, id: domain.id }, 1)), refused);

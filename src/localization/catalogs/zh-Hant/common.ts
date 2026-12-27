@@ -296,6 +296,7 @@ export const common: Common = {
   conversation: {
     label: "訊息記錄",
     earlier: (count) => `較早的訊息（${count}）`,
+    ofTicket: (number, count) => `工單 ${number} 的訊息（${count}）`,
     stale: "連線中斷，新訊息未顯示",
     edited: "已編輯",
     formerNumbers: "原編號",

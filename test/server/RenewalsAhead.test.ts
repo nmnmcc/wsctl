@@ -40,7 +40,7 @@ const renew = (id: CustomerId, ...renewedServices: ReadonlyArray<ServiceId>) => 
 const quote = (customerId: CustomerId | null, ...renewedServices: ReadonlyArray<ServiceId>) =>
   inquiry(
     Store.quote(
-      { products: [], domains: [], renewals: [], renewedServices, promotion: null },
+      { products: [], domains: [], renewals: [], renewedServices, renewedNames: [], promotion: null },
       { customerId, language: "en" },
     ),
   );

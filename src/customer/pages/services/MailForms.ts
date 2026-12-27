@@ -1,5 +1,5 @@
 /** What is entered about the mail of a service: mailboxes, forwards, and what becomes of mail to any other address. */
-import { Array, Redacted, Schema } from "effect";
+import { Array, Redacted, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -11,7 +11,7 @@ import { Familiar } from "#domain/ForwardConsents";
 import { ServiceId } from "#domain/Ids";
 import { minimumLength } from "#domain/Password";
 import { OwnServiceView } from "#domain/Services";
-import { Mailbox, MailboxEdit, NewMailbox, SiteForward, Unmatched } from "#domain/SiteMail";
+import { Mailbox, MailboxEdit, NewMailbox, SiteForward, SiteMail, Unmatched } from "#domain/SiteMail";
 import { Email } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
@@ -258,7 +258,7 @@ export const UnmatchedForm = Html.component({
   name: "UnmatchedPart",
   props: Schema.Struct({
     id: ServiceId,
-    unmatched: Schema.NullOr(Unmatched),
+    ...Struct.pick(SiteMail.fields, ["fates", "unmatched"]),
     /** The addresses of the mailboxes that can get it. */
     mailboxes: Schema.Array(Schema.String),
   }),
@@ -272,7 +272,7 @@ export const UnmatchedForm = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { unmatched: own } = texts.services.mail;
-      const { id, mailboxes, unmatched } = h.props;
+      const { fates, id, mailboxes, unmatched } = h.props;
       const [first] = mailboxes;
       return h.div.class("stack").children(
         unmatched === null && h.p.class("faint").children(own.other),
@@ -286,7 +286,7 @@ export const UnmatchedForm = Html.component({
               Discarded: { _tag: "Discarded" },
               Kept: { _tag: "Kept", mailbox: first ?? "" },
             } as const;
-            const ways = ["Refused", "Discarded", ...(first === undefined ? [] : (["Kept"] as const))] as const;
+            const ways = Array.filter(fates, (fate) => fate !== "Kept" || first !== undefined);
             return fields.form(
               h.div.class("columns columns-s").children(
                 fields.select(

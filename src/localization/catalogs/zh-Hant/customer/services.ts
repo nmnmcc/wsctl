@@ -73,7 +73,7 @@ export const services: CustomerTexts["services"] = {
     backups: "備份",
     addon: "附加服務",
     plan: (plan: string, used: string) => `${plan}，${used}`,
-    mailboxes: (n: Count, used: string) => `${n.text} 個郵件信箱，${used}`,
+    mailboxes: (n: Count, used: string | null) => `${n.text} 個郵件信箱${used === null ? "" : `，${used}`}`,
     changePlan: "變更方案",
     show: "檢視",
     open: "開啟",

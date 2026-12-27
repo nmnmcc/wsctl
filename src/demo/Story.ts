@@ -385,6 +385,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
         domains: [],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: null,
       },
       registrant: null,

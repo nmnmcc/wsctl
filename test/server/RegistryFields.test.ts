@@ -43,6 +43,7 @@ const cartOf = (name: HostName, filled: Filled) => ({
   domains: [World.cartDomain(name, { answers: answersOf(filled) })],
   renewals: [],
   renewedServices: [],
+  renewedNames: [],
   promotion: null,
 });
 

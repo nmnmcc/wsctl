@@ -1,5 +1,5 @@
 /** The mail of a website: its mailboxes, what it forwards, and what programs for mail have to be told. */
-import { Array, Number, Option, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -28,7 +28,7 @@ import { OnPhone } from "./OnPhone.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { GetMail } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
-import { sizeOf, usedOf } from "./Used.ts";
+import { sizeOf, usedOf, usedTogether } from "./Used.ts";
 
 /** Where programs find their mail: the ports on which every connection is encrypted from its beginning. */
 const ports = { IMAP: 993, POP3: 995, SMTP: 465 } as const;
@@ -87,6 +87,7 @@ export const Mailboxes = Html.component({
       const mail = Option.getOrNull(AsyncResult.value(h.queries.mail));
       const rows = mail === null ? [] : rowsOf(mail, name);
       const mailboxes = Array.map(mail?.mailboxes ?? [], Struct.get("address"));
+      const used = usedTogether(mail?.mailboxes ?? []);
       const countOf = (kind: Row["kind"]) => Array.countBy(rows, (row) => row.kind === kind);
       const { address, form, show } = search;
       const listed = Array.filter(rows, ({ kind }) => show === undefined || kind === show);
@@ -129,7 +130,7 @@ export const Mailboxes = Html.component({
               Figures(h, [
                 [own.several.mailbox, format.number(countOf("mailbox"))],
                 [own.several.forward, format.number(countOf("forward"))],
-                [own.used, sizeOf(words, Number.sumAll(Array.map(mail.mailboxes, Struct.get("usedMegabytes"))))],
+                [own.used, used === null ? null : sizeOf(words, used)],
                 [
                   own.free,
                   space === null || space.limitMegabytes === null
@@ -211,7 +212,7 @@ export const Mailboxes = Html.component({
                 Part(
                   h,
                   { title: own.unmatched.title },
-                  UnmatchedForm(h, { props: { id, unmatched: mail.unmatched, mailboxes } }),
+                  UnmatchedForm(h, { props: { id, ...Struct.pick(mail, ["fates", "unmatched"]), mailboxes } }),
                 ),
             ),
             Front(h, {

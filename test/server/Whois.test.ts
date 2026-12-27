@@ -31,6 +31,7 @@ const refusalOf = (kind: "register" | "transfer", name: string) =>
           domains: [World.cartDomain(name, { kind, authCode: "secret" })],
           renewals: [],
           renewedServices: [],
+          renewedNames: [],
           promotion: null,
         },
         guest,

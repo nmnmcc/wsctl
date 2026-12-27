@@ -362,6 +362,8 @@ export const DomainSearch = Html.component({
                         label: domain.bring,
                         href: CustomerRoute.DomainSearch.href({ search: { ...search, form: "transfer" } }),
                       }),
+                      visit.session === null &&
+                        LinkButton(h, { label: store.renew.title, href: CustomerRoute.Domains.href() }),
                       LinkButton(h, {
                         label: domain.whois,
                         href: CustomerRoute.DomainSearch.href({ search: { ...search, form: "record" } }),

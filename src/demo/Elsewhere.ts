@@ -253,7 +253,7 @@ const panel = Effect.map(
         mailboxes: ({ domain, username }) =>
           Effect.succeed([
             {
-              address: `info@${domain ?? `${username}.example`}`,
+              address: `info@${domain}`,
               usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
               quotaMegabytes: 1024,
               suspended: false,
@@ -261,6 +261,7 @@ const panel = Effect.map(
           ]),
         forwards: () => Effect.succeed([{ mailbox: "hello", target: Email.make("lena@example.com") }]),
         unmatched: () => Effect.succeed({ _tag: "Refused" }),
+        fates: ["Refused", "Discarded", "Kept"],
         addMailbox: () => Effect.void,
         editMailbox: () => Effect.void,
         removeMailbox: () => Effect.void,

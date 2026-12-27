@@ -380,6 +380,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `${format.host(domain)} の認証コードを追加`,
   DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
+  DomainRenewedByOther: ({ domain, until }) =>
+    `ドメイン ${format.host(domain)} を ${format.day(until)} まで更新（支払いはほかの人）`,
   DomainOffered: ({ domain, to, until }) =>
     `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,

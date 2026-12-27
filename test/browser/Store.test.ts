@@ -514,6 +514,50 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("renew a domain for whoever has it without an account, and say nothing of them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB", viewport: wide }));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/domain-search")));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Renew domain" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/domains")}`));
+      const name = page.getByLabel("Domain name");
+      const add = (text: string) =>
+        Effect.andThen(
+          asked(() => name.fill(text)),
+          asked(() => name.press("Enter")),
+        );
+      yield* add("no name");
+      yield* asked(() => page.getByText("Format: example.com").waitFor());
+      yield* add("nobody.org");
+      const order = page.locator(".order-sum");
+      const due = order.locator(".order-due strong");
+      yield* asked(() => order.getByText("Domain cannot be renewed here at present").waitFor());
+      yield* add("schmidt-und-toechter.org");
+      yield* asked(() => order.getByText("Renewal of schmidt-und-toechter.org for 1 year").waitFor());
+      // The names are in the address, and whoever types goes on where they were.
+      assert.isTrue(String.endsWith("/domains?renew=nobody.org&renew=schmidt-und-toechter.org")(page.url()));
+      assert.isTrue(yield* asked(() => name.evaluate((field) => field === document.activeElement)));
+      const pay = order.getByRole("button", { name: /^Order and pay/u });
+      assert.isTrue(yield* asked(() => pay.isDisabled()));
+      yield* asked(() => page.getByRole("button", { name: "Remove nobody.org" }).click());
+      yield* asked(() => order.getByText("nobody.org").waitFor({ state: "detached" }));
+
+      const before = yield* asked(() => due.innerText());
+      yield* asked(() => page.getByRole("combobox", { name: /^Years for/u }).selectOption("2"));
+      yield* asked(() => order.getByText("Renewal of schmidt-und-toechter.org for 2 years").waitFor());
+      assert.notStrictEqual(yield* asked(() => due.innerText()), before);
+      assert.notMatch(yield* asked(() => page.locator("main").innerText()), /Lena|lena@example/u);
+
+      yield* asked(() => page.locator('main form [name="account.address.country"]').selectOption("GB"));
+      yield* send(page, { "account.name": "Noah Reed", email: "noah@example.com" }, "**/orders/*");
+      yield* asked(() => page.locator("main").getByText("schmidt-und-toechter.org").first().waitFor());
+      yield* asked(() => page.locator("main").getByText("Not applied yet").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("lead on from an empty cart", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

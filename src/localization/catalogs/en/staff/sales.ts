@@ -204,6 +204,7 @@ export const sales = {
     item: "Item",
     tax: "Tax",
     renewal: "Renewal",
+    renewalForOther: "Renewal for somebody else",
     until: (day: string) => `until ${day}`,
     /** A code, with what it takes off. */
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,

@@ -682,6 +682,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "Berichte an den SFTP-Server senden",
     handOver: "Arbeit eines Teammitglieds übergeben",
     compensate: "Guthaben nach einer Netzwerkmeldung geben",
+    renewForOther: "Domain für jemand anderen verlängern",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",

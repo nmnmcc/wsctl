@@ -3,6 +3,7 @@ import { Array, Effect, Option, Order, pipe, Predicate, Record, Result, Struct }
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, due } from "#domain/Discount";
 import type { Reason, Refused } from "#domain/Errors";
@@ -161,7 +162,7 @@ const renewedEntry = ({
   amount,
   description,
   taxable,
-}: Pick<Renewals.QuotedCart["renewedServices"][number]["line"], "amount" | "description" | "taxable">): Entry => ({
+}: Pick<Invoices.Content, "amount" | "description" | "taxable">): Entry => ({
   lines: [{ name: description, details: [], amount }],
   off: Amount.zero,
   taxable,
@@ -310,7 +311,7 @@ const wherePriced = <A, B, E, R>(
 
 /** What a cart costs whoever wants it, as far as it can be ordered. */
 export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
-  wanted: Pricing.WantedCart,
+  wanted: Pricing.WantedCart & Pick<Cart, "renewedNames">,
   cart: Renewals.QuotedCart,
   buyer: Pricing.Buyer,
   currency: Currency,
@@ -319,7 +320,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   seesCredit: boolean,
 ) {
   const { today } = yield* Office;
-  const { renewals, renewedServices, taxes, taxInclusive, totals } = cart;
+  const { renewals, renewedNames, renewedServices, taxes, taxInclusive, totals } = cart;
   const promotion = Result.getOrUndefined(cart.promotion);
   const around = { domains: Array.getSuccesses(cart.domains), promotion };
   const products = yield* wherePriced(cart.products, (item) =>
@@ -349,8 +350,21 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     entries: Array.map(lines, renewedEntry),
   }));
   const goingOn = Array.map(renewedServices, ({ line, service }) => ({ service, entries: [renewedEntry(line)] }));
+  const named = Array.map(renewedNames, ({ offered, renewal }) => ({
+    offered,
+    renewal: Result.mapBoth(renewal, {
+      onFailure: reasonOf,
+      onSuccess: ({ lines, period }) => ({ entries: Array.map(lines, renewedEntry), period }),
+    }),
+  }));
   const entries = Array.flatMap(
-    [...Array.getSuccesses(products), ...Array.getSuccesses(domains), ...renewedDomains, ...goingOn],
+    [
+      ...Array.getSuccesses(products),
+      ...Array.getSuccesses(domains),
+      ...renewedDomains,
+      ...goingOn,
+      ...Array.getSuccesses(Array.map(named, Struct.get("renewal"))),
+    ],
     (each): ReadonlyArray<Entry> => each.entries,
   );
   const credit =
@@ -389,6 +403,14 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     renewedServices: Array.map(goingOn, ({ entries: own, service }) => ({
       serviceId: service.id,
       lines: linesOf(own),
+    })),
+    renewedNames: Array.zipWith(wanted.renewedNames, named, ({ name }, { offered: years, renewal }) => ({
+      name,
+      years,
+      ...Result.match(renewal, {
+        onFailure: (refusal) => ({ refusal, lines: [], period: null }),
+        onSuccess: ({ entries: own, period }) => ({ refusal: null, lines: linesOf(own), period }),
+      }),
     })),
     promotion:
       wanted.promotion === null
