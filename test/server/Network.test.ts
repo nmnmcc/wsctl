@@ -531,6 +531,30 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
     }),
   );
 
+  test.effect("says of a panel whether it takes connections, beside what wsctl does there", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, silent } = yield* outside;
+      // Another port is another place, for which the secret is said anew.
+      const secret = Redacted.make("a token");
+      yield* change(id, { checks: ["panel"], port: 9999, secret, publicName: "Web 1" });
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), [["panel", true]]);
+      const systems = Effect.map(inquiry(Systems.ofServer(id)), (all) =>
+        Array.map(all, ({ asked, missed, state, what }) => [what._tag, state, asked, missed]),
+      );
+      assert.deepStrictEqual(yield* systems, [["Panel", "good", 1, 0]]);
+      MutableHashMap.set(silent, 9999, true);
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), [["panel", false]]);
+      assert.deepStrictEqual(yield* systems, [["Panel", "failing", 2, 1]]);
+      // Without a port of its own, it is where such a panel always is.
+      yield* change(id, { port: null, secret });
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), [["panel", true]]);
+    }),
+  );
+
   test.effect("is told to the staff once when a server falls silent, and once when it answers again", () =>
     Effect.gen(function* () {
       yield* Desk.addAdmin("Ada");

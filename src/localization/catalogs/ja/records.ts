@@ -326,6 +326,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
+  SiteRedirectsChanged: ({ service }) => `サービス ${service} の Web 転送を変更`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `サービス ${service} の ${address} の逆引き DNS を既定に戻す`

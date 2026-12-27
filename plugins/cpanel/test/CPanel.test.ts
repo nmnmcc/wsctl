@@ -40,10 +40,10 @@ const product = {
 const done = (data: string) => accepted(`{"uapi":{"status":1,"errors":null,"data":${data}}}`);
 
 /** What asks a function of it for the account of these tests. */
-const asking = (name: string, parameters: Readonly<Record<string, string>> = {}) =>
+const asking = (name: string, parameters: Readonly<Record<string, string>> = {}, module = "Email") =>
   [
     "uapi_cpanel",
-    { "cpanel.user": "joshop", "cpanel.module": "Email", "cpanel.function": name, ...parameters },
+    { "cpanel.user": "joshop", "cpanel.module": module, "cpanel.function": name, ...parameters },
   ] as const;
 
 /** The backup of a day, of which WHM tells no more. */
@@ -530,6 +530,64 @@ layer(database())("cPanel", (it) => {
         asking("set_default_address", { domain, fwdopt: "fail", failmsgs: "No such person at this address" }),
         asking("set_default_address", { domain, fwdopt: "blackhole" }),
         asking("set_default_address", { domain, fwdopt: "fwd", fwdemail: "info@example.com" }),
+      ]);
+    }),
+  );
+
+  it.effect("leads addresses of the website on to others, those of its domain alone", () =>
+    Effect.gen(function* () {
+      const both = `[
+        {"domain":"example.com","sourceurl":"/catalogue","targeturl":"https://shop.example.org/2027",
+          "type":"permanent","statuscode":"301","wildcard":1,"matchwww":1},
+        {"domain":"example.com","sourceurl":"/news","targeturl":"https://example.org/news",
+          "type":"temporary","statuscode":"302","wildcard":0,"matchwww":1},
+        {"domain":"example.com","sourceurl":"(.*)","targeturl":"https://example.org/$1","type":"permanent","wildcard":0},
+        {"domain":"other.example","sourceurl":"/","targeturl":"https://example.org/","type":"permanent","wildcard":1}
+      ]`;
+      const redirectsAt = Effect.fnUntraced(function* (body: string) {
+        const { calls, panel } = yield* open({ uapi_cpanel: done(body) });
+        const { redirects } = panel;
+        return { calls, redirects: redirects ?? (yield* Effect.die("There are no redirects.")) };
+      });
+      const catalogue: Panel.SiteRedirect = {
+        path: "/catalogue",
+        url: new URL("https://shop.example.org/2027"),
+        isPermanent: true,
+        withRest: true,
+      };
+      const news = { path: "/news", url: new URL("https://example.org/news"), isPermanent: false, withRest: false };
+      const listing = yield* redirectsAt(both);
+      assert.deepStrictEqual(yield* listing.redirects.all(account), [catalogue, news]);
+      const { calls, redirects } = yield* redirectsAt("null");
+      yield* redirects.add(account, catalogue);
+      yield* redirects.add(account, news);
+      yield* redirects.remove(account, catalogue);
+      const asked = { domain: "example.com", src: "/catalogue" };
+      assert.deepStrictEqual(yield* calls, [
+        asking(
+          "add_redirect",
+          {
+            ...asked,
+            redirect: "https://shop.example.org/2027",
+            type: "permanent",
+            redirect_wildcard: "1",
+            redirect_www: "0",
+          },
+          "Mime",
+        ),
+        asking(
+          "add_redirect",
+          {
+            domain: "example.com",
+            src: "/news",
+            redirect: "https://example.org/news",
+            type: "temp",
+            redirect_wildcard: "0",
+            redirect_www: "0",
+          },
+          "Mime",
+        ),
+        asking("delete_redirect", asked, "Mime"),
       ]);
     }),
   );

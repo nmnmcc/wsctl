@@ -88,6 +88,12 @@ const begin = Effect.map(Office, ({ now }) => {
   return { first, from: DateTime.makeUnsafe(first * slotMillis) };
 });
 
+type Answered = SystemView["answered"];
+
+/** The one of two answers that came last. */
+const later = (one: Answered, other: Answered): Answered =>
+  one === null || (other !== null && DateTime.isGreaterThan(other.at, one.at)) ? other : one;
+
 const atServers = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
   // The hours that are shown go on by themselves, and what is written of the servers every minute is not among what
   // `Changes` knows of.
@@ -104,39 +110,40 @@ const atServers = Effect.fnUntraced(function* (where: { readonly id?: ServerId }
     orderBy: { name: "asc" },
   });
   return Array.flatMap(found, ({ answers, id, module, name }): ReadonlyArray<SystemView> => {
-    const { calls, last } = panelOf(id);
-    const { answered, state, trouble } = Option.match(last, {
-      onNone: () => ({ answered: null, state: null, trouble: null }),
-      onSome: ({ at, isUnanswered, response, took }) => ({
-        answered: { at, took },
-        state: isUnanswered ? ("failing" as const) : ("good" as const),
-        trouble: isUnanswered ? response : null,
-      }),
+    const checked = Array.map(settings.watchServers ? answers : [], ({ check, isAnswering }) => {
+      const own = Array.filter(sounded, (one) => one.serverId === id && one.check === check);
+      return {
+        check,
+        state: isAnswering === null ? null : isAnswering ? ("good" as const) : ("failing" as const),
+        answered: Option.getOrNull(Option.map(Array.last(own), ({ at, took }) => ({ at, took }))),
+        went: Array.map(own, ({ answered: worked, missed: failed, slot: when }) => ({ when, worked, failed })),
+      };
     });
-    const checks = settings.watchServers ? answers : [];
+    const panel = Option.getOrNull(Array.findFirst(checked, ({ check }) => check === "panel"));
+    const others = Array.filter(checked, ({ check }) => check !== "panel");
+    const { calls, last } = panelOf(id);
+    const called = Option.getOrNull(last);
     return [
       {
         what: { _tag: "Panel", id, name, module },
+        // It can take connections and refuse wsctl, and not take any while nobody needs it.
+        state:
+          called?.isUnanswered === true || panel?.state === "failing"
+            ? "failing"
+            : (panel?.state ?? (called === null ? null : "good")),
+        trouble: called?.isUnanswered === true ? called.response : null,
+        secretEndsOn: null,
+        answered: later(called === null ? null : Struct.pick(called, ["at", "took"]), panel?.answered ?? null),
+        ...dayOf(first, [...calls, ...(panel?.went ?? [])]),
+      },
+      ...Array.map(others, ({ answered, check, state, went }): SystemView => ({
+        what: { _tag: "Server", id, name, check },
         state,
-        trouble,
+        trouble: null,
         secretEndsOn: null,
         answered,
-        ...dayOf(first, calls),
-      },
-      ...Array.map(checks, ({ check, isAnswering }): SystemView => {
-        const own = Array.filter(sounded, (one) => one.serverId === id && one.check === check);
-        return {
-          what: { _tag: "Server", id, name, check },
-          state: isAnswering === null ? null : isAnswering ? "good" : "failing",
-          trouble: null,
-          secretEndsOn: null,
-          answered: Option.getOrNull(Option.map(Array.last(own), ({ at, took }) => ({ at, took }))),
-          ...dayOf(
-            first,
-            Array.map(own, ({ answered: worked, missed: failed, slot: when }) => ({ when, worked, failed })),
-          ),
-        };
-      }),
+        ...dayOf(first, went),
+      })),
     ];
   });
 });

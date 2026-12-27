@@ -352,6 +352,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Falha ao restaurar o serviço ${service} a partir do backup de ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) =>
     `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
+  SiteRedirectsChanged: ({ service }) => `Redirecionamentos web do serviço ${service} alterados`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `DNS reverso de ${address} do serviço ${service} redefinido`

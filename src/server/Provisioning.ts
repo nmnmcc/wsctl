@@ -1068,6 +1068,7 @@ const none: PanelAbilities = {
   login: false,
   passes: false,
   mail: false,
+  redirects: false,
   backups: false,
   shortcuts: [],
   usage: false,
@@ -1111,6 +1112,7 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
             // Whoever is let into the panel would get into the whole account by a link there.
             !(panel.links !== undefined && (yield* PanelLinks.letIn(service.customerId))),
           mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
+          redirects: panel.redirects !== undefined && Predicate.isNotNull(service.domain),
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,

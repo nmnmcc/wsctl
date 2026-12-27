@@ -26,6 +26,7 @@ import {
 } from "../Services.ts";
 import { Restoring, SiteBackups } from "../SiteBackups.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
+import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, ServiceChange } from "../Upgrades.ts";
 import {
@@ -217,6 +218,23 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.put("setUnmatched", "/services/:id/unmatched-mail", {
       params,
       payload: Unmatched,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /**
+     * The addresses of the website that lead on to others, as its panel tells. Nothing if the panel keeps none that could be
+     * changed here.
+     */
+    HttpApiEndpoint.get("redirects", "/services/:id/redirects", {
+      params,
+      success: Schema.NullOr(SiteRedirects),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Has an address of the website lead on to another one, in the place of what is there or beside it. */
+    HttpApiEndpoint.post("changeRedirects", "/services/:id/redirects/changes", {
+      params,
+      payload: SiteRedirectChange,
       error: limited,
     })
       .annotate(NeedsOfCustomer, "services.access")

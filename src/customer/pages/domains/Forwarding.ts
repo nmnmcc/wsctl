@@ -16,6 +16,7 @@ import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { OwnDomainView } from "#domain/OwnDomains";
+import { leading, SiteRedirect } from "#domain/SiteRedirects";
 import { HostName } from "#domain/Text";
 import { Forward, recordKey, type RecordKind, ZoneRecord } from "#domain/Zone";
 
@@ -26,8 +27,9 @@ import { hrefOf } from "./Address.ts";
 import { byAddress, States, Targets } from "./Awaited.ts";
 import { ForwardForm } from "./ForwardForm.ts";
 import { Tabs } from "./Frame.ts";
-import { GetForwards, GetRecords } from "./Queries.ts";
+import { GetForwards, GetRecords, GetRedirects } from "./Queries.ts";
 import { RecordForm } from "./RecordForm.ts";
+import { RedirectForm } from "./RedirectForm.ts";
 import { rightsOf } from "./Rights.ts";
 
 /** What only leads a name on to an address on the web. */
@@ -36,16 +38,21 @@ type WebForward = typeof WebForward.Type;
 const isWebForward = Schema.is(WebForward);
 
 const below = (host: string, domain: string) => (host === "@" ? domain : `${host}.${domain}`);
+const statusOf = ({ isPermanent }: { readonly isPermanent: boolean }) => (isPermanent ? "301" : "302");
 /** How browsers are sent on: for good, for now, or not at all, as they show the other page within this one. */
-const wayOf = (record: WebForward, frame: string) =>
-  record._tag === "Frame" ? frame : record.isPermanent ? "301" : "302";
+const wayOf = (record: WebForward, frame: string) => (record._tag === "Frame" ? frame : statusOf(record));
 
 const Tried = UiSchema.TaggedEnum({ Typed: { text: Schema.String } });
 
 /** Says which of the forwards an address meets, and where it goes. */
 const Trial = Html.component({
   name: "ForwardTrial",
-  props: Schema.Struct({ name: HostName, web: Schema.Array(WebForward), mail: Schema.Array(Forward) }),
+  props: Schema.Struct({
+    name: HostName,
+    web: Schema.Array(WebForward),
+    paths: Schema.Array(SiteRedirect),
+    mail: Schema.Array(Forward),
+  }),
   model: Schema.Struct({ text: Schema.String }),
   message: Tried,
   reads: { words: Words, texts: Texts },
@@ -55,7 +62,7 @@ const Trial = Html.component({
   view: (h, { text }) => {
     const { texts, words } = h.reads;
     const { forwarding: own } = texts.domains;
-    const { mail, name, web } = h.props;
+    const { mail, name, paths, web } = h.props;
     const typed = String.toLowerCase(String.trim(text));
     const [mailbox, domain] = String.split(typed, "@");
     const isMail = String.includes("@")(typed);
@@ -66,8 +73,12 @@ const Trial = Html.component({
           ? exact
           : Array.filter(mail, (each) => each.mailbox === "*")
         : [];
-    const host = String.replace(/^https?:\/\//, "")(typed);
-    const [asked] = String.split(host, "/");
+    // Unlike a name, what stands behind it can have capitals.
+    const written = String.replace(/^https?:\/\//i, "")(String.trim(text));
+    const asked = String.toLowerCase(String.split("/")(written)[0]);
+    const site = Array.contains([name, `www.${name}`], asked)
+      ? leading(paths, String.slice(asked.length)(written) || "/")
+      : null;
     const page = Option.orElse(
       Array.findFirst(web, (each) => below(each.host, name) === asked),
       () => Array.findFirst(web, (each) => each.host === "*" && String.endsWith(`.${name}`)(asked)),
@@ -78,11 +89,17 @@ const Trial = Html.component({
           kind: own.mail,
           result: words.format.list(Array.map(met, ({ target }) => target)),
         }))
-      : Option.map(page, (first) => ({
-          rule: below(first.host, words.format.host(name)),
-          kind: wayOf(first, own.frame),
-          result: first.url.href,
-        }));
+      : site === null
+        ? Option.map(page, (first) => ({
+            rule: below(first.host, words.format.host(name)),
+            kind: wayOf(first, own.frame),
+            result: first.url.href,
+          }))
+        : Option.some({
+            rule: `${words.format.host(name)}${site.redirect.path}`,
+            kind: statusOf(site.redirect),
+            result: site.href,
+          });
     return Part(
       h,
       { title: own.trial },
@@ -130,6 +147,11 @@ export const Forwarding = Html.component({
       args: ({ props: { domain }, reads: { visit } }) =>
         rightsOf(visit, domain).can("forwards") ? { params: { id: domain.id } } : undefined,
     },
+    paths: {
+      query: GetRedirects,
+      args: ({ props: { domain } }) =>
+        domain.redirectsAt === null ? undefined : { params: { id: domain.redirectsAt } },
+    },
   },
 })
   .make({
@@ -140,7 +162,7 @@ export const Forwarding = Html.component({
       const { common } = words.messages;
       const { forwarding: own, pageOf, parts } = texts.domains;
       const { domain, search } = h.props;
-      const { id, name } = domain;
+      const { id, name, redirectsAt } = domain;
       const rights = rightsOf(visit, domain);
       const host = words.format.host(name);
       const zone = Option.getOrNull(AsyncResult.value(h.queries.zone));
@@ -157,6 +179,25 @@ export const Forwarding = Html.component({
       const familiar = mail?.familiar ?? null;
       const isServed = (zone?.isServed ?? true) && (mail?.isServed ?? true);
       const canWeb = records !== null && Array.isReadonlyArrayNonEmpty(ways);
+      const site = redirectsAt === null ? null : Option.getOrNull(AsyncResult.value(h.queries.paths));
+      const paths = site?.redirects ?? [];
+      /** What leads on: names, where the registrar does that, and addresses of the website, where its panel does. */
+      const rows = [
+        ...Array.map(web, (record) => ({
+          key: recordKey(record),
+          source: below(record.host, host),
+          url: record.url,
+          kind: wayOf(record, own.frame),
+          reach: null,
+        })),
+        ...Array.map(paths, (redirect) => ({
+          key: redirect.path,
+          source: `${host}${redirect.path === "/" ? "" : redirect.path}`,
+          url: redirect.url,
+          kind: statusOf(redirect),
+          reach: redirect.withRest ? own.withRest : own.alone,
+        })),
+      ];
 
       const link = (what: string, record: string) =>
         h.a
@@ -174,11 +215,20 @@ export const Forwarding = Html.component({
       );
       const isNewWeb = search.form === "web" && canWeb;
       const isNewMail = search.form === "mail" && forwards !== null;
+      const isNewPath = search.form === "site" && site !== null;
+      const editedPath = Option.getOrNull(Array.findFirst(paths, ({ path }) => path === search.record));
+      const pathForm = (replaced: SiteRedirect | null) =>
+        site !== null &&
+        redirectsAt !== null &&
+        RedirectForm(h, { props: { service: redirectsAt, name, replaced, canBeAlone: site.canBeAlone } });
       const views = [
         ...(forwards === null
           ? []
           : [{ label: own.mail, href: hrefOf(name, "forwarding", { form: "mail" }), isCurrent: isNewMail }]),
         ...(canWeb ? [{ label: own.web, href: hrefOf(name, "forwarding", { form: "web" }), isCurrent: isNewWeb }] : []),
+        ...(site === null
+          ? []
+          : [{ label: own.site, href: hrefOf(name, "forwarding", { form: "site" }), isCurrent: isNewPath }]),
       ];
 
       return Page(h, {
@@ -194,26 +244,25 @@ export const Forwarding = Html.component({
             }),
             Tabs(h, words, texts, rights, domain, "forwarding"),
             !isServed && OwnServers(h, { props: { id, name } }),
-            rights.can("records") &&
-              Loaded(h, words, h.queries.zone, () =>
-                h.div.children(
-                  (canWeb || Array.isReadonlyArrayNonEmpty(web)) &&
-                    Part(
-                      h,
-                      { title: own.web },
-                      Table(h, words, {
-                        rows: web,
-                        key: recordKey,
-                        empty: { add: null },
-                        columns: [
-                          { name: own.source, cell: (record) => Breaking(h, below(record.host, host)) },
-                          { name: own.target, cell: ({ url }) => Breaking(h, url.href) },
-                          { name: own.kind, cell: (record) => wayOf(record, own.frame) },
-                          { name: null, cell: (record) => link(below(record.host, host), recordKey(record)) },
-                        ],
-                      }),
-                    ),
-                ),
+            rights.can("records") && zone === null && Loaded(h, words, h.queries.zone, () => h.div()),
+            redirectsAt !== null && site === null && Loaded(h, words, h.queries.paths, () => h.div()),
+            (canWeb || site !== null || Array.isReadonlyArrayNonEmpty(web)) &&
+              Part(
+                h,
+                { title: own.web },
+                Table(h, words, {
+                  rows,
+                  key: ({ key }) => key,
+                  empty: { add: null },
+                  columns: [
+                    { name: own.source, cell: ({ source }) => Breaking(h, source) },
+                    { name: own.target, cell: ({ url }) => Breaking(h, url.href) },
+                    { name: own.kind, cell: ({ kind }) => kind },
+                    // A registrar does not say what it makes of the paths below a name.
+                    ...(site === null ? [] : [{ name: own.reach, cell: ({ reach }: (typeof rows)[number]) => reach }]),
+                    { name: null, cell: ({ key, source }) => link(source, key) },
+                  ],
+                }),
               ),
             rights.can("forwards") &&
               Loaded(h, words, h.queries.mail, ({ forwards: all }) =>
@@ -236,10 +285,10 @@ export const Forwarding = Html.component({
                     ),
                 ),
               ),
-            Trial(h, { props: { name, web, mail: forwards ?? [] } }),
+            Trial(h, { props: { name, web, paths, mail: forwards ?? [] } }),
             Front(h, {
               key: "form",
-              props: { title: isNewWeb || isNewMail ? own.new : null, name: "form" },
+              props: { title: isNewWeb || isNewMail || isNewPath ? own.new : null, name: "form" },
               slots: {
                 form: h.div
                   .class("stack")
@@ -248,17 +297,22 @@ export const Forwarding = Html.component({
                     isNewMail && ForwardForm(h, { props: { id, name, familiar, replaced: [] } }),
                     isNewWeb &&
                       RecordForm(h, { props: { id, name, kinds: ways, records, replaced: null, part: "forwarding" } }),
+                    isNewPath && pathForm(null),
                   ),
               },
             }),
             Front(h, {
               key: "record",
               props: {
-                title: editedWeb !== null || Array.isReadonlyArrayNonEmpty(editedMail) ? own.edit : null,
+                title:
+                  editedWeb !== null || editedPath !== null || Array.isReadonlyArrayNonEmpty(editedMail)
+                    ? own.edit
+                    : null,
                 name: "record",
               },
               slots: {
                 form: h.div.children(
+                  editedPath !== null && pathForm(editedPath),
                   Array.isReadonlyArrayNonEmpty(editedMail) &&
                     ForwardForm(h, { props: { id, name, familiar, replaced: editedMail } }),
                   editedWeb !== null &&
@@ -273,4 +327,4 @@ export const Forwarding = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetRecords.layer, GetForwards.layer]));
+  .pipe(Component.provide([GetRecords.layer, GetForwards.layer, GetRedirects.layer]));

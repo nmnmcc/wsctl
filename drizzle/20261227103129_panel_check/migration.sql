@@ -1,0 +1,1 @@
+ALTER TYPE "server_check" ADD VALUE 'panel';
