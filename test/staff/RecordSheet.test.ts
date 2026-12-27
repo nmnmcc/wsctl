@@ -108,12 +108,11 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
       }),
     );
 
-    effect("has sentences before the values as well, and moves its parts by their grips", () =>
+    effect("moves its parts by their grips", () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(SheetPage, { body: "Product: {{product}}\n\n{{link}}" });
-        const add = HtmlLocator.role("button", { name: "Text" });
-        yield* play.click(Locator.and(add, Locator.not(Locator.inside(Locator.className("row"), add))));
-        yield* play.type(named("Text"), "It is ready.");
+        yield* play.click(HtmlLocator.role("button", { name: "Text at the top" }));
+        yield* play.type(inPart(3), "It is ready.");
         yield* play.expect(said).toHaveText("It is ready. Product: {{product}} {{link}}");
         const grip = HtmlLocator.role("button", { name: "Text verschieben" });
         yield* play.click(grip);

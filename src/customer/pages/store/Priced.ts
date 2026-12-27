@@ -24,16 +24,6 @@ export const strangerOf = ({ address: { area, country }, taxId }: OpeningWritten
   Option.getOrNull(readStranger({ country, area, taxId }));
 
 /**
- * Where somebody is taken to be until they say it: in the country whose prices they have chosen to see, or in that of the
- * operator if their browser is from there. Everybody else sees the prices of the operator's country in the store. Nobody
- * shall find another sum at the checkout, so no other country is proposed there, and they say it themselves.
- */
-export const countryOf = ({
-  reading: { country, region },
-  site: { companyCountry },
-}: Pick<CustomerVisit, "reading" | "site">) => country ?? (region === companyCountry ? region : null);
-
-/**
  * What is asked of an account that is made with the order. A registry wants to know how to reach whoever a domain is for,
  * and the invoice of a company has its address.
  */
@@ -45,7 +35,8 @@ export const asking = (
     isCompany: false,
   },
 ): CustomerVisit => {
-  const visit = { ...visited, reading: { ...reading, region: countryOf({ ...visited, reading }) } };
+  // Nobody shall find another sum at the checkout, so it begins with the country whose prices the store has shown.
+  const visit = { ...visited, reading: { ...reading, region: reading.country } };
   return Array.isReadonlyArrayNonEmpty(domains) && registrant === null
     ? demanding(visit, ["address", "phone"])
     : isCompany
