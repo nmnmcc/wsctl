@@ -1,7 +1,7 @@
 /** The help as staff write it: what readers see of it, how translations fall behind, and the sections around it. */
 import { assert, layer } from "@effect/vitest";
 import { sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Schema } from "effect";
+import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
 import type { ArticleTextInput } from "#domain/ArticleTexts";
 import {
@@ -21,9 +21,10 @@ import * as Content from "#server/Content";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
+import * as Filing from "#server/Filing";
 import { inquiry, operation } from "#server/Operation";
 
-import { addAdmin, answerOf, asAdmin } from "../support/desk.ts";
+import { addAdmin, addClerk, addDepartment, answerOf, asAdmin, open } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const addSection = (name: string, parentId: CategoryId | null = null, readers: Readers = "everyone") =>
@@ -228,6 +229,55 @@ layer(World.layer, { buildPerTest: true })("The articles of the help", (test) =>
       );
       const { entries } = yield* inquiry(Articles.list({}));
       yield* Schema.encodeEffect(Schema.Array(StaffArticleEntry))(entries);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("The article that came of a ticket", (test) => {
+  test.effect("has it beside itself for staff who may see it, and follows it into another one", () =>
+    Effect.gen(function* () {
+      const mail = yield* addSection("Mail");
+      const desk = yield* addDepartment("Desk");
+      const grace = asAdmin(yield* addAdmin("Grace"));
+      const lou = asAdmin(yield* addAdmin("Lou", [yield* addDepartment("Sales")]));
+      const writer = asAdmin(yield* addClerk("Writer", ["content", "content.change"]));
+      const { id: customerId } = yield* World.addCustomer("Ada");
+      const [first, second] = yield* Effect.all([open(customerId, desk), open(customerId, desk)]);
+
+      const id = yield* operation(Articles.add({ ...newArticle(mail), ticketId: first.id })).pipe(grace);
+      const ticketsFor = (who: typeof grace) => Effect.map(viewed(id).pipe(who), ({ tickets }) => tickets);
+      assert.deepStrictEqual(yield* ticketsFor(grace), [
+        { id: first.id, number: first.number, subject: "No mail", requester: "Ada" },
+      ]);
+      const ofFirst = Effect.map(inquiry(Articles.list({ ticketId: first.id })), ({ entries }) =>
+        Array.map(entries, Struct.get("id")),
+      );
+      assert.deepStrictEqual(yield* ofFirst.pipe(grace), [id]);
+      assert.isEmpty(yield* ofFirst.pipe(lou));
+      // Who sees no tickets, or only those of another department, learns of none and links none.
+      assert.isEmpty(yield* ticketsFor(writer));
+      assert.isEmpty(yield* ticketsFor(lou));
+      const link = operation(Articles.linkTicket(id, second.number));
+      assert.strictEqual(yield* answerOf(link.pipe(writer)), "NotFound");
+      assert.strictEqual(yield* answerOf(link.pipe(lou)), "NotFound");
+      assert.strictEqual(yield* answerOf(operation(Articles.unlinkTicket(id, first.id)).pipe(lou)), "NotFound");
+      assert.strictEqual(
+        yield* answerOf(operation(Articles.add({ ...newArticle(mail), ticketId: first.id })).pipe(writer)),
+        "NotFound",
+      );
+      assert.lengthOf(yield* ticketsFor(grace), 1);
+
+      yield* link.pipe(grace);
+      yield* link.pipe(grace);
+      const numbersOf = Effect.map(ticketsFor(grace), Array.map(Struct.get("number")));
+      assert.deepStrictEqual(yield* numbersOf, [second.number, first.number]);
+      yield* operation(Articles.unlinkTicket(id, first.id)).pipe(grace);
+      assert.deepStrictEqual(yield* numbersOf, [second.number]);
+      assert.strictEqual(yield* answerOf(operation(Articles.unlinkTicket(id, first.id)).pipe(grace)), "NotFound");
+
+      // What becomes a part of another ticket is found there.
+      yield* operation(Filing.merge({ into: first.id, tickets: [first.id, second.id] })).pipe(grace);
+      assert.deepStrictEqual(yield* numbersOf, [first.number]);
     }),
   );
 });

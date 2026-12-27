@@ -880,6 +880,22 @@ export const articles = snakeCase.table(
   (t) => [index().on(t.categoryId)],
 );
 
+/** Which tickets an article answers, or which have led to it. */
+export const articleTickets = snakeCase.table(
+  "article_tickets",
+  {
+    articleId: uuid()
+      .$type<ArticleId>()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.articleId, t.ticketId] }), index().on(t.ticketId)],
+);
+
 /** Who has written an article in a language, and what of the original it was translated from. */
 export const articleTexts = snakeCase.table(
   "article_texts",
@@ -1049,6 +1065,10 @@ export const networkIssues = snakeCase.table(
     parts: json(Schema.Array(ServerPart)).notNull(),
     priority: priority().notNull(),
     startsAt: instant().notNull(),
+    /** Who looks after it. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
     /** How it stands, as the last of its updates has it. */
     status: issueStatus(),
     endsAt: instant(),
@@ -1061,6 +1081,7 @@ export const networkIssues = snakeCase.table(
   },
   (t) => [
     index().on(t.serverId),
+    index().on(t.assigneeId),
     check("network_issues_end", sql`${t.endsAt} >= ${t.startsAt}`),
     check("network_issues_resolved", sql`${t.status} is distinct from 'resolved' or ${t.endsAt} is not null`),
     check("network_issues_draft", sql`${t.status} is not null or (${t.endsAt} is null and ${t.nextAt} is null)`),

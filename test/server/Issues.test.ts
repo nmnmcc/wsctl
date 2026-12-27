@@ -39,6 +39,7 @@ const add = (values: Partial<NetworkIssueEdit> = {}, first: Partial<IssueUpdateI
       parts: ["web"],
       priority: "high",
       startsAt: yield* DateTime.now,
+      assigneeId: null,
       ...values,
     };
     return yield* operation(Network.addIssue({ ...issue, update: first === null ? null : { ...update, ...first } }));

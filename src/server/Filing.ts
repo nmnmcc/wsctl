@@ -68,6 +68,7 @@ import {
 import * as TicketFields from "./TicketFields.ts";
 
 const {
+  articleTickets,
   attachments,
   billables,
   emailLogs,
@@ -533,6 +534,16 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
             // What the project has of either of them it has of the one that is left.
             set: { talkUntil: sql`greatest(${projectTickets.talkUntil}, excluded.talk_until)` },
           });
+      }
+      const explained = yield* writer
+        .select({ articleId: articleTickets.articleId })
+        .from(articleTickets)
+        .where(inArray(articleTickets.ticketId, formerIds));
+      if (Array.isReadonlyArrayNonEmpty(explained)) {
+        yield* writer
+          .insert(articleTickets)
+          .values(Array.map(explained, ({ articleId }) => ({ articleId, ticketId: id })))
+          .onConflictDoNothing();
       }
       yield* partFromOthers(id, ticket.customerId);
       yield* TicketFields.takeOver(id, formerIds);

@@ -262,7 +262,8 @@ read them. Those that were new have a red square until you close the window, and
   [project](projects.md) gets mails about it as well.
 - **System** says how the daily work went, to whoever may read the logs, and that a [newer release](#updates) of wsctl is out, to
   whoever may do everything. It also says that a colleague [who has lost the second step](security.md#a-second-step-that-is-lost)
-  waits, to whoever may let them in.
+  waits, to whoever may let them in. Whoever looks after a [network issue](content.md#network-status) is told once the next
+  update is due.
 
 You are told nothing about records that you may not see. **Notification settings** leads to your profile, where you choose
 what you get mails about.

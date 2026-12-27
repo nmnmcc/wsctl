@@ -20,6 +20,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Filing from "./Filing.ts";
 import { handOn, shutOut as orderShutOut } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Network from "./Network.ts";
 import { asked, audit, Office, operation } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import { stillWorking, worker } from "./ProjectStaff.ts";
@@ -199,6 +200,7 @@ export const handOver = Effect.fn("Departures.handOver")(
     yield* Effect.forEach(found, ({ id }) => operation(Filing.passOn(id, leaverId, toTickets)), { discard: true });
     if (toTickets !== null) yield* operation(Automation.passOn(leaverId, toTickets));
     yield* operation(Todos.passOn(leaverId, yield* Colleagues.still(heirs.todos, "Todo")));
+    yield* operation(Network.letGo(leaverId));
     const toProjects = yield* stillWorking(heirs.projects);
     const theirs = yield* read
       .selectDistinct({ id: projects.id })

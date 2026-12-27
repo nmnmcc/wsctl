@@ -4,9 +4,19 @@ import { Schema, Struct } from "effect";
 import { ArticleSource, ArticleText } from "./ArticleTexts.ts";
 import { CalendarDate, Month } from "./CalendarDate.ts";
 import { DownloadEntry } from "./Downloads.ts";
-import { AdminId, AnnouncementId, ArticleId, CategoryId, NetworkIssueId, PriceChangeId, ProductId } from "./Ids.ts";
+import {
+  AdminId,
+  AnnouncementId,
+  ArticleId,
+  CategoryId,
+  NetworkIssueId,
+  PriceChangeId,
+  ProductId,
+  TicketId,
+} from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
+import { TicketNumber } from "./Support.ts";
 import { OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
 import { TranslationState } from "./Translations.ts";
@@ -174,6 +184,27 @@ export const ArticleInput = Schema.Struct({
 });
 export type ArticleInput = typeof ArticleInput.Type;
 
+/** An article that is new. */
+export const NewArticle = Schema.Struct({
+  ...ArticleInput.fields,
+  /** The ticket whose answer it is made of. Staff who may see that one find it beside the article. */
+  ticketId: Schema.optionalKey(TicketId),
+});
+export type NewArticle = typeof NewArticle.Type;
+
+/** A ticket that belongs to an article, as it is answered by that or has led to it. Readers of the article never learn of it. */
+export const ArticleTicket = Schema.Struct({
+  id: TicketId,
+  number: TicketNumber,
+  subject: Schema.String,
+  /** The name of whoever has asked. */
+  requester: Schema.String,
+});
+export type ArticleTicket = typeof ArticleTicket.Type;
+
+/** Names a ticket by its number. */
+export const TicketByNumber = Schema.Struct({ number: TicketNumber });
+
 /** How often an article was read, how often it helped, and how often it did not. */
 export const ArticleCounts = Schema.Struct({ views: Count, useful: Count, useless: Count });
 export type ArticleCounts = typeof ArticleCounts.Type;
@@ -207,13 +238,16 @@ export const ArticleRecord = Schema.Struct({
   translations: Schema.Array(ArticleTranslation),
   /** What readers get in a language whose translation is outdated, as the settings have it. */
   whileOutdated: OutdatedText,
+  /** The tickets that belong to it, the latest first, as far as whoever asks may see them. */
+  tickets: Schema.Array(ArticleTicket),
 });
 export type ArticleRecord = typeof ArticleRecord.Type;
 
 /** A line in the list of articles that staff edit. */
 export const StaffArticleEntry = Schema.Struct({
-  ...ArticleRecord.mapFields(Struct.omit(["body", "position", "searchTexts", "tags", "translations", "whileOutdated"]))
-    .fields,
+  ...ArticleRecord.mapFields(
+    Struct.omit(["body", "position", "searchTexts", "tags", "tickets", "translations", "whileOutdated"]),
+  ).fields,
   /** The languages in which there is a text, and whether the original says something else by now. */
   languages: Schema.Array(Schema.Struct({ language: Language, isOutdated: Schema.Boolean })),
 });
@@ -233,6 +267,8 @@ export const ArticleFilter = Schema.Struct({
   language: Schema.optionalKey(Language),
   /** Who has written the original. */
   writer: Schema.optionalKey(AdminId),
+  /** Only those that belong to this ticket. */
+  ticketId: Schema.optionalKey(TicketId),
   before: Schema.optionalKey(ArticleId),
 });
 export type ArticleFilter = typeof ArticleFilter.Type;

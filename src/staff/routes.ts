@@ -737,7 +737,8 @@ export const StaffRoute = Route.union({
   Articles: Route.make("/admin/articles", {
     search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId) },
   }),
-  NewArticle: Route.make("/admin/articles/new"),
+  /** With the last answer of a ticket in it, if it is about one. */
+  NewArticle: Route.make("/admin/articles/new", { search: { ticket: Schema.optionalKey(TicketId) } }),
   /** One of its languages at a time, at first the original. */
   Article: Route.make("/admin/articles/:id", {
     params: { id: ArticleId },

@@ -41,6 +41,7 @@ const partOf = Notice.match({
   Mention: (): Part => "mentions",
   Watched: (): Part => "watched",
   LettingIn: (): Part => "system",
+  UpdateDue: (): Part => "system",
   DailyWork: (): Part => "system",
   Release: (): Part => "system",
 });
@@ -50,6 +51,8 @@ const keyOf: (notice: Notice) => string = Notice.match({
   Mention: ({ id }) => id,
   Watched: ({ id }) => id,
   LettingIn: ({ id }) => id,
+  // Each promise is one of its own.
+  UpdateDue: ({ createdAt, id }) => `${id} ${DateTime.formatIso(createdAt)}`,
   DailyWork: ({ run: { id } }) => id,
   Release: ({ release: { version } }) => version,
 });
@@ -174,6 +177,12 @@ export const Notices = Html.component({
           href: StaffRoute.LettingIn.href({ params: { id } }),
           name: texts.setup.admins.letIn.title(name),
           text: messages.entrance.recover.request,
+        }),
+        UpdateDue: ({ createdAt, id, title }) => ({
+          icon: "warning" as const,
+          href: StaffRoute.NetworkIssue.href({ params: { id }, search: { do: "tell" } }),
+          name: words.translate(title),
+          text: own.updateDue(format.instant(createdAt)),
         }),
         DailyWork: ({ run: { day, done, failed, id }, took }) => ({
           icon: "schedule" as const,

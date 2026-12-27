@@ -35,6 +35,8 @@ export const content: StaffTexts["content"] = {
     useless: "Pas utile",
     ofVotes: (useful, all, share) => `${useful} sur ${all} (${share})`,
     counts: "Lectures et votes",
+    fromTicket: (n: string) => `Texte de la demande ${n}, peut contenir des données personnelles`,
+    ticketNumber: "Numéro de la demande",
     look: "Voir sur le site",
     noCategories: "Aucune catégorie",
     forReaders: "Pour les lecteurs",

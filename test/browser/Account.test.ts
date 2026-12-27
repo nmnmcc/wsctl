@@ -436,6 +436,7 @@ layer(services, {
         parts: ["mail"],
         priority: "high",
         startsAt: begun,
+        assigneeId: null,
         update,
       });
       const id = yield* staffContent.addNetworkIssue({ payload: issue });

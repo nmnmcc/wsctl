@@ -1385,6 +1385,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       parts: ["mail"],
       priority: "medium",
       startsAt: DateTime.subtract(night, { days: 9, hours: 4 }),
+      assigneeId: null,
       update: {
         status: "resolved",
         body: { en: "A queue was full. All mails that waited in it have arrived since." },
@@ -1402,6 +1403,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       parts: [],
       priority: "medium",
       startsAt: DateTime.add(night, { days: 5 }),
+      assigneeId: null,
       update: {
         status: "scheduled",
         body: { en: "Sites may be slow for some minutes." },

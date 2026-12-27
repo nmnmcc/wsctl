@@ -3,14 +3,14 @@
  * servers are. The operator decides who sees it. What the services of a
  * customer suffer from is told to them in any case.
  */
-import { and, count, eq, gt, isNotNull, isNull, lte, or, type SQLWrapper, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, isNull, lte, ne, or, type SQLWrapper, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { daysShown } from "#domain/Availability";
 import * as CalendarDate from "#domain/CalendarDate";
 import { daysAhead } from "#domain/Following";
-import type { NetworkIssueId, ServerId } from "#domain/Ids";
+import type { AdminId, NetworkIssueId, ServerId } from "#domain/Ids";
 import type { IssueCounts, IssueStage, NetworkIssueDetail, NetworkIssueFilter } from "#domain/IssueRecords";
 import type { Language } from "#domain/Language";
 import {
@@ -28,6 +28,7 @@ import { type IssueStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
+import * as Colleagues from "./Colleagues.ts";
 import * as Compensations from "./Compensations.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
@@ -67,6 +68,7 @@ export const tell = Effect.fn("Network.tell")(function* (id: NetworkIssueId, inp
   const { startsAt, title } = issue;
   const { body, status } = input;
   const isOver = status === "resolved";
+  const adminId = yield* actingAdmin;
   // What was called off before it began has taken no time.
   const endsAt = input.endsAt ?? (isOver ? DateTime.max(startsAt, now) : null);
   yield* inOrder(startsAt, endsAt);
@@ -74,13 +76,20 @@ export const tell = Effect.fn("Network.tell")(function* (id: NetworkIssueId, inp
     first(
       writer
         .insert(issueUpdates)
-        .values({ issueId: id, status, body, adminId: yield* actingAdmin, postedAt: now })
+        .values({ issueId: id, status, body, adminId, postedAt: now })
         .returning({ id: issueUpdates.id }),
     ),
   );
   yield* writer
     .update(networkIssues)
-    .set({ status, endsAt, nextAt: isOver ? null : input.nextAt, updatedAt: now })
+    .set({
+      status,
+      endsAt,
+      nextAt: isOver ? null : input.nextAt,
+      // Whoever tells of something that nobody looks after has begun to.
+      assigneeId: issue.assigneeId ?? adminId,
+      updatedAt: now,
+    })
     .where(eq(networkIssues.id, id));
   yield* audit({ _tag: "IssueTold", issueId: id, name: translate(title), status });
   yield* Announcements.release({ _tag: "NetworkIssue", id });
@@ -123,8 +132,13 @@ export const announce = Effect.fn("Network.announce")(function* (id: NetworkIssu
   if (isAhead && (yield* isDue(issue))) yield* Following.tellOf(issue, { _tag: "WorkAhead", issueId: id });
 });
 
+/** Whoever looks after an issue has to be able to tell of it. */
+const mayLookAfter = ({ assigneeId }: NetworkIssueEdit) =>
+  assigneeId === null ? Effect.void : Effect.asVoid(Colleagues.requireGranted(assigneeId, "content.change"));
+
 export const addIssue = Effect.fn("Network.addIssue")(function* ({ update, ...input }: NetworkIssueInput) {
   const writer = yield* Writer;
+  yield* mayLookAfter(input);
   const { id } = yield* known(first(writer.insert(networkIssues).values(input).returning({ id: networkIssues.id })));
   yield* log("RecordSaved", input.title);
   if (Predicate.isNotNull(update)) yield* tell(id, update);
@@ -153,8 +167,10 @@ export const isTold = Effect.fn("Network.isTold")(function* (serverId: ServerId)
 export const editIssue = Effect.fn("Network.editIssue")(function* (id: NetworkIssueId, input: NetworkIssueEdit) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const { endsAt } = yield* locked(id);
+  const { assigneeId, endsAt } = yield* locked(id);
   yield* inOrder(input.startsAt, endsAt);
+  // One who may not any more stays until somebody names another.
+  if (input.assigneeId !== assigneeId) yield* mayLookAfter(input);
   yield* writer
     .update(networkIssues)
     .set({ ...input, updatedAt: now })
@@ -277,6 +293,26 @@ export const issueCounts = Effect.gen(function* () {
   return Array.reduce(counted, noIssues, (all, { number, stage }): IssueCounts => ({ ...all, [stage]: number }));
 }).pipe(Effect.withSpan("Network.issueCounts"));
 
+/** The issues that somebody looks after, and has promised to tell more of at some time. Those that are over keep no promise. */
+export const promised = Effect.fn("Network.promised")(function* (assigneeId: AdminId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.networkIssues.findMany({
+    where: { assigneeId, nextAt: { isNotNull: true }, RAW: (issue) => ne(stageOf(issue, now), "over") },
+    columns: { id: true, title: true, nextAt: true },
+  });
+  return Array.flatMap(found, ({ nextAt, ...issue }) => (nextAt === null ? [] : [{ ...issue, nextAt }]));
+});
+
+/** Has nobody look after what a colleague did who leaves. Whoever tells of it next begins to. */
+export const letGo = Effect.fn("Network.letGo")(function* (leaverId: AdminId) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(networkIssues)
+    .set({ assigneeId: null })
+    .where(and(eq(networkIssues.assigneeId, leaverId), sql`${networkIssues.status} is distinct from 'resolved'`));
+});
+
 /** So many are told of on the page of a server. */
 const latest = 10;
 
@@ -351,18 +387,20 @@ const outcomes = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
 export const issueRecord = Effect.fn("Network.issueRecord")(function* (id: NetworkIssueId) {
   const { read } = yield* Database;
   const { now } = yield* Office;
-  const { server, summary, updates, ...issue } = yield* asked(
+  const { assignee, server, summary, updates, ...issue } = yield* asked(
     read.query.networkIssues.findFirst({
       where: { id },
       extras: { stage: (one) => stageOf(one, now) },
       with: {
         ...withAll,
+        assignee: { columns: { name: true } },
         server: { columns: { id: true, name: true }, with: health },
       },
     }),
   );
   return {
     ...issue,
+    assignee: assignee?.name ?? null,
     server: Predicate.isNull(server) ? null : { id: server.id, name: server.name, answers: healthOf(server).answers },
     updates: Array.map(updates, ({ admin, ...update }) => ({ ...update, author: admin?.name ?? null })),
     summary: Predicate.isNull(summary) ? null : { ...summary, author: summary.admin?.name ?? null },

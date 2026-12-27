@@ -35,6 +35,8 @@ export const content: StaffTexts["content"] = {
     useless: "沒有幫助",
     ofVotes: (useful, all, share) => `${all} 次中 ${useful} 次（${share}）`,
     counts: "閱讀和評價",
+    fromTicket: (n: string) => `內容來自工單 ${n}，可能含有個人資料`,
+    ticketNumber: "工單編號",
     look: "在網站上檢視",
     noCategories: "沒有分類",
     forReaders: "供讀者使用",

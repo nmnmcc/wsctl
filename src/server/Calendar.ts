@@ -327,6 +327,7 @@ const publish = Effect.fnUntraced(function* (
     parts: [],
     priority: "medium",
     startsAt: at(startsOn, startsAt ?? midnight),
+    assigneeId: null,
     update: {
       status: "scheduled",
       body: { [settings.language]: text },
