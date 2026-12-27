@@ -219,6 +219,17 @@ layer(World.layer, { buildPerTest: true })("Notices in browsers", (test) => {
     }),
   );
 
+  test.effect("are not tried again for what is no key of a browser", () =>
+    Effect.gen(function* () {
+      const { browser, customerId } = yield* setting;
+      yield* choose(customerId, { ...browser.address, publicKey: new Uint8Array(65).fill(4) });
+      yield* outage;
+      yield* browser.work;
+      assert.isEmpty(yield* browser.taken);
+      assert.strictEqual(yield* kept, 0);
+    }),
+  );
+
   test.effect("go to the browsers that came last, if somebody has many", () =>
     Effect.gen(function* () {
       const { browser, customerId } = yield* setting;
