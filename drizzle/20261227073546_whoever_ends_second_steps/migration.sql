@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "second_steps_end_by_id" uuid;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_second_steps_end_by_id_admins_id_fkey" FOREIGN KEY ("second_steps_end_by_id") REFERENCES "admins"("id") ON DELETE SET NULL;

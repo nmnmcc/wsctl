@@ -177,6 +177,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "設定",
   taskList: "タスクリスト",
   taxRule: "税規則",
+  taxReturn: "税務申告",
   template: "メールテンプレート",
   ticketRule: "お問い合わせのルール",
   ticketStatus: "お問い合わせのステータス",
@@ -691,6 +692,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ReportsSent: ({ reports }) => `レポートを送信：${reports}`,
   BooksHandedOver: ({ entries, month }) => `${format.month(month)} の帳簿を提出：仕訳 ${format.number(entries)} 件`,
   BooksTakenBack: ({ month }) => `${format.month(month)} の帳簿の提出を取り消し`,
+  TaxReturnFiled: ({ name, span }) => `提出済みとして記録：${name}、${format.span(span)}`,
+  TaxFilingTakenBack: ({ name, span }) => `提出済みの記録を取り消し：${name}、${format.span(span)}`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null)
       return failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`;

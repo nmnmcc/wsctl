@@ -373,7 +373,8 @@ If no device is left, **staff** take the second step away, with **Remove two-ste
 have used somebody else's mailbox.
 
 - With the right [PIN for the phone](#on-the-phone), it is gone at once.
-- Otherwise it is gone **24 hours later**. The person gets a mail about that with a link to keep it. It also stays if they
+- Otherwise it is gone **24 hours later**, if whoever of the staff has seen to that may still do so by then, and was not signed out
+  everywhere since. If not, it stands under **Failed jobs**, and nothing is taken away. The person gets a mail about that with a link to keep it. It also stays if they
   sign in with it until then, or press **Keep second step**, which stands above every page where they are signed in. Reading their mail is not enough to have
   it go at once: whoever has the mailbox can choose a new password already, and would have both.
 

@@ -143,6 +143,8 @@ export const rule: Messages["rule"] = {
   campaign_not_in_state: "キャンペーンの現在の状態では操作できません",
   block_own_address: "現在使用中のアドレスがこのネットワークに含まれています",
   books_month_running: "月がまだ終わっていません",
+  tax_period_running: "期間がまだ終わっていません",
+  tax_return_filed: "提出済みのため、期間・対象の税・開始日は変更できません",
   books_not_set_up: "帳簿の勘定科目が設定されていません",
   books_nothing_open: "提出する仕訳は残っていません",
   books_rate_without_account: "この期間の請求書に、売上勘定のない税率があります",

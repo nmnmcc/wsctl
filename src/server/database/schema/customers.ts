@@ -116,8 +116,11 @@ export const users = snakeCase.table(
     mailCodes: boolean().notNull().default(true),
     /** What they have mails about that concerns how they sign in. */
     signInNotices: json(Schema.Array(SignInNotice)).notNull().default(SignInNotice.literals),
-    /** When their second steps are taken away, as staff have seen to that. */
+    /** When their second steps are taken away, and the one of the staff who has seen to that. */
     secondStepsEndAt: instant(),
+    secondStepsEndById: uuid()
+      .$type<AdminId>()
+      .references((): AnyPgColumn => admins.id, { onDelete: "set null" }),
     /** When they showed that the address is theirs. */
     verifiedAt: instant(),
     /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */

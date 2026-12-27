@@ -133,6 +133,9 @@ export type ExportId = typeof ExportId.Type;
 export const DispatchId = id().pipe(Schema.brand("DispatchId"));
 export type DispatchId = typeof DispatchId.Type;
 
+/** A tax return that the operator files again and again. */
+export const TaxReturnId = id().pipe(Schema.brand("TaxReturnId"));
+export type TaxReturnId = typeof TaxReturnId.Type;
 /** Entries of the books that were handed over together. */
 export const BooksHandoverId = id().pipe(Schema.brand("BooksHandoverId"));
 export type BooksHandoverId = typeof BooksHandoverId.Type;

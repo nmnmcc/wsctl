@@ -64,6 +64,7 @@ const laneOf = Job.match({
   Publish: (): Lane => "work",
   PublishRules: (): Lane => "work",
   Leave: (): Lane => "work",
+  EndSecondSteps: (): Lane => "work",
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
   Daily: (): Lane => "upkeep",
@@ -382,6 +383,9 @@ export const endTrial = (trialId: TrialId) =>
 /** Has the work of a colleague who has left given to others. */
 export const shutOut = (whom: Omit<Extract<Job, { _tag: "Leave" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Leave", ...whom }));
+
+export const endSecondSteps = (whose: Omit<Extract<Job, { _tag: "EndSecondSteps" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "EndSecondSteps", ...whose }));
 
 export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "HandOver", ...work }));

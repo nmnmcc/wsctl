@@ -1155,6 +1155,9 @@ div.empty {
   inset-inline-start: 0;
   background: var(--surface);
 }
+.scroll-moved thead th:first-child {
+  background: var(--head);
+}
 .records {
   overflow: clip;
 }

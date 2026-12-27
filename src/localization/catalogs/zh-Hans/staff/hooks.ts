@@ -283,6 +283,8 @@ export const hooks: StaffTexts["hooks"] = {
     ReportsSent: "已发送报表",
     BooksHandedOver: "账簿已交出",
     BooksTakenBack: "已撤销账簿交出",
+    TaxReturnFiled: "税务已申报",
+    TaxFilingTakenBack: "税务申报已撤销",
     DailyWorkDone: "每日任务已完成",
     InvoiceDeferred: "账单付款期限已延后",
     InvoiceResent: "账单已重新发送",

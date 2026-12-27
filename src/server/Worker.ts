@@ -34,6 +34,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
+import * as Logins from "./Logins.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
@@ -129,6 +130,7 @@ const perform = Job.match({
   Publish: Products.publishDue,
   PublishRules: ({ planId }) => SettingsPlans.publish(planId),
   Leave: Departures.leaveDue,
+  EndSecondSteps: Credentials.takeSecondSteps,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   Daily: ({ runId }) =>
@@ -217,6 +219,7 @@ const subjectOf = Job.match({
   Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
   PublishRules: ({ planId }) => inquiry(SettingsPlans.nameOf(planId)),
   Leave: nameOfColleague,
+  EndSecondSteps: ({ userId: id }) => Effect.map(inquiry(Logins.byPerson({ _tag: "User", id })), ({ email }) => email),
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),

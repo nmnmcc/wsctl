@@ -195,6 +195,7 @@ export const titles: StaffTexts["titles"] = {
   NewExport: "Nouvel export",
   Export: "Export",
   Books: "Écritures",
+  TaxReturns: "Déclarations de taxes",
   Log: "Journaux",
   LogEntry: "Entrée",
   DomainFindings: "Écarts avec les bureaux d’enregistrement",

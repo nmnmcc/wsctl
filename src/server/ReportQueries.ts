@@ -236,6 +236,24 @@ const charged = (question: Question) => sql`${entries(question)},
     where level.name <> '{}' and papers.amount <> 0
   )`;
 
+/** What was charged in each month, by country, tax and rate, for the returns that the operator files. */
+export const taxesByMonth = (question: Question) => sql`with ${charged(question)}
+  select jsonb_build_object(
+    'month', charged.month,
+    'isReversed', charged.reverse_charge,
+    'country', charged.country,
+    'called', charged.own_name,
+    'tax', ${newest(sql`charged.name`)},
+    'rate', charged.rate,
+    'documents', count(distinct charged.document),
+    'base', ${money(sql`sum(charged.base)`)},
+    'charged', ${money(sql`sum(charged.amount)`)}
+  ) as figure
+  from charged
+  join ${currencies} on ${currencies.code} = charged.currency
+  group by charged.month, charged.reverse_charge, charged.country, charged.own_name, charged.rate, ${currencies.code}
+  order by charged.country, charged.rate desc, ${currencies.code}, charged.own_name, charged.month`;
+
 const theirTaxes = {
   invoices: sql`count(distinct charged.invoice_id)`,
   base: money(sql`sum(charged.base)`),
