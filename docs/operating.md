@@ -315,9 +315,9 @@ for some seconds, and `Z` undoes it.
 
 ## Changing the settings
 
-What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
-Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. Whoever saves
-is told so, a line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
+What you change on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share. It
+gets there by itself once you stop typing for two seconds, and **Save** puts it there at once.
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. A line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
 draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
 **Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and

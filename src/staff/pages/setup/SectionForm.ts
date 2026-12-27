@@ -1,5 +1,5 @@
 /** The form for the rules of one section, and those of its fields that the first steps ask for as well. */
-import { Array, Schema, SchemaIssue, Struct } from "effect";
+import { Array, Equal, Schema, SchemaIssue, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -39,21 +39,37 @@ export class SaveSafeguards extends UiHttpApi.CommandService<SaveSafeguards>()("
 
 const keysOf = (section: Section) => Array.filter(Struct.keys(sectionOf), (key) => sectionOf[key] === section);
 
+export const filled = Form.filled(SettingsForm);
+export type Values = typeof SettingsForm.Encoded;
+
 const About = Schema.Struct({ section: Section });
-const changed = (rules: SettingsForm, { section }: typeof About.Type) => ({
+const all = (rules: SettingsForm, { section }: typeof About.Type) => ({
   payload: Struct.pick(rules, keysOf(section)),
 });
+/**
+ * Only what somebody has changed goes into the draft, as colleagues may have changed the rest there meanwhile. Whoever has
+ * the rules hold at once has all of them hold that they see.
+ */
+const changed = (rules: SettingsForm, { section }: typeof About.Type, known: Values) => {
+  const written = filled(rules);
+  return {
+    payload: Struct.pick(
+      rules,
+      Array.filter(keysOf(section), (key) => !Equal.equals(written[key], known[key])),
+    ),
+  };
+};
+/** Nobody sees the draft before it is published, so that it needs no button to get there. */
+const drafting = { input: SettingsForm, args: changed, argsOtherwise: all, savesItself: true } as const;
 export const SectionForm = Form.about("SectionForm", About, {
-  input: SettingsForm,
+  ...drafting,
   command: DraftSettings,
   otherwise: SaveSettings,
-  args: changed,
 });
 export const SafeguardsForm = Form.about("SafeguardsForm", About, {
-  input: SettingsForm,
+  ...drafting,
   command: DraftSafeguards,
   otherwise: SaveSafeguards,
-  args: changed,
 });
 /** Without them the first step stays open, so it does not end without them. */
 const demanded = (rule: Lacking) =>
@@ -65,12 +81,10 @@ const demanded = (rule: Lacking) =>
 export const StepForm = Form.about("StepForm", About, {
   input: SettingsForm.check(demanded("companyEmail"), demanded("companyAddress")),
   command: SaveSettings,
-  args: changed,
+  args: all,
 });
 /** What is begun with its rules, which hold at once. */
-export const BeginForm = Form.about("BeginForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
-export const filled = Form.filled(SettingsForm);
-export type Values = typeof SettingsForm.Encoded;
+export const BeginForm = Form.about("BeginForm", About, { input: SettingsForm, command: SaveSettings, args: all });
 
 /** What a rule is called, and in what form it is told. */
 export const saying =
