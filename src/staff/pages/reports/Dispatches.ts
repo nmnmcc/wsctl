@@ -164,7 +164,7 @@ export const Dispatches = Html.component({
                       key: dispatch.id,
                       props: {
                         subject: dispatch.id,
-                        label: what,
+                        about: what,
                         entries: [
                           visit.may(needs) && {
                             label: messages.common.edit,

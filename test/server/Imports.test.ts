@@ -953,7 +953,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const paid = yield* known(read.query.invoices.findFirst({ where: { number: "A-50" } }));
       const { content } = yield* inquiry(invoicePdf(paid.id));
       const { sheets } = yield* Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content));
-      assert.strictEqual(sheets[0].introduction, "This is a copy of an invoice that our earlier system issued.");
+      assert.strictEqual(sheets[0].introduction, "This is a copy of an invoice issued by our earlier system.");
       assert.isTrue(
         Array.some(
           sheets[0].sums,

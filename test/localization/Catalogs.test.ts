@@ -33,6 +33,7 @@ import {
 } from "#domain/Vocabulary";
 import { activityText } from "#localization/ActivityText";
 import { catalogs } from "#localization/Catalogs";
+import { common as french } from "#localization/catalogs/fr/common";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
 import * as Words from "#localization/Words";
@@ -304,6 +305,15 @@ describe("Catalogs", () => {
       const { pluralCategories } = new Intl.PluralRules(language).resolvedOptions();
       assert.sameMembers([...categories[language]], pluralCategories, language);
     }
+  });
+
+  it("count in French by what is done, and not by all that there is", () => {
+    const { progress } = french.project;
+    const three = { value: 3, text: "3" };
+    assert.deepStrictEqual(
+      Array.map([0, 1, 2], (value) => progress({ value, text: `${value}` }, three)),
+      ["0 tâche terminée sur 3", "1 tâche terminée sur 3", "2 tâches terminées sur 3"],
+    );
   });
 
   it("leave no refusal in English", () => {

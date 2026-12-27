@@ -352,6 +352,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
       ownerId: null,
       email: null,
       name: "",
+      reading: "",
       company: "",
       address: null,
       phone: null,

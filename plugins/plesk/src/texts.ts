@@ -13,7 +13,7 @@ export const texts = Plugin.texts({
     about: "Web hosting accounts",
     access: {
       user: {
-        name: { label: "User name", hint: "Empty: secret key" },
+        name: { label: "Username", hint: "Empty: secret key" },
         secret: { label: "Password" },
       },
       key: { label: "Secret key", hint: "plesk bin secret_key --create" },
@@ -102,14 +102,14 @@ export const texts = Plugin.texts({
     about: "Comptes d’hébergement web",
     access: {
       user: {
-        name: { label: "Nom d’utilisateur", hint: "Vide : clé secrète" },
+        name: { label: "Nom d’utilisateur", hint: "Vide : clé secrète" },
         secret: { label: "Mot de passe" },
       },
       key: { label: "Clé secrète", hint: "plesk bin secret_key --create" },
     },
     settings: {
       plan: { label: "Plan de service" },
-      ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
+      ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
       reseller: {
         label: "Compte revendeur",
         hint: "Nécessite un plan revendeur",

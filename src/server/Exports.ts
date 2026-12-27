@@ -110,6 +110,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         marketing: customers.marketing,
         registeredOn: day(customers.createdAt),
         lastSignIn: day(customers.lastLoginAt),
+        reading: customers.reading,
       },
       from: sql`from ${customers}
         join ${currencies} on ${currencies.code} = ${customers.currency}

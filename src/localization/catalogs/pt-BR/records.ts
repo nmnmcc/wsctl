@@ -237,23 +237,23 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Pagamento ${reference} de ${format.money(amount)} da fatura ${number} retirado dos registros`,
   NumberAdvanced: ({ document, number }) => `Próximo número definido: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `${format.money(amount)} recebido para a fatura ${number} via ${gateway} (${reference})`,
+    `${format.money(amount)} recebido para a fatura ${number} (${gateway}, ${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} reembolsado`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `Início do pagamento de ${format.money(amount)} da fatura ${number} via ${gateway}`,
+    `Início do pagamento de ${format.money(amount)} da fatura ${number} (${gateway})`,
   PaymentFailed: ({ invoice: number, gateway, reason }) =>
-    `Falha no pagamento da fatura ${number} via ${gateway}: ${reason}`,
+    `Falha no pagamento da fatura ${number} (${gateway}): ${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `Falha na cobrança de ${format.money(amount)} da fatura ${number} via ${gateway}${method === "" ? "" : ` (${method})`}: ${reason}`,
+    `Falha na cobrança de ${format.money(amount)} da fatura ${number} (${gateway}${method === "" ? "" : `, ${method}`}): ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `Falha no reembolso ${refund} do pagamento ${payment} via ${gateway}: ${reason}`,
+    `Falha no reembolso ${refund} do pagamento ${payment} (${gateway}): ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `${format.money(amount)} recebidos sem fatura por ${gateway} (${reference})`,
+    `${format.money(amount)} recebidos sem fatura (${gateway}, ${reference})`,
   MoneyPaidOut: ({ amount, gateway, reference }) =>
-    `${format.money(amount)} pagos ao cliente por ${gateway} (${reference})`,
+    `${format.money(amount)} pagos ao cliente (${gateway}, ${reference})`,
   MoneyReturned: ({ amount, reference }) => `${format.money(amount)} do pagamento ${reference} sem fatura reembolsados`,
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} da transação ${reference} retirados dos registros`,
   TransactionEdited: ({ reference }) => `Transação ${reference} editada`,

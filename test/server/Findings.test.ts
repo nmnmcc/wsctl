@@ -74,7 +74,7 @@ layer(Post.layer, { buildPerTest: true })("What a registrar knows of a domain", 
       yield* World.liveThrough("2025-01-17");
       const told = Array.filter(yield* Post.letters, ({ subject }) => subject === "Differences at registrars");
       assert.lengthOf(told, 1);
-      assert.include(told[0]?.text ?? "", "Taken over:\nexample.com: 15 Jan 2026 → 15 Jan 2027");
+      assert.include(told[0]?.text ?? "", "Applied:\nexample.com: 15 Jan 2026 → 15 Jan 2027");
     }),
   );
 

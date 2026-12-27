@@ -35,14 +35,14 @@ export const tellingOf = (event: Event, wording: Wording, modules: NamedModules)
   const host = service?.domain ?? domain?.name;
   const total = invoice?.total ?? order?.total;
   const facts = [
-    [own.customer, customer && Array.join(Array.filter([customer.name, customer.company], String.isNonEmpty), ", ")],
+    [own.customer, customer && Array.join(Array.filter([customer.name, customer.company], String.isNonEmpty), " · ")],
     [own.subject, ticket?.subject ?? quote?.subject],
     [own.department, department?.name],
     [own.assignee, assignee],
     [own.product, format.list(items)],
     [own.domain, host && format.host(host)],
     [own.total, total && format.money(total)],
-    [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), ", ")],
+    [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), " · ")],
   ] as const;
   return {
     title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText({ ...wording, naming: { modules, translate } }, activity)}`,

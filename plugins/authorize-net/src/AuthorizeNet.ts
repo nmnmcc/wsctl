@@ -380,6 +380,7 @@ export const authorizenet = Gateway.make({
             reference: `return-${reference}`,
             amount: settled,
             reason: status,
+            cause: "debit_returned",
             state: "lost",
             dueBy: null,
             fee: null,

@@ -75,7 +75,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
       const { customer } = yield* World.holding();
       yield* Post.clear;
       yield* World.liveThrough("2025-12-16");
-      assert.include((yield* Post.letterTo(customer.email)).text, "Automatic renewal: On, US$12.00\n");
+      assert.include((yield* Post.letterTo(customer.email)).text, "Auto-renewal: On, US$12.00\n");
       yield* World.liveThrough("2026-01-05");
       const [renewal] = yield* World.unpaid(customer.id);
       assert(renewal !== undefined);

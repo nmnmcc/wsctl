@@ -553,6 +553,22 @@ const disputeFee = ({ balance_transactions: moves, currency }: typeof Dispute.Ty
   return Array.isReadonlyArrayNonEmpty(fees) ? fromStripe(sumAll(Array.map(fees, Struct.get("fee"))), currency) : null;
 };
 
+/** What Stripe calls the causes of a dispute. The others are too general to say more than its own words. */
+const disputeCauses: Readonly<Record<string, Gateway.DisputeCause>> = {
+  fraudulent: "unauthorized",
+  debit_not_authorized: "unauthorized",
+  unrecognized: "unrecognized",
+  product_not_received: "not_received",
+  product_unacceptable: "not_as_described",
+  duplicate: "duplicate",
+  credit_not_processed: "not_refunded",
+  subscription_canceled: "cancelled",
+  insufficient_funds: "debit_returned",
+  incorrect_account_details: "debit_returned",
+  bank_cannot_process: "debit_returned",
+  check_returned: "debit_returned",
+};
+
 const disputedBy = (payment: string, dispute: typeof Dispute.Type): Gateway.Event => {
   const state = stateOf(dispute);
   const due = dispute.evidence_details.due_by;
@@ -562,6 +578,7 @@ const disputedBy = (payment: string, dispute: typeof Dispute.Type): Gateway.Even
     reference: dispute.id,
     amount: fromStripe(Money.Amount.Amount.make(dispute.amount), dispute.currency),
     reason: dispute.reason,
+    cause: disputeCauses[dispute.reason],
     state,
     dueBy: state === "answer" && due !== null ? DateTime.makeUnsafe(due * 1000) : null,
     fee: state === "lost" ? disputeFee(dispute) : null,

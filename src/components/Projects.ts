@@ -13,7 +13,7 @@ import type { Wording } from "./Words.ts";
 /** How many of the tasks are done, as a number and as a bar. */
 export const ProgressOf = <M>(h: Html.H<M>, { format, messages }: Wording, { done, tasks }: Progress) => {
   const { project } = messages.common;
-  const text = project.progress(format.number(done), format.count(tasks));
+  const text = project.progress(format.count(done), format.count(tasks));
   return tasks === 0
     ? h.span.class("faint").children(project.noTasks)
     : Meter(h, { label: text, value: done, most: tasks });
@@ -27,7 +27,7 @@ export const ProgressLine = <M>(h: Html.H<M>, { format, messages }: Wording, { d
         h.progress.attrs({
           value: `${done}`,
           max: `${tasks}`,
-          "aria-label": messages.common.project.progress(format.number(done), format.count(tasks)),
+          "aria-label": messages.common.project.progress(format.count(done), format.count(tasks)),
         }),
         h.span(`${format.number(done)} / ${format.number(tasks)}`),
       );

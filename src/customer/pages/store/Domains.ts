@@ -15,6 +15,7 @@ import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import { KeptDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
+import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { type DomainState, type FoundDomain, type FoundSoFar, Look, type StoreExtensions } from "#domain/Store";
@@ -337,7 +338,7 @@ export const TermFields = <M, Whole extends object>(
                     isInternationalName &&
                       Option.isSome(host) &&
                       fields.optionalSelect(
-                        { ...language, value: languageFor(kind, host.value, language.value) },
+                        { ...language, value: languageFor(kind, host.value, language.value, words.language) },
                         {
                           label: words.messages.registry.nameLanguage,
                           none: domain.noLanguage,
@@ -421,12 +422,12 @@ export const DomainForm = Form.about("DomainForm", Look, {
 });
 
 /** A domain as it is wanted at first. */
-export const usualDomain = (name: HostName, kind: DomainKind): KeptDomain => ({
+export const usualDomain = (name: HostName, kind: DomainKind, reader: Language): KeptDomain => ({
   name,
   kind,
   years: 1,
   authCode: null,
   extras: [],
   nameservers: [],
-  language: languageFor(kind, name, null),
+  language: languageFor(kind, name, null, reader),
 });

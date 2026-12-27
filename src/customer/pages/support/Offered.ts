@@ -120,7 +120,7 @@ export const Offered = Html.component({
                   : canOrder(found) &&
                       Button(h, {
                         label: store.put,
-                        onPress: Message.Took({ domain: usualDomain(found.name, "register") }),
+                        onPress: Message.Took({ domain: usualDomain(found.name, "register", words.language) }),
                       }),
               ),
             );

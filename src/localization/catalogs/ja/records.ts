@@ -37,7 +37,7 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `${name} のオプション変更`,
   priceThen: (price, cycle) => `以後の料金：${price}、${cycle}`,
   serviceGoesOn: (name) => `${name}の更新`,
-  domainGoesOn: "更新",
+  domainGoesOn: "ドメインの更新",
   usage: (metric, what) => `${metric}：${what}`,
   used: {
     average: (used, included) => `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
@@ -148,7 +148,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   dispatch: "定期送信",
   domain: "ドメイン",
   followUp: "フォローアップメール",
-  extensionCategory: "拡張子のカテゴリ",
+  extensionCategory: "拡張子のカテゴリー",
   field: "カスタム項目",
   download: "ダウンロード",
   export: "エクスポート",
@@ -218,7 +218,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === ""
       ? `請求書 ${number} の決済サービスの指定を解除`
-      : `請求書 ${number} の決済サービスを ${gateway} に指定`,
+      : `請求書 ${number} の決済サービスを指定：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
@@ -231,23 +231,21 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `請求書 ${number} の支払い ${reference}（${format.money(amount)}）の記録を取消`,
   NumberAdvanced: ({ document, number }) => `次の番号を設定：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `請求書 ${number} に対する ${format.money(amount)} を ${gateway} で受領（${reference}）`,
+    `請求書 ${number} に対する ${format.money(amount)} を受領（${gateway}、${reference}）`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を返金`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を残高に振替`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `${gateway} で請求書 ${number} の支払い（${format.money(amount)}）を開始`,
-  PaymentFailed: ({ invoice: number, gateway, reason }) =>
-    `${gateway} による請求書 ${number} の支払いに失敗：${reason}`,
+    `請求書 ${number} の支払い ${format.money(amount)} を開始（${gateway}）`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) => `請求書 ${number} の支払いに失敗（${gateway}）：${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `${gateway}${method === "" ? "" : `（${method}）`} による請求書 ${number}（${format.money(amount)}）の自動決済に失敗：${reason}`,
+    `請求書 ${number} の自動決済 ${format.money(amount)} に失敗（${gateway}${method === "" ? "" : `、${method}`}）：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `${gateway} による支払い ${payment} の返金（${refund}）に失敗：${reason}`,
+    `支払い ${payment} の返金 ${refund} に失敗（${gateway}）：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `${gateway} で請求書のない ${format.money(amount)} を受領（${reference}）`,
-  MoneyPaidOut: ({ amount, gateway, reference }) =>
-    `${gateway} で顧客に ${format.money(amount)} を出金（${reference}）`,
+    `請求書のない ${format.money(amount)} を受領（${gateway}、${reference}）`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `顧客に ${format.money(amount)} を出金（${gateway}、${reference}）`,
   MoneyReturned: ({ amount, reference }) => `入金 ${reference} のうち請求書のない ${format.money(amount)} を返金`,
   MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
   TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
@@ -257,14 +255,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `${invoices} の支払いリンクを作成：${format.money(amount)}、${format.day(until)}まで有効`
-      : `${invoices} の支払いリンクを ${recipient} に送信：${format.money(amount)}、${format.day(until)}まで有効`,
+      ? `${invoices} の支払いリンクを作成：${format.money(amount)}、${format.day(until)} まで有効`
+      : `${invoices} の支払いリンクを ${recipient} に送信：${format.money(amount)}、${format.day(until)} まで有効`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
       ? `${invoices} の支払いリンクを取り消し`
       : `${recipient} に送った ${invoices} の支払いリンクを取り消し`,
   MethodLinkSent: ({ recipient, until }) =>
-    `お支払い方法の登録リンクを ${recipient} に送信、${format.day(until)}まで有効`,
+    `お支払い方法の登録リンクを ${recipient} に送信、${format.day(until)} まで有効`,
   MethodLinkWithdrawn: ({ recipient }) => `${recipient} に送ったお支払い方法の登録リンクを取り消し`,
   PaymentReminded: ({ amount, invoices }) => `${invoices} の支払いを依頼：残額 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
@@ -378,7 +376,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
   DomainOffered: ({ domain, to, until }) =>
-    `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)}まで）`,
+    `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,
   DomainOfferDeclined: ({ domain, to }) => `ドメイン ${format.host(domain)} の譲受を辞退：${to}`,
   DomainActed: ({ domain, action }) =>
@@ -437,14 +435,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null
-      ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)}まで有効）`
-      : `見積書 ${quote} を ${recipient} に送信（${format.day(until)}まで有効）`,
+      ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)} まで有効）`
+      : `見積書 ${quote} を ${recipient} に送信（${format.day(until)} まで有効）`,
   QuoteMessaged: ({ quote }) => `見積書 ${quote} についてメッセージを送信`,
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
-  CampaignMoved: ({ name, status }) => `キャンペーン「${name}」: ${vocabulary.campaignStatus[status]}`,
+  CampaignMoved: ({ name, status }) => `キャンペーン「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
   QuoteWithdrawn: ({ quote }) => `見積書 ${quote} を取り下げ`,
   ProjectCreated: ({ project }) => `プロジェクト「${project}」を作成`,
@@ -533,7 +531,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `${name} に権限を付与（${format.instant(until)} まで）：${allowed(format, permissions)}`,
   PermissionsDeclined: ({ name }) => `${name} の権限の申請を却下`,
   PermissionsEnded: ({ name }) => `${name} の期限付きの権限を終了`,
-  AccountOffered: ({ name, until }) => `${name} にアカウントの譲渡を申し出（${format.day(until)}まで）`,
+  AccountOffered: ({ name, until }) => `${name} にアカウントの譲渡を申し出（${format.day(until)} まで）`,
   OfferWithdrawn: ({ name }) => `${name} へのアカウントの譲渡の申し出を取り消し`,
   OfferDeclined: ({ name }) => `アカウントの譲受を辞退：${name}`,
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
@@ -586,7 +584,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
-  ApiKeyReplaced: ({ name, until }) => `API キー ${name} を交換、これまでのキーは ${format.day(until)}まで有効`,
+  ApiKeyReplaced: ({ name, until }) => `API キー ${name} を交換、これまでのキーは ${format.day(until)} まで有効`,
   SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
   CalendarShared: () => "カレンダーの iCal アドレスを作成",
@@ -595,7 +593,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteClosingPlanned: ({ endsAt, startsAt }) =>
     endsAt === null
       ? `ページの閉鎖を ${format.instant(startsAt)} から予定`
-      : `ページの閉鎖を予定: ${format.instants({ from: startsAt, until: endsAt })}`,
+      : `ページの閉鎖を予定：${format.instants({ from: startsAt, until: endsAt })}`,
   SiteClosingDropped: ({ startsAt }) => `${format.instant(startsAt)} に予定していたページの閉鎖を取り消し`,
   SiteOpened: () => "顧客向けページを公開",
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,

@@ -71,7 +71,7 @@ export const frame: StaffTexts["frame"] = {
     ask: "Demander ce droit",
     asked: "Droit demandé",
   },
-  waiting: (count) => `En attente : ${count}`,
+  waiting: (count) => `En attente : ${count}`,
   closed: "Pages des clients fermées",
   looking: {
     as: (role) => `Rôle ${role}, lecture seule`,

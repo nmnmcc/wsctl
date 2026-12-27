@@ -282,7 +282,7 @@ layer(services)("What visitors find", (test) => {
       assert.include(page.text, "stats.example");
       assert.include(page.text, "Paid orders, without a name");
       assert.include(page.text, "*.chat.example");
-      assert.include(page.text, "Name and e-mail address");
+      assert.include(page.text, "Name and email address");
       assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
       assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
       // On the pages for customers too they could act as staff who are signed in, and read what an address lets into.

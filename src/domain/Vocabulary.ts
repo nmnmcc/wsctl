@@ -541,6 +541,7 @@ export type DomainField = typeof DomainField.Type;
 /** What the log tells apart of what customers say about themselves. The answers to custom fields count as one. */
 export const ProfilePart = Schema.Literals([
   ...LockableField.literals,
+  "reading",
   "language",
   "timeZone",
   "currency",

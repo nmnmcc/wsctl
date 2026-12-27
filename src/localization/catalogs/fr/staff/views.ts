@@ -16,6 +16,6 @@ export const views: StaffTexts["views"] = {
   role: "Rôle",
   watch: "M’avertir par e-mail des nouveautés",
   watchHint: "Une fois par heure au plus",
-  question: (name) => `Supprimer la vue « ${name} »`,
+  question: (name) => `Supprimer la vue « ${name} »`,
   consequence: "Les éléments qu’elle contient sont conservés",
 };

@@ -9,14 +9,14 @@ suspended, a ticket is opened. A notification says which of these events go wher
 
 **New destination** in **Settings → Event notifications** sets one up. It leads to one of these:
 
-| Where to                       | What you enter                                                                                                    |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| A program                      | The address to which wsctl sends each event as JSON, [with a signature](#for-programs)                            |
-| Slack, Mattermost, Rocket.Chat | The address of an incoming webhook                                                                                |
-| Discord                        | The address of a webhook, from the settings of the channel                                                        |
-| Microsoft Teams                | The address of a workflow that posts to a channel when a webhook request is received                              |
-| Telegram                       | The token of a bot, and the ID of a chat that it is in or the name of a public channel                            |
-| E-mail                         | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To chosen addresses: something happened** |
+| Where to                       | What you enter                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| A program                      | The address to which wsctl sends each event as JSON, [with a signature](#for-programs)                              |
+| Slack, Mattermost, Rocket.Chat | The address of an incoming webhook                                                                                  |
+| Discord                        | The address of a webhook, from the settings of the channel                                                          |
+| Microsoft Teams                | The address of a workflow that posts to a channel when a webhook request is received                                |
+| Telegram                       | The token of a bot, and the ID of a chat that it is in or the name of a public channel                              |
+| E-mail                         | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To selected addresses: event notification** |
 
 Beside each event stands how often it has happened within the last 30 days, and below the form what a message about the one
 that you chose last says, by the last time that it happened.
@@ -42,7 +42,7 @@ has no mail about an event, or where their role does not let them see it. **Dige
 a day. Everybody can change their own column here or in their profile. Whoever may change administrators can change those of
 others as well, except of somebody who may do more than they do.
 
-**Work failed** tells of [work](operating.md#work-in-the-background) that wsctl has given up, such as an account that a server
+**Job failed** tells of [work](operating.md#work-in-the-background) that wsctl has given up, such as an account that a server
 did not create. That a notification has not arrived is not among it, as that could not be told in the same way.
 
 ## Conditions
@@ -87,10 +87,10 @@ reference](https://nmnmcc.github.io/wsctl/docs/api/reference/staff/events/) has 
 These are never in it: passwords and keys, transfer codes, what people write in tickets and what staff note there, notes
 about customers, and IP addresses.
 
-How to reach the customer is in it only if you switch on **Include e-mail address, language, country and consent**: the
+How to reach the customer is in it only if you switch on **Include email address, language, country and consent**: the
 e-mail address, the language, the country, and whether the customer wants news and offers. With it a program can keep a
 list of addresses outside of wsctl, such as at a service for newsletters. Choose **Account created**, **Account details
-changed**, **E-mail address changed** and **Account closed** for that. The event about a changed address holds the new
+changed**, **Email address changed** and **Account closed** for that. The event about a changed address holds the new
 one in any case.
 
 **Customer erased** tells such a program to forget someone too. It has the number of the customer and nothing else about them, as nothing else

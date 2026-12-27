@@ -19,6 +19,7 @@ import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { KeptDomain, Years } from "#domain/Cart";
 import { mostListed, namesIn, withoutNames } from "#domain/DomainList";
+import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import type { FoundDomain, FoundSoFar, StoreExtensions } from "#domain/Store";
 import { Extension, HostName } from "#domain/Text";
@@ -128,9 +129,9 @@ const namesOf = (rows: ReadonlyArray<Row>) => Array.map(rows, ({ found: { name }
 const chosenFrom = (rows: ReadonlyArray<Row>, left: ReadonlyArray<HostName>) =>
   Array.filter(rows, ({ found, wanted }) => wanted !== null && !Array.contains(left, found.name));
 
-const domainsOf = (rows: ReadonlyArray<Row>): ReadonlyArray<KeptDomain> =>
+const domainsOf = (rows: ReadonlyArray<Row>, reader: Language): ReadonlyArray<KeptDomain> =>
   Array.flatMap(rows, ({ found, wanted }) =>
-    wanted === null ? [] : [{ ...usualDomain(found.name, wanted.kind), years: wanted.years }],
+    wanted === null ? [] : [{ ...usualDomain(found.name, wanted.kind, reader), years: wanted.years }],
   );
 
 /** One line for all that are ordered alike. What cannot be ordered has a line of its own, with the reason. */
@@ -210,7 +211,9 @@ export const BulkSearch = Html.component({
           AsyncResult.value(queries.found),
           // The price of all is asked for once, and not anew with each answer.
           Option.filter(({ awaited }) => Array.isReadonlyArrayEmpty(awaited)),
-          Option.map((found) => domainsOf(chosenFrom(rowsOf(found, route.search, reads.basket.contents), left))),
+          Option.map((found) =>
+            domainsOf(chosenFrom(rowsOf(found, route.search, reads.basket.contents), left), reads.words.language),
+          ),
           Option.filter((domains) => Array.isReadonlyArrayNonEmpty(domains)),
           Option.flatMapNullishOr((domains) => inquiryOf(reads.visit, { ...empty, domains })),
           Option.getOrUndefined,
@@ -243,6 +246,7 @@ export const BulkSearch = Html.component({
       const { search } = h.props.route;
       const found = Option.getOrNull(AsyncResult.value(h.queries.found));
       const rows = found === null ? [] : rowsOf(found, search, basket.contents);
+      const ordered = domainsOf(chosenFrom(rows, left), words.language);
 
       const StateIn = ({ found: one, isAwaited, wanted }: Row) =>
         wanted?.kind === "transfer" ? Status(h, "info", many.transferable) : StateCell(h, words, store, one, isAwaited);
@@ -420,10 +424,10 @@ export const BulkSearch = Html.component({
                       ),
                     OrderCard(h, words, store, {
                       currency: offered.currency,
-                      domains: domainsOf(chosenFrom(rows, left)),
+                      domains: ordered,
                       isAwaited: found !== null && Array.isReadonlyArrayNonEmpty(found.awaited),
-                      linesOf: (priced) => linesFor(words, store, domainsOf(chosenFrom(rows, left)), priced),
-                      onTaken: (leadsTo) => Message.Taken({ domains: domainsOf(chosenFrom(rows, left)), leadsTo }),
+                      linesOf: (priced) => linesFor(words, store, ordered, priced),
+                      onTaken: (leadsTo) => Message.Taken({ domains: ordered, leadsTo }),
                       priced: h.queries.priced,
                     }),
                   );

@@ -12,6 +12,7 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DisputeState } from "#domain/Disputes";
 import { moduleName } from "#localization/Cells";
+import { disputeReason } from "#localization/Disputed";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -81,7 +82,7 @@ export const Disputes = Html.component({
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: billing.money.processor, cell: ({ gateway }) => moduleName(gateway, words.naming) },
-                    { name: own.reason, cell: ({ reason }) => reason },
+                    { name: own.reason, cell: (dispute) => disputeReason(words.messages, dispute) },
                     {
                       name: own.state,
                       cell: ({ dueBy, state }) =>

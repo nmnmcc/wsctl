@@ -336,6 +336,7 @@ layer(database())("Authorize.net", (it) => {
             reference: `return-${transId}`,
             amount,
             reason: "returnedItem",
+            cause: "debit_returned",
             state: "lost",
             dueBy: null,
             fee: null,

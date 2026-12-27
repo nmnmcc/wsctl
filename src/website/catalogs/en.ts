@@ -39,13 +39,13 @@ export const texts: Texts = {
   money: {
     heading: ["An invoice is paid", "when the money is there."],
     about:
-      "An invoice counts as paid only from the payments and the credit booked for it. SQL written by hand cannot get past that.",
+      "An invoice counts as paid only through the payments and the credit booked for it. Not even handwritten SQL can get around that.",
     booked: "Booked",
     unbooked: "Not booked",
   },
   connections: {
     heading: ["What you run today", "plugs in."],
-    about: "Is a panel, a payment provider or a registrar missing? A plugin adds it.",
+    about: "Missing a panel, a payment provider or a registrar? A plugin adds it.",
     kinds: {
       panels: "Hosting panels",
       machines: "Virtual and game servers",
@@ -53,15 +53,16 @@ export const texts: Texts = {
       domains: "Domains",
       taxes: "Tax and e-invoices",
     },
-    untried: "The connections are tested against simulated systems, and not against live accounts yet.",
+    untried: "The connections are tested against simulated systems, not yet against live accounts.",
   },
   move: {
-    heading: ["Rehearse the move.", "The old system runs on."],
+    heading: ["Rehearse the move.", "The old system keeps running."],
     about:
-      "Every record is checked, and then everything is taken back. Passwords hashed with bcrypt, argon2id or PBKDF2 go on working.",
+      "Every record is checked, and then everything is rolled back. Passwords hashed with bcrypt, argon2id or PBKDF2 keep working.",
     old: "Your system",
     rehearsal: "Rehearsal",
-    untried: "The WHMCS import is written from its public API reference and has not met a live installation yet.",
+    untried:
+      "The WHMCS import was written from its public API reference and has not been tried on a live installation yet.",
   },
   licence: {
     heading: ["However many customers,", "the licence costs nothing."],
@@ -75,8 +76,8 @@ export const texts: Texts = {
     method: "Method",
   },
   end: {
-    heading: ["Take nobody’s word.", "Test it."],
+    heading: ["Don’t take our word for it.", "Test it."],
     about: "It is new, and no provider runs it in production yet. The whole system opens in your browser.",
   },
-  missing: "The page that you are looking for does not exist, or not any more.",
+  missing: "The page you are looking for does not exist or has been removed.",
 };

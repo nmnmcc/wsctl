@@ -13,7 +13,7 @@ export const texts = Plugin.texts({
     about: "Web hosting accounts",
     access: {
       user: {
-        name: { label: "E-mail address", hint: "Empty: API key" },
+        name: { label: "Email address", hint: "Empty: API key" },
         secret: { label: "Password" },
       },
       key: { label: "API key", hint: "With first and last line" },
@@ -33,7 +33,7 @@ export const texts = Plugin.texts({
       key: { label: "API 密钥", hint: "含首行和末行" },
     },
     settings: {
-      package: { label: "套餐" },
+      package: { label: "方案" },
       ip: { label: "IP 地址", hint: "留空：服务器的 IP 地址" },
     },
   }),
@@ -94,7 +94,7 @@ export const texts = Plugin.texts({
     about: "Comptes d’hébergement web",
     access: {
       user: {
-        name: { label: "Adresse e-mail", hint: "Vide : clé API" },
+        name: { label: "Adresse e-mail", hint: "Vide : clé API" },
         secret: { label: "Mot de passe" },
       },
       key: {
@@ -106,7 +106,7 @@ export const texts = Plugin.texts({
       package: {
         label: "Forfait",
       },
-      ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
+      ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
     },
   }),
   "pt-BR": words({

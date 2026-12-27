@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
+import { CalledByHeading } from "#components/Called";
 import { Icon } from "#components/Icon";
 import { foreign } from "#components/Prose";
 import { Status } from "#components/Show";
@@ -106,6 +107,7 @@ export const Compared = <M>(
     h.table
       .class("compared")
       .style({ "--products": `${products.length}` })
+      .onMount(CalledByHeading())
       .children(
         h.thead(
           h.tr(

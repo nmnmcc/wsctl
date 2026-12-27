@@ -186,7 +186,7 @@ layer(Layer.merge(crypto, tables), { buildPerTest: true })("WeChat Pay", (test) 
       assert.strictEqual(checkout._tag, "Scan");
       assert.strictEqual(
         checkout._tag === "Scan" ? checkout.text.en : "",
-        "Scan the code with WeChat on another device, or open this page on a computer and scan it with your telephone.",
+        "Scan the code with WeChat on another device, or open this page on a computer and scan it with your phone.",
       );
     }),
   );

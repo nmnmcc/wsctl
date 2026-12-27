@@ -194,8 +194,8 @@ export const sales: StaffTexts["sales"] = {
     items: "注文内容",
     item: "項目",
     tax: "税",
-    renewal: "更新",
-    until: (day: string) => `${day}まで`,
+    renewal: "契約の更新",
+    until: (day: string) => `${day} まで`,
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,
     registry: {
       available: "レジストリで取得可能",
@@ -304,7 +304,7 @@ export const sales: StaffTexts["sales"] = {
       due: (amount: string) => `${amount} の支払期限`,
       payment: "支払期限",
       declined: "自動決済の失敗",
-      renewal: "更新",
+      renewal: "契約の更新",
     },
     since: "利用開始日",
     options: "オプション",
@@ -576,7 +576,7 @@ export const sales: StaffTexts["sales"] = {
     take: "反映する",
   },
   domain: {
-    renewal: "更新",
+    renewal: "ドメインの更新",
     autoRenew: "自動更新",
     isOn: "有効",
     isOff: "無効",

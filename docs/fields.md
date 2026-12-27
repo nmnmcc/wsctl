@@ -62,7 +62,7 @@ later fills them in anew.
 
 ## Fields of customers
 
-**Ask at sign-up** puts a field into the sign-up and the first order. Others are in the profile, where customers fill in and
+**Ask at registration** puts a field into the sign-up and the first order. Others are in the profile, where customers fill in and
 change all of theirs later, and on the form of staff. The list of customers finds them by what is filled in.
 
 A link can fill the sign-up in with what you know already. Put `field` with the key and the value into the address, as often as you

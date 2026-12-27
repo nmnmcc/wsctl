@@ -338,7 +338,7 @@ export const OrderWork = Html.component({
                     reason: own.title(number),
                     until: null,
                   },
-                  label: own.visitor.title,
+                  about: own.visitor.title,
                   entries: [
                     {
                       label: own.visitor.orders,

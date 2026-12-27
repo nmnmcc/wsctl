@@ -6,6 +6,8 @@ const plural = pluralOf("zh-Hant");
 export const customers: StaffTexts["customers"] = {
   fields: {
     name: "姓名",
+    reading: "姓名假名",
+    readingHint: "平假名或片假名",
     company: "公司",
     phone: "電話",
     hasAddress: "地址",
@@ -331,7 +333,7 @@ export const customers: StaffTexts["customers"] = {
     erasesOn: "清除資料",
     signIns: "停用登入",
     ends: "終止的服務",
-    lapses: "不再續約的網域",
+    lapses: "不再續費的網域",
     kept: "帳單和付款",
     stays: "保留",
     requests: "取消申請",

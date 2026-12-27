@@ -139,6 +139,7 @@ export const MergeCustomers = Html.component({
 
       const names: { readonly [Fact in MergerFact]: string } = {
         name: labels.name,
+        reading: labels.reading,
         company: labels.company,
         address: labels.address,
         phone: labels.phone,
@@ -152,6 +153,7 @@ export const MergeCustomers = Html.component({
       const factOf = (fact: MergerFact, { customer }: ComparedAccount): string => {
         const written: { readonly [Fact in MergerFact]: () => string } = {
           name: () => customer.name,
+          reading: () => customer.reading,
           company: () => customer.company,
           address: () => Array.join(customer.postal, ", "),
           phone: () => (customer.phone === null ? "" : format.phone(customer.phone)),

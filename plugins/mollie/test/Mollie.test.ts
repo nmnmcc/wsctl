@@ -196,6 +196,7 @@ layer(database())("Mollie", (it) => {
         reference: "chb_xFzwUN4ci8HAmSGUACS4J",
         amount,
         reason: "AC01",
+        cause: "debit_returned",
         state,
         dueBy: null,
         fee: null,

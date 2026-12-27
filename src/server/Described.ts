@@ -122,6 +122,7 @@ export const customer = ({
 }) =>
   ({
     name: text(row.name),
+    reading: text(row.reading),
     company: text(row.company),
     phone: row.phone === null ? null : text(Phone.format(row.phone)),
     address: address === null ? null : text(Array.join([...postalOf(address), address.country], ", ")),

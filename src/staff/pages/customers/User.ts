@@ -310,7 +310,7 @@ export const User = Html.component({
                   Menu(h, {
                     props: {
                       subject: params.id,
-                      label: name,
+                      about: name,
                       entries: [
                         {
                           name: "remove",

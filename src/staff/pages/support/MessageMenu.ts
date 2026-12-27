@@ -55,7 +55,7 @@ export const MessageMenu = Html.component({
       return Entries(h, {
         props: {
           subject: { id: ticketId, replyId: reply.id },
-          label,
+          about: label,
           entries: [
             mayChange && {
               label: own.redact,

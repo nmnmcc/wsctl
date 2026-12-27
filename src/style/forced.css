@@ -1,0 +1,51 @@
+/*
+ * For whoever has their system draw every page in a few colours of its own, as
+ * the contrast themes of Windows do. That takes away grounds and shadows, which
+ * say elsewhere what is chosen and what lies in front of the page. What is only
+ * a shape has its colours from `Colors.ts`.
+ */
+@media (forced-colors: active) {
+  /* Whatever says of itself that it is chosen looks so, with all that is in it. */
+  :is(
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [data-highlighted],
+    label:has(> input:checked):not(.check)
+  ):not(:empty, tr) {
+    background: Highlight;
+    box-shadow: 0 0 0 0.25rem Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+
+    & * {
+      background: none;
+      color: inherit;
+    }
+    &::before {
+      background: currentcolor;
+    }
+  }
+  /* A row or a day has too much in it for another ground. */
+  tr[aria-current],
+  [data-chosen] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  /* There are few colours, and the days of an outage have the one that stands out. */
+  .uptime-maintenance {
+    background: GrayText;
+  }
+
+  /* What has no ground of its own any more has an edge. */
+  progress {
+    border: 1px solid CanvasText;
+  }
+  dialog[open],
+  [popover]:popover-open:not(.toasts),
+  .toast {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

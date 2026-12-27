@@ -12,7 +12,7 @@ export const reports: StaffTexts["reports"] = {
   find: "Bericht suchen",
   table: { name: "Bericht", value: "Wert" },
   figures: {
-    ways: (count) => plural(count, { one: `${count.text} Zahlungsart`, other: `${count.text} Zahlungsarten` }),
+    ways: (count) => plural(count, { one: `${count.text} Zahlungsmittel`, other: `${count.text} Zahlungsmittel` }),
     countries: (count) => plural(count, { one: `${count.text} Land`, other: `${count.text} Länder` }),
     customers: (count) => plural(count, { one: `${count.text} Kundenkonto`, other: `${count.text} Kundenkonten` }),
     services: (count) => plural(count, { one: `${count.text} Dienst`, other: `${count.text} Dienste` }),

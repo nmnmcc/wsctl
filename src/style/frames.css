@@ -30,7 +30,7 @@
     gap: var(--sections);
   }
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .content {
     padding-block: 1.25rem 2rem;
   }
@@ -42,7 +42,7 @@
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  block-size: var(--bar);
+  min-block-size: var(--bar);
   padding-inline: var(--margin);
   background: var(--surface);
 }
@@ -214,7 +214,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
 }
-.languages a[aria-current] {
+.languages [aria-current] {
   color: var(--ink);
   text-decoration: none;
 }
@@ -266,7 +266,7 @@
     text-decoration: none;
   }
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .others {
     inset: auto 0 0;
     inline-size: 100%;
@@ -382,12 +382,12 @@
   font: 400 var(--size-14) var(--face);
 }
 /* Beside the menu and the places there is room for one column. */
-@media (width < 1440px) {
+@media (width < 90rem) {
   .content-setup .beside {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (width < 900px) {
+@media (width < 56.25rem) {
   .content-setup {
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr);
@@ -554,11 +554,6 @@
   color: #0a0a0a;
   font-weight: 700;
 }
-.sidebar .sidebar-head > .icon-button,
-.office .bar > .icon-button,
-.bar-company {
-  display: none;
-}
 .office .search {
   flex: 1;
   min-inline-size: 0;
@@ -583,7 +578,15 @@
     display: inline-block;
   }
 }
-@media (width >= 1200px) {
+/* Where the side is always there, nothing opens or closes it. */
+@media (width >= 37.5rem) {
+  .sidebar-head > .icon-button,
+  .office .bar > .icon-button,
+  .bar-company {
+    display: none;
+  }
+}
+@media (width >= 75rem) {
   .sidebar {
     position: sticky;
     inset: 0 auto auto;
@@ -594,7 +597,7 @@
     display: block;
   }
 }
-@media (600px <= width < 1200px) {
+@media (37.5rem <= width < 75rem) {
   .sidebar {
     position: sticky;
     inset: 0 auto auto;
@@ -680,7 +683,7 @@
     }
   }
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .office {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -690,9 +693,6 @@
     background: var(--side);
     color: #fff;
 
-    & > .icon-button {
-      display: inline-grid;
-    }
     & .icon {
       inline-size: 1.5rem;
       block-size: 1.5rem;
@@ -702,7 +702,6 @@
     }
   }
   .bar-company {
-    display: block;
     flex: 1;
     min-inline-size: 0;
     padding-inline-start: 0.25rem;
@@ -776,9 +775,6 @@
     block-size: 3.5rem;
     padding: 0 0.25rem;
 
-    & > .icon-button {
-      display: inline-grid;
-    }
     & .sign {
       display: none;
     }
@@ -910,7 +906,7 @@
     color: inherit;
   }
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .palette-form .palette-entry {
     flex-wrap: wrap;
   }
@@ -980,12 +976,12 @@
     }
   }
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .ready-shown .button {
     inline-size: 100%;
   }
 }
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .ready {
     grid-template: auto minmax(20rem, 1fr) / 20rem minmax(0, 1fr);
     overflow: hidden;
@@ -1010,7 +1006,7 @@
 .side-switch {
   display: none;
 }
-@media (width >= 1600px) {
+@media (width >= 100rem) {
   .side-switch {
     display: block;
     margin-inline-start: auto;
@@ -1045,12 +1041,12 @@
 .pane-entry :is(.head-title, .card) > h1 {
   font: 700 var(--size-24) var(--face);
 }
-@media (width < 840px) {
+@media (width < 52.5rem) {
   .panes-open > .pane-list {
     display: none;
   }
 }
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .panes {
     grid-template-columns: clamp(17rem, 34%, 25rem) minmax(0, 1fr);
 
@@ -1075,12 +1071,12 @@
 }
 
 /* A list of names and little else leaves room for an entry with two columns of its own. */
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .panes-slim {
     grid-template-columns: 16.5rem minmax(0, 1fr);
   }
 }
-@media (width >= 1320px) {
+@media (width >= 82.5rem) {
   .panes-slim > .pane-entry {
     & .beside {
       grid-template-columns: minmax(0, 1fr) 15rem;
@@ -1092,7 +1088,7 @@
 }
 
 /* Beside the menu and the places there is room for one of them, even if the list needs little. */
-@media (840px <= width < 1200px) {
+@media (52.5rem <= width < 75rem) {
   .content-setup .panes {
     grid-template-columns: minmax(0, 1fr);
 
@@ -1178,7 +1174,7 @@
     white-space: nowrap;
   }
 }
-@media (width < 720px) {
+@media (width < 45rem) {
   .errand {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1264,7 +1260,7 @@
   block-size: 0.5rem;
   background: var(--red);
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   /* The text needs the line for itself. */
   .news-time {
     grid-column: 2 / -1;
@@ -1308,7 +1304,7 @@
     font-weight: 700;
   }
 }
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .site-menu {
     position: static;
     display: block;
@@ -1326,7 +1322,7 @@
     display: none;
   }
 }
-@media (width < 840px) {
+@media (width < 52.5rem) {
   .shop {
     --margin: 1rem;
 
@@ -1479,7 +1475,7 @@
 .entrance-long > a {
   font: 700 var(--size-64) var(--face);
 }
-@media (width < 1200px) {
+@media (width < 75rem) {
   .entrance-page > :is(.content, .foot) {
     padding-inline: 3rem;
   }
@@ -1487,7 +1483,7 @@
     font: 700 var(--size-64) var(--face);
   }
 }
-@media (width < 840px) {
+@media (width < 52.5rem) {
   .entrance {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;

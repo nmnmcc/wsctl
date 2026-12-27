@@ -42,6 +42,7 @@ import { LetIns } from "./LetIns.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { OwnAccounts } from "./OwnAccounts.ts";
+import { OwnLanguage } from "./OwnLanguage.ts";
 import { deny, show } from "./Pages.ts";
 import { CustomerRoute, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
@@ -193,6 +194,8 @@ const Frame = Html.component({
             ),
           ),
       session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
+      // Staff who act for a customer are not that person.
+      person !== null && errand === null && OwnLanguage(h, { props: { person, here: CustomerRoute.print(route) } }),
       session === null && person === null && Currencies(h, words, texts.store, visit, CustomerRoute.print(route)),
     );
 

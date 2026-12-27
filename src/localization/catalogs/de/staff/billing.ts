@@ -35,7 +35,7 @@ export const billing: StaffTexts["billing"] = {
     count: (n: Count) => plural(n, { one: `${n.text} Rechnung`, other: `${n.text} Rechnungen` }),
     last: "Zuletzt gesendet",
     sent: { invoice: "Rechnung", reminder: "Erinnerung", notice: "Mahnung" },
-    noWay: "Keine Zahlungsart hinterlegt",
+    noWay: "Kein Zahlungsmittel hinterlegt",
     worth: "Summe, umgerechnet",
   },
   reminder: {
@@ -82,9 +82,9 @@ export const billing: StaffTexts["billing"] = {
     await: "Zahlung abwarten",
     awaitHint: "Bis zum Eingang keine Mahnungen, Mahngebühren oder Sperrungen",
     transferHint: (day: string) =>
-      `Überweisung vom Kunden angekündigt; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
+      `Überweisung angekündigt; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     postponedHint: (day: string) =>
-      `Abbuchung vom Kunden verschoben; bis einschließlich ${day} keine Mahnungen oder Sperrungen`,
+      `Abbuchung auf Wunsch der Kundschaft verschoben; bis einschließlich ${day} keine Mahnungen oder Sperrungen`,
     objectionHint: (day: string) =>
       `Vom Kunden beanstandet; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     promiseHint: (day: string) => `Bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
@@ -446,7 +446,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "Beantragt",
     state: "Status",
     account: "Bankkonto",
-    holder: "Kontoinhaber",
+    holder: "Kontoinhaber/-in",
     number: "IBAN oder Kontonummer",
     bank: "Bank",
     pay: "Als überwiesen eintragen",

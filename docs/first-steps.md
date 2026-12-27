@@ -26,9 +26,9 @@ Three pages in **Settings** should be right before the first invoice:
 
 - **Company**: name, address and tax number are printed on each invoice as they are on the day when it is issued. The
   country of the address is yours: addresses there are written without its name, and its taxes are those of home.
-  Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
+  Replies from customers go to the **Company email address**, and notices for the staff that nobody else would get. The
   **Time zone** decides when a day begins and when something is due.
-- **Numbers of documents**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
+- **Document numbers**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
   [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
   given stay, and the next ones go on from there.
 - **Invoices**: when what is due is invoiced, and how it is paid.
@@ -73,9 +73,9 @@ rates](billing.md#several-currencies) of the European Central Bank.
 
 ## 4. Mail
 
-Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Settings → Mail** from which wsctl
-sends. **Settings → Mails** says which way mails take now, and **Send test mail** shows whether they arrive.
-**Operations → Records → Sent mails** shows what became of each. How to change the texts and to take in tickets by mail
+Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Settings → Email accounts** from which wsctl
+sends. **Settings → Emails** says which way mails take now, and **Send test email** shows whether they arrive.
+**Operations → Logs → Sent emails** shows what became of each. How to change the texts and to take in tickets by mail
 is in [Mail](mail.md).
 
 ## 5. A way to pay
@@ -101,12 +101,12 @@ its **Cost per month** in your currency, the report **Servers: income and cost**
 what its running services bring in a month, at your exchange rates, and says from how many services on the cost is earned
 and what a full server would leave.
 
-Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
+Without a server, staff set up services by hand and note it in wsctl. With a **Department for manual work** in
 **Settings → Orders and services**, wsctl asks them in a ticket each time.
 
 ## 7. A product
 
-1. Choose **New product** in **Products → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price**
+1. Choose **New product** in **Products → Products**. Its **Name**, its **Type**, a **Product group** and one **Price**
    are enough. From the page of the first steps it is in the store at once. From the list it begins as a
    [draft](billing.md#changes-of-a-product), which only staff see until you press **Put on sale**. Groups are the sections
    of the store, and **New group** makes one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
@@ -118,7 +118,7 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
    - **Payment type** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already:
      **Read again** asks the servers which ones they have.
-   - **Time of setup**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid**
+   - **Setup timing**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid**
      is right for most. With **When ordered**, people get the account before you have their money.
    - **Domain required**. Panels of hosting accounts cannot make one without it. Whoever has none can be given a
      [temporary address](billing.md#temporary-addresses).
@@ -181,8 +181,8 @@ suits one screen may not suit another.
 1. Open the store in a private window, at `/store`, put your product into the cart and go to the checkout. Fill in who you are
    as a new customer would: the order makes the account.
 2. Pay in the test mode of the provider. With bank transfer, open the invoice as staff and press **Record payment**.
-3. Look at the result: the service is **Active** and its welcome mail is in **Operations → Records → Sent mails**. What
-   wsctl asked the panel and what the panel answered is in **Operations → Records → Module calls**.
+3. Look at the result: the service is **Active** and its welcome mail is in **Operations → Logs → Sent emails**. What
+   wsctl asked the panel and what the panel answered is in **Operations → Logs → Module calls**.
 
 If the service stays **Pending**, look at **Operations → Status → Health**. What another system refused is given up
 at once. What it did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three
@@ -199,7 +199,7 @@ Their accounts on a panel that [lists them](integrations.md#panels) bring them i
 Servers**, open it and choose **Account check**. wsctl asks the server for all its accounts, and shows a row for each
 difference between them and its services. It does so every night too, and the list of servers has how many it found.
 
-- An account that is **Only on the server** has the button **Take over**. It becomes a service of the customer with the
+- An account that is **Only on the server** has the button **Import**. It becomes a service of the customer with the
   same e-mail address, if they have shown that [it is theirs](security.md#whose-an-address-is), or else of a new
   customer, or of one whom you choose. An account without an e-mail address stands for postmaster at its domain. Choose
   its product: one that is set up with its plan, or a new one with the name of the plan, which the store does not show.
@@ -216,7 +216,7 @@ the resellers'. Taking an account over changes nothing on the server, and nothin
 says. From then on such a service is like any other: wsctl invoices it before its next due date, and can suspend, change
 and delete its account.
 
-**Enter services and domains** in **Sales → Services** has in one table what no record in wsctl knows: the accounts of every
+**Add services and domains** in **Sales → Services** has in one table what no record in wsctl knows: the accounts of every
 server that lists them, and the domains of every registrar. Tick what belongs to a customer, and choose for each whose it is,
 its product with the cycle, the next due date and the price. What you leave empty follows from what is known: without a day,
 an account is due on the day in its cycle on which it was made, and a domain when it expires; without a price, both cost what
@@ -233,11 +233,11 @@ API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Enter service** on the page of the customer: the product, its options, its server and, once that is
+2. Choose **Add service** on the page of the customer: the product, its options, its server and, once that is
    chosen, user name and password as they are there, the price that was agreed, and the first day that is not paid for
    in **Next due date**. What is none of your products gets a name of its own. Add-ons follow from the page of the
    service with **New add-on**.
-3. Choose **Enter domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+3. Choose **Add domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
    due date.
 
 There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.
@@ -264,7 +264,7 @@ tax ID, and by the domains and services that they have. If nobody is found for a
 with it. **Export** has the customers that the list shows, on all its pages.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
-them. With customers that is **Write mail**, **Add to group**, **Mark as inactive** and **Export**. Lists of orders, of
+them. With customers that is **Write email**, **Add to group**, **Mark as inactive** and **Export**. Lists of orders, of
 [invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and domains of a customer have
 such a bar as well.
 

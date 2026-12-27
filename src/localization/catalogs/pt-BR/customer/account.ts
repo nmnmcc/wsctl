@@ -4,6 +4,7 @@ export const account: CustomerTexts["account"] = {
   profile: {
     billing: "Dados de cobrança",
     name: "Nome",
+    nameReading: { label: "Nome em kana", hint: "Hiragana ou katakana" },
     company: "Empresa",
     phone: "Telefone",
     hasAddress: "Endereço",
@@ -15,8 +16,7 @@ export const account: CustomerTexts["account"] = {
       confirmed: "Confirmado pela autoridade fiscal",
       unknown: "Desconhecido pela autoridade fiscal; impostos cobrados",
     },
-    language: "Idioma",
-    languageHint: "E-mails, faturas, orçamentos",
+    language: "Idioma dos e-mails e documentos",
     timeZone: "Fuso horário",
     timeZoneNone: "Do navegador",
     reading: "Contato e idioma",
@@ -114,7 +114,8 @@ export const account: CustomerTexts["account"] = {
   person: {
     title: "Pessoa",
     name: "Nome",
-    languageHint: "Páginas e e-mails de acesso",
+    language: "Idioma das páginas",
+    languageHint: "Também para e-mails de acesso",
     removeTitle: "Excluir o acesso",
     removeHint: "Nome, endereço e senha; somente sem conta",
     removeConsequence: "Definitivo",

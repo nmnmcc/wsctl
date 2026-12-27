@@ -97,7 +97,7 @@ const note = Effect.fnUntraced(function* (
   const wasTakenBack = before !== undefined && isTakenBack(before);
   const payment = yield* Ledger.movementOf(transactionId);
   const inBooks = (money: Money) => Ledger.inCurrencyOf(payment, money);
-  const state = { reason: event.reason, state: event.state, dueBy: event.dueBy, toldAt };
+  const state = { reason: event.reason, cause: event.cause ?? null, state: event.state, dueBy: event.dueBy, toldAt };
   const dispute = yield* known(
     first(
       before === undefined
@@ -171,7 +171,7 @@ export const record = Effect.fn("Disputes.record")(function* (
 type Named = Dispute & { readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] } };
 
 const entryOf = ({ customer: { money: currency, ...customer }, ...dispute }: Named): DisputeEntry => ({
-  ...Struct.pick(dispute, ["id", "gateway", "reference", "reason", "state", "dueBy", "createdAt"]),
+  ...Struct.pick(dispute, ["id", "gateway", "reference", "reason", "cause", "state", "dueBy", "createdAt"]),
   amount: { amount: dispute.amount, currency },
   customer,
 });

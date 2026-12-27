@@ -140,7 +140,7 @@ export const ProjectTasks = Html.component({
         return TaskMenu(h, {
           key: task.id,
           props: {
-            label: task.title,
+            about: task.title,
             subject: { id, taskId: task.id, up: swapped(tasks, index, -1), down: swapped(tasks, index, 1) },
             entries: [
               index > 0 && { name: "up", label: common.moveUp, icon: "up" },

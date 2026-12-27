@@ -103,6 +103,23 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
     }),
   );
 
+  test.effect("finds a name in Japanese by how it is read, which gives it its place too", () =>
+    Effect.gen(function* () {
+      for (const [name, reading] of [
+        ["山田花子", "ヤマダハナコ"],
+        ["東海林太郎", "ショウジタロウ"],
+        ["五十嵐蓮", "イガラシレン"],
+      ] as const) {
+        yield* change((yield* World.addCustomer(name)).id, { reading });
+      }
+      assert.deepStrictEqual(yield* all({ order: "name" }), [["五十嵐蓮", "東海林太郎", "山田花子"]]);
+      for (const search of ["ヤマダ", "やまだ", "ﾔﾏﾀﾞ", "山田"]) {
+        assert.deepStrictEqual(yield* all({ search }), [["山田花子"]], search);
+      }
+      assert.deepStrictEqual(yield* all({ search: "しょうじ" }), [["東海林太郎"]]);
+    }),
+  );
+
   test.effect("goes on where a part ended, also among those that are alike", () =>
     Effect.gen(function* () {
       const count = size * 2 + 5;

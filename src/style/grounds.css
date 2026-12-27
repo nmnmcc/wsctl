@@ -103,7 +103,7 @@
   background: var(--surface);
 
   /* There it is as wide as the window. */
-  @media (width < 600px) {
+  @media (width < 37.5rem) {
     border-radius: 0;
   }
   & > * {
