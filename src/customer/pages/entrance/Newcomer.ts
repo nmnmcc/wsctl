@@ -57,8 +57,7 @@ export const Newcomer = Html.component({
     view: (h) => {
       const { basket, texts, visit, words } = h.reads;
       const { email, name } = h.props;
-      const { privacyUrl } = visit.frame;
-      const { termsUrl } = visit.site;
+      const { privacyUrl, termsUrl } = visit.frame;
       const intent = intentOf(visit, basket);
       return intent === null
         ? OrderFirst(h, texts)

@@ -599,6 +599,8 @@ export const sales: StaffTexts["sales"] = {
     },
     section: "レジストラでの操作",
     noRegistrar: "レジストラなし、登録と更新は手動",
+    recorded: { register: "登録済みにする", transfer: "移管済みにする", renew: "更新済みにする" },
+    expiryHint: "レジストラに表示される日付",
     register: "登録する",
     transfer: "移管を開始する",
     renew: "更新する",

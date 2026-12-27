@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Ref, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { CalendarDate } from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { RoleId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { TodoFilter, TodoInput } from "#domain/Todos";
@@ -12,6 +12,7 @@ import * as Domains from "#server/Domains";
 import * as DomainWork from "#server/DomainWork";
 import * as Filing from "#server/Filing";
 import { inquiry, operation } from "#server/Operation";
+import * as Registration from "#server/Registration";
 import * as Staff from "#server/Staff";
 import * as Timeline from "#server/Timeline";
 import * as Todos from "#server/Todos";
@@ -40,9 +41,11 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const bo = yield* Desk.addAdmin("Bo");
       yield* Effect.gen(function* () {
         yield* operation(Todos.add(todo("Some day")));
-        yield* operation(Todos.add(todo("Later", { dueOn: CalendarDate.make("2025-03-01"), assigneeId: ada })));
+        yield* operation(
+          Todos.add(todo("Later", { dueOn: CalendarDate.CalendarDate.make("2025-03-01"), assigneeId: ada })),
+        );
         const id = yield* operation(
-          Todos.add(todo("Soon", { dueOn: CalendarDate.make("2025-02-01"), assigneeId: bo })),
+          Todos.add(todo("Soon", { dueOn: CalendarDate.CalendarDate.make("2025-02-01"), assigneeId: bo })),
         );
         yield* World.work;
         // Nobody is written to about what they gave to themselves.
@@ -72,7 +75,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
 
       const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(all))).entries;
       assert(entry !== undefined);
-      World.isWith(entry, { title: "Register a domain: example.com", author: null, doneAt: null, isLeft: true });
+      World.isWith(entry, { title: "Register a domain: example.com", author: null, doneAt: null, work: "register" });
       assert.strictEqual(yield* World.mailsOf("StaffTodo"), 1);
       assert.strictEqual(yield* World.mailsOf("StaffFailure"), 0);
       assert.isEmpty(yield* Ref.get(calls));
@@ -92,7 +95,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
           years,
           agreed,
           agreedExtras,
-          expiresOn: CalendarDate.make("2026-01-15"),
+          expiresOn: CalendarDate.CalendarDate.make("2026-01-15"),
           registrant,
           language,
           notes,
@@ -102,6 +105,54 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const { doneAt } = yield* inquiry(Todos.view(entry.id)).pipe(Desk.asAdmin(all));
       assert.isNotNull(doneAt);
     }),
+  );
+
+  test.effect("keeps what nobody does for a paid domain until the domain itself is recorded as done", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ registrar: null })));
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      yield* World.pay(invoice, "paid");
+      yield* World.work;
+      const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(ada))).entries;
+      assert(entry !== undefined);
+      assert.strictEqual(entry.work, "register");
+      const { id: domainId } = yield* World.onlyDomain;
+      World.isWith(yield* inquiry(Domains.staffView(domainId)), { left: "register" });
+
+      // Whoever ticks it off would leave the customer with a domain that is under way for good.
+      for (const ending of [Todos.settle({ isDone: true, todos: [entry.id] }), Todos.remove(entry.id)]) {
+        assert.strictEqual(yield* Desk.answerOf(operation(ending).pipe(Desk.asAdmin(ada))), "todo_ends_with_domain");
+      }
+      const done = { work: "register", expiresOn: CalendarDate.CalendarDate.make("2026-01-16") } as const;
+      yield* World.onAccount(id, Registration.recordWork(domainId, done)).pipe(Desk.asAdmin(ada));
+      World.isWith(yield* World.onlyDomain, {
+        status: "active",
+        expiresOn: "2026-01-16",
+        registeredOn: World.begin,
+        nextDue: "2026-01-16",
+      });
+      World.isWith(yield* inquiry(Domains.staffView(domainId)), { left: null });
+      yield* World.work;
+      assert.isNotNull((yield* inquiry(Todos.view(entry.id)).pipe(Desk.asAdmin(ada))).doneAt);
+      assert.strictEqual(yield* World.mailsOf("DomainRegistered"), 1);
+      const again = World.onAccount(id, Registration.recordWork(domainId, done));
+      assert.strictEqual(yield* Desk.answerOf(again.pipe(Desk.asAdmin(ada))), "domain_not_in_state");
+    }),
+  );
+
+  test.effect("knows a renewal by hand by the day until which the domain is paid", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const nextDue = CalendarDate.addYears(domain.nextDue, 1);
+      yield* World.onAccount(customer.id, Domains.update(domain.id, { nextDue, nextInvoice: nextDue }));
+      yield* operation(DomainWork.leave(domain, "renew"));
+      World.isWith(yield* inquiry(Domains.staffView(domain.id)), { left: "renew" });
+      yield* World.onAccount(customer.id, Registration.recordWork(domain.id, { work: "renew", expiresOn: nextDue }));
+      World.isWith(yield* World.onlyDomain, { status: "active", expiresOn: nextDue, nextDue });
+      World.isWith(yield* inquiry(Domains.staffView(domain.id)), { left: null });
+    }).pipe((effect) => Effect.flatMap(Desk.addAdmin("Ada"), (ada) => Desk.asAdmin(ada)(effect))),
   );
 
   test.effect("leaves what wsctl wrote down itself about its domain, and never twice while it is open", () =>
@@ -212,12 +263,18 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
           Desk.asAdmin(ada),
         );
       yield* Effect.all([
-        operation(Todos.add(todo("Bestellung für Müller", { dueOn: CalendarDate.make("2024-12-31"), assigneeId: bo }))),
         operation(
-          Todos.add(todo("Call", { dueOn: CalendarDate.make("2025-01-01"), text: "About the müller account" })),
+          Todos.add(
+            todo("Bestellung für Müller", { dueOn: CalendarDate.CalendarDate.make("2024-12-31"), assigneeId: bo }),
+          ),
         ),
-        operation(Todos.add(todo("Meet", { dueOn: CalendarDate.make("2025-01-07"), assigneeId: ada }))),
-        operation(Todos.add(todo("Tidy up", { dueOn: CalendarDate.make("2025-01-08") }))),
+        operation(
+          Todos.add(
+            todo("Call", { dueOn: CalendarDate.CalendarDate.make("2025-01-01"), text: "About the müller account" }),
+          ),
+        ),
+        operation(Todos.add(todo("Meet", { dueOn: CalendarDate.CalendarDate.make("2025-01-07"), assigneeId: ada }))),
+        operation(Todos.add(todo("Tidy up", { dueOn: CalendarDate.CalendarDate.make("2025-01-08") }))),
       ]).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* find({ search: "muller" }), ["Bestellung für Müller", "Call"]);
       assert.deepStrictEqual(yield* find({ assignee: bo }), ["Bestellung für Müller"]);

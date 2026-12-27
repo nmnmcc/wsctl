@@ -27,7 +27,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* test("Orders and tickets");
       yield* seen(page, "Test sent");
 
-      yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption({ label: "Payments" }));
+      yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption({ label: "Payment providers" }));
       yield* asked(() => row("Orders and tickets").waitFor({ state: "detached" }));
       assert.strictEqual(yield* count(page, "Bank transfer"), 1);
       assert.include(page.url(), "kind=gateway");

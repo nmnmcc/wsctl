@@ -48,6 +48,11 @@ export const findingText = (
     ProxyUnknown: () => own.ProxyUnknown,
     ClocksApart: ({ seconds }) => own.ClocksApart(format.count(seconds)),
     TestMode: ({ module }) => own.TestMode(moduleName(module, naming)),
-    BackupLate: ({ madeAt }) => (madeAt === null ? own.BackupLate.never : own.BackupLate.since(format.instant(madeAt))),
+    BackupLate: ({ isPlanned, madeAt }) =>
+      !isPlanned
+        ? own.BackupLate.none
+        : madeAt === null
+          ? own.BackupLate.never
+          : own.BackupLate.since(format.instant(madeAt)),
     OneStepOnly: ({ admins }) => own.OneStepOnly(format.count(admins)),
   });

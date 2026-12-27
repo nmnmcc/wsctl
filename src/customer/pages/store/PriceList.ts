@@ -99,10 +99,12 @@ export const PriceList = <M>(
         name: store.category,
         cell: ({ group }) => h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
       },
-      { name: store.specifications, cell: (row) => inShort(store, row) },
+      // Words like "Arbeitsspeicher" in the one, and a fee for the setup below the price in the other.
+      { name: store.specifications, cell: (row) => inShort(store, row), room: 8 },
       {
         name: cycle.monthly,
         isNumber: true,
+        room: 7,
         cell: ({ offers }) => Costs(h, words, store, currency, shortestOf(offers)),
       },
       {

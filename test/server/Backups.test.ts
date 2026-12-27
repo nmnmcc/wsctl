@@ -57,6 +57,7 @@ const inBucket = (storeId: StoreId): BackupPlan => ({
   target: { _tag: "Bucket", storeId },
   keepDays: 2,
   restoredOn: null,
+  isElsewhere: false,
 });
 
 /** How each was made, the latest first: what became of it, and its steps with what stood against them. */
@@ -84,6 +85,7 @@ const atServer = Effect.gen(function* () {
     },
     keepDays: 7,
     restoredOn: null,
+    isElsewhere: false,
   });
   return {
     ...server,
@@ -212,32 +214,41 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
     }),
   );
 
-  test.effect("are missed once the last one is more than a day old, but not while they have nowhere to go", () =>
-    Effect.gen(function* () {
-      const told = Effect.map(inquiry(Health.state), ({ findings, vitals }) => ({
-        backups: vitals.backups,
-        missed: Array.filter(findings, ({ _tag }) => _tag === "BackupLate"),
-      }));
-      assert.deepStrictEqual(yield* told, { backups: null, missed: [] });
+  test.effect(
+    "are missed once the last one is more than a day old, and until somebody says where they go or that they are made elsewhere",
+    () =>
+      Effect.gen(function* () {
+        const nowhere = { _tag: "BackupLate", isPlanned: false, madeAt: null } as const;
+        const told = Effect.map(inquiry(Health.state), ({ findings, vitals }) => ({
+          backups: vitals.backups,
+          missed: Array.filter(findings, ({ _tag }) => _tag === "BackupLate"),
+        }));
+        assert.deepStrictEqual(yield* told, { backups: null, missed: [nowhere] });
 
-      yield* Backups.save(inBucket(yield* addBucket));
-      assert.deepStrictEqual(yield* told, { backups: { madeAt: null }, missed: [] });
-      yield* TestClock.adjust("30 hours");
-      assert.deepStrictEqual(yield* told, {
-        backups: { madeAt: null },
-        missed: [{ _tag: "BackupLate", madeAt: null }],
-      });
+        yield* Backups.save(inBucket(yield* addBucket));
+        assert.deepStrictEqual(yield* told, { backups: { madeAt: null }, missed: [] });
+        yield* TestClock.adjust("30 hours");
+        assert.deepStrictEqual(yield* told, {
+          backups: { madeAt: null },
+          missed: [{ _tag: "BackupLate", isPlanned: true, madeAt: null }],
+        });
 
-      const madeAt = yield* DateTime.now;
-      yield* Backups.make;
-      yield* TestClock.adjust("25 hours");
-      assert.deepStrictEqual(yield* told, { backups: { madeAt }, missed: [] });
-      yield* TestClock.adjust("5 hours");
-      assert.deepStrictEqual(yield* told, { backups: { madeAt }, missed: [{ _tag: "BackupLate", madeAt }] });
+        const madeAt = yield* DateTime.now;
+        yield* Backups.make;
+        yield* TestClock.adjust("25 hours");
+        assert.deepStrictEqual(yield* told, { backups: { madeAt }, missed: [] });
+        yield* TestClock.adjust("5 hours");
+        assert.deepStrictEqual(yield* told, {
+          backups: { madeAt },
+          missed: [{ _tag: "BackupLate", isPlanned: true, madeAt }],
+        });
 
-      yield* Backups.save({ target: null, keepDays: 2, restoredOn: null });
-      assert.deepStrictEqual(yield* told, { backups: null, missed: [] });
-    }),
+        const none = { target: null, keepDays: 2, restoredOn: null };
+        yield* Backups.save({ ...none, isElsewhere: false });
+        assert.deepStrictEqual(yield* told, { backups: null, missed: [nowhere] });
+        yield* Backups.save({ ...none, isElsewhere: true });
+        assert.deepStrictEqual(yield* told, { backups: null, missed: [] });
+      }),
   );
 
   test.effect("go by SFTP to the server whose key wsctl knows, and which knows the key of wsctl", () =>
@@ -255,6 +266,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
         },
         keepDays: 7,
         restoredOn: null,
+        isElsewhere: false,
       });
       // Without a key of its own, and with one that the server does not know yet.
       assert.strictEqual(yield* answerOf(Backups.save(sftp())), "backup_key_missing");
@@ -400,7 +412,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       World.isWith(yield* inquiry(Backups.view), { target: null, place: null, nextAt: null });
       yield* Ref.set(isDown, false);
       const restoredOn = CalendarDate.make("2025-01-10");
-      yield* Backups.save({ target, keepDays: 30, restoredOn });
+      yield* Backups.save({ target, isElsewhere: false, keepDays: 30, restoredOn });
       World.isWith(yield* inquiry(Backups.view), {
         keepDays: 30,
         restoredOn,

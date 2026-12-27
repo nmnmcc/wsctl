@@ -241,6 +241,14 @@ export const of = <M, Whole extends object>(
         value,
         onUpdate: (text: string) => change(text, tell),
       };
+      // What is searched is found while one types, so Enter does not send the form.
+      if (line.type === "search") {
+        return TextField(within, words, { ...written, ...line }).on(
+          "keydown",
+          ({ composing, key }) => (key === "Enter" && !composing ? written.onUpdate(value) : undefined),
+          { preventDefault: true },
+        );
+      }
       return rows === undefined
         ? TextField(within, words, { ...written, ...line })
         : TextArea(within, words, { ...written, rows, ...Struct.pick(look, ["autocomplete", "lang", "placeholder"]) });

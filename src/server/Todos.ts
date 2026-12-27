@@ -4,7 +4,7 @@ import { Array, Effect, HashMap, Option } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
-import { NotFound } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import type { ActivityId, AdminId, TodoId, TodoStepId } from "#domain/Ids";
 import { RelatedKind } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
@@ -17,6 +17,7 @@ import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import * as Domains from "./Domains.ts";
 import { mailAdmin } from "./Jobs.ts";
 import * as Logs from "./Logs.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
@@ -75,7 +76,7 @@ const shown = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
   return Array.map(found, ({ about, work, ...todo }): TodoView => ({
     ...todo,
     about: about === null ? null : Option.getOrNull(HashMap.get(hits, about.id)),
-    isLeft: work !== null,
+    work,
   }));
 });
 
@@ -237,11 +238,27 @@ export const schedule = Effect.fn("Todos.schedule")(function* (id: TodoId, dueOn
   yield* audit({ _tag: "TodoEdited", ...said(todo) });
 });
 
+/** What wsctl left to the staff ends with its domain, or else nobody would know any more that it is paid for. */
+const mayEnd = Effect.fnUntraced(function* ({
+  about,
+  doneAt,
+  work,
+}: Pick<typeof todos.$inferSelect, "about" | "doneAt" | "work">) {
+  if (work === null || doneAt !== null || about?._tag !== "Domain") return undefined;
+  const { read } = yield* Database;
+  const domain = yield* read.query.domains.findFirst({ where: { id: about.id } });
+  if (domain !== undefined && Domains.isInState(work, domain)) {
+    return yield* new Refused({ rule: "todo_ends_with_domain" });
+  }
+  return undefined;
+});
+
 const settleOne = Effect.fnUntraced(function* (id: TodoId, isDone: boolean) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const todo = yield* seen(id);
   if ((todo.doneAt !== null) === isDone) return;
+  yield* mayEnd(todo);
   yield* writer
     .update(todos)
     .set({ doneAt: isDone ? now : null })
@@ -275,6 +292,7 @@ export const settleStep = Effect.fn("Todos.settleStep")(function* (id: TodoId, s
 export const remove = Effect.fn("Todos.remove")(function* (id: TodoId) {
   const writer = yield* Writer;
   const todo = yield* seen(id);
+  yield* mayEnd(todo);
   yield* writer.delete(todos).where(eq(todos.id, id));
   yield* audit({ _tag: "TodoRemoved", ...said(todo) });
 });

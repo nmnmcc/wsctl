@@ -132,13 +132,13 @@ export const Todos = Html.component({
                     columns: [
                       {
                         name: own.what,
-                        cell: ({ doneAt, id, title }) =>
-                          h.div
-                            .class("with-box")
-                            .children(
+                        cell: ({ doneAt, id, title, work }) =>
+                          h.div.class("with-box").children(
+                            // What wsctl left to the staff ends with its domain.
+                            (work === null || doneAt !== null) &&
                               TodoTick(h, { key: id, props: { id, title, isDone: doneAt !== null } }),
-                              h.a.attr("href", StaffRoute.Todo.href({ params: { id } })).children(title),
-                            ),
+                            h.a.attr("href", StaffRoute.Todo.href({ params: { id } })).children(title),
+                          ),
                       },
                       { name: own.about, cell: (todo) => todo.about !== null && HitLink(h, words, todo.about) },
                       { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? own.nobody },
@@ -147,7 +147,7 @@ export const Todos = Html.component({
                         isShort: true,
                         cell: ({ steps }) => Array.isReadonlyArrayNonEmpty(steps) && progressOf(words, steps),
                       },
-                      { name: own.source, cell: ({ author, isLeft }) => (isLeft ? own.system : author?.name) },
+                      { name: own.source, cell: ({ author, work }) => (work === null ? author?.name : own.system) },
                       {
                         name: own.dueOn,
                         isNumber: true,

@@ -51,6 +51,8 @@ export const imports: StaffTexts["imports"] = {
   here: "No wsctl",
   unread: "Não lida",
   unassigned: "Sem correspondência",
+  met: "Já existentes aqui",
+  isSame: "Mesmo cliente",
   tryIt: "Testar",
   trial: "Teste",
   state: {
@@ -71,7 +73,7 @@ export const imports: StaffTexts["imports"] = {
   undone: "Não pode ser desfeito",
   rest: "O que foi recusado fica de fora, com tudo o que depende dele; não pode ser desfeito",
   outcome: { added: "Novo", known: "Como antes", changed: "Diferente lá", refused: "Recusado" },
-  sum: { invoiced: "Faturado", paid: "Pago", open: "Em aberto", credit: "Crédito" },
+  sum: { invoiced: "Faturado", paid: "Pago", open: "Em aberto", credit: "Crédito", recurring: "Recorrente por ano" },
   amount: "Valor",
   thereSum: "Lá",
   hereSum: "Aqui",
@@ -83,6 +85,7 @@ export const imports: StaffTexts["imports"] = {
   problem: "Problema",
   more: (count) => `Mais ${count}`,
   one,
+  written: (value: string, problem: string) => `“${value}”: ${problem}`,
   fault: (format) => ({
     NotUtf8: () => "Não está em UTF-8",
     Unreadable: () => "Ilegível a partir desta linha",
@@ -107,6 +110,7 @@ export const imports: StaffTexts["imports"] = {
     Unallotted: ({ amount }) => `${format.money(amount)} em nenhuma fatura`,
     NoLines: () => "Um item criado a partir do total",
     Quiet: () => "Fechado sem e-mail, por falta de resposta há muito tempo",
+    Joined: () => "Adicionado ao cliente que já existe aqui",
     Unbilled: ({ since }) => `Pago até ${format.day(since)}, depois faturado pelo trabalho diário`,
   }),
 };

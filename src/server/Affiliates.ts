@@ -42,7 +42,7 @@ import type {
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
-import { isIban } from "#domain/Electronic";
+import { type BankDetails, isIban } from "#domain/Electronic";
 import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
 import { inDefault } from "#domain/OwnAmount";
@@ -75,6 +75,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as OwnAccount from "./OwnAccount.ts";
 import { nameOf } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -356,7 +357,8 @@ const isSepa = (from: string, to: string, currency: Pick<Money["currency"], "cod
 
 const entryOf = (
   { customer: { money: currency, payoutAccount, ...customer }, ...affiliate }: Found,
-  settings: Pick<Settings, "bankAccount" | "commissionToBank">,
+  { commissionToBank }: Pick<Settings, "commissionToBank">,
+  own: BankDetails | null,
 ): AffiliateEntry => ({
   ...Struct.pick(affiliate, ["id", "code", "customers", "visitors"]),
   customer,
@@ -364,15 +366,16 @@ const entryOf = (
   maturing: { amount: affiliate.maturing, currency },
   paidOut: { amount: affiliate.paidOut, currency },
   account:
-    payoutAccount === null || !settings.commissionToBank
+    payoutAccount === null || !commissionToBank
       ? null
-      : { ...endingOf(payoutAccount), isSepa: isSepa(settings.bankAccount, payoutAccount.number, currency) },
+      : { ...endingOf(payoutAccount), isSepa: isSepa(own?.id ?? "", payoutAccount.number, currency) },
 });
 
 /** The affiliates that match, the newest first. */
 export const staffList = Effect.fn("Affiliates.staffList")(function* (filter: AffiliateFilter) {
   const { settings } = yield* Office;
-  return pageOf(Array.map(yield* select(filter), (found) => entryOf(found, settings)));
+  const own = yield* OwnAccount.paying(settings);
+  return pageOf(Array.map(yield* select(filter), (found) => entryOf(found, settings, own)));
 });
 
 /** What all of them have earned, in each currency, and how many can be paid. */
@@ -466,7 +469,7 @@ export const staffView = Effect.fn("Affiliates.staffView")(function* (id: Affili
     .orderBy(maturesOn)
     .limit(shownDays);
   return {
-    ...entryOf(affiliate, settings),
+    ...entryOf(affiliate, settings, yield* OwnAccount.paying(settings)),
     ...termsOf(affiliate, settings),
     link: yield* affiliateLink(affiliate.code),
     isAgreed: affiliate.commission !== null,
@@ -487,7 +490,7 @@ export const current = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const affiliate = yield* first(select({ customerId: customer.id }));
-  return affiliate === undefined ? undefined : entryOf(affiliate, settings);
+  return affiliate === undefined ? undefined : entryOf(affiliate, settings, yield* OwnAccount.paying(settings));
 });
 
 /** What the account earns with a product, or with those of which nothing is said. It need not be an affiliate yet. */

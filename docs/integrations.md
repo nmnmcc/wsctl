@@ -991,9 +991,11 @@ Other names are proposed for such an extension too, as long as its registry tell
 wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
 an address that a server redirects to there.
 
-When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Manual domain work** in their profile gets a mail. Register the domain, then choose **Edit domain** and
-enter the status and the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every
-day until the new day is entered.
+When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Manual
+domain work** in their profile gets a mail. Register the domain, then press **Registered** on the page of the to-do or of the
+domain, and enter the day on which it expires, as the registrar states it. The domain is active then, its customer gets the usual
+mail, and the to-do is done. For a transfer the button is **Transferred**, and for a renewal **Renewed**. Such a to-do can neither be
+ticked nor deleted before, since the customer has paid for it. If the domain cannot be had, cancel it, and the to-do ends too.
 
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
@@ -1002,7 +1004,7 @@ entry that staff get is for them to have it done.
 
 ## Payment providers
 
-They are in **Settings → Payments**, and how customers see them is in [Payment
+They are in **Settings → Payment providers**, and how customers see them is in [Payment
 methods](billing.md#how-customers-see-the-ways-to-pay). Switching one off ends new payments only. What was paid before
 still arrives, and can be paid back.
 
@@ -1300,7 +1302,11 @@ and **Further instructions**, in every language that your customers read, are fo
 in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
 itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
 
-With **Transfer made** the customer says that the money is on its way, and the invoice [waits for
+The same account is on the invoice and in each mail that asks for the money, with the reference and the further instructions, unless
+the customer has chosen another way to pay or is charged automatically. E-invoices name it, and commissions are paid from it, so you
+enter it only here.
+
+With **Announce the transfer** the customer says that the money is on its way, and the invoice [waits for
 it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**, or
 upload what the bank tells and [match it with the invoices](billing.md#transfers-that-your-bank-tells-of). If one transfer
 is for several invoices, record it in **Billing → Payments**.
@@ -1343,7 +1349,7 @@ deliveries, and whether your web server lets the address through without a sign-
 ## Tax authorities
 
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
-the answer. Switch them on with **New connection** in **Settings → Tax**.
+the answer. Switch them on with **New connection** in **Settings → Tax authorities**.
 
 |                      | VIES                                                               | HMRC                                  |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------- |

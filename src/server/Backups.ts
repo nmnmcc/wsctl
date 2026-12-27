@@ -109,6 +109,7 @@ export const view = Effect.gen(function* () {
   const [next] = yield* DailyHistory.times(1);
   return {
     target: Option.getOrNull(target),
+    isElsewhere: Option.exists(plan, Struct.get("isElsewhere")),
     keepDays: Option.match(plan, { onNone: () => usualDays, onSome: Struct.get("keepDays") }),
     restoredOn: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("restoredOn"))),
     publicKey: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("publicKey"))),
@@ -146,14 +147,20 @@ export const runs = Effect.fn("Backups.runs")(function* (before?: BackupRunId) {
 /** A copy is asked for once a day, when the daily work is done. Neither takes as long every day. */
 const patience = Duration.hours(26);
 
-/** When the last copy was made, and whether there should have been one since. Nothing while they have nowhere to go. */
+/**
+ * When the last copy was made, and whether there should have been one since, as there should as long as nobody has said
+ * where they go. Nothing if the operator makes them in another way.
+ */
 export const state = Effect.gen(function* () {
   const { now } = yield* Office;
-  const plan = Option.filter(yield* stored, (one) => targetOf(one) !== null);
-  if (Option.isNone(plan)) return null;
-  const { savedAt } = plan.value;
+  const plan = yield* stored;
+  if (Option.exists(plan, Struct.get("isElsewhere"))) return null;
+  const planned = Option.filter(plan, (one) => targetOf(one) !== null);
+  if (Option.isNone(planned)) return { isPlanned: false, madeAt: null, isLate: true };
+  const { savedAt } = planned.value;
   const madeAt = Option.getOrNull(Option.map(yield* latest, Struct.get("madeAt")));
   return {
+    isPlanned: true,
     madeAt,
     isLate: DateTime.isLessThan(DateTime.max(savedAt, madeAt ?? savedAt), DateTime.subtractDuration(now, patience)),
   };
@@ -183,7 +190,7 @@ export const attempt = Effect.fn("Backups.attempt")(function* (target: Target) {
 });
 
 /** Says where the copies go and for how long they stay, once wsctl has tried that place. */
-export const save = Effect.fn("Backups.save")(function* ({ keepDays, restoredOn, target }: BackupPlan) {
+export const save = Effect.fn("Backups.save")(function* ({ isElsewhere, keepDays, restoredOn, target }: BackupPlan) {
   if (target !== null) yield* attempt(target);
   const where = yield* whereOf(target);
   yield* operation(
@@ -193,6 +200,7 @@ export const save = Effect.fn("Backups.save")(function* ({ keepDays, restoredOn,
       const values = {
         storeId: target?._tag === "Bucket" ? target.storeId : null,
         sftp: target?._tag === "Sftp" ? target : null,
+        isElsewhere: target === null && isElsewhere,
         keepDays,
         restoredOn,
         savedAt: now,

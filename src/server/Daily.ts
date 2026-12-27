@@ -19,6 +19,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   notExists,
   notInArray,
   or,
@@ -1551,7 +1552,11 @@ const end = Effect.fnUntraced(function* ({
   const failures = yield* writer.$count(entries, isTrouble(id));
   yield* writer.update(runs).set({ endedAt: now }).where(eq(runs.id, id));
   yield* audit({ _tag: "DailyWorkDone", day, tasks, failures });
-  if (cause === "hour" && Predicate.isNull(before)) yield* mailStaff({ _tag: "StaffSummary", runId: id });
+  // The first run comes as soon as wsctl is set up, when there is nothing to tell yet.
+  const isFirst = (yield* writer.$count(runs, ne(runs.id, id))) === 0;
+  if (cause === "hour" && Predicate.isNull(before) && (!isFirst || failures > 0)) {
+    yield* mailStaff({ _tag: "StaffSummary", runId: id });
+  }
   return failures;
 });
 

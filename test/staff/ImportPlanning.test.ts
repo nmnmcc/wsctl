@@ -15,6 +15,7 @@ const plan = planOf({
   timeZone: "Europe/Berlin",
   columns: { customers: { taxId: "VAT number" } },
   values: { services: { product: { "Basic 5 GB": "Starter", constructor: "Business" } } },
+  same: ["1042"],
 });
 
 const held: PlanValues = {
@@ -27,6 +28,7 @@ const held: PlanValues = {
     { file: "services", column: "product", there: "Basic 5 GB", here: "Starter" },
     { file: "services", column: "product", there: "constructor", here: "Business" },
   ],
+  same: ["1042"],
 };
 
 describe("The plan of an import", () => {
@@ -44,19 +46,18 @@ describe("The plan of an import", () => {
       unassigned: [
         { file: "services", column: "product", value: "Basic 5 GB" },
         { file: "services", column: "product", value: "Gold" },
-        { file: "services", column: "cycle", value: "Monthly" },
+        { file: "services", column: "cycle", value: "Now and then" },
       ],
     });
     assert.deepStrictEqual(next.columns, [...held.columns, { file: "customers", there: "Kind", here: null }]);
     assert.deepStrictEqual(next.values, [
       ...held.values,
       { file: "services", column: "product", there: "Gold", here: null },
-      // It is one of the words, but for its capital.
-      { file: "services", column: "cycle", there: "Monthly", here: "monthly" },
+      { file: "services", column: "cycle", there: "Now and then", here: null },
     ]);
     const { columns, values } = Result.getOrThrow(Schema.decodeResult(PlanInput)(next));
     assert.deepStrictEqual(columns, plan.columns);
-    assert.deepStrictEqual(values["services"], { ...plan.values["services"], cycle: { Monthly: "monthly" } });
+    assert.deepStrictEqual(values, plan.values);
   });
 
   it("gives a name to one column of a file only", () => {

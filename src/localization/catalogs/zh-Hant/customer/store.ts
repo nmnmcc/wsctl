@@ -98,7 +98,8 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `每行一台，最多 ${most} 台`,
     temporaryHint: (least: string, most: string): string => `${least} 至 ${most} 個字元：a–z、0–9、-`,
     wanted: "名稱或關鍵字",
-    noneChosen: "尚未選擇網域",
+    /** Something was typed, and none of what was found for it was taken. */
+    chooseOne: "未選擇網域",
     state: "狀態",
     asking: "查詢中",
     states: {
@@ -243,6 +244,7 @@ export const store: CustomerTexts["store"] = {
     notes: "備註",
     orderFree: "提交訂單",
     pay: (amount: string): string => `付款 ${amount}`,
+    payFromCredit: (amount: string): string => `用餘額付款 ${amount}`,
     sendLink: "提交訂單並寄送付款連結",
     handOn: "付款連結和報價單",
     sendQuote: "寄送報價單",

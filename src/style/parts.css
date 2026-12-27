@@ -1370,6 +1370,10 @@ div.empty {
     }
   }
 }
+/* What is moved sideways has room for every word. */
+.scroll-moved > .list :is(th, td) {
+  overflow-wrap: break-word;
+}
 .list-fixed {
   & :is(th, td) {
     overflow-wrap: break-word;

@@ -5,10 +5,10 @@ import { TestClock } from "effect/testing";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import { staffCookie } from "#domain/api/Access";
+import { customerCookie, staffCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { SiteClosingInput } from "#domain/SiteClosings";
-import { CountryCode, Slug } from "#domain/Text";
+import { CountryCode, Email, Slug } from "#domain/Text";
 import { invoicePdf } from "#server/documents/Documents";
 import * as Front from "#server/Front";
 import { Assets } from "#server/http/Assets";
@@ -122,13 +122,16 @@ layer(services)("What visitors find", (test) => {
         footerLinks: [{ label: { en: "Legal notice" }, url: "https://one.example/legal" }],
         socialAccounts: [{ network: "mastodon", url: "https://social.example/@one" }],
         pageHeader: { en: "<b>Half price</b> at https://one.example/sale" },
-        privacyUrl: "https://one.example/privacy",
+        privacyPage: { en: "/help/privacy", de: "https://one.example/datenschutz" },
       });
       const page = yield* asked("/help");
       assert.match(page, /href="https:\/\/blog.example\/".*href="\/help"/s);
       assert.notInclude(page, 'href="/status"');
       assert.include(page, 'href="https://one.example/legal"');
-      assert.include(page, 'href="https://one.example/privacy"');
+      // A page here is one address, and everybody reads it in their own language.
+      assert.include(page, 'href="https://my.example/help/privacy"');
+      assert.include(yield* asked("/help", "de"), 'href="https://one.example/datenschutz"');
+      assert.include(yield* asked("/help", "ja"), 'href="https://my.example/help/privacy"');
       assert.include(page, 'aria-label="Mastodon"');
       assert.include(page, "&lt;b&gt;Half price&lt;/b&gt;");
       assert.include(page, '<a href="https://one.example/sale"');
@@ -144,7 +147,7 @@ layer(services)("What visitors find", (test) => {
         socialAccounts: [{ network: "mastodon" as const, url: "https://social.example/@one" }],
         pageHeader: { en: "Half price" },
         pageFooter: { en: "Since 2009" },
-        termsUrl: "https://one.example/terms",
+        termsPage: { en: "https://one.example/terms" },
       };
       const marks = [
         "Hosting that stays up</h1>",
@@ -169,11 +172,41 @@ layer(services)("What visitors find", (test) => {
     }),
   );
 
+  test.effect("comes in the languages that the operator offers, and in the usual one", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ language: "de", offeredLanguages: ["en"], startHeadline: { de: "Moin", en: "Hello" } });
+      assert.include(yield* asked("/", "en"), "Hello</h1>");
+      // Nobody else than who has it in their account is given another.
+      const german = yield* asked("/", "ja");
+      assert.include(german, "Moin</h1>");
+      assert.include(german, 'hreflang="en"');
+      assert.notInclude(german, 'hreflang="ja"');
+      assert.include(yield* asked("/?language=ja", "ja"), "Moin</h1>");
+      assert.include(yield* asked("/admin/login", "ja"), 'hreflang="ja"');
+
+      // Whoever has another keeps it, and can go over to one on offer.
+      const { token } = yield* World.signUp(
+        { email: Email.make("lena@example.com"), password: Redacted.make("correct horse battery") },
+        { language: "en" },
+      );
+      yield* World.setRules({ language: "de", offeredLanguages: ["fr"] });
+      const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
+      const { text: theirs } = yield* answered("/help", { cookie });
+      assert.include(theirs, '<html lang="en"');
+      for (const name of ["English", "Deutsch", "Français"]) assert.include(theirs, `${name}</`);
+      assert.notInclude(theirs, "日本語");
+
+      yield* World.setRules({ language: "de", offeredLanguages: ["de"] });
+      assert.notInclude(yield* asked("/", "en"), 'class="languages" aria-label="Sprache"');
+    }),
+  );
+
   test.effect("has an announcement until its last day is over", () =>
     Effect.gen(function* () {
       yield* World.setRules({ pageHeader: { en: "Half price" }, pageHeaderUntil: "2025-01-15" });
       const { settings } = yield* office;
-      const shown = (day: string) => Front.frameOf(settings, "en", CalendarDate.make(day)).header?.text;
+      const shown = (day: string) =>
+        Front.frameOf(settings, "en", CalendarDate.make(day), { url: "https://my.example.com/" }).header?.text;
       assert.strictEqual(shown("2025-01-15"), "Half price");
       assert.isUndefined(shown("2025-01-16"));
     }),

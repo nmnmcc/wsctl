@@ -1,16 +1,13 @@
-/** The head of a page with rules of the operator: what of them is a draft, and the way to publish it. */
+/** The head of a page with rules of the operator, and since when some of them wait in the draft. */
 import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
 import { Head } from "#components/Record";
 import type { Wording } from "#components/Words";
 import { type Section, sectionOf } from "#domain/Settings";
 import type { SettingsDraft } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-
-import { StaffRoute } from "../../routes.ts";
 
 export const SectionHead = <M, Title extends View.Children<M>[number], const More extends View.Children<M> = []>(
   h: Html.H<M>,
@@ -35,12 +32,5 @@ export const SectionHead = <M, Title extends View.Children<M>[number], const Mor
       Array.findFirst(changes, ({ rule }) => sectionOf[rule] === section),
       { onNone: () => null, onSome: ({ changedAt }) => versions.savedAt(format.instant(changedAt)) },
     ),
-    actions: [
-      Array.isReadonlyArrayNonEmpty(changes) &&
-        LinkButton(h, {
-          label: versions.publish(format.count(changes.length)),
-          href: StaffRoute.SettingsDraft.href(),
-        }),
-      ...(more ?? []),
-    ],
+    actions: more ?? [],
   });

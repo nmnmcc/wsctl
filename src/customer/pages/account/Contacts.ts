@@ -15,6 +15,7 @@ import { Loaded } from "#components/Loaded";
 import { Menu as Links, MenuLink } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { languagesFor } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Cut } from "#components/Show";
 import { Table } from "#components/Table";
@@ -172,6 +173,7 @@ export const Contacts = Html.component({
             { path: "", value, set: (details) => set({ ...value, ...details }) },
             {
               labels: { ...profile, copies: own.kinds },
+              languages: languagesFor(visit.site, value.language),
               payer: mayBill ? { cell: payer, label: own.isPayer } : null,
               region: visit.reading.region,
             },

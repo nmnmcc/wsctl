@@ -3,7 +3,16 @@ import { count, gt, ne, type SQL, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { LimitedTask } from "#domain/DailyWork";
-import { type CheckName, checks, type Finding, type Health, type Program, Step, type StepState } from "#domain/Health";
+import {
+  type CheckName,
+  checks,
+  type Finding,
+  type Health,
+  Lacking,
+  type Program,
+  Step,
+  type StepState,
+} from "#domain/Health";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
 import { mailDomainOf } from "#domain/Text";
@@ -173,6 +182,14 @@ const looked = Effect.gen(function* () {
   const secrets = yield* SealedSecrets.lost;
   const found: Looked = {
     SecretsLost: Array.isReadonlyArrayNonEmpty(secrets) ? [{ _tag: "SecretsLost", secrets }] : [],
+    BackupLate:
+      backups === null
+        ? null
+        : backups.isLate
+          ? [{ _tag: "BackupLate", ...Struct.pick(backups, ["isPlanned", "madeAt"]) }]
+          : backups.madeAt === null
+            ? null
+            : [],
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,
@@ -205,14 +222,6 @@ const looked = Effect.gen(function* () {
     ProxyUnknown: footing.isProxyKnown === null ? null : footing.isProxyKnown ? [] : [{ _tag: "ProxyUnknown" }],
     ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),
-    BackupLate:
-      backups === null
-        ? null
-        : backups.isLate
-          ? [{ _tag: "BackupLate", madeAt: backups.madeAt }]
-          : backups.madeAt === null
-            ? null
-            : [],
     OneStepOnly: admins > 0 ? [{ _tag: "OneStepOnly", admins }] : [],
   };
   return found;
@@ -267,7 +276,7 @@ export const state = Effect.gen(function* () {
       attachmentBytes: files.bytes ?? 0,
       jobs,
       dailyWork: daily.endedAt,
-      backups: backups === null ? null : { madeAt: backups.madeAt },
+      backups: backups?.isPlanned === true ? { madeAt: backups.madeAt } : null,
       lastUpdate: yield* lastUpdate,
     },
   } satisfies Health;
@@ -284,9 +293,11 @@ export const firstSteps = Effect.gen(function* () {
     registrars: Modules.registrarList,
   });
   const way = yield* MailSending.way;
+  const backups = yield* Backups.state;
   const any = (table: Parameters<typeof read.$count>[0]) => Effect.map(read.$count(table), (rows) => rows > 0);
+  const lacking = Array.filter(Lacking.literals, (rule) => settings[rule] === null);
   const isDone = {
-    company: settings.companyEmail !== null && settings.companyAddress !== null,
+    company: Array.isReadonlyArrayEmpty(lacking),
     security: (yield* oneStepOnly) === 0,
     // An account that waits for a consent sends nothing yet.
     mail: way._tag === "Server" || (way._tag === "Account" && way.isOpen),
@@ -297,8 +308,13 @@ export const firstSteps = Effect.gen(function* () {
     product: (yield* read.$count(products, ne(products.status, "draft"))) > 0,
     registrar: Array.some(registrars, ({ enabled }) => enabled),
     extensions: yield* any(tlds),
+    backups: backups?.isPlanned !== false,
     colleagues: admins > 1,
     order: yield* any(orders),
   } satisfies Record<Step, boolean>;
-  return Array.map(Step.literals, (step): StepState => ({ step, isDone: isDone[step] }));
+  return Array.map(Step.literals, (step): StepState => ({
+    step,
+    isDone: isDone[step],
+    lacks: step === "company" ? lacking : [],
+  }));
 }).pipe(Effect.withSpan("Health.firstSteps"));

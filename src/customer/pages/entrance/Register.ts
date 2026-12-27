@@ -113,8 +113,7 @@ export const Register = Html.component({
       const { register } = entrance;
       const { security, signIn } = words.messages.entrance;
       const { begun, places } = h.queries;
-      const { privacyUrl } = visit.frame;
-      const { termsUrl } = site;
+      const { privacyUrl, termsUrl } = visit.frame;
       const intent = intentOf(visit, basket);
 
       /** What is asked once the address is known to be theirs. */

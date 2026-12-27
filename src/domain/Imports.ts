@@ -25,7 +25,7 @@ import {
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { Rule } from "./Errors.ts";
-import { AdminId, ImportId } from "./Ids.ts";
+import { AdminId, CustomerId, ImportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
@@ -562,6 +562,11 @@ export const ImportPlan = Schema.Struct({
   values: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String))).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({})),
   ),
+  /**
+   * The customers, by their IDs in the other system, who are the same as those here with their address: `["1042"]`. What
+   * they have there is added to the account here, which stays as it is otherwise.
+   */
+  same: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });
 export type ImportPlan = typeof ImportPlan.Type;
 
@@ -575,8 +580,8 @@ export const ImportFault = Schema.TaggedUnion({
   NoColumn: {},
   /** Two columns of the file have this name. */
   TwoColumns: {},
-  /** What stands in a column is not what belongs there. */
-  Field: { problem: Problem },
+  /** What stands in a column is not what belongs there. The value is told unless it is a secret, or none. */
+  Field: { problem: Problem, value: Schema.optionalKey(Schema.String) },
   /** There is nothing here of that name. The plan can say what it means. */
   Unassigned: { value: Schema.String },
   /** Another line of the files has the same. */
@@ -630,6 +635,8 @@ export const ImportRemark = Schema.TaggedUnion({
    * would not know why.
    */
   Quiet: {},
+  /** It goes to the account that is here already, as the plan says that both are the same customer. */
+  Joined: {},
   /** Nobody has paid since this day, and there is no invoice. The daily work will invoice the time since. */
   Unbilled: { since: CalendarDate },
 });
@@ -668,12 +675,30 @@ export type ImportCount = typeof ImportCount.Type;
 
 /** Money that has to be the same there and here, once everything is taken over. */
 export const ImportSum = Schema.Struct({
-  /** What invoices ask for that were not cancelled, what customers have paid less what they got back, what is still to be paid, and what they have in advance. */
-  of: Schema.Literals(["invoiced", "paid", "open", "credit"]),
+  /**
+   * What invoices ask for that were not cancelled, what customers have paid less what they got back, what is still to be
+   * paid, what they have in advance, and what all services and domains that go on cost in a year, before taxes.
+   */
+  of: Schema.Literals(["invoiced", "paid", "open", "credit", "recurring"]),
   there: Money,
   here: Money,
 });
 export type ImportSum = typeof ImportSum.Type;
+
+/** A customer of the files with the address of an account that is here and did not come from there. */
+export const ImportMeeting = Schema.Struct({
+  /** The ID that the customer has in the other system. */
+  id: Schema.String,
+  name: Schema.String,
+  email: Email,
+  here: Schema.Struct({ id: CustomerId, name: Schema.String }),
+  /**
+   * Whether whoever has the account here has shown that the address is theirs. Only then can both be the same customer, as
+   * anybody could have signed up with the address of somebody else.
+   */
+  isProven: Schema.Boolean,
+});
+export type ImportMeeting = typeof ImportMeeting.Type;
 
 /** What an import does. */
 export const ImportMode = Schema.Struct({
@@ -701,6 +726,8 @@ export const ImportReport = Schema.Struct({
    * plan can say with `values` what it means.
    */
   unassigned: Schema.Array(Schema.Struct({ file: ImportFile, column: Schema.String, value: Schema.String })),
+  /** The customers whose address an account here has. The plan can say with `same` that both are one customer. */
+  met: Schema.Array(ImportMeeting),
   counts: Schema.Array(ImportCount),
   sums: Schema.Array(ImportSum),
   /** The sequences that go on from a higher number, as an invoice from there has the ones before. */

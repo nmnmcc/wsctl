@@ -7,6 +7,7 @@ import { stepsLeft } from "#domain/Health";
 import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
+import * as Backups from "#server/Backups";
 import * as Queue from "#server/database/Queue";
 import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
@@ -23,6 +24,8 @@ import * as World from "../support/world.ts";
 
 const findings = Effect.map(inquiry(Health.state), Struct.get("findings"));
 const runId = DailyRunId.make("0194a5b0-0000-7000-8000-000000000001");
+/** Staff who make backups in another way are not told that there are none. */
+const copiedElsewhere = Backups.save({ target: null, isElsewhere: true, keepDays: 30, restoredOn: null });
 const log = (module: string, response: string) =>
   Modules.log(Modules.nothing, { module, action: "ping", request: "", response, failed: response !== "", took: 20 });
 
@@ -33,7 +36,10 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       const before = yield* inquiry(Health.state);
       assert.match(before.program.database, /^\d+\.\d+/);
       assert.isAbove(before.vitals.databaseBytes, 0);
-      assert.isEmpty(before.findings);
+      // All that there is lies on one disk until somebody says otherwise.
+      assert.deepStrictEqual(before.findings, [{ _tag: "BackupLate", isPlanned: false, madeAt: null }]);
+      yield* copiedElsewhere;
+      assert.isEmpty(yield* findings);
 
       yield* Desk.addAdmin("Ada");
       // What answered the last time is well again, and a refusal is an answer.
@@ -79,13 +85,14 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
             ...ground,
           }),
         );
+      yield* copiedElsewhere;
       const well = yield* found({});
       assert.isEmpty(well.findings);
       assert.includeMembers(
         [...well.fine],
         ["DiskFull", "MailServerClosed", "SenderUnproven", "ProxyUnknown", "ClocksApart"],
       );
-      // What nobody has done yet cannot be well.
+      // What wsctl does not look after cannot be called well.
       assert.notInclude(well.fine, "BackupLate");
 
       const senderAddress = Email.make("news@offers.example");

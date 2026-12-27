@@ -49,6 +49,7 @@ const SheetPage = Component.provide(
                 "shown",
                 "subject",
                 "text",
+                "textAbove",
                 "title",
                 "value",
                 "valueName",
@@ -74,6 +75,8 @@ const SheetPage = Component.provide(
 
 const named = (name: string) => HtmlLocator.role("textbox", { name });
 const said = Locator.className("said");
+/** What a text says, by the same place. */
+const inPart = (part: number) => Locator.attr("id", `body-${part}`);
 /** What a row says, by the place that it had in the mail. */
 const inRow = (row: number, field: "name" | "value") => Locator.attr("id", `body-${row}-${field}`);
 
@@ -129,6 +132,26 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
         yield* play.expect(inRow(2, "name")).toHaveValue("Due date");
         yield* play.click("Reset");
         yield* play.expect(named("Name")).toHaveValue("Domain");
+      }),
+    );
+
+    effect("greets with a text at the top, and has as many below as somebody wants", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(SheetPage, { body: "Product: {{product}}\n\n{{link}}" });
+        yield* play.click(HtmlLocator.role("button", { name: "Text at the top" }));
+        yield* play.type(inPart(3), "Dear {{product}},");
+        yield* play.expect(said).toHaveText("Dear {{product}}, Product: {{product}} {{link}}");
+        yield* play.click(HtmlLocator.role("button", { name: "Text" }));
+        yield* play.type(inPart(5), "See you.");
+        yield* play.expect(said).toHaveText("Dear {{product}}, Product: {{product}} See you. {{link}}");
+      }),
+    );
+
+    effect("loses a text that nobody wants", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(SheetPage, { body: "See you." });
+        yield* play.click(HtmlLocator.role("button", { name: "Löschen" }));
+        yield* play.expect(said).toHaveText("");
       }),
     );
 

@@ -8,6 +8,7 @@ import { Array, Effect, Schema, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Language } from "#domain/Language";
+import { languagesOffered } from "#domain/Settings";
 import { addressIn } from "#domain/Site";
 
 import { office } from "../Operation.ts";
@@ -121,7 +122,7 @@ const script = Effect.gen(function* () {
   const wanted = yield* Effect.orDie(
     encode({
       store: addressIn({ url: url.href }, "/api/store/"),
-      languages: Language.literals,
+      languages: languagesOffered(settings),
       language: settings.language,
     }),
   );

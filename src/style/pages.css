@@ -190,7 +190,8 @@
   position: absolute;
   inset-block-start: calc(100% + 0.25rem);
   inset-inline-end: 0;
-  z-index: 2;
+  /* The bar with what is not saved is below it. */
+  z-index: 3;
   inline-size: max(100%, 18rem);
   max-block-size: 20rem;
   overflow-y: auto;
@@ -238,10 +239,6 @@
 }
 .mail-value > .icon-button {
   block-size: 3rem;
-}
-/* The parts of a mail are moved as a whole, each by the grip beside its name. */
-.mail-parts > div > .sorting {
-  gap: var(--gap-m);
 }
 /* A value has the room of the button until somebody comes to it. */
 .mail-value .marked:not(:hover, :focus-within) .icon-button {

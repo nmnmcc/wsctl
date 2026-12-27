@@ -349,7 +349,11 @@ export const Currencies = Html.component({
             }),
             Loaded(h, words, needed, ({ draft: { rules }, settings }) =>
               SectionForm(h, {
-                props: { subject: { section: "currencies" }, initial: filled({ ...settings, ...rules }) },
+                props: {
+                  subject: { section: "currencies" },
+                  initial: filled({ ...settings, ...rules }),
+                  success: texts.setup.versions.waits,
+                },
                 view: (form) => {
                   const fields = Fields.of(h, words, form, "rows");
                   return fields.sheet(

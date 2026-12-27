@@ -25,6 +25,8 @@ export interface Column<A, C> {
   readonly isBox?: boolean;
   /** Whether it names the thing of its row although others stand before it. In a narrow window it comes first. */
   readonly isName?: boolean;
+  /** How many letters it needs beside each other, where that is not what is usual. */
+  readonly room?: number;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -69,11 +71,11 @@ const lengthOf = (word: string): number =>
 /**
  * How much room the columns need, so that no word is broken in two: that of the longest word of their heads, and what is
  * usual for what they hold. There is some to spare for days, states and amounts, which stay whole: more where there are many
- * columns, as each has less then. It is counted in the letters of the page, so that it grows with these. A list that has less turns into blocks
- * (`parts.css`).
+ * columns, as each has less then. It is counted in the letters of the page, so that it grows with these. A list that has
+ * less turns into blocks (`parts.css`).
  */
 export const roomFor = (
-  columns: ReadonlyArray<Pick<Column<never, never>, "isBox" | "isNumber" | "name">>,
+  columns: ReadonlyArray<Pick<Column<never, never>, "isBox" | "isNumber" | "name" | "room">>,
   {
     hasGrips = false,
     hasTicks = false,
@@ -84,9 +86,9 @@ export const roomFor = (
   const room = Array.reduce(
     columns,
     spare + (hasTicks ? 2.25 : 0) + (hasGrips ? 2.75 : 0),
-    (sum, { isBox = false, isNumber = false, name }, index) => {
+    (sum, { isBox = false, isNumber = false, name, room: own }, index) => {
       const held = isNumber ? Math.min(least - 1, 5.25) : least - 1;
-      const usual = isBox ? 2.5 : index === naming ? 9 : name === null ? 7.5 : held;
+      const usual = own ?? (isBox ? 2.5 : index === naming ? 9 : name === null ? 7.5 : held);
       const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), lengthOf);
       // Numbers keep their distance from words that follow them.
       const isApart = isNumber && Option.exists(Array.get(columns, index + 1), (next) => next.isNumber !== true);
@@ -235,6 +237,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                       column.isBox && "cell-box",
                       index !== naming && index === beside && !column.isBox && "cell-beside",
                     )
+                    .style(column.room === undefined ? {} : { "--least": `${column.room + 1}` })
                     // A narrow window has no head. There the name of the column stands before the cell.
                     .attr("data-name", column.name ?? undefined)
                     .children(column.cell(row)),

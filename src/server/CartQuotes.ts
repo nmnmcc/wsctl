@@ -13,7 +13,8 @@ import * as Tax from "#domain/Tax";
 import { counted } from "#localization/Counted";
 
 import * as CustomFields from "./CustomFields.ts";
-import { Office } from "./Operation.ts";
+import * as Invoices from "./Invoices.ts";
+import { Office, ofAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import * as RegistryFields from "./RegistryFields.ts";
@@ -314,6 +315,8 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   buyer: Pricing.Buyer,
   currency: Currency,
   taxId: CartQuote["taxId"],
+  /** Whether whoever asks may know of the credit of the account. */
+  seesCredit: boolean,
 ) {
   const { today } = yield* Office;
   const { renewals, renewedServices, taxes, taxInclusive, totals } = cart;
@@ -350,6 +353,9 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     [...Array.getSuccesses(products), ...Array.getSuccesses(domains), ...renewedDomains, ...goingOn],
     (each): ReadonlyArray<Entry> => each.entries,
   );
+  const credit =
+    seesCredit && buyer.id !== null ? yield* ofAccount(buyer.id)(Invoices.creditAtOnce(totals.total)) : Amount.zero;
+  const left = Amount.subtract(totals.total, credit);
   return {
     currency,
     taxedIn: null,
@@ -397,8 +403,10 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     taxInclusive,
     taxId,
     total: totals.total,
+    credit,
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),
-    ways: yield* Effect.flatMap(Payments.forOrder(buyer, totals.total), Payments.seen),
+    // What the credit pays needs no way to pay.
+    ways: credit > 0 && credit === totals.total ? [] : yield* Payments.seen(yield* Payments.forOrder(buyer, left)),
   } satisfies CartQuote;
 });

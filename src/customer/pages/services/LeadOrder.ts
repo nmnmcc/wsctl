@@ -38,7 +38,7 @@ import { linesIn } from "../store/Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "../store/Onward.ts";
 import { RegistryPart } from "../store/OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "../store/Ordering.ts";
-import { OrderSum } from "../store/OrderSum.ts";
+import { OrderSum, payLabel } from "../store/OrderSum.ts";
 import { PlaceOrder, wantedFrom } from "../store/PlaceOrder.ts";
 import { inquiryOf, PriceBasket } from "../store/Priced.ts";
 import { GetBuyer, ListExtensions, lookOf } from "../store/Queries.ts";
@@ -228,7 +228,7 @@ export const LeadOrder = Html.component({
                 leadsTo: leads(lead) ? { ...lead, serviceId } : null,
               },
               initial: {
-                order: beginningOrder(priced, paidBy, { gateway: session?.gateway, site: visit.site }),
+                order: beginningOrder(priced, paidBy, { gateway: session?.gateway, frame: visit.frame }),
                 registrant: usual === null ? proposed : null,
                 authCode: null,
                 language: domain.language,
@@ -330,17 +330,9 @@ export const LeadOrder = Html.component({
                   Option.getOrNull(
                     Option.map(AsyncResult.error(quoted), (failure) => Wrong(h, explain(failure, words))),
                   ),
-                  Agreement(texts, fields, Form.at(order, "isAgreed"), visit.site),
+                  Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                   Outcome(h, words, submission),
-                  Submit(
-                    h,
-                    quote.total === 0
-                      ? own.orderFree
-                      : own.pay(format.money({ amount: quote.total, currency: quote.currency })),
-                    submission,
-                    "main",
-                    isRefused || quoted.waiting,
-                  ),
+                  Submit(h, payLabel(words, texts.store, quote), submission, "main", isRefused || quoted.waiting),
                 ),
               );
             },

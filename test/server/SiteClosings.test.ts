@@ -28,7 +28,7 @@ layer(World.layer, { buildPerTest: true })("The pages for customers", (test) => 
       const save = (given: SiteClosingInput) => operation(SiteClosings.save(given)).pipe(Desk.asAdmin(root));
       const [startsAt, endsAt] = [yield* inHours(48), yield* inHours(50)];
       yield* save({ ...input, startsAt, endsAt });
-      assert.deepStrictEqual(yield* SiteClosings.standing, { closed: null, announced: null });
+      assert.deepStrictEqual(yield* SiteClosings.standing, SiteClosings.open);
 
       yield* TestClock.adjust("25 hours");
       World.isWith((yield* SiteClosings.standing).announced ?? {}, { startsAt, endsAt });

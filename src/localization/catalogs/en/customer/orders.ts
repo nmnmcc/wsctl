@@ -10,16 +10,18 @@ export const orders = {
   product: "Product",
   /** The day on which somebody ordered, beside the others in time. */
   placed: "Ordered",
+  /** Said on the day of the order. */
+  received: "Order received",
+  /** What the money of a transfer is waited for. */
+  afterTransfer: (amount: string): string => `Carried out once ${amount} has arrived`,
   cycle: "Term",
   invoice: "Invoice",
   empty: "No orders",
   title: (number: string) => `Order ${number}`,
   /** What stands on its page until it is paid. */
-  received: "Order received",
   /** What becomes of an order that is not paid yet. */
   onceArrived: "Set up once the payment has arrived",
   /** The last day on which the money is waited for. */
-  payableUntil: "Payable until",
   /** The stage after the payment. */
   setup: "Setup",
   review: "Review",

@@ -10,7 +10,7 @@ import { Wrong } from "#components/Submission";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import type { CartQuote } from "#domain/Store";
+import { type CartQuote, dueOf } from "#domain/Store";
 
 import { Basket, changing } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -130,7 +130,7 @@ export const CartContents = Html.component({
               label:
                 quote === null
                   ? own.checkOut
-                  : own.checkOutFor(format.money({ amount: quote.total, currency: quote.currency })),
+                  : own.checkOutFor(format.money({ amount: dueOf(quote), currency: quote.currency })),
               look: "main",
               href: CustomerRoute.Checkout.href(),
             }),

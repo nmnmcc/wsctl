@@ -104,7 +104,8 @@ reason, and with what became of it since: how often it was tried again, when the
 **Run again** has the same tasks done once more.
 
 What was done stays for as long as **Settings → Data retention** says for the calls of other systems. Who chooses **Summary of the daily work** in their
-profile gets the numbers by mail every day, once the work that began at its hour has ended.
+profile gets the numbers by mail every day, once the work that began at its hour has ended. The first run comes right after the
+setup and sends none, unless something in it has failed.
 
 ### Each task
 
@@ -311,8 +312,9 @@ for some seconds, and `Z` undoes it.
 ## Changing the settings
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
-Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. The first
-page of **Settings** and every page of rules say how much waits, and **Publish** there leads to the draft. It has a line for
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. Whoever saves
+is told so, a line above every page of the settings says how much waits, and **Publish** there leads to the draft. What a page
+works out by the draft, such as the sample calculation of the taxes, says so. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
 **Discard** all of them. The rules with a tick are published together:
 
@@ -398,8 +400,8 @@ is set up, mails did not leave or [came back](mail.md#mails-that-come-back), wor
 payment provider does not answer, nobody has told for two days [what a service
 uses](integrations.md#what-services-use) that is paid for by that, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
 ended, a [key or password](integrations.md#a-key-that-ends) at another service ends within two weeks or has ended, something is in test mode, a task of the daily work has more to do than its
-[limit](#limits), wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
-have set where they go, or somebody who may do everything signs in with a password alone. It also looks at what wsctl
+[limit](#limits), wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours or nobody has set where they go, or
+somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
 
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
@@ -422,7 +424,7 @@ The page has three lists:
 - **This installation** has what wsctl looks at in itself, what is wrong first, and then the versions of wsctl and PostgreSQL,
   how large the database and the attachments are, how much of the disk is free, when the daily work ended the last time, when
   wsctl made its last backup, and when it was last [updated](#updates) and from which version. wsctl cannot know of the backups
-  that you make [by hand](#backups-by-hand).
+  that you make [by hand](#backups-by-hand), so tell it that you do.
 
 Whoever may do everything also sees there when a [newer release](#updates) is out. **Copy as JSON** and **Download (JSON)**
 hand on what is found and measured, for example to somebody who helps you. It has the names of your servers, your mail server,
@@ -695,7 +697,8 @@ On **Operations → Status → Backups**, wsctl makes a backup of the first two 
 it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
 does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
-case. **Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a
+case. If you make copies in another way, choose **By other means** there: then nobody is told any more that there are none, and
+wsctl does not look after yours. **Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a
 button to download it, and each download is in the activity log.
 
 A backup is made in four steps: the export of the database, the connection to the place, writing, and verification.
@@ -925,7 +928,7 @@ version that runs, with a link to what is new. Each process that serves asks `ap
 installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Check GitHub for new releases** in **Settings → Automation**: from the next question on, no request is made at all.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
-and one that is already there may be changed as well.
+and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.
 
 ## Several processes
 

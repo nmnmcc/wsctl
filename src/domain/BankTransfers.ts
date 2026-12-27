@@ -43,8 +43,8 @@ export const BankTransfer = Schema.Struct({
 });
 export type BankTransfer = typeof BankTransfer.Type;
 
-/** Without spaces, and in capitals. */
-const compact = (text: string): string => String.toUpperCase(String.replace(/\s+/gu, "")(text));
+/** An IBAN or a BIC without spaces, and in capitals. */
+export const compact = (text: string): string => String.toUpperCase(String.replace(/\s+/gu, "")(text));
 
 /** Whether a number begins as an IBAN does, and its check digits say that it is none. */
 export const isWrongIban = (number: string): boolean =>

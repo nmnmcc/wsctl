@@ -3,10 +3,12 @@
  * is what is worked on: the plan lies in it as well, and what was refused is written into another one, from which the
  * import can go on.
  */
-import { Array, Config, Console, Effect, FileSystem, Option, Path, Record, Schema } from "effect";
+import { Array, Config, Console, Effect, FileSystem, Option, Path, pipe, Record, Schema, Struct } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
 import {
+  choiceIn,
+  type DayOrder,
   type ImportEntry,
   type ImportFault,
   ImportFile,
@@ -16,6 +18,7 @@ import {
   type ImportRemark,
   ImportReport,
 } from "#domain/Imports";
+import type { Problem } from "#domain/Problem";
 import { catalogs } from "#localization/Catalogs";
 import { common } from "#localization/catalogs/en/common";
 import { imports } from "#localization/catalogs/en/staff/imports";
@@ -36,13 +39,82 @@ import { codes, Ended } from "./Ending.ts";
 const planName = "import.json";
 const nameOf = (file: ImportFile) => `${file}.csv`;
 
+/** The last day of a year, as each order writes it. */
+const dayExamples: Readonly<Record<DayOrder, string>> = { ymd: "2026-12-31", dmy: "31.12.2026", mdy: "12/31/2026" };
+
 const faultText = (fault: ImportFault, words: Format): string =>
   importFaultText(fault, { format: words, messages: { common, rule: catalogs.en.rule } }, imports);
 
 const remarkText = (remark: ImportRemark, words: Format): string => importRemarkText(remark, words, imports);
 
-const placeOf = ({ column, file, line }: ImportProblem): string =>
-  `${nameOf(file)}:${line}${column === null ? "" : ` ${column}`}`;
+/**
+ * What is wrong, each once with the first line that has it. Of a word that nobody knows everyone wants to know which, but
+ * of many amounts or days that are written otherwise the first one tells enough.
+ */
+const gathered = (problems: ReadonlyArray<ImportProblem>, words: Format): ReadonlyArray<string> =>
+  pipe(
+    problems,
+    Array.groupBy(({ column, fault, file }) => {
+      const isWord = column !== null && Option.isSome(choiceIn(file, column));
+      const kind = fault._tag === "Field" && !isWord ? Struct.omit(fault, ["value"]) : fault;
+      return `${file} ${column ?? ""} ${faultText(kind, words)}`;
+    }),
+    Record.values,
+    Array.map((same) => {
+      const { column, fault, file, line } = Array.headNonEmpty(same);
+      const others = Array.dedupe(Array.map(same, (one) => one.line)).length - 1;
+      const place = `${nameOf(file)}:${line}${column === null ? "" : ` ${column}`}`;
+      const more = others === 0 ? "" : ` (and ${words.number(others)} more ${others === 1 ? "line" : "lines"})`;
+      return `✗ ${place}: ${faultText(fault, words)}${more}`;
+    }),
+  );
+
+/** What helps against what is wrong with many lines at once. */
+const advice = (plan: ImportPlan, { entries, faults, met, unassigned }: ImportReport): ReadonlyArray<string> => {
+  const all = [...faults, ...Array.flatMap(entries, ({ problems }) => problems)];
+  const wrong = Array.flatMap(all, ({ fault }): ReadonlyArray<Problem> =>
+    fault._tag === "Field" ? [fault.problem] : [],
+  );
+  const isDay = Array.some(wrong, (problem) => problem._tag === "Misshapen" && problem.shape === "date");
+  const isNumber = Array.some(wrong, ({ _tag }) => _tag === "NotNumber");
+  const open = Array.filter(met, ({ id }) => !Array.contains(plan.same, id));
+  const [proven, others] = [
+    Array.filter(open, Struct.get("isProven")),
+    Array.filter(open, ({ isProven }) => !isProven),
+  ];
+  const listed = (some: typeof open) =>
+    Array.join(
+      Array.map(some, ({ email, id }) => `${id} (${email})`),
+      ", ",
+    );
+  return [
+    ...(isDay
+      ? [
+          `Days are read as ${dayExamples[plan.days]}. ${planName} can say otherwise: "days": "ymd" for ${dayExamples.ymd}, "dmy" for ${dayExamples.dmy}, "mdy" for ${dayExamples.mdy}.`,
+        ]
+      : []),
+    ...(isNumber
+      ? [
+          `Amounts are read with “${plan.decimal}” before the decimals. ${planName} can say otherwise: "decimal": "${plan.decimal === "." ? "," : "."}".`,
+        ]
+      : []),
+    ...(Array.isReadonlyArrayNonEmpty(unassigned)
+      ? [
+          `${planName} can say under "values" what the words of the files mean here. Settings → Imports → New import on the pages of the staff offers a choice for each of them.`,
+        ]
+      : []),
+    ...(Array.isReadonlyArrayNonEmpty(proven)
+      ? [
+          `Accounts here have the addresses of these customers: ${listed(proven)}. If they are the same, name their IDs in ${planName}: "same": ["${proven[0].id}"].`,
+        ]
+      : []),
+    ...(Array.isReadonlyArrayNonEmpty(others)
+      ? [
+          `Accounts here have the addresses of these customers, but nobody has confirmed that they are theirs: ${listed(others)}. Have them follow the link in the mail that they got, or change the address of the account here.`,
+        ]
+      : []),
+  ];
+};
 
 /** The words of a list, without those that say nothing. */
 const some = (
@@ -77,7 +149,7 @@ const endingOf = ({ counts, faults, isDone, isPartial, isTrial, source }: Import
   return "Nothing is new, so nothing was taken over.";
 };
 
-const reportText = Effect.fnUntraced(function* (report: ImportReport) {
+const reportText = Effect.fnUntraced(function* (report: ImportReport, plan: ImportPlan) {
   const words = yield* format;
   const { counts, entries, faults, ignored, numbers, sums } = report;
   const problems = [...faults, ...Array.flatMap(entries, (entry) => entry.problems)];
@@ -99,14 +171,12 @@ const reportText = Effect.fnUntraced(function* (report: ImportReport) {
   });
   const summed = Array.map(
     sums,
-    ({ here, of, there }) => [of, `${words.money(there)} there, ${words.money(here)} here`] as const,
+    ({ here, of, there }) => [imports.sum[of], `${words.money(there)} there, ${words.money(here)} here`] as const,
   );
   return Array.join(
     [
-      ...shortened(
-        Array.map(problems, (problem) => `✗ ${placeOf(problem)}: ${faultText(problem.fault, words)}`),
-        words,
-      ),
+      ...shortened(gathered(problems, words), words),
+      ...advice(plan, report),
       ...shortened(remarks, words),
       ...Array.map(ignored, ({ column, file }) => `! ${nameOf(file)}: nothing is read from the column “${column}”.`),
       ...(Array.isReadonlyArrayEmpty(counted) ? [] : [table(counted)]),
@@ -228,7 +298,9 @@ const perform = Effect.fnUntraced(function* (
   const files = yield* readFiles(asked.folder);
   const report = yield* explained(Imports.perform(files, plan, mode));
   if (Option.isSome(asked.report)) yield* writeReport(asked.report.value, files, plan, report);
-  yield* asked.json ? answer(ImportReport, report) : Effect.flatMap(reportText(report), (text) => Console.log(text));
+  yield* asked.json
+    ? answer(ImportReport, report)
+    : Effect.flatMap(reportText(report, plan), (text) => Console.log(text));
   const isClean =
     Array.isReadonlyArrayEmpty(report.faults) && Array.every(report.counts, ({ refused }) => refused === 0);
   return yield* isClean ? Effect.void : Effect.fail(new Ended({ code: codes.attention }));

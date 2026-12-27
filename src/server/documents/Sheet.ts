@@ -66,8 +66,15 @@ export const Sheet = Schema.Struct({
   /** There are none where all of it is what was said. */
   items: Schema.NullOr(Table),
   sums: Schema.Array(Schema.Struct({ ...Fact.fields, isTotal: Schema.Boolean })),
-  /** What is paid when, beside the sums. */
-  schedule: Schema.NullOr(Schema.Struct({ title: Schema.String, rows: Schema.Array(Fact) })),
+  /** What is told beside the sums: what is paid when, or where the money goes. */
+  aside: Schema.NullOr(
+    Schema.Struct({
+      title: Schema.String,
+      rows: Schema.Array(Fact),
+      /** What a telephone reads instead, or nothing. It says no more than the rows. */
+      code: Schema.String,
+    }),
+  ),
   /** Another table below the sums, such as the payments, or the steps of the work. */
   further: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),
   notes: Schema.NullOr(Titled),

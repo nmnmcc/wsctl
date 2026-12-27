@@ -22,7 +22,7 @@ import { Facts, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { Words } from "#components/Words";
 import { LinkToken } from "#domain/Credentials";
-import { Administrator, AdministratorByLink, Company } from "#domain/Installation";
+import { Administrator, AdministratorByLink, Company, includesTaxes } from "#domain/Installation";
 import { RecoveryCodes } from "#domain/Password";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { makePasskey } from "#entrance/Passkeys";
@@ -219,10 +219,12 @@ export const Installation = Html.component({
               subject: { token, administrator: known },
               initial: {
                 companyName: "",
+                companyEmail: known.email,
                 companyAddress: blankAddress(region),
                 companyTaxId: "",
                 currency: region === null ? "" : (local[region] ?? ""),
                 vatRate: null,
+                taxInclusive: includesTaxes(region ?? ""),
                 timeZone,
                 language: known.language,
               },
@@ -240,12 +242,14 @@ export const Installation = Html.component({
                     label: setting.companyName.label,
                     autocomplete: "organization",
                   }),
+                  fields.text(fields.cell("companyEmail"), { label: setting.companyEmail.label, type: "email" }),
                   CountryField(h, words, fields, {
                     ...Form.at(address, "country"),
                     set: (country, paidWith) => ({
                       // The areas of another country have other codes.
                       ...address.set({ ...address.value, country, area: "" }),
                       currency: paidWith ?? currency.value,
+                      taxInclusive: includesTaxes(country),
                     }),
                   }),
                   PartFields(h, words, fields, address),
@@ -255,6 +259,22 @@ export const Installation = Html.component({
                     options: Array.sortWith(currencies(words, codes), ({ label }) => label, format.order),
                   }),
                   fields.optionalRate(fields.cell("vatRate"), { label: own.vat, none: own.noVat }),
+                  // Whoever charges no tax has nothing to decide.
+                  form.whole.value.vatRate !== null &&
+                    fields.segments(
+                      {
+                        path: "taxInclusive",
+                        value: fields.cell("taxInclusive").value ? "included" : "added",
+                        set: (way) => fields.cell("taxInclusive").set(way === "included"),
+                      },
+                      {
+                        label: own.prices.label,
+                        options: [
+                          { value: "included", label: own.prices.included },
+                          { value: "added", label: own.prices.added },
+                        ],
+                      },
+                    ),
                   OwnZoneField(h, words, fields, fields.cell("timeZone"), { label: setting.timeZone.label }),
                   fields.select(fields.cell("language"), { label: setting.language.label, options: languages }),
                   fields.end(own.setUp, Button(h, { label: messages.common.back, onPress: Message.WentBack() })),

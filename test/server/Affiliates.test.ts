@@ -566,6 +566,13 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
       } as const;
       assert.strictEqual(yield* answerOf(inquiry(Transfers.sepa(file))), "transfers_not_sepa");
       World.isWith(yield* inquiry(Affiliates.staffView(id)), { account: { ...ending, isSepa: false } });
+      // The account that customers send money to is one to pay from as well, until the company has named another.
+      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
+      World.isWith(yield* inquiry(Affiliates.staffView(id)), { account: { ...ending, isSepa: true } });
+      assert.include(
+        yield* Effect.flatMap(inquiry(Transfers.sepa(file)), written),
+        "<DbtrAcct><Id><IBAN>DE02120300000000202051</IBAN></Id></DbtrAcct>",
+      );
       yield* World.setRules({
         affiliates: true,
         minimumPayout: 50,

@@ -43,7 +43,8 @@ export const ConsentPreview = <M>(
                 .children(
                   h.h3(own.title),
                   ConsentQuestion(h, words, scripts),
-                  values.privacyUrl !== null && h.p(h.a.children(settings.setting.privacyUrl.label)),
+                  Array.isReadonlyArrayNonEmpty(Struct.keys(values.privacyPage)) &&
+                    h.p(h.a.children(settings.setting.privacyPage.label)),
                   h.div.class("row").children(Button(h, { label: own.allow }), Button(h, { label: own.decline })),
                 ),
             ]

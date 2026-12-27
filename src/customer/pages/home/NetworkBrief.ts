@@ -67,7 +67,14 @@ export const NetworkBrief = Html.component({
           Table(h, words, {
             rows: servers,
             key: ({ id }) => id,
-            empty: { add: null },
+            // Without servers there is still something to say of the network.
+            empty: {
+              text: Option.match(
+                Array.findFirst(issues, ({ phase }) => phase === "current"),
+                { onNone: () => messages.network.fine, onSome: ({ kind }) => issueKind[kind] },
+              ),
+              add: null,
+            },
             columns: [
               { name: own.server, cell: ({ name }) => name },
               { name: own.state, isShort: true, isBeside: true, cell: StateOf },

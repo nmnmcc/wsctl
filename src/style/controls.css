@@ -464,6 +464,12 @@ textarea {
     border-block-start: 1px solid var(--line);
   }
 }
+/* A switch is narrow, and leaves the room to what is said of it. It begins where every other control does. */
+@container (width >= 41rem) {
+  .form-rows .field:where(:not(.form-rows > *, td *, :has(.field))):has(> .check-switch) {
+    grid-template-columns: calc((100% - 2rem) * 15 / 38) 2.75rem minmax(0, 1fr);
+  }
+}
 /* With something beside it, it has room for the name and, at the end, the control. */
 .columns .form-rows .field:where(:not(.form-rows > *, :has(.field))) {
   grid-template-columns: minmax(0, 1fr) auto;

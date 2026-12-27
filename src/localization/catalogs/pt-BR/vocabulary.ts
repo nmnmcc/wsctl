@@ -285,7 +285,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   ownOrderStatus: {
     pending: "Em andamento",
-    active: "Concluído",
+    active: "Aceito",
     cancelled: "Cancelado",
   },
   serviceStatus: {
