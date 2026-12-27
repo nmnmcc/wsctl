@@ -100,7 +100,7 @@ const give = Effect.fnUntraced(function* (
   yield* Domains.unbill(domain, "any");
   yield* Domains.update(domain.id, Domains.dueOn(until));
   yield* Domains.paid(domain.id);
-  return yield* auditAccount({ _tag: "DomainRenewedByOther", ...Domains.reference(domain), years, until });
+  return yield* auditAccount({ _tag: "DomainRenewedByOther", ...Domains.reference(domain), until });
 });
 
 /** Renews a domain in the account that has it, once. What cannot be renewed any more is for staff to pay back. */

@@ -14,4 +14,6 @@ CREATE INDEX "invoice_items_renewal_for_other_id_index" ON "invoice_items" ("ren
 CREATE INDEX "renewals_for_others_domain_id_index" ON "renewals_for_others" ("domain_id");--> statement-breakpoint
 ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_renewal_for_other_id_renewals_for_others_id_fkey" FOREIGN KEY ("renewal_for_other_id") REFERENCES "renewals_for_others"("id");--> statement-breakpoint
 ALTER TABLE "renewals_for_others" ADD CONSTRAINT "renewals_for_others_domain_id_domains_id_fkey" FOREIGN KEY ("domain_id") REFERENCES "domains"("id") ON DELETE SET NULL;--> statement-breakpoint
-ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_renewal_for_other" CHECK (("renewal_for_other_id" is not null) = ("kind"::text = 'domain_renew_other'));
+ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_renewal_for_other" CHECK (("renewal_for_other_id" is not null) = ("kind"::text = 'domain_renew_other'));--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "renewals_for_others"
+  FOR EACH STATEMENT EXECUTE FUNCTION note_change();

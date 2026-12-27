@@ -148,7 +148,6 @@ layer(World.layer, { buildPerTest: true })("A domain that somebody else renews",
       assert.deepStrictEqual(activity?.activity, {
         _tag: "DomainRenewedByOther",
         ...Domains.reference(domain),
-        years: 1,
         until: CalendarDate.make("2027-01-15"),
       });
       yield* World.liveThrough("2026-02-01");
