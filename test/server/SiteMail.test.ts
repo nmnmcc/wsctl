@@ -2,10 +2,8 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Ref, Stream } from "effect";
 
-import type { CustomerId } from "#domain/Ids";
 import type { MailboxEdit, NewMailbox, SiteForward } from "#domain/SiteMail";
 import { Email } from "#domain/Text";
-import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { operation } from "#server/Operation";
@@ -14,14 +12,6 @@ import * as SiteMail from "#server/SiteMail";
 
 import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
-
-/** Acts as the person who owns the account. */
-const asCustomer =
-  (customerId: CustomerId) =>
-  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(World.ownerOf(customerId), ({ id }) =>
-      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, ip: "" }),
-    );
 
 const activities = (count: number) =>
   Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "desc" }, limit: count }));
@@ -40,7 +30,7 @@ const forward = (name: string, target: string): SiteForward => ({ mailbox: name,
 const setting = Effect.gen(function* () {
   const { id: customerId } = yield* World.addCustomer();
   const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
-  return { customerId, service, subject: { customerId, id: service.id }, as: asCustomer(customerId) };
+  return { customerId, service, subject: { customerId, id: service.id }, as: World.asCustomer(customerId) };
 });
 
 layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
@@ -112,10 +102,10 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
         Effect.flip(as(SiteMail.profile(subject, strange))),
         Effect.flip(as(SiteMail.setUnmatched(subject, { _tag: "Kept", mailbox: strange }))),
         Effect.flip(as(SiteMail.changeForwards(subject, { removed: [forward("ceo", "ceo@example.org")], added: [] }))),
-        Effect.flip(asCustomer(other)(SiteMail.view(theirs))),
-        Effect.flip(asCustomer(other)(SiteMail.addMailbox(theirs, mailbox))),
-        Effect.flip(asCustomer(other)(SiteMail.removeMailbox(theirs, "info@example.com"))),
-        Effect.flip(asCustomer(other)(SiteMail.setUnmatched(theirs, { _tag: "Discarded" }))),
+        Effect.flip(World.asCustomer(other)(SiteMail.view(theirs))),
+        Effect.flip(World.asCustomer(other)(SiteMail.addMailbox(theirs, mailbox))),
+        Effect.flip(World.asCustomer(other)(SiteMail.removeMailbox(theirs, "info@example.com"))),
+        Effect.flip(World.asCustomer(other)(SiteMail.setUnmatched(theirs, { _tag: "Discarded" }))),
       ]);
       assert.deepStrictEqual(
         Array.map(failures, ({ _tag }) => _tag),
@@ -214,10 +204,10 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const service = yield* World.running(customerId, productId);
       yield* World.order(customerId, { products: [World.cartProduct(productId)] });
-      const all = asCustomer(customerId)(SiteMail.allMailboxes(customerId));
+      const all = World.asCustomer(customerId)(SiteMail.allMailboxes(customerId));
       assert.deepStrictEqual(yield* all, [{ mailbox: `info@${service.domain}`, hostname: "one.example.net" }]);
       const { id: other } = yield* World.addCustomer();
-      assert.deepStrictEqual(yield* asCustomer(other)(SiteMail.allMailboxes(other)), []);
+      assert.deepStrictEqual(yield* World.asCustomer(other)(SiteMail.allMailboxes(other)), []);
       const { trouble } = yield* World.Outside;
       yield* Ref.set(trouble, World.unreachable);
       assert.deepStrictEqual(yield* all, []);

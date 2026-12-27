@@ -3,23 +3,13 @@ import { Array, DateTime, Effect, Predicate, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId } from "#domain/Ids";
 import type { SiteBackup } from "#domain/SiteBackups";
 import { Failure } from "#plugin/index";
-import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import type * as Panel from "#server/modules/Panel";
 import * as SiteBackups from "#server/SiteBackups";
 
 import * as World from "../support/world.ts";
-
-/** Acts as the person who owns the account. */
-const asCustomer =
-  (customerId: CustomerId) =>
-  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(World.ownerOf(customerId), ({ id }) =>
-      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, ip: "" }),
-    );
 
 const at = DateTime.makeUnsafe;
 
@@ -65,7 +55,7 @@ const setting = Effect.gen(function* () {
   const { id: customerId } = yield* World.addCustomer();
   const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
   yield* held([older, later]);
-  return { customerId, subject: { customerId, id: service.id }, as: asCustomer(customerId) };
+  return { customerId, subject: { customerId, id: service.id }, as: World.asCustomer(customerId) };
 });
 
 const files = { parts: ["files"], savesFirst: false } as const;
@@ -199,9 +189,9 @@ layer(World.layer, { buildPerTest: true })("The backups of a service", (test) =>
       const theirs = { customerId: other, id: subject.id };
       yield* held([{ ...older, parts: ["files"] }]);
       const failures = yield* Effect.all([
-        Effect.flip(asCustomer(other)(SiteBackups.view(theirs))),
-        Effect.flip(asCustomer(other)(SiteBackups.make(theirs))),
-        Effect.flip(asCustomer(other)(SiteBackups.restore(theirs, "older", files))),
+        Effect.flip(World.asCustomer(other)(SiteBackups.view(theirs))),
+        Effect.flip(World.asCustomer(other)(SiteBackups.make(theirs))),
+        Effect.flip(World.asCustomer(other)(SiteBackups.restore(theirs, "older", files))),
         Effect.flip(as(SiteBackups.restore(subject, "elsewhere", files))),
         Effect.flip(as(SiteBackups.restore(subject, "older", { ...files, parts: ["mail"] }))),
       ]);

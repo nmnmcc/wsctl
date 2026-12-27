@@ -739,6 +739,7 @@ const choose = (id: CustomerId, values: Partial<FollowingInput>) =>
       servers: Array.flatMap(servers, (server) => (server.isFollowed ? [server.id] : [])),
       news,
       readers: Array.flatMap(people, (person) => (person.isReader ? [person.id] : [])),
+      browser: null,
     };
     yield* World.onAccount(id, Following.choose({ ...chosen, ...values }));
   });

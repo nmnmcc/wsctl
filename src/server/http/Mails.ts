@@ -13,6 +13,7 @@ import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OwnMails from "../OwnMails.ts";
 import * as Previews from "../Previews.ts";
+import * as Pushes from "../Pushes.ts";
 import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
 import { permitted } from "./Access.ts";
@@ -94,6 +95,7 @@ export const FollowingLive = HttpApiBuilder.group(Api, "following", (handlers) =
   handlers.handleAll({
     get: () => readOwn(Following.view),
     choose: ({ payload }) => changeOwn(Following.choose(payload)),
+    pushKey: () => operation(Pushes.key),
     ofIssue: ({ params }) => readOwn(Following.ofIssue(params.id)),
     followIssue: ({ params, payload }) => changeOwn(Following.follow(params.id, payload.isFollowed)),
   }),

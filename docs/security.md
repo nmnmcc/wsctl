@@ -890,7 +890,8 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
 by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
-certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), and whatever
+certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), the makers of the
+browsers that [show notices about the network](content.md#mails-about-the-network), and whatever
 [plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
 only, and with encryption unless a registry speaks WHOIS or the address of a file has none. Notifications and plugins can also go to a network of your own
 that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A server that you
