@@ -1,8 +1,7 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
-import type { Locator } from "playwright-core";
-import type { BrowserContext } from "playwright-core";
+import type { BrowserContext, Locator, Request } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -72,6 +71,10 @@ const isInSight = (what: Locator) =>
 
 /** Whether a button is there, and cannot be pressed. */
 const isOff = (button: Locator) => asked(() => button.getAttribute("aria-disabled"));
+
+/** Whether a request puts something into the draft of the settings. */
+const isDrafting = (request: Request) =>
+  request.method() === "PUT" && String.endsWith("/settings/draft")(request.url());
 
 layer(services, {
   timeout: "2 minutes",
@@ -926,23 +929,43 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("keep the way to save a long form in view as long as something is not saved", () =>
+  it.effect("keep the way to save a long form in view, and back to how it was, as long as something is different", () =>
     Effect.gen(function* () {
       const session = yield* Office;
-      yield* Effect.forEach([wide, narrow], (viewport) =>
-        Effect.gen(function* () {
-          const page = yield* opened(session);
-          yield* asked(() => page.setViewportSize(viewport));
-          yield* asked(() => page.goto(at("/admin/settings/company"), { waitUntil: "networkidle" }));
-          const name = page.getByRole("textbox", { name: "Company name" });
-          const before = yield* asked(() => name.inputValue());
-          yield* asked(() => name.fill("Midori Hosting"));
-          yield* asked(() => page.getByText("1 change", { exact: true }).waitFor());
-          const box = yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).boundingBox());
-          assert.isTrue(box !== null && box.y > 0 && box.y + box.height <= viewport.height);
-          yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
-          assert.strictEqual(yield* asked(() => name.inputValue()), before);
-        }),
+      const forms = [
+        { path: "/admin/reply-times", field: "targets.high", value: "7", says: "1 change", savesItself: false },
+        {
+          path: "/admin/settings/company",
+          field: "companyName",
+          value: "Midori Hosting",
+          says: "Saved automatically",
+          savesItself: true,
+        },
+      ];
+      yield* Effect.forEach(
+        Array.cartesian([wide, narrow], forms),
+        ([viewport, { field, path, savesItself, says, value }]) =>
+          Effect.gen(function* () {
+            const page = yield* opened(session);
+            yield* asked(() => page.setViewportSize(viewport));
+            yield* asked(() => page.goto(at(path), { waitUntil: "networkidle" }));
+            const input = page.locator(`main form [name="${field}"]`);
+            const undo = page.getByRole("button", { name: "Undo", exact: true });
+            const before = yield* asked(() => input.inputValue());
+            // What goes into the draft by itself has to be out of it again before anybody else looks there.
+            const drafted = (act: () => Promise<void>) =>
+              savesItself
+                ? asked(() => Promise.all([page.waitForResponse((answer) => isDrafting(answer.request())), act()]))
+                : asked(act);
+            yield* drafted(() => input.fill(value));
+            yield* asked(() => page.getByText(says, { exact: true }).waitFor());
+            yield* asked(() => undo.waitFor());
+            const box = yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).boundingBox());
+            assert.isTrue(box !== null && box.y > 0 && box.y + box.height <= viewport.height);
+            yield* drafted(() => undo.click());
+            yield* asked(() => undo.waitFor({ state: "detached" }));
+            assert.strictEqual(yield* asked(() => input.inputValue()), before);
+          }),
       );
     }).pipe(Effect.scoped),
   );
