@@ -42,19 +42,21 @@ const add = (values: Partial<PromotionInput> = {}) => operation(Promotions.add(p
 const list = (filter: Parameters<typeof Promotions.list>[0] = {}) =>
   Effect.map(inquiry(Promotions.list(filter)), Struct.get("entries"));
 
-const trial = (values: Partial<PromotionTrial["promotion"]>, item: PromotionTrial["item"], currency = World.usd) =>
+/** What an order would cost that somebody new places today, unless a test says otherwise. */
+const trial = (values: Partial<PromotionTrial["promotion"]>, order: Partial<Omit<PromotionTrial, "promotion">>) =>
   inquiry(
     PromotionTrials.tryOut({
-      promotion: {
-        ...Struct.pick(promotion(), ["cycles", "discount", "domains", "products", "recurring", "renewals"]),
-        ...values,
-      },
-      item,
-      currency,
+      promotion: { ...Struct.omit(promotion(), ["code", "maxUses", "notes", "oncePerCustomer"]), ...values },
+      buyer: { _tag: "Newcomer", country: null, currency: World.usd },
+      on: World.begin,
+      products: [],
+      domains: [],
+      ...order,
     }),
   );
 
 const code = (text: string) => PromotionCode.make(text);
+const day = (text: string) => CalendarDate.make(text);
 const money = (amount: number) => ({ amount: Amount.make(amount), currency: { code: World.usd, decimals: 2 } });
 const lowered = (listed: number, off: number) => ({
   listed: Amount.make(listed),
@@ -236,25 +238,109 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
 
   test.effect("are tried before they are there", () =>
     Effect.gen(function* () {
-      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const item = { _tag: "Product", product, cycle: "monthly" } as const;
-      const first = yield* trial({ recurring: true, renewals: 3 }, item);
-      World.isWith(first, { rule: null, setup: null });
-      assert.deepStrictEqual(first.first, lowered(1000, 100));
-      assert.deepStrictEqual(first.renewals, [
-        { from: 1, until: 3, ...lowered(1000, 100) },
-        { from: 4, until: null, ...lowered(1000, 0) },
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Starter" } } });
+      const order = { products: [{ productId: product, cycle: "monthly", addons: [] }] } as const;
+      const first = yield* trial({ recurring: true, renewals: 3 }, order);
+      World.isWith(first, { rule: null, total: 900, taxes: [] });
+      assert.deepStrictEqual(first.items, [
+        {
+          what: { _tag: "Product", name: { en: "Starter" }, cycle: "monthly" },
+          setup: Amount.make(0),
+          ...lowered(1000, 100),
+        },
       ]);
-      assert.deepStrictEqual((yield* trial({}, item)).renewals, [{ from: 1, until: null, ...lowered(1000, 0) }]);
+      assert.deepStrictEqual(first.renewals, [
+        { cycle: "monthly", times: 3, from: day("2025-02-15"), until: day("2025-04-15"), ...lowered(1000, 100) },
+        { cycle: "monthly", times: null, from: day("2025-05-15"), until: null, ...lowered(1000, 0) },
+      ]);
+      const usual = {
+        cycle: "monthly",
+        times: null,
+        from: day("2025-02-15"),
+        until: null,
+        ...lowered(1000, 0),
+      } as const;
+      assert.deepStrictEqual((yield* trial({}, order)).renewals, [usual]);
       // The first payment and three renewals, or no end at all.
       assert.strictEqual(mostOff(first), 400);
-      assert.isNull(mostOff(yield* trial({ recurring: true }, item)));
+      assert.isNull(mostOff(yield* trial({ recurring: true }, order)));
 
-      World.isWith(yield* trial({ cycles: ["annually"] }, item), { rule: "promotion_other_cycle" });
-      const other = yield* World.addProduct({ prices: { monthly: 1000 } });
-      World.isWith(yield* trial({ products: [other] }, item), { rule: "promotion_other_products" });
-      // Nothing is off where there is no setup fee.
-      World.isWith(yield* trial({ discount: { _tag: "FreeSetup" } }, item), { rule: "promotion_not_valid" });
+      // Whatever keeps it from being used, the prices are there without it.
+      const other = yield* trial({ cycles: ["annually"], recurring: true }, order);
+      World.isWith(other, { rule: "promotion_other_cycle", total: 1000, renewals: [usual] });
+      const another = yield* World.addProduct({ prices: { monthly: 1000 } });
+      World.isWith(yield* trial({ products: [another] }, order), { rule: "promotion_other_products" });
+      // Without a setup fee nothing is off, although another cycle may have one. So the store says it too.
+      World.isWith(yield* trial({ discount: { _tag: "FreeSetup" } }, order), {
+        rule: "promotion_other_cycle",
+        total: 1000,
+      });
+    }),
+  );
+
+  test.effect("are tried as somebody would order on a day, and cost what the order does then", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: customerId } = yield* World.addCustomer();
+      const order = { products: [{ productId: product, cycle: "monthly", addons: [] }] } as const;
+      const buyer = { _tag: "Customer", customerId } as const;
+      const later = { startsOn: addDays(World.begin, 7), endsOn: addDays(World.begin, 9) };
+      World.isWith(yield* trial(later, order), { rule: "promotion_not_begun", total: 1000 });
+      World.isWith(yield* trial(later, { ...order, on: addDays(World.begin, 8) }), { rule: null, total: 900 });
+      World.isWith(yield* trial(later, { ...order, on: addDays(World.begin, 10) }), { rule: "promotion_over" });
+
+      const forNew = { newCustomersOnly: true };
+      const tried = yield* trial(forNew, { ...order, buyer });
+      World.isWith(tried, { rule: null, total: 900 });
+      yield* add(forNew);
+      const cart = { products: [World.cartProduct(product)], promotion: code("WINTER") };
+      const { invoice } = yield* World.order(customerId, cart);
+      assert.strictEqual(invoice?.total, tried.total);
+      World.isWith(yield* trial(forNew, { ...order, buyer }), { rule: "promotion_new_customers", total: 1000 });
+      World.isWith(yield* trial(forNew, order), { rule: null });
+      World.isWith(yield* trial({ presentCustomersOnly: true }, order), { rule: "promotion_present_customers" });
+    }),
+  );
+
+  test.effect("are tried with all that an order costs: taxes, setup fees, add-ons and the discount of a group", () =>
+    Effect.gen(function* () {
+      yield* operation(World.addTax(null, 19_000));
+      yield* World.setRules({ taxes: true, taxInclusive: false });
+      const { id: groupId } = yield* World.addGroup("Agencies", { discount: Rate.make(15_000) });
+      const { id: customerId } = yield* World.addCustomer("Ada Lovelace", { groupId });
+      const product = yield* World.addProduct({ prices: { monthly: 1234 } });
+      const addon = yield* World.addAddon(product, 333, 499);
+      const terms = {
+        recurring: true,
+        renewals: 2,
+        discount: { _tag: "Percent", rate: Rate.make(33_000) },
+      } as const;
+      const tried = yield* trial(terms, {
+        buyer: { _tag: "Customer", customerId },
+        products: [{ productId: product, cycle: "monthly", addons: [addon] }],
+      });
+      yield* add(terms);
+      const item = { ...World.cartProduct(product), addons: [{ productId: addon, quantity: 1 }] };
+      const { invoice } = yield* World.order(customerId, { products: [item], promotion: code("WINTER") });
+      assert.strictEqual(tried.total, invoice?.total);
+      World.isWith(tried, { rule: null, taxInclusive: false });
+      assert.lengthOf(tried.items, 2);
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+
+      // Each renewal costs before its taxes what the trial has said.
+      const renewed = Effect.fnUntraced(function* (on: string) {
+        yield* World.liveThrough(on);
+        const [due] = yield* World.unpaid(customerId);
+        if (due !== undefined) yield* World.pay(due, on);
+        return due?.subtotal;
+      });
+      const [first, later] = tried.renewals;
+      assert.strictEqual(yield* renewed("2025-02-15"), first?.price);
+      assert.strictEqual(yield* renewed("2025-03-15"), first?.price);
+      assert.strictEqual(yield* renewed("2025-04-15"), later?.price);
+      World.isWith(first, { times: 2, from: "2025-02-15", until: "2025-03-15" });
+      World.isWith(later, { times: null, from: "2025-04-15", until: null });
     }),
   );
 
@@ -262,15 +348,23 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
     Effect.gen(function* () {
       const com = Extension.make(".com");
       const domains = { extensions: [], kinds: [], years: [] };
-      const item = { _tag: "Domain", extension: com, kind: "register", years: 1 } as const;
-      const found = yield* trial({ domains }, item);
-      World.isWith(found, { rule: null, renewals: [] });
-      assert.strictEqual(found.first.off, Math.round(found.first.listed / 10));
-      World.isWith(yield* trial({}, item), { rule: "promotion_other_domains" });
-      World.isWith(yield* trial({ domains: { ...domains, kinds: ["transfer"] } }, item), {
+      const item = { extension: com, kind: "register", years: 1 } as const;
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const both = { products: [{ productId: product, cycle: "monthly", addons: [] }], domains: [item] } as const;
+      const found = yield* trial({ domains }, both);
+      World.isWith(found, { rule: null });
+      // It is for the domain only, whatever else is in the cart.
+      const [service, domain] = found.items;
+      assert.strictEqual(service?.off, 0);
+      assert.strictEqual(domain?.off, Math.round((domain?.listed ?? 0) / 10));
+      assert.lengthOf(found.renewals, 1);
+      World.isWith(yield* trial({}, { domains: [item] }), { rule: "promotion_other_products" });
+      World.isWith(yield* trial({ domains: { ...domains, kinds: ["transfer"] } }, { domains: [item] }), {
         rule: "promotion_other_domains",
       });
-      World.isWith(yield* Effect.flip(trial({ domains }, { ...item, years: 9 })), { rule: "domain_not_offered" });
+      World.isWith(yield* Effect.flip(trial({ domains }, { domains: [{ ...item, years: 9 }] })), {
+        rule: "domain_not_offered",
+      });
     }),
   );
 });

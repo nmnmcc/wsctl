@@ -393,17 +393,15 @@ export const catalog: StaffTexts["catalog"] = {
     /** What a promotion would do, while somebody still writes it. */
     trial: {
       title: "Teste",
-      payment: "Pagamento",
+      newcomer: "Novo cliente",
+      country: "País",
+      on: "Data do pedido",
+      none: "Nenhum",
+      item: "Item",
+      domain: (extension: string, kind: string, years: string): string => `${extension}, ${kind}, ${years}`,
+      includes: (tax: string): string => `Incluindo ${tax}`,
+      renewals: "Renovações",
       listed: "Preço de tabela",
-      first: "Primeiro pagamento",
-      renewalsTo: (count: Count) =>
-        plural(count, {
-          one: `Primeira renovação`,
-          many: `As primeiras ${count.text} de renovações`,
-          other: `As primeiras ${count.text} renovações`,
-        }),
-      renewalsFrom: (first: string) => `A partir da renovação ${first}`,
-      everyRenewal: "Todas as renovações",
       most: "Maior desconto possível",
       perOrder: "Por pedido",
       total: "Total",

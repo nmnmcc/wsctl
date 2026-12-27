@@ -1,27 +1,32 @@
-/** What a promotion would take off one thing that somebody orders, as long as it is being written. */
+/** What a promotion would do to an order that somebody might place, as long as it is being written. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { SelectField } from "#components/Control";
+import { PlaceForm } from "#components/Address";
+import { Field, Segments, SelectField, Several, TextField } from "#components/Control";
 import { Loaded } from "#components/Loaded";
 import { currencies as namesOf } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
-import { type Amount, times } from "#domain/Amount";
+import { type Amount, times as multiplied } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { Cycle } from "#domain/Cycle";
 import type { ExtensionEntry } from "#domain/ExtensionPrices";
-import { ProductId } from "#domain/Ids";
+import { CustomerId, ProductId } from "#domain/Ids";
 import { Currency } from "#domain/Money";
 import { mostOff, PromotionTrial, type PromotionTrialResult } from "#domain/Promotions";
-import { Extension } from "#domain/Text";
+import { CountryCode, Extension } from "#domain/Text";
 import { DomainKind } from "#domain/Vocabulary";
+import { countries } from "#localization/Names";
 
 import { queries } from "../../Client.ts";
+import { customerQueries, WhichCustomer } from "../../CustomerField.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { ListExtensions } from "./Parts.ts";
 
 class TryPromotion extends UiHttpApi.QueryService<TryPromotion>()("staff/TryPromotion", {
@@ -35,54 +40,87 @@ const Props = Schema.Struct({
   terms: Schema.NullOr(PromotionTrial.fields.promotion),
   isForDomains: Schema.Boolean,
   maxUses: Schema.NullOr(Schema.Finite),
-  products: Schema.Array(Schema.Struct({ id: ProductId, name: Schema.String, cycles: Schema.Array(Cycle) })),
+  products: Schema.Array(
+    Schema.Struct({
+      id: ProductId,
+      name: Schema.String,
+      cycles: Schema.Array(Cycle),
+      /** The products that it is an add-on for. */
+      parents: Schema.Array(ProductId),
+    }),
+  ),
   /** The default one first. */
   currencies: Schema.Array(Currency),
 });
 
-/** What was picked. As long as nothing was, the first is tried that the promotion is for. */
-const Picked = Schema.Struct({
-  product: Schema.NullOr(ProductId),
-  cycle: Schema.NullOr(Cycle),
-  extension: Schema.NullOr(Extension),
-  kind: Schema.NullOr(DomainKind),
-  currency: Schema.NullOr(Schema.String),
-});
+/** Where nothing is in the cart although something could be. */
+const none = "none";
+const Nothing = Schema.Literal(none);
 
-const itemOf = (
+/** What was picked. As long as nothing was, the first is tried that the promotion is for, by somebody new and today. */
+const Picked = Schema.Struct({
+  isNew: Schema.Boolean,
+  customer: Schema.NullOr(CustomerId),
+  country: Schema.NullOr(CountryCode),
+  currency: Schema.NullOr(Schema.String),
+  on: Schema.NullOr(Schema.String),
+  product: Schema.NullOr(Schema.Union([Nothing, ProductId])),
+  cycle: Schema.NullOr(Cycle),
+  addons: Schema.Array(ProductId),
+  extension: Schema.NullOr(Schema.Union([Nothing, Extension])),
+  kind: Schema.NullOr(DomainKind),
+});
+type Props = typeof Props.Type;
+type Priced = Pick<PromotionTrialResult["items"][number], "listed" | "off" | "price">;
+
+const oneOf = <A>(all: ReadonlyArray<A>, is: (one: A) => boolean): A | undefined =>
+  Option.getOrUndefined(Array.findFirst(all, is));
+
+const productIn = (
   picked: typeof Picked.Type,
-  { isForDomains, products, terms }: typeof Props.Type,
-  extensions: ReadonlyArray<ExtensionEntry>,
-): PromotionTrial["item"] | undefined => {
-  if (isForDomains) {
-    const domains = terms?.domains ?? null;
-    const extension = picked.extension ?? domains?.extensions[0] ?? extensions[0]?.extension;
-    return extension === undefined
-      ? undefined
-      : {
-          _tag: "Domain",
-          extension,
-          kind: picked.kind ?? domains?.kinds[0] ?? "register",
-          years: domains?.years[0] ?? 1,
-        };
-  }
-  const named = (id: ProductId | null | undefined) =>
-    Array.findFirst(products, (product) => product.id === id).pipe(Option.getOrUndefined);
-  const product = named(picked.product) ?? named(terms?.products[0]) ?? products[0];
+  { isForDomains, products, terms }: Props,
+): { readonly productId: ProductId; readonly cycle: Cycle; readonly addons: ReadonlyArray<ProductId> } | undefined => {
+  // What nobody orders by itself is in no cart without the product that it is for.
+  const sold = Array.filter(products, ({ parents }) => Array.isReadonlyArrayEmpty(parents));
+  const wanted = picked.product ?? (isForDomains ? none : (terms?.products[0] ?? sold[0]?.id));
+  const product = wanted === none ? undefined : (oneOf(sold, ({ id }) => id === wanted) ?? sold[0]);
   if (product === undefined) return undefined;
   const cycle =
-    Array.findFirst(product.cycles, (one) => one === picked.cycle).pipe(Option.getOrUndefined) ??
-    Array.findFirst(product.cycles, (one) => Array.contains(terms?.cycles ?? [], one)).pipe(Option.getOrUndefined) ??
+    oneOf(product.cycles, (one) => one === picked.cycle) ??
+    oneOf(product.cycles, (one) => Array.contains(terms?.cycles ?? [], one)) ??
     product.cycles[0];
-  return cycle === undefined ? undefined : { _tag: "Product", product: product.id, cycle };
+  const addons = Array.filter(picked.addons, (addon) =>
+    Array.some(products, ({ id, parents }) => id === addon && Array.contains(parents, product.id)),
+  );
+  return cycle === undefined ? undefined : { productId: product.id, cycle, addons };
 };
 
+const domainIn = (
+  picked: typeof Picked.Type,
+  { isForDomains, terms }: Props,
+  extensions: ReadonlyArray<ExtensionEntry>,
+): PromotionTrial["domains"][number] | undefined => {
+  const named = terms?.domains ?? null;
+  const extension =
+    picked.extension ?? (isForDomains ? (named?.extensions[0] ?? extensions[0]?.extension) : undefined) ?? none;
+  return extension === none
+    ? undefined
+    : { extension, kind: picked.kind ?? named?.kinds[0] ?? "register", years: named?.years[0] ?? 1 };
+};
+
+const read = Schema.decodeOption(CalendarDate);
+
 const Message = UiSchema.TaggedEnum({
-  ProductPicked: { product: ProductId },
-  CyclePicked: { cycle: Cycle },
-  ExtensionPicked: { extension: Extension },
-  KindPicked: { kind: DomainKind },
+  Bought: { isNew: Schema.Boolean },
+  CustomerPicked: { id: CustomerId },
+  CountryPicked: { country: CountryCode },
   CurrencyPicked: { currency: Schema.String },
+  DayTyped: { on: Schema.String },
+  ProductPicked: { product: Schema.Union([Nothing, ProductId]) },
+  CyclePicked: { cycle: Cycle },
+  AddonsPicked: { addons: Schema.Array(ProductId) },
+  ExtensionPicked: { extension: Schema.Union([Nothing, Extension]) },
+  KindPicked: { kind: DomainKind },
 });
 
 export const TriedPromotion = Html.component({
@@ -90,118 +128,230 @@ export const TriedPromotion = Html.component({
   props: Props,
   model: Picked,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    extensions: {
-      query: ListExtensions,
-      args: ({ props: { isForDomains } }) => (isForDomains ? { query: {} } : undefined),
-    },
+    extensions: { query: ListExtensions, args: () => ({ query: {} }) },
     trial: {
       query: TryPromotion,
-      args: ({ model, props, queries: { extensions } }) => {
-        const item = itemOf(model, props, Option.getOrElse(AsyncResult.value(extensions), Array.empty<ExtensionEntry>));
-        const currency =
-          Array.findFirst(props.currencies, ({ code }) => code === model.currency).pipe(Option.getOrUndefined) ??
-          props.currencies[0];
-        return props.terms === null || item === undefined || currency === undefined
+      args: ({ model, props, queries: { extensions }, reads: { words } }) => {
+        const product = productIn(model, props);
+        const domain = domainIn(
+          model,
+          props,
+          Option.getOrElse(AsyncResult.value(extensions), Array.empty<ExtensionEntry>),
+        );
+        const currency = oneOf(props.currencies, ({ code }) => code === model.currency) ?? props.currencies[0];
+        const on = Option.getOrUndefined(read(model.on ?? words.today));
+        const buyer = model.isNew
+          ? currency === undefined
+            ? undefined
+            : ({ _tag: "Newcomer", country: model.country, currency: currency.code } as const)
+          : model.customer === null
+            ? undefined
+            : ({ _tag: "Customer", customerId: model.customer } as const);
+        const isEmpty = product === undefined && domain === undefined;
+        return props.terms === null || isEmpty || on === undefined || buyer === undefined
           ? undefined
-          : { payload: { promotion: props.terms, item, currency: currency.code } };
+          : {
+              payload: {
+                promotion: props.terms,
+                buyer,
+                on,
+                products: product === undefined ? [] : [product],
+                domains: domain === undefined ? [] : [domain],
+              },
+            };
       },
       debounce: "400 millis",
     },
   },
 })
   .make({
-    init: () => ({ product: null, cycle: null, extension: null, kind: null, currency: null }),
+    init: () => ({
+      isNew: true,
+      customer: null,
+      country: null,
+      currency: null,
+      on: null,
+      product: null,
+      cycle: null,
+      addons: [],
+      extension: null,
+      kind: null,
+    }),
     update: {
+      Bought: ($, { isNew }) => $.evolve({ isNew: () => isNew }),
+      CustomerPicked: ($, { id }) => $.evolve({ customer: () => id }),
+      CountryPicked: ($, { country }) => $.evolve({ country: () => country }),
+      CurrencyPicked: ($, { currency }) => $.evolve({ currency: () => currency }),
+      DayTyped: ($, { on }) => $.evolve({ on: () => on }),
       ProductPicked: ($, { product }) => $.evolve({ product: () => product }),
       CyclePicked: ($, { cycle }) => $.evolve({ cycle: () => cycle }),
+      AddonsPicked: ($, { addons }) => $.evolve({ addons: () => addons }),
       ExtensionPicked: ($, { extension }) => $.evolve({ extension: () => extension }),
       KindPicked: ($, { kind }) => $.evolve({ kind: () => kind }),
-      CurrencyPicked: ($, { currency }) => $.evolve({ currency: () => currency }),
     },
     view: (h, model) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { catalog, titles } = texts;
       const { format, messages } = words;
       const { trial: own, ...promotions } = catalog.promotions;
       const { currencies, maxUses, products } = h.props;
       const extensions = Option.getOrElse(AsyncResult.value(h.queries.extensions), Array.empty<ExtensionEntry>);
-      const item = itemOf(model, h.props, extensions);
+      const product = productIn(model, h.props);
+      const domain = domainIn(model, h.props, extensions);
 
       const about = (name: string, label: string) => ({ id: h.id(name), name: h.id(name), label, isRequired: true });
-      const choices =
-        item === undefined
-          ? []
-          : item._tag === "Product"
-            ? [
-                SelectField(h, words, {
-                  ...about("product", titles.Product),
-                  options: Array.map(products, ({ id, name }) => ({ value: id, label: name })),
-                  value: item.product,
-                  onPick: (product) => Message.ProductPicked({ product }),
-                }),
-                SelectField(h, words, {
-                  ...about("cycle", catalog.products.cycle),
-                  options: Array.map(
-                    Array.flatMap(products, ({ cycles, id }) => (id === item.product ? cycles : [])),
-                    (cycle) => ({ value: cycle, label: messages.vocabulary.cycle[cycle] }),
-                  ),
-                  value: item.cycle,
-                  onPick: (cycle) => Message.CyclePicked({ cycle }),
-                }),
-              ]
-            : [
-                SelectField(h, words, {
-                  ...about("extension", catalog.extensions.extension),
-                  options: Array.map(extensions, ({ extension }) => ({
-                    value: extension,
-                    label: format.host(extension),
-                  })),
-                  value: item.extension,
-                  onPick: (extension) => Message.ExtensionPicked({ extension }),
-                }),
-                SelectField(h, words, {
-                  ...about("kind", promotions.domainKinds),
-                  options: [
-                    { value: "register", label: catalog.extensions.register },
-                    { value: "transfer", label: catalog.extensions.transfer },
-                  ],
-                  value: item.kind,
-                  onPick: (kind) => Message.KindPicked({ kind }),
-                }),
-              ];
+      const kinds = {
+        register: catalog.extensions.register,
+        transfer: catalog.extensions.transfer,
+      };
+      const newcomer = [
+        PlaceForm(h, {
+          props: { country: Option.none(), language: words.language },
+          view: ({ codes }) =>
+            SelectField(h, words, {
+              ...about("country", own.country),
+              options: countries(format, codes),
+              value: model.country ?? visit.site.companyCountry,
+              onPick: (country) => Message.CountryPicked({ country }),
+            }),
+        }),
+        currencies.length > 1 &&
+          SelectField(h, words, {
+            ...about("currency", promotions.currency),
+            options: namesOf(words, currencies),
+            value: model.currency ?? currencies[0]?.code ?? null,
+            onPick: (currency) => Message.CurrencyPicked({ currency }),
+          }),
+      ];
+      const addons = Array.filter(
+        products,
+        ({ parents }) => product !== undefined && Array.contains(parents, product.productId),
+      );
+      const cart = [
+        SelectField(h, words, {
+          ...about("product", titles.Product),
+          options: [
+            { value: none, label: own.none },
+            ...Array.flatMap(products, ({ id, name, parents }) =>
+              Array.isReadonlyArrayEmpty(parents) ? [{ value: id, label: name }] : [],
+            ),
+          ],
+          value: product?.productId ?? none,
+          onPick: (picked) => Message.ProductPicked({ product: picked }),
+        }),
+        product !== undefined &&
+          SelectField(h, words, {
+            ...about("cycle", catalog.products.cycle),
+            options: Array.map(
+              Array.flatMap(products, ({ cycles, id }) => (id === product.productId ? cycles : [])),
+              (cycle) => ({ value: cycle, label: messages.vocabulary.cycle[cycle] }),
+            ),
+            value: product.cycle,
+            onPick: (cycle) => Message.CyclePicked({ cycle }),
+          }),
+        Array.isReadonlyArrayNonEmpty(addons) &&
+          Field(
+            h,
+            words,
+            { ...about("addons", titles.Addons), isRequired: false },
+            Several(h, words, {
+              ...about("addons", titles.Addons),
+              options: Array.map(addons, ({ id, name }) => ({ value: id, label: name })),
+              value: product?.addons ?? [],
+              onChosen: (chosen) => Message.AddonsPicked({ addons: chosen }),
+            }),
+          ),
+        SelectField(h, words, {
+          ...about("extension", catalog.extensions.extension),
+          options: [
+            { value: none, label: own.none },
+            ...Array.map(extensions, ({ extension }) => ({ value: extension, label: format.host(extension) })),
+          ],
+          value: domain?.extension ?? none,
+          onPick: (extension) => Message.ExtensionPicked({ extension }),
+        }),
+        domain !== undefined &&
+          SelectField(h, words, {
+            ...about("kind", promotions.domainKinds),
+            options: Array.map(DomainKind.literals, (value) => ({ value, label: kinds[value] })),
+            value: domain.kind,
+            onPick: (kind) => Message.KindPicked({ kind }),
+          }),
+      ];
 
       const outcome = (result: PromotionTrialResult) => {
-        const { currency, first, renewals, rule, setup } = result;
+        const { currency, items, renewals, rule, taxes, taxInclusive, total } = result;
         const money = (amount: Amount) => format.money({ amount, currency });
         const most = mostOff(result);
-        const rows = [
-          { name: own.first, ...first },
-          ...(setup === null ? [] : [{ name: catalog.prices.setupFee, ...setup }]),
-          ...Array.map(renewals, ({ from, until, ...lowered }) => ({
-            name:
-              until !== null
-                ? own.renewalsTo(format.count(until))
-                : from === 1
-                  ? own.everyRenewal
-                  : own.renewalsFrom(format.number(from)),
-            ...lowered,
-          })),
-        ] as const;
+        const prices = <Row extends Priced>() =>
+          [
+            { name: own.listed, isNumber: true, cell: ({ listed }: Row) => money(listed) },
+            { name: promotions.discount, isNumber: true, cell: ({ off }: Row) => (off === 0 ? "–" : money(off)) },
+            { name: catalog.prices.price, isNumber: true, cell: ({ price }: Row) => h.strong(money(price)) },
+          ] as const;
+        const paid = Array.map(items, (item, index) => ({ ...item, index }));
+        // The days say enough as long as all are paid equally often.
+        const isMixed = Array.dedupe(Array.map(renewals, ({ cycle }) => cycle)).length > 1;
         return h.div.class("stack stack-l").children(
           rule !== null && h.p.class("notice notice-warn").children(messages.rule[rule]),
-          Rows(h, words, {
-            rows,
-            isFixed: true,
-            key: ({ name }) => name,
-            columns: [
-              { name: own.payment, cell: ({ name }) => name },
-              { name: own.listed, isNumber: true, cell: ({ listed }) => money(listed) },
-              { name: promotions.discount, isNumber: true, cell: ({ off }) => (off === 0 ? "–" : money(off)) },
-              { name: catalog.prices.price, isNumber: true, cell: ({ price }) => h.strong(money(price)) },
-            ],
-          }),
+          Array.isReadonlyArrayNonEmpty(paid) &&
+            Rows(h, words, {
+              rows: paid,
+              isFixed: true,
+              key: ({ index }) => `${index}`,
+              columns: [
+                {
+                  name: own.item,
+                  cell: ({ setup, what }) =>
+                    h.div.children(
+                      what._tag === "Product"
+                        ? words.translate(what.name)
+                        : own.domain(
+                            format.host(what.extension),
+                            kinds[what.kind],
+                            catalog.extensions.years(format.count(what.years)),
+                          ),
+                      setup > 0 && h.div.class("faint small").children(`${catalog.prices.setupFee} · ${money(setup)}`),
+                    ),
+                },
+                ...prices<(typeof paid)[number]>(),
+              ],
+              sums: [
+                ...Array.map(taxes, ({ amount, name }) => ({
+                  label: taxInclusive ? own.includes(name) : name,
+                  value: money(amount),
+                  isTotal: false,
+                })),
+                { label: own.total, value: money(total), isTotal: true },
+              ],
+            }),
+          Array.isReadonlyArrayNonEmpty(renewals) &&
+            Part(
+              h,
+              { title: own.renewals },
+              Rows(h, words, {
+                rows: renewals,
+                isFixed: true,
+                key: ({ cycle, from }) => `${cycle} ${from}`,
+                columns: [
+                  {
+                    name: messages.document.dueOn,
+                    cell: ({ cycle, from, until }) =>
+                      h.div.children(
+                        until === null
+                          ? promotions.from(format.day(from))
+                          : until === from
+                            ? format.day(from)
+                            : promotions.between(format.day(from), format.day(until)),
+                        isMixed && h.div.class("faint small").children(messages.vocabulary.cycle[cycle]),
+                      ),
+                  },
+                  ...prices<(typeof renewals)[number]>(),
+                ],
+              }),
+            ),
           most !== null &&
             most > 0 &&
             Part(
@@ -210,7 +360,7 @@ export const TriedPromotion = Html.component({
               Facts(h, [
                 [own.perOrder, money(most)],
                 [promotions.maxUses, maxUses === null ? promotions.unlimited : format.number(maxUses)],
-                [own.total, maxUses === null ? null : h.strong(money(times(most, maxUses)))],
+                [own.total, maxUses === null ? null : h.strong(money(multiplied(most, maxUses)))],
               ]),
             ),
         );
@@ -220,21 +370,43 @@ export const TriedPromotion = Html.component({
         Part(
           h,
           { title: own.title },
-          h.div.class("form-pairs").children(
-            h.div.class("stack").children(
-              ...choices,
-              currencies.length > 1 &&
-                SelectField(h, words, {
-                  ...about("currency", promotions.currency),
-                  options: namesOf(words, currencies),
-                  value: model.currency ?? currencies[0]?.code ?? null,
-                  onPick: (currency) => Message.CurrencyPicked({ currency }),
+          h.div.class("stack").children(
+            // Who may not see the customers tries it for somebody new.
+            visit.sees("Customers") &&
+              Segments(h, {
+                label: titles.Customer,
+                name: h.id("buyer"),
+                options: [
+                  { value: "new", label: own.newcomer },
+                  { value: "known", label: titles.Customer },
+                ],
+                value: model.isNew ? "new" : "known",
+                onPick: (who) => Message.Bought({ isNew: who === "new" }),
+              }),
+            !model.isNew &&
+              WhichCustomer(h, {
+                props: model.customer === null ? {} : { chosen: model.customer },
+                onEmit: { Picked: ({ id }) => Message.CustomerPicked({ id }) },
+              }),
+            h.div.class("form-pairs").children(
+              h.div.class("stack").children(
+                ...(model.isNew ? newcomer : []),
+                TextField(h, words, {
+                  ...about("on", own.on),
+                  type: "date",
+                  value: model.on ?? words.today,
+                  onUpdate: (on) => Message.DayTyped({ on }),
                 }),
+                ...cart,
+              ),
             ),
           ),
         ),
-        item !== undefined && h.props.terms !== null && Loaded(h, words, h.queries.trial, outcome),
+        (product !== undefined || domain !== undefined) &&
+          h.props.terms !== null &&
+          (model.isNew || model.customer !== null) &&
+          Loaded(h, words, h.queries.trial, outcome),
       );
     },
   })
-  .pipe(Component.provide([ListExtensions.layer, TryPromotion.layer]));
+  .pipe(Component.provide([ListExtensions.layer, TryPromotion.layer, customerQueries]));

@@ -2216,9 +2216,11 @@ code that is used up is as unknown to customers as one that never was. All other
 
 ### Adding a promotion
 
-**New promotion** has the terms on one side, and on the other what they would do to one product or domain: what the
-first payment costs, what the renewals cost, and what the promotion can take off at most if its number of orders is
-limited. Pick another product, cycle or currency there to try it. The trial does not look at days and customers.
+**New promotion** has the terms on one side, and on the other what they would do to an order: what each thing costs first,
+the taxes, what the renewals cost and when, and what the promotion can take off at most if its number of orders is limited.
+Say there who orders, one of your customers or somebody new from a country, on which day, and what is in the cart. The prices
+are those of the store on that day. If they could not use the promotion, the trial says why, with the prices without it. How
+often it was used already does not count.
 
 - **Amounts** are written for each currency. Where there is none, the code is of no use to customers who pay in that
   currency.

@@ -581,11 +581,32 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* pick("Product", "Business");
       yield* pick("Billing cycle", "Monthly");
       // €12.00 for the first payment and for three renewals, and 50 orders.
-      yield* seen(page, "First 3 renewals");
+      const panel = page.getByRole("complementary");
+      yield* asked(() => panel.getByRole("heading", { name: "Renewals" }).waitFor());
       yield* seen(page, "€10.00");
       yield* seen(page, "€400.00");
-      yield* asked(() => page.getByRole("complementary").getByLabel("Currency").selectOption("USD"));
-      yield* asked(() => page.getByRole("complementary").locator(".notice").waitFor());
+      // A domain in the same cart costs what it costs.
+      yield* pick("Extension", ".com");
+      yield* asked(() => panel.getByText(".com, Registration, 1 year").waitFor());
+      yield* asked(() => panel.getByLabel("Currency").selectOption("USD"));
+      yield* asked(() => panel.locator(".notice").waitFor());
+
+      // A customer pays in the currency of the account, and only on a day of the promotion.
+      yield* asked(() =>
+        panel
+          .locator(".segments label")
+          .filter({ hasText: /^Customer$/u })
+          .click(),
+      );
+      const who = panel.getByRole("combobox", { name: "Customer" });
+      yield* asked(() => who.fill("Lena"));
+      yield* asked(() => panel.getByRole("option", { name: /^Lena Schmidt/u }).click());
+      yield* asked(() => panel.locator(".notice").waitFor({ state: "detached" }));
+      // Her group pays a tenth less, so a promotion of €2.00 takes off €1.80.
+      yield* seen(page, "€360.00");
+      yield* fill(page, "endsOn", "2100-01-01");
+      yield* asked(() => panel.getByLabel("Order date").fill("2100-01-02"));
+      yield* asked(() => panel.locator(".notice").waitFor());
       yield* press(page, "Save");
 
       yield* asked(() => page.getByRole("heading", { level: 1, name: "SPRING" }).waitFor());
