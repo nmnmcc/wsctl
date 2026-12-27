@@ -175,6 +175,8 @@ export const OptionInputs = <M>(
             },
             {
               name: own.selectable,
+              // The fields beside the switch need all that there is.
+              room: 4.5,
               cell: ({ cell, index }) =>
                 h.div.children(
                   fields.rowSwitch(

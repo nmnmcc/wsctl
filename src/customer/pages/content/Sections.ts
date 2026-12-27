@@ -24,6 +24,13 @@ export class ReadSections extends UiHttpApi.QueryService<ReadSections>()("custom
   endpoint: "sections",
 }) {}
 
+/** The articles and files that have what somebody looks for. */
+export class FindArticles extends UiHttpApi.QueryService<FindArticles>()("customer/FindArticles", {
+  ...queries,
+  group: "content",
+  endpoint: "search",
+}) {}
+
 /** What the pages of the help know of whoever reads them. */
 interface Reads {
   readonly texts: CustomerTexts;

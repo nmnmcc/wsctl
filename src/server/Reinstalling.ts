@@ -13,6 +13,7 @@ import * as PanelChoices from "./PanelChoices.ts";
 import * as Pricing from "./Pricing.ts";
 import type { Subject } from "./Provisioning.ts";
 import * as Services from "./Services.ts";
+import * as SiteBackups from "./SiteBackups.ts";
 import * as SshKeys from "./SshKeys.ts";
 
 /**
@@ -65,25 +66,39 @@ const keysOf = Effect.fnUntraced(function* (service: Services.Service) {
 
 /** What the customer of a machine can choose when it is made anew. */
 export const offer = Effect.fn("Reinstalling.offer")(function* (service: Services.Service) {
-  return { system: yield* systemOf(service), keys: yield* keysOf(service) } satisfies ReinstallOffer;
+  return {
+    system: yield* systemOf(service),
+    keys: yield* keysOf(service),
+    snapshotFor: yield* SiteBackups.snapshotsFor(service),
+  } satisfies ReinstallOffer;
 });
 
 /** Makes a machine anew. What was on its disks is lost, and what was chosen for it is what it has from then on. */
 export const reinstall = Effect.fn("Reinstalling.reinstall")(function* (
   subject: Subject,
-  { sshKey, system: wanted }: Reinstallation,
+  { snapshot, sshKey, system: wanted }: Reinstallation,
 ) {
-  const { keys, system } = yield* inquiry(
-    ofAccount(subject.customerId)(Effect.flatMap(Services.serviceOf(subject.id), offer)),
+  const {
+    offered: { keys, snapshotFor, system },
+    service,
+  } = yield* inquiry(
+    ofAccount(subject.customerId)(
+      Effect.flatMap(Services.serviceOf(subject.id), (found) =>
+        Effect.map(offer(found), (offered) => ({ offered, service: found })),
+      ),
+    ),
   );
   if (keys === null && sshKey !== null) return yield* new Refused({ rule: "field_unknown", part: "sshKey" });
   const offered = HashSet.fromIterable(Array.map(system?.values ?? [], Struct.get("id")));
   if (wanted !== null && !HashSet.has(offered, wanted)) return yield* refuse("option_value_not_offered");
-  return yield* Machines.act(subject, "reinstall", ({ choices }) => ({
+  const anew = ({ choices }: Pick<Services.Service, "choices">) => ({
     sshKey,
     choices:
       wanted === null
         ? choices
         : [...Array.filter(choices, ({ value }) => !HashSet.has(offered, value)), { value: wanted, quantity: 1 }],
-  }));
+  });
+  if (!snapshot) return yield* Machines.act(subject, "reinstall", anew);
+  if (snapshotFor === null) return yield* refuse("module_unavailable");
+  return yield* SiteBackups.reinstall(subject, anew(service));
 });

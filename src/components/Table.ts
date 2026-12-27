@@ -1,5 +1,5 @@
 /** Lists of things that have the same columns. The first column names the thing of each row, unless another one does. */
-import { Array, Equal, Option } from "effect";
+import { Array, Equal, Number, Option, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -25,6 +25,8 @@ export interface Column<A, C> {
   readonly isBox?: boolean;
   /** Whether it names the thing of its row although others stand before it. In a narrow window it comes first. */
   readonly isName?: boolean;
+  /** How many letters it needs beside each other, where that is not what is usual. */
+  readonly room?: number;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -56,6 +58,50 @@ export interface Sorting<M, A> {
   /** By what a row is dragged. */
   readonly grip: (of: A) => Begun<M, "button">;
 }
+
+/** What a bold letter needs. */
+const widthOf = (letter: string): number => (/[fijlrtI.,:]/u.test(letter) ? 0.35 : /[mwMW%]/u.test(letter) ? 0.9 : 0.6);
+
+/** What a word of a heading needs. One in Chinese or Japanese goes on in another line after some letters. */
+const lengthOf = (word: string): number =>
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word)
+    ? Math.min(word.length, 4)
+    : Number.sumAll(Array.map(Array.fromIterable(word), widthOf));
+
+/**
+ * How much room the columns need, so that no word is broken in two: that of the longest word of their heads, and what is
+ * usual for what they hold. There is some to spare for days, states and amounts, which stay whole: more where there are many
+ * columns, as each has less then. A column that says itself what it needs has nothing to spare. It is counted in the letters of the page, so that it grows with these. A list that has
+ * less turns into blocks (`parts.css`).
+ */
+export const roomFor = (
+  columns: ReadonlyArray<Pick<Column<never, never>, "isBox" | "isNumber" | "name" | "room">>,
+  {
+    hasGrips = false,
+    hasTicks = false,
+    naming = 0,
+  }: { readonly hasGrips?: boolean; readonly hasTicks?: boolean; readonly naming?: number },
+) => {
+  const { least, spare, way } =
+    columns.length > 5 ? { least: 5.5, spare: 0.5, way: 4.5 } : { least: 7.25, spare: 0.125, way: 7.5 };
+  const room = Array.reduce(
+    columns,
+    (hasTicks ? 2.25 : 0) + (hasGrips ? 2.75 : 0),
+    (sum, { isBox = false, isNumber = false, name, room: own }, index) => {
+      // What has no name is a way on, or a menu where there are many.
+      const held = name === null ? way : isNumber ? Math.min(least - 1, 5.25) : least - 1;
+      const usual = own ?? (isBox ? 2.5 : index === naming ? 9 : held);
+      const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), lengthOf);
+      // Numbers keep their distance from words that follow them.
+      const isApart = isNumber && Option.exists(Array.get(columns, index + 1), (next) => next.isNumber !== true);
+      return sum + Math.max(usual, ...words) + (isApart ? 2.5 : 1) + (own === undefined ? spare : 0);
+    },
+  );
+  return { "--room": `${Number.round(room, 1)}`, "--least": `${least}` };
+};
+
+/** What the cells of a column get at least that says itself what it needs. */
+export const ownLeast = (room: number | undefined) => (room === undefined ? {} : { "--least": `${room + 1}` });
 
 /** Whether nobody can choose it now. */
 const isShut = <M, A>({ areAlike, chosen, isOff }: Choosing<M, A>, row: A): boolean =>
@@ -96,10 +142,6 @@ interface Shown<M, A, Cells> {
   readonly current?: string | undefined;
   /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
   readonly isFixed?: boolean;
-  /** The columns are few and short, so that they stay beside each other in half a page too. */
-  readonly isNarrow?: boolean;
-  /** The columns are many, so that a window is too narrow for them sooner than for others. */
-  readonly isBroad?: boolean;
   /**
    * What a table is about that has a column for each of many things. It can be wider than its page, and is moved
    * sideways then, with the keys as well, while the names of its rows stay in sight.
@@ -121,9 +163,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     choosing,
     columns,
     current,
-    isBroad = false,
     isFixed = false,
-    isNarrow = false,
     key,
     moved,
     rows,
@@ -145,12 +185,13 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  const around = h.div.class(
-    "scroll",
-    isNarrow && "scroll-narrow",
-    isBroad && "scroll-broad",
-    moved !== undefined && "scroll-moved",
-  );
+  const around = h.div
+    .class("scroll", moved !== undefined && "scroll-moved")
+    .style(
+      isFixed || moved !== undefined
+        ? {}
+        : roomFor(all, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined, naming }),
+    );
   return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
     h.table
       .class("list", isFixed && "list-fixed")
@@ -201,6 +242,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                       column.isBox && "cell-box",
                       index !== naming && index === beside && !column.isBox && "cell-beside",
                     )
+                    .style(ownLeast(column.room))
                     // A narrow window has no head. There the name of the column stands before the cell.
                     .attr("data-name", column.name ?? undefined)
                     .children(column.cell(row)),

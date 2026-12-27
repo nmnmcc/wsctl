@@ -44,6 +44,7 @@ import {
   type ProfileChange,
   type Registration,
 } from "#domain/Accounts";
+import { addressIn } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
@@ -97,7 +98,7 @@ import {
   Office,
   operation,
 } from "./Operation.ts";
-import { postalOf, verifyArea } from "./Places.ts";
+import { isWhole, postalOf, verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
@@ -171,6 +172,14 @@ export const admit = Effect.fn("Accounts.admit")(function* (email: Email) {
   yield* Blocks.admitMail(email);
 });
 
+/** Refuses what lacks something that has to be told. An address that is wanted is wanted whole. */
+const requireComplete = (told: Parameters<typeof isComplete>[0], required: Parameters<typeof isComplete>[1]) => {
+  const address = addressIn(told.address);
+  const isAll =
+    isComplete(told, required) && (address === null || !Array.contains(required, "address") || isWhole(address));
+  return isAll ? Effect.void : refuse("profile_incomplete");
+};
+
 /** Makes an account for a visitor, as they sign in from then on. Answers who they are, and which account it is. */
 export const welcome = Effect.fn("Accounts.welcome")(function* (
   { cart, ...values }: Introduction,
@@ -180,17 +189,18 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const { settings } = yield* Office;
   if (settings.registration === "closed") return yield* refuse("registration_closed");
   if (settings.registration === "order") yield* expectOrder(cart, values);
-  if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
+  yield* requireComplete(values, settings.requiredFields);
   yield* requireOffered(values.language);
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
-  // Whoever has to prove the address is greeted once they have.
-  yield* Predicate.isNullish(login.verifiedAt)
-    ? Credentials.sendVerification(person, values.email)
-    : Effect.andThen(
-        mailCustomer(id, { _tag: "Welcome" }),
-        GuestTickets.claim(person.id).pipe(asThemselves(person, ip)),
-      );
+  if (Predicate.isNullish(login.verifiedAt)) {
+    // One mail says both, that there is an account and that the address is to be confirmed. They are greeted once it is.
+    const hasPassword = Predicate.isNotNullish(login.passwordHash);
+    yield* Credentials.sendVerification(person, values.email, { account: values.name, hasPassword });
+  } else {
+    yield* mailCustomer(id, { _tag: "Welcome" });
+    yield* GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
+  }
   return { person, customerId: id };
 });
 
@@ -222,7 +232,7 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
   const { read } = yield* Database;
   const { settings } = yield* Office;
   if (settings.registration === "closed") return yield* refuse("registration_closed");
-  if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
+  yield* requireComplete(values, settings.requiredFields);
   yield* requireOffered(values.language);
   yield* Limits.allow(["register", ownerId], registrations);
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
@@ -316,7 +326,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
   if (Array.some(changes, ({ field }) => Array.contains(locked, field))) return yield* refuse("profile_locked");
   // What the operator has come to need since is asked for where it belongs, and is in the way of no other change.
   const kept = Array.filter(settings.requiredFields, (field) => isTold(customer, field));
-  if (!isComplete(profile, kept)) return yield* refuse("profile_incomplete");
+  yield* requireComplete(profile, kept);
   yield* requireOffered(profile.language, customer.language);
   const facts = { ...profile, receiving, address: yield* verifyArea(profile.address) };
   yield* update(facts);

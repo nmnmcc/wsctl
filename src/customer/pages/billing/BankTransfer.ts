@@ -114,8 +114,10 @@ export const TransferDetails = Html.component({
                 waitsUntil !== null &&
                   Part(
                     h,
-                    { title: isAnnounced ? vocabulary.hold.Transfer : own.transfer.announce },
-                    Facts(h, [[own.transfer.until, Day(h, words, waitsUntil)]]),
+                    {
+                      title: isAnnounced ? vocabulary.hold.Transfer : own.transfer.onceAnnounced(own.transfer.announce),
+                    },
+                    Facts(h, [[own.transfer.spared, Day(h, words, waitsUntil)]]),
                   ),
               ],
             },

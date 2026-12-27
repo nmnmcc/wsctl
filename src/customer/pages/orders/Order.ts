@@ -13,6 +13,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Status } from "#components/Show";
+import { Stages } from "#components/Stages";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -30,10 +31,9 @@ import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
 import { GetTransfer, Payee, Remarks, TransferCode, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
-import { OrderStages } from "../store/OrderPart.ts";
 import { Ask } from "../support/Ask.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
-import { CancelButton } from "./GetOrder.ts";
+import { OrderMenu } from "./GetOrder.ts";
 import { NotesForm } from "./NotesForm.ts";
 import { OrderContents } from "./OrderContents.ts";
 import { OrderState } from "./OrderState.ts";
@@ -106,9 +106,9 @@ export const Order = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, naming, today } = words;
+      const { format, naming } = words;
       const { document, vocabulary } = words.messages;
-      const { billing, orders: own } = texts;
+      const { billing, orders: own, progress } = texts;
       const { params, search } = h.props.route;
       const may = (needed: Parameters<typeof mayAccess>[1]) =>
         visit.session !== null && mayAccess(visit.session, needed);
@@ -121,7 +121,8 @@ export const Order = Html.component({
         const isUnpaid = order.invoice?.status === "unpaid";
         const isPaid = order.invoice?.status === "paid";
         const hold = isUnpaid ? (invoice?.hold ?? null) : null;
-        const isNew = placedOn === today && status !== "cancelled";
+        /** The last day on which the money of a transfer is waited for. */
+        const awaited = hold === "Transfer" ? (invoice?.awaited?.until ?? null) : null;
         // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
         const isPayable =
           isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && search.payment !== "pending";
@@ -137,10 +138,18 @@ export const Order = Html.component({
         };
         /** What there is to know before anything is done. */
         const notice = () => {
-          if (transfer !== null) {
-            return h.p.class("notice").children(own.afterTransfer(format.money(transfer.amount)));
+          if (hold === "Transfer" || (isPayable && !hasFailed)) {
+            const onceIn = transfer === null ? own.onceArrived : own.afterTransfer(format.money(transfer.amount));
+            return h.div
+              .class("notice")
+              .children(
+                h.div(
+                  h.p(h.strong(own.received)),
+                  h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
+                ),
+              );
           }
-          if (!isUnpaid || invoice === null || hold === "Transfer") return null;
+          if (!isUnpaid || invoice === null) return null;
           if (hold === "Payment") return h.p.class("notice").children(billing.invoice.awaited);
           if (search.payment === "pending") return h.p.class("notice notice-warn").children(billing.invoice.pending);
           return hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(billing.invoice.noWay);
@@ -167,26 +176,40 @@ export const Order = Html.component({
                       icon: "link",
                       href: CustomerRoute.Order.href({ params, search: { edit: "share" } }),
                     }),
-                  isCancellable &&
-                    may("orders") &&
-                    CancelButton(h, {
-                      props: {
-                        subject: params.id,
-                        label: own.cancel,
-                        success: own.cancelled,
-                        doubt: { question: own.cancel, consequence: own.withInvoice },
-                      },
-                    }),
                   isPaid &&
                     invoice !== null &&
                     DownloadButton(h, visit.site, {
                       label: own.receipt,
                       path: addresses.documents.invoice({ params: { id: invoice.id } }),
                     }),
+                  OrderMenu(h, {
+                    props: {
+                      subject: params.id,
+                      entries: [
+                        isCancellable &&
+                          may("orders") && {
+                            name: "cancel",
+                            label: own.cancel,
+                            icon: "close",
+                            isBad: true,
+                            doubt: { question: own.cancel, consequence: own.withInvoice },
+                            success: own.cancelled,
+                          },
+                      ],
+                    },
+                  }),
                 ],
                 notices: [
-                  isNew && OrderStages(h, texts.store, "done"),
-                  isNew && h.p.class("notice notice-good").attr("role", "status").children(own.received),
+                  (status === "pending" || order.isUnderWay) &&
+                    Stages(
+                      h,
+                      [
+                        { key: "payment", label: progress.steps.payment },
+                        { key: "setup", label: own.setup },
+                        { key: "done", label: progress.steps.done },
+                      ],
+                      isUnpaid ? "payment" : "setup",
+                    ),
                   h.div.attr("role", "status").children(notice()),
                   Front(h, {
                     props: {
@@ -234,9 +257,10 @@ export const Order = Html.component({
                             .children(order.invoice.number)
                         : order.invoice.number,
                   ],
+                  [billing.invoice.transfer.until, awaited === null ? null : Day(h, words, awaited)],
                   [
                     document.dueOn,
-                    isUnpaid && !hasFailed && invoice !== null && hold !== "Transfer"
+                    isUnpaid && !hasFailed && invoice !== null && awaited === null
                       ? Day(h, words, invoice.dueOn)
                       : null,
                   ],
@@ -252,9 +276,9 @@ export const Order = Html.component({
                   isUnpaid &&
                   Timeline(h, words, hold === null ? vocabulary.invoiceStatus.unpaid : vocabulary.hold[hold], [
                     [own.placed, placedOn],
-                    // A transfer that is awaited has another day.
-                    [document.dueOn, hold === "Transfer" ? null : (invoice?.dueOn ?? null)],
-                    [billing.invoice.transfer.until, invoice?.awaited?.until ?? null],
+                    // Money that is waited for may come later than it was due.
+                    [document.dueOn, awaited === null ? (invoice?.dueOn ?? null) : null, "all day"],
+                    [billing.invoice.transfer.until, awaited, "all day"],
                     [own.givenUp, givenUpOn],
                   ]),
                 aside: [

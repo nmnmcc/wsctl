@@ -10,6 +10,7 @@ export const services = {
     status: "Status",
     nextPayment: "Next payment",
     price: "Price",
+    priceWithTaxes: "Price incl. tax",
     order: "Order",
   },
   /** The pages about a service. */
@@ -170,12 +171,21 @@ export const services = {
     /** What tells SSH keys apart. */
     key: { name: "Name", type: "Type", fingerprint: "Fingerprint" },
     /** What is asked when a machine is made anew, and what becomes of it. */
-    reinstall: { otherKey: "Another key", confirm: "Host name to confirm", erased: "Disk contents deleted" },
+    reinstall: {
+      snapshot: (days: string) => `Snapshot, kept ${days}`,
+      snapshotUntil: (day: string) => `Snapshot until ${day}`,
+      otherKey: "Another key",
+      confirm: "Host name to confirm",
+      erased: "Disk contents deleted",
+    },
     /** That a name need not be given for an address. */
     usualName: "Empty: default name",
   },
   /** The backups of a website at its panel. */
   backups: {
+    reinstalling: "Machine is being reinstalled",
+    notReinstalled: "Machine not reinstalled",
+    keptUntil: "Kept until",
     make: "Back up now",
     ordered: "Backup requested",
     none: "No backups",
@@ -270,6 +280,7 @@ export const services = {
     withdrawsInvoice: (number: string) => `Invoice ${number} withdrawn`,
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
     stays: "Data stays, as another service uses it",
+    keepsDomain: (domain: string, price: string) => `${domain} stays, renewal for ${price}`,
   },
   plan: {
     difference: "Difference",

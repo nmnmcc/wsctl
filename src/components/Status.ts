@@ -101,7 +101,7 @@ export const FeeBadge = badge<FeeStanding>((names) => names.feeStanding, {
 
 export const HoldBadge = badge<HoldKind>((names) => names.hold, {
   Payment: "quiet",
-  Transfer: "quiet",
+  Transfer: "warn",
   Promise: "quiet",
   Postponed: "quiet",
   Objection: "quiet",
@@ -166,7 +166,7 @@ export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatu
     ? Status(h, moodOf[status.meaning], statusName(words, status))
     : Tag(h, status.hue, statusName(words, status));
 
-const moodOfTurn: Readonly<Record<TicketTurn, Mood>> = { yours: "warn", open: "info", closed: "quiet" };
+const moodOfTurn: Readonly<Record<TicketTurn, Mood>> = { yours: "good", open: "warn", closed: "quiet" };
 
 /** The same for whoever asked, who has to know whose turn it is and nothing else. */
 export const OwnTicketBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, status: TicketStatus) => {

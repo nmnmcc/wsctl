@@ -89,7 +89,8 @@ const WaysTable = <M, Switch extends Cell<M>, Change extends Cell<M>>(
           name: security.lastUsed,
           cell: ({ lastUsedAt }) => (lastUsedAt === null ? null : Day(h, words, words.format.dayOf(lastUsedAt))),
         },
-        { name: own.isOn, isShort: true, cell: ({ toggle }) => toggle },
+        // On a narrow screen it stands beside the name of the way, where its place says what it switches.
+        { name: own.isOn, isShort: true, isBeside: true, room: 3, cell: ({ toggle }) => toggle },
         { name: null, isShort: true, cell: ({ change }) => change },
       ],
     }),
@@ -292,6 +293,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
             {
               name: null,
               isShort: true,
+              room: 5,
               cell: ({ id, isHere }) =>
                 !isHere &&
                 EndSession(h, { key: id, props: { subject: id, label: messages.common.signOut, look: "text" } }),

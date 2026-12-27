@@ -227,7 +227,6 @@ export const BooksMonth = Html.component({
           { title: own.files },
           Rows(h, words, {
             rows,
-            isNarrow: true,
             key: ({ key }) => key,
             columns: [
               {

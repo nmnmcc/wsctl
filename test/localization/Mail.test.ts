@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Record, Schema, String, Struct } from "effect";
 
 import { Language } from "#domain/Language";
+import { titled } from "#domain/MailText";
 import { ExpiryMessage, kinds, Purpose } from "#domain/Message";
 import { facts, keyed, lists, TemplateName, type Variable, variablesOf } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
@@ -59,8 +60,9 @@ describe("The templates of mails", () => {
       );
       for (const fact of said) assert.include(text, marks[fact], at);
       assert.notInclude(text, "{{", at);
-      // They are records, and no letters.
-      assert.notInclude(text, marks.greeting, at);
+      // Whoever is a customer is greeted. Staff want to see at once what it is about.
+      const [begins] = String.split("\n\n")(String.trim(titled(draft.body).body));
+      assert.strictEqual(begins === "{{greeting}}", kinds[name] !== "staff", at);
       assert.notInclude(text, marks.signature, at);
     }
   });

@@ -23,6 +23,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
 import { payLink } from "../billing/PayLink.ts";
+import { priceName } from "../products/Cells.ts";
 import { hrefOf } from "./Address.ts";
 import { DomainMenu } from "./Deeds.ts";
 import { Extras } from "./Extras.ts";
@@ -118,7 +119,7 @@ export const Summary = Html.component({
                   : order.number,
             ],
             [
-              texts.services.list.price,
+              priceName(texts, visit),
               h.div(
                 priceOf(recurring),
                 planned !== null &&

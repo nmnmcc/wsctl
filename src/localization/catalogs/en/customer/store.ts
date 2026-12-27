@@ -61,12 +61,16 @@ export const store = {
   endsAfter: (n: Count): string => plural(n, { one: `Ends after ${n.text} day`, other: `Ends after ${n.text} days` }),
   addons: "Add-ons",
   put: "Add to cart",
+  /** Leads from a domain that is in the cart to the plans for it. */
+  addHosting: "Add hosting",
   taxed: (taxes: string): string => `Including ${taxes}`,
   untaxed: (taxes: string): string => `Plus ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  /** With the country that a visitor is taken to be in. */
+  taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
   listed: { label: "Prices", with_taxes: "With taxes", without_taxes: "Without taxes" },
   /** What leads to an order, step by step. */
-  stages: { configure: "Configuration", checkout: "Checkout", done: "Done" },
+  stages: { configure: "Configuration", checkout: "Checkout", done: "Order" },
   bill: {
     title: "Order",
     subtotal: "Subtotal",

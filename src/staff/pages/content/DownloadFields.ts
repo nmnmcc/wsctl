@@ -56,7 +56,6 @@ const Versions = <M>(
     h.h3(own.versions),
     Rows(h, words, {
       rows,
-      isNarrow: true,
       key: ({ id: version }) => version ?? "",
       columns: [
         {

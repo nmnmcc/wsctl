@@ -224,12 +224,14 @@ export const Extensions = Html.component({
                 {
                   name: own.margin,
                   isNumber: true,
+                  room: 3.5,
                   cell: (row, { margins: { register } }) =>
                     row.span.class((register ?? 0) < 0 && "late").children(money(register)),
                 },
                 {
                   name: own.marginShare,
                   isNumber: true,
+                  room: 3.5,
                   cell: (_, { costs, margins }) => {
                     const net = (margins.register ?? 0) + (costs.register ?? 0);
                     return margins.register === null || net <= 0 ? "–" : format.share(margins.register, net);

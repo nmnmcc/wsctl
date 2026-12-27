@@ -479,7 +479,6 @@ export const Fit = Html.component({
             rows: numbered(steps),
             key: ({ key }) => key,
             empty: { add: null },
-            isNarrow: true,
             columns: [
               {
                 name: texts.campaigns.conditions,

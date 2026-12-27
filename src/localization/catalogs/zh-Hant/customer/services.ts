@@ -8,6 +8,7 @@ export const services: CustomerTexts["services"] = {
     status: "狀態",
     nextPayment: "下次付款",
     price: "價格",
+    priceWithTaxes: "含稅價格",
     order: "訂購",
   },
   parts: { overview: "概覽", mail: "郵件信箱", backups: "備份", usage: "用量", access: "登入", plan: "方案" },
@@ -146,11 +147,20 @@ export const services: CustomerTexts["services"] = {
     /** What tells SSH keys apart. */
     key: { name: "名稱", type: "類型", fingerprint: "指紋" },
     /** What is asked when a machine is made anew, and what becomes of it. */
-    reinstall: { otherKey: "其他金鑰", confirm: "主機名稱確認", erased: "硬碟內容刪除" },
+    reinstall: {
+      snapshot: (days: string) => `快照，保留 ${days}`,
+      snapshotUntil: (day: string) => `快照保留至 ${day}`,
+      otherKey: "其他金鑰",
+      confirm: "主機名稱確認",
+      erased: "硬碟內容刪除",
+    },
     /** That a name need not be given for an address. */
     usualName: "留空：預設名稱",
   },
   backups: {
+    reinstalling: "正在重新安裝機器",
+    notReinstalled: "機器未重新安裝",
+    keptUntil: "保留至",
     make: "立即備份",
     ordered: "已開始備份",
     none: "沒有備份",
@@ -244,6 +254,7 @@ export const services: CustomerTexts["services"] = {
     withdrawsInvoice: (number: string) => `帳單 ${number} 取消`,
     reducesInvoice: (number: string) => `帳單 ${number} 去除此服務`,
     stays: "資料保留，另一項服務仍在使用",
+    keepsDomain: (domain: string, price: string) => `${domain} 保留，續費 ${price}`,
   },
   plan: {
     difference: "差額",

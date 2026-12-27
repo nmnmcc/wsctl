@@ -75,7 +75,6 @@ export const TransferChecks = <M>(
             rows: transferChecks(record, today),
             key: ({ check }) => check,
             empty: { add: null },
-            isNarrow: true,
             columns: [
               { name: arrival.check, cell: ({ check }) => arrival.checks[check] },
               {

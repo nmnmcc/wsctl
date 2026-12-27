@@ -358,6 +358,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   const left = Amount.subtract(totals.total, credit);
   return {
     currency,
+    taxedIn: null,
     products: Array.zipWith(wanted.products, products, ({ cycle, productId }, priced) => ({
       productId,
       cycle,

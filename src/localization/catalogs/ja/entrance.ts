@@ -91,7 +91,7 @@ export const entrance: Entrance = {
     operation: "操作",
     object: "対象",
     confirm: "確認する",
-    nothing: "パスワードもパスキーもありません。再ログインで確認します",
+    nothing: "パスワードもパスキーも未設定、もう一度ログインすると本人確認が完了",
     again: "もう一度ログインする",
   },
   security: {
@@ -143,6 +143,7 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "リカバリーコード",
+      about: "電話やパスキーを紛失したときのログイン用、各コードは 1 回限り有効",
       left: (codes, all) => `残り ${codes} / ${all}`,
       renew: "新しいコード",
       made: "作成",

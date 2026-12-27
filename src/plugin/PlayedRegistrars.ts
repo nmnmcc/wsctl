@@ -15,19 +15,20 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { RegistryValues } from "#domain/RegistryFields";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Contacts, Registration, Transfer } from "#server/modules/Registrar";
-import { type PlacedRegistrant, verifyRegistrant } from "#server/Places";
+import { type PlacedRegistrant, verifyArea } from "#server/Places";
 
 import type { RegistrarKind } from "./Kinds.ts";
 import { type Received, type Reply, services, simulate } from "./Systems.ts";
 
 /**
- * Someone whose address is as wsctl keeps it. One whose area its country does
- * not have stops the test.
+ * Someone whose address is as wsctl keeps it. It may lack something that
+ * addresses there usually have, as one from another system does. One whose
+ * area its country does not have stops the test.
  *
  * @since 0.1.0
  */
 export const placed = (registrant: Registrant): PlacedRegistrant =>
-  Effect.runSync(Effect.orDie(verifyRegistrant(registrant)));
+  Effect.runSync(Effect.orDie(Effect.map(verifyArea(registrant.address), (address) => ({ ...registrant, address }))));
 
 /**
  * The registrant of the domain, at a company in London.

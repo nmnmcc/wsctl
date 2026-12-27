@@ -156,7 +156,15 @@ const build = (reader: Reader) => {
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const times = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone });
-  const instantsWithZone = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "long", timeZone });
+  const instantsWithZone = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone,
+  });
   const lists = new Intl.ListFormat(locale, { type: "conjunction" });
   const regions = new Intl.DisplayNames(locale, { type: "region" });
   const currencies = new Intl.DisplayNames(locale, { type: "currency" });

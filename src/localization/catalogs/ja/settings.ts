@@ -168,6 +168,7 @@ export const settings: Messages["settings"] = {
     },
     cancellation: { label: "顧客による解約" },
     keepEndedFor: { label: "終了したサイトのデータを保管する" },
+    keepSnapshotsFor: { label: "再インストール前のスナップショットの保管日数" },
     panelLinks: { label: "cPanel に表示するリンク" },
 
     taxes: { label: "税金を請求する" },

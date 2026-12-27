@@ -94,7 +94,6 @@ export const CartContents = Html.component({
             Rows(h, words, {
               rows: lines,
               key: ({ key }) => key,
-              isNarrow: true,
               columns: [
                 {
                   name: store.year.item,

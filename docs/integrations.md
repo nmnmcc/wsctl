@@ -488,6 +488,12 @@ as `nbg1`.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
 - To shut down asks the system of the machine to end, and so does a restart. To reinstall makes the machine anew from the
   image of the product; what was on its disk is lost.
+- Before that, customers can have a **snapshot** made, which is chosen at first. The machine is made anew once the snapshot is
+  there, and nothing is lost if none can be made. It stands on the page **Backups** of the machine, from where the customer goes
+  back to it. wsctl deletes it after as many days as **Snapshot before reinstalling, kept for** in **Settings → Orders and services**
+  says, seven at first, and all of them with the machine. Hetzner bills you for each by its size, so a machine has no more than
+  three. Without a number none are made. To go back to one, wsctl gives Hetzner no new user data, and the passwords of that day
+  count again.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 

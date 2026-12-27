@@ -25,8 +25,10 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListContacts } from "../account/ListContacts.ts";
+import { Hours } from "../content/Hours.ts";
 import { GetService } from "../services/Queries.ts";
 import { CopyFields } from "./CopyFields.ts";
+import { Suggested } from "./Suggested.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
   ...queries,
@@ -261,6 +263,7 @@ export const NewTicket = Html.component({
                                 ),
                               ),
                               fields.text(fields.cell("subject"), { label: own.subject }),
+                              Suggested(h, { props: { subject: form.whole.value.subject } }),
                               fields.writing(fields.cell("message"), {
                                 label: own.message,
                                 rows: 8,
@@ -303,6 +306,7 @@ export const NewTicket = Html.component({
                                     h.h2(texts.support.ticket.copies.title),
                                     CopyFields(h, words, texts, fields, fields.cell("copies"), contacts, []),
                                   ),
+                                Hours(h, {}),
                               ),
                             session !== null && finish,
                           );

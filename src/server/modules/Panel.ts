@@ -161,6 +161,16 @@ export interface PanelBackups {
    * one.
    */
   readonly make?: (account: Held) => Effect.Effect<void, ModuleError>;
+  /**
+   * Copies of a machine that the operator pays for as long as they are kept. One is only made before the machine is made
+   * anew, is then among the others, and is deleted after some days. The driver deletes all of them with the machine.
+   */
+  readonly snapshots?: {
+    /** Has the panel make one, which may be among the others only after a while. */
+    readonly make: (account: Held) => Effect.Effect<void, ModuleError>;
+    /** Deletes one. One that does not exist any more is deleted. */
+    readonly remove: (account: Held, id: string) => Effect.Effect<void, ModuleError>;
+  };
   /** Has the panel bring back parts of one. That may take a while as well. */
   readonly restore: (account: Held, id: string, parts: ReadonlyArray<BackupPart>) => Effect.Effect<void, ModuleError>;
   /** What has become of it, if it was asked for at some time. */

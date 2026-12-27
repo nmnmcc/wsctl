@@ -16,6 +16,7 @@ import { opening, opensBeside } from "./Panes.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, type Way } from "./Show.ts";
+import { ownLeast, roomFor } from "./Table.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -57,6 +58,8 @@ export interface Column<A, By> {
   readonly isBeside?: boolean;
   /** Whether it says of a row what stands beside its name too. A block on a narrow screen has that once. */
   readonly isSaid?: (row: A) => boolean;
+  /** How many letters it needs beside each other, where that is not what is usual. */
+  readonly room?: number;
 }
 
 /** What some rows belong to, such as the customer of some invoices. */
@@ -122,12 +125,17 @@ const Rows = Html.component({
     ids: Schema.Array(Schema.String),
     /** Those that have a box. */
     choosable: Schema.Array(Schema.String),
+    columns: Schema.Array(
+      Schema.Struct({
+        name: Schema.NullOr(Schema.String),
+        isNumber: Schema.optionalKey(Schema.Boolean),
+        room: Schema.optionalKey(Schema.Finite),
+      }),
+    ),
     /** The form in the address that gives to somebody what is chosen. */
     assign: Schema.optionalKey(Schema.String),
     /** The row that is open beside the list. Without that, nothing opens there. */
     open: Schema.optionalKey(Schema.NullOr(Schema.String)),
-    /** Whether it has so many columns that they need much room. */
-    isBroad: Schema.Boolean,
     draw: Schema.declare((draw): draw is Draw => Predicate.isFunction(draw)),
   }),
   /** The row with the focus, and the one that was chosen last. */
@@ -216,7 +224,8 @@ const Rows = Html.component({
     subscriptions: ({ props: { open } }) => [open === undefined && enters],
     view: (h) =>
       h.div
-        .class("records", h.props.isBroad && "scroll-broad")
+        .class("records")
+        .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
         .on("keydown", keys, { preventDefault: true })
         .children(h.props.draw(h, h.reads.chosen)),
   })
@@ -416,17 +425,20 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                           ),
                     ...(about?.(within, row) ?? []),
                   ),
-                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, isShort = false, name: column }, index) =>
-                    within.td
-                      .key(column)
-                      .class(
-                        isNumber && "number",
-                        isShort && "short",
-                        index === beside && "cell-beside",
-                        isSaid?.(row) === true && "cell-said",
-                      )
-                      .attr("data-name", column)
-                      .children(cell(within, row)),
+                  ...Array.map(
+                    columns,
+                    ({ cell, isNumber = false, isSaid, isShort = false, name: column, room }, index) =>
+                      within.td
+                        .key(column)
+                        .class(
+                          isNumber && "number",
+                          isShort && "short",
+                          index === beside && "cell-beside",
+                          isSaid?.(row) === true && "cell-said",
+                        )
+                        .style(ownLeast(room))
+                        .attr("data-name", column)
+                        .children(cell(within, row)),
                   ),
                   next !== undefined &&
                     within.td
@@ -451,8 +463,12 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     props: {
       ids,
       choosable,
+      columns: [
+        { name: first.name },
+        ...Array.map(columns, Struct.pick(["name", "isNumber", "room"])),
+        ...(next === undefined ? [] : [{ name: null }]),
+      ],
       draw,
-      isBroad: columns.length > 5,
       ...(open === undefined ? {} : { open }),
       ...(assign === undefined ? {} : { assign }),
     },

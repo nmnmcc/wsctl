@@ -130,25 +130,30 @@ export const Input = <M>(
     value,
     ...about
   }: Typed<M>,
-) =>
-  Box(
+) => {
+  const field = h.input
+    .attrs({
+      ...saying(about),
+      type,
+      name,
+      autocomplete,
+      inputmode: inputMode,
+      placeholder,
+      lang,
+      spellcheck: type === "text" || type === "search" ? undefined : "false",
+    })
+    .value(value)
+    .on("input", (typing) => onUpdate(typing.value));
+  return Box(
     h,
-    h.input
-      .attrs({
-        ...saying(about),
-        type,
-        name,
-        autocomplete,
-        inputmode: inputMode,
-        placeholder,
-        lang,
-        spellcheck: type === "text" || type === "search" ? undefined : "false",
-      })
-      .value(value)
-      .on("input", (typing) => onUpdate(typing.value)),
+    // Whoever searches has said all with that key, and does not send the form in which they do.
+    type === "search"
+      ? field.on("keydown", ({ key }) => (key === "Enter" ? onUpdate(value) : undefined), { preventDefault: true })
+      : field,
     unit !== undefined && h.span.class("box-unit").children(unit),
     icon !== undefined && Icon(h, icon),
   );
+};
 
 export const TextField = <M>(h: Html.H<M>, words: Texts, typed: Typed<M>) => Field(h, words, typed, Input(h, typed));
 

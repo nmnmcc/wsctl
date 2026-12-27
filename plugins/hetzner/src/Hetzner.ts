@@ -89,6 +89,15 @@ const Metrics = Schema.Struct({
   }),
 });
 
+/** A copy of the disk of a machine, in gigabytes, once it is there. */
+const Image = Schema.Struct({
+  id: Schema.Int,
+  status: Schema.String,
+  created: Schema.DateTimeUtcFromString,
+  image_size: Schema.NullOr(Schema.Finite),
+});
+const Images = Schema.Struct({ images: Schema.Array(Image) });
+
 /** A new password of root, which counts once the action has succeeded. */
 const Reset = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
 
@@ -238,6 +247,19 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Option.match({ onNone: () => Failure.refused("The machine does not exist any more."), onSome: Effect.succeed }),
     );
 
+  /** The snapshots that were made of the machine of a service, also those that are not there yet. */
+  const snapshotsOf = (service: Domain.ServiceId) =>
+    Effect.map(
+      ask(
+        get("/images", { urlParams: { type: "snapshot", label_selector: `${mark}==${service}`, per_page: 50 } }),
+        Images,
+      ),
+      Struct.get("images"),
+    );
+
+  /** Deletes a snapshot. One that is not there any more is deleted. */
+  const forget = (id: number | string) => Effect.asVoid(send(del(`/images/${id}`)));
+
   /** The machine that an earlier attempt has made for a service. */
   const findMade = (service: Domain.ServiceId) =>
     Effect.map(ask(get("/servers", { urlParams: { label_selector: `${mark}==${service}` } }), Several), ({ servers }) =>
@@ -273,7 +295,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
   });
 
-  return { ask, existing, find, findMade, loadOf, perform, settle, shutDown };
+  return { ask, existing, find, findMade, forget, loadOf, perform, settle, shutDown, snapshotsOf };
 };
 
 type Services = Digest.Digest | Http.Http | SecureRandom.SecureRandom;
@@ -294,7 +316,7 @@ export const hetzner = Panel.make({
         connect(Context.get(services, Http.Http), server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several),
       ),
     open: (server, settings) => {
-      const { ask, existing, find, findMade, loadOf, perform, settle, shutDown } = connect(
+      const { ask, existing, find, findMade, forget, loadOf, perform, settle, shutDown, snapshotsOf } = connect(
         Context.get(services, Http.Http),
         server,
       );
@@ -347,6 +369,10 @@ export const hetzner = Panel.make({
               onSome: (machine) =>
                 Panel.once(perform(del(`/servers/${machine.id}`)), Effect.map(find(account), Option.isNone)),
             }),
+          ).pipe(
+            // Hetzner keeps the snapshots of a machine that is deleted, and bills them.
+            Effect.andThen(snapshotsOf(account.id)),
+            Effect.flatMap(Effect.forEach(({ id }) => forget(id), { discard: true })),
           ),
         // The disk grows with the type, after which Hetzner refuses a type with a smaller disk.
         change: Effect.fn("Hetzner.change")(function* (account) {
@@ -393,6 +419,45 @@ export const hetzner = Panel.make({
           yield* settle(action);
           return root_password;
         }),
+        backups: {
+          always: ["files"],
+          passwords: ["files"],
+          all: Effect.fn("Hetzner.snapshots")(function* ({ id }) {
+            const images = Array.filter(yield* snapshotsOf(id), ({ status }) => status === "available");
+            return {
+              backups: Array.map(images, (image) => ({
+                id: `${image.id}`,
+                madeAt: image.created,
+                parts: ["files" as const],
+                megabytes: image.image_size === null ? null : Math.round(image.image_size * 1024),
+              })),
+              most: null,
+            };
+          }),
+          snapshots: {
+            // The machine runs on meanwhile, and the snapshot is there once Hetzner says that it is available.
+            make: Effect.fn("Hetzner.makeSnapshot")(function* (account) {
+              const machine = yield* existing(account);
+              yield* ask(
+                on(machine, "create_image").pipe(
+                  bodyJsonUnsafe({
+                    type: "snapshot",
+                    description: account.domain ?? account.username,
+                    labels: { [mark]: account.id },
+                  }),
+                ),
+                Acted,
+              );
+            }),
+            remove: (_, id) => forget(id),
+          },
+          restore: Effect.fn("Hetzner.restore")(function* (account, id) {
+            const machine = yield* existing(account);
+            yield* perform(on(machine, "rebuild").pipe(bodyJsonUnsafe({ image: id })));
+          }),
+          // To go back is waited for.
+          restored: () => Effect.succeed("done"),
+        },
         nameAddress: Effect.fn("Hetzner.nameAddress")(function* (account, address, name) {
           const machine = yield* existing(account);
           yield* perform(on(machine, "change_dns_ptr").pipe(bodyJsonUnsafe({ ip: address, dns_ptr: name })));

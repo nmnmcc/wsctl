@@ -17,6 +17,8 @@ export const orders: CustomerTexts["orders"] = {
   invoice: "Rechnung",
   empty: "Keine Bestellungen",
   title: (number: string) => `Bestellung ${number}`,
+  onceArrived: "Einrichtung nach Zahlungseingang",
+  setup: "Einrichtung",
   review: "Prüfung",
   checking: "Ausstehend",
   notes: "Anmerkungen",

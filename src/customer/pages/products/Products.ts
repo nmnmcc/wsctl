@@ -26,7 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { OfferedDomains } from "../domains/OfferedDomains.ts";
 import { nameOf } from "../renewals/Name.ts";
-import { Prices, spaceIn } from "./Cells.ts";
+import { priceName, Prices, spaceIn } from "./Cells.ts";
 import { filterAt, listAt, ListRoute, narrowingOf, partAt } from "./Lists.ts";
 import { OwnDeeds } from "./OwnDeeds.ts";
 import { renewalOf } from "./Renewal.ts";
@@ -215,7 +215,7 @@ export const Products = Html.component({
                                 : ServiceBadge(within, words, product.status),
                           },
                           {
-                            name: texts.services.list.price,
+                            name: priceName(texts, visit),
                             isNumber: true,
                             cell: (within, product) =>
                               product._tag === "Domain" ? domainPrice(product) : Prices(within, words, texts, product),

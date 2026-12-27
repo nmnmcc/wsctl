@@ -102,6 +102,7 @@ export const account: CustomerTexts["account"] = {
     title: "アカウントを閉鎖",
     close: "閉鎖",
     open: "未完了",
+    first: "以下がすべて終了または完了すると閉鎖可能、ドメインは自動更新をオフにすると終了",
     endless: "終了日なし",
     draft: "作成中の請求書",
     payout: "未送金の支払い",

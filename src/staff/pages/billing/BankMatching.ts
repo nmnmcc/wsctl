@@ -168,7 +168,6 @@ export const Targets = Html.component({
           Table(h, words, {
             rows: targets,
             key: keyOf,
-            isNarrow: true,
             empty: { text: nothingIn(h.props.find, words, texts), add: null },
             columns: columnsOf(h, words, texts, visit),
           }),
@@ -298,7 +297,6 @@ export const BankMatching = Html.component({
                 return Rows(within, words, {
                   rows,
                   key: keyOf,
-                  isNarrow: true,
                   choosing: {
                     chosen: Array.filter(rows, isTicked),
                     areAlike: (one, other) => one.customer.id === other.customer.id,

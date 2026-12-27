@@ -20,11 +20,13 @@ interface Arriving {
   readonly device: Device;
   /** Who has signed in with the same browser before. */
   readonly before: ReadonlyArray<typeof Visit.Type>;
+  /** Which clocks it goes by, if it says so. */
+  readonly timeZone: string | null;
 }
 
 /** What comes from no browser says nothing of itself. */
 export const Arrival = Context.Reference<Arriving>("wsctl/server/Arrival", {
-  defaultValue: () => ({ device: deviceOf(""), before: [] }),
+  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null }),
 });
 
 /** Whom a browser knows: who they are, and since when it has to have been used to count as theirs. */
@@ -57,14 +59,18 @@ const most = 20;
 
 const Note = Schema.fromJsonString(Schema.Array(Visit));
 
-/** Reads what a browser sends along: what it says of itself, and its note, if it has one. */
-export const read = Effect.fnUntraced(function* (userAgent: string, note: Redacted.Redacted) {
+/** Reads what a browser sends along: what it says of itself, by which clocks it goes, and its note, if it has one. */
+export const read = Effect.fnUntraced(function* (userAgent: string, clocks: string, note: Redacted.Redacted) {
   const sealed = Option.filter(Result.getSuccess(Base64Url.decode(Redacted.value(note))), (bytes) => bytes.length > 0);
   const opened = Option.isNone(sealed)
     ? Option.none()
     : yield* Vault.use((vault) => vault.tryOpen("known", sealed.value));
   const before = Option.flatMap(opened, (text) => Schema.decodeOption(Note)(Redacted.value(text)));
-  return { device: deviceOf(userAgent), before: Option.getOrElse(before, () => []) };
+  return {
+    device: deviceOf(userAgent),
+    before: Option.getOrElse(before, () => []),
+    timeZone: Option.isSome(DateTime.zoneFromString(clocks)) ? clocks : null,
+  };
 });
 
 /** The note of a browser with which somebody has signed in now. */

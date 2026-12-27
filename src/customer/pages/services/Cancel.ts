@@ -18,7 +18,7 @@ import { Cancellation, OwnServiceView } from "#domain/Services";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Prices } from "../products/Cells.ts";
+import { priceName, Prices } from "../products/Cells.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { EndService } from "./Ending.ts";
 import { planOf, titleOf } from "./Frame.ts";
@@ -65,15 +65,24 @@ export const Cancel = Html.component({
                   }
                 : { icon: "invoice" as const, name: own.reducesInvoice(owed.number) },
             ]),
-        ...(stopDomain && registration !== null
-          ? [
-              {
-                icon: "domain" as const,
-                name: times.domainEnds,
-                end: format.day(registration.expiresOn ?? registration.nextDue),
-              },
-            ]
-          : []),
+        // The domain is no part of the service, and goes on or ends by itself.
+        ...(registration === null
+          ? []
+          : registration.autoRenew && !stopDomain
+            ? [
+                {
+                  icon: "domain" as const,
+                  name: own.keepsDomain(format.host(registration.name), format.money(registration.recurring)),
+                  end: format.day(registration.nextDue),
+                },
+              ]
+            : [
+                {
+                  icon: "domain" as const,
+                  name: times.domainEnds,
+                  end: format.day(registration.expiresOn ?? registration.nextDue),
+                },
+              ]),
         service.isShared
           ? { icon: "server", name: own.stays }
           : {
@@ -101,7 +110,7 @@ export const Cancel = Html.component({
                     ? h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: owed.id } })).children(owed.number)
                     : owed.number,
               ],
-              [list.price, Prices(h, words, texts, service)],
+              [priceName(texts, visit), Prices(h, words, texts, service)],
             ]),
             CancelForm(h, {
               props: {

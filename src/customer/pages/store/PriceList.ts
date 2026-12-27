@@ -13,7 +13,7 @@ import type { ListedTaxes, Offer, StoreExtra, StoreGroup, Storefront } from "#do
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "../../routes.ts";
-import { priceOf, type StoreTexts } from "./Shelf.ts";
+import { Limits, priceOf, type StoreTexts } from "./Shelf.ts";
 
 export type Listed = StoreGroup["products"][number] & { readonly group: Pick<StoreGroup, "name" | "slug" | "traits"> };
 
@@ -27,15 +27,15 @@ export const listedIn = (groups: Storefront["groups"]): ReadonlyArray<Listed> =>
 export const TaxNote = <M>(
   h: Html.H<M>,
   { format }: Wording,
-  { tax, taxed, untaxed }: StoreTexts,
-  { areIncluded, levels }: ListedTaxes,
-) =>
-  Array.isReadonlyArrayNonEmpty(levels) &&
-  h.p
-    .class("faint small")
-    .children(
-      (areIncluded ? taxed : untaxed)(format.list(Array.map(levels, ({ name, rate }) => tax(name, format.rate(rate))))),
-    );
+  { tax, taxed, taxIn, untaxed }: StoreTexts,
+  { areIncluded, country, levels }: ListedTaxes,
+) => {
+  if (Array.isReadonlyArrayEmpty(levels)) return false;
+  const taxes = (areIncluded ? taxed : untaxed)(
+    format.list(Array.map(levels, ({ name, rate }) => tax(name, format.rate(rate)))),
+  );
+  return h.p.class("faint small").children(country === null ? taxes : taxIn(taxes, format.country(country)));
+};
 
 /** What stands in the first column: what a month costs, or else what is paid as often as it is at the shortest. */
 const shortestOf = (offers: ReadonlyArray<Offer>) =>
@@ -52,15 +52,17 @@ const isSaid = ({ cycle }: Offer) => cycle === "monthly" || cycle === "annually"
 /** A price, with what is paid once besides. */
 const Costs = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, currency: Currency, offered: Option.Option<Offer>) =>
   Option.isSome(offered) &&
-  h.div.children(
-    isSaid(offered.value)
-      ? words.format.money({ amount: offered.value.price, currency })
-      : priceOf(words, texts, currency, offered.value),
-    offered.value.setupFee > 0 &&
-      h.div
-        .class("faint small")
-        .children(texts.setupFee(words.format.money({ amount: offered.value.setupFee, currency }))),
-  );
+  h.div
+    .class(!isSaid(offered.value) && "price-other")
+    .children(
+      isSaid(offered.value)
+        ? words.format.money({ amount: offered.value.price, currency })
+        : priceOf(words, texts, currency, offered.value),
+      offered.value.setupFee > 0 &&
+        h.div
+          .class("faint small")
+          .children(texts.setupFee(words.format.money({ amount: offered.value.setupFee, currency }))),
+    );
 
 /** What one has with a product in a few words: how much of the first things that its section compares, or what it is for. */
 const inShort = (texts: StoreTexts, { description, group, traits }: Listed): string => {
@@ -83,20 +85,26 @@ export const PriceList = <M>(
   return Rows(h, words, {
     rows,
     key: ({ id }) => id,
-    isBroad: true,
     columns: [
       {
         name: home.product,
-        cell: (row) => h.a.attrs({ href: to(row), lang: foreign(words, row.name) }).children(row.name.text),
+        cell: (row) =>
+          h.div.children(
+            h.a.attrs({ href: to(row), lang: foreign(words, row.name) }).children(row.name.text),
+            // A price without an end is another one than that of something that is over after some days.
+            ...Limits(h, words, store, row),
+          ),
       },
       {
         name: store.category,
         cell: ({ group }) => h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
       },
-      { name: store.specifications, cell: (row) => inShort(store, row) },
+      // Words like "Arbeitsspeicher" in the one, and a fee for the setup below the price in the other.
+      { name: store.specifications, cell: (row) => inShort(store, row), room: 8 },
       {
         name: cycle.monthly,
         isNumber: true,
+        room: 7.5,
         cell: ({ offers }) => Costs(h, words, store, currency, shortestOf(offers)),
       },
       {
@@ -106,6 +114,7 @@ export const PriceList = <M>(
       },
       {
         name: null,
+        room: 8,
         cell: (row) =>
           row.isSoldOut
             ? Status(h, "quiet", store.soldOut)

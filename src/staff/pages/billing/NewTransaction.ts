@@ -103,7 +103,6 @@ const Allocation = <M>(
     return Rows(within, words, {
       rows,
       key: (one) => one?.id ?? "credit",
-      isNarrow: true,
       choosing: {
         chosen: Array.filter(rows, isTicked),
         name: nameOf,

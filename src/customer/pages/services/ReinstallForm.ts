@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Finish, Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
+import { addDays } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { Reinstallation } from "#domain/Machines";
 import { OwnServiceView } from "#domain/Services";
@@ -32,7 +33,8 @@ const Sheet = Form.about("ReinstallForm", ServiceId, {
   args: (written, id) => ({ params: { id }, payload: Struct.omit(written, ["host"]) }),
 });
 
-const Message = UiSchema.TaggedEnum({ Ordered: {} });
+/** Whoever has a snapshot made sees on the page of the backups how far it is. */
+const Message = UiSchema.TaggedEnum({ Ordered: { isKept: Schema.Boolean } });
 
 /** What else can be chosen than a key that is known here. No key is written like that. */
 const other = "other";
@@ -53,22 +55,30 @@ export const ReinstallForm = Html.component({
 })
   .make({
     init: () => null,
-    update: { Ordered: ($) => $.run(going($.props.service).pipe(Command.asNoop)) },
+    update: {
+      Ordered: ($, { isKept }) => $.run(going($.props.service, isKept ? "backups" : undefined).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, words } = h.reads;
       const { machine, vocabulary } = words.messages;
-      const { confirm, erased } = texts.services.machine.reinstall;
+      const { format } = words;
+      const { confirm, erased, snapshot, snapshotUntil } = texts.services.machine.reinstall;
       const { signIn } = texts.store;
       const { service, used } = h.props;
       const host = service.domain ?? service.username;
-      return Loaded(h, words, h.queries.offer, ({ keys, system }) =>
+      return Loaded(h, words, h.queries.offer, ({ keys, snapshotFor, system }) =>
         Sheet(h, {
           props: {
             subject: service.id,
-            initial: { system: system?.value ?? null, sshKey: service.sshKey?.key ?? null, host: "" },
+            initial: {
+              system: system?.value ?? null,
+              sshKey: service.sshKey?.key ?? null,
+              snapshot: snapshotFor !== null,
+              host: "",
+            },
             success: vocabulary.machineActed.reinstall,
           },
-          onEmit: { Sent: () => Message.Ordered() },
+          onEmit: { Sent: ({ values }) => Message.Ordered({ isKept: values.snapshot }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { path, set, value } = fields.cell("sshKey");
@@ -115,8 +125,15 @@ export const ReinstallForm = Html.component({
                       { label: signIn.publicKey, hint: signIn.publicKeyHint },
                     ),
                   ),
+              snapshotFor !== null &&
+                fields.checkbox(fields.cell("snapshot"), { label: snapshot(format.days(snapshotFor)) }),
               fields.text(fields.cell("host"), { label: confirm, hint: host }),
-              Effects(h, words, [{ icon: "delete", name: erased, ...(used !== null && { end: sizeOf(words, used) }) }]),
+              Effects(h, words, [
+                { icon: "delete", name: erased, ...(used !== null && { end: sizeOf(words, used) }) },
+                ...(snapshotFor !== null && form.whole.value.snapshot
+                  ? [{ icon: "copy" as const, name: snapshotUntil(format.day(addDays(words.today, snapshotFor))) }]
+                  : []),
+              ]),
               form.blamed === null && Outcome(h, words, form.submission),
               Finish(
                 h,

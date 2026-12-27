@@ -98,9 +98,11 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "Código QR para apps de bancos",
-      announce: "Avisar a transferência",
+      announce: "Transferência feita",
+      onceAnnounced: (button: string): string => `Após “${button}”`,
+      spared: "Sem lembrete, cobrança ou suspensão até",
       withdraw: "Retirar o aviso",
-      until: "Aguardada até",
+      until: "Pagável até",
       details: "Dados da transferência",
       otherWays: "Pagar de outra forma",
     },

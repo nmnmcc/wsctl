@@ -45,6 +45,8 @@ export const Look = Schema.Struct({
   currency: Schema.optionalKey(CurrencyCode),
   /** Where a visitor is, which decides the taxes. Without it, that is the country of the operator. */
   country: Schema.optionalKey(CountryCode),
+  /** Whose way to write days and amounts the reader is used to, for what the answer says in words. */
+  region: Schema.optionalKey(CountryCode),
 });
 export type Look = typeof Look.Type;
 
@@ -65,6 +67,8 @@ export const ListedTaxes = Schema.Struct({
   areIncluded: Schema.Boolean,
   /** None if the reader pays none. */
   levels: Schema.Array(Schema.Struct({ name: Schema.String, rate: Rate })),
+  /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
+  country: Schema.NullOr(CountryCode),
 });
 export type ListedTaxes = typeof ListedTaxes.Type;
 
@@ -423,6 +427,8 @@ export const CartQuote = Schema.Struct({
   subtotal: Amount,
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
+  /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
+  taxedIn: Schema.NullOr(CountryCode),
   /** The tax number of the buyer. Nothing if it changes nothing about the taxes. */
   taxId: Schema.NullOr(QuotedTaxId),
   total: Amount,

@@ -112,6 +112,8 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "Anmeldung in zwei Schritten entfernt",
     let_in: "Browser von einem anderen Gerät eingelassen, ohne zweiten Schritt",
   },
+  onceArrived: "Die Einrichtung folgt, sobald die Zahlung eingegangen ist.",
+  withoutPassword: "Das Konto hat kein Passwort. Zum Anmelden lassen Sie sich einen Code an diese Adresse senden.",
   disputeOutcome: {
     won: "Der Streitfall ist gewonnen. Das Geld bleibt bei Ihnen.",
     takenBack:

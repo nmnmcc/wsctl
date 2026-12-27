@@ -56,11 +56,9 @@ export const nearestTerm = (
 const termText = ({ format }: Wording, { domain }: StoreTexts, currency: Currency, { price, years }: Term): string =>
   domain.term(format.money({ amount: price, currency }), format.count(years));
 
-const labelMoods: Readonly<Record<ExtensionLabel, Mood>> = { hot: "warn", new: "good", sale: "good" };
-
 /** What draws attention to an extension. */
 export const LabelBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, label: ExtensionLabel | null) =>
-  label !== null && Status(h, labelMoods[label], vocabulary.extensionLabel[label]);
+  label !== null && h.span.class("tag").children(vocabulary.extensionLabel[label]);
 
 /** The same without the time where that is one year, as for most. */
 export const termPrice = (words: Wording, texts: StoreTexts, currency: Currency, term: Term): string =>
@@ -181,7 +179,6 @@ export const Finds = <M, C extends View.Children<M>[number]>(
     rows: domains,
     key: ({ name }) => name,
     empty: { add: null },
-    isNarrow: more === null,
     columns: [
       {
         name: texts.domain.name,

@@ -11,6 +11,7 @@ export const support = {
     search: "Number, subject or text",
   },
   question: {
+    articles: "Related articles",
     department: "Department",
     service: "Service",
     noService: "None",

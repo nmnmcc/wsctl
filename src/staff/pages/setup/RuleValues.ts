@@ -203,6 +203,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     chooseMails: onOff,
     cancellation: onOff,
     keepEndedFor: days,
+    keepSnapshotsFor: days,
     panelLinks: Array.map(({ name, page }) => ({ about: vocabulary.panelPage[page], text: translate(name) })),
 
     affiliates: onOff,

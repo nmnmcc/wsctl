@@ -91,7 +91,7 @@ export const entrance: Entrance = {
     operation: "Operação",
     object: "Sobre",
     confirm: "Confirmar",
-    nothing: "Sem senha nem chave de acesso; só um novo acesso confirma a identidade",
+    nothing: "Nem senha nem chave de acesso configuradas; um novo acesso confirma a identidade",
     again: "Entrar de novo",
   },
   security: {
@@ -143,6 +143,7 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "Códigos de recuperação",
+      about: "Para entrar em caso de perda do telefone ou da chave de acesso; cada código vale uma vez",
       left: (codes, all) => `Restantes: ${codes} de ${all}`,
       renew: "Novos códigos",
       made: "Criação",

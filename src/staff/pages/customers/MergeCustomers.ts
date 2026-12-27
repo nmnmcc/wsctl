@@ -196,7 +196,6 @@ export const MergeCustomers = Html.component({
             ],
             key: ({ name }) => name,
             empty: { add: null },
-            isNarrow: true,
             columns: [
               { name: own.kind, cell: ({ name }) => name },
               { name: own.this, cell: ({ this: one }) => one, isNumber: true },
@@ -297,7 +296,6 @@ export const MergeCustomers = Html.component({
                       Rows(within, words, {
                         rows: [which, ...facts, ...answers],
                         key: ({ key }) => key,
-                        isNarrow: true,
                         columns: [
                           { name: own.fact, cell: ({ name }) => name },
                           ...Array.map(sides, (side) => ({

@@ -12,6 +12,7 @@ import * as Form from "#components/Form";
 import { RadioRows } from "#components/RadioRows";
 import { Part } from "#components/Record";
 import { Day, Facts } from "#components/Show";
+import { traitColumns } from "#components/Traits";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -264,14 +265,7 @@ export const ChangingPlan = Html.component({
                           onPick: (plan) =>
                             tell(set(taking(written, offerOf({ cycle: written.cycle, productId: plan })))),
                           columns: [
-                            ...Array.map(traits, ({ id: trait, name }) => ({
-                              name: words.translate(name),
-                              cell: ({ offer: { traits: had } }: (typeof plans)[number]) =>
-                                Option.match(Record.get(had, trait), {
-                                  onNone: () => "–",
-                                  onSome: (value) => words.translate(value) || common.yes,
-                                }),
-                            })),
+                            ...traitColumns(words, traits, ({ offer: one }: (typeof plans)[number]) => one.traits),
                             {
                               name: difference,
                               cell: ({ offer: { due: costing } }) => (costing === null ? "–" : format.money(costing)),
