@@ -19,6 +19,7 @@ export const connections = {
   states: {
     good: "Working",
     unused: "Not used yet",
+    on: "On",
     failing: "Failing",
     ending: "Expires soon",
     waits: "Waiting for consent",

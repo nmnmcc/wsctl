@@ -1338,6 +1338,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `草稿 ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "已存为草稿，尚未生效",
+    atOnce: "保存并发布",
+    holds: "已保存，现已生效",
     unused: (count: Count): string => plural(count, { other: `草稿中有 ${count.text} 项设置尚未生效` }),
     /** Beside what is worked out by the rules in the draft. */
     byDraft: "按草稿计算",

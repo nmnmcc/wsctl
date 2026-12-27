@@ -127,7 +127,7 @@ export const Health = Html.component({
             ? [told(own.check.BackupLate, own.noBackup, { place: visit.sees("Backups") ? toBackups : null })]
             : []),
           told("PostgreSQL", own.sized(program.database, format.fileSize(vitals.databaseBytes))),
-          told(own.attachments, own.files(format.count(vitals.attachments), format.fileSize(vitals.attachmentBytes))),
+          told(own.allFiles, own.files(format.count(vitals.files), format.fileSize(vitals.fileBytes))),
           told(
             "wsctl",
             program.commit === null ? program.version : own.sized(program.version, shortCommit(program.commit)),

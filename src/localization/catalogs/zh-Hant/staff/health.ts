@@ -106,7 +106,7 @@ export const health: StaffTexts["health"] = {
     dailyWork: "上次每日工作",
     noDailyWork: "從未",
     database: "資料庫大小",
-    attachments: "附件",
+    allFiles: "檔案",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 個檔案，${size}` }),
     jobs: "等待中的工作",
     lastBackup: "上次備份",

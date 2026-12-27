@@ -55,11 +55,13 @@ import { MailSending } from "./MailSending.ts";
 import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { RetentionFigures, RetentionTable } from "./RetentionTable.ts";
 import {
+  DraftSafeguards,
+  DraftSettings,
   filled,
   identityFields,
   SafeguardsForm,
-  DraftSafeguards,
-  DraftSettings,
+  SaveSafeguards,
+  SaveSettings,
   saying,
   SectionForm,
   type Values,
@@ -850,13 +852,18 @@ export const Settings = Html.component({
                   onSome: (currency) =>
                     (isGuarded(section) ? SafeguardsForm : SectionForm)(h, {
                       key: section,
-                      props: { subject: { section }, initial: filled(now), success: setup.versions.waits },
+                      props: {
+                        subject: { section },
+                        initial: filled(now),
+                        success: setup.versions.waits,
+                        successOtherwise: setup.versions.holds,
+                      },
                       view: (form) => {
                         const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
                         const aside = besides(form.whole.value);
                         const parts = groupsOf(form, fields, currency, filled(settings));
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
-                        const sheet = fields.sheet(...parts, fields.save());
+                        const sheet = fields.sheet(...parts, fields.save("main", setup.versions.atOnce));
 
                         return h.div.class("stack").children(
                           section === "domains" &&
@@ -909,6 +916,8 @@ export const Settings = Html.component({
       GetSecondSteps.layer,
       ListFields.layer,
       DraftSettings.layer,
+      SaveSettings.layer,
+      SaveSafeguards.layer,
       DraftSafeguards.layer,
       ListDepartments.layer,
     ]),

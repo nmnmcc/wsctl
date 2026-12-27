@@ -249,8 +249,9 @@ export const overview = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const may = yield* permitted;
-  const { cancelRequests, customers, domainFindings, domains, failures, invoices, orders, services } = tables;
-  const [ofOrders, ofBilling, ofServices, ofCustomers, ofLogs] = yield* Effect.all(
+  const { cancelRequests, customers, domainFindings, domains, failures, invoices, orders, services, settingDrafts } =
+    tables;
+  const [ofOrders, ofBilling, ofServices, ofCustomers, ofLogs, ofSettings] = yield* Effect.all(
     [
       may("orders") ? Effect.all({ pendingOrders: read.$count(orders, eq(orders.status, "pending")) }) : nothing,
       may("billing")
@@ -271,10 +272,11 @@ export const overview = Effect.gen(function* () {
         ? Effect.all({ activeCustomers: read.$count(customers, eq(customers.status, "active")) })
         : nothing,
       may("logs") ? Effect.all({ failures: read.$count(failures), daily: DailyHistory.state }) : nothing,
+      may("settings") ? Effect.all({ settingDrafts: read.$count(settingDrafts) }) : nothing,
     ],
     { concurrency: 3 },
   );
-  return { ...ofOrders, ...ofBilling, ...ofServices, ...ofCustomers, ...ofLogs } satisfies Overview;
+  return { ...ofOrders, ...ofBilling, ...ofServices, ...ofCustomers, ...ofLogs, ...ofSettings } satisfies Overview;
 }).pipe(Effect.withSpan("Reports.overview"));
 
 type Sums = Readonly<Record<keyof Earned, { readonly now: Amount.Amount; readonly before: Amount.Amount }>>;
