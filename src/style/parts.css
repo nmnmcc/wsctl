@@ -1858,6 +1858,12 @@ div.empty {
 .several:focus-visible {
   outline-offset: 3px;
 }
+
+/* A step can have the focus as a whole. It is as wide as its grounds, so that the frame does not cut through them. */
+.next-step {
+  margin-inline: calc(-1 * var(--bleed));
+  padding-inline: var(--bleed);
+}
 .chosen {
   container: chosen / inline-size;
   position: sticky;

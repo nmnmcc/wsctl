@@ -73,7 +73,7 @@ layer(services, { timeout: "3 minutes" })("The package of the client", (test) =>
       assert.strictEqual(manifest.version, packageJson.version);
 
       const write = (name: string, text: string) => files.writeFileString(`${folder}/${name}`, text);
-      const [readme = ""] = yield* examplesIn("packages/client/README.md");
+      const [readme = "", values = "", ticket = ""] = yield* examplesIn("packages/client/README.md");
       const [bill = "", solve = ""] = yield* examplesIn("docs/api.md");
       yield* write("package.json", '{ "type": "module" }');
       yield* write(
@@ -81,6 +81,8 @@ layer(services, { timeout: "3 minutes" })("The package of the client", (test) =>
         '{ "compilerOptions": { "module": "nodenext", "target": "esnext", "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "types": ["node"] } }',
       );
       yield* write("readme.ts", readme);
+      yield* write("values.ts", values);
+      yield* write("ticket.ts", ticket);
       yield* write("bill.ts", bill);
       yield* write("solve.ts", solve);
       // It compiles only if the types are known.

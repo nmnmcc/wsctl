@@ -469,6 +469,9 @@ export const isSecret = (route: CustomerRoute): boolean =>
 const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
+/** Whether a page only leads to one of them, such as the sign-in for whoever is to say who they are. */
+export const leadsToPersonal = (route: CustomerRoute): boolean => Option.exists(nextOf(route), isPersonal);
+
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
 const either: ReadonlyArray<Name> = ["Home", "Checkout", "Ticket"];
 export const needsChoice = (route: CustomerRoute): boolean =>

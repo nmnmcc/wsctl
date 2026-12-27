@@ -3,6 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
+import { HttpApiError } from "effect/http-api";
 
 import { Amount } from "#domain/Amount";
 import { customerCookie, staffCookie } from "#domain/api/Access";
@@ -58,6 +59,9 @@ const read =
     });
 
 const refusalIn = Schema.decodeUnknownEffect(Schema.toCodecJson(Refused));
+
+const Fields = Schema.Record(Schema.String, Schema.Json);
+const misfitsIn = Schema.decodeUnknownEffect(Schema.toCodecJson(HttpApiError.BadRequestProblem));
 
 const statusOf = (...call: Parameters<typeof answerOf>) => Effect.map(answerOf(...call), ({ status }) => status);
 
@@ -196,12 +200,26 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       yield* Effect.forEach(ofStaff, (path) =>
         Effect.map(statusOf(`/staff${path}`, admin), (status) => assert.strictEqual(status, 200, path)),
       );
-      // What staff have read they can save as it is.
-      const editable = [`/products/${plan}`, `/products/${addon.id}`, "/extensions/.com", "/settings"];
-      yield* Effect.forEach(editable, (path) =>
+      // What staff have read they can save, once they leave out what the refusal names: what is said besides, or is changed elsewhere.
+      const editable = [
+        [`/products/${plan}`, "status"],
+        [`/products/${addon.id}`, "status"],
+        ["/extensions/.com", "isOnSale"],
+        ["/settings", "entryLinks"],
+      ] as const;
+      yield* Effect.forEach(editable, ([path, elsewhere]) =>
         Effect.gen(function* () {
-          const { body } = yield* answerOf(`/staff${path}`, admin);
-          assert.include([200, 204], yield* statusOf(`/staff${path}`, admin, "PUT", body), path);
+          const whole = yield* Schema.decodeUnknownEffect(Fields)((yield* answerOf(`/staff${path}`, admin)).body);
+          const refused = yield* answerOf(`/staff${path}`, admin, "PUT", whole);
+          assert.strictEqual(refused.status, 400, path);
+          const { errors = [] } = yield* misfitsIn(refused.body);
+          const besides = Array.map(errors, ({ message, path: [, name] }) => {
+            assert.isTrue(String.startsWith("Unknown.")(message), `${path}: ${message}`);
+            return `${name}`;
+          });
+          assert.include(besides, elsewhere, path);
+          const taken = Struct.omit(whole, besides);
+          assert.include([200, 204], yield* statusOf(`/staff${path}`, admin, "PUT", taken), path);
         }),
       );
     }),

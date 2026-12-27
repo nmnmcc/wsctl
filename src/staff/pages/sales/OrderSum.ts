@@ -19,7 +19,7 @@ import { queries } from "../../Client.ts";
 export class QuoteOrder extends UiHttpApi.QueryService<QuoteOrder>()("staff/QuoteOrder", {
   ...queries,
   group: "selling",
-  endpoint: "quote",
+  endpoint: "quoteOrder",
 }) {}
 
 export const Quoted = Html.component({

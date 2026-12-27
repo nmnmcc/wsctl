@@ -82,7 +82,7 @@ export const hooks = {
   usual: "Usual events",
   everything: "All events",
   destinations: "Destinations",
-  add: "New destination",
+  find: "Find events",
   noEvents: "No matching events",
   /** Above how often something has happened in these last days. */
   lately: (days: string) => `${days} days`,

@@ -49,8 +49,9 @@ export const layer = Layer.effect(
   ),
 );
 
-/** What lies in a temporary directory until the request is answered. */
+/** What lies in a temporary directory until the request is answered. What came without files may still have the rest. */
 interface Sent {
+  readonly input?: unknown;
   readonly files?: ReadonlyArray<Multipart.PersistedFile>;
 }
 

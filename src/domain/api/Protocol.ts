@@ -6,6 +6,12 @@
  */
 import { HttpApiError, HttpApiMiddleware } from "effect/http-api";
 
+/**
+ * How a call reads what is sent to it. What it does not know is refused and never dropped, as whoever sent it meant
+ * something by it: a filter with a wrong name would find the records of everybody.
+ */
+export const exactly = { onExcessProperty: "error" } as const;
+
 /** The status says all that there is to know of what kind of problem it is. */
 const type = "about:blank";
 

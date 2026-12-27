@@ -94,7 +94,7 @@ export const hooks: StaffTexts["hooks"] = {
   usual: "Eventos usuais",
   everything: "Todos os eventos",
   destinations: "Destinos",
-  add: "Novo destino",
+  find: "Buscar eventos",
   noEvents: "Nenhum evento correspondente",
   lately: (days: string) => `${days} dias`,
   told: (who: string, what: string) => `${who}: ${what}`,

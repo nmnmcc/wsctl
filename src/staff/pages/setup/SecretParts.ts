@@ -12,6 +12,7 @@ import { Day, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Replacement, SecretView } from "#domain/Secrets";
+import { Step } from "#entrance/Step";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { OverlapField } from "../../Overlap.ts";
@@ -101,16 +102,20 @@ export const FreshSecret = <M, C extends View.Content<M, any>>(
     readonly next: C;
   },
 ) =>
-  h.div
-    .class("stack")
-    .attr("role", "status")
-    .children(
-      h.dl.children(
-        ...Array.flatMap([...beside, [name, Redacted.value(secret)] as const], ([label, text]) => [
-          h.dt.key(`${label} name`).children(label),
-          h.dd.key(label).children(h.code(Copyable(h, { key: label, props: { text } }))),
-        ]),
-      ),
-      h.p.class("faint").children(shared.onlyOnce),
-      next,
-    );
+  Step(h, {
+    slots: {
+      step: h.div
+        .class("stack")
+        .attr("role", "status")
+        .children(
+          h.dl.children(
+            ...Array.flatMap([...beside, [name, Redacted.value(secret)] as const], ([label, text]) => [
+              h.dt.key(`${label} name`).children(label),
+              h.dd.key(label).children(h.code(Copyable(h, { key: label, props: { text } }))),
+            ]),
+          ),
+          h.p.class("faint").children(shared.onlyOnce),
+          next,
+        ),
+    },
+  });

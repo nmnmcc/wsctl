@@ -752,6 +752,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "bot protection",
   application: "application",
   accessPoint: "Peppol access point",
+  connector: "connector",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

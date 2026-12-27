@@ -142,8 +142,7 @@ export const pay = Effect.fn("PayoutRequests.pay")(function* (
   id: PayoutRequestId,
   { paidOn, reference }: PayoutPayment,
 ) {
-  const { today } = yield* Office;
-  if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
+  yield* Ledger.notAhead(paidOn);
   const { account, amount, customerId, money, source } = yield* close(id, "paid", { note: reference });
   // The credit is gone since it was asked for, so the payment is only noted.
   yield* source === "credit"

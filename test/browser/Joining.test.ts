@@ -134,7 +134,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
       );
       assert.isTrue(again.ok());
       yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
-      yield* asked(() => owner.getByText("Nicht mehr vorhanden").waitFor());
+      yield* asked(() => owner.getByText("Nicht vorhanden").waitFor());
       yield* asked(() => owner.getByText("E os domínios").waitFor());
       yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
       yield* asked(() => owner.getByRole("heading", { name: "Befristete Rechte" }).waitFor());

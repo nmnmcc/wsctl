@@ -111,6 +111,7 @@ interface WordsOf<Kinds> {
   };
   readonly registrars: UsualWords<Kinds>;
   readonly accessPoints: UsualWords<Kinds>;
+  readonly connectors: UsualWords<Kinds>;
 }
 
 /**

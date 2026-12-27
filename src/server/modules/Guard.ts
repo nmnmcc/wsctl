@@ -6,28 +6,20 @@
  * redirect, since a name may stand for another address by then.
  */
 import { lookup, type LookupAddress } from "node:dns";
-import { isIP, type LookupFunction } from "node:net";
+import type { LookupFunction } from "node:net";
 
 import Undici, { type buildConnector } from "@effect/platform-node/Undici";
-import { Array, Data, Option, String } from "effect";
+import { Array, Data, Option } from "effect";
 
-/** Whether a connection may be made to an address, with encryption or without. */
-export type Admits = (address: string, isEncrypted: boolean) => boolean;
+import { type Admits, isBarred } from "../security/Reach.ts";
 
 /** Why there is no connection. */
-export const barring = "the address is not one that wsctl goes to";
+export const barring = "the address is not one on the internet, and WSCTL_REACHABLE_NETWORKS does not name it";
 
 /** The same, in the place where Node.js has its codes. */
 class Barred extends Data.TaggedError("Barred") {
   readonly code = barring;
 }
-
-/** An address of IPv6 is in brackets where a URL has it. */
-const bare = String.replace(/^\[(.*)\]$/, "$1");
-
-/** Whether a host is an address that the rule does not admit. A name is checked when it is looked up. */
-export const isBarred = (admits: Admits, host: string, isEncrypted: boolean): boolean =>
-  isIP(bare(host)) !== 0 && !admits(bare(host), isEncrypted);
 
 /** Looks up a name as usual, and keeps the addresses that the rule admits. */
 export const lookingUp =

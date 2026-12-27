@@ -1,16 +1,19 @@
-/** The pages of the manual about the API, made from its contract. */
+/** The pages of the manual about the API, made from its contract, and about the events that wsctl sends. */
 import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from "effect";
-import { HttpApi } from "effect/http-api";
+import { HttpApi, type HttpApiEndpoint } from "effect/http-api";
 import { type Html, Markdown, type MarkdownParser } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
+import { Activity } from "#domain/Activity";
 import { Api } from "#domain/api/Api";
 import type { Rule } from "#domain/Errors";
-import { Event, needsOfEvent } from "#domain/Hooks";
-import { type Chapter, chaptersOf } from "#domain/Markdown";
+import { Event, EventArea, EventName, isOf, needsOfEvent, subjectsOf } from "#domain/Hooks";
+import { chaptersOf } from "#domain/Markdown";
 import { catalogs } from "#localization/Catalogs";
-import { accessOf } from "#server/http/Contract";
-import { exampleOf } from "#server/http/Examples";
+import { hooks } from "#localization/catalogs/en/staff/hooks";
+import { permissions } from "#localization/catalogs/en/staff/permissions";
+import { accessOf, dictionary, nounOf, phraseOf, summaryOf } from "#server/http/Contract";
+import { exampleOf, singular } from "#server/http/Examples";
 import { remarks } from "#server/http/Remarks";
 
 import { code, heading, island, link, name, paragraph, strong, table, text } from "./Blocks.ts";
@@ -29,11 +32,62 @@ interface Endpoint {
   readonly path: string;
   readonly title: string;
   readonly blocks: ReadonlyArray<Markdown.Block>;
+  /** By what the search finds it. */
+  readonly names: ReadonlyArray<string>;
+  readonly said: ReadonlyArray<string>;
 }
 
-/** A name of the program as words, such as "Mail templates" for `mailTemplates`. */
-const words = (identifier: string): string =>
-  pipe(identifier, String.split(/(?=[A-Z])/), Array.map(String.toLowerCase), Array.join(" "), String.capitalize);
+/** Calls whose names say what is done and leave it to their group to what. */
+const incomplete = [
+  "accept",
+  "add",
+  "cancel",
+  "close",
+  "copy",
+  "create",
+  "decline",
+  "edit",
+  "get",
+  "make",
+  "merge",
+  "open",
+  "place",
+  "remove",
+  "renew",
+  "reopen",
+  "split",
+];
+
+/** What a call is called where its group does not stand beside it, such as "Add customer" for `customers.add`. */
+const titleOf = (group: string, call: string): string =>
+  call === "list"
+    ? `List ${nounOf(group)}`
+    : Array.contains(incomplete, call)
+      ? `${phraseOf(call)} ${singular(nounOf(group))}`
+      : phraseOf(call);
+
+/** What others say for the first word of such a title, by which somebody may look for the call. */
+const synonyms: Readonly<Record<string, ReadonlyArray<string>>> = {
+  Add: ["Create", "New"],
+  Edit: ["Update", "Change"],
+  Get: ["Read", "Show"],
+  Make: ["Create", "New"],
+  Open: ["Create", "New"],
+  Place: ["Create", "New", "Add"],
+  Remove: ["Delete"],
+  Save: ["Update", "Change"],
+};
+
+/** What else such a title could be. That of a call which only reads often names nothing but what it reads. */
+const otherwise = (method: string, title: string): ReadonlyArray<string> => {
+  const [first, ...rest] = String.split(" ")(title);
+  const others = synonyms[first];
+  return others === undefined
+    ? method === "GET" && first !== "List"
+      ? [`List ${String.toLowerCase(title)}`, `Get ${String.toLowerCase(title)}`]
+      : []
+    : Array.map(others, (other) => Array.join([other, ...rest], " "));
+};
 
 /** So many lines are read at a glance. More are folded, so that the next call is not far. */
 const glance = 14;
@@ -51,11 +105,13 @@ const shown = (label: string, type: Option.Option<string>, kind = "JSON"): Reado
 
 const indented = Schema.encodeOption(Schema.fromJsonString(Schema.Json, { space: 2 }));
 
-/** An example of something that is sent or answered. */
-const exemplified = (label: string, schema: Schema.Constraint): ReadonlyArray<Markdown.Block> =>
-  Array.map(Option.toArray(Option.flatMap(exampleOf(schema), indented)), (example) =>
-    coded(label, "an example", "json", example),
-  );
+/** An example of something that is sent or answered, by what it is about. */
+const exemplified =
+  (about: string) =>
+  (label: string, schema: Schema.Constraint): ReadonlyArray<Markdown.Block> =>
+    Array.map(Option.toArray(Option.flatMap(exampleOf(schema, about), indented)), (example) =>
+      coded(label, "an example", "json", example),
+    );
 
 /** With what a call can be refused, and what people read then. */
 const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
@@ -74,9 +130,39 @@ const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
         ),
       ];
 
+/** What a call looks like in a shell, and in the client for TypeScript. */
+const calledBy = (call: string, { method, params, path, payload, query }: HttpApiEndpoint.Top) => {
+  const isOfStaff = String.startsWith("/api/staff/")(path);
+  const address = Array.join(
+    Array.map(String.split("/")(path), (step) =>
+      String.startsWith(":")(step) ? `$${String.toUpperCase(String.slice(1)(step))}` : step,
+    ),
+    "/",
+  );
+  const types = Array.fromIterable(payload.keys());
+  const shell = [
+    `curl ${method === "GET" || (method === "POST" && Array.contains(types, "application/json")) ? "" : `--request ${method} `}"$WSCTL${address}"`,
+    ...(isOfStaff ? [`--header "Authorization: Bearer $KEY"`] : []),
+    ...(Array.contains(types, "application/json") ? ["--json @body.json"] : []),
+    ...(Array.contains(types, "multipart/form-data") && !Array.contains(types, "application/json")
+      ? ["--form input=@input.json"]
+      : []),
+  ];
+  const given = [
+    ...(params === undefined ? [] : ["params"]),
+    ...(query === undefined ? [] : ["query"]),
+    ...(payload.size === 0 ? [] : ["payload"]),
+  ];
+  return [
+    code("sh", Array.join(shell, " ")),
+    code("ts", `yield* wsctl.${call}(${given.length === 0 ? "" : `{ ${Array.join(given, ", ")} }`})`),
+  ];
+};
+
 /** All that can be called, in the order of the contract. */
 const endpoints = Effect.gen(function* () {
   const said = yield* remarks;
+  const typeOf = Notation.of(yield* dictionary);
   const rulesOf = yield* rules;
   const found = Array.empty<Result.Result<Endpoint, MarkdownParser.ParseError>>();
   HttpApi.reflect(Api, {
@@ -84,33 +170,37 @@ const endpoints = Effect.gen(function* () {
     onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
       const { identifier, method, path, payload, query } = endpoint;
       const { isOpen, words: access } = accessOf(endpoint, mergedAnnotations);
+      const title = titleOf(group.identifier, identifier);
+      const example = exemplified(singular(nounOf(group.identifier)));
       const about = said.ofCall(group.identifier, { name: identifier, method: String.toLowerCase(method), path });
       found.push(
         Result.map(Result.all([saidIn(about), saidIn(access)]), ([description, holder]) => {
           const blocks = [
-            heading(2, text(words(identifier))),
+            heading(2, text(title)),
             island("Call", { method, path }),
             ...description,
             island("Access", { to: isOpen ? "all" : "some" }, ...holder),
-            ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of), "in the address"),
+            ...calledBy(`${group.identifier}.${identifier}`, endpoint),
+            ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), typeOf), "in the address"),
             ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
               Array.flatMap(Array.fromIterable(schemas), (schema) =>
                 type === "application/json"
-                  ? [...shown("Body", Notation.of(schema)), ...exemplified("Body", schema)]
-                  : shown("Body", Notation.of(schema), type),
+                  ? [...shown("Body", typeOf(schema)), ...example("Body", schema)]
+                  : shown("Body", typeOf(schema), type),
               ),
             ),
             ...Array.flatMap(Array.flatten(Array.fromIterable(successes.values())), (answer) =>
               Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
                 ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
-                : Option.match(Notation.of(answer), {
+                : Option.match(typeOf(answer), {
                     onNone: () => [],
-                    onSome: (written) => [...shown("Answer", Option.some(written)), ...exemplified("Answer", answer)],
+                    onSome: (written) => [...shown("Answer", Option.some(written)), ...example("Answer", answer)],
                   }),
             ),
             ...refusals(rulesOf(`${group.identifier}.${identifier}`)),
           ];
-          return { group: group.identifier, method, path, title: words(identifier), blocks };
+          const words = [summaryOf(about), `${group.identifier}.${identifier}`, `${method} ${path}`];
+          return { group: group.identifier, method, path, title, blocks, names: otherwise(method, title), said: words };
         }),
       );
     },
@@ -122,13 +212,15 @@ const sides = { staff: "Staff", customers: "Customers and visitors" };
 
 const pageOf = (group: string, about: string, members: Array.NonEmptyReadonlyArray<Endpoint>): Page => {
   const side = String.startsWith("/api/staff/")(Array.headNonEmpty(members).path) ? "staff" : "customers";
-  const title = words(String.uncapitalize(String.replace(/^staff(?=[A-Z])/, "")(group)));
+  const title = phraseOf(String.uncapitalize(String.replace(/^staff(?=[A-Z])/, "")(group)));
   const blocks = Array.flatMap(members, (member) => member.blocks);
-  /** The calls of the page at a glance, each with the way to it. */
-  const glances = Array.zipWith(
+  const calls = Array.zip(
     members,
     Array.filter(Array.fromIterable(chaptersOf({ blocks }).values()), ({ level }) => level === 2),
-    ({ method, path }, { id, text: label }: Chapter) => island("Call", { method, path, label, id }),
+  );
+  /** The calls of the page at a glance, each with the way to it. */
+  const glances = Array.map(calls, ([{ method, path }, { id, text: label }]) =>
+    island("Call", { method, path, label, id }),
   );
   return {
     part: "api",
@@ -138,55 +230,119 @@ const pageOf = (group: string, about: string, members: Array.NonEmptyReadonlyArr
     title,
     description: about,
     document: { blocks: [island("Calls", {}, ...glances), ...blocks] },
+    entries: Array.map(calls, ([{ names, said, title: called }, { id }]) => ({
+      title: called,
+      id,
+      within: title,
+      names,
+      said,
+    })),
   };
 };
 
-/** What wsctl sends, which is a part of the contract as well. */
-const events: Page = {
-  part: "api",
-  group: sides.staff,
-  file: `${root}staff/events`,
-  path: `${root}staff/events/`,
-  title: "Events",
-  description: "What programs get from wsctl when something happens.",
-  document: {
-    blocks: [
-      paragraph(
-        text("A hook that leads to a program sends each event as the body of a "),
-        name("POST"),
-        text(". "),
-        link(new URL("docs/notifications/", site).href, text("Notifications")),
-        text(" says how to set one up and how to check its signature."),
-      ),
-      ...shown("Body", Notation.of(Event)),
-      heading(2, text("Who may have what sent")),
-      paragraph(
-        text("The "),
-        name("_tag"),
-        text(
-          " of the activity names the event. Whoever sets up a hook for it needs the permission to see what it tells, besides the one for settings.",
-        ),
-      ),
-      table(
-        ["Event", "Needs the permission"],
-        Array.map(Record.toEntries(needsOfEvent), ([event, needs]) => [name(event), name(needs)]),
-      ),
-    ],
-  },
+const eventRoot = `${root}staff/events`;
+
+/** An event as it is sent, with the record beside it that it is about. */
+const sentFor = (event: EventName) => {
+  const subjects = subjectsOf(event);
+  const about = {
+    ...(subjects.order ? { order: Event.fields.order.schema } : {}),
+    ...(subjects.invoice ? { invoice: Event.fields.invoice.schema } : {}),
+    ...(subjects.service ? { service: Event.fields.service.schema } : {}),
+    ...(subjects.domain ? { domain: Event.fields.domain.schema } : {}),
+    ...(subjects.ticket ? { ticket: Event.fields.ticket.schema } : {}),
+  };
+  return Schema.Struct({ ...Event.fields, ...about, activity: Activity.cases[event] });
 };
 
-export const reference = Effect.map(endpoints, ({ found, groups }): ReadonlyArray<Page> => {
-  const pages = Array.map(Record.toEntries(Array.groupBy(found, ({ group }) => group)), ([group, members]) =>
-    pageOf(group, groups[group] ?? "", members),
-  );
-  return pipe(
-    [...pages, events],
-    Array.sortBy(
-      Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
-      Order.mapInput(Order.String, ({ title }: Page) => title),
-    ),
-  );
+/**
+ * What wsctl sends, which is a part of the contract as well: a page about the whole with a list of all events, and one for each part
+ * of wsctl with what its events tell.
+ */
+const events = Effect.map(dictionary, (known): ReadonlyArray<Page> => {
+  const typeOf = Notation.of(known);
+  const areas = Array.map(EventArea.literals, (area) => ({
+    area,
+    title: `Events: ${permissions.areas[area]}`,
+    path: `${eventRoot}-${area}/`,
+    names: Array.filter(EventName.literals, (event) => isOf(area, event)),
+  }));
+  const example = exemplified("event");
+  const whole: Page = {
+    part: "api",
+    group: sides.staff,
+    file: eventRoot,
+    path: `${eventRoot}/`,
+    title: "Events",
+    description: "What a webhook gets when something happens, and a plugin that listens for it.",
+    document: {
+      blocks: [
+        paragraph(
+          text("A webhook gets each event as the body of a "),
+          name("POST"),
+          text(". "),
+          link(new URL("docs/notifications/", site).href, text("Notifications")),
+          text(" says how to set one up and how to check its signature. The "),
+          name("_tag"),
+          text(" of the activity names the event. Beside it stands what the event is about, as it was afterwards."),
+        ),
+        ...shown("Body", typeOf(Schema.Struct({ ...Event.fields, activity: Schema.Struct({ _tag: EventName }) }))),
+        ...Array.flatMap(areas, ({ area, names, path }) => [
+          heading(2, text(permissions.areas[area])),
+          table(
+            ["Event", "When it comes"],
+            Array.map(names, (event) => [
+              link(new URL(`${path}#${String.toLowerCase(event)}`, site).href, name(event)),
+              text(hooks.name[event]),
+            ]),
+          ),
+        ]),
+      ],
+    },
+  };
+  return [
+    whole,
+    ...Array.map(areas, ({ names, path, title }): Page => ({
+      part: "api",
+      group: sides.staff,
+      file: String.slice(0, -1)(path),
+      path,
+      title,
+      description: "What each event tells, and an example of its body.",
+      document: {
+        blocks: Array.flatMap(names, (event) => [
+          heading(2, text(event)),
+          paragraph(text(`${hooks.name[event]}. Needs the permission `), name(needsOfEvent[event]), text(".")),
+          ...shown("Activity", typeOf(Activity.cases[event])),
+          ...example("Body", sentFor(event)),
+        ]),
+      },
+      entries: Array.map(names, (event) => ({
+        title: event,
+        id: String.toLowerCase(event),
+        within: "Events",
+        names: [hooks.name[event]],
+        said: ["event"],
+      })),
+    })),
+  ];
 });
+
+export const reference = Effect.map(
+  Effect.all([endpoints, events]),
+  ([{ found, groups }, told]): ReadonlyArray<Page> => {
+    const pages = Array.map(Record.toEntries(Array.groupBy(found, ({ group }) => group)), ([group, members]) =>
+      pageOf(group, groups[group] ?? "", members),
+    );
+    return pipe(
+      [...pages, ...told],
+      Array.sortBy(
+        Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
+        Order.mapInput(Order.String, ({ title }: Page) => title),
+      ),
+    );
+  },
+);
 
 /** What these pages have in them besides text. */
 const islands = {

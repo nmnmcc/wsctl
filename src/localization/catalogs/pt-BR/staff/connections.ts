@@ -14,9 +14,11 @@ export const connections: StaffTexts["connections"] = {
     signIn: "Acesso",
     accessPoint: "Faturas eletrônicas",
     authority: "Impostos",
+    connector: "Outros sistemas",
   },
   states: {
     good: "Funcionando",
+    unused: "Ainda não usada",
     failing: "Com falha",
     ending: "Expira em breve",
     waits: "Aguarda permissão",
