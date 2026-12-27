@@ -351,7 +351,8 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     indexed: onOff,
     statistics: perhaps(({ _tag }) => nameOfStatistics[_tag]),
     statisticsAsks: onOff,
-    ownScript: perhaps(({ name }) => name),
+    statisticsOrders: onOff,
+    ownScripts: each(({ isOn, name }) => (isOn ? name : `${name} · ${texts.connections.states.off}`)),
     websites: each(({ href }) => href),
 
     deleteActivitiesAfter: days,

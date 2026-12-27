@@ -188,11 +188,12 @@ Also under **Settings → Search, statistics, scripts**:
 
 **Statistics** counts visits with Google Analytics, Matomo or Plausible. Give the measurement ID, the address of Matomo
 and the ID of the site there, or the address of Plausible and the domain by which it knows the site; wsctl writes the
-script. When a customer who is signed in has paid an order, the next page that they open tells the service once: the
+script. With **Report paid orders**, the next page that a customer opens after paying tells the service once: the
 number of the order, the amount and what was bought, and nothing about who bought it. Google Analytics gets a purchase,
 Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, which you set up there with that name.
 
-A **Third-party script**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it,
+**Third-party scripts**, such as that of a chat, are up to ten, each with a switch of its own. They run in the order of the list,
+as one may need another. A script takes the code that the maker gives you, without `<script>` around it,
 and the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else.
 If it writes styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Pass on name and email address**, a chat can greet customers by name: its code finds the name in
 `document.currentScript.dataset.wsctlName` and the e-mail address of the account in
@@ -202,7 +203,7 @@ What runs **Only with consent** is asked about in a window that names each servi
 the pages visited, paid orders, or the name and e-mail address. The settings show that window beside the form. An answer
 counts for exactly that. If a service learns more later, or talks to another host, visitors are asked again.
 
-Both run on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
+All of it runs on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
 they do not run either in a browser in which somebody is signed in as staff, nor on pages whose address lets somebody in, such
 as the one to choose a new password. To see them at work, open the pages in a private window. With **Ask visitors first**, they run only once a visitor has
 agreed, in a sheet at the bottom of the page that names them and links to your privacy policy. **Privacy choices** in the foot of

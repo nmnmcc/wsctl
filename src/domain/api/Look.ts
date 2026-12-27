@@ -4,7 +4,7 @@ import { Multipart } from "effect/http";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { StartContents } from "../Front.ts";
+import { ListedPages, StartContents } from "../Front.ts";
 import { LookFile, LookFileKind } from "../Look.ts";
 import { OwnTextInput, TextSearch, TextsFound } from "../OwnWords.ts";
 import { DocumentPreview, DocumentTrial } from "../Preview.ts";
@@ -36,6 +36,8 @@ export class LookApi extends HttpApiGroup.make("look")
      * anything is not on the page, whatever the rules say.
      */
     HttpApiEndpoint.get("startContents", "/look/start", { success: StartContents, error }),
+    /** How many pages search engines find in the map of the site, which is at `/sitemap.xml` as long as they may list them. */
+    HttpApiEndpoint.get("listedPages", "/look/listed-pages", { success: ListedPages, error }),
     /**
      * Shows how a document would be printed with some rules that are tried. Nothing is kept. Staff who may not see the
      * documents of customers get one that is made up, as does everyone before there is any.

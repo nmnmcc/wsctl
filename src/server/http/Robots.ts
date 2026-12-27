@@ -11,14 +11,11 @@ import * as Sitemap from "../Sitemap.ts";
 
 const map = "/sitemap.xml";
 
-/** A map may not have more. */
-const most = 50_000;
-
 const sitemap = Effect.gen(function* () {
   const { settings } = yield* office;
   if (!settings.indexed) return HttpServerResponse.text("Not found", { status: 404 });
   const { url } = yield* Site;
-  const entries = Array.map(Array.take(yield* inquiry(Sitemap.places), most), ({ changedAt, path }) => {
+  const entries = Array.map(yield* inquiry(Sitemap.places), ({ changedAt, path }) => {
     const changed = changedAt === undefined ? "" : `<lastmod>${DateTime.formatIso(changedAt)}</lastmod>`;
     return `<url><loc>${escaped(new URL(path, url).href)}</loc>${changed}</url>`;
   });

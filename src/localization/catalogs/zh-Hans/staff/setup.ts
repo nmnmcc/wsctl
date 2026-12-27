@@ -88,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意窗口",
+      mapped: (count) => plural(count, { other: `站点地图中 ${count.text} 个页面` }),
+      addScript: "添加脚本",
       none: "无",
       measurementId: "衡量 ID",
       url: "服务地址",
@@ -161,7 +163,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "颜色",
       sheet: "样式表",
       found: "搜索引擎",
-      others: "访问统计和外部脚本",
+      others: "访问统计",
+      scripts: "脚本",
       paper: "纸张和徽标",
       documentTexts: "单据文字",
       published: "公开的信息",

@@ -116,6 +116,13 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "Janela de consentimento",
+      mapped: (count) =>
+        plural(count, {
+          one: `${count.text} página no mapa do site`,
+          many: `${count.text} de páginas no mapa do site`,
+          other: `${count.text} páginas no mapa do site`,
+        }),
+      addScript: "Adicionar script",
       none: "Nenhuma",
       measurementId: "ID da métrica",
       url: "Endereço do serviço",
@@ -189,7 +196,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "Cores",
       sheet: "Folha de estilo",
       found: "Mecanismos de busca",
-      others: "Estatísticas e scripts externos",
+      others: "Estatísticas",
+      scripts: "Scripts",
       paper: "Papel e logotipo",
       documentTexts: "Textos dos documentos",
       published: "Informações publicadas",

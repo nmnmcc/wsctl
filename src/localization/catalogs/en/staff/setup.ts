@@ -102,6 +102,10 @@ export const setup = {
   settings: {
     others: {
       window: "Consent window",
+      /** A link to the map for search engines. */
+      mapped: (count: Count) =>
+        plural(count, { one: `${count.text} page in the site map`, other: `${count.text} pages in the site map` }),
+      addScript: "Add script",
       none: "None",
       measurementId: "Measurement ID",
       url: "Service address",
@@ -176,7 +180,8 @@ export const setup = {
       colors: "Colours",
       sheet: "Style sheet",
       found: "Search engines",
-      others: "Statistics and external scripts",
+      others: "Statistics",
+      scripts: "Scripts",
       paper: "Paper and logo",
       documentTexts: "Document texts",
       published: "Published information",

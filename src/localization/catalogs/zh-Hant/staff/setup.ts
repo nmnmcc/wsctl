@@ -88,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意視窗",
+      mapped: (count) => plural(count, { other: `網站地圖中 ${count.text} 個頁面` }),
+      addScript: "新增指令碼",
       none: "無",
       measurementId: "評估 ID",
       url: "服務位址",
@@ -161,7 +163,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "顏色",
       sheet: "樣式表",
       found: "搜尋引擎",
-      others: "流量統計和外部指令碼",
+      others: "流量統計",
+      scripts: "指令碼",
       paper: "紙張和標誌",
       documentTexts: "單據文字",
       published: "公開的資訊",

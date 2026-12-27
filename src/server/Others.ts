@@ -3,22 +3,22 @@
  */
 import { Array, Effect, Schema } from "effect";
 
-import { countingScript, Statistics, type StatisticsService } from "#domain/Others";
+import { countingScript, running, Statistics, type StatisticsService } from "#domain/Others";
 import type { Settings } from "#domain/Settings";
 
 import type { Admitted } from "./http/Policy.ts";
 
 /** The hosts of other makers that the pages for customers may use. */
-export const admittedBy = ({ ownScript, statistics }: Settings): Admitted => ({
-  hosts: [
+export const admittedBy = ({ ownScripts, statistics }: Settings): Admitted => ({
+  hosts: Array.dedupe([
     ...(statistics === null
       ? []
       : statistics._tag === "Google"
-        ? Array.map(countingScript(statistics, true).hosts, (host) => `https://${host}`)
+        ? Array.map(countingScript(statistics, { asks: true, orders: true }).hosts, (host) => `https://${host}`)
         : [statistics.url.origin]),
-    ...(ownScript === null ? [] : Array.map(ownScript.hosts, (host) => `https://${host}`)),
-  ],
-  isStyled: ownScript?.styles ?? false,
+    ...Array.flatMap(running(ownScripts), ({ hosts }) => Array.map(hosts, (host) => `https://${host}`)),
+  ]),
+  isStyled: Array.some(running(ownScripts), ({ styles }) => styles),
 });
 
 /** What each script needs: one that loads another, and one that hears of paid orders. */

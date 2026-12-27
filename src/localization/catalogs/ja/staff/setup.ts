@@ -88,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意の確認画面",
+      mapped: (count) => plural(count, { other: `サイトマップ ${count.text} ページ` }),
+      addScript: "スクリプトを追加",
       none: "なし",
       measurementId: "測定 ID",
       url: "サービスのアドレス",
@@ -161,7 +163,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "色",
       sheet: "スタイルシート",
       found: "検索エンジン",
-      others: "アクセス解析と外部スクリプト",
+      others: "アクセス解析",
+      scripts: "スクリプト",
       paper: "用紙とロゴ",
       documentTexts: "書類の文面",
       published: "公開する内容",

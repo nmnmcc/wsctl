@@ -666,6 +666,44 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("take several scripts of other makers, and show what visitors would be asked about them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/settings/web"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: /^\d+ pages in the site map$/ }).waitFor());
+      const asking = page.getByRole("complementary").filter({ hasText: "Consent window" });
+      const add = asked(() => page.getByRole("button", { name: "Add script" }).click());
+      const fill = (label: string, text: string) =>
+        asked(() =>
+          page
+            .getByRole("textbox", { name: new RegExp(`^${label}`, "u") })
+            .last()
+            .fill(text),
+        );
+      yield* add;
+      yield* fill("Name", "Live chat");
+      yield* fill("Code", "window.chat = 1;");
+      yield* fill("Hosts", "chat.example.net");
+      yield* asked(() => asking.getByText("Live chat").waitFor());
+      // Another one that is not complete yet does not hide the first.
+      yield* add;
+      yield* fill("Hosts", "heat.example.net");
+      yield* asked(() => asking.getByText("chat.example.net").waitFor());
+      yield* fill("Name", "Heat map");
+      yield* fill("Code", "window.heat = 1;");
+      yield* asked(() => asking.getByText("heat.example.net").waitFor());
+      yield* asked(() => page.getByRole("checkbox", { name: "On", exact: true }).last().click());
+      yield* asked(() => asking.getByText("heat.example.net").waitFor({ state: "detached" }));
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let a text be pressed where it stands, and said in other words beside it", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

@@ -1,15 +1,17 @@
-/** Search engines, the service that counts visits, and the script of another maker. */
+/** Search engines, the service that counts visits, and the scripts of other makers. */
 import { Array, Match } from "effect";
+import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import type { Wording } from "#components/Words";
 import { nameOfStatistics, StatisticsService } from "#domain/Others";
 import type { SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 type Values = typeof SettingsForm.Encoded;
 type Statistics = NonNullable<Values["statistics"]>;
-type Script = NonNullable<Values["ownScript"]>;
+type Script = Values["ownScripts"][number];
 type Texts = StaffTexts["setup"]["settings"]["others"];
 
 const blank: { readonly [K in StatisticsService]: Extract<Statistics, { readonly _tag: K }> } = {
@@ -18,7 +20,7 @@ const blank: { readonly [K in StatisticsService]: Extract<Statistics, { readonly
   Plausible: { _tag: "Plausible", url: "https://plausible.io", domain: "" },
 };
 
-const blankScript: Script = { name: "", code: "", hosts: [], asks: true, styles: false, identifies: false };
+const blankScript: Script = { isOn: true, name: "", code: "", hosts: [], asks: true, styles: false, identifies: false };
 
 const statisticsFields = <M>(
   fields: Fields.Fields<M, Values>,
@@ -40,7 +42,13 @@ const statisticsFields = <M>(
   });
 };
 
-const scriptFields = <M>(fields: Fields.Fields<M, Values>, own: Texts, cell: Form.Cell<Script, Values>) => [
+const scriptFields = <M>(
+  fields: Fields.Fields<M, Values>,
+  own: Texts,
+  isOn: string,
+  cell: Form.Cell<Script, Values>,
+) => [
+  fields.checkbox(Form.at(cell, "isOn"), { label: isOn }),
   fields.text(Form.at(cell, "name"), { label: own.scriptName }),
   fields.area(Form.at(cell, "code"), { label: own.code, hint: own.codeHint, rows: 8 }),
   fields.lines(Form.at(cell, "hosts"), { label: own.hosts, hint: own.hostsHint, rows: 3 }),
@@ -50,16 +58,26 @@ const scriptFields = <M>(fields: Fields.Fields<M, Values>, own: Texts, cell: For
 ];
 
 export const webFields = <M>(
+  h: Html.H<M>,
+  words: Wording,
   texts: StaffTexts,
   fields: Fields.Fields<M, Values>,
   said: (name: keyof Values) => Fields.Labelled,
+  /** How many pages the map for search engines has, as long as there is one, and where it is. */
+  map: { readonly pages: number; readonly address: string } | null,
 ) => {
-  const { groups, others: own } = texts.setup.settings;
+  const { isOn, settings } = texts.setup;
+  const { groups, others: own } = settings;
   const { cell } = fields;
   const statistics = cell("statistics");
-  const script = cell("ownScript");
   return [
-    fields.group("found", { label: groups.found }, fields.checkbox(cell("indexed"), said("indexed"))),
+    fields.group(
+      "found",
+      { label: groups.found },
+      fields.checkbox(cell("indexed"), said("indexed")),
+      map !== null &&
+        h.p(h.a.attrs({ href: map.address, rel: "external" }).children(own.mapped(words.format.count(map.pages)))),
+    ),
     fields.group(
       "others",
       { label: groups.others },
@@ -81,13 +99,20 @@ export const webFields = <M>(
         ? []
         : [
             ...statisticsFields(fields, own, { ...statistics, value: statistics.value }),
+            fields.checkbox(cell("statisticsOrders"), said("statisticsOrders")),
             fields.checkbox(cell("statisticsAsks"), said("statisticsAsks")),
           ]),
-      fields.checkbox(
-        { path: "ownScript", value: script.value !== null, set: (isOn) => script.set(isOn ? blankScript : null) },
-        said("ownScript"),
-      ),
-      ...(script.value === null ? [] : scriptFields(fields, own, { ...script, value: script.value })),
+    ),
+    fields.group(
+      "scripts",
+      { label: groups.scripts },
+      fields.entries(cell("ownScripts"), {
+        ...said("ownScripts"),
+        add: own.addScript,
+        blank: blankScript,
+        isOrdered: true,
+        entry: (script) => h.div.class("stack").children(...scriptFields(fields, own, isOn, script)),
+      }),
     ),
   ];
 };

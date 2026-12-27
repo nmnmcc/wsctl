@@ -21,7 +21,7 @@ import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
-import { OwnScript, Statistics } from "./Others.ts";
+import { OwnScripts, Statistics } from "./Others.ts";
 import { OwnAmount, PositiveOwnAmount } from "./OwnAmount.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { PanelLinks } from "./PanelLinks.ts";
@@ -247,11 +247,15 @@ const safeguards = {
 
   /** Whether search engines may list the pages that everyone can read. */
   indexed: setting(Schema.Boolean, true),
-  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
+  /**
+   * The service that counts visits on the pages for customers, whether visitors are asked first, and whether it learns of
+   * paid orders: their numbers, their amounts and what was bought.
+   */
   statistics: setting(Schema.NullOr(Statistics), null),
   statisticsAsks: setting(Schema.Boolean, true),
-  /** A script of another maker on the pages for customers, such as that of a chat. */
-  ownScript: setting(Schema.NullOr(OwnScript), null),
+  statisticsOrders: setting(Schema.Boolean, true),
+  /** Scripts of other makers on the pages for customers, such as that of a chat. */
+  ownScripts: setting(OwnScripts, []),
   /** The own websites of the operator, whose pages may ask the store for prices. */
   websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
 
@@ -733,7 +737,8 @@ export const sectionOf: Readonly<
   indexed: "web",
   statistics: "web",
   statisticsAsks: "web",
-  ownScript: "web",
+  statisticsOrders: "web",
+  ownScripts: "web",
   websites: "website",
   documentPaper: "documents",
   documentLogoWidth: "documents",
