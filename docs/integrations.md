@@ -691,7 +691,8 @@ the cores, the memory and, for containers, the disk can change with it. Proxmox 
 ### Add-ons that change an account
 
 An add-on with **Change to the account of the service** does what an option does, with the same names: a **Setting at
-the panel**, and the **Value** that it has as long as the customer has the add-on. So what used to be in a plan can be
+the panel**, chosen among those that your panels know or entered under **Other setting**, and the **Value** that it has as
+long as the customer has the add-on. So what used to be in a plan can be
 sold apart from it. Left empty, the panel is told the quantity, and the sum if the customer has several add-ons for one
 name.
 

@@ -799,9 +799,11 @@ export const setup = {
   files: {
     homes: "Storage locations",
     here: "This server",
-    held: (count: Count) => plural(count, { one: `${count.text} file`, other: `${count.text} files` }),
-    moving: (count: Count, moving: Count) =>
-      `${plural(count, { one: `${count.text} file`, other: `${count.text} files` })}, still to move: ${moving.text}`,
+    kind: "Type",
+    size: "Size",
+    location: "Location",
+    /** How many files are still to be moved, and those that are. */
+    toMove: "To move",
     saved: "Saved; existing files are moving",
     moveAgain: "Move again",
     movingAgain: "Moving files",

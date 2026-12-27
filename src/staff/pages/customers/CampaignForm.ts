@@ -14,6 +14,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit } from "./Conditions.ts";
+import { FromTemplate } from "./FromTemplate.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
 const group = "campaigns";
@@ -102,6 +103,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
     Part(
       h,
       { title: own.mail },
+      FromTemplate(h, texts, fields, fields.cell("draft"), "Customer"),
       Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
     ),
     isNew ? fields.submit(words.messages.common.save) : form.unsaved > 0 && fields.save(),

@@ -11,7 +11,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Figures, Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Status } from "#components/Show";
 import { InvoiceBadge, OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -29,7 +29,7 @@ import { workName } from "../logs/TroubleText.ts";
 import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
 import { mailTo } from "./EndingService.ts";
-import { GetCourse } from "./GetService.ts";
+import { GetAccount, GetCourse } from "./GetService.ts";
 import { AccountPlaceFields, ListPlaces } from "./ServiceFields.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
@@ -138,6 +138,8 @@ const SetupStates = Html.component({
       args: ({ props: { service }, reads: { visit } }) =>
         service.serverId !== null && visit.sees("Server") ? { params: { id: service.serverId } } : undefined,
     },
+    // One that is there already keeps another one of its name from being made.
+    account: { query: GetAccount, args: ({ props: { service } }) => ({ params: { id: service.id } }) },
   },
 })
   .make({
@@ -148,6 +150,8 @@ const SetupStates = Html.component({
       const { serverPart } = words.messages.vocabulary;
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
       const server = Option.getOrNull(AsyncResult.value(h.queries.server));
+      const account = Option.getOrNull(AsyncResult.value(h.queries.account));
+      const own = texts.sales.service.failed;
       return h.section
         .class("stack")
         .children(
@@ -171,11 +175,19 @@ const SetupStates = Html.component({
                       AnswerBadge(h, texts, answer),
                     ] as const,
                 )),
+            [
+              own.accountAt(h.props.service.username),
+              account?._tag === "Missing"
+                ? Status(h, "quiet", own.missing)
+                : account?._tag === "Found"
+                  ? Status(h, "warn", own.found)
+                  : null,
+            ],
           ]),
         );
     },
   })
-  .pipe(Component.provide([GetOrderNow.layer, GetServer.layer]));
+  .pipe(Component.provide([GetOrderNow.layer, GetServer.layer, GetAccount.layer]));
 
 /** Whoever ordered it without a mail does not have to think of that again. */
 const isWelcomed = ({ failedSetup }: StaffServiceView) => failedSetup?.isWelcomed ?? true;

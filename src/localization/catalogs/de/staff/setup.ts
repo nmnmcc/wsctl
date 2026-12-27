@@ -765,9 +765,10 @@ export const setup: StaffTexts["setup"] = {
   files: {
     homes: "Speicherorte",
     here: "Dieser Server",
-    held: (count: Count) => plural(count, { one: `${count.text} Datei`, other: `${count.text} Dateien` }),
-    moving: (count: Count, moving: Count) =>
-      `${plural(count, { one: `${count.text} Datei`, other: `${count.text} Dateien` })}, noch zu verschieben: ${moving.text}`,
+    kind: "Art",
+    size: "Größe",
+    location: "Speicherort",
+    toMove: "Zu verschieben",
     saved: "Gespeichert; vorhandene Dateien werden verschoben",
     moveAgain: "Erneut verschieben",
     movingAgain: "Dateien werden verschoben",

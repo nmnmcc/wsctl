@@ -677,7 +677,7 @@ needs a role with **Everything**.
 
 Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in
 the background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy
-removed, so a move that breaks off loses nothing. The page counts for each kind what is still to move. A file that
+removed, so a move that breaks off loses nothing. The page has the number and the size of each kind, and a bar for each that moves. A file that
 cannot be moved is tried again like all [work in the background](#work-in-the-background), and is then in **Operations →
 Status → Health**. **Move again** on the page, or the next daily work, goes on from where it stopped.
 

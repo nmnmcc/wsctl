@@ -229,6 +229,15 @@ export const Retirement = Schema.Struct({
 });
 export type Retirement = typeof Retirement.Type;
 
+/** What else there is of a product whose sale ends. All of it stays as it is. */
+export const RetirementOutlook = Schema.Struct({
+  /** Orders that staff have not accepted yet. */
+  pendingOrders: Schema.Int,
+  /** Promotions that are for this product by name and have not ended. */
+  promotions: Schema.Int,
+});
+export type RetirementOutlook = typeof RetirementOutlook.Type;
+
 /** How much there is of a product. */
 export const Supply = Schema.Struct({
   /** How many are left. There is no limit without a number. */

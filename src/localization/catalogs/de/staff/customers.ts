@@ -493,6 +493,7 @@ export const customers: StaffTexts["customers"] = {
     template: "Vorlage",
     noTemplate: "Keine",
     templateHint: "Ersetzt den Text unten",
+    fromTemplate: "Mit einer Vorlage beginnen",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Empfang im Konto",
     outsider: "Sieht im Konto nicht, worum es in dieser E-Mail geht",

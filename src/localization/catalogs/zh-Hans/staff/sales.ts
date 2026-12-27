@@ -257,6 +257,9 @@ export const sales: StaffTexts["sales"] = {
     /** One that its panel could not set up. */
     failed: {
       attempts: "尝试记录",
+      accountAt: (username) => (username === "" ? "账户" : `账户 ${username}`),
+      missing: "尚不存在",
+      found: "已存在",
       all: (count: string) => `全部 ${count} 次`,
       last: "最后尝试",
       answer: "响应",

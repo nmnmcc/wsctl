@@ -17,12 +17,12 @@ import { Language } from "#domain/Language";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { draftLayers } from "../setup/Drafts.ts";
 import { CampaignInputs, EditCampaign, EditForm, filled } from "./CampaignForm.ts";
 import { CampaignMenu } from "./CampaignMenu.ts";
 import { CampaignReaders, GetReadership } from "./CampaignReaders.ts";
 import { CampaignSending } from "./CampaignSending.ts";
 import { conditionLayers, CustomerFacts } from "./Conditions.ts";
+import { writingLayers } from "./FromTemplate.ts";
 import { CampaignBadge, Halted } from "./Progress.ts";
 import { Opened, Written } from "./Writing.ts";
 
@@ -126,4 +126,4 @@ export const CampaignDraft = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetReadership.layer, EditCampaign.layer, ...conditionLayers, ...draftLayers]));
+  .pipe(Component.provide([GetReadership.layer, EditCampaign.layer, ...conditionLayers, ...writingLayers]));

@@ -211,11 +211,12 @@ const counted = Effect.gen(function* () {
 });
 
 const filesIn = (rows: ReadonlyArray<Counted>) => Number.sumAll(Array.map(rows, Struct.get("files")));
+const bytesIn = (rows: ReadonlyArray<Counted>) => Number.sumAll(Array.map(rows, Struct.get("bytes")));
 
 /** How many files there are of all kinds, and how large they are together. */
 export const total = Effect.map(counted, (rows) => ({
   files: filesIn(rows),
-  bytes: Number.sumAll(Array.map(rows, Struct.get("bytes"))),
+  bytes: bytesIn(rows),
 }));
 
 export const view = Effect.gen(function* () {
@@ -255,6 +256,7 @@ export const view = Effect.gen(function* () {
         kind,
         home,
         files: filesIn(ofKind),
+        bytes: bytesIn(ofKind),
         elsewhere: filesIn(Array.filter(ofKind, ({ storeId }) => storeId !== home)),
       };
     }),

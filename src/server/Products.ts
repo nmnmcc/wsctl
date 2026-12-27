@@ -1,5 +1,5 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
 
@@ -41,11 +41,14 @@ import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import {
   optionGroupProducts,
+  orders,
   productAddons,
   products,
   productTraits,
   productTrials,
   productUpgrades,
+  promotionProducts,
+  promotions,
   services,
 } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
@@ -551,6 +554,24 @@ export const setStatus = Effect.fn("Products.setStatus")((id: ProductId, status:
   // An end of its sale that is still to come stays as it is.
   sell(id, (before) => ({ status, ...(before.status === "retired" ? endless : {}) })),
 );
+
+/** What else there is of a product before its sale ends. */
+export const outlook = Effect.fn("Products.outlook")(function* (id: ProductId) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const ofIt = read.select({ id: services.orderId }).from(services).where(eq(services.productId, id));
+  const named = read
+    .select({ id: promotionProducts.promotionId })
+    .from(promotionProducts)
+    .where(eq(promotionProducts.productId, id));
+  return yield* Effect.all({
+    pendingOrders: read.$count(orders, and(eq(orders.status, "pending"), inArray(orders.id, ofIt))),
+    promotions: read.$count(
+      promotions,
+      and(inArray(promotions.id, named), or(isNull(promotions.endsOn), gte(promotions.endsOn, today))),
+    ),
+  });
+});
 
 /** Ends the sale of a product, at once or on a later day. */
 export const retire = Effect.fn("Products.retire")(function* (id: ProductId, { on, replacementId }: Retirement) {

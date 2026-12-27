@@ -77,6 +77,8 @@ export const KindView = Schema.Struct({
   kind: FileKind,
   home: Schema.NullOr(StoreId),
   files: Schema.Int,
+  /** How large all of them are together. */
+  bytes: Schema.Int,
   /** How many of them lie elsewhere still, and are being moved. */
   elsewhere: Schema.Int,
 });

@@ -144,7 +144,8 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
 
       yield* goTo({ attachments: id });
       assert.deepStrictEqual(yield* World.waiting, ["move"]);
-      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 2, elsewhere: 2 });
+      const bytes = "on the machine".length + "planned on the machine".length;
+      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 2, bytes, elsewhere: 2 });
       yield* World.work;
       World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 2, elsewhere: 0 });
       assert.deepStrictEqual(yield* stored, []);

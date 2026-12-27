@@ -1,9 +1,11 @@
 /** Where files are kept: on this server, or in buckets of object stores, chosen for each kind of file. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Number, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Meter } from "#components/Control";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -11,7 +13,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Head, Part } from "#components/Record";
+import { Figures, Head, Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
@@ -29,6 +31,11 @@ class GetFiles extends UiHttpApi.QueryService<GetFiles>()("staff/GetFiles", {
   ...queries,
   group,
   endpoint: "files",
+  // Files that move get fewer without anybody doing something here.
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && Array.some(result.value.kinds, ({ elsewhere }) => elsewhere > 0)
+      ? "10 seconds"
+      : undefined,
 }) {}
 class AddStore extends UiHttpApi.CommandService<AddStore>()("staff/AddStore", {
   ...commands,
@@ -162,7 +169,14 @@ export const Files = Html.component({
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.files, (files) => {
               const { kinds, stores } = files;
-              const elsewhere = Array.reduce(kinds, 0, (sum, kind) => sum + kind.elsewhere);
+              const moving = Array.filter(kinds, ({ elsewhere }) => elsewhere > 0);
+              const sumOf = (what: "bytes" | "elsewhere" | "files") =>
+                Number.sumAll(Array.map(kinds, Struct.get(what)));
+              const nameOf = (home: StoreId | null) =>
+                Option.match(
+                  Array.findFirst(stores, ({ id }) => id === home),
+                  { onNone: () => own.here, onSome: Struct.get("name") },
+                );
               const choices = Array.map(stores, ({ id, name }) => ({ value: id, label: name }));
               return h.div.class("stack stack-l").children(
                 Editing(h, h.props.route.search.edit, stores, {
@@ -185,6 +199,31 @@ export const Files = Html.component({
                       }),
                   },
                 }),
+                Figures(h, [
+                  [own.files, format.number(sumOf("files"))],
+                  [own.size, format.fileSize(sumOf("bytes"))],
+                  [own.toMove, moving.length === 0 ? null : format.number(sumOf("elsewhere"))],
+                ]),
+                moving.length > 0 &&
+                  h.section
+                    .class("card stack")
+                    .attr("aria-label", own.toMove)
+                    .children(
+                      ...Array.map(moving, ({ elsewhere, files: held, home, kind }) =>
+                        h.div.key(kind).children(
+                          Meter(h, {
+                            label: `${messages.vocabulary.fileKind[kind]} → ${nameOf(home)}`,
+                            end: `${format.number(held - elsewhere)} / ${format.number(held)}`,
+                            value: held - elsewhere,
+                            most: held,
+                          }),
+                        ),
+                      ),
+                      // A move that has failed is tried again by itself, and at once by this.
+                      h.div(
+                        MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } }),
+                      ),
+                    ),
                 Part(
                   h,
                   { title: own.homes },
@@ -193,23 +232,31 @@ export const Files = Html.component({
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
-                        ...Array.map(kinds, ({ elsewhere: moving, files: held, kind }) =>
-                          fields.optionalSelect(fields.cell(kind), {
-                            label: messages.vocabulary.fileKind[kind],
-                            hint:
-                              moving === 0
-                                ? own.held(format.count(held))
-                                : own.moving(format.count(held), format.count(moving)),
-                            options: choices,
-                            none: own.here,
-                          }),
-                        ),
+                        Table(h, words, {
+                          rows: kinds,
+                          key: ({ kind }) => kind,
+                          empty: { add: null },
+                          columns: [
+                            { name: own.kind, cell: ({ kind }) => messages.vocabulary.fileKind[kind] },
+                            { name: own.files, isNumber: true, cell: ({ files: held }) => format.number(held) },
+                            { name: own.size, isNumber: true, cell: ({ bytes }) => format.fileSize(bytes) },
+                            {
+                              name: own.location,
+                              cell: ({ kind }) =>
+                                h.div.class("cell-field").children(
+                                  fields.optionalSelect(fields.cell(kind), {
+                                    label: `${own.location}, ${messages.vocabulary.fileKind[kind]}`,
+                                    options: choices,
+                                    none: own.here,
+                                  }),
+                                ),
+                            },
+                          ],
+                        }),
                         fields.submit(save),
                       );
                     },
                   }),
-                  elsewhere > 0 &&
-                    h.div(MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } })),
                 ),
                 Part(
                   h,
