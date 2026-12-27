@@ -513,6 +513,7 @@ export const catalog: StaffTexts["catalog"] = {
       before: "Alte Kosten",
       after: "Neue Kosten",
       change: "Änderung",
+      moves: { dearer: "Teurer", cheaper: "Günstiger" },
       byRule: "Preis nach Regel",
       nothing: "Keine Kostenänderungen",
       scope: "Endungen",

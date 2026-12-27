@@ -3,8 +3,8 @@
  * rules that make the one from the other. A rule stays with its extension, so
  * that its prices can follow once a registrar asks something else.
  */
-import { and, count, desc, eq, ilike, inArray, isNull, lt, max, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, Predicate, Record, Stream, Struct } from "effect";
+import { and, count, desc, eq, gt, ilike, inArray, isNull, lt, max, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, DateTime, Effect, HashMap, Option, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type Asked, Kind, marginOf, mostUsed, type PriceRule, stepsOf, type Yearly } from "#domain/Costs";
@@ -12,6 +12,7 @@ import { NotFound } from "#domain/Errors";
 import {
   type CostChange,
   type CostChangeFilter,
+  type CostMove,
   type CostState,
   type ExtensionEntry,
   type ExtensionLook,
@@ -37,7 +38,7 @@ import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last } from "./database/Position.ts";
 import { costChanges, domainExtras, domains, registrarCosts, tldPrices, tlds } from "./database/schema/index.ts";
-import { containing } from "./database/Search.ts";
+import { containing, within } from "./database/Search.ts";
 import * as Extensions from "./Extensions.ts";
 import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
@@ -369,12 +370,22 @@ export const offers = Effect.fn("ExtensionPrices.offers")(function* ({ extension
   } satisfies ExtensionOffers;
 });
 
+const amountOf = (cost: SQLWrapper) => sql`(${cost} ->> 'amount')::numeric`;
+const isInOneCurrency = sql`${costChanges.before} ->> 'currency' = ${costChanges.after} ->> 'currency'`;
+
+/** Whether a registrar asks more than before, or less. What it asks in another currency from then on cannot be told by the amounts. */
+const hasMoved: Readonly<Record<CostMove, SQL | undefined>> = {
+  dearer: and(isInOneCurrency, gt(amountOf(costChanges.after), amountOf(costChanges.before))),
+  cheaper: and(isInOneCurrency, lt(amountOf(costChanges.after), amountOf(costChanges.before))),
+};
+
 /** What registrars have changed, the latest first. */
 export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: CostChangeFilter) {
   const { read } = yield* Database;
   const all = yield* books;
   const domainsWith = yield* held;
-  const { before, registrar, search, show } = filter;
+  const { before, from, moved, registrar, search, show, until } = filter;
+  const { settings } = yield* Office;
   const found = yield* read
     .select(Struct.pick(costChanges, ["id", "registrar", "tld", "kind", "before", "after", "changedAt"]))
     .from(costChanges)
@@ -384,6 +395,12 @@ export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: C
         registrar === undefined ? undefined : eq(costChanges.registrar, registrar),
         search === undefined || search === "" ? undefined : ilike(costChanges.tld, containing(search)),
         show === "all" ? undefined : sql`${tlds.tld} is not null`,
+        moved === undefined ? undefined : hasMoved[moved],
+        within(costChanges.changedAt, {
+          ...(from === undefined ? {} : { from }),
+          ...(until === undefined ? {} : { until }),
+          zone: DateTime.zoneToString(settings.timeZone),
+        }),
         before === undefined ? undefined : lt(costChanges.id, before),
       ),
     )

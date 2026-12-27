@@ -355,8 +355,14 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
 - Customers see the new price and the first day that costs it on the page of the service or domain.
 - A service has one planned price at most. It is dropped if the service gets another price, plan or owner before, or ends.
 
-The page of a price change shows who got the mail, who did not, and who pays the new price already. **Withdraw** takes it back as
-long as nobody was invoiced at a new price. Nobody is told of that, so if the mails are out, [write to these
+The page of a price change shows who got the mail, who did not, and who pays the new price already. As long as its day has not come and
+nobody was invoiced at a new price, it is yours to change:
+
+- **Edit** gives it other prices, another day or another reason. If the mails are out, everybody whom it is for gets a new one, so that it
+  counts as many days later again as your notice says.
+- **Withdraw** takes it back.
+
+Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
 in which you put right what was wrong.
 
@@ -1333,7 +1339,8 @@ registrar asks in another currency is converted by your [exchange rates](#severa
 names the currency: add it with its rate.
 
 **Cost changes** is the list of what registrars have changed, with the old and the new cost, your price and margin, and what
-[your rule](#prices-from-a-registrar) would make of the new cost. **Cost changed** in the list of extensions has those of the last
+[your rule](#prices-from-a-registrar) would make of the new cost. It can be narrowed to what became **Dearer** or **Cheaper** and to
+some days, and what you choose in it can be priced anew, edited or taken off sale at once. **Cost changed** in the list of extensions has those of the last
 30 days.
 
 An extension that is **Off sale** is not in the store any more: nobody can register or transfer a domain with it. Domains that
@@ -2068,7 +2075,8 @@ then customers find it only at a service that they have. Staff can add it to any
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 **Products → Options and add-ons** lists them with the products that they are sold with, their prices, and how many services
-have one. It can be narrowed to the add-ons of one product.
+have one. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
+that are in one state.
 
 ## The end of a service
 

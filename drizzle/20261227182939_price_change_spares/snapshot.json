@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55df01d6-91af-4991-babf-93d1a914c32d",
+  "prevIds": [
+    "31fc99ba-1b68-4188-ad39-640d44615ab3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "price_changes",
+        "spares_unlisted"
+      ],
+      "writes": [
+        "s|col|public.price_changes.spares_unlisted",
+        "n|col|public.price_changes.spares_unlisted",
+        "e|col|public.price_changes.spares_unlisted"
+      ],
+      "reads": [
+        "n|tbl|public.price_changes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "price_changes",
+        "spares_promoted"
+      ],
+      "writes": [
+        "s|col|public.price_changes.spares_promoted",
+        "n|col|public.price_changes.spares_promoted",
+        "e|col|public.price_changes.spares_promoted"
+      ],
+      "reads": [
+        "n|tbl|public.price_changes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "spares_unlisted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "spares_promoted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

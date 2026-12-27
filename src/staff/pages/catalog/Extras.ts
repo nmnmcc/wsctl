@@ -17,7 +17,9 @@ import { OptionGroupId, ProductId } from "#domain/Ids";
 import type { OptionGroupEntry } from "#domain/Options";
 import type { ProductEntry } from "#domain/Products";
 import type { InEach } from "#domain/Translated";
+import { ProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { moduleName } from "#localization/Cells";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -30,6 +32,9 @@ import { ArrangeProducts, GetProductIncomes, namesOf, ProductTable, shareOf } fr
 const { OptionGroup: optionsAddress, Product: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Started: { id: ProductId }, GroupAdded: { id: OptionGroupId } });
+
+/** What sets an add-on up: a panel by its name, a change of the account of its service, or staff. */
+const deliveryOf = ({ feature, module }: ProductEntry) => (feature === null ? (module ?? "Staff") : "Feature");
 
 /** The groups of options, with what is chosen of them and what they add to a price. */
 const OptionTable = <M>(
@@ -107,6 +112,10 @@ export const Extras = Html.component({
         Array.some(names, (name) => String.includes(sought)(String.toLowerCase(words.translate(name))));
       const goesWith = (own: ReadonlyArray<ProductId>) =>
         search.productId === undefined || Array.contains(own, search.productId);
+      const isLike = (product: ProductEntry) =>
+        (search.delivery ?? deliveryOf(product)) === deliveryOf(product) &&
+        (search.status ?? product.status) === product.status;
+      const deliveries = { Staff: catalog.products.noPanel, Feature: catalog.products.feature };
 
       return Page(h, {
         props: { title: titles.Extras },
@@ -146,7 +155,10 @@ export const Extras = Html.component({
               ({ options, products }) => {
                 const addons = Array.filter(products, ({ place }) => place === null);
                 const hosts = Array.filter(products, ({ place }) => place !== null);
-                const wanted = Array.filter(addons, ({ name, parents }) => isFound(name) && goesWith(parents));
+                const wanted = Array.filter(
+                  addons,
+                  (product) => isFound(product.name) && goesWith(product.parents) && isLike(product),
+                );
                 return h.div.class("stack stack-l").children(
                   Filter(
                     h,
@@ -156,6 +168,24 @@ export const Extras = Html.component({
                       name: "productId",
                       value: search.productId,
                       options: Array.map(hosts, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+                    }),
+                    FilterChoice({
+                      label: catalog.products.setup,
+                      name: "delivery",
+                      value: search.delivery,
+                      options: Array.map(Array.dedupe(Array.map(addons, deliveryOf)), (value) => ({
+                        value,
+                        label:
+                          value === "Staff" || value === "Feature"
+                            ? deliveries[value]
+                            : moduleName(value, words.naming),
+                      })),
+                    }),
+                    FilterChoice({
+                      label: catalog.state,
+                      name: "status",
+                      value: search.status,
+                      options: Array.map(ProductStatus.literals, (value) => ({ value, label: catalog.status[value] })),
                     }),
                   ),
                   Part(
@@ -169,20 +199,23 @@ export const Extras = Html.component({
                       hosts,
                     }),
                   ),
-                  Part(
-                    h,
-                    { title: titles.OptionGroups },
-                    OptionTable(
+                  // Options are neither set up nor sold by themselves, so that who asks for that means no options.
+                  search.delivery === undefined &&
+                    search.status === undefined &&
+                    Part(
                       h,
-                      words,
-                      texts,
-                      Array.filter(
-                        options,
-                        ({ name, options: all, products: own }) => isFound(name, ...all) && goesWith(own),
+                      { title: titles.OptionGroups },
+                      OptionTable(
+                        h,
+                        words,
+                        texts,
+                        Array.filter(
+                          options,
+                          ({ name, options: all, products: own }) => isFound(name, ...all) && goesWith(own),
+                        ),
+                        products,
                       ),
-                      products,
                     ),
-                  ),
                 );
               },
             ),

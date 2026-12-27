@@ -498,6 +498,7 @@ export const catalog: StaffTexts["catalog"] = {
       before: "旧成本",
       after: "新成本",
       change: "变化",
+      moves: { dearer: "上涨", cheaper: "下降" },
       byRule: "规则价格",
       nothing: "没有成本变化",
       scope: "后缀",
