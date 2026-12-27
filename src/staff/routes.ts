@@ -562,8 +562,8 @@ export const StaffRoute = Route.union({
   Affiliates: Route.make("/admin/affiliates", {
     search: {
       ...AffiliateFilter.fields,
-      /** `pay` is about those that are chosen in the list, and `all` about all of them. */
-      form: Schema.optionalKey(Schema.Literals(["new", "pay", "all"])),
+      /** `pay` is about those that are chosen in the list, `all` about all of them, and `rules` about the programme. */
+      form: Schema.optionalKey(Schema.Literals(["new", "pay", "all", "rules"])),
     },
   }),
   Affiliate: Route.make("/admin/affiliates/:id", {

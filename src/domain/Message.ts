@@ -335,6 +335,8 @@ export const Message = Schema.TaggedUnion({
   PayoutRequested: { amount: Money, account: AccountEnding },
   PayoutSent: { amount: Money, account: AccountEnding, reference: Schema.String },
   PayoutDeclined: { amount: Money, reason: Schema.String },
+  /** What an affiliate earns from a day on. */
+  AffiliateTerms: { affiliateId: AffiliateId, startsOn: CalendarDate },
   /** What came through the link of an affiliate in a month. */
   AffiliateMonthly: { affiliateId: AffiliateId, span: Span },
   /** The statement of the account for some days. */
@@ -610,6 +612,7 @@ const mails = {
   PayoutRequested: ["invoice", "billing"],
   PayoutSent: ["invoice", "billing"],
   PayoutDeclined: ["invoice", "billing"],
+  AffiliateTerms: ["affiliate", "billing"],
   AffiliateMonthly: ["affiliate", "billing"],
   Statement: ["invoice", "billing"],
   TaxIdUnknown: ["invoice", "customers"],

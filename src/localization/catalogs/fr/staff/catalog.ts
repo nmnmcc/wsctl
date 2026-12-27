@@ -186,6 +186,13 @@ export const catalog: StaffTexts["catalog"] = {
     unschedule: "Annuler la programmation",
     firstPublished: "Première publication",
     priceBecame: (price) => `Prix ${price}`,
+    ahead: {
+      begins: (code: string): string => `${code} commence`,
+      ends: (code: string): string => `${code} se termine`,
+      publish: (parts: string): string => `Publication : ${parts}`,
+      retired: "Retiré de la vente",
+      repriced: "Nouveau prix pour les clients",
+    },
     versions: "Versions",
     noVersions: "Pas encore publié",
     pricesAndServices: "Prix et services",

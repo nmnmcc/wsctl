@@ -10,7 +10,6 @@ import {
   CommissionColumn,
   type OwnTerms,
   type PromotedProduct,
-  rememberedDays,
   shownMonths,
   stateOf,
 } from "#domain/Affiliates";
@@ -90,7 +89,7 @@ export const view = Effect.gen(function* () {
 }).pipe(Effect.withSpan("OwnAffiliate.view"));
 
 /** What is earned, as the affiliate reads it. */
-const told = Effect.fnUntraced(function* ({ commission, recurring }: AffiliateTerms) {
+export const told = Effect.fnUntraced(function* ({ commission, recurring }: AffiliateTerms) {
   const { currency } = yield* Account;
   return {
     recurring,
@@ -105,7 +104,7 @@ const told = Effect.fnUntraced(function* ({ commission, recurring }: AffiliateTe
 const promoted = Effect.gen(function* () {
   const { read } = yield* Database;
   const { currency } = yield* Account;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const { groups } = yield* Store.front({ customerId: null, language: settings.language, currency: currency.code });
   const offered = Array.flatMap(groups, ({ products, slug: group }) =>
     Array.map(products, (product) => ({ ...product, group })),
@@ -115,7 +114,7 @@ const promoted = Effect.gen(function* () {
     columns: { id: true, name: true, commission: true, taxable: true },
   });
   const { taxes } = yield* Taxes.of(Store.unknown);
-  const { withProduct } = yield* Affiliates.termsNow;
+  const { withProduct } = yield* Affiliates.termsOn(today);
   return yield* Effect.forEach(
     Array.flatMap(offered, ({ group, id, offers: [{ cycle, price }], slug }) =>
       price > 0
@@ -145,13 +144,14 @@ const promoted = Effect.gen(function* () {
 
 /** What the account earns with whom it brings, or would earn if it joined. */
 export const program = Effect.gen(function* () {
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
+  const { toBank, usual } = yield* Affiliates.termsOn(today);
   return {
-    ...(yield* told((yield* Affiliates.termsNow).usual)),
-    remembersFor: rememberedDays,
+    ...(yield* told(usual)),
+    remembersFor: settings.affiliatesRememberedFor,
     maturesAfter: settings.commissionMaturesAfter,
     minimum: yield* accountMoney(yield* Affiliates.minimumNow),
-    toBank: settings.commissionToBank,
+    toBank,
     products: yield* promoted,
   } satisfies AffiliateProgram;
 }).pipe(Effect.withSpan("OwnAffiliate.program"));

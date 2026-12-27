@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     security: "Anmeldung und Sicherheit",
     retention: "Aufbewahrung von Daten",
-    features: "Optionale Funktionen",
+    projects: "Projekte",
+    affiliates: "Partnerprogramm",
     support: "Support",
     content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
@@ -235,6 +236,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Wartezeit" },
     minimumPayout: { label: "Mindestauszahlung" },
     commissionToBank: { label: "Auszahlung von Provisionen auf Bankkonten" },
+    commissionRenews: { label: "Provision gilt für" },
+    affiliatesRememberedFor: { label: "Zuordnungszeitraum" },
+    affiliatesJoin: { label: "Kundschaft kann selbst beitreten" },
+    affiliatesTold: { label: "Monatszahlen des Partnerprogramms" },
 
     closeTicketsAfter: { label: "Anfragen ohne Rückmeldung schließen" },
     ticketNumbers: {

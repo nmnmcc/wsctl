@@ -19,7 +19,7 @@ export const CommissionFields = <M, Whole extends object>(
   { billing: { affiliate: own } }: StaffTexts,
   currency: Currency | undefined,
   { path, set, value }: Form.Cell<Earned, Whole>,
-  { canBeNothing }: { readonly canBeNothing: boolean },
+  { canBeNothing, hint }: { readonly canBeNothing: boolean; readonly hint?: string },
 ) => {
   const agreed = Predicate.isString(value) ? null : { path, set, value };
   const kindOf = Predicate.isString(value) ? value : value.commission._tag;
@@ -47,7 +47,7 @@ export const CommissionFields = <M, Whole extends object>(
   return [
     fields.select(kind, {
       label: own.kind,
-      hint: own.editHint,
+      hint,
       options: [
         { value: "usual", label: own.usual },
         ...(canBeNothing ? [{ value: "nothing", label: own.nothing } as const] : []),

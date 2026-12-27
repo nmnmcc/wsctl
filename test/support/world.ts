@@ -1309,6 +1309,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
   gateway: null,
   hasProjects: false,
   hasPayMethods: false,
+  isAffiliate: false,
 });
 
 /** Adds an account as it is kept, with the area of its address known. */

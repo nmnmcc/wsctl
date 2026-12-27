@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "帳戶",
     security: "登入與安全",
     retention: "資料保留",
-    features: "選用功能",
+    projects: "專案",
+    affiliates: "推廣夥伴",
     support: "支援",
     content: "說明、最新消息與網路",
     mails: "郵件",
@@ -229,6 +230,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等候期" },
     minimumPayout: { label: "最低提取金額" },
     commissionToBank: { label: "佣金可提取至銀行帳戶" },
+    commissionRenews: { label: "佣金適用於" },
+    affiliatesRememberedFor: { label: "歸屬期" },
+    affiliatesJoin: { label: "客戶可自行加入" },
+    affiliatesTold: { label: "推廣月報" },
 
     closeTicketsAfter: { label: "關閉無回應的工單" },
     ticketNumbers: {

@@ -93,6 +93,8 @@ export const CustomerSession = Schema.Struct({
   hasProjects: Schema.Boolean,
   /** Whether payment methods are kept for the account, also where no way of now takes one. */
   hasPayMethods: Schema.Boolean,
+  /** Whether the account takes part in the affiliate programme. */
+  isAffiliate: Schema.Boolean,
 });
 export type CustomerSession = typeof CustomerSession.Type;
 

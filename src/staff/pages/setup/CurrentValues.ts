@@ -79,10 +79,8 @@ export const currentValues = (
 
     look: together(rules.brandColor, own.look.corners[rules.brandCorners]),
     SitePages: now.parts(format.count(Array.filter(rules.startParts, ({ isShown }) => isShown).length)),
-    features: together(
-      rules.affiliates ? setting.affiliates.label : null,
-      rules.projects ? setting.projects.label : null,
-    ),
+    projects: onOff(rules.projects),
+    Affiliates: onOff(rules.affiliates),
     SiteClosing: state.isClosed ? now.closed : now.open,
     OwnWords: number(state.ownWords),
     documents: own.documents.paper[rules.documentPaper],

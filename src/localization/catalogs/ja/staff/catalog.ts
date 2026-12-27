@@ -166,6 +166,13 @@ export const catalog: StaffTexts["catalog"] = {
     unschedule: "予約を取り消す",
     firstPublished: "初回公開",
     priceBecame: (price) => `価格 ${price}`,
+    ahead: {
+      begins: (code: string): string => `${code} 開始`,
+      ends: (code: string): string => `${code} 終了`,
+      publish: (parts: string): string => `公開：${parts}`,
+      retired: "販売終了",
+      repriced: "既存顧客の新価格",
+    },
     versions: "バージョン",
     noVersions: "まだ公開されていません",
     pricesAndServices: "価格とサービス",

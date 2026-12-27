@@ -92,6 +92,8 @@ export const rule: Messages["rule"] = {
   address_unproven: "此人的电子邮件地址尚未验证",
   addon_not_offered: "服务不提供此附加服务",
   affiliates_disabled: "推广计划未开放",
+  affiliates_invited: "推广计划仅限受邀加入",
+  terms_too_early: "开始日期已过",
   affiliate_unknown: "客户不在推广计划中",
   affiliate_is_customer: "自己的订单不计佣金",
   project_customer_linked: "项目已有其客户的工单、账单或已计费的工作",

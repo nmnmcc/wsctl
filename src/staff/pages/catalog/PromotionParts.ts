@@ -1,11 +1,20 @@
 /** What a promotion takes off, for what and how long, as its list and its page say it. */
 import { Array } from "effect";
+import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { PromotionEntry, PromotionInput, PromotionStanding } from "#domain/Promotions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { queries } from "../../Client.ts";
+
+export class ListPromotions extends UiHttpApi.QueryService<ListPromotions>()("staff/ListPromotions", {
+  ...queries,
+  group: "catalog",
+  endpoint: "promotions",
+}) {}
 
 type Catalog = StaffTexts["catalog"];
 

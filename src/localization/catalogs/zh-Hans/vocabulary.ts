@@ -219,6 +219,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Collections: "已委托催收",
   },
   commissionState: { maturing: "待确认", payable: "可提取", takenBack: "已收回" },
+  commissionFor: { first: "首次付款", every: "首次付款和续费" },
   quoteWish: { Change: "申请修改", Again: "重新申请" },
   payoutSource: { commission: "佣金", credit: "余额" },
   feeStanding: { offered: "待接受", accepted: "已接受", declined: "已拒绝", withdrawn: "已撤回", expired: "已过期" },

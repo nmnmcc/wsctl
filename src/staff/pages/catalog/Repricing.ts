@@ -40,6 +40,11 @@ import { Texts } from "../../Texts.ts";
 
 const group = "priceChanges";
 
+export class ListPriceChanges extends UiHttpApi.QueryService<ListPriceChanges>()("staff/ListPriceChanges", {
+  ...queries,
+  group: "priceChanges",
+  endpoint: "list",
+}) {}
 export class GetPriceChange extends UiHttpApi.QueryService<GetPriceChange>()("staff/GetPriceChange", {
   ...queries,
   group: "priceChanges",

@@ -2037,20 +2037,34 @@ export const affiliates = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     code: text().notNull(),
-    /** What was agreed with them, or nothing if they earn what all others do. */
-    commission: json(Charge),
-    /** Whether it was agreed that renewals earn commission too. */
-    recurring: boolean().notNull().default(false),
+    /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
+    toBank: boolean(),
     /** The last day of the month about which they were told what it brought. */
     toldUntil: day(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
+  (t) => [unique("affiliates_one_per_customer").on(t.customerId), unique("affiliates_code_taken").on(t.code)],
+);
+
+/** What an affiliate earns from a day on, until the next such day. Before the first one, it is what all others earn. */
+export const affiliateTerms = snakeCase.table(
+  "affiliate_terms",
+  {
+    affiliateId: uuid()
+      .$type<AffiliateId>()
+      .notNull()
+      .references(() => affiliates.id, { onDelete: "cascade" }),
+    startsOn: day().notNull(),
+    /** What was agreed with them, or nothing if they earn what all others do. */
+    commission: json(Charge),
+    /** Whether it was agreed that renewals earn commission too. */
+    recurring: boolean().notNull(),
+  },
   (t) => [
-    unique("affiliates_one_per_customer").on(t.customerId),
-    unique("affiliates_code_taken").on(t.code),
-    check("affiliates_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
+    primaryKey({ columns: [t.affiliateId, t.startsOn] }),
+    check("affiliate_terms_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
   ],
 );
 
