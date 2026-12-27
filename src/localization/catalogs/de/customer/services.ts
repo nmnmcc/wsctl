@@ -272,6 +272,7 @@ export const services: CustomerTexts["services"] = {
   },
   cancel: {
     title: "Dienst kündigen",
+    of: (name: string) => `${name} kündigen`,
     unpaid: "Offene Rechnung",
     end: "Ende",
     endOfTerm: (day: string) => `${day}, Ende der Laufzeit`,

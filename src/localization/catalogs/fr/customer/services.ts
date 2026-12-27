@@ -278,6 +278,7 @@ export const services: CustomerTexts["services"] = {
   },
   cancel: {
     title: "Résilier le service",
+    of: (name: string) => `Résilier ${name}`,
     unpaid: "Facture impayée",
     end: "Fin",
     endOfTerm: (day: string) => `${day}, à l’échéance`,

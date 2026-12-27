@@ -4,13 +4,19 @@ import { Array } from "effect";
 import { type CustomerNeed, isOnErrand, mayAccess } from "#domain/Access";
 import { type OwnServiceView, ServicePart } from "#domain/Services";
 import type { CustomerVisit } from "#domain/Site";
-import { isLiveService, isRunningService } from "#domain/Vocabulary";
+import { type ContactPermission, isLiveService, isRunningService } from "#domain/Vocabulary";
+
+/** What somebody may do in the account whose pages they see. */
+const allowedTo =
+  (session: CustomerVisit["session"]) =>
+  (needed: CustomerNeed): boolean =>
+    session !== null && mayAccess(session, needed);
 
 export const rightsOf = (
   { session, site }: Pick<CustomerVisit, "session" | "site">,
   { abilities, cancellation, domain, hasPassword, id, isWebsite, look, productId, status }: OwnServiceView,
+  may = allowedTo(session),
 ) => {
-  const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
   const isOpen = isRunningService(status) && cancellation === null;
   const opens = may("services.access");
   const isStaff = isOnErrand(session);
@@ -69,3 +75,31 @@ export const partsOf = (
   };
   return Array.filter(ServicePart.literals, (part) => there[part]);
 };
+
+/** What each of these pages needs beside the right to see the services. */
+const needs: Readonly<Record<ServicePart, ContactPermission>> = {
+  mail: "services.access",
+  backups: "services.access",
+  usage: "services",
+  access: "services",
+  console: "services.access",
+  plan: "services.change",
+  cancel: "services.change",
+};
+
+/** What a member lacks for a page that the service has, but not for them. Nothing if it has none like that for anybody. */
+export const lackedFor = (
+  visit: Pick<CustomerVisit, "session" | "site">,
+  service: OwnServiceView,
+  part: ServicePart,
+): ContactPermission | null =>
+  !allowedTo(visit.session)(needs[part]) &&
+  Array.contains(
+    partsOf(
+      rightsOf(visit, service, () => true),
+      service,
+    ),
+    part,
+  )
+    ? needs[part]
+    : null;

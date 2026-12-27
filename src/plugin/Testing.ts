@@ -25,7 +25,7 @@ import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
-import { type Placed, verifyArea } from "#server/Places";
+import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
 import { type Heard, tell } from "./Activity.ts";
@@ -159,7 +159,7 @@ export const customer = Effect.fnUntraced(function* (name: string) {
  *
  * @since 0.1.0
  */
-export const placed = (address: Address): Effect.Effect<Placed<Address>> => Effect.orDie(verifyArea(address));
+export const placed = (address: Address): Effect.Effect<Placed<Address>> => Effect.orDie(verifyPlace(address));
 
 /**
  * Someone at a computer, and someone at a telephone.

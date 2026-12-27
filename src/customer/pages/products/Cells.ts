@@ -28,6 +28,5 @@ export const Prices = <M>(
 ) =>
   h.div(
     ...Array.map(prices, ({ cycle: each, price }) => h.div.key(each).children(store.price[each](format.money(price)))),
-    Array.isReadonlyArrayEmpty(prices) &&
-      (paidOnce !== null ? format.money(paidOnce) : cycle !== "free" && vocabulary.cycle[cycle]),
+    Array.isReadonlyArrayEmpty(prices) && (paidOnce !== null ? format.money(paidOnce) : vocabulary.cycle[cycle]),
   );

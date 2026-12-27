@@ -6,6 +6,12 @@ import { known } from "#components/Everything";
 
 import { outside, queries } from "../../Client.ts";
 
+/** The websites and services of the account. */
+export class ListServices extends UiHttpApi.QueryService<ListServices>()("customer/ListServices", {
+  ...queries,
+  group: "services",
+  endpoint: "list",
+}) {}
 export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
   ...queries,
   group: "services",
