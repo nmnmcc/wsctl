@@ -100,6 +100,8 @@ export const campaigns = {
   },
   answer: "Response",
   promotionHint: "Orders with its code after the email count as brought by it",
+  substitute: "Substitute language",
+  substituteHint: "For readers without a text in their language",
   reactions: { ordered: "Ordered with the code", answered: "Replied", ended: "Unsubscribed within 14 days" },
   nobody: "No recipients",
   customer: "Customer",

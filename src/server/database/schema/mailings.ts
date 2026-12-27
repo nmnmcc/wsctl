@@ -6,6 +6,7 @@ import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions, PassedOver } from "#domain/FollowUps";
 import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId, PromotionId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { Sender, TranslatedDraft, usualSender } from "#domain/Message";
 import { Halt } from "#domain/Trouble";
 
@@ -32,6 +33,8 @@ export const campaigns = snakeCase.table(
     sender: json(Sender).notNull().default(usualSender),
     conditions: json(CustomerConditions).notNull(),
     draft: json(TranslatedDraft).notNull(),
+    /** What readers get for whom there is no text in their language. */
+    substitute: text().$type<Language>(),
     isMarketing: boolean().notNull(),
     portion: integer().notNull(),
     minutes: integer().notNull(),

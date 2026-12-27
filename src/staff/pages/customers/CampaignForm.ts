@@ -10,6 +10,7 @@ import type { Wording } from "#components/Words";
 import { CampaignInput, type CampaignPace, Reach } from "#domain/Campaigns";
 import type { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
+import { endonyms, Language } from "#domain/Language";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -86,6 +87,9 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   const conditions = fields.cell("conditions");
   const isMarketing = fields.cell("isMarketing");
   const promotion = fields.cell("promotionId");
+  const substitute = fields.cell("substitute");
+  // Only a language that has a text can stand in for another one.
+  const written = Array.filter(Language.literals, (language) => fields.cell("draft").value[language] !== undefined);
   return fields.sections(
     h.div.class("columns columns-l").children(
       h.div.class("stack").children(
@@ -116,6 +120,15 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
       { title: own.mail },
       FromTemplate(h, texts, fields, fields.cell("draft"), "Customer"),
       Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
+      written.length > 1 &&
+        fields.optionalSelect(
+          { ...substitute, value: substitute.value ?? null },
+          {
+            label: own.substitute,
+            hint: own.substituteHint,
+            options: Array.map(written, (language) => ({ value: language, label: endonyms[language] })),
+          },
+        ),
     ),
     isNew ? fields.submit(words.messages.common.save) : fields.save("side"),
   );

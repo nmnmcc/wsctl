@@ -89,6 +89,8 @@ export const campaigns: StaffTexts["campaigns"] = {
   },
   answer: "回覆",
   promotionHint: "郵件寄出後使用其優惠碼的訂單計為成果",
+  substitute: "替代語言",
+  substituteHint: "收件人的語言沒有內容時使用",
   reactions: { ordered: "使用優惠碼下單", answered: "已回覆", ended: "14 天內取消訂閱" },
   nobody: "沒有收件人",
   customer: "客戶",

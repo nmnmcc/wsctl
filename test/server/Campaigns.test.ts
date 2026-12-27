@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Order, Stream, String, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Order, Record, Stream, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -9,6 +9,7 @@ import type { CampaignInput } from "#domain/Campaigns";
 import { anyCustomer, anyService, type CustomerConditions, type ServicesOwned } from "#domain/Conditions";
 import type { FollowUpInput, Moment } from "#domain/FollowUps";
 import type { CampaignId, CustomerId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { usualSender } from "#domain/Message";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
@@ -36,6 +37,7 @@ const campaign = (values: Partial<CampaignInput> = {}): CampaignInput => ({
   draft,
   sender: usualSender,
   isMarketing: false,
+  substitute: null,
   promotionId: null,
   portion: 2,
   minutes: 5,
@@ -576,7 +578,27 @@ const doneOn = (day: string) =>
     ),
   );
 
+const readerOf = (language: Language) => World.addCustomer(`Reader of ${language}`, { language });
+
 layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => {
+  test.effect("is read in the substitute language by whoever has no text in theirs", () =>
+    Effect.gen(function* () {
+      const [hanako, marie, joao] = [yield* readerOf("ja"), yield* readerOf("fr"), yield* readerOf("pt-BR")];
+      const drafts = { en: "News", fr: "Nouvelles", de: "Neues" };
+      const texts = Record.map(drafts, (subject) => ({ subject, body: "{{greeting}}" }));
+      const heads = Effect.fnUntraced(function* (substitute: Language | null) {
+        yield* begin(yield* operation(Campaigns.add(campaign({ draft: texts, substitute, portion: 10 }))));
+        const letters = yield* Effect.forEach([hanako, marie, joao], ({ email }) => Post.letterTo(email));
+        return Array.map(letters, ({ language, subject }) => [language, subject]);
+      });
+      assert.deepStrictEqual(yield* heads("de"), [
+        ["de", "Neues"],
+        ["fr", "Nouvelles"],
+        ["de", "Neues"],
+      ]);
+    }),
+  );
+
   test.effect("is told as far as it came soon after it", () =>
     Effect.gen(function* () {
       yield* Desk.addDepartment("Support", { email: Post.desk });
