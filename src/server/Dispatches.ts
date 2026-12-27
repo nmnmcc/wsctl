@@ -4,11 +4,12 @@
  * it: one who may not see all of it any more gets it no longer.
  */
 import { and, eq, lt } from "drizzle-orm";
-import { Array, ByteSize, Data, DateTime, Effect, Option, pipe, Ref, Stream, Struct } from "effect";
+import { Array, ByteSize, Data, DateTime, Effect, Option, pipe, Ref, Stream, String, Struct } from "effect";
 
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { type DispatchInput, type DispatchView, lastTime, needsOf, nextTime, spanFor } from "#domain/Dispatches";
 import type { DispatchId } from "#domain/Ids";
+import type { Job } from "#domain/Job";
 import { covers, grants } from "#domain/Permission";
 import { reports } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
@@ -17,11 +18,12 @@ import { Actor, system } from "./Actor.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DeliveryServer from "./DeliveryServer.ts";
 import * as Exports from "./Exports.ts";
-import { mail } from "./Jobs.ts";
+import { deliverReports, mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
-import { asked, audit, first, known, Office, office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
 import * as Reports from "./Reports.ts";
 import * as Site from "./Site.ts";
 import { requireOwn, self } from "./Staff.ts";
@@ -61,6 +63,7 @@ const viewOf = (dispatch: Stored, here: DateTime.Zoned): DispatchView => ({
     "period",
     "withFiles",
     "addresses",
+    "toServer",
     "enabled",
     "sentAt",
   ]),
@@ -151,7 +154,7 @@ const fill = Effect.fnUntraced(function* (id: DispatchId, input: DispatchInput) 
 const rowOf = Effect.fnUntraced(function* (input: DispatchInput) {
   const { now } = yield* Office;
   return {
-    ...Struct.pick(input, ["reports", "rhythm", "hour", "period", "withFiles", "addresses"]),
+    ...Struct.pick(input, ["reports", "rhythm", "hour", "period", "withFiles", "addresses", "toServer"]),
     settledAt: now,
   };
 });
@@ -205,9 +208,13 @@ export const remove = Effect.fn("Dispatches.remove")(function* (id: DispatchId) 
   yield* audit({ _tag: "RecordDeleted", record: "dispatch", name: yield* titleOf(dispatch) });
 });
 
-/** Has the mail go out with the time counted from a day. */
-const mailed = Effect.fnUntraced(function* (dispatch: Stored, day: CalendarDate) {
-  yield* mail({ _tag: "Subscribers", dispatchId: dispatch.id }, { _tag: "StaffReports", dispatchId: dispatch.id, day });
+/** Has it go out with the time counted from a day: as a mail to those who read it, and as files to the server. */
+const sentOut = Effect.fnUntraced(function* (dispatch: Stored, day: CalendarDate) {
+  const { addresses, admins, id: dispatchId, toServer } = dispatch;
+  if (admins.length + addresses.length > 0) {
+    yield* mail({ _tag: "Subscribers", dispatchId }, { _tag: "StaffReports", dispatchId, day });
+  }
+  if (toServer) yield* deliverReports({ dispatchId, day });
   yield* audit({ _tag: "ReportsSent", reports: yield* titleOf(dispatch) });
 });
 
@@ -217,7 +224,7 @@ export const send = Effect.fn("Dispatches.send")(function* (id: DispatchId) {
   const { now, today } = yield* Office;
   const dispatch = yield* handled(id);
   yield* writer.update(dispatches).set({ sentAt: now }).where(eq(dispatches.id, id));
-  yield* mailed(dispatch, today);
+  yield* sentOut(dispatch, today);
 });
 
 /** Sends all whose time has come. What was to go out several times while wsctl did not run goes out once. */
@@ -243,11 +250,62 @@ export const order = Effect.gen(function* () {
           .set({ settledAt, sentAt: now })
           .where(and(eq(dispatches.id, id), eq(dispatches.enabled, true), lt(dispatches.settledAt, settledAt)))
           .returning({ id: dispatches.id });
-        if (Array.isReadonlyArrayNonEmpty(left)) yield* mailed(yield* one(id), ofInstant(time));
+        if (Array.isReadonlyArrayNonEmpty(left)) yield* sentOut(yield* one(id), ofInstant(time));
       }),
     ),
   );
 }).pipe(Effect.provideService(Actor, system), Effect.withSpan("Dispatches.order"));
+
+/** What it is called where a job that is about it has failed. */
+export const nameOf = Effect.fn("Dispatches.nameOf")(function* (id: DispatchId) {
+  return yield* titleOf(yield* one(id));
+});
+
+/** What a file of an export is called on the server. Whatever is no letter and no number is a hyphen, so that no name leads elsewhere. */
+const plainly = (name: string): string =>
+  pipe(name, String.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-"), String.replace(/^-|-$/gu, ""));
+
+/** Names that are all different, also for a server to which small letters are the same as large ones. */
+const numbered = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Array.map(names, (name, index) => {
+    const before = Array.filter(
+      Array.take(names, index),
+      (other) => String.toLowerCase(other) === String.toLowerCase(name),
+    ).length;
+    return before === 0 ? name : `${name}-${before + 1}`;
+  });
+
+/**
+ * Puts all that goes out with it on the server, each report and each export as a file with the day in its name. What is
+ * there already under such a name is replaced, so that nothing is there twice once it is tried again.
+ */
+export const deliver = Effect.fn("Dispatches.deliver")(function* ({
+  day,
+  dispatchId,
+}: Extract<Job, { readonly _tag: "DeliverReports" }>) {
+  const place = yield* DeliveryServer.place;
+  const { exports: sent, period, reports: names } = yield* inquiry(one(dispatchId));
+  const span = spanFor(period, day);
+  const files = [
+    ...Array.map(names, (name) => ({
+      name: `${name}-${day}.csv`,
+      made: Effect.flatMap(readsOfOffice, (reads) => Reports.file(name, span, reads)),
+    })),
+    ...Array.zipWith(sent, numbered(Array.map(sent, ({ name }) => plainly(name))), ({ id }, name) => ({
+      name: `${name}-${day}.csv`,
+      made: Effect.flatMap(readsOfOffice, (reads) => Exports.file(id, reads)),
+    })),
+  ];
+  yield* Effect.forEach(
+    files,
+    ({ made, name }) =>
+      // The database does not wait for the server.
+      Effect.flatMap(inquiry(Effect.flatMap(made, ({ content }) => Stream.mkUint8Array(content))), (content) =>
+        place.write(name, Stream.succeed(content)),
+      ),
+    { discard: true },
+  );
+});
 
 /** So much goes along with one mail at most, as many mailboxes take no more. */
 const mostBytes = 10 * 1024 * 1024;

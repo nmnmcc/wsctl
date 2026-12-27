@@ -209,6 +209,7 @@ export const QueueKind = Schema.Literals([
   "Dispute",
   "Payout",
   "Quote",
+  "TaxReturn",
   "Permission",
   "Todo",
   "Failure",

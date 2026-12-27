@@ -68,6 +68,7 @@ import { checkAll } from "./mail/Template.ts";
 import { admit, hadNews, isReader } from "./News.ts";
 import { asked, audit, first, known, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Receipts from "./Receipts.ts";
+import * as Senders from "./Senders.ts";
 import { troubleOf } from "./Trouble.ts";
 
 const { campaignExclusions: exclusions, campaignRecipients: recipients, campaigns, customers, emailLogs } = tables;
@@ -439,7 +440,8 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
 
 const saved = (name: string) => audit({ _tag: "RecordSaved", record: "campaign", name });
 
-export const add = Effect.fn("Campaigns.add")(function* (input: CampaignInput) {
+/** Adds a draft. A copy has the sender of what it was made from, whatever the templates say by now. */
+const insert = Effect.fnUntraced(function* (input: CampaignInput) {
   const writer = yield* Writer;
   yield* checkAll(input.draft, variablesOf("Customer"));
   const actor = yield* Actor;
@@ -456,6 +458,11 @@ export const add = Effect.fn("Campaigns.add")(function* (input: CampaignInput) {
   return id;
 });
 
+export const add = Effect.fn("Campaigns.add")(function* (input: CampaignInput) {
+  yield* Senders.check(input.sender);
+  return yield* insert(input);
+});
+
 /** A campaign in one of some states. Nobody else changes it until the operation ends. */
 const held = Effect.fnUntraced(function* (id: CampaignId, states: ReadonlyArray<CampaignStatus>) {
   const writer = yield* Writer;
@@ -469,7 +476,8 @@ const held = Effect.fnUntraced(function* (id: CampaignId, states: ReadonlyArray<
 /** What can still be changed of a campaign is all of it, or nothing. One that is planned is taken back first. */
 export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input: CampaignInput) {
   const writer = yield* Writer;
-  yield* held(id, ["draft"]);
+  const { sender } = yield* held(id, ["draft"]);
+  yield* Senders.check(input.sender, sender);
   yield* checkAll(input.draft, variablesOf("Customer"));
   yield* writer.update(campaigns).set(input).where(eq(campaigns.id, id));
   yield* saved(input.name);
@@ -495,8 +503,17 @@ export const exclude = Effect.fn("Campaigns.exclude")(function* (
 export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
   const { read } = yield* Database;
   const campaign = yield* asked(read.query.campaigns.findFirst({ where: { id } }));
-  return yield* add(
-    Struct.pick(campaign, ["name", "conditions", "draft", "isMarketing", "portion", "minutes", "failureLimit"]),
+  return yield* insert(
+    Struct.pick(campaign, [
+      "name",
+      "sender",
+      "conditions",
+      "draft",
+      "isMarketing",
+      "portion",
+      "minutes",
+      "failureLimit",
+    ]),
   );
 });
 
@@ -533,7 +550,7 @@ const moved = Effect.fnUntraced(function* (
 
 /** The mail of a campaign to one customer. It is about them, so that it can name what they have. */
 const mailTo = (
-  { draft, isMarketing }: Pick<Campaign, "draft" | "isMarketing">,
+  { draft, isMarketing, sender }: Pick<Campaign, "draft" | "isMarketing" | "sender">,
   customerId: CustomerId,
   mailId: MailId,
 ) =>
@@ -542,6 +559,7 @@ const mailTo = (
     draft,
     about: { _tag: "Customer", id: customerId },
     templateId: null,
+    sender,
     isMarketing,
   });
 

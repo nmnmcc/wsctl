@@ -8,10 +8,10 @@ import { Array, Equal, Schema } from "effect";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { longest, Shape } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
-import { CustomerGroupId, FieldId, ProductId, ServerId } from "./Ids.ts";
+import { ConditionSetId, CustomerGroupId, FieldId, ProductId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { fitting } from "./Problem.ts";
-import { CountryCode, Extension } from "./Text.ts";
+import { CountryCode, Extension, Line } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { CustomerStatus, DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
@@ -110,6 +110,13 @@ export const eachOf = ({ domains, fields, services, ...own }: CustomerConditions
     ],
     (one) => !Equal.equals(one, anyCustomer),
   );
+
+/** Conditions that are kept under a name, for every mailing that is to mean the same customers. */
+export const ConditionSetInput = Schema.Struct({ name: Line, conditions: CustomerConditions });
+export type ConditionSetInput = typeof ConditionSetInput.Type;
+
+export const ConditionSet = Schema.Struct({ id: ConditionSetId, name: Schema.String, conditions: CustomerConditions });
+export type ConditionSet = typeof ConditionSet.Type;
 
 /** What conditions can name: what the operator has, and the countries and extensions that occur. */
 export const Choices = Schema.Struct({

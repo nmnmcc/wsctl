@@ -1,6 +1,7 @@
-/** What wsctl does by itself, later and outside of transactions, and how it fails. */
 import { Schema } from "effect";
 
+/** What wsctl does by itself, later and outside of transactions, and how it fails. */
+import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
   AdminId,
@@ -193,6 +194,8 @@ export const Job = Schema.TaggedUnion({
     /** The same as of a colleague who is to leave. */
     isTakenBack: Schema.Boolean,
   },
+  /** Puts the files of reports and exports that go out on the server for them, with the time counted from a day. */
+  DeliverReports: { dispatchId: DispatchId, day: CalendarDate },
   /** Gives the work of a colleague who has left to others, by the word of another. */
   HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
   /** Gives a customer the credit that is theirs for trouble with a server. */
@@ -237,6 +240,7 @@ export const Task = Schema.Literals([
   "publishRules",
   "leave",
   "endSecondSteps",
+  "deliverReports",
   "handOver",
   "compensate",
   "renewForOther",
@@ -275,6 +279,7 @@ export const taskOf = Job.match({
   PublishRules: (): Task => "publishRules",
   Leave: (): Task => "leave",
   EndSecondSteps: (): Task => "endSecondSteps",
+  DeliverReports: (): Task => "deliverReports",
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
   RenewForOther: (): Task => "renewForOther",
@@ -315,6 +320,7 @@ export const matterOf = Job.match({
   PublishRules: () => null,
   Leave: () => null,
   EndSecondSteps: () => null,
+  DeliverReports: () => null,
   HandOver: () => null,
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   // If it cannot be done, whoever has paid gets the money back.

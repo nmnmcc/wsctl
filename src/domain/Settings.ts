@@ -584,6 +584,8 @@ const usual = {
   pricesFollowRates: setting(Schema.Boolean, false),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
   askForReleases: setting(Schema.Boolean, true),
+  /** Whether it asks npm as well whether newer versions of the plugins that come from there are out. */
+  askForPlugins: setting(Schema.Boolean, true),
   /** Whether the servers are asked every minute, as far as each is set up for it. */
   watchServers: setting(Schema.Boolean, true),
   /** Whether the daily work looks where hosted and registered domains lead, and which certificates their websites show. */
@@ -888,6 +890,7 @@ export const sectionOf: Readonly<
   eraseAccountsAfter: "retention",
   eraseLoneUsers: "retention",
   askForReleases: "automation",
+  askForPlugins: "automation",
   watchServers: "automation",
   lookAtDomains: "automation",
   bookAccounts: "books",

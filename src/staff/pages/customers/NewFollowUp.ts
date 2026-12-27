@@ -7,6 +7,7 @@ import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { anyCustomer } from "#domain/Conditions";
 import { Language } from "#domain/Language";
+import { usualSender } from "#domain/Message";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -15,6 +16,7 @@ import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { AddFollowUp, AddForm, FollowUpInputs } from "./FollowUpForm.ts";
 import { LookAhead } from "./FollowUpOutlook.ts";
 import { writingLayers } from "./FromTemplate.ts";
+import { ListSenders } from "./Senders.ts";
 import { Opened } from "./Writing.ts";
 
 const { Mailings: list } = Router.navigable(StaffRoute);
@@ -52,6 +54,7 @@ export const NewFollowUp = Html.component({
                     enabled: true,
                     conditions: { moment: { _tag: "Registered", days: 7 }, customers: anyCustomer },
                     draft: { [words.house]: blankDraft },
+                    sender: usualSender,
                     isMarketing: false,
                   },
                 },
@@ -63,4 +66,6 @@ export const NewFollowUp = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AddFollowUp.layer, LookAhead.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(
+    Component.provide([AddFollowUp.layer, LookAhead.layer, ListSenders.layer, ...conditionLayers, ...writingLayers]),
+  );

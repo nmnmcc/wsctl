@@ -9,6 +9,7 @@ import { Words } from "#components/Words";
 import { anyCustomer } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
 import { Language } from "#domain/Language";
+import { usualSender } from "#domain/Message";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -16,6 +17,7 @@ import { blankDraft } from "../setup/Drafts.ts";
 import { AddCampaign, AddForm, CampaignInputs } from "./CampaignForm.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { writingLayers } from "./FromTemplate.ts";
+import { ListSenders } from "./Senders.ts";
 import { Opened } from "./Writing.ts";
 
 const { Campaign: address } = Router.navigable(StaffRoute);
@@ -53,6 +55,7 @@ export const NewCampaign = Html.component({
                     name: "",
                     conditions: anyCustomer,
                     draft: { [words.house]: blankDraft },
+                    sender: usualSender,
                     isMarketing: false,
                     portion: 50,
                     minutes: 5,
@@ -67,4 +70,4 @@ export const NewCampaign = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AddCampaign.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(Component.provide([AddCampaign.layer, ListSenders.layer, ...conditionLayers, ...writingLayers]));

@@ -1,13 +1,15 @@
 /** The exports that staff have put together, each to be downloaded again with what is there today. */
 import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Heading } from "#components/Editing";
+import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { kindsFor } from "#domain/Exports";
@@ -18,6 +20,7 @@ import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DeliveryServerForm } from "./DeliveryServerForm.ts";
 import { ListDispatches, scheduleOf } from "./Dispatches.ts";
 import { filterText, ListExports } from "./ExportForm.ts";
 
@@ -27,11 +30,13 @@ class CountExports extends UiHttpApi.QueryService<CountExports>()("staff/CountEx
   endpoint: "exportFigures",
 }) {}
 
+const Message = UiSchema.TaggedEnum({ Finished: {} });
+
 export const Exports = Html.component({
   name: "Exports",
   props: Schema.Struct({ route: StaffRoute.subset(["Exports"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     exports: { query: ListExports, args: () => ({}) },
@@ -41,12 +46,13 @@ export const Exports = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Finished: ($) => $.run(Close.make({ name: "do" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { titles } = texts;
       const own = texts.reports.exports;
       const { sending } = texts.reports;
+      const { do: doing } = h.props.route.search;
       const dispatches = Option.getOrElse(AsyncResult.value(h.queries.dispatches), () => []);
       const countOf = (id: ExportId) =>
         pipe(
@@ -55,13 +61,25 @@ export const Exports = Html.component({
           Option.match({ onNone: () => "", onSome: ({ count }) => words.format.number(count) }),
         );
       const add = { label: titles.NewExport, href: StaffRoute.NewExport.href() };
+      const maySetUp = visit.may("all");
       // Who may change none of the kinds of records makes no export.
       const mayAdd = Array.isReadonlyArrayNonEmpty(kindsFor(visit.may));
       return Page(h, {
         props: { title: titles.Exports },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            mayAdd ? Heading(h, page.title(h.h1), add) : page.title(h.h1),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                mayAdd && Opening(h, { props: { ...add, look: "main", icon: "add" } }),
+                maySetUp &&
+                  LinkButton(h, {
+                    label: sending.server.title,
+                    icon: "server",
+                    href: StaffRoute.Exports.href({ search: { do: "server" } }),
+                  }),
+              ],
+            }),
             Loaded(h, words, h.queries.exports, (exports) =>
               Table(h, words, {
                 rows: exports,
@@ -124,8 +142,20 @@ export const Exports = Html.component({
                 ],
               }),
             ),
+            Front(h, {
+              props: { name: "do", title: maySetUp && doing === "server" ? sending.server.title : null },
+              slots: {
+                form:
+                  maySetUp && doing === "server"
+                    ? DeliveryServerForm(h, {
+                        props: { back: StaffRoute.Exports.href() },
+                        onEmit: { Finished: () => Message.Finished() },
+                      })
+                    : null,
+              },
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListExports.layer, CountExports.layer, ListDispatches.layer]));
+  .pipe(Component.provide([ListExports.layer, CountExports.layer, ListDispatches.layer, Close.layer]));

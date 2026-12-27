@@ -32,6 +32,7 @@ import { CampaignMenu, Taken, TakeStep } from "./CampaignMenu.ts";
 import { GetReadership } from "./CampaignReaders.ts";
 import { CustomerFacts } from "./Conditions.ts";
 import { CampaignBadge, Crowd, Halted, limitText, ReceiptBadge } from "./Progress.ts";
+import { ListSenders, SenderFact } from "./Senders.ts";
 import { Written } from "./Writing.ts";
 
 const group = "campaigns";
@@ -328,7 +329,12 @@ export const CampaignCourse = Html.component({
                 ),
               ],
             },
-            Part(h, { title: own.mail }, ...Written(h, campaign.draft)),
+            Part(
+              h,
+              { title: own.mail },
+              SenderFact(h, { props: { sender: campaign.sender } }),
+              ...Written(h, campaign.draft),
+            ),
             Front(h, {
               props: { name: "form", title: isGoingOn ? own.steps.resume : null },
               slots: { form: isGoingOn ? goingOn() : null },
@@ -338,5 +344,12 @@ export const CampaignCourse = Html.component({
     },
   })
   .pipe(
-    Component.provide([Close.layer, ListReceipts.layer, GetReadership.layer, TakeStep.layer, ResumeCampaign.layer]),
+    Component.provide([
+      Close.layer,
+      ListSenders.layer,
+      ListReceipts.layer,
+      GetReadership.layer,
+      TakeStep.layer,
+      ResumeCampaign.layer,
+    ]),
   );

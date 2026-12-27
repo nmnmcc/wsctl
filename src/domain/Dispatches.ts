@@ -1,6 +1,7 @@
 /** Reports and exports that go out by themselves as a mail again and again, and whom they go to. */
 import { Array, DateTime, type Option, pipe, Schema } from "effect";
 
+import { SftpTarget } from "./Backups.ts";
 import {
   addDays,
   addMonths,
@@ -105,6 +106,16 @@ export const periodOf = Rhythm.match({
   Quarterly: (): Period => "last_quarter",
 });
 
+/** The server that gets the files of what goes out by SFTP, besides those who read it as a mail. */
+export const DeliveryServerInput = Schema.Struct({ server: Schema.NullOr(SftpTarget) });
+
+export const DeliveryServer = Schema.Struct({
+  ...DeliveryServerInput.fields,
+  /** The key with which wsctl signs in there, as `authorized_keys` takes it, once there is one. */
+  publicKey: Schema.NullOr(Schema.String),
+});
+export type DeliveryServer = typeof DeliveryServer.Type;
+
 /** So many addresses besides those of the staff get one. */
 export const mostAddresses = 20;
 
@@ -119,9 +130,15 @@ export const DispatchInput = Schema.Struct({
   colleagues: Schema.Array(AdminId).check(Schema.isUnique()),
   /** Others who get it. They need no account. */
   addresses: Schema.Array(Email).check(Schema.isUnique(), Schema.isMaxLength(mostAddresses)),
+  /** Whether all of it goes to the server for reports as files. */
+  toServer: Schema.Boolean,
 }).check(
   fitting("reports", "some_report", ({ exports, reports }) => reports.length + exports.length > 0),
-  fitting("addresses", "some_recipient", ({ addresses, colleagues }) => addresses.length + colleagues.length > 0),
+  fitting(
+    "addresses",
+    "some_recipient",
+    ({ addresses, colleagues, toServer }) => toServer || addresses.length + colleagues.length > 0,
+  ),
 );
 export type DispatchInput = typeof DispatchInput.Type;
 
@@ -141,6 +158,7 @@ export const DispatchView = Schema.Struct({
     }),
   ),
   addresses: Schema.Array(Email),
+  toServer: Schema.Boolean,
   enabled: Schema.Boolean,
   /** When it went out the last time. */
   sentAt: Schema.NullOr(Schema.DateTimeUtc),

@@ -10,13 +10,14 @@ import {
   CampaignStart,
   CampaignStep,
   CampaignView,
+  OfferedSender,
   Reach,
   ReachedInSteps,
   Reader,
   ReaderFilter,
   Readership,
 } from "../Campaigns.ts";
-import { Choices } from "../Conditions.ts";
+import { Choices, ConditionSet, ConditionSetInput } from "../Conditions.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import {
   FollowUpEntry,
@@ -27,7 +28,7 @@ import {
   FollowUpView,
   Outlook,
 } from "../FollowUps.ts";
-import { CampaignId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
+import { CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { Receipt, ReceiptFilter } from "../Receipts.ts";
 import { Line } from "../Text.ts";
@@ -117,6 +118,21 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       NeedsOfStaff,
       "customers",
     ),
+    /** From whom a mailing can come: the usual sender first, and then each that a mail template has. */
+    HttpApiEndpoint.get("senders", "/senders", { success: Schema.Array(OfferedSender), error }),
+    /** The conditions that staff have kept, by name. */
+    HttpApiEndpoint.get("conditionSets", "/condition-sets", { success: Schema.Array(ConditionSet), error }),
+    /** Keeps conditions under a name, in place of those that it had. */
+    HttpApiEndpoint.post("keepConditions", "/condition-sets", {
+      payload: ConditionSetInput,
+      success: ConditionSetId,
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Deletes kept conditions. A mailing that began with them has its own. */
+    HttpApiEndpoint.delete("removeConditions", "/condition-sets/:id", {
+      params: { id: ConditionSetId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /** What conditions can name. */
     HttpApiEndpoint.get("choices", "/condition-choices", { success: Choices, error }),
   )

@@ -58,6 +58,10 @@ export type RepricedItemId = typeof RepricedItemId.Type;
 export const CampaignId = id().pipe(Schema.brand("CampaignId"));
 export type CampaignId = typeof CampaignId.Type;
 
+/** Conditions on customers that staff have kept under a name. */
+export const ConditionSetId = id().pipe(Schema.brand("ConditionSetId"));
+export type ConditionSetId = typeof ConditionSetId.Type;
+
 export const IdentityProviderId = id().pipe(Schema.brand("IdentityProviderId"));
 export type IdentityProviderId = typeof IdentityProviderId.Type;
 export const ApplicationId = id().pipe(Schema.brand("ApplicationId"));

@@ -959,12 +959,15 @@ export const setup: StaffTexts["setup"] = {
     type: "Tipo",
     from: "Origem",
     version: "Versão",
+    updates: "Com atualização",
+    updateTo: (version: string): string => `Atualizar para ${version}`,
+    unfit: "Precisa de outra versão do wsctl",
     packed: "Pacote",
     brings: "Conteúdo",
     hears: "Eventos",
     failedAt: "Última falha",
     failures: "Falhas em 30 dias",
-    source: { bundled: "Incluído", npm: "npm", directory: "Diretório" },
+    source: { bundled: "Incluído", npm: "npm", archive: "Arquivo compactado", directory: "Diretório" },
     on: "Ativado",
     failing: (count: Count) =>
       plural(count, {

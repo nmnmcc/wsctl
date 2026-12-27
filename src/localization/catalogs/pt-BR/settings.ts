@@ -310,6 +310,7 @@ export const settings: Messages["settings"] = {
     eraseLoneUsers: { label: "Eliminar também as pessoas que não estão em outra conta" },
     keepIncomingMails: { label: "Manter os e-mails recebidos por" },
     askForReleases: { label: "Consultar o GitHub sobre novas versões" },
+    askForPlugins: { label: "Consultar o npm sobre novas versões dos plugins" },
     watchServers: { label: "Verificar os servidores a cada minuto" },
     lookAtDomains: { label: "Verificar os domínios todo dia" },
     bookAccounts: { label: "Contas da contabilidade" },

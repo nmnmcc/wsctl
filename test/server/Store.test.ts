@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, flow, HashMap, Option, Ref, Schema, Stream, String, Struct } from "effect";
+import { Array, Duration, Effect, flow, HashMap, Option, Ref, Schema, Stream, String, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import { Amount, negate, sumAll, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -33,8 +34,11 @@ import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Promotions from "#server/Promotions";
+import * as PromotionSales from "#server/PromotionSales";
 import * as Store from "#server/Store";
+import { Tallies } from "#server/Tallies";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Refuses what has more in it than its schema tells. */
@@ -596,6 +600,41 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         });
       }
       World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
+    }),
+  );
+
+  test.effect("counts why a code is refused, once a day for each visitor", () =>
+    Effect.gen(function* () {
+      const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const over = PromotionCode.make("OVER");
+      const id = yield* operation(
+        Promotions.add({
+          ...promotion,
+          code: over,
+          endsOn: CalendarDate.CalendarDate.make("2025-01-01"),
+          oncePerCustomer: true,
+        }),
+      );
+      const from = (ip: string, code = over) =>
+        quote({ products, promotion: code }).pipe(Desk.as({ _tag: "Guest", ip }));
+      const refusals = Effect.gen(function* () {
+        yield* Tallies.use(({ write }) => write);
+        return (yield* inquiry(PromotionSales.use(id))).refusals;
+      });
+      yield* from("192.0.2.1");
+      yield* from("192.0.2.1");
+      yield* from("192.0.2.2");
+      // Whoever tries a code that nobody knows brings about nothing.
+      yield* from("192.0.2.3", PromotionCode.make("GUESS"));
+      assert.deepStrictEqual(yield* refusals, [{ rule: "promotion_over", times: 2 }]);
+
+      yield* TestClock.adjust(Duration.days(2));
+      yield* operation(Promotions.edit(id, { ...promotion, code: over, cycles: ["annually"] }));
+      yield* from("192.0.2.1");
+      assert.deepStrictEqual(yield* refusals, [
+        { rule: "promotion_over", times: 2 },
+        { rule: "promotion_other_cycle", times: 1 },
+      ]);
     }),
   );
 

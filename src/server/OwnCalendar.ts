@@ -157,7 +157,20 @@ const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSe
       }),
     ),
   );
-  return yield* ICalendar.write(messages.feed.calendar(settings.companyName), [...events, ...Array.flatten(due)]);
+  const taxes = yield* Effect.forEach(yield* Calendar.filings(window), ({ dueOn, id, name, span }) =>
+    Effect.map(staffCalendarPage({ day: dueOn }), (page) => ({
+      // Each period is due by itself.
+      id: `TaxReturn-${id}-${span.from}`,
+      title: messages.feed.due(messages.vocabulary.queueKind.TaxReturn, name),
+      description: "",
+      location: null,
+      page,
+      time: timeOfDue(null, dueOn),
+      updatedAt: now,
+    })),
+  );
+  const all = [...events, ...Array.flatten(due), ...taxes];
+  return yield* ICalendar.write(messages.feed.calendar(settings.companyName), all);
 });
 
 /** What has to be done, by its kind and by the name of the record. */

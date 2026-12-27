@@ -1,5 +1,5 @@
 /** One promotion: what it takes off and to whom, when it was used, for what, and what that brought in. */
-import { Array, Option, Schema } from "effect";
+import { Array, Number, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -194,6 +194,22 @@ export const Promotion = Html.component({
         );
       };
 
+      const refused = ({ refusals }: PromotionUse) =>
+        Array.isReadonlyArrayNonEmpty(refusals) &&
+        Part(
+          h,
+          { title: own.refused },
+          Table(h, words, {
+            rows: refusals,
+            key: ({ rule }) => rule,
+            empty: { add: null },
+            columns: [
+              { name: own.reason, cell: ({ rule }) => messages.rule[rule] },
+              { name: own.times, isNumber: true, cell: ({ times }) => format.number(times) },
+            ],
+          }),
+        );
+
       return LoadedPage(h, words, wanted, (promotion) => {
         const { code, id, maxUses, standing, uses } = promotion;
         const lasting = lastingOf(words, catalog, promotion);
@@ -260,9 +276,15 @@ export const Promotion = Html.component({
                   ],
                   [own.income, found && format.money(found.income)],
                   [own.given, found && format.money(found.off)],
+                  [
+                    own.refused,
+                    found === null || Array.isReadonlyArrayEmpty(found.refusals)
+                      ? null
+                      : format.number(Number.sumAll(Array.map(found.refusals, Struct.get("times")))),
+                  ],
                   [own.renewing, found === null || !promotion.recurring ? null : format.number(found.renewing)],
                 ]),
-                aside: [conditions(promotion)],
+                aside: [conditions(promotion), found !== null && refused(found)],
               },
               visit.may("reports.promotions") &&
                 Loaded(h, words, use, (known) => h.div.class("stack stack-l").children(...Used(known))),

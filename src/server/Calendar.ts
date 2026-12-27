@@ -31,6 +31,7 @@ import * as Network from "./Network.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { places } from "./Search.ts";
 import { self } from "./Staff.ts";
+import * as TaxReturns from "./TaxReturns.ts";
 import * as Workbench from "./Workbench.ts";
 
 const { calendarEvents, domains, services } = tables;
@@ -113,12 +114,37 @@ const timeOf = (
   return { startsOn: from.day, startsAt: from.clock, endsOn: until.day, endsAt: until.clock };
 };
 
-/** What has to be done on each day, besides what customers owe. */
+/** What of the taxes is due on some days, for whoever may see billing. */
+export const filings = Effect.fn("Calendar.filings")(function* ({ from, to }: Span) {
+  const { permissions } = yield* self;
+  return grants(permissions, "billing") ? yield* TaxReturns.dueWithin({ from, until: to }) : [];
+});
+
+/** What has to be done on each day, besides what customers owe. What the law wants comes first. */
 const due = Effect.fnUntraced(function* (window: Window) {
-  return Array.map(yield* Workbench.byDay(window), ({ entries, ...one }): Days[number] => ({
-    ...one,
-    entries: Array.map(entries, (entry) => ({ _tag: "Due", ...entry })),
-  }));
+  const work = yield* Workbench.byDay(window);
+  const taxes = Array.groupBy(yield* filings(window), ({ dueOn }): string => dueOn);
+  return Array.map(
+    Array.dedupe([...Array.map(work, Struct.get("day")), ...Array.map(Record.values(taxes), ([one]) => one.dueOn)]),
+    (day): Days[number] => {
+      const some = Option.getOrElse(Record.get(taxes, day), () => []);
+      const { count, entries } = Option.getOrElse(
+        Array.findFirst(work, (one) => one.day === day),
+        () => ({ count: 0, entries: [] }),
+      );
+      return {
+        day,
+        count: count + some.length,
+        entries: Array.take(
+          [
+            ...Array.map(some, ({ id, name, span }): CalendarEntry => ({ _tag: "TaxReturn", id, name, span })),
+            ...Array.map(entries, (entry): CalendarEntry => ({ _tag: "Due", ...entry })),
+          ],
+          window.each,
+        ),
+      };
+    },
+  );
 });
 
 /** What a task has done on a day, or will do. */

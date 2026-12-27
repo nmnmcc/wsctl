@@ -15,6 +15,7 @@ import { Backend } from "#server/http/Backend";
 import { inquiry, operation } from "#server/Operation";
 import * as OwnCalendar from "#server/OwnCalendar";
 import * as Staff from "#server/Staff";
+import * as TaxReturns from "#server/TaxReturns";
 import * as Todos from "#server/Todos";
 
 import { send } from "../support/calls.ts";
@@ -58,6 +59,33 @@ const read = Effect.fnUntraced(function* (path: string) {
 layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer)), {
   buildPerTest: true,
 })("The calendar for other programs", (test) => {
+  test.effect("tells whoever may see billing when tax returns are due, each period by itself", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const clerk = yield* Desk.addClerk("Clara", ["support"]);
+      yield* operation(
+        TaxReturns.add({
+          name: "VAT",
+          every: "quarter",
+          scope: { _tag: "Outside", countries: [] },
+          startsOn: World.begin,
+          endsOn: day("2025-06-30"),
+          dueMonths: 1,
+          dueDay: 31,
+        }),
+      );
+      assert.deepStrictEqual(yield* read(yield* addressOf(clerk)), []);
+      assert.deepStrictEqual(yield* read(yield* addressOf(ada)), [
+        "DTSTART;VALUE=DATE:20250430",
+        "DTEND;VALUE=DATE:20250501",
+        "SUMMARY:Tax return to file: VAT",
+        "DTSTART;VALUE=DATE:20250731",
+        "DTEND;VALUE=DATE:20250801",
+        "SUMMARY:Tax return to file: VAT",
+      ]);
+    }),
+  );
+
   test.effect("has events and what is due, on the clocks of the operator, and what its administrator may see", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");

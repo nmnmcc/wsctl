@@ -27,6 +27,7 @@ import type { Rights } from "#domain/ContactRights";
 import { FieldKey } from "#domain/CustomFields";
 import { type ContactId, type CustomerId, type InvoiceId, MailId, type ProductId } from "#domain/Ids";
 import type { AccountMerger } from "#domain/Mergers";
+import { usualSender } from "#domain/Message";
 import { Email } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
 import * as Ahead from "#server/Ahead";
@@ -159,6 +160,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
               name: "Spring",
               conditions: anyCustomer,
               draft: { en: { subject: "News", body: "Something is new." } },
+              sender: usualSender,
               isMarketing: false,
               portion: 2,
               minutes: 5,

@@ -16,6 +16,7 @@ import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { ChangeFollowUp, EditForm, filled, FollowUpInputs, GetFollowUp } from "./FollowUpForm.ts";
 import { LookAhead } from "./FollowUpOutlook.ts";
 import { writingLayers } from "./FromTemplate.ts";
+import { ListSenders } from "./Senders.ts";
 import { Opened } from "./Writing.ts";
 
 const { FollowUp: address } = Router.navigable(StaffRoute);
@@ -66,5 +67,12 @@ export const EditFollowUp = Html.component({
     },
   })
   .pipe(
-    Component.provide([GetFollowUp.layer, ChangeFollowUp.layer, LookAhead.layer, ...conditionLayers, ...writingLayers]),
+    Component.provide([
+      GetFollowUp.layer,
+      ChangeFollowUp.layer,
+      LookAhead.layer,
+      ListSenders.layer,
+      ...conditionLayers,
+      ...writingLayers,
+    ]),
   );

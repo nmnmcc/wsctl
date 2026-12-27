@@ -17,7 +17,7 @@ import { inOwn } from "./ProductSales.ts";
 import * as Promotions from "./Promotions.ts";
 import { worth } from "./ReportQueries.ts";
 
-const { currencies, customers, domains, invoices, orders, products, services } = tables;
+const { currencies, customers, domains, invoices, orders, products, promotionRefusals, services } = tables;
 
 /** The services and the domains that were ordered, as one table. */
 const sold = Effect.map(Database, ({ read }) =>
@@ -157,5 +157,10 @@ export const use = Effect.fn("PromotionSales.use")(function* (id: PromotionId) {
     ),
     span: CalendarDate.isBefore(until, from) ? { step: "day", parts: [] } : spanOf(used, { from, until }),
     sold: Array.map(found, (one) => ({ ...one, income: money(one.income), off: money(one.off) })),
+    refusals: yield* read
+      .select({ rule: promotionRefusals.rule, times: promotionRefusals.times })
+      .from(promotionRefusals)
+      .where(eq(promotionRefusals.promotionId, id))
+      .orderBy(desc(promotionRefusals.times), promotionRefusals.rule),
   } satisfies PromotionUse;
 });

@@ -935,6 +935,9 @@ export const setup = {
     type: "Type",
     from: "Source",
     version: "Version",
+    updates: "Updates",
+    updateTo: (version: string): string => `Update to ${version}`,
+    unfit: "Needs another version of wsctl",
     /** Its package, or its directory. */
     packed: "Package",
     brings: "Provides",
@@ -942,7 +945,7 @@ export const setup = {
     hears: "Events",
     failedAt: "Last failure",
     failures: "Failures in 30 days",
-    source: { bundled: "Included", npm: "npm", directory: "Directory" },
+    source: { bundled: "Included", npm: "npm", archive: "Archive", directory: "Directory" },
     on: "On",
     /** With how often it has failed in the last 30 days. */
     failing: (count: Count) => plural(count, { one: `On, ${count.text} failure`, other: `On, ${count.text} failures` }),

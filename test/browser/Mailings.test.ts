@@ -2,7 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { asked, listenTo, obstacles, opened, wide } from "./person.ts";
+import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign", (it) => {
@@ -67,6 +67,44 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       );
       assert.notStrictEqual(yield* asked(() => subject.inputValue()), "");
       assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("can mean whom staff have meant before, by conditions that they keep under a name", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const summary = (name: string) => page.locator("summary", { hasText: name }).first();
+      const active = page.locator("main").getByLabel("Active", { exact: true }).first();
+      const kept = page.getByText("Without services", { exact: true });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/mailing/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => summary("Status").click());
+      yield* asked(() => active.check());
+      yield* asked(() => page.getByRole("button", { name: "Add service condition" }).click());
+      yield* asked(() => page.getByLabel("Customers without them").check());
+      yield* asked(() => summary("Save conditions").click());
+      yield* asked(() => page.getByLabel("Name of the conditions").fill("Without services"));
+      // The mailing itself is not sent by that.
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.locator("details[open]").getByRole("button", { name: "Save conditions" }).click());
+      yield* asked(() => page.getByText("Saved conditions · 1").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => active.uncheck());
+      yield* asked(() => page.getByLabel("Customers without them").uncheck());
+      yield* asked(() => summary("Saved conditions").click());
+      yield* asked(() => kept.click());
+      assert.isTrue(yield* asked(() => page.getByLabel("Customers without them").isChecked()));
+      assert.isTrue(yield* asked(() => active.isChecked()));
+      yield* asked(() =>
+        page.locator("details[open] li").getByRole("button", { name: "Without services" }).last().click(),
+      );
+      yield* asked(() => entryIn(page, "Delete").click());
+      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Delete" }).click());
+      yield* asked(() => kept.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -43,6 +43,7 @@ import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import { Http } from "#server/modules/Http";
 import { refused, unreachable, unsupported } from "#server/modules/ModuleError";
+import { PluginReleases } from "#server/PluginReleases";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
@@ -139,6 +140,7 @@ const copies = Layer.mergeAll(
   Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
   Layer.succeed(Dumper, Dumper.of({ dump: () => without, restore: () => without })),
   Releases.none,
+  PluginReleases.none,
   Footing.none,
 );
 
