@@ -1,5 +1,7 @@
 /** What the pages about a domain ask for. */
-import { UiHttpApi } from "effect/ui";
+import { Query, UiHttpApi } from "effect/ui";
+
+import { known } from "#components/Everything";
 
 import { outside, queries } from "../../Client.ts";
 
@@ -50,4 +52,15 @@ export class GetForwards extends UiHttpApi.QueryService<GetForwards>()("customer
   ...outside,
   group: "domains",
   endpoint: "forwards",
+}) {}
+
+/** What a change of the redirects makes old. The rest of what is known of a domain stays as it is. */
+export const SiteRedirectsTag = Query.Tag("siteRedirects");
+/** Where the panel of its website leads the addresses of a domain on to. */
+export class GetRedirects extends UiHttpApi.QueryService<GetRedirects>()("customer/GetRedirects", {
+  ...outside,
+  group: "services",
+  endpoint: "redirects",
+  staleTime: "5 minutes",
+  tags: [...known.tags, SiteRedirectsTag],
 }) {}

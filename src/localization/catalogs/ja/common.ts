@@ -50,6 +50,8 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv6_address: "形式：2001:db8::10",
   mailbox: "@ より前の部分。* はすべてのアドレス",
   mailbox_name: "@ より前の部分（例：info）",
+  browser_key: "ブラウザーのキー",
+  site_path: "パス：/catalogue",
   registry_tag: "英字、数字、ハイフン（例：EXAMPLE-TAG）",
   mail_read: "受信サーバーが未設定",
   mail_sent: "送信サーバーが未設定",

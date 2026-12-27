@@ -177,6 +177,7 @@ export const hooks: StaffTexts["hooks"] = {
     SiteRestored: "Service restauré à partir d’une sauvegarde",
     SiteRestoreFailed: "Restauration d’un service échouée",
     UnmatchedMailChanged: "E-mails pour des adresses inconnues d’un service modifiés",
+    SiteRedirectsChanged: "Redirections web d’un service modifiées",
     AddressNamed: "DNS inverse d’une machine modifié",
     ServiceEdited: "Service modifié par l’équipe",
     ServiceEntered: "Service saisi à la main",

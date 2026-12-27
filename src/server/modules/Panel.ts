@@ -23,6 +23,7 @@ import type {
   SiteForwardsChange,
   Unmatched,
 } from "#domain/SiteMail";
+import type { SiteRedirect } from "#domain/SiteRedirects";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -159,6 +160,15 @@ export interface PanelMail {
   readonly setUnmatched: (account: Mailed, unmatched: Unmatched) => Effect.Effect<void, ModuleError>;
 }
 
+/** The addresses of a website that lead on to others. Those that the panel cannot tell in these words are left out. */
+export interface PanelRedirects {
+  readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<SiteRedirect>, ModuleError>;
+  /** Whether a path can lead on without what is below it. Otherwise that always goes along. */
+  readonly canBeAlone: boolean;
+  readonly add: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
+  readonly remove: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
+}
+
 /** The backups of accounts, those that the panel makes by itself among them. */
 export interface PanelBackups {
   /** What comes back with every restoration, as the panel does not bring back the rest without it. */
@@ -228,6 +238,8 @@ export interface Panel {
   readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** The mail of the account. A panel offers all of it or nothing. */
   readonly mail?: PanelMail;
+  /** Where the addresses of the website of an account lead on to. */
+  readonly redirects?: PanelRedirects;
   /** The backups of the account, if it can go back to one here. */
   readonly backups?: PanelBackups;
   /**

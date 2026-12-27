@@ -555,7 +555,7 @@ export const setup: StaffTexts["setup"] = {
     publicName: "顧客に表示する名前",
     publicNameHint: "空欄：表示なし",
     checks: "毎分の確認対象",
-    checksHint: "ポート 443、993、21",
+    checksHint: "ポート 443、993、21 と、コントロールパネルのポート",
     statusUrl: "状態を返すアドレス",
     answers: "正常",
     silent: "応答なし",

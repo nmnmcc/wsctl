@@ -31,6 +31,7 @@ import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as SiteBackups from "../SiteBackups.ts";
 import * as SiteMail from "../SiteMail.ts";
+import * as SiteRedirects from "../SiteRedirects.ts";
 import * as Transitions from "../Transitions.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
@@ -105,6 +106,9 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       wished((customerId) => SiteMail.changeForwards({ customerId, id }, payload)),
     setUnmatched: ({ params: { id }, payload }) =>
       wished((customerId) => SiteMail.setUnmatched({ customerId, id }, payload)),
+    redirects: ({ params: { id } }) => wished((customerId) => SiteRedirects.view({ customerId, id })),
+    changeRedirects: ({ params: { id }, payload }) =>
+      wished((customerId) => SiteRedirects.change({ customerId, id }, payload)),
     backups: ({ params: { id } }) => wished((customerId) => SiteBackups.view({ customerId, id })),
     makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
     restoreBackup: ({ params: { backup, id }, payload }) =>

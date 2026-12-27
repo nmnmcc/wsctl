@@ -556,6 +556,8 @@ interface FeedWords {
   readonly issue: (title: string, status: string) => string;
   /** What an outage is called that wsctl has found itself, until staff call it something else. */
   readonly outage: (parts: string) => string;
+  /** When planned work begins. */
+  readonly begins: (moment: string) => string;
 }
 
 /** The words of reports, which only staff read. */

@@ -539,6 +539,9 @@ export const relations = defineRelations(schema, (r) => ({
     domain: r.one.domains({ from: r.awaitedForwards.domainId, to: r.domains.id }),
     service: r.one.services({ from: r.awaitedForwards.serviceId, to: r.services.id }),
   },
+  pushBrowsers: {
+    customer: r.one.customers({ from: r.pushBrowsers.customerId, to: r.customers.id, optional: false }),
+  },
   passes: {
     service: r.one.services({ from: r.passes.serviceId, to: r.services.id, optional: false }),
   },

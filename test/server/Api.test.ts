@@ -365,6 +365,7 @@ describe("The contract", () => {
       "self.acceptOwn",
       "self.declineOwn",
       "following.choose",
+      "following.pushKey",
       "following.followIssue",
       // A service or a domain is as it was before, once the same is done the other way round.
       "services.look",

@@ -15,14 +15,24 @@ import { mailStaff } from "./Jobs.ts";
 import { Probe } from "./modules/Probe.ts";
 import * as Network from "./Network.ts";
 import { audit, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
+import * as Registry from "./plugins/Registry.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Where each can be asked. Mail is there where programs fetch it, as a server takes mail for others at any time. */
-const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<ServerCheck, number>;
+const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<Exclude<ServerCheck, "panel">, number>;
 
 const watched = Effect.flatMap(Database, ({ read }) =>
   read.query.servers.findMany({
-    columns: { id: true, name: true, hostname: true, statusUrl: true, verified: true, fingerprint: true },
+    columns: {
+      id: true,
+      name: true,
+      hostname: true,
+      module: true,
+      port: true,
+      statusUrl: true,
+      verified: true,
+      fingerprint: true,
+    },
     with: { answers: { orderBy: { check: "asc" } }, vitals: true },
   }),
 );
@@ -201,13 +211,15 @@ const noteSoundings = Effect.fnUntraced(function* (
 
 const look = Effect.fnUntraced(function* (server: Watched) {
   const probe = yield* Probe;
-  const { answers, hostname, statusUrl } = server;
+  const { answers, hostname, module, port, statusUrl } = server;
+  const { nature } = yield* Registry.panelOf(module);
+  const portOf = (check: ServerCheck) => (check === "panel" ? (port ?? nature.port) : ports[check]);
   const [found, vitals] = yield* Effect.all(
     [
       Effect.forEach(
         answers,
         ({ check, isAnswering: before }) =>
-          Effect.map(Effect.timed(probe.isAnswering(hostname, ports[check])), ([duration, isAnswering]) => ({
+          Effect.map(Effect.timed(probe.isAnswering(hostname, portOf(check))), ([duration, isAnswering]) => ({
             before,
             check,
             isAnswering,

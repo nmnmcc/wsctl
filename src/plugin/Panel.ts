@@ -39,6 +39,7 @@ export {
   type SiteForwardsChange,
   Unmatched,
 } from "#domain/SiteMail";
+export { SiteRedirect } from "#domain/SiteRedirects";
 export type {
   Account,
   Created,
@@ -52,6 +53,7 @@ export type {
   PanelBackups,
   PanelDriver,
   PanelMail,
+  PanelRedirects,
   Reached,
   RestoreState,
   Server,

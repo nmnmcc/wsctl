@@ -236,6 +236,16 @@ without a server goes to all who have such a service. With **Notifications** on 
 chooses other servers, whether summaries come too, and who gets the mails: the address of the account and any of its contacts. The
 page of an issue has **Subscribe** and **Unsubscribe** for that issue alone.
 
+Under **Notifications**, the owner can also have the browser in front of them show a notice for each of these mails, even when
+no page is open. The browser asks whether it may.
+
+- Each browser is switched on by itself, up to ten for an account. The people who get the mails stay as they are.
+- On an iPhone or iPad, the pages have to be on the home screen first. Browsers that show no notices do not have the choice.
+- wsctl hands a notice to the maker of the browser, such as Google, Mozilla or Apple, which passes it on. It is encrypted for
+  the browser, so the maker sees when there is one, and not what it says. `wsctl` needs a way out to the internet for that.
+- Nobody has to do anything if a notice does not get through, as there is the mail. Staff do not hear of it.
+- The notices end when the owner switches them off, signs out everywhere, or gives the account to somebody else.
+
 Visitors can follow the network as well, if everyone may see it. They enter an address, and get a mail with a link that they have to
 confirm within a day, so nobody can sign up somebody else. They hear of outages and planned work of all servers, in the language in
 which they signed up. Each mail has a link that ends them.
@@ -256,8 +266,8 @@ Automation** is on. Enter at the server, under **Operations → Servers**:
 
 - **Name for customers**: by it the network status lists the server. Without it nobody but staff sees how it is.
 - **Checks every minute**: wsctl tries to connect to the host name of the server, from the machine on which it runs
-  itself. Web means port 443, mail port 993, FTP port 21. What does not take a connection three times in a row counts as
-  not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers
+  itself. Web means port 443, mail port 993, FTP port 21, and the control panel is asked at the port that wsctl uses
+  itself. What does not take a connection three times in a row counts as not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers
   again, **Operations → Status → Health** shows it for as long as it lasts, and [notifications](notifications.md) can
   tell others.
 - **Status address**: an address on the server that answers with its load, with the seconds since it was started and, if

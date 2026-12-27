@@ -555,7 +555,7 @@ export const setup: StaffTexts["setup"] = {
     publicName: "对客户显示的名称",
     publicNameHint: "留空：不显示",
     checks: "每分钟检查",
-    checksHint: "端口 443、993 和 21",
+    checksHint: "端口 443、993、21 和控制面板的端口",
     statusUrl: "状态地址",
     answers: "正常",
     silent: "无响应",

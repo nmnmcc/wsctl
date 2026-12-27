@@ -16,6 +16,7 @@ import * as Others from "./Others.ts";
 import * as Pages from "./Pages.ts";
 import * as Panels from "./Panels.ts";
 import * as Provider from "./Provider.ts";
+import * as Pushes from "./Pushes.ts";
 import * as Robots from "./Robots.ts";
 import * as Websites from "./Websites.ts";
 
@@ -33,6 +34,7 @@ export const layer = Layer.mergeAll(
   Layer.merge(Provider.layer, Panels.layer).pipe(Layer.provide(Blocking.layer)),
   Look.layer,
   Others.layer,
+  Pushes.layer,
   Websites.layer,
   Tallies.writing,
 ).pipe(Layer.provide([Attending.layer, KeyUses.layer, Naming.layer]));

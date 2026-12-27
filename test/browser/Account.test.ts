@@ -513,6 +513,103 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("have their browser show what is new about the network, once it may, until they say otherwise", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", joao);
+      // A browser that nobody sits in front of shows no notices, and has no maker who would take any for it.
+      yield* asked(() =>
+        context.addInitScript(() => {
+          const point = Uint8Array.from({ length: 65 }, (_, index) => (index === 0 ? 4 : index));
+          const agreed = {
+            endpoint: "https://push.example.net/send/one",
+            options: { applicationServerKey: null },
+            getKey: (name: string) => (name === "auth" ? point.slice(0, 16) : point).buffer,
+            unsubscribe: () => Promise.resolve(true),
+          };
+          Object.defineProperty(Notification, "permission", {
+            get: () => localStorage.getItem("permission") ?? "default",
+          });
+          Object.assign(Notification, {
+            requestPermission: () => Promise.resolve(localStorage.getItem("permission") ?? "denied"),
+          });
+          Object.assign(PushManager.prototype, {
+            getSubscription: () => Promise.resolve(localStorage.getItem("agreed") === null ? null : agreed),
+            subscribe: () => {
+              localStorage.setItem("agreed", "");
+              return Promise.resolve(agreed);
+            },
+          });
+        }),
+      );
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const choices = page.locator("dialog[open]");
+      const box = choices.getByRole("checkbox", { name: "Notificações neste navegador" });
+      const come = asked(() => page.goto(at("/status?do=follow"), { waitUntil: "networkidle" }));
+      const save = Effect.gen(function* () {
+        yield* asked(() => choices.getByRole("button", { name: "Salvar" }).click());
+        yield* asked(() => choices.waitFor({ state: "detached" }));
+      });
+      const say = (permission: string) =>
+        asked(() => page.evaluate((next) => localStorage.setItem("permission", next), permission));
+      // Whoever does not let the browser show any is told so, and nothing changes.
+      yield* come;
+      yield* asked(() => box.click());
+      yield* asked(() => choices.getByRole("alert").getByText("O navegador não permitiu notificações").waitFor());
+      assert.isFalse(yield* asked(() => box.isChecked()));
+      yield* say("denied");
+      yield* come;
+      yield* asked(() => choices.getByText("Bloqueadas nas configurações do navegador").waitFor());
+      assert.isTrue(yield* asked(() => box.isDisabled()));
+
+      yield* say("granted");
+      yield* come;
+      yield* asked(() => box.check());
+      yield* asked(() => box.and(choices.locator(":enabled")).waitFor());
+      yield* save;
+      yield* come;
+      yield* asked(() => box.waitFor());
+      assert.isTrue(yield* asked(() => box.isChecked()));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+
+      // What arrives is shown by what runs in the browser without a page.
+      const [worker] = context.serviceWorkers();
+      assert.isDefined(worker);
+      yield* asked(() =>
+        worker.evaluate(() => {
+          Object.assign(Reflect.get(self, "registration"), {
+            showNotification: (title: string) => {
+              Object.assign(self, { shown: title });
+              return Promise.resolve();
+            },
+          });
+        }),
+      );
+      const devices = yield* asked(() => context.newCDPSession(page));
+      const registered = Effect.callback<string>((resume) => {
+        devices.on("ServiceWorker.workerRegistrationUpdated", ({ registrations: [first] }) => {
+          if (first !== undefined) resume(Effect.succeed(first.registrationId));
+        });
+      });
+      const [registrationId] = yield* Effect.all([registered, asked(() => devices.send("ServiceWorker.enable"))], {
+        concurrency: "unbounded",
+      });
+      const data = '{"title":"Manutenção","body":"Início: amanhã","tag":"one","data":"/status"}';
+      yield* asked(() =>
+        devices.send("ServiceWorker.deliverPushMessage", { origin: new URL(url).origin, registrationId, data }),
+      );
+      assert.strictEqual(yield* asked(() => worker.evaluate(() => Reflect.get(self, "shown"))), "Manutenção");
+
+      yield* asked(() => box.uncheck());
+      yield* save;
+      yield* come;
+      yield* asked(() => box.waitFor());
+      assert.isFalse(yield* asked(() => box.isChecked()));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let someone sign in with a passkey, and with a recovery code or another device where there is none", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
