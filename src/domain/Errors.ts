@@ -260,6 +260,7 @@ export const ProgramRule = Schema.Literals([
   "note_not_yours",
   "permission_not_yours",
   "permission_lost",
+  "planner_signed_out",
   "copies_not_yours",
   "copies_beyond_website",
   "permission_beyond_website",

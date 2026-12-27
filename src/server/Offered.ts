@@ -3,7 +3,7 @@
  * whole account, and domains. The same goes for whom they have let into the panel of a website for a while, and for what
  * a colleague has planned to be published in their name.
  */
-import { and, eq, gt, gte, inArray } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
@@ -12,11 +12,12 @@ import { Person } from "#domain/Person";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Jobs from "./Jobs.ts";
 import * as Logins from "./Logins.ts";
 import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans } = tables;
+const { admins, customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans } = tables;
 
 /**
  * Voids what lets those join whom a colleague has invited, and has what they have planned wait without a time. Others can
@@ -31,6 +32,21 @@ const ofColleague = Effect.fnUntraced(function* (madeById: AdminId) {
     .update(productDrafts)
     .set({ publishAt: null, publisherId: null })
     .where(eq(productDrafts.publisherId, madeById));
+  // Whom they wanted to leave stays. That nobody is shut out is a trouble, which somebody has to see.
+  const leaving = yield* writer
+    .select({ id: admins.id, departure: admins.departure })
+    .from(admins)
+    .where(sql`${admins.departure} ->> 'byId' = ${madeById}`)
+    .for("update");
+  yield* Effect.forEach(
+    leaving,
+    Effect.fnUntraced(function* ({ departure, id }) {
+      if (departure === null) return;
+      yield* writer.update(admins).set({ leavesAt: null, departure: null }).where(eq(admins.id, id));
+      yield* Jobs.shutOut({ leaverId: id, ...departure, isTakenBack: true });
+    }),
+    { discard: true },
+  );
   const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
   yield* Effect.forEach(
     made,

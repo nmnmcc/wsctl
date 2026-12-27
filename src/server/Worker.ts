@@ -7,7 +7,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import type { DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
+import type { AdminId, DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import { isHandWork, Job, type ServiceJob } from "#domain/Job";
 import type { Trouble } from "#domain/Trouble";
 
@@ -128,6 +128,7 @@ const perform = Job.match({
   EndTrial: ({ trialId }) => Trials.end(trialId),
   Publish: Products.publishDue,
   PublishRules: ({ planId }) => SettingsPlans.publish(planId),
+  Leave: Departures.leaveDue,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   Daily: ({ runId }) =>
@@ -178,6 +179,9 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   return { _tag: "Again", trouble };
 };
 
+const nameOfColleague = ({ leaverId }: { readonly leaverId: AdminId }) =>
+  Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name);
+
 const serverNameOf = ({ serverId }: { readonly serverId: ServerId }) =>
   Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
     asked,
@@ -212,7 +216,8 @@ const subjectOf = Job.match({
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
   PublishRules: ({ planId }) => inquiry(SettingsPlans.nameOf(planId)),
-  HandOver: ({ leaverId }) => Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name),
+  Leave: nameOfColleague,
+  HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),

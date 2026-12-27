@@ -287,6 +287,7 @@ export const rule: Messages["rule"] = {
   note_not_yours: "Reservado a quem escreveu a nota",
   permission_not_yours: "Permissão ausente na própria função",
   permission_lost: "Programado por alguém que não tem mais a permissão",
+  planner_signed_out: "Programado por alguém que desde então foi desconectado de todos os lugares",
   copies_not_yours: "Sem permissão para ver o conteúdo destes e-mails",
   copies_beyond_website: "E-mails sobre a conta inteira indisponíveis para quem está limitado a um site",
   permission_beyond_website: "Permissões sobre a conta inteira indisponíveis para quem está limitado a um site",

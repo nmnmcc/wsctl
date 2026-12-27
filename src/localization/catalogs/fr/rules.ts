@@ -290,6 +290,7 @@ export const rule: Messages["rule"] = {
   note_not_yours: "Réservé à la personne qui a écrit la note",
   permission_not_yours: "Droit absent de son propre rôle",
   permission_lost: "Planifié par une personne qui n’en a plus le droit",
+  planner_signed_out: "Planifié par une personne qui a depuis été déconnectée partout",
   copies_not_yours: "Droit de voir le contenu de ces e-mails manquant",
   copies_beyond_website: "E-mails sur l’ensemble du compte impossibles pour un accès limité à un site",
   permission_beyond_website: "Droits sur l’ensemble du compte impossibles pour un accès limité à un site",

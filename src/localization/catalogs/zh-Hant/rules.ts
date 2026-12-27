@@ -283,6 +283,7 @@ export const rule: Messages["rule"] = {
   note_not_yours: "僅限便箋作者",
   permission_not_yours: "自己的角色沒有此權限",
   permission_lost: "安排者已沒有此權限",
+  planner_signed_out: "安排者之後已在所有裝置上登出",
   copies_not_yours: "沒有檢視這些郵件內容的權限",
   copies_beyond_website: "範圍僅限一個網站時，無法選擇涉及整個帳戶的郵件",
   permission_beyond_website: "範圍僅限一個網站時，無法申請涉及整個帳戶的權限",

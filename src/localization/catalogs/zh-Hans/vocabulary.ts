@@ -653,6 +653,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "删除试开通的账户",
     publish: "发布产品的更改",
     publishRules: "发布设置",
+    leave: "锁定员工的账户",
     handOver: "移交员工的工作",
     compensate: "网络事件后补偿余额",
     daily: "每日任务",

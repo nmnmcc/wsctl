@@ -670,6 +670,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "Excluir a conta de um teste de ativação",
     publish: "Publicar as alterações de um produto",
     publishRules: "Publicar as configurações",
+    leave: "Bloquear a conta de alguém da equipe",
     handOver: "Repassar o trabalho de alguém da equipe",
     compensate: "Conceder crédito após um incidente de rede",
     daily: "Tarefas diárias",

@@ -671,6 +671,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "Delete the account of a setup test",
     publish: "Publish changes of a product",
     publishRules: "Publish settings",
+    leave: "Lock the account of a colleague",
     handOver: "Hand over the work of a colleague",
     compensate: "Give a customer credit after a network issue",
     daily: "Daily work",

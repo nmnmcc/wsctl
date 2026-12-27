@@ -57,7 +57,7 @@ const DismissButton = Action.make("DismissButton", FailureId, { ...last, command
 const RetryButton = Action.make("RetryButton", FailureId, { ...last, command: RetryGivenUp });
 
 interface Place {
-  readonly tag: "Backups" | "Connections" | "Files" | "Plugins" | "Servers" | "SettingsDraft";
+  readonly tag: "Admins" | "Backups" | "Connections" | "Files" | "Plugins" | "Servers" | "SettingsDraft";
   readonly href: string;
 }
 
@@ -121,6 +121,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   daily: null,
   publish: null,
   publishRules: { tag: "SettingsDraft", href: StaffRoute.SettingsDraft.href() },
+  leave: { tag: "Admins", href: StaffRoute.Admins.href() },
   handOver: null,
   compensate: null,
 };
