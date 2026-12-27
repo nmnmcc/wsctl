@@ -11,12 +11,15 @@ import type { SettingsSchema } from "#domain/Modules";
 import type { Database } from "#server/database/Database";
 import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
+import type { Connector } from "#server/modules/Connector";
 import { settingsIn } from "#server/modules/Discretion";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
+
+import type { Listens } from "./Activity.ts";
 
 /**
  * What a module may use when it is opened: the clients of HTTP, the database
@@ -81,6 +84,16 @@ export interface RegistrarKind<S extends Settings = Settings> extends Kind<S, Re
 export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, AccessPoint> {}
 
 /**
+ * A system that is told of what happens in wsctl.
+ *
+ * @since 0.1.0
+ */
+export interface ConnectorKind<S extends Settings = Settings> extends Kind<S, Connector> {
+  /** What it listens for. Only its own `open` knows what its listeners get beside the activity. */
+  readonly listens: Listens<never>;
+}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -111,6 +124,7 @@ export interface Provides {
   readonly panels?: Readonly<Record<string, PanelKind>>;
   readonly registrars?: Readonly<Record<string, RegistrarKind>>;
   readonly accessPoints?: Readonly<Record<string, AccessPointKind>>;
+  readonly connectors?: Readonly<Record<string, ConnectorKind>>;
 }
 
 /**

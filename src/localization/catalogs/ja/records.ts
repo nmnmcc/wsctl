@@ -128,6 +128,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "ボット対策",
   application: "アプリケーション",
   accessPoint: "Peppol アクセスポイント",
+  connector: "外部連携",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",

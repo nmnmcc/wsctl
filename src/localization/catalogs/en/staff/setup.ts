@@ -17,6 +17,7 @@ const ended: Record<Brought, string> = {
   panel: "No new servers for its panels; existing accounts continue",
   registrar: "No new domains and no renewals through it",
   accessPoint: "No more delivery of e-invoices",
+  connector: "No more messages to other systems",
   listener: "No more reactions to events",
 };
 
@@ -699,6 +700,7 @@ export const setup = {
       registrar: "Use for domains",
       authority: "Use for VAT numbers",
       accessPoint: "Deliver e-invoices",
+      connector: "Tell of events",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -906,6 +908,8 @@ export const setup = {
     failures: "Failures in 30 days",
     source: { bundled: "Included", npm: "npm", directory: "Directory" },
     on: "On",
+    /** With how often it has failed in the last 30 days. */
+    failing: (count: Count) => plural(count, { one: `On, ${count.text} failure`, other: `On, ${count.text} failures` }),
     off: "Off",
     kind: {
       plugin: "Plugin",
@@ -914,7 +918,8 @@ export const setup = {
       panel: "Panel",
       registrar: "Registrar",
       accessPoint: "Access point",
-      listener: "Reacts to events",
+      connector: "Connector",
+      listener: "Reaction to events",
     },
     offQuestion: (name: string) => `Turn off ${name}`,
     offConsequence: (brought: ReadonlyArray<Brought>): string =>

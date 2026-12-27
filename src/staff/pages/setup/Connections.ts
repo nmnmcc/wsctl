@@ -130,7 +130,7 @@ export const Connections = Html.component({
                         );
                       },
                     },
-                    { name: own.type, cell: ({ what }) => own.kinds[kindOf(what)] },
+                    { name: own.type, cell: ({ what }) => h.span.class("words").children(own.kinds[kindOf(what)]) },
                     {
                       name: own.lastDays(format.count(daysShown.inList)),
                       isShort: true,

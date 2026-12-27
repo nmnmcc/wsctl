@@ -1,5 +1,5 @@
 /** Pictures beside each other, each with what it is, where it is used, and what can be done with it. */
-import { Array, DateTime, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -37,10 +37,6 @@ export const formats: Readonly<Record<PictureType, string>> = {
   "image/webp": "WebP",
 };
 
-/** Where a picture is. The moment is there for the browser, which would show another one that it knows by the same address. */
-const sourceOf = ({ id, since }: PictureView): string =>
-  `${PictureRoute.Picture.href({ params: { id } })}?since=${DateTime.toEpochMillis(since)}`;
-
 const Message = Schema.TaggedStruct("Ticked", { id: PictureId, isTicked: Schema.Boolean });
 
 export const PictureTiles = Html.component({
@@ -69,13 +65,14 @@ export const PictureTiles = Html.component({
       const mayChange = visit.may("content.change");
       return h.ul.class("card gallery").children(
         ...Array.map(pictures, (picture) => {
-          const { height, id, name, size, type, uses, width } = picture;
+          const { height, id, name, since, size, type, uses, width } = picture;
+          const source = PictureRoute.Picture.href({ params: { id }, search: { since } });
           const isUsed = Array.isReadonlyArrayNonEmpty(uses);
           return h.li.key(id).children(
             h.a
               .class("gallery-shown")
-              .attrs({ href: sourceOf(picture), rel: "external", "aria-label": name })
-              .children(h.img.attrs({ src: sourceOf(picture), alt: "", loading: "lazy" })),
+              .attrs({ href: source, rel: "external", "aria-label": name })
+              .children(h.img.attrs({ src: source, alt: "", loading: "lazy" })),
             h.div.class("row").children(
               chosen !== null &&
                 BareCheck(h, {

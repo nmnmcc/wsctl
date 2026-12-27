@@ -7,11 +7,13 @@
 import { eq, inArray } from "drizzle-orm";
 import {
   Array,
+  Cause,
   Clock,
   DateTime,
   Duration,
   Effect,
   Option,
+  Predicate,
   Record,
   Redacted,
   Result,
@@ -54,8 +56,9 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Authority } from "./modules/Authority.ts";
+import type { Connector } from "./modules/Connector.ts";
 import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
-import { ModuleError } from "./modules/ModuleError.ts";
+import { isModuleError, type ModuleError } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
 import { Occasion } from "./Occasion.ts";
 import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
@@ -187,6 +190,7 @@ const trials = {
   registrar: ({ check }: Registrar) => Effect.asVoid(check([anyName])),
   authority: ({ trial }: Authority) => trial,
   accessPoint: ({ trial }: AccessPoint) => trial,
+  connector: ({ trial }: Connector) => trial ?? undefined,
 } as const;
 
 /** Says whether there was something to try. */
@@ -332,6 +336,11 @@ export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (i
   yield* saveForm("accessPoint", modules, input, trials.accessPoint, nothingMore);
 });
 
+export const saveConnector = Effect.fn("Modules.saveConnector")(function* (input: ModuleInput) {
+  const { connector: modules } = yield* Registry;
+  yield* saveForm("connector", modules, input, trials.connector, nothingMore);
+});
+
 /**
  * Replaces one secret of an account and leaves everything else as it is. The
  * new one is tried first if the account is in use. What was signed with the
@@ -386,6 +395,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
     registrar: () => change(registry.registrar, trials.registrar),
     authority: () => change(registry.authority, trials.authority),
     accessPoint: () => change(registry.accessPoint, trials.accessPoint),
+    connector: () => change(registry.connector, trials.connector),
   };
   yield* changes[kind]();
 });
@@ -433,6 +443,7 @@ const viewsOf = (record: AccountKind) =>
 export const registrarList = viewsOf("registrar").pipe(Effect.withSpan("Modules.registrarList"));
 export const authorityList = viewsOf("authority").pipe(Effect.withSpan("Modules.authorityList"));
 export const accessPointList = viewsOf("accessPoint").pipe(Effect.withSpan("Modules.accessPointList"));
+export const connectorList = viewsOf("connector").pipe(Effect.withSpan("Modules.connectorList"));
 
 /** What a payment provider tells of itself once it is set up. One that does not open tells nothing. */
 const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
@@ -459,10 +470,16 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
   const {
     accessPoint: accessPoints,
     authority: authorities,
+    connector: connectors,
     gateway: gateways,
     registrar: registrars,
   } = yield* Registry;
   const plain = { notifications: null, currencies: null, keeps: false, isTest: null };
+  const plainly = (modules: ReadonlyMap<ModuleName, AccountModule<unknown, unknown>>) =>
+    Effect.map(
+      Effect.flatMap(moduleIn(modules, name), (module) => moduleView(kind, module)),
+      (view) => ({ ...view, ...plain }),
+    );
   const views = {
     gateway: () => Effect.flatMap(moduleIn(gateways, name), gatewayView),
     registrar: Effect.fnUntraced(function* () {
@@ -472,22 +489,9 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
       const set = Option.isNone(found) ? Option.none() : yield* Effect.option(module.open(found.value.settings));
       return { ...view, ...plain, isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)) };
     }),
-    authority: () =>
-      Effect.map(
-        Effect.flatMap(moduleIn(authorities, name), (module) => moduleView(kind, module)),
-        (view) => ({
-          ...view,
-          ...plain,
-        }),
-      ),
-    accessPoint: () =>
-      Effect.map(
-        Effect.flatMap(moduleIn(accessPoints, name), (module) => moduleView(kind, module)),
-        (view) => ({
-          ...view,
-          ...plain,
-        }),
-      ),
+    authority: () => plainly(authorities),
+    accessPoint: () => plainly(accessPoints),
+    connector: () => plainly(connectors),
   } satisfies Record<AccountKind, unknown>;
   const view: AccountView = yield* views[kind]();
   return view;
@@ -713,11 +717,18 @@ const setUp = Effect.gen(function* () {
 });
 
 const called =
-  (kind: "accessPoint" | "authority" | "panel") =>
+  (kind: "accessPoint" | "authority" | "connector" | "panel") =>
   ({ label, name }: Module): readonly [ModuleName, Named] => [name, { kind, label }];
 
 const known = Effect.gen(function* () {
-  const { accessPoint, authority: authorities, gateway: gateways, panel, registrar: registrars } = yield* Registry;
+  const {
+    accessPoint,
+    authority: authorities,
+    connector: connectors,
+    gateway: gateways,
+    panel,
+    registrar: registrars,
+  } = yield* Registry;
   const among = yield* setUp;
   const open = [
     ...Array.map(among("gateway", gateways), ({ label, name, nature }): readonly [ModuleName, Named] => [
@@ -735,6 +746,7 @@ const known = Effect.gen(function* () {
         { kind: "registrar", label, abilities: nature.abilities },
       ]),
       ...Array.map(among("accessPoint", accessPoint), called("accessPoint")),
+      ...Array.map(among("connector", connectors), called("connector")),
     ],
   };
 });
@@ -759,6 +771,16 @@ export const accessPoint = Effect.gen(function* () {
   if (name === undefined) return yield* refuse("einvoice_no_access_point");
   return { name, accessPoint: yield* formerAccessPoint(name) };
 }).pipe(Effect.withSpan("Modules.accessPoint"));
+
+/** A connector that is in use, if it is. */
+export const connector = Effect.fn("Modules.connector")(function* (name: ModuleName) {
+  const module = Option.fromNullishOr((yield* Registry).connector.get(name));
+  if (Option.isNone(module) || Array.isReadonlyArrayEmpty(yield* offeredOf("connector", [module.value]))) {
+    return Option.none();
+  }
+  const found = yield* settingsOf(`connector:${name}`);
+  return yield* Effect.transposeOption(Option.map(found, ({ settings }) => module.value.open(settings)));
+});
 
 /** An access point that was set up, for what it has been given: switching it off ends only new deliveries. */
 export const formerAccessPoint = Effect.fn("Modules.formerAccessPoint")(function* (name: AccessPointName) {
@@ -804,26 +826,45 @@ export const log = ({ customerId, matters }: Concern, call: Call) =>
     );
   });
 
-/** Keeps in the log what a module was asked to do and how that went, with what it was about. */
-export const logged =
-  (module: string, action: string, request: string, concern: Concern) =>
-  <A, E, R>(call: Effect.Effect<A, E | ModuleError, R>) =>
+/** Keeps in the log what was asked and how that went, in the words that `saidOf` has for a failure, unless it has none. */
+export const noted =
+  (
+    asked: Pick<Call, "action" | "module" | "request">,
+    concern: Concern,
+    saidOf: (cause: Cause.Cause<unknown>) => string | null,
+  ) =>
+  <A, E, R>(call: Effect.Effect<A, E, R>) =>
     Effect.gen(function* () {
       const askedAt = yield* Clock.currentTimeMillis;
       const note = (answer: Pick<Call, "failed" | "response">) =>
         Effect.flatMap(Clock.currentTimeMillis, (now) =>
-          log(concern, { module, action, request, ...answer, took: Math.round(now - askedAt) }),
+          log(concern, { ...asked, ...answer, took: Math.round(now - askedAt) }),
         );
       return yield* call.pipe(
-        // What wsctl refuses by itself is no answer of the module.
-        Effect.tapError((error) =>
-          Schema.is(ModuleError)(error)
-            ? note({ response: `${error.reason}: ${error.detail}`, failed: true })
-            : Effect.void,
-        ),
+        Effect.tapCause((cause) => {
+          const response = saidOf(cause);
+          return response === null ? Effect.void : note({ response, failed: true });
+        }),
         Effect.tap(() => note({ response: "", failed: false })),
       );
     });
+
+/**
+ * What a module has said against what it was asked. What wsctl refuses by itself is no answer of the module. A mistake
+ * in it is one, as it has not done what it was asked: whoever has written it reads the rest in the log of the program.
+ */
+export const answerIn = (cause: Cause.Cause<unknown>): string | null => {
+  const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+  if (isModuleError(error)) return error.message;
+  return Result.match(Cause.findDefect(cause), {
+    onFailure: () => null,
+    onSuccess: (mistake) => `Fault: ${Predicate.isError(mistake) ? mistake.name : "nothing is said of it"}`,
+  });
+};
+
+/** Keeps in the log what a module was asked to do and how that went, with what it was about. */
+export const logged = (module: string, action: string, request: string, concern: Concern) =>
+  noted({ module, action, request }, concern, answerIn);
 
 const testOf = Effect.fnUntraced(function* <Nature, Opened>(
   record: AccountKind,
@@ -844,6 +885,7 @@ export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name
     registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
     authority: () => testOf(kind, registry.authority, name, trials.authority),
     accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),
+    connector: () => testOf(kind, registry.connector, name, trials.connector),
   };
   return yield* tests[kind]();
 });

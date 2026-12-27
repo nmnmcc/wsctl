@@ -1,11 +1,29 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Exit, Fiber, Layer, Option, Queue, Ref, Struct } from "effect";
+import {
+  Array,
+  Context,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Logger,
+  Option,
+  Queue,
+  Redacted,
+  Ref,
+  Schema,
+  Struct,
+} from "effect";
 import { TestClock } from "effect/testing";
 
 import type { Activity as Entry } from "#domain/Activity";
+import { kindOf } from "#domain/Connections";
 import type * as Activity from "#plugin/Activity";
+import * as Connector from "#plugin/Connector";
 import * as Failure from "#plugin/Failure";
 import * as Plugin from "#plugin/Plugin";
+import * as Setting from "#plugin/Setting";
+import * as Connections from "#server/Connections";
 import { Database } from "#server/database/Database";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
@@ -33,6 +51,40 @@ const attentive = (heard: Heard["Service"]) =>
     },
   });
 
+/** What the CRM was told, with the key that it was told it with. */
+class Told extends Context.Service<Told, Queue.Queue<string>>()("wsctl/test/Told") {}
+
+/** Tells a CRM of new accounts. The key that staff have entered decides how that goes. */
+const crm = (told: Told["Service"]) =>
+  Plugin.make({
+    name: "customers",
+    texts: {
+      en: {
+        about: "Tells.",
+        connectors: { crm: { label: "CRM", about: "Customers", settings: { key: { label: "Key" } } } },
+      },
+    },
+    provides: {
+      connectors: {
+        crm: Connector.make({
+          settings: Schema.Struct({ key: Setting.Secret }),
+          open: ({ key }) => {
+            const known = Redacted.value(key);
+            return Effect.succeed({
+              trial: known === "wrong" ? Failure.refused(`Nobody has the key ${known}.`) : Effect.void,
+              note: (what: string) =>
+                known === "busy" ? Failure.unreachable(`Back soon, ${known}.`) : Queue.offer(told, `${known} ${what}`),
+            });
+          },
+          listens: { AccountCreated: ({ activity }, { note }) => note(activity._tag) },
+        }),
+      },
+    },
+  });
+
+const saveKey = (key: string, enabled = true) =>
+  Connections.save("connector", { name: "crm", enabled, settings: { key: Redacted.make(key) } });
+
 /** Breaks as soon as an invoice is paid: its function throws. */
 const broken = Plugin.make({
   name: "broken",
@@ -45,10 +97,11 @@ const world = World.layer.pipe(
   Layer.provide(
     Layer.effect(
       World.Others,
-      Effect.map(Heard, (heard) => [broken, attentive(heard)]),
+      Effect.map(Effect.all([Heard, Told]), ([heard, told]) => [broken, attentive(heard), crm(told)]),
     ),
   ),
   Layer.provideMerge(Layer.effect(Heard, Queue.unbounded<Activity.Heard>())),
+  Layer.provideMerge(Layer.effect(Told, Queue.unbounded<string>())),
 );
 
 /** An invoice of twelve dollars. */
@@ -81,6 +134,21 @@ const onlyFor = Effect.fnUntraced(function* (plugin: string) {
 });
 
 const happens = (activity: Entry) => operation(audit(activity));
+
+/** What the page of the plugins says of one of them. */
+const shown = Effect.fnUntraced(function* (name: string) {
+  const { plugins } = yield* inquiry(Plugins.list);
+  const plugin = Array.findFirst(plugins, (one) => one.name === name);
+  return yield* Effect.fromOption(plugin);
+});
+
+/** The lines that the program writes meanwhile, with what stands beside them. */
+const linesOf = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
+  const lines = Array.empty<string>();
+  const logger = Logger.map(Logger.formatLogFmt, (line) => lines.push(line));
+  yield* Effect.provideService(Effect.exit(effect), Logger.CurrentLoggers, new Set([logger]));
+  return Array.join(lines, "\n");
+});
 
 layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
   test.effect("cannot stop what happens: one that throws leaves the payment booked", () =>
@@ -193,6 +261,77 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
       assert.isUndefined(told.pollUnsafe());
       yield* TestClock.adjust("1 second");
       assert.isTrue(Exit.isFailure(yield* Fiber.join(told)));
+    }),
+  );
+
+  test.effect("are seen to fail as often as they do, while they are told again", () =>
+    Effect.gen(function* () {
+      const { hearing } = yield* shown("broken");
+      assert.deepStrictEqual(hearing, { failedAt: null, failures: 0 });
+      yield* World.pay(yield* billed, "payment-1");
+      const job = yield* onlyFor("broken");
+      const lines = yield* linesOf(
+        Effect.andThen(Effect.exit(World.handle(job, 1)), Effect.exit(World.handle(job, 2))),
+      );
+      assert.isEmpty(yield* failures);
+      assert.include(lines, "subject=broken");
+      const { hearing: failing } = yield* shown("broken");
+      assert.strictEqual(failing.failures, 2);
+      assert.isNotNull(failing.failedAt);
+      const { read } = yield* Database;
+      const calls = yield* read.query.moduleLogs.findMany({ where: { module: "broken" } });
+      assert.deepStrictEqual(Array.map(calls, Struct.pick(["action", "request", "response", "failed"])), [
+        ...Array.replicate({ action: "hear", request: "InvoicePaid", response: "Fault: URIError", failed: true }, 2),
+      ]);
+
+      // What a plugin says itself is in the log of the program too.
+      yield* happens({ _tag: "AccountCreated" });
+      const latest = Array.last(yield* waitingFor("attentive"));
+      const said = yield* linesOf(Effect.flatMap(Effect.fromOption(latest), (told) => World.handle(told, 1)));
+      assert.include(said, "subject=attentive");
+      assert.include(said, "There is no room for more accounts.");
+    }),
+  );
+});
+
+layer(world, { buildPerTest: true })("A connector of a plugin", (test) => {
+  test.effect("hears with the settings that staff gave it, and nothing before it is on", () =>
+    Effect.gen(function* () {
+      const told = yield* Told;
+      yield* happens({ _tag: "AccountCreated" });
+      yield* World.handle(yield* onlyFor("crm"), 1);
+      assert.strictEqual(yield* Queue.size(told), 0);
+
+      World.isWith(yield* Effect.flip(saveKey("wrong")), {
+        _tag: "ModuleError",
+        reason: "Refused",
+        detail: "Nobody has the key ••••••••.",
+      });
+      yield* saveKey("first");
+      yield* World.handle(yield* onlyFor("crm"), 1);
+      yield* saveKey("second");
+      yield* World.handle(yield* onlyFor("crm"), 1);
+      yield* saveKey("second", false);
+      yield* World.handle(yield* onlyFor("crm"), 1);
+      assert.deepStrictEqual(yield* Queue.takeAll(told), ["first AccountCreated", "second AccountCreated"]);
+      const connection = Array.findFirst(
+        yield* inquiry(Connections.standing),
+        ({ what }) => kindOf(what) === "connector",
+      );
+      World.isWith(Option.getOrThrow(connection), { state: "off" });
+    }),
+  );
+
+  test.effect("is seen to fail, and never says its secret", () =>
+    Effect.gen(function* () {
+      yield* saveKey("busy");
+      yield* happens({ _tag: "AccountCreated" });
+      yield* Effect.exit(World.handle(yield* onlyFor("crm"), 1));
+      const { modules } = yield* shown("customers");
+      assert.deepStrictEqual(Array.map(modules, Struct.get("failures")), [1]);
+      const { read } = yield* Database;
+      const call = yield* read.query.moduleLogs.findFirst({ where: { module: "crm" } });
+      assert.strictEqual(call?.response, "Unreachable: Back soon, ••••••••.");
     }),
   );
 });

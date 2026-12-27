@@ -37,6 +37,7 @@ export const ConnectionKind = Schema.Literals([
   "signIn",
   "accessPoint",
   "authority",
+  "connector",
 ] satisfies ReadonlyArray<AccountKind | "mail" | "hook" | "signIn">);
 export type ConnectionKind = typeof ConnectionKind.Type;
 
@@ -47,6 +48,8 @@ export const kindOf = (connection: Connection): ConnectionKind =>
 
 export const ConnectionState = Schema.Literals([
   "good",
+  /** Nothing has gone well there yet, nor wrong, so nobody knows whether it works. */
+  "unused",
   /** It did not answer the last time, or did not pass the last test, and nothing has gone well since. */
   "failing",
   /** It works, and yet its secret is over within two weeks, or was to be over by now. */

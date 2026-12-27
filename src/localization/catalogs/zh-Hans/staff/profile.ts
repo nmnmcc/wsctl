@@ -36,7 +36,8 @@ export const profile: StaffTexts["profile"] = {
     },
   },
   keys: {
-    manual: "API 参考（OpenAPI）",
+    manual: "API 参考",
+    openapi: "OpenAPI 文档",
     add: "新建密钥",
     description: "用途",
     days: "有效期",

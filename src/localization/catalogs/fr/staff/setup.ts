@@ -13,6 +13,7 @@ const ended = {
   panel: "Plus de nouveaux serveurs pour ses panneaux ; les comptes existants continuent",
   registrar: "Plus de nouveaux domaines ni de renouvellements par ce moyen",
   accessPoint: "Plus de remise de factures électroniques",
+  connector: "Plus de messages aux autres systèmes",
   listener: "Plus de réaction aux événements",
 };
 
@@ -735,6 +736,7 @@ export const setup: StaffTexts["setup"] = {
       registrar: "Utiliser pour les domaines",
       authority: "Utiliser pour les numéros de TVA",
       accessPoint: "Remettre les factures électroniques",
+      connector: "Signaler les événements",
     },
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
@@ -937,6 +939,12 @@ export const setup: StaffTexts["setup"] = {
     failures: "Échecs en 30 jours",
     source: { bundled: "Fournie", npm: "npm", directory: "Répertoire" },
     on: "Activée",
+    failing: (count: Count) =>
+      plural(count, {
+        one: `Activée, ${count.text} échec`,
+        many: `Activée, ${count.text} d’échecs`,
+        other: `Activée, ${count.text} échecs`,
+      }),
     off: "Désactivée",
     kind: {
       plugin: "Extension",
@@ -945,6 +953,7 @@ export const setup: StaffTexts["setup"] = {
       panel: "Panneau",
       registrar: "Bureau d’enregistrement",
       accessPoint: "Point d’accès",
+      connector: "Connecteur",
       listener: "Réaction aux événements",
     },
     offQuestion: (name: string) => `Désactiver ${name}`,

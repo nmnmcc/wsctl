@@ -16,12 +16,13 @@ import { Unsaved } from "#components/Unsaved";
 import { Words } from "#components/Words";
 import { addressIn } from "#domain/Site";
 import { ApiKeySecret } from "#domain/Staff";
+import { Step } from "#entrance/Step";
 
 import { addresses, outside } from "../../Client.ts";
 import { UseStatus } from "../../Keys.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { group } from "./Keys.ts";
+import { group, Manuals } from "./Keys.ts";
 
 /** Somebody tries the key in another window, and looks here for what comes of it. */
 class WatchKeys extends UiHttpApi.QueryService<WatchKeys>()("staff/WatchKeys", {
@@ -73,7 +74,7 @@ export const FreshKey = Html.component({
           ),
         ),
       );
-      return h.div.class("stack stack-l").children(
+      const shown = h.div.class("stack stack-l").children(
         Part(
           h,
           { title: own.fresh, more: h.span.class("faint small").children(own.freshHint) },
@@ -87,6 +88,7 @@ export const FreshKey = Html.component({
               Copyable(h, { key: "call", props: { text: `curl --header "Authorization: Bearer ${key}" ${self}` } }),
             ),
           ),
+          Manuals(h, texts, visit.site),
         ),
         Part(
           h,
@@ -103,6 +105,7 @@ export const FreshKey = Html.component({
         ),
         h.div(Button(h, { label: own.kept, look: "main", onPress: Message.Pressed() })),
       );
+      return Step(h, { slots: { step: shown } });
     },
   })
   .pipe(Component.provide(WatchKeys.layer));

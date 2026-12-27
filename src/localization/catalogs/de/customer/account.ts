@@ -64,6 +64,7 @@ export const account: CustomerTexts["account"] = {
     consequence: "Die nächste Anmeldung dort fragt erneut",
   },
   consent: {
+    asks: (name: string, host: string) => `Anmeldung bei ${name} (${host}) mit diesem Konto`,
     sent: "Übermittelte Daten",
     id: "Kennung",
     allow: "Erlauben",

@@ -10,18 +10,21 @@ import { Array, Number, Option, Order, pipe, Schema, String, Struct } from "effe
 
 import { expects } from "./Problem.ts";
 
-export const Amount = Schema.Int.pipe(Schema.brand("Amount"));
+/** What the reference of the API says beside every one of them. */
+const said = { description: "in the smallest unit of the currency, such as cents" };
+
+export const Amount = Schema.Int.annotate(said).pipe(Schema.brand("Amount"));
 export type Amount = typeof Amount.Type;
 
 export const zero = Amount.make(0);
 
-const unsigned = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const unsigned = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).annotate(said);
 
 /** An amount that is not negative, such as a price. */
 export const Price = unsigned.pipe(Schema.brand("Amount"));
 
 /** An amount of something, such as a payment. */
-export const Positive = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand("Amount"));
+export const Positive = Schema.Int.check(Schema.isGreaterThan(0)).annotate(said).pipe(Schema.brand("Amount"));
 
 /** An amount that changes something, in one direction or the other. */
 export const NotZero = Amount.check(Schema.makeFilter((amount) => amount !== 0, expects("not_zero")));

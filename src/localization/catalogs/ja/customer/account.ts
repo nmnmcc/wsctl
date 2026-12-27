@@ -63,6 +63,7 @@ export const account: CustomerTexts["account"] = {
     consequence: "次回のログイン時に再度確認されます",
   },
   consent: {
+    asks: (name: string, host: string) => `このアカウントで ${name} (${host}) にログイン`,
     sent: "提供される情報",
     id: "ID",
     allow: "許可する",

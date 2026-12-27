@@ -1,5 +1,5 @@
 /** What someone is about to order. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Effect, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Answers } from "./CustomFields.ts";
@@ -22,8 +22,11 @@ export const Nameservers = Schema.Array(HostName).check(
 
 export const Quantity = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 }));
 
+/** One of something, unless somebody wants more. */
+const howMany = Quantity.pipe(Schema.withDecodingDefaultKey(Effect.succeed(Quantity.make(1))));
+
 /** An add-on that is ordered together with the product that it is for. */
-export const CartAddon = Schema.Struct({ productId: ProductId, quantity: Quantity });
+export const CartAddon = Schema.Struct({ productId: ProductId, quantity: howMany });
 export type CartAddon = typeof CartAddon.Type;
 
 /** The add-ons that are ordered with a product, each once. */
@@ -33,15 +36,16 @@ export const extrasOf = <S extends Schema.Top & { readonly Type: CartAddon }>(ad
     Schema.makeFilter((addons) => isUnique(Array.map(addons, ({ productId }) => productId)), expects("unique")),
   );
 
+/** A product with what is chosen for it. Whoever leaves something out wants one of it, as it is in the catalogue. */
 export const CartProduct = Schema.Struct({
   productId: ProductId,
   /** The service that it is for, if it is an add-on for one that there is already. It decides on the cycle and the domain. */
-  parentId: Schema.NullOr(ServiceId),
-  quantity: Quantity,
+  parentId: Schema.NullOr(ServiceId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  quantity: howMany,
   cycle: Cycle,
-  domain: Schema.NullOr(HostName),
-  choices: Choices,
-  addons: extrasOf(CartAddon),
+  domain: Schema.NullOr(HostName).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  choices: Choices.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  addons: extrasOf(CartAddon).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   /** The answers to the custom fields of the product. */
   answers: Schema.optionalKey(Answers),
   /** The key that gets into a server. Without one there is only the password, which wsctl chooses. */
@@ -135,13 +139,14 @@ export const isOrderable = [
   ),
 ] as const;
 
+/** Everything of a cart that is left out is not ordered. */
 export const Cart = Schema.Struct({
-  products: Schema.Array(CartProduct),
-  domains: Schema.Array(CartDomain),
+  products: Schema.Array(CartProduct).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  domains: Schema.Array(CartDomain).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   /** Domains of the customer that shall be paid for in advance. */
-  renewals: Schema.Array(CartRenewal),
+  renewals: Schema.Array(CartRenewal).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   /** Services of the customer that shall be paid for one period more. */
-  renewedServices: Schema.Array(ServiceId),
-  promotion: Schema.NullOr(PromotionCode),
+  renewedServices: Schema.Array(ServiceId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  promotion: Schema.NullOr(PromotionCode).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 }).check(...isOrderable);
 export type Cart = typeof Cart.Type;

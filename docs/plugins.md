@@ -1,12 +1,12 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority or an access point to wsctl or acts on what happens there, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority or an access point to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority) and [access points](#an-access-point) to wsctl, or
-[acts on what happens](#hearing-of-what-happens) there. Every one of them that wsctl has is a plugin, so that there is
+providers](#a-payment-provider), [tax authorities](#a-tax-authority) and [access points](#an-access-point) to wsctl, tells
+[another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
 beside those of wsctl and through the same database, it takes part when a customer is
@@ -83,10 +83,12 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
 
 ## On, off, and gone
 
-**Settings → Plugins** lists every plugin with what it is, where it came from, its version, and a switch. Those of which a
-call failed in the last 30 days come first. The name of one opens more below the list: its package, what it **Provides**
-with links to where each is set up, the events that it [hears of](#hearing-of-what-happens), how many calls failed, and the
-last one, with a link to **Operations → Logs → Module calls**.
+**Settings → Plugins** lists every plugin with what it is, where it came from, its version, and a switch. Those that have
+failed in the last 30 days come first, and say how often. What fails is a call of something that it brings, and each time that it
+heard of an event and did not come to an end with it, also while it will be told again. The name of one opens more below
+the list: its own name, its package, what it **Provides** with links to where each is set up, the events that it [hears
+of](#hearing-of-what-happens), how often it failed, and the last time, with a link to **Operations → Logs → Module calls**, where it
+stands with what it said.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
@@ -138,12 +140,14 @@ pnpm test
 ```
 
 `--gateway` gives one that brings a payment provider, `--authority` a tax authority, `--panel` a panel or a hypervisor,
-and `--registrar` a registrar. Each speaks to an API that is made up, and its test plays that API. Change both to those
-of the other system. `pnpm check` checks the types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
+`--registrar` a registrar, and `--connector` one that tells another system of what happens. Each speaks to an API that is made
+up, and its test plays that API. Change both to those of the other system. `pnpm check` checks the types. Then name the
+folder in `WSCTL_PLUGINS` with its whole path, and `wsctl plugins` says whether it loads. It ends with 78 if one does not, so that a
+deployment stops there and not when wsctl is to start.
 
 The folder links to the checkout of wsctl that wrote it, and to the packages in there, so nothing is downloaded. The
 checkout needs what wsctl is [developed](contributing.md) with. The peers in its `package.json` name the versions that it
-was written with.
+was written with. Drizzle is there as well, for a plugin that has [tables](#tables).
 
 ## The package
 
@@ -167,7 +171,20 @@ A plugin without the peer `@nmnmcc/wsctl`, or whose range does not take the vers
 API promises nothing before wsctl 1.0.0, so a range takes no more than the minor version that the plugin was written for.
 
 A package from npm ships JavaScript, as Node strips the types of no file below `node_modules`. A directory may hold
-TypeScript, as wsctl does.
+TypeScript, as wsctl does. So a plugin that `wsctl plugins new` has written needs only two changes before it can go to npm:
+
+1. In its `package.json`, take out `private`, and choose the name, the version and the license.
+2. If it has tables, add `drizzle-orm` to the peers.
+
+```sh
+pnpm pack
+WSCTL_PLUGINS=@acme/wsctl-pay@file:$PWD/acme-wsctl-pay-1.0.0.tgz node /srv/wsctl/src/main.ts plugins install
+pnpm publish
+```
+
+`pnpm pack` compiles `src` to `dist` with `pnpm build` and packs that, with `exports` as `publishConfig` has them. The second
+line tries the package as wsctl would get it. The links to the checkout stand among the `devDependencies`, which nobody
+installs with it.
 
 ## The definition
 
@@ -273,8 +290,11 @@ export const codes = schema.table("codes", {
 ```
 
 ```sh
-drizzle-kit generate --dialect postgresql --schema src/tables.ts --out drizzle
+pnpm migration
 ```
+
+That is `drizzle-kit generate --dialect postgresql --schema src/tables.ts --out drizzle` in a plugin that `wsctl plugins new` has
+written.
 
 `Plugin.make` names the folder of the migrations, beside the `package.json`, with `migrations: "drizzle"`. `wsctl migrate`
 runs them after those of wsctl, in the order in which the plugins load, and keeps the record of each plugin's in
@@ -459,15 +479,72 @@ The provider sends its notifications to `/api/gateways/<name>/notifications` and
 are below `WSCTL_URL`, and wsctl gives the provider the right one with each payment. A return may be a form that the
 provider posts. A provider that wants an answer to its notification other than an empty one says which, with `taken`.
 
+Whoever pays cash finds the address of the shop where others find an account: `means` is `transfer` for everything that is paid
+without wsctl taking part, and only with a `payee` it speaks of a transfer.
+
 ## A tax authority
 
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
 `check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
 
+## A connector
+
+A connector tells a system of your own, such as a CRM or the books of an accountant, of what happens in wsctl.
+`Connector.make` takes its settings, `open`, which gives what its listeners need to speak to that system, and
+[what it listens for](#hearing-of-what-happens):
+
+```ts
+import { Connector, Failure, Http, Plugin, Setting } from "@nmnmcc/wsctl/plugin";
+import { Effect, Schema } from "effect";
+import { HttpClientRequest } from "effect/http";
+
+export const crm = Connector.make({
+  settings: Schema.Struct({ address: Setting.Address, key: Setting.Secret }),
+  open: ({ address, key }) =>
+    Effect.map(Http.Http, ({ verifying }) => {
+      const ask = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest) {
+        const answer = yield* Http.exchange(verifying, HttpClientRequest.bearerToken(request, key));
+        if (!Http.isSuccess(answer)) yield* Failure.unreachable(`The CRM answers with the status ${answer.status}.`);
+      });
+      return {
+        trial: ask(HttpClientRequest.get(`${address}/self`)),
+        paid: (invoice: string) => ask(HttpClientRequest.post(`${address}/paid/${invoice}`)),
+      };
+    }),
+  listens: {
+    InvoicePaid: ({ activity }, { paid }) => paid(activity.invoiceId),
+  },
+});
+
+export default Plugin.make({
+  name: "crm-sync",
+  texts: Plugin.texts({
+    en: {
+      about: "Paid invoices for the CRM",
+      connectors: {
+        crm: {
+          label: "CRM",
+          about: "Learns of each paid invoice",
+          settings: { address: { label: "Address" }, key: { label: "API key" } },
+        },
+      },
+    },
+  }),
+  provides: { connectors: { crm } },
+});
+```
+
+Staff set it up with **Settings → All connections → New connection**. `trial` runs before the settings are saved
+and when they press **Test**, and is `null` if there is nothing to ask. The list says when it has worked the last time, and how often it failed on each day. It hears of nothing
+before it is switched on. What `open` gives is kept until the settings change, so a token that serves for hours can be kept there.
+
 ## Hearing of what happens
 
 A plugin hears of what happens in wsctl: of the entries of the log of activities, under the names that
-[web hooks](notifications.md) use. `listens` names the activities that the plugin hears of, and what it does with each:
+[web hooks](notifications.md) use. [Which there are](https://nmnmcc.github.io/wsctl/docs/api/reference/staff/events/), what each
+tells, and an example of each stand in the reference. `listens` names the activities that the plugin hears of, and what it does with each.
+That of a plugin needs no settings, and works with its own tables. That of a [connector](#a-connector) gets in its second place what
+the connector was opened as:
 
 ```ts
 import { Plugin, Tables } from "@nmnmcc/wsctl/plugin";
@@ -494,8 +571,18 @@ export default Plugin.make({
 });
 ```
 
-It gets the entry as the log keeps it: its ID and its time, the activity with its data, the account and the person whom
-it concerns, and who acted (`Activity.Heard`). `Activity.Activity` is the schema of all activities.
+It gets the entry as the log keeps it (`Activity.Heard`):
+
+| Field              | What it is                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `id`, `at`         | the ID of the entry, which is the same each time that the plugin is told of it, and its time     |
+| `activity`         | what happened: its name as `_tag`, such as `InvoicePaid`, and its data, such as `invoiceId`      |
+| `customerId`       | the account that it concerns, or `null`                                                          |
+| `userId`           | the person whom it concerns, if it is about somebody who signs in and not about an account       |
+| `actor`, `actorId` | who acted: `admin`, `customer`, `gateway`, `mail` or `system`, and which administrator or person |
+
+`Activity.Activity` is the schema of all activities. What is to be done once a day can wait for `DailyWorkDone`, which comes when the
+daily work of wsctl has come to its end.
 
 wsctl tells a plugin after the operation is done, in a job that was ordered in its transaction. So:
 
@@ -508,9 +595,19 @@ wsctl tells a plugin after the operation is done, in a job that was ordered in i
 
 A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
 times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in
-**Operations → Status → Health** with what the plugin said, where staff have it done again or do without. Mails,
+**Operations → Status** with what the plugin said, where staff have it done again or do without. Mails,
 panels and payments do not wait for plugins, which have workers of their own. A plugin that is switched off hears
 nothing, and is not told later either.
+
+## What a plugin cannot do
+
+- **Stop or change what happens**, such as refuse an order or add a line to an invoice. It hears of it afterwards. Prices, rules for
+  orders and texts are [settings](customizing.md), and what an order still has to pass can be [accepted by a program](api.md).
+- **Add pages**, or boxes on the pages of staff and customers. What it knows of a customer it can write where the pages show it: in a
+  [custom field](fields.md) or a note, through the [API](api.md).
+- **Answer calls of its own** below the address of wsctl, apart from the notifications of a payment provider. A program beside
+  wsctl can, with the API for what it needs of wsctl.
+- **Work at a time that it chooses.** It hears of the end of the daily work, once a day.
 
 ## What a plugin may use
 
@@ -538,12 +635,12 @@ fails, and the cause is in the log of wsctl.
 
 `@nmnmcc/wsctl/plugin/testing` opens a module with settings and plays the provider with a function from a request to an
 answer, without any network. `database` gives a test a database in memory with the tables of wsctl and those that the
-migrations of the plugin make, and `customer` adds a customer to it. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of its channel,
+migrations of the plugin make, and `customer` adds a customer to it, whose ID it answers. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of its channel,
 which its tests use, and with which the demo plays Alipay through Antom and WeChat Pay outside mainland China.
 
 ```ts
 import { assert, layer } from "@effect/vitest";
-import { database, open, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
+import { database, play, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
 import { Effect } from "effect";
 
 import plugin, { counter } from "../src/index.ts";
@@ -556,8 +653,8 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
   it.effect("shows where to pay", () =>
     Effect.gen(function* () {
       const instructions = { en: "Main street 1, from 9 to 5" };
-      const { opened } = yield* open(counter, { instructions });
-      assert.deepStrictEqual(opened.instructions, { payee: null, text: instructions });
+      const { offered } = yield* play(counter, { instructions }, {});
+      assert.deepStrictEqual(offered, { instructions: { payee: null, text: instructions } });
     }),
   );
 });
@@ -567,8 +664,32 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
 opens a driver whose system answers as the test says, and tells what it was asked. A test of a panel makes an account
 twice, as an answer can get lost, and one of a registrar orders and renews twice.
 
-`problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does, and `hear` tells a plugin of an
-activity as wsctl does.
+`problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
+and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for
+them, with a column that refers to `Tables.customers`, finds nobody otherwise. IDs of invoices and other records are made with
+`Ids`:
+
+```ts
+import { assert, layer } from "@effect/vitest";
+import { Ids, Tables } from "@nmnmcc/wsctl/plugin";
+import { customer, database, hear } from "@nmnmcc/wsctl/plugin/testing";
+import { Effect } from "effect";
+
+import plugin, { points } from "../src/index.ts";
+
+const invoiceId = Ids.InvoiceId.make("019b3a5e-0000-7000-8000-00000000002a");
+
+layer(database(new URL("../drizzle", import.meta.url)))("Loyalty", (it) => {
+  it.effect("gives a point for each paid invoice", () =>
+    Effect.gen(function* () {
+      const kim = yield* customer("Kim Lee");
+      yield* hear(plugin, { _tag: "InvoicePaid", invoiceId, invoice: "2027-0042" }, { customer: kim });
+      const { read } = yield* Tables.Database;
+      assert.deepStrictEqual(yield* read.select().from(points), [{ customer: kim, sum: 1 }]);
+    }),
+  );
+});
+```
 
 ## The license
 

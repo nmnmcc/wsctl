@@ -63,6 +63,7 @@ export const account: CustomerTexts["account"] = {
     consequence: "下次登入時重新詢問",
   },
   consent: {
+    asks: (name: string, host: string) => `使用此帳戶登入 ${name}（${host}）`,
     sent: "傳送的資料",
     id: "編號",
     allow: "允許",

@@ -211,7 +211,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "1 回のお支払いにつき請求書 1 件です",
   nothing_to_invoice: "請求する項目がありません",
   link_expired: "リンクは期限切れか、使用済みです",
-  entry_links_off: "このアカウントではログイン用リンクがオフになっています",
+  entry_links_off: "すべてのお客様のログインリンクがオフになっています (設定 → ログインとセキュリティ)",
+  entry_links_refused: "このアカウントのログインリンクはお客様が許可していません",
   sign_in_expired: "ログインは期限切れか、別のブラウザーで開始されました",
   not_let_in: "まだ許可されていないか、期限切れです",
   elsewhere_failed: "サービスで本人確認ができませんでした",
@@ -219,12 +220,15 @@ export const rule: Messages["rule"] = {
   application_unknown: "アプリケーションまたは戻り先のアドレスが登録されていません",
   phone_pin_off: "電話用 PIN はオフになっています",
   phone_pin_wrong: "電話用 PIN が違います",
-  module_refused: "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに拒否されました",
+  module_refused:
+    "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
   module_settings_incomplete: "設定または秘密の値が入力されていません",
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
-  module_unreachable: "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに接続できません",
+  module_unreachable:
+    "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
   hook_not_encrypted: "アドレスが https:// で始まっていません",
+  hook_out_of_reach: "インターネット上にないアドレスで、WSCTL_REACHABLE_NETWORKS にもありません",
   only_staff: "スタッフのみが行える操作です",
   number_given: "最後に使われた番号以下です",
   numbers_alike: "2 種類の書類で番号の形式が同じです",
@@ -255,7 +259,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "お支払いが承認されませんでした",
   payment_by_processor: "決済サービスから通知された入金です。変更できるのはメモだけです",
   payment_handed_over: "会計担当者に提出済みの入金です。変更できるのはメモだけです",
-  payment_in_future: "入出金日が未来の日付です",
+  payment_in_future: "入出金日が今日より後の日付です",
   payment_refunded: "入金の一部が返金済みのため、金額は変更できません",
   payment_without_reference: "銀行または決済サービスの参照番号がありません",
   payment_under_way: "この請求書のお支払いはすでに処理中です",
@@ -382,7 +386,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "すでに存在しません",
+  missing: "存在しません",
   reused: "Idempotency-Key は別のリクエストで使われています",
   unauthorized: {
     unknown: "ログインしていません",

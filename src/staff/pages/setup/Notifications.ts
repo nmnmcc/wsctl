@@ -265,7 +265,7 @@ export const Notifications = Html.component({
       const { area: onlyArea, find = "", to, view } = h.props.route.search;
       const mayChange = visit.may("settings.change");
       // What is changed in the table matters most, and its button stands below it.
-      const add = { label: own.add, href: StaffRoute.NewHook.href(), isSide: true };
+      const add = { label: titles.NewHook, href: StaffRoute.NewHook.href(), isSide: true };
 
       const all: ReadonlyArray<Row> = Array.flatMap(EventArea.literals, (area) =>
         Array.map(

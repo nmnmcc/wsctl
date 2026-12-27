@@ -21,7 +21,14 @@ import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { serviceLabel } from "./MailAccountForm.ts";
-import { ListAccessPoints, ListAuthorities, ListConnections, ListGateways, ListRegistrars } from "./Parts.ts";
+import {
+  ListAccessPoints,
+  ListAuthorities,
+  ListConnections,
+  ListConnectors,
+  ListGateways,
+  ListRegistrars,
+} from "./Parts.ts";
 
 /** Something that can be connected. */
 interface Offer {
@@ -52,6 +59,7 @@ export const NewConnection = Html.component({
     registrar: { query: ListRegistrars, args: () => ({}) },
     accessPoint: { query: ListAccessPoints, args: () => ({}) },
     authority: { query: ListAuthorities, args: () => ({}) },
+    connector: { query: ListConnectors, args: () => ({}) },
   },
 })
   .make({
@@ -62,7 +70,7 @@ export const NewConnection = Html.component({
       const { connections: own, hooks, setup, titles } = texts;
       const { format, messages, translate } = words;
       const { find, kind } = h.props.route.search;
-      const { accessPoint, authority, connections: all, gateway, registrar } = h.queries;
+      const { accessPoint, authority, connections: all, connector, gateway, registrar } = h.queries;
 
       const modules = (of: AccountKind, views: ReadonlyArray<ModuleView>): ReadonlyArray<Offer> =>
         Array.map(views, ({ fields, label, name, settings }) => ({
@@ -116,6 +124,7 @@ export const NewConnection = Html.component({
           },
           ...modules("accessPoint", views.accessPoint),
           ...modules("authority", views.authority),
+          ...modules("connector", views.connector),
         ];
       };
 
@@ -139,7 +148,7 @@ export const NewConnection = Html.component({
               Loaded(
                 h,
                 words,
-                AsyncResult.all({ connections: all, gateway, registrar, accessPoint, authority }),
+                AsyncResult.all({ connections: all, gateway, registrar, accessPoint, authority, connector }),
                 ({ connections, ...views }) => {
                   const shown = Array.filter(
                     offers(views, connections),
@@ -150,7 +159,7 @@ export const NewConnection = Html.component({
                     key: ({ kind: of, name }) => `${of}:${name}`,
                     empty: { add: null },
                     columns: [
-                      { name: setup.name, cell: ({ name }) => name },
+                      { name: setup.name, cell: ({ name }) => h.span.class("words").children(name) },
                       { name: own.type, isShort: true, cell: ({ kind: of }) => own.kinds[of] },
                       { name: own.required, cell: ({ needed }) => format.list(needed) || "–" },
                       { name: own.existing, isNumber: true, cell: ({ existing }) => format.number(existing) },
@@ -176,5 +185,6 @@ export const NewConnection = Html.component({
       ListRegistrars.layer,
       ListAccessPoints.layer,
       ListAuthorities.layer,
+      ListConnectors.layer,
     ]),
   );

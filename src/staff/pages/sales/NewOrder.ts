@@ -41,7 +41,7 @@ import {
 class Sell extends UiHttpApi.CommandService<Sell>()("staff/Sell", {
   ...commands,
   group: "selling",
-  endpoint: "sell",
+  endpoint: "placeOrder",
 }) {}
 
 const OrderForm = Form.about("NewOrderForm", CustomerId, {

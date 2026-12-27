@@ -4,6 +4,7 @@ import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { finding } from "#components/Directory";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Status } from "#components/Show";
@@ -243,13 +244,28 @@ export const HookInputs = <M, Whole extends object>(
     );
   };
 
+  const { field, sought } = fields.finder(events.path, own.find);
+  const isFound = finding(sought);
+  /** What each part of wsctl has of what somebody looks for. */
+  const offered = Array.filter(
+    Array.map(Array.filter(EventArea.literals, may), (area) => ({
+      area,
+      names: Array.filter(
+        EventName.literals,
+        (name) => isOf(area, name) && may(needsOfEvent[name]) && isFound(`${areas[area]} ${own.name[name]} ${name}`),
+      ),
+    })),
+    ({ names }) => Array.isReadonlyArrayNonEmpty(names),
+  );
+
   return [
     fields.text(Form.at(hook, "name"), { label: setup.name }),
     fields.group(
       events.path,
       { label: own.events },
-      ...Array.map(Array.filter(EventArea.literals, may), (area) => {
-        const names = Array.filter(EventName.literals, (name) => isOf(area, name) && may(needsOfEvent[name]));
+      field,
+      Array.isReadonlyArrayEmpty(offered) && h.p.class("faint").children(messages.common.notFound),
+      ...Array.map(offered, ({ area, names }) => {
         const count = Array.intersection(names, events.value).length;
         return Unfold(
           h,
@@ -261,11 +277,15 @@ export const HookInputs = <M, Whole extends object>(
               options: Array.map(names, (value) => ({
                 value,
                 label: own.name[value],
+                // A program knows it by this name.
+                ...(channel === "Program" ? { about: value } : {}),
                 end: format.number(often([value])),
               })),
             },
           ),
-        ).key(area);
+        )
+          .attr("open", sought === "" ? undefined : "")
+          .key(`${area}:${sought === ""}`);
       }),
       h.div
         .key("chosen")

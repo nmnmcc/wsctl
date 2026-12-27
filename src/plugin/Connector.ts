@@ -1,0 +1,97 @@
+/**
+ * Connectors: systems that a plugin tells of what happens in wsctl, such as a
+ * CRM. One is made with `make`: the settings that staff fill in, how it is
+ * opened with them, and what it does when it hears of something. wsctl keeps the
+ * settings and their secrets, lists it among the connections, tries it when the
+ * settings are saved, and notes how each call went.
+ *
+ * **Example** (A CRM that learns of new customers)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Connector, Failure, Http, Setting } from "@nmnmcc/wsctl/plugin"
+ * import { database, heard, ok, open } from "@nmnmcc/wsctl/plugin/testing"
+ * import { Effect, Schema } from "effect"
+ * import { HttpClientRequest } from "effect/http"
+ *
+ * const crm = Connector.make({
+ *   settings: Schema.Struct({ key: Setting.Secret }),
+ *   open: ({ key }) =>
+ *     Effect.map(Http.Http, ({ verifying }) => ({
+ *       trial: null,
+ *       add: Effect.fnUntraced(function*(customer: string) {
+ *         const request = HttpClientRequest.post(`https://crm.example/customers/${customer}`)
+ *         const answer = yield* Http.exchange(verifying, HttpClientRequest.bearerToken(request, key))
+ *         // It is told again in a while.
+ *         if (!Http.isSuccess(answer)) yield* Failure.unreachable(`The CRM answers with the status ${answer.status}.`)
+ *       })
+ *     })),
+ *   listens: {
+ *     AccountCreated: ({ customerId }, { add }) => add(`${customerId}`)
+ *   }
+ * })
+ *
+ * const told = Effect.gen(function*() {
+ *   const { calls, opened } = yield* open(crm, { key: "a key" }, () => ok(""))
+ *   yield* opened.hear(yield* heard({ _tag: "AccountCreated" }))
+ *   return yield* calls
+ * })
+ *
+ * deepStrictEqual((await Effect.runPromise(told.pipe(Effect.scoped, Effect.provide(database())))).length, 1)
+ * ```
+ *
+ * @since 0.1.0
+ */
+import { Effect } from "effect";
+
+import type { ModuleError } from "#server/modules/ModuleError";
+
+import { type Listens, tell } from "./Activity.ts";
+import { type ConnectorKind, opening, type Services, type Settings } from "./Kinds.ts";
+
+/**
+ * What wsctl itself asks of an opened connector. Everything else of it is for its
+ * own listeners.
+ *
+ * @since 0.1.0
+ */
+export interface Opened {
+  /**
+   * Finds out whether the settings work, before they are saved and when staff test the connection, and changes nothing.
+   * `null` if there is nothing that could be asked.
+   */
+  readonly trial: Effect.Effect<void, ModuleError> | null;
+}
+
+/**
+ * Makes a connector. `open` gives what its listeners get beside the activity,
+ * such as a client that has the key already, and is kept until the settings
+ * change. The types of that reach the listeners if `open` is a function that
+ * returns an effect, such as one of `Effect.gen`, and not if it is made with
+ * `Effect.fn`.
+ *
+ * @since 0.1.0
+ */
+export const make = <S extends Settings, O extends Opened>({
+  listens,
+  open,
+  settings,
+}: {
+  readonly settings: S;
+  readonly open: (settings: S["Type"]) => Effect.Effect<O, ModuleError, Services>;
+  readonly listens: Listens<NoInfer<O>>;
+}): ConnectorKind<S> => ({
+  settings,
+  listens,
+  open: opening(settings, (given) =>
+    Effect.gen(function* () {
+      const opened = yield* open(given);
+      const services = yield* Effect.context<Services>();
+      return {
+        trial: opened.trial,
+        hear: (heard) =>
+          Effect.suspend(() => tell(listens, heard.activity._tag, heard, opened)).pipe(Effect.provideContext(services)),
+      };
+    }),
+  ),
+});
