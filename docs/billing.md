@@ -362,7 +362,9 @@ customer, domain, address and user name, and **Export** makes a file of what the
 
 ### Domains of all customers
 
-**Sales → Domains** has such views too:
+**Sales → Domains** has all names of your customers: the domains that are registered here, and those that customers have
+registered elsewhere and use for a hosting service. These are **External**, and nothing is known of them but where they lead.
+Temporary addresses are not among them, nor what is below a domain that is registered here. The list has views too:
 
 | View                         | What is in it                                                                                                     |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -372,9 +374,12 @@ customer, domain, address and user name, and **Export** makes a file of what the
 | **Differs at the registrar** | Those of which [the registrar says something else](integrations.md#what-registrars-know) than wsctl               |
 | **Pointing elsewhere**       | Those whose name leads [to another server](integrations.md#where-domains-lead) than that of their hosting service |
 
+Under **Status** there are more, such as **Certificates with problems**: those with a hosting service whose certificate is not
+trusted by browsers or ends within two weeks, or that have none.
+
 The search finds domains by their name in any script and by their customer. You narrow the list down to a registrar, an extension and to
 those that are renewed by themselves or not, put it in order by the day on which they expire, and **Export** makes a file of
-what is left.
+the domains among what is left.
 
 ### One service
 

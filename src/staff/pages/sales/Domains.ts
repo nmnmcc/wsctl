@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { List } from "#components/List";
@@ -16,11 +17,11 @@ import { Day, Pager, Status } from "#components/Show";
 import { DomainBadge, LeadingBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
-import { DomainSequence, DomainStanding, type ListedDomain, soonDays, StaffDomainFilter } from "#domain/Domains";
+import { DomainSequence, DomainStanding, ListedName, soonDays, StaffDomainFilter } from "#domain/Domains";
 import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 
-import { addresses, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -35,8 +36,16 @@ import { Recurring } from "./Recurring.ts";
 class ListDomains extends UiHttpApi.QueryService<ListDomains>()("staff/ListDomains", {
   ...queries,
   group: "staffDomains",
-  endpoint: "list",
+  endpoint: "names",
 }) {}
+class LookAgain extends UiHttpApi.CommandService<LookAgain>()("staff/LookAgain", {
+  ...commands,
+  group: "staffHosted",
+  endpoint: "lookAgain",
+}) {}
+
+const LookAgainButton = Action.make("LookAgainButton", Schema.Null, { command: LookAgain, args: () => ({}) });
+
 class CountDomains extends UiHttpApi.QueryService<CountDomains>()("staff/CountDomains", {
   ...queries,
   group: "staffDomains",
@@ -44,6 +53,9 @@ class CountDomains extends UiHttpApi.QueryService<CountDomains>()("staff/CountDo
 }) {}
 
 type Search = Extract<StaffRoute, { readonly _tag: "Domains" }>["search"];
+
+/** Whether a name is registered here. Of others nothing is known but where they lead. */
+const isRegistered = ListedName.guards.Domain;
 
 /** What the address says of the list, and not of what stands in front of it. */
 const filterOf = (search: Search): StaffDomainFilter => Struct.pick(search, Struct.keys(StaffDomainFilter.fields));
@@ -121,15 +133,16 @@ export const Domains = Html.component({
         }),
       ];
 
-      const actions = (chosen: ReadonlyArray<ListedDomain>) => {
-        const { currency = null } = chosen[0]?.recurring ?? {};
-        const isOne = Array.every(chosen, ({ recurring }) => recurring.currency.code === currency?.code);
+      const actions = (chosen: ReadonlyArray<ListedName>) => {
+        const registered = Array.filter(chosen, isRegistered);
+        const { currency = null } = registered[0]?.recurring ?? {};
+        const isOne = Array.every(registered, ({ recurring }) => recurring.currency.code === currency?.code);
         return [
           HoldingsActions(h, {
             props: {
               route: h.props.route,
               services: [],
-              domains: Array.map(chosen, Struct.get("id")),
+              domains: Array.map(registered, Struct.get("id")),
               currency: isOne ? currency : null,
               customers: Array.dedupe(Array.map(chosen, ({ customer }) => customer.id)),
             },
@@ -144,6 +157,10 @@ export const Domains = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
+                // Whoever sees what is wrong with these has mended it somewhere, and wants to know whether it helped.
+                (filter.status === "elsewhere" || filter.status === "unsafe") &&
+                  visit.may("services.change") &&
+                  LookAgainButton(h, { props: { subject: null, label: own.lookAgain, success: own.ordered } }),
                 Opening(h, {
                   props: {
                     label: titles.NewDomain,
@@ -214,7 +231,10 @@ export const Domains = Html.component({
                     label: titles.Domains,
                     rows: entries,
                     name: ({ name }) => words.format.host(name),
-                    href: ({ id }) => StaffRoute.Domain.href({ params: { id } }),
+                    href: ListedName.match({
+                      Domain: ({ id }) => StaffRoute.Domain.href({ params: { id } }),
+                      External: ({ id }) => StaffRoute.Service.href({ params: { id } }),
+                    }),
                     empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
                     sorting,
                     first: { name: titles.Domain, by: "name" },
@@ -226,28 +246,36 @@ export const Domains = Html.component({
                       },
                       {
                         name: sales.state,
-                        cell: (row, { isDiffering, status }) =>
-                          isDiffering && status === "active"
-                            ? Status(row, "warn", own.differs)
-                            : DomainBadge(row, words, status),
+                        cell: (row, name) =>
+                          !isRegistered(name)
+                            ? Status(row, "quiet", own.states.external)
+                            : name.isDiffering && name.status === "active"
+                              ? Status(row, "warn", own.differs)
+                              : DomainBadge(row, words, name.status),
                       },
                       {
                         name: own.expiresOn,
                         by: "expiresOn",
-                        cell: (row, { expiresOn, status }) =>
-                          expiresOn === null
+                        cell: (row, name) =>
+                          !isRegistered(name) || name.expiresOn === null
                             ? null
                             : row.span
-                                .class(status === "active" && expiresOn <= soon && "late")
-                                .children(Day(row, words, expiresOn)),
+                                .class(name.status === "active" && name.expiresOn <= soon && "late")
+                                .children(Day(row, words, name.expiresOn)),
                       },
                       {
                         name: sales.domain.autoRenew,
-                        cell: (_, { autoRenew }) => (autoRenew ? sales.domain.isOn : sales.domain.isOff),
+                        cell: (_, name) =>
+                          !isRegistered(name) ? null : name.autoRenew ? sales.domain.isOn : sales.domain.isOff,
                       },
                       {
                         name: own.registrar,
-                        cell: (_, { registrar }) => (registrar === null ? null : moduleName(registrar, words.naming)),
+                        cell: (_, name) =>
+                          !isRegistered(name)
+                            ? own.states.external
+                            : name.registrar === null
+                              ? null
+                              : moduleName(name.registrar, words.naming),
                       },
                       {
                         name: registry.hosted.leads,
@@ -270,8 +298,10 @@ export const Domains = Html.component({
                       {
                         name: sales.price,
                         isNumber: true,
-                        cell: (row, { recurring, years }) =>
-                          Recurring(row, words, recurring, sales.order.years(words.format.count(years))),
+                        cell: (row, name) =>
+                          isRegistered(name)
+                            ? Recurring(row, words, name.recurring, sales.order.years(words.format.count(name.years)))
+                            : null,
                       },
                     ],
                   }),
@@ -285,4 +315,4 @@ export const Domains = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListDomains.layer, CountDomains.layer]));
+  .pipe(Component.provide([ListDomains.layer, CountDomains.layer, LookAgain.layer]));

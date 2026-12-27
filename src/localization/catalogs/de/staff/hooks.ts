@@ -319,7 +319,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainExtraOrdered: "Zusatzleistung einer Domain bestellt",
     DomainExtraEnded: "Zusatzleistung einer Domain beendet",
     DomainsDiffer: "Abweichungen bei Registraren gefunden",
-    HostedLooksOrdered: "Prüfung gehosteter Domains von Hand gestartet",
+    HostedLooksOrdered: "Prüfung der Domains von Hand gestartet",
     QuoteHeld: "Angebot zurückgestellt",
     QuoteWithdrawn: "Angebot zurückgezogen",
     TicketJudged: "Hilfe bewertet",

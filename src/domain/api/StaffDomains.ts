@@ -11,7 +11,8 @@ import {
   DomainFindingFilter,
   DomainSequence,
   DomainsInFile,
-  ListedDomain,
+  ListedName,
+  StaffDomainEntry,
   StaffDomainFilter,
   StaffDomainView,
   WorkDone,
@@ -47,10 +48,16 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     /** The domains, the newest first unless another order is asked for. */
     HttpApiEndpoint.get("list", "/domains", {
       query: StaffDomainFilter,
-      success: DomainSequence.Part(ListedDomain),
+      success: DomainSequence.Part(StaffDomainEntry),
       error,
     }),
-    /** How many domains match in each part of the list. */
+    /** The same domains, and with them the names of hosting services that are registered elsewhere. */
+    HttpApiEndpoint.get("names", "/domain-names", {
+      query: StaffDomainFilter,
+      success: DomainSequence.Part(ListedName),
+      error,
+    }),
+    /** How many names match in each part of the list, from here and from elsewhere. */
     HttpApiEndpoint.get("counts", "/domain-counts", { query: DomainCountsFilter, success: DomainCounts, error }),
     /** Some domains, or all that match, for a spreadsheet, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/domain-file", { query: DomainsInFile, success: csv, error }),

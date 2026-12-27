@@ -4,28 +4,21 @@
  * show. Each name is looked at once a day, in groups of a few, and what was
  * seen is kept until the next look.
  */
-import { and, eq, inArray, isNotNull, notExists, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notExists, isNull, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Predicate, Schema, String, Struct } from "effect";
 import * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
 
-import {
-  type DomainLook,
-  type DomainSight,
-  type HostedFilter,
-  type HostedLook,
-  type Leading,
-  type StaffHostedLook,
-  stateOf,
-} from "#domain/Hosted";
+import { ListedName } from "#domain/Domains";
+import { type DomainLook, type DomainSight, type HostedLook, type Leading, stateOf } from "#domain/Hosted";
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
 import { HostName } from "#domain/Text";
-import { LiveDomainStatus, RunningServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, OpenDomainStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
+import { given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -116,12 +109,13 @@ export const daily = Effect.gen(function* () {
   return all.length;
 }).pipe(Effect.withSpan("Hosted.daily"));
 
-/** Has all hosted domains looked at now, as after a move of many websites. Once an hour is enough for that. */
+/** Has all names looked at now, as after a move of many websites. Once an hour is enough for that. */
 export const lookAgain = Effect.gen(function* () {
   yield* Limits.allow(["hosted looks"], { limit: 1, window: "1 hour" });
-  const services = yield* hostedServices;
-  yield* orderLooks(Array.map(services, Struct.get("name")));
-  yield* audit({ _tag: "HostedLooksOrdered", services: services.length });
+  const { hosted, registered } = yield* watched;
+  const names = Array.dedupe(Array.map([...hosted, ...registered], Struct.get("name")));
+  yield* orderLooks(names);
+  yield* audit({ _tag: "HostedLooksOrdered", names: names.length });
 }).pipe(Effect.withSpan("Hosted.lookAgain"));
 
 /** The records of one type that a name has. That it has none is an answer, too. */
@@ -326,30 +320,70 @@ export const ofDomain = Effect.fn("Hosted.ofDomain")(function* (id: DomainId) {
 });
 
 /** Something of the newest hosting service that the customer of a domain has for it, as it was looked at last. */
-const ofHosting = <Value>(what: SQL) => {
+const ofHosting = (what: SQL) => {
   const { domains, hostedLooks, servers, services } = tables;
-  return sql<Value | null>`(select ${what} from ${hostedLooks}
+  return sql`(select ${what} from ${hostedLooks}
     join ${services} on ${services.id} = ${hostedLooks.serviceId}
     left join ${servers} on ${servers.id} = ${services.serverId}
     where ${hostedLooks.domain} = ${domains.name} and ${services.customerId} = ${domains.customerId}
     order by ${hostedLooks.serviceId} desc limit 1)`;
 };
 
-/** Where the name of a domain leads that was looked at. Without a hosting service here every address is another place. */
+/** The servers by their addresses: the one that was entered, and those to which the names of their services lead. */
+const led = alias(tables.looks, "led");
+const addressed = sql`(select ${tables.servers.name} as name, ${tables.servers.ip} as address
+  from ${tables.servers} where ${tables.servers.ip} <> ''
+  union select ${tables.servers.name}, jsonb_array_elements_text(${led.addresses}) from ${tables.hostedLooks}
+  join ${tables.looks} as led on ${led.name} = ${tables.hostedLooks.domain}
+  join ${tables.services} on ${tables.services.id} = ${tables.hostedLooks.serviceId}
+  join ${tables.servers} on ${tables.servers.id} = ${tables.services.serverId}
+  where ${tables.hostedLooks.leading} = 'here')`;
+
+/**
+ * Where the name of a domain leads that was looked at. Many a domain has no hosting service of its name and still a
+ * website in one of another name, so without a service every server from here is the right one.
+ */
 const leadingOfDomain = sql<Leading>`coalesce(${ofHosting(sql`${tables.hostedLooks.leading}::text`)}, case
   when ${tables.looks.addresses} is null then 'unknown'
   when jsonb_array_length(${tables.looks.addresses}) = 0 then 'nowhere'
+  when ${tables.looks.addresses} ?| array(select address from ${addressed} as own) then 'here'
   else 'elsewhere' end)`;
 
 /** Whoever had a domain before does not learn, and is not asked, where its name leads now. */
 const isStillHere = inArray(tables.domains.status, LiveDomainStatus.literals);
 
-/** Whether the name of a domain leads to another server than that of its hosting service here. */
-export const isElsewhere = and(
-  isStillHere,
-  sql`exists (select from ${tables.looks}
-    where ${tables.looks.name} = ${tables.domains.name} and ${leadingOfDomain} = 'elsewhere')`,
+/** Whether something is true of a domain or of the name of a service, as it was looked at last. */
+const seen = (inDomain: SQL | undefined, inService: SQL) => {
+  const { domains, hostedLooks, looks, services } = tables;
+  return {
+    domain: and(isStillHere, sql`exists (select from ${looks} where ${looks.name} = ${domains.name} and ${inDomain})`),
+    service: sql`exists (select from ${hostedLooks} join ${looks} on ${looks.name} = ${hostedLooks.domain}
+      where ${hostedLooks.serviceId} = ${services.id} and ${hostedLooks.domain} = ${services.domain} and ${inService})`,
+  };
+};
+
+/** Whether a name leads to another server than that of its hosting service here. */
+export const isElsewhere = seen(
+  sql`${leadingOfDomain} = 'elsewhere'`,
+  sql`${tables.hostedLooks.leading} = 'elsewhere'`,
 );
+
+const needsCare = sql`${tables.looks.certificateState} <> 'valid'`;
+
+/** Whether the website of a hosting service has a certificate that somebody has to do something about. */
+export const isUnsafe = seen(and(isNotNull(ofHosting(sql`${tables.hostedLooks.leading}`)), needsCare), needsCare);
+
+/** What a list says of a look. */
+const sightOf = (
+  leading: Leading,
+  server: string | null,
+  { certificate, certificateState }: Pick<typeof tables.looks.$inferSelect, "certificate" | "certificateState">,
+): DomainSight => ({
+  leading,
+  server,
+  certificateState,
+  validUntil: certificate._tag === "Shown" ? certificate.validUntil : null,
+});
 
 /** What was seen of some domains, as far as they are here and were looked at. */
 export const sightsOf = Effect.fn("Hosted.sightsOf")(function* (ids: ReadonlyArray<DomainId>) {
@@ -359,51 +393,67 @@ export const sightsOf = Effect.fn("Hosted.sightsOf")(function* (ids: ReadonlyArr
     .select({
       id: domains.id,
       leading: leadingOfDomain,
-      server: ofHosting<string>(sql`${servers.name}`),
+      server: sql<string | null>`coalesce(${ofHosting(sql`${servers.name}`)},
+        (select name from ${addressed} as own where ${looks.addresses} ? address order by name limit 1))`,
       certificate: looks.certificate,
       certificateState: looks.certificateState,
     })
     .from(domains)
     .innerJoin(looks, eq(looks.name, domains.name))
     .where(and(inArray(domains.id, ids), isStillHere));
-  return Array.map(found, ({ certificate, id, ...seen }) => ({
-    id,
-    sight: {
-      ...seen,
-      validUntil: certificate._tag === "Shown" ? certificate.validUntil : null,
-    } satisfies DomainSight,
-  }));
+  return Array.map(found, ({ id, leading, server, ...rest }) => ({ id, sight: sightOf(leading, server, rest) }));
+});
+
+/** A name and all that are above it, of which somebody may have registered any one here. */
+const withThoseAbove = (name: SQLWrapper) => sql`array(select array_to_string(labels[place:], '.')
+  from string_to_array(${name}, '.') as labels, generate_subscripts(labels, 1) as place)`;
+
+const newer = alias(tables.services, "newer");
+
+/** Whether a service runs that is no add-on of another one, under a name that its customer has brought. */
+const isHosting = (service: typeof newer | typeof tables.services) =>
+  and(
+    inArray(service.status, RunningServiceStatus.literals),
+    isNull(service.parentId),
+    isNotNull(service.domain),
+    eq(service.isTemporaryDomain, false),
+  );
+
+/**
+ * Whether the name of a service is registered elsewhere. Of several services of a customer that have the same name the
+ * newest stands for all.
+ */
+export const isExternal = and(
+  isHosting(tables.services),
+  sql`not exists (select from ${tables.services} as newer where ${newer.customerId} = ${tables.services.customerId}
+    and ${newer.domain} = ${tables.services.domain} and ${newer.id} > ${tables.services.id} and ${isHosting(newer)})`,
+  sql`not exists (select from ${tables.domains}
+    where ${tables.domains.name} = any(${withThoseAbove(tables.services.domain)})
+    and ${inArray(tables.domains.status, OpenDomainStatus.literals)})`,
+);
+
+/** The names of some services that are registered elsewhere, with whose they are and what was seen of them. */
+export const externals = Effect.fn("Hosted.externals")(function* (ids: ReadonlyArray<ServiceId>) {
+  const { read } = yield* Database;
+  const taxation = yield* Taxes.now;
+  const found = yield* read.query.services.findMany({
+    where: { id: { in: [...ids] } },
+    columns: { id: true, domain: true },
+    with: { customer: ofPayer, server: { columns: { name: true } }, look: { with: { look: true } } },
+  });
+  return Array.flatMap(found, ({ customer, domain: name, id, look: hosted, server }) =>
+    Predicate.isNull(name)
+      ? []
+      : [
+          ListedName.cases.External.make({
+            id,
+            name,
+            customer: payerFrom(customer, taxation).customer,
+            sight: hosted?.domain === name ? sightOf(hosted.leading, server?.name ?? null, hosted.look) : null,
+          }),
+        ],
+  );
 });
 
 /** What was seen of any domain, for staff. */
 export const staffOfDomain = Effect.fn("Hosted.staffOfDomain")((id: DomainId) => lookOfDomain(id));
-
-/** The hosted domains as they were seen, those of the newest services first. */
-export const list = Effect.fn("Hosted.list")(function* ({ before, show }: HostedFilter) {
-  const { read } = yield* Database;
-  const taxation = yield* Taxes.now;
-  const found = yield* read.query.hostedLooks.findMany({
-    where: {
-      serviceId: after(before),
-      leading: given(show === "astray" ? { in: ["elsewhere", "nowhere"] } : undefined),
-      look: given(show === "certificates" ? { certificateState: { ne: "valid" } } : undefined),
-    },
-    with: {
-      look: { columns: { name: false } },
-      service: {
-        columns: { id: true },
-        with: { customer: ofPayer, server: { columns: { name: true } } },
-      },
-    },
-    orderBy: { serviceId: "desc" },
-    limit: size + 1,
-  });
-  return pageOf(
-    Array.map(found, ({ look: seen, service, ...hosted }): StaffHostedLook => ({
-      ...hosted,
-      ...seen,
-      customer: payerFrom(service.customer, taxation).customer,
-      server: service.server?.name ?? null,
-    })),
-  );
-});

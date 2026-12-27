@@ -554,7 +554,11 @@ export const sales: StaffTexts["sales"] = {
       late: "續費逾期",
       differing: "與註冊商不一致",
       elsewhere: "指向別處",
+      unsafe: "有問題的憑證",
+      external: "外部",
     },
+    lookAgain: "全部重新檢查",
+    ordered: "檢查已開始",
     differs: "有差異",
     certificateUntil: "憑證有效期限至",
     added: "新增日期",
@@ -564,14 +568,6 @@ export const sales: StaffTexts["sales"] = {
   whois: {
     name: "網域",
     record: "註冊局資料（WHOIS）",
-  },
-  hosted: {
-    show: "顯示",
-    astray: "指向別處或未指向任何位址",
-    certificates: "有問題的憑證",
-    none: "沒有網域",
-    lookAgain: "全部重新檢查",
-    ordered: "檢查已開始",
   },
   findings: {
     none: "沒有差異",

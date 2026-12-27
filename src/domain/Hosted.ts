@@ -5,7 +5,6 @@
 import { DateTime, Duration, Schema } from "effect";
 
 import { ServiceId } from "./Ids.ts";
-import { CustomerName } from "./Reference.ts";
 import { HostName } from "./Text.ts";
 
 const Said = Schema.String.check(Schema.isMaxLength(300));
@@ -83,27 +82,12 @@ export type DomainLook = typeof DomainLook.Type;
 
 /** The same in a few words, for a list of many domains. */
 export const DomainSight = Schema.Struct({
-  /** A name without a hosting service of its customer here that has an address leads elsewhere. */
+  /** Without a hosting service of its name, `here` is any server of the operator: the website may be in another service. */
   leading: Leading,
-  /** The server of that service, by the name that staff gave it. */
+  /** The server of its service or, without one, the one from here to which it leads, by the name that staff gave it. */
   server: Schema.NullOr(Schema.String),
   certificateState: CertificateState,
   /** Until when the certificate is valid that its website shows. */
   validUntil: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type DomainSight = typeof DomainSight.Type;
-
-export const StaffHostedLook = Schema.Struct({
-  ...HostedLook.fields,
-  customer: CustomerName,
-  /** The server of the service, by the name that staff gave it. */
-  server: Schema.NullOr(Schema.String),
-});
-export type StaffHostedLook = typeof StaffHostedLook.Type;
-
-/** Which hosted domains are shown: those that lead elsewhere or nowhere, those whose certificates need care, or all. */
-export const HostedFilter = Schema.Struct({
-  show: Schema.optionalKey(Schema.Literals(["astray", "certificates"])),
-  before: Schema.optionalKey(ServiceId),
-});
-export type HostedFilter = typeof HostedFilter.Type;

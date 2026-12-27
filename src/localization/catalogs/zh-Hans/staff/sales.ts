@@ -554,7 +554,11 @@ export const sales: StaffTexts["sales"] = {
       late: "续费逾期",
       differing: "与注册商不一致",
       elsewhere: "指向别处",
+      unsafe: "有问题的证书",
+      external: "外部",
     },
+    lookAgain: "全部重新检查",
+    ordered: "检查已开始",
     differs: "有差异",
     certificateUntil: "证书有效期至",
     added: "添加日期",
@@ -564,14 +568,6 @@ export const sales: StaffTexts["sales"] = {
   whois: {
     name: "域名",
     record: "注册局数据（WHOIS）",
-  },
-  hosted: {
-    show: "显示",
-    astray: "指向别处或未指向任何地址",
-    certificates: "有问题的证书",
-    none: "没有域名",
-    lookAgain: "全部重新检查",
-    ordered: "检查已开始",
   },
   findings: {
     none: "没有差异",

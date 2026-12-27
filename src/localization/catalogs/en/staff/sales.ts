@@ -579,7 +579,11 @@ export const sales = {
       late: "Late renewal",
       differing: "Differs at the registrar",
       elsewhere: "Pointing elsewhere",
+      unsafe: "Certificates with problems",
+      external: "External",
     },
+    lookAgain: "Check all again",
+    ordered: "Check started",
     differs: "Differs",
     certificateUntil: "Certificate until",
     added: "Added on",
@@ -589,14 +593,6 @@ export const sales = {
   whois: {
     name: "Domain name",
     record: "Registry data (WHOIS)",
-  },
-  hosted: {
-    show: "Show",
-    astray: "Pointing elsewhere or nowhere",
-    certificates: "Certificates with problems",
-    none: "No domains",
-    lookAgain: "Check all again",
-    ordered: "Check started",
   },
   findings: {
     none: "No differences",

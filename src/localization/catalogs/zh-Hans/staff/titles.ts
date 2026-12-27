@@ -198,7 +198,6 @@ export const titles: StaffTexts["titles"] = {
   Log: "记录",
   LogEntry: "记录详情",
   DomainFindings: "与注册商的差异",
-  HostedDomains: "托管的域名",
   Whois: "查询域名",
   Failure: "失败的任务",
   Calendar: "日历",

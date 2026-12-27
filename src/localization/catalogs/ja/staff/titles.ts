@@ -198,7 +198,6 @@ export const titles: StaffTexts["titles"] = {
   Log: "記録",
   LogEntry: "記録の詳細",
   DomainFindings: "レジストラとの差異",
-  HostedDomains: "ホスティング中のドメイン",
   Whois: "ドメインを照会",
   Failure: "失敗した処理",
   Calendar: "カレンダー",

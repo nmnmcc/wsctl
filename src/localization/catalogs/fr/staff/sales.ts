@@ -586,7 +586,11 @@ export const sales: StaffTexts["sales"] = {
       late: "Renouvellement en retard",
       differing: "Différent au bureau d’enregistrement",
       elsewhere: "Menant ailleurs",
+      unsafe: "Certificats à problème",
+      external: "Externe",
     },
+    lookAgain: "Tout vérifier à nouveau",
+    ordered: "Vérification lancée",
     differs: "Différent",
     certificateUntil: "Certificat jusqu’au",
     added: "Ajouté le",
@@ -596,14 +600,6 @@ export const sales: StaffTexts["sales"] = {
   whois: {
     name: "Nom de domaine",
     record: "Données du registre (WHOIS)",
-  },
-  hosted: {
-    show: "Afficher",
-    astray: "Menant ailleurs ou nulle part",
-    certificates: "Certificats à problème",
-    none: "Aucun domaine",
-    lookAgain: "Tout vérifier à nouveau",
-    ordered: "Vérification lancée",
   },
   findings: {
     none: "Aucun écart",
