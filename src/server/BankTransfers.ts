@@ -43,21 +43,21 @@ const instructionsOf = Effect.fnUntraced(function* (id: PayableId, gateway: Gate
 });
 
 /**
- * The last day on which the money for some invoices is waited for: the first of those that were named before, or else so
- * many days from now as the operator gives. Nothing if that is over, or if the operator waits for none.
+ * The last day on which the money for each of some invoices is waited for: the one that was named before, or else so many
+ * days from now as the operator gives, but not before the invoice is due. Nothing if that is over for one of them, or if
+ * the operator waits for none.
  */
-const lastDayOf = Effect.fnUntraced(function* ({ payee }: Pick<BankTransfer, "payee">, invoices: Invoices) {
+const lastDaysOf = Effect.fnUntraced(function* ({ payee }: Pick<BankTransfer, "payee">, invoices: Invoices) {
   const { settings, today } = yield* Office;
   const { transferDays } = settings;
   // Nobody announces that they come to the shop, or whatever else the instructions ask for without an account.
   if (payee === null || transferDays === null) return null;
   const fresh = CalendarDate.addDays(today, transferDays);
-  const until = Array.reduce(
-    Array.map(invoices, ({ transferUntil }) => transferUntil ?? fresh),
-    fresh,
-    CalendarDate.min,
-  );
-  return until < today ? null : until;
+  const awaited = Array.map(invoices, (invoice) => ({
+    invoice,
+    until: invoice.transferUntil ?? CalendarDate.max(fresh, invoice.dueOn),
+  }));
+  return Array.every(awaited, ({ until }) => until >= today) ? awaited : null;
 });
 
 /** What the customer needs to know to make a transfer, or to look up what they have done. */
@@ -69,6 +69,7 @@ export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, ga
   const invoices = isAnnounced ? announced : yield* Payables.openOf(id);
   const owed = yield* accountMoney(Payables.balanceOf(invoices));
   const converted = yield* Payments.conversionOf(id, gateway, owed);
+  const awaited = yield* lastDaysOf({ payee }, invoices);
   return {
     id,
     way,
@@ -85,7 +86,10 @@ export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, ga
       balance: { ...owed, amount: Ledger.balanceOf(invoice) },
     })),
     isAnnounced,
-    waitsUntil: yield* lastDayOf({ payee }, invoices),
+    waitsUntil:
+      awaited === null
+        ? null
+        : Array.reduce(awaited, awaited[0].until, (first, { until }) => CalendarDate.min(first, until)),
   } satisfies BankTransfer;
 });
 
@@ -136,9 +140,11 @@ export const announce = Effect.fn("BankTransfers.announce")(function* (id: Payab
   yield* Limits.allow(["transfer", customer.id], { limit: 30, window: "1 hour" });
   const instructions = yield* instructionsOf(id, gateway);
   const invoices = yield* Payables.openOf(id);
-  const until = yield* lastDayOf(instructions, invoices);
-  if (Predicate.isNull(until)) return yield* Ledger.refuse("transfer_not_awaited");
-  return yield* Effect.forEach(invoices, (invoice) => Holds.expect(invoice, { gateway, until }), { discard: true });
+  const awaited = yield* lastDaysOf(instructions, invoices);
+  if (Predicate.isNull(awaited)) return yield* Ledger.refuse("transfer_not_awaited");
+  return yield* Effect.forEach(awaited, ({ invoice, until }) => Holds.expect(invoice, { gateway, until }), {
+    discard: true,
+  });
 });
 
 /** Takes back what the customer has announced. */

@@ -95,7 +95,7 @@ export const billing: CustomerTexts["billing"] = {
       onceAnnounced: (button: string): string => `按下「${button}」後`,
       spared: "此日期前不催款、不扣款、不暫停",
       withdraw: "撤銷登記",
-      until: "付款截止",
+      until: "等待轉帳至",
       details: "轉帳資料",
       otherWays: "其他付款方式",
     },

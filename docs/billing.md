@@ -132,8 +132,9 @@ setup, and what is left to do:
 
 - **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. Above
   that stands what happens next: the order is carried out as soon as the money is there. wsctl waits for the transfer as if the
-  customer had announced it, and the page names the last day for that and, if you
-  [cancel unpaid orders](#what-staff-do-with-an-order), the day on which the order is cancelled. They can still change the
+  customer had announced it. That day is also the one on which the invoice is due, so that the mail, the invoice and the pages
+  all name the same. If you
+  [cancel unpaid orders](#what-staff-do-with-an-order), the page names the day on which the order is cancelled. They can still change the
   payment method, or cancel the order in its menu.
 - **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
   "Insufficient funds or no credit left". What the provider said exactly stands in the history that staff see.
@@ -1076,7 +1077,7 @@ A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoC
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
-transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
+transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,

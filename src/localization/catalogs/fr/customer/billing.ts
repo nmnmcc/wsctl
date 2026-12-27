@@ -103,7 +103,7 @@ export const billing: CustomerTexts["billing"] = {
       onceAnnounced: (button: string): string => `Après « ${button} »`,
       spared: "Ni rappel, ni prélèvement, ni suspension jusqu’au",
       withdraw: "Retirer l’annonce",
-      until: "À payer jusqu’au",
+      until: "Virement attendu jusqu’au",
       details: "Détails du virement",
       otherWays: "Payer autrement",
     },

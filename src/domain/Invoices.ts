@@ -437,6 +437,8 @@ export type InvoiceMerger = typeof InvoiceMerger.Type;
 export const Owed = Schema.Struct({
   /** What can be paid now. Left out is what a payment is under way for. */
   balance: Money,
+  /** That for which one is under way, such as a transfer that the customer has announced. */
+  underWay: Money,
   /** The unpaid invoices, those that are due first before the others. */
   invoices: Schema.Array(OwnInvoiceEntry),
 });

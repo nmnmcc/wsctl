@@ -43,14 +43,19 @@ const about = (id: UserId, customerId: CustomerId) =>
 const leaving = (id: UserId, customerId: CustomerId, needsSecondStep = false) =>
   inquiry(OwnAccounts.leaving({ id, needsSecondStep }, customerId));
 
-/** An account with a service of each of two websites and one that waits for its payment, two invoices and a quote. */
+/** An account with a service of each of two websites, one of them with an add-on, and one that waits for its payment, two invoices and a quote. */
 const busy = Effect.gen(function* () {
   yield* World.setDay("2025-01-15");
   const { id } = yield* World.addCustomer();
   const free = yield* World.addProduct({ prices: { monthly: 0 } });
   const paid = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const addon = yield* World.addAddon(free, 0, 0);
   yield* Effect.forEach([one, two], (domain) =>
-    World.running(id, free, { products: [{ ...World.cartProduct(free), domain }] }),
+    World.running(id, free, {
+      products: [
+        { ...World.cartProduct(free), domain, addons: domain === one ? [{ productId: addon, quantity: 1 }] : [] },
+      ],
+    }),
   );
   yield* World.order(id, { products: [World.cartProduct(paid)] });
   yield* World.setDay("2025-02-20");

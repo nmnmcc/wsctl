@@ -5,7 +5,6 @@ import {
   Effect,
   Equal,
   HashMap,
-  Number,
   Option,
   Order,
   pipe,
@@ -88,6 +87,7 @@ import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
+import * as OwnAccount from "./OwnAccount.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
@@ -439,12 +439,18 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     yield* Effect.forEach([total, due], (amount) => Payments.forOrder(customer, amount, isAgreed)),
   );
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
+  // Nobody's transfer arrives on the day of the order. It is waited for from the beginning, so that the invoice, the mail
+  // and the pages all name the day until which it is.
+  const isSent = gateway !== null && (yield* OwnAccount.isSent(gateway));
   const { invoice, order } = yield* enter(priced, {
     ...placement,
     isConfirmed: true,
     bill: {
       // Whoever pays for them has as long as their link says.
-      due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
+      due: CalendarDate.addDays(
+        today,
+        Math.max(settings.firstInvoiceDays, payer?.days ?? 0, isSent ? (settings.transferDays ?? 0) : 0),
+      ),
       // It takes the place of a bill that would have been charged.
       owed:
         payer === undefined &&

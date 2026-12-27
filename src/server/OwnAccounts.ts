@@ -1,5 +1,5 @@
 /** The accounts that somebody gets into, with what waits in each. Of what they may not see there nothing is said. */
-import { and, count, eq, gte, inArray, max, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option } from "effect";
 
 import type { UserSession } from "#domain/Access";
@@ -81,11 +81,20 @@ const waiting = Effect.fnUntraced(function* (userId: UserId, places: ReadonlyArr
   );
   return {
     services: byCustomer(
-      yield* read
-        .select({ customerId: services.customerId, count: count() })
-        .from(services)
-        .where(and(or(sql`false`, ...reached), inArray(services.status, OpenServiceStatus.literals)))
-        .groupBy(services.customerId),
+      yield* (
+        read
+          .select({ customerId: services.customerId, count: count() })
+          .from(services)
+          // An add-on is no service of its own, and does not stand in the list of them either.
+          .where(
+            and(
+              or(sql`false`, ...reached),
+              isNull(services.parentId),
+              inArray(services.status, OpenServiceStatus.literals),
+            ),
+          )
+          .groupBy(services.customerId)
+      ),
     ),
     invoices: byCustomer(
       yield* read
