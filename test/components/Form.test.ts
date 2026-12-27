@@ -1,6 +1,7 @@
 import { assert, it, layer } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
 import { Array, Context, Deferred, Effect, Layer, Option, Redacted, Ref, Schema } from "effect";
+import { TestClock } from "effect/testing";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -151,6 +152,67 @@ const portPage = (granted?: ReadonlyArray<Permission>) =>
       GoingOn.layer,
     ],
   );
+
+const Note = Schema.Struct({ text: Line });
+
+class SaveNote extends Command.Service<SaveNote>()("test/SaveNote", {
+  args: Note,
+  success: Schema.Void,
+  error: Failure,
+}) {}
+
+/** What was saved of a note, and whether nothing can be. */
+class Notes extends Context.Service<
+  Notes,
+  { readonly saved: Ref.Ref<ReadonlyArray<string>>; readonly isDown: Ref.Ref<boolean> }
+>()("test/Notes") {
+  static readonly layer = Layer.effect(
+    Notes,
+    Effect.gen(function* () {
+      return { saved: yield* Ref.make<ReadonlyArray<string>>([]), isDown: yield* Ref.make(false) };
+    }),
+  );
+}
+
+const NoteForm = Form.about("NoteForm", Schema.Null, {
+  input: Note,
+  command: SaveNote,
+  args: (note) => note,
+  savesItself: true,
+});
+
+/** The page gets what the server has when it is asked to look again, or what somebody else has written there. */
+const NotePage = Component.provide(
+  Html.component({
+    name: "NotePage",
+    props: Schema.Struct({}),
+    model: Schema.Struct({ text: Schema.String }),
+    message: UiSchema.TaggedEnum({ Looked: { text: Schema.String } }),
+    reads: { words: Words },
+  }).make({
+    init: () => ({ text: "First" }),
+    update: { Looked: (_, { text }) => ({ text }) },
+    view: (h, { text }) => {
+      const { words } = h.reads;
+      const looking = (label: string, next: string) =>
+        h.button.on("click", { _tag: "Looked", text: next }).children(label);
+      return Telling(h, words, null, () =>
+        h.main(
+          looking("Look", "Second"),
+          looking("Somebody else", "Third"),
+          NoteForm(h, {
+            props: { subject: null, initial: { text } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(fields.text(fields.cell("text"), { label: "Notiz" }), fields.save("main"));
+            },
+          }),
+        ),
+      );
+    },
+  }),
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+);
 
 const Wait = Schema.TaggedUnion({ None: {}, Days: { days: Schema.Int } });
 const noWait: typeof Wait.Encoded = { _tag: "None" };
@@ -344,9 +406,21 @@ const clients = Layer.mergeAll(
   ),
   ChoosePassword.toLayer(() => Effect.void),
   SetPort.toLayer(() => Effect.void),
+  SaveNote.toLayer(
+    Effect.gen(function* () {
+      const { isDown, saved } = yield* Notes;
+      return ({ text }) =>
+        Effect.andThen(
+          Ref.update(saved, Array.append(text)),
+          Effect.flatMap(Ref.get(isDown), (isSo) =>
+            isSo ? Effect.fail(new Refused({ rule: "profile_incomplete" })) : Effect.void,
+          ),
+        );
+    }),
+  ),
   OpenPort.toLayer(() => Effect.succeed("open")),
   PlaceOrder.toLayer(() => Effect.fail(new Refused({ rule: "profile_incomplete" }))),
-).pipe(Layer.provideMerge(Fees.layer), Layer.provideMerge(router));
+).pipe(Layer.provideMerge(Fees.layer), Layer.provideMerge(Notes.layer), Layer.provideMerge(router));
 
 const name = HtmlLocator.role("textbox", { name: "Name" });
 const price = HtmlLocator.role("textbox", { name: "Preis" });
@@ -454,6 +528,54 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.click(undo);
       yield* play.expect(port).toHaveValue("65535");
       yield* play.expect(undo).toBeAbsent();
+    }),
+  );
+
+  effect("saves itself once somebody stops typing, and leaves alone what stands there", () =>
+    Effect.gen(function* () {
+      const { saved } = yield* Notes;
+      const play = yield* HtmlPlay.make(NotePage, {});
+      const note = HtmlLocator.role("textbox", { name: "Notiz" });
+      yield* play.type(note, "Sec");
+      yield* TestClock.adjust("1 second");
+      yield* play.type(note, "Second ");
+      yield* TestClock.adjust("1 second");
+      assert.deepStrictEqual(yield* Ref.get(saved), []);
+      yield* TestClock.adjust("1 second");
+      yield* play.expect(Locator.text("1 Änderung")).toBeAbsent();
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second"]);
+      // The server has it without the space at the end, after which somebody may go on.
+      yield* play.click(HtmlLocator.role("button", { name: "Look" }));
+      yield* play.expect(note).toHaveValue("Second ");
+      yield* play.click(HtmlLocator.role("button", { name: "Somebody else" }));
+      yield* play.expect(note).toHaveValue("Third");
+      yield* TestClock.adjust("1 minute");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second"]);
+    }),
+  );
+
+  effect("does not save itself while something is wrong, and tries nothing twice", () =>
+    Effect.gen(function* () {
+      const { isDown, saved } = yield* Notes;
+      const play = yield* HtmlPlay.make(NotePage, {});
+      const note = HtmlLocator.role("textbox", { name: "Notiz" });
+      yield* play.type(note, "");
+      yield* TestClock.adjust("1 minute");
+      assert.deepStrictEqual(yield* Ref.get(saved), []);
+      // Nobody has tried to send it, so nothing is said of it but that it is not saved.
+      yield* play.expect(note).toHaveAttribute("aria-invalid", false);
+      yield* play.expect(Locator.text("1 Änderung")).toExist();
+
+      yield* Ref.set(isDown, true);
+      yield* play.type(note, "Second");
+      yield* TestClock.adjust("1 minute");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second"]);
+      yield* play.expect(problem).toExist();
+      yield* Ref.set(isDown, false);
+      yield* play.type(note, "Third");
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second", "Third"]);
+      yield* play.expect(problem).toBeAbsent();
     }),
   );
 

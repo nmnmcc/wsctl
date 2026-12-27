@@ -66,7 +66,7 @@ import { mailKept, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { admit, hadNews, isReader } from "./News.ts";
-import { asked, audit, first, known, Office, onItsOwn, operation } from "./Operation.ts";
+import { asked, audit, auditWork, first, known, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Receipts from "./Receipts.ts";
 import * as Senders from "./Senders.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -448,7 +448,8 @@ export const allReceipts = (id: CampaignId, filter: ReceiptSelection) =>
     ),
   );
 
-const saved = (name: string) => audit({ _tag: "RecordSaved", record: "campaign", name });
+const savedAs = (name: string) => ({ _tag: "RecordSaved", record: "campaign", name }) as const;
+const saved = (name: string) => audit(savedAs(name));
 
 /** Adds a draft. A copy has the sender of what it was made from, whatever the templates say by now. */
 const insert = Effect.fnUntraced(function* (input: CampaignInput) {
@@ -490,7 +491,7 @@ export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input
   yield* Senders.check(input.sender, sender);
   yield* checkAll(input.draft, variablesOf("Customer"));
   yield* writer.update(campaigns).set(input).where(eq(campaigns.id, id));
-  yield* saved(input.name);
+  yield* auditWork(savedAs(input.name));
 });
 
 /** Leaves a customer out of a campaign that has not begun, or takes them in again. */
