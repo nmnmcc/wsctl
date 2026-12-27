@@ -11,5 +11,8 @@ export const progress: CustomerTexts["progress"] = {
   waiting: "Não iniciado",
   missing: "Ausente",
   underWay: "Em andamento",
+  /** Who does it has failed at it, and knows that. */
+  delayed: "Atrasado",
+  delayedBy: (company: string) => `Atrasado; ${company} já foi avisada e está cuidando disso`,
   done: "Concluído",
 };

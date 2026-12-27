@@ -3,7 +3,8 @@ import { Array, Option, Schema, String } from "effect";
 
 import { TaxIdCheckId } from "./Ids.ts";
 import { AuthorityName } from "./Modules.ts";
-import { CountryCode } from "./Text.ts";
+import { expects } from "./Problem.ts";
+import { CountryCode, OptionalLine } from "./Text.ts";
 
 /** A number that begins with the place where it was given out. */
 export interface VatNumber {
@@ -39,6 +40,64 @@ export const read = (taxId: string): Option.Option<VatNumber> => {
     country: CountryCode.make(countries[prefix] ?? prefix),
   }));
 };
+
+/** What follows the prefix in the whole numbers of each place, as the authorities of Europe describe it. */
+const wholes: Readonly<Record<string, string>> = {
+  AT: "U\\d{8}",
+  BE: "[01]\\d{9}",
+  BG: "\\d{9,10}",
+  CY: "\\d{8}[A-Z]",
+  CZ: "\\d{8,10}",
+  DE: "\\d{9}",
+  DK: "\\d{8}",
+  EE: "\\d{9}",
+  EL: "\\d{9}",
+  ES: "[\\dA-Z]\\d{7}[\\dA-Z]",
+  FI: "\\d{8}",
+  FR: "[\\dA-Z]{2}\\d{9}",
+  GB: "(?:\\d{9}|\\d{12}|(?:GD|HA)\\d{3})",
+  HR: "\\d{11}",
+  HU: "\\d{8}",
+  IE: "\\d[\\dA-Z+*]\\d{5}[A-Z]{1,2}",
+  IT: "\\d{11}",
+  LT: "(?:\\d{9}|\\d{12})",
+  LU: "\\d{8}",
+  LV: "\\d{11}",
+  MT: "\\d{8}",
+  NL: "[\\dA-Z+*]{12}",
+  PL: "\\d{10}",
+  PT: "\\d{9}",
+  RO: "\\d{2,10}",
+  SE: "\\d{12}",
+  SI: "\\d{8}",
+  SK: "\\d{10}",
+  XI: "(?:\\d{9}|\\d{12}|(?:GD|HA)\\d{3})",
+};
+
+/**
+ * Whether a number is a whole one, if it begins as one of Europe does. What else a company pays its taxes under looks
+ * different everywhere, and nobody can say whether that is right.
+ *
+ * **Example** (A number that was cut off)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { isWhole } from "#domain/TaxId";
+ *
+ * deepStrictEqual(isWhole("DE 123 456 789"), true);
+ * deepStrictEqual(isWhole("DE12"), false);
+ * deepStrictEqual(isWhole("12/345/67890"), true);
+ * ```
+ */
+export const isWhole = (taxId: string): boolean =>
+  Option.match(read(taxId), {
+    onNone: () => true,
+    onSome: ({ digits, prefix }) => new RegExp(`^${wholes[prefix] ?? ".*"}$`, "u").test(digits),
+  });
+
+/** The number under which the company pays taxes, which stands on every invoice. */
+export const OwnTaxId = OptionalLine.check(Schema.makeFilter(isWhole, expects("vat_number")));
 
 /** The number of a customer, and the one that an authority has confirmed last. */
 export interface Confirmable {

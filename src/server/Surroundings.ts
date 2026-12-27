@@ -5,8 +5,8 @@ import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
 import type { NamedModules } from "#domain/Modules";
-import { companyCountry, type Settings } from "#domain/Settings";
-import type { SiteView, Surroundings } from "#domain/Site";
+import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
+import { officeRules, type SiteView, type Surroundings } from "#domain/Site";
 
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -49,7 +49,7 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
       currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
       domains,
       isClosed,
-      termsUrl: settings.termsUrl?.href ?? null,
+      languages: languagesOffered(settings),
       files: limitsOf(settings),
       networkReaders: settings.networkReaders,
       shareOn: settings.shareOn,
@@ -82,7 +82,7 @@ export const forStaff = (session: StaffSession) =>
     const { settings } = yield* Office;
     const { closed } = yield* SiteClosings.standing;
     return {
-      ...Struct.pick(settings, ["mailsCarryDocuments", "taxWrittenLines"]),
+      ...Struct.pick(settings, officeRules),
       session,
       site: yield* siteView(settings, yield* Modules.named, closed !== null),
     } satisfies typeof Surroundings.Type;

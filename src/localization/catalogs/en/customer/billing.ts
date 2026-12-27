@@ -96,11 +96,6 @@ export const billing = {
       until: (day: string) => `until ${day}`,
     },
     transfer: {
-      holder: "Account holder",
-      iban: "IBAN",
-      account: "Account number",
-      bank: "Bank",
-      reference: "Payment reference",
       code: "QR code for banking apps",
       announce: "Transfer made",
       /** What comes of pressing that button. */
@@ -108,7 +103,7 @@ export const billing = {
       /** What does not happen until a day, as the money is waited for. */
       spared: "No reminder, charge or suspension until",
       withdraw: "Withdraw the announcement",
-      until: "Waiting until",
+      until: "Payable until",
       details: "Transfer details",
       otherWays: "Other payment methods",
     },

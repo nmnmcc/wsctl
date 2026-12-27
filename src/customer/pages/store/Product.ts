@@ -63,8 +63,11 @@ const Described = <M>(h: Html.H<M>, words: Wording, { description }: StoreProduc
 
 /** What there is to know of a product before one configures it. */
 const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) => {
-  const { periods, termDays, traits } = product;
+  const { description, periods, termDays, traits } = product;
   const { format } = words;
+  if (description.text === "" && periods === null && termDays === null && Array.isReadonlyArrayEmpty(traits)) {
+    return null;
+  }
   return h.div
     .class("stack")
     .children(

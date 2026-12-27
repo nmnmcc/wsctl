@@ -25,6 +25,8 @@ import { noNumber } from "#domain/Problem";
 import type { CurrencyCode } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { TaxNote } from "./TaxNote.ts";
+
 interface Priced {
   readonly currency: string;
 }
@@ -259,6 +261,7 @@ const productPrices =
         title,
         more: Array.isReadonlyArrayNonEmpty(missing) && fields.changes(own.fill, cell.set([...cell.value, ...missing])),
       },
+      TaxNote(h, { key: cell.path, props: {} }),
       Table(h, words, {
         rows,
         empty: { add: null },
@@ -489,6 +492,7 @@ export const ExtensionPriceFields = <M, Whole extends object, Picks extends View
           picks,
         ),
     },
+    TaxNote(h, { key: cell.path, props: {} }),
     Table(h, words, {
       rows: options.terms,
       empty: { add: null },

@@ -7,6 +7,7 @@ export const entrance: StaffTexts["entrance"] = {
     pagesIn: "Sprache der Verwaltung",
     vat: "Umsatzsteuer",
     noVat: "Keine",
+    prices: { label: "Preise", included: "Einschließlich dieser Steuer", added: "Zuzüglich dieser Steuer" },
     setUp: "Einrichten",
     left: (time) => `Link läuft in ${time} ab`,
     expired: "Link abgelaufen",

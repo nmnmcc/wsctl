@@ -14,6 +14,7 @@ import {
   StaffDomainEntry,
   StaffDomainFilter,
   StaffDomainView,
+  WorkDone,
 } from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
@@ -74,6 +75,14 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       payload: Schema.Struct({ work: DomainJob }),
       error: limited,
     }).annotate(NeedsOfStaff, "services.commands"),
+    /**
+     * Records that staff have registered, transferred or renewed one by hand, where no registrar of wsctl does that. Its
+     * customer is told as usual, and the to-do about it is done.
+     */
+    HttpApiEndpoint.post("recordWork", "/domains/:id/work-by-hand", { params, payload: WorkDone, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
     /** Where registrars knew something else than what was recorded. A record follows its registrar with `sync`. */
     HttpApiEndpoint.get("findings", "/domain-findings", {
       query: DomainFindingFilter,

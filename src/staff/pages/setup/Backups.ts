@@ -93,7 +93,7 @@ const KeyButton = Action.make("KeyButton", Schema.Null, { command: MakeBackupKey
 const CopyButton = Action.make("CopyButton", Schema.Null, { command: MakeCopy, args: () => ({}) });
 
 type Values = typeof BackupPlan.Encoded;
-type Kind = Target["_tag"] | "None";
+type Kind = Target["_tag"] | "Elsewhere" | "None";
 
 const planOf = Form.filled(BackupPlan);
 /** Where they would go, once enough is filled in. */
@@ -102,7 +102,7 @@ const targetIn = Schema.decodeOption(Target);
 /** What each kind of place starts with when somebody chooses it. */
 const blank = (kind: Kind, storeId: string): Values["target"] =>
   Match.value(kind).pipe(
-    Match.when("None", () => null),
+    Match.whenOr("Elsewhere", "None", () => null),
     Match.when("Sftp", () => ({ _tag: "Sftp" as const, host: "", port: 22, user: "", directory: "", hostKey: "" })),
     Match.when("Bucket", () => ({ _tag: "Bucket" as const, storeId })),
     Match.exhaustive,
@@ -194,17 +194,18 @@ const PlanInFront = Html.component({
                 fields.radios(
                   {
                     path: "target._tag",
-                    value: target.value === null ? "None" : target.value._tag,
-                    set: (kind: Kind) =>
-                      target.set(
-                        blank(
-                          kind,
-                          Option.getOrElse(
-                            Option.map(Array.head(stores), ({ id }) => id),
-                            () => "",
-                          ),
+                    value: target.value?._tag ?? (form.whole.value.isElsewhere ? "Elsewhere" : "None"),
+                    set: (kind: Kind) => ({
+                      ...form.whole.value,
+                      isElsewhere: kind === "Elsewhere",
+                      target: blank(
+                        kind,
+                        Option.getOrElse(
+                          Option.map(Array.head(stores), ({ id }) => id),
+                          () => "",
                         ),
                       ),
+                    }),
                   },
                   {
                     label: own.place,
@@ -212,6 +213,7 @@ const PlanInFront = Html.component({
                       { value: "None", label: own.nowhere },
                       { value: "Sftp", label: own.sftp },
                       { value: "Bucket", label: own.inBucket },
+                      { value: "Elsewhere", label: own.elsewhere },
                     ],
                   },
                 ),

@@ -93,11 +93,7 @@ export const Order = Html.component({
     signIn: {
       query: GetKeys,
       args: ({ queries: { order }, reads: { visit } }) =>
-        Option.getOrNull(AsyncResult.value(order))?.invoice?.status === "paid" &&
-        visit.session !== null &&
-        mayAccess(visit.session, "self")
-          ? {}
-          : undefined,
+        AsyncResult.isSuccess(order) && visit.session !== null && mayAccess(visit.session, "self") ? {} : undefined,
     },
   },
 })
@@ -143,10 +139,15 @@ export const Order = Html.component({
         /** What there is to know before anything is done. */
         const notice = () => {
           if (hold === "Transfer" || (isPayable && !hasFailed)) {
-            const then = order.change === null ? own.onceArrived : texts.services.plan.oncePaid;
+            const onceIn = transfer === null ? own.onceArrived : own.afterTransfer(format.money(transfer.amount));
             return h.div
               .class("notice")
-              .children(h.div(h.p(h.strong(own.received)), h.p.class("small").children(then)));
+              .children(
+                h.div(
+                  h.p(h.strong(own.received)),
+                  h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
+                ),
+              );
           }
           if (!isUnpaid || invoice === null) return null;
           if (hold === "Payment") return h.p.class("notice").children(billing.invoice.awaited);
@@ -256,7 +257,7 @@ export const Order = Html.component({
                             .children(order.invoice.number)
                         : order.invoice.number,
                   ],
-                  [own.payableUntil, awaited === null ? null : Day(h, words, awaited)],
+                  [billing.invoice.transfer.until, awaited === null ? null : Day(h, words, awaited)],
                   [
                     document.dueOn,
                     isUnpaid && !hasFailed && invoice !== null && awaited === null
@@ -277,7 +278,7 @@ export const Order = Html.component({
                     [own.placed, placedOn],
                     // Money that is waited for may come later than it was due.
                     [document.dueOn, awaited === null ? (invoice?.dueOn ?? null) : null, "all day"],
-                    [own.payableUntil, awaited, "all day"],
+                    [billing.invoice.transfer.until, awaited, "all day"],
                     [own.givenUp, givenUpOn],
                   ]),
                 aside: [
@@ -287,7 +288,7 @@ export const Order = Html.component({
                 ],
               },
               transfer !== null &&
-                Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, texts, transfer)),
+                Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, transfer)),
               transfer !== null && Remarks(h, words, transfer),
               isUnpaid &&
                 invoice !== null &&

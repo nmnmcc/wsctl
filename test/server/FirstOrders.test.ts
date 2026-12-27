@@ -127,6 +127,11 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       const mails = yield* World.Outside.use(({ mails: all }) => Ref.get(all));
       const told = Array.filter(Array.map(mails, Struct.get("_tag")), (tag) => !String.startsWith("Staff")(tag));
       assert.sameMembers(told, ["VerifyEmail", "OrderConfirmation", "InvoiceCreated"]);
+      // They are greeted once they have shown that the address is theirs.
+      const begun = yield* Entrance.requestCode({ email: mia, purpose: "sign_in" }).pipe(here);
+      yield* Entrance.enterCode(begun, yield* World.lastCode).pipe(here);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
     }),
   );
 

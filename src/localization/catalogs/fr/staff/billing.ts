@@ -97,8 +97,7 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "Nouvelle échéance",
     await: "Attendre un paiement",
     awaitHint: "Ni rappel, ni frais de retard, ni suspension avant l’arrivée du paiement",
-    transferHint: (day: string) =>
-      `Virement annoncé par le client ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
+    transferHint: (day: string) => `Virement attendu ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     postponedHint: (day: string) =>
       `Prélèvement reporté par le client ; ni rappel ni suspension jusqu’au ${day} inclus`,
     objectionHint: (day: string) =>

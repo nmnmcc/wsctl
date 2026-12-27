@@ -27,6 +27,7 @@ import type { ProductStatus } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
+import * as Ledger from "#server/Ledger";
 import { Registries } from "#server/modules/Registries";
 import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
@@ -199,7 +200,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "with_taxes" }), [1200, 1440, true, levels]);
       assert.strictEqual((yield* inquiry(Store.front({ ...guest, country }))).taxes.country, country);
 
-      yield* World.setRules({ taxes: true });
+      yield* World.setRules({ taxes: true, taxDomains: false });
       const { extensions, taxes } = yield* inquiry(Store.extensions({ ...guest, country, prices: "with_taxes" }));
       assert.deepStrictEqual<unknown>([extensions[0]?.prices[0]?.register, taxes.levels], [1200, []]);
       yield* World.setRules({ taxes: true, taxDomains: true, taxInclusive: true });
@@ -418,6 +419,30 @@ const quote = (cart: Partial<Cart>, visitor = guest) =>
   );
 
 layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
+  test.effect("says what the credit of the account pays at once, to whoever may know of it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const cart = { products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))] };
+      const grant = (cents: number) =>
+        World.onAccount(id, Ledger.grant(Amount.make(cents), { _tag: "Adjusted", note: "Thank you" }));
+      const owner = { ...as(id), seesCredit: true };
+      World.isWith(yield* quote(cart, owner), { total: 1000, credit: 0 });
+      yield* grant(250);
+      World.isWith(yield* quote(cart, owner), { total: 1000, credit: 250 });
+      World.isWith(yield* quote(cart, as(id)), { total: 1000, credit: 0 });
+      yield* grant(5000);
+      const covered = yield* quote(cart, owner);
+      World.isWith(covered, { total: 1000, credit: 1000 });
+      // Nothing is left for which somebody would choose a way to pay.
+      assert.isEmpty(covered.ways);
+      const { invoice } = yield* World.order(id, cart);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", credit: 1000 });
+
+      yield* World.setRules({ applyCredit: false });
+      World.isWith(yield* quote(cart, owner), { total: 1000, credit: 0 });
+    }),
+  );
+
   test.effect("is what the order bills, line for line", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxDomains: true });

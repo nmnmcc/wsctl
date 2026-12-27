@@ -22,7 +22,7 @@ import {
 import { Refused } from "#domain/Errors";
 import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import { areaOf } from "#domain/Places";
-import { companyAccount, type Settings } from "#domain/Settings";
+import type { Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
@@ -35,6 +35,7 @@ import type { Payer } from "./Issuing.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
 import { Account, first, known, Office } from "./Operation.ts";
+import * as OwnAccount from "./OwnAccount.ts";
 import { placeOf } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { wordingFor } from "./Wording.ts";
@@ -130,7 +131,7 @@ const described = Effect.fnUntraced(function* (
     purchaseOrder: invoice.purchaseOrder,
     seller: sellerOf(settings),
     buyer: buyerOf(payer, customer.email, customer.receiving),
-    payment: { means, account: companyAccount(settings) },
+    payment: { means, account: (yield* OwnAccount.receiving(gateway)) ?? (yield* OwnAccount.paying(settings)) },
     policy,
     taxName: wording.translate(policy.tax1.name),
     untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },

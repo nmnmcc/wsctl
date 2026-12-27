@@ -44,7 +44,7 @@ import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { OwnAccounts } from "./OwnAccounts.ts";
 import { OwnLanguage } from "./OwnLanguage.ts";
 import { deny, show } from "./Pages.ts";
-import { CustomerRoute, isSecret } from "./routes.ts";
+import { CustomerRoute, doorTo, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
 import { Texts } from "./Texts.ts";
 import { hasUnconfirmedAddress, UnconfirmedAddress } from "./UnconfirmedAddress.ts";
@@ -162,10 +162,12 @@ const Frame = Html.component({
         }),
       around("header", own.header),
     ] as const;
+    /** Where there is one language only, there is nothing to choose, unless somebody has another. */
+    const hasLanguages = Array.some(site.languages, (one) => one !== words.language);
     const foot = h.footer.class("foot").children(
       around("footer", own.footer),
       h.span(site.companyName),
-      site.termsUrl !== null && h.a.attrs({ href: site.termsUrl, "data-part": "links" }).children(frame.terms),
+      own.termsUrl !== null && h.a.attrs({ href: own.termsUrl, "data-part": "links" }).children(frame.terms),
       own.privacyUrl !== null && h.a.attrs({ href: own.privacyUrl, "data-part": "links" }).children(frame.privacy),
       OtherMakers(h, { props: { others: visit.others } }),
       ...Array.map(own.links, ({ label, url }) =>
@@ -192,9 +194,15 @@ const Frame = Html.component({
                 ),
             ),
           ),
-      session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
+      session === null &&
+        person === null &&
+        hasLanguages &&
+        Languages(h, words, CustomerRoute.print(route), site.languages),
       // Staff who act for a customer are not that person.
-      person !== null && errand === null && OwnLanguage(h, { props: { person, here: CustomerRoute.print(route) } }),
+      person !== null &&
+        errand === null &&
+        hasLanguages &&
+        OwnLanguage(h, { props: { person, here: CustomerRoute.print(route) } }),
       session === null && person === null && Currencies(h, words, texts.store, visit, CustomerRoute.print(route)),
     );
 
@@ -211,7 +219,7 @@ const Frame = Html.component({
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     // An address that lets in whoever has it is not handed on.
-    const door = CustomerRoute.SignIn.href({ search: isSecret(route) ? {} : { next: CustomerRoute.print(route) } });
+    const door = doorTo(route, isSecret(route) ? undefined : CustomerRoute.print(route));
 
     if (closed !== null) {
       return Telling(h, words, takingBack, () =>

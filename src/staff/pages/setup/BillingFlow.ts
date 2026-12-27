@@ -220,7 +220,7 @@ export const BillingFlow = Html.component({
                   onNone: () => null,
                   onSome: (currency) =>
                     SectionForm(h, {
-                      props: { subject: { section: "flow" }, initial: known },
+                      props: { subject: { section: "flow" }, initial: known, success: texts.setup.versions.waits },
                       view: (form) => {
                         const fields = Fields.of(h, words, form, "rows");
                         const { cell } = fields;

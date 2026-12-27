@@ -1,5 +1,5 @@
 /** The form for the rules of one section, and those of its fields that the first steps ask for as well. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Schema, SchemaIssue, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -7,6 +7,7 @@ import { AddressFields, blankAddress } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
+import type { Lacking } from "#domain/Health";
 import { Section, sectionOf, SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -52,8 +53,18 @@ export const SafeguardsForm = Form.about("SafeguardsForm", About, {
   command: DraftSafeguards,
   args: changed,
 });
+/** Without them the first step stays open, so it does not end without them. */
+const demanded = (rule: Lacking) =>
+  Schema.makeFilter(
+    (rules: SettingsForm) => rules[rule] !== null || { path: [rule], issue: new SchemaIssue.MissingKey(undefined) },
+    { expected: "a value", problem: { _tag: "Missing" } },
+  );
 /** What the first steps ask for holds at once. */
-export const StepForm = Form.about("StepForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
+export const StepForm = Form.about("StepForm", About, {
+  input: SettingsForm.check(demanded("companyEmail"), demanded("companyAddress")),
+  command: SaveSettings,
+  args: changed,
+});
 export const filled = Form.filled(SettingsForm);
 export type Values = typeof SettingsForm.Encoded;
 

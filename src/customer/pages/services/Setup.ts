@@ -150,12 +150,13 @@ export const Setup = Html.component({
               operator: visit.site.companyName,
               last: setup.step,
               what: setup.create(planOf(words, service)),
+              isDelayed: service.isDelayed,
               directions: Option.getOrElse(AsyncResult.value(h.queries.directions), () => []),
             }),
             transfer !== null && Remarks(h, words, transfer),
             h.div.class("columns columns-l").children(
               transfer !== null &&
-                Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, texts, transfer)),
+                Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, transfer)),
               server !== null &&
                 Array.isReadonlyArrayNonEmpty(server.nameservers) &&
                 Part(h, { title: own.nameservers }, Hosts(h, words, server.nameservers)),

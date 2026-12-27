@@ -653,6 +653,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `de ${from} a ${until}`,
       isSame: "Impressão digital igual à do servidor",
       change: "Alterar a conexão",
+      anyway: "Adicionar sem conexão",
     },
   },
   sending: {
@@ -827,6 +828,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "Configurações de backup",
     place: "Destino",
     nowhere: "Nenhum",
+    elsewhere: "Por outros meios",
     sftp: "Servidor SFTP",
     inBucket: "Bucket do armazenamento de arquivos",
     bucket: "Bucket",
@@ -1141,6 +1143,7 @@ export const setup: StaffTexts["setup"] = {
     title: "Título",
     values: "Valores",
     addValue: "Adicionar valor",
+    textAbove: "Texto no início",
     valueName: "Nome",
     value: "Valor",
     shown: "Exibição",
@@ -1148,7 +1151,6 @@ export const setup: StaffTexts["setup"] = {
     ifGiven: "Se houver valor",
     button: "Botão",
     short: {
-      accountNumber: "Número da conta",
       entries: "Notificações",
       cycle: "Ciclo de cobrança",
       endsOn: "Data de término",
@@ -1182,8 +1184,6 @@ export const setup: StaffTexts["setup"] = {
       end: "Término",
       ending: "Final do número da conta",
       holder: "Titular da conta",
-      bank: "Banco",
-      bic: "BIC",
       reference: "Identificação da transferência",
       event: "Evento",
       expiresOn: "Data de expiração",
@@ -1194,7 +1194,6 @@ export const setup: StaffTexts["setup"] = {
       fields: "Campos personalizados",
       greeting: "Saudação",
       holdings: "Serviços e domínios",
-      iban: "IBAN",
       included: "Quantidade incluída",
       invited: "Pessoa convidada",
       invoice: "Número da fatura",
@@ -1258,6 +1257,7 @@ export const setup: StaffTexts["setup"] = {
       time: "Prazo",
       todo: "Tarefa",
       total: "Total",
+      transfer: "Dados da transferência",
       unpaid: "Total em aberto",
       until: "Até",
       used: "Uso",
@@ -1419,6 +1419,17 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `Versão\u00a0${number}`,
     drafts: (count: string): string => `Rascunho ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "Salvo como rascunho, ainda não em vigor",
+    unused: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} configuração no rascunho, ainda não em vigor`,
+        many: `${count.text} configurações no rascunho, ainda não em vigor`,
+        other: `${count.text} configurações no rascunho, ainda não em vigor`,
+      }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "Conforme o rascunho",
+    justNow: "Menos de um minuto",
     publish: (count: Count): string =>
       plural(count, {
         one: `Publicar ${count.text} alteração`,

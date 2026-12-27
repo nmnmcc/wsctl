@@ -33,6 +33,7 @@ import {
 import * as Problem from "#domain/Problem";
 
 import { asWritten, plain } from "../Csv.ts";
+import { columnsBehind, meaningsIn } from "./Meanings.ts";
 
 /** The files that somebody has given, as they are. */
 export type Files = Readonly<Partial<Record<ImportFile, Uint8Array>>>;
@@ -65,6 +66,19 @@ export const problemIn = (
   column: string | null,
   fault: ImportFault,
 ): ImportProblem => ({ file, line, column, fault });
+
+/** What of a value a report tells, so that a whole letter in the wrong column does not fill it. */
+const longest = 60;
+
+/** What stands in these is told nobody. */
+const secrets: ReadonlyArray<string> = ["password", "passwordHash"];
+
+/** What stood where something else belongs, as far as a report may say it. */
+const toldOf = (column: string, cell: string | undefined): { readonly value?: string } => {
+  const text = String.trim(cell ?? "");
+  if (text === "" || Array.contains(secrets, column)) return {};
+  return { value: text.length > longest ? `${String.slice(0, longest)(text)}…` : text };
+};
 
 /** People write the names of columns with spaces and capitals of their own. */
 const folded = (name: string): string => pipe(name, String.toLowerCase, String.replaceAll(/[\s_-]/g, ""));
@@ -119,7 +133,17 @@ const sheetOf = Effect.fnUntraced(function* (file: ImportFile, bytes: Uint8Array
 
   const known = columnsOf(file);
   const theirs = new Map(Array.map(known, (column) => [folded(names[column] ?? column), column] as const));
-  const columns = Array.map(headings.cells, (heading) => theirs.get(folded(heading)) ?? null);
+  const named = Array.map(headings.cells, (heading) => theirs.get(folded(heading)) ?? null);
+  const behind = columnsBehind(
+    Array.filterMap(Array.zip(headings.cells, named), ([heading, column]) =>
+      column === null ? Result.succeed(heading) : Result.failVoid,
+    ),
+    Array.filter(known, (column) => names[column] === undefined && !Array.contains(named, column)),
+  );
+  const columns = Array.map(
+    Array.zip(headings.cells, named),
+    ([heading, column]) => column ?? behind.get(heading) ?? null,
+  );
   const twice = Array.filter(known, (column) => Array.filter(columns, (each) => each === column).length > 1);
   const long = Array.findFirst(rows, ({ cells }) => cells.length > columns.length);
   return {
@@ -210,7 +234,15 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
       bytes === undefined
         ? { columns: [], lines: [], faults: [], ignored: [] }
         : yield* sheetOf(file, bytes, saidOf(plan.columns, file));
-    const meanings = saidOf(plan.values, file);
+    const said = saidOf(plan.values, file);
+    const meanings = meaningsIn(file);
+    /** What a cell means: what the plan says, or what it can only mean. */
+    const meaningOf = (cell: string, column: string): string =>
+      pipe(
+        Record.get(saidOf(said, column), String.trim(cell)),
+        Option.orElse(() => Option.flatMap(Record.get(meanings, column), (find) => find(cell))),
+        Option.getOrElse(() => cell),
+      );
     const decode = Schema.decodeUnknownResult(schema, { errors: "all" });
     // A line without anything in it lacks what every line must have.
     const needed = Result.match(decode({}), {
@@ -219,18 +251,17 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
     });
     const lacking = Array.isReadonlyArrayEmpty(sheet.columns) ? [] : Array.difference(needed, sheet.columns);
     const rows = Array.map(sheet.lines, ({ cells, line }): Row<File> => {
-      const meant = Record.filter(
-        Record.map(cells, (cell, column) =>
-          Option.getOrElse(Record.get(saidOf(meanings, column), String.trim(cell)), () => cell),
-        ),
-        String.isNonEmpty,
-      );
+      const meant = Record.filter(Record.map(cells, meaningOf), String.isNonEmpty);
       return {
         line,
         cells,
         read: Result.mapError(decode(meant), ({ issue }) =>
           Array.map(Array.fromIterable(Problem.ofIssue(issue)), ([path, problem]) =>
-            problemIn(file, line, path === "" ? null : path, { _tag: "Field", problem }),
+            problemIn(file, line, path === "" ? null : path, {
+              _tag: "Field",
+              problem,
+              ...toldOf(path, cells[path]),
+            }),
           ),
         ),
       };

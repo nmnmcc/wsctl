@@ -131,7 +131,7 @@ export const RulesFound = Html.component({
         };
 
         return (visit.may("all") ? AllRules : UsualRules)(h, {
-          props: { subject: {}, initial: filled(wanted) },
+          props: { subject: {}, initial: filled(wanted), success: versions.waits },
           view: (form) => {
             const fields = Fields.of(h, words, form, "rows");
             const { cell } = fields;

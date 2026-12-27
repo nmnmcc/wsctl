@@ -68,17 +68,20 @@ const last = remembering<{ readonly isSetUp: boolean; readonly closing: Stored |
 
 /** Whether the pages are closed now, or else the closing that they announce. */
 export interface Standing {
+  /** Whether there is a company and somebody who can sign in. Before that, all pages are closed. */
+  readonly isSetUp: boolean;
   readonly closed: Closing | null;
   readonly announced: Stored | null;
 }
 
-const open: Standing = { closed: null, announced: null };
+/** Nothing is closed, and nothing announced. */
+export const open: Standing = { isSetUp: true, closed: null, announced: null };
 
 /** Reads the clock itself, as a page is made when somebody asks for it. */
 export const standing = Effect.gen(function* () {
   const { closing, isSetUp } = yield* last;
   const now = yield* DateTime.now;
-  if (!isSetUp) return { ...open, closed: beforeInstallation };
+  if (!isSetUp) return { ...open, isSetUp: false, closed: beforeInstallation };
   if (closing === null || isOver(closing, now)) return open;
   if (DateTime.isLessThanOrEqualTo(closing.startsAt, now)) return { ...open, closed: closing };
   const from = DateTime.subtractDuration(closing.startsAt, Duration.hours(closing.announcedFor));

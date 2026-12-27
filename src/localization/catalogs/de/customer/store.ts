@@ -109,7 +109,8 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `Ein Server je Zeile, höchstens ${most}`,
     temporaryHint: (least: string, most: string): string => `${least} bis ${most} Zeichen: a–z, 0–9 und Bindestriche`,
     wanted: "Name oder Wörter",
-    noneChosen: "Noch keine Domain ausgewählt",
+    /** Something was typed, and none of what was found for it was taken. */
+    chooseOne: "Name wählen",
     state: "Status",
     asking: "Wird geprüft",
     states: {
@@ -261,6 +262,7 @@ export const store: CustomerTexts["store"] = {
     notes: "Anmerkungen",
     orderFree: "Bestellen",
     pay: (amount: string): string => `Zahlungspflichtig bestellen, ${amount}`,
+    payFromCredit: (amount: string): string => `Zahlungspflichtig bestellen, ${amount} aus dem Guthaben`,
     sendLink: "Zahlungspflichtig bestellen und Zahlungslink senden",
     handOn: "Zahlungslink oder Angebot",
     sendQuote: "Angebot senden",

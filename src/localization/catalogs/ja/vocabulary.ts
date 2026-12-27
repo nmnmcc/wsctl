@@ -274,7 +274,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   ownOrderStatus: {
     pending: "処理中",
-    active: "完了",
+    active: "承認済み",
     cancelled: "取消済み",
   },
   serviceStatus: {

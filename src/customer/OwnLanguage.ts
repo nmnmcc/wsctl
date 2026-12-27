@@ -12,6 +12,7 @@ import { endonyms } from "#domain/Language";
 import { UserProfile } from "#domain/Users";
 
 import { commands } from "./Client.ts";
+import { Visit } from "./Visit.ts";
 
 export class EditSelf extends UiHttpApi.CommandService<EditSelf>()("customer/EditSelf", {
   ...commands,
@@ -35,7 +36,7 @@ export const OwnLanguage = Html.component({
   }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words },
+  reads: { words: Words, visit: Visit },
 })
   .make({
     init: () => null,
@@ -43,7 +44,8 @@ export const OwnLanguage = Html.component({
     update: { Chosen: ($) => $.run(Leave.make({ to: $.props.here }).pipe(Command.asNoop)) },
     view: (h) => {
       const { person } = h.props;
-      return InEachLanguage(h, h.reads.words, (language) =>
+      const { visit, words } = h.reads;
+      return InEachLanguage(h, words, visit.site.languages, (language) =>
         LanguageButton(h, {
           key: language,
           props: { subject: { ...Struct.pick(person, ["name"]), language }, label: endonyms[language], look: "text" },

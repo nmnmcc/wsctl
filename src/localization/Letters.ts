@@ -45,7 +45,6 @@ const others = {
   soFar: "amount",
   takenBackUntil: "until",
   transaction: "reference",
-  transferReference: "reference",
   triedAs: "email",
   work: "description",
 } as const satisfies Record<string, Variable>;
@@ -53,14 +52,11 @@ const others = {
 /** The facts that stand in a line of their own by the name that they have. */
 type Plain = Extract<
   Variable,
-  | "accountNumber"
   | "actor"
   | "amount"
   | "at"
   | "awaitedUntil"
   | "balance"
-  | "bank"
-  | "bic"
   | "chargeOn"
   | "closing"
   | "credit"
@@ -81,7 +77,6 @@ type Plain = Extract<
   | "file"
   | "holder"
   | "holdings"
-  | "iban"
   | "included"
   | "invited"
   | "invoice"
@@ -274,19 +269,11 @@ const code = plain("{{code}}");
 const message = plain("{{message}}");
 const details = plain(given("details", "{{details}}"));
 const event = plain(given("event", "{{event}}"));
+/** Where the money goes, for whoever sends it themselves. */
+const transfer = plain(given("transfer", "{{transfer}}"));
 
 /** What something costs, line by line, and below that all of it. */
 const cost: Part = (words) => lines("{{items}}", lineOf("total", words));
-
-/** Where the money goes, for whoever sends it from their bank. */
-const transfer = rows(
-  maybe("holder"),
-  maybe("iban"),
-  maybe("accountNumber"),
-  maybe("bank"),
-  maybe("bic"),
-  maybe("transferReference"),
-);
 
 /** What a person wrote, below their name. */
 const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}}, {{at}}{{/at}}\n{{message}}`);
@@ -352,8 +339,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ChargeAhead: [rows("balance", "chargedOn", "payMethod"), link],
   ChargeImpossible: [rows("balance", "dueOn"), link],
   PayMethodEnding: [rows("payMethod", "validUntil"), link],
-  PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), link],
-  PaymentRequested: [rows("invoice", "balance", "firstDue"), link],
+  PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), transfer, link],
+  PaymentRequested: [rows("invoice", "balance", "firstDue"), transfer, link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
   SharedPaid: [rows("customer", "invoice", "total")],
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],
@@ -363,7 +350,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PayoutRecorded: [rows("amount", "dated", maybe("transaction"), maybe("credit")), link],
   CreditChanged: [rows("changedBy", "reason", "credit"), link],
   CreditNoteIssued: [rows("note", "invoice", "total", "reason"), link],
-  DebitNoteIssued: [rows("note", "invoice", "total", "reason", "balance", "dueOn"), link],
+  DebitNoteIssued: [rows("note", "invoice", "total", "reason", "balance", "dueOn"), transfer, link],
   ServiceWelcome: [
     rows(
       maybe("domain"),

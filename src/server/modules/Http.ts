@@ -62,12 +62,34 @@ export interface Answer {
 /** In characters. No answer that is understood here comes near it. */
 const largest = 8 * 1024 * 1024;
 
-/** What Node.js calls a failure, such as `ECONNREFUSED` or `DEPTH_ZERO_SELF_SIGNED_CERT`. Its message may hold more. */
-const codeOf = (cause: unknown): string =>
-  Option.match(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause), {
-    onNone: () => "",
-    onSome: ({ code }) => ` (${code})`,
-  });
+/** What the usual codes of Node.js mean. It uses them for whatever went wrong between two machines. */
+const meanings: Readonly<Record<string, string>> = {
+  ECONNREFUSED: "refuses the connection",
+  ECONNRESET: "has closed the connection",
+  UND_ERR_SOCKET: "has closed the connection",
+  EAI_AGAIN: "could not be looked up",
+  ENOTFOUND: "is not known",
+  EHOSTUNREACH: "cannot be reached",
+  ENETUNREACH: "cannot be reached",
+  ETIMEDOUT: "does not answer",
+  UND_ERR_CONNECT_TIMEOUT: "does not answer",
+  UND_ERR_HEADERS_TIMEOUT: "does not answer in time",
+  UND_ERR_BODY_TIMEOUT: "does not answer in time",
+  CERT_HAS_EXPIRED: "shows a certificate that has expired",
+  DEPTH_ZERO_SELF_SIGNED_CERT: "shows a certificate that it has signed itself",
+  ERR_TLS_CERT_ALTNAME_INVALID: "shows a certificate for another name",
+};
+
+/** The host of an address. The rest of it may hold a secret. */
+const hostOf = (url: string): string => URL.parse(url)?.host ?? "";
+
+/** Why a host was not reached, in words, with the code by which one finds more. The message of the cause may hold a secret. */
+const failureAt = (host: string, cause: unknown): string => {
+  const known = Option.getOrNull(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause));
+  if (known === null) return `The connection to ${host} failed.`;
+  const { code } = known;
+  return `${host} ${meanings[code] ?? "could not be asked"} (${code}).`;
+};
 
 /** Measures a call. Of its address only the host is told, as the rest may hold a secret. */
 const observed = <A extends Pick<Answer, "status">, R>(
@@ -75,7 +97,7 @@ const observed = <A extends Pick<Answer, "status">, R>(
   _: unknown,
   { method, url }: HttpClientRequest.HttpClientRequest,
 ) => {
-  const host = URL.parse(url)?.host ?? "";
+  const host = hostOf(url);
   return call.pipe(
     Effect.tap(({ status }) => Effect.annotateCurrentSpan("http.response.status_code", status)),
     Effect.provideService(HttpClient.TracerDisabledWhen, Function.constTrue),
@@ -95,7 +117,7 @@ const timely = <A, R>(
       TimeoutError: () => unreachable("There was no answer within a minute."),
       HttpClientError: ({ reason }) =>
         Option.match(Schema.decodeUnknownOption(Untrusted)(reason.cause), {
-          onNone: () => unreachable(`The connection failed${codeOf(reason.cause)}.`),
+          onNone: () => unreachable(failureAt(hostOf(reason.request.url), reason.cause)),
           onSome: ({ certificate }) =>
             Effect.fail(
               new ModuleError({

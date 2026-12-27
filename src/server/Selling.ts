@@ -147,7 +147,7 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
     ...Array.getFailures([quoted.promotion]),
   ];
   if (refused !== undefined) return yield* refused;
-  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer);
+  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer, true);
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */

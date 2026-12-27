@@ -74,7 +74,7 @@ export const whoisOver =
   ({ admits, port }: { readonly admits: Admits; readonly port: number }) =>
   (server: string, name: HostName) =>
     isBarred(admits, server, false)
-      ? unreachable(`The connection failed (${barring}).`)
+      ? unreachable(`${server} could not be asked (${barring}).`)
       : asked(admits, port, server, name);
 
 /** Registries whose RDAP servers a rule admits, which are those on the internet for wsctl itself. */

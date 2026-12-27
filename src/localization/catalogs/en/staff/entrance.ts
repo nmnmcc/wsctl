@@ -6,6 +6,7 @@ export const entrance = {
     pagesIn: "Admin language",
     vat: "VAT",
     noVat: "None",
+    prices: { label: "Prices", included: "Including this tax", added: "Plus this tax" },
     setUp: "Set up",
     left: (time: string) => `Link expires in ${time}`,
     expired: "Link expired",

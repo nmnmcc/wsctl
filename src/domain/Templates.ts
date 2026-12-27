@@ -13,14 +13,11 @@ import { MailKind } from "./Vocabulary.ts";
 
 /** The names by which a template refers to facts. A name means the same in every message that has it. */
 export const Variable = Schema.Literals([
-  "accountNumber",
   "actor",
   "amount",
   "at",
   "awaitedUntil",
   "balance",
-  "bank",
-  "bic",
   "change",
   "changes",
   "chargeOn",
@@ -56,7 +53,6 @@ export const Variable = Schema.Literals([
   "greeting",
   "holder",
   "holdings",
-  "iban",
   "included",
   "invited",
   "invoice",
@@ -120,6 +116,7 @@ export const Variable = Schema.Literals([
   "time",
   "todo",
   "total",
+  "transfer",
   "unpaid",
   "until",
   "used",
@@ -196,7 +193,6 @@ const ofDomain = ["domain", "expiresOn", "link"] as const;
 const ofInvoice = ["invoice", "items", "lines", "total", "balance", "dueOn", "link"] as const;
 
 /** Where the money goes if whoever pays sends it from their bank. Without that, all of it is empty. */
-export const ofTransfer = ["holder", "iban", "accountNumber", "bank", "bic", "reference"] as const;
 
 /**
  * What the template of each message can say besides. What a message may lack,
@@ -234,19 +230,19 @@ const ofMessages = {
   AccountCloses: ["customer", "day", "until", "link"],
   AccountClosed: ["customer", "until"],
   SignatureWanted: ["file", "dueOn", "link"],
-  OrderConfirmation: ["order", "items", "lines", "total", "balance", "dueOn", ...ofTransfer, "event", "link"],
+  OrderConfirmation: ["order", "items", "lines", "total", "balance", "dueOn", "transfer", "event", "link"],
   OrderCancelled: ["order", "message", "link"],
-  InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod", ...ofTransfer],
-  InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", ...ofTransfer, "link"],
-  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", ...ofTransfer, "link"],
+  InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod", "transfer"],
+  InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", "transfer", "link"],
+  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", "transfer", "link"],
   InvoicePaid: ["invoice", "total", "paidOn", "payMethod", "link"],
   PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
   PaymentFailed: ["invoice", "balance", "dueOn", "payMethod", "reason", "chargeOn", "suspendOn", "link"],
   ChargeAhead: ["invoice", "balance", "day", "payMethod", "description", "link"],
   ChargeImpossible: ["invoice", "balance", "dueOn", "link"],
   PayMethodEnding: ["payMethod", "description", "validUntil", "link"],
-  PaymentReminder: ["invoice", "balance", "dueOn", "daysLate", "awaitedUntil", "link"],
-  PaymentRequested: ["invoice", "balance", "dueOn", "link"],
+  PaymentReminder: ["invoice", "balance", "dueOn", "daysLate", "awaitedUntil", "transfer", "link"],
+  PaymentRequested: ["invoice", "balance", "dueOn", "transfer", "link"],
   PaymentShared: ["customer", "message", "invoice", "balance", "dueOn", "validUntil", "link"],
   SharedPaid: ["customer", "invoice", "total"],
   MethodRequested: ["customer", "invoice", "balance", "validUntil", "link"],
@@ -256,7 +252,7 @@ const ofMessages = {
   PayoutRecorded: ["amount", "day", "reference", "credit", "link"],
   CreditChanged: ["amount", "reason", "credit", "link"],
   CreditNoteIssued: ["note", "invoice", "reason", "total", "link"],
-  DebitNoteIssued: ["note", "invoice", "reason", "total", "balance", "dueOn", "link"],
+  DebitNoteIssued: ["note", "invoice", "reason", "total", "balance", "dueOn", "transfer", "link"],
   ServiceWelcome: ofService,
   ServicePassword: ["product", "domain", "until", "link"],
   ForwardRequested: ["mailbox", "customer", "validUntil", "link"],

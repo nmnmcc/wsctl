@@ -7,6 +7,7 @@ export const entrance: StaffTexts["entrance"] = {
     pagesIn: "管理画面の言語",
     vat: "付加価値税",
     noVat: "なし",
+    prices: { label: "価格", included: "税込", added: "税別" },
     setUp: "設定する",
     left: (time) => `リンクの残り時間：${time}`,
     expired: "リンクの期限切れ",

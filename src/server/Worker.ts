@@ -8,8 +8,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
-import { Job, type ServiceJob } from "#domain/Job";
-import { isHandWork } from "#domain/Todos";
+import { isHandWork, Job, type ServiceJob } from "#domain/Job";
 import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
@@ -259,7 +258,13 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
     ...(trouble._tag === "Rule" ? { rule: trouble.rule } : {}),
   });
   if (verdict._tag === "Again" && attempt < maxAttempts) {
-    yield* about(Effect.logWarning("A job will be tried again", cause));
+    // It mostly works the next time, so the log has one line for it. Where in wsctl it happened is for whoever looks closer.
+    const reason = Option.match(Array.head(Cause.prettyErrors(cause)), {
+      onNone: () => "",
+      onSome: ({ message }) => message,
+    });
+    yield* about(Effect.annotateLogs(Effect.logWarning("A job will be tried again"), { reason }));
+    yield* about(Effect.logDebug("Why a job will be tried again", cause));
     const at = yield* DateTime.now;
     const names = yield* JobStore.namesOf(job);
     yield* onItsOwn(operation(Attempts.add(id, names, [{ at, took, trouble }])), "A try of a job was not written down");

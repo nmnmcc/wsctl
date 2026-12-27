@@ -13,7 +13,7 @@ import { Front } from "#components/Front";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languages } from "#components/Profile";
+import { languagesFor } from "#components/Profile";
 import { Beside, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { Day } from "#components/Show";
@@ -309,7 +309,7 @@ export const Security = Html.component({
                 fields.select(fields.cell("language"), {
                   label: own.language,
                   hint: own.languageHint,
-                  options: languages,
+                  options: languagesFor(visit.site, self.language),
                 }),
                 fields.submit(messages.common.save),
               );

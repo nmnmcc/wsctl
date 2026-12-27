@@ -11,7 +11,8 @@ import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import { provision } from "#server/Jobs";
 import { refused } from "#server/modules/ModuleError";
-import { first, inquiry, known, operation } from "#server/Operation";
+import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnServices from "#server/OwnServices";
 import * as Provisioning from "#server/Provisioning";
 import * as Services from "#server/Services";
 import * as Withdrawals from "#server/Withdrawals";
@@ -86,6 +87,9 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
       const one = yield* refusedOne;
       const { failedSetup, status } = yield* viewOf(one.id);
       assert.strictEqual(status, "pending");
+      // Its customer reads that it takes longer, and nothing of the reasons.
+      const own = OwnServices.view(World.contactOf(one.customerId, ["services"]), one.id);
+      assert.isTrue((yield* inquiry(ofAccount(one.customerId)(own))).isDelayed);
       World.isWith(failedSetup ?? undefined, {
         attempts: 1,
         trouble: { _tag: "Elsewhere", detail: "The disk is full." },

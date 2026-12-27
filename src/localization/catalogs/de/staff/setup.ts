@@ -603,6 +603,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `${from} bis ${until}`,
       isSame: "Fingerabdruck stimmt mit dem Server überein",
       change: "Verbindung ändern",
+      anyway: "Ohne Verbindung hinzufügen",
     },
   },
   sending: {
@@ -772,6 +773,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "Sicherungseinstellungen",
     place: "Ziel",
     nowhere: "Keines",
+    elsewhere: "Auf anderem Weg",
     sftp: "SFTP-Server",
     inBucket: "Bucket der Dateiablage",
     bucket: "Bucket",
@@ -1080,6 +1082,7 @@ export const setup: StaffTexts["setup"] = {
     title: "Titel",
     values: "Werte",
     addValue: "Wert hinzufügen",
+    textAbove: "Text am Anfang",
     valueName: "Name",
     value: "Wert",
     shown: "Anzeige",
@@ -1087,7 +1090,6 @@ export const setup: StaffTexts["setup"] = {
     ifGiven: "Wenn vorhanden",
     button: "Schaltfläche",
     short: {
-      accountNumber: "Kontonummer",
       entries: "Benachrichtigungen",
       cycle: "Abrechnungszeitraum",
       endsOn: "Enddatum",
@@ -1121,8 +1123,6 @@ export const setup: StaffTexts["setup"] = {
       end: "Ende",
       ending: "Ende der Kontonummer",
       holder: "Kontoinhaber/-in",
-      bank: "Bank",
-      bic: "BIC",
       reference: "Verwendungszweck",
       event: "Ereignis",
       expiresOn: "Ablaufdatum",
@@ -1133,7 +1133,6 @@ export const setup: StaffTexts["setup"] = {
       fields: "Zusatzfelder",
       greeting: "Anrede",
       holdings: "Dienste und Domains",
-      iban: "IBAN",
       included: "Enthaltene Menge",
       invited: "Eingeladene Person",
       invoice: "Rechnungsnummer",
@@ -1197,6 +1196,7 @@ export const setup: StaffTexts["setup"] = {
       time: "Dauer",
       todo: "Aufgabe",
       total: "Gesamtbetrag",
+      transfer: "Angaben zur Überweisung",
       unpaid: "Offener Gesamtbetrag",
       until: "Bis",
       used: "Verbrauch",
@@ -1353,6 +1353,16 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `Version\u00a0${number}`,
     drafts: (count: string): string => `Entwurf ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "Als Entwurf gespeichert, gilt noch nicht",
+    unused: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} Einstellung im Entwurf, gilt noch nicht`,
+        other: `${count.text} Einstellungen im Entwurf, gelten noch nicht`,
+      }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "Nach dem Entwurf",
+    justNow: "Unter einer Minute",
     publish: (count: Count): string =>
       plural(count, {
         one: `${count.text} Änderung veröffentlichen`,

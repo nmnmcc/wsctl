@@ -460,7 +460,7 @@ export const catalog: StaffTexts["catalog"] = {
     never: "尚未讀取",
     stop: "停售",
     sell: "恢復銷售",
-    nothing: "沒有這樣的後綴",
+    nothing: "沒有後綴",
     costs: {
       on: "日期",
       sold: "本站販售",

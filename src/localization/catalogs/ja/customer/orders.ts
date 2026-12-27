@@ -9,13 +9,15 @@ export const orders: CustomerTexts["orders"] = {
   contents: "内容",
   product: "商品",
   placed: "ご注文",
+  /** Said on the day of the order. */
+  received: "注文受付済み",
+  /** What the money of a transfer is waited for. */
+  afterTransfer: (amount: string): string => `${amount} の入金確認後に手続き開始`,
   cycle: "期間",
   invoice: "請求書",
   empty: "ご注文はありません",
   title: (number: string) => `ご注文 ${number}`,
-  received: "注文を受け付けました",
   onceArrived: "入金を確認してからの設定",
-  payableUntil: "支払い期限",
   setup: "設定",
   review: "確認",
   checking: "確認待ち",

@@ -136,7 +136,10 @@ layer(Post.layer)("Letters", (test) => {
     Effect.gen(function* () {
       const { preview } = yield* seen("InvoiceCreated");
       // What the subject says already is not said again.
-      assert.match(preview, /^Issued on: 15 Jan 2025 · Payment method: Visa •••• 4242 · Account holder: /u);
+      assert.strictEqual(
+        preview,
+        "Issued on: 15 Jan 2025 · Account holder: Sam Taylor · IBAN: DE02 1203 0000 0000 2020 51 · BIC: BYLADEM1001",
+      );
       assert.match((yield* seen("NewSignIn")).preview, /^Time: .* · Network address: \S+ · If that was not you, /);
       assert.strictEqual(
         (yield* written("Customer", "{{greeting}}", "", "we move.", "", "{{link}}")).preview,

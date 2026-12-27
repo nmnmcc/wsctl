@@ -147,7 +147,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
       const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "" };
-      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "", err: "", code: 0 });
+      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "The tables are up to date.\n", err: "", code: 0 });
       const status = yield* run(["status", "--json"], env);
       assert.strictEqual(status.err, "");
       assert.strictEqual(status.code, 1);
@@ -178,6 +178,49 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(whole.err, /relation "admins" does not exist/);
       assert.match(whole.err, /^ +at .+$/m);
       assert.strictEqual(whole.code, 70);
+    }),
+  );
+
+  it.effect("says what is wrong with an answer as a person would, and takes a currency however it is written", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      const said = (flags: Readonly<Record<string, string>>, more: Readonly<Record<string, string>> = {}) =>
+        run(
+          [
+            "install",
+            ...Array.flatMap(Struct.keys({ ...whole, ...flags }), (name): ReadonlyArray<string> => [
+              `--${name}`,
+              { ...whole, ...flags }[name] ?? "",
+            ]),
+          ],
+          { ...env, WSCTL_ADMIN_PASSWORD: "correct horse battery staple", ...more },
+        );
+      const whole: Readonly<Record<string, string>> = {
+        company: "Ada",
+        language: "de",
+        "time-zone": "Europe/Kyiv",
+        currency: "eur",
+        name: "Ada",
+        email: "ada@example.com",
+      };
+      const found = yield* Effect.forEach(
+        [said({ currency: "ZZZ" }), said({ company: "" }), said({}, { WSCTL_ADMIN_PASSWORD: "short" })],
+        Effect.map(({ code, err }) => ({ code, err: String.trim(err) })),
+      );
+      assert.deepStrictEqual(found, [
+        { code: 64, err: "--currency: Three letters: EUR, JPY" },
+        { code: 64, err: "--company: Required" },
+        { code: 78, err: "WSCTL_ADMIN_PASSWORD: At least 12 characters" },
+      ]);
+      // The way leads on to what is left to do. A second time changes nothing.
+      const [first, second] = [yield* said({}), yield* said({})];
+      assert.deepStrictEqual(
+        Array.map([first, second], ({ code, out }) => ({ code, out: String.trim(out) })),
+        [
+          { code: 0, out: "Done. Sign in at https://my.example.com/admin/first-steps" },
+          { code: 0, out: "There is an administrator already." },
+        ],
+      );
     }),
   );
 
@@ -285,6 +328,25 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.include(yield* files.readFileString(join(report, "refused", "services.csv")), "problem");
       const { mode } = yield* files.stat(join(report, "report.csv"));
       assert.strictEqual(mode & 0o777, 0o600);
+
+      // What is wrong everywhere stands there once, with what helps.
+      const awry = join(home, "awry");
+      yield* files.makeDirectory(awry);
+      yield* files.writeFileString(join(awry, "import.json"), '{"source": "old-system"}');
+      yield* files.writeFileString(
+        join(awry, "customers.csv"),
+        'id,email,name,registeredOn,credit,status\n1,a@b.example,A,31.12.2019,1,Active\n2,c@d.example,C,30.12.2019,2,Gone\n3,e@f.example,E,29.12.2019,"3,50",Gone\n',
+      );
+      const { out: advised } = yield* run(["import", "try", awry], env);
+      for (const line of [
+        "✗ customers.csv:2 registeredOn: “31.12.2019”: Date required (and 2 more lines)",
+        "✗ customers.csv:3 status: “Gone”: Not possible here (and 1 more line)",
+        "✗ customers.csv:4 credit: “3,50”: Number such as 1,234.5",
+        'Days are read as 2026-12-31. import.json can say otherwise: "days": "ymd" for 2026-12-31, "dmy" for 31.12.2026, "mdy" for 12/31/2026.',
+        'Amounts are read with “.” before the decimals. import.json can say otherwise: "decimal": ",".',
+        "Settings → Imports → New import on the pages of the staff offers a choice for each of them.",
+      ])
+        assert.include(advised, line);
 
       const customers = join(home, "customers");
       yield* files.makeDirectory(customers);

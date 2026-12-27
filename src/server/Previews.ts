@@ -107,12 +107,13 @@ const madeUp = Effect.fnUntraced(function* ({ draft, language, purpose }: Omit<A
   const { settings } = yield* Office;
   const { url } = yield* Site;
   const isAboutTicket = Array.contains(variablesOf(purpose), "ticket");
+  const isSentByHand = Array.contains(variablesOf(purpose), "transfer");
   const wording = wordingFor({ language, region: companyCountry(settings), timeZone: reader.timeZone }, settings);
   return compose(
     {
       purpose,
       draft,
-      facts: yield* Samples.facts(wording),
+      facts: { ...(yield* Samples.facts(wording)), ...(isSentByHand ? Samples.sentByHand : {}) },
       reader: reader.name,
       ticket: isAboutTicket ? Samples.ticketNumber : undefined,
       isAnswerable: isAboutTicket && isAnswerable(purpose),

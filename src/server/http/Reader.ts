@@ -8,10 +8,11 @@ import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { NetworkIssueId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { cookieNames, cookieOf } from "#domain/Preferences";
-import type { Settings } from "#domain/Settings";
+import { languagesOffered, type Settings } from "#domain/Settings";
 import { Mode, type Reading } from "#domain/Site";
 import { PricesListed } from "#domain/Store";
 import { CountryCode, CurrencyCode } from "#domain/Text";
+import { calledToday } from "#domain/Zones";
 import { localeOf } from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
@@ -74,9 +75,12 @@ export const languageOf = (
   request: HttpServerRequest.HttpServerRequest,
   otherwise: Language,
   own: ReadonlyArray<string> = [],
+  offered: ReadonlyArray<Language> = Language.literals,
 ): Language =>
-  Option.getOrElse(wishOf("language", wishes.language, request, own), () =>
-    languageFor(accepted(request.headers["accept-language"]), otherwise),
+  pipe(
+    wishOf("language", wishes.language, request, own),
+    Option.filter((language) => Array.contains(offered, language)),
+    Option.getOrElse(() => languageFor(accepted(request.headers["accept-language"]), otherwise, offered)),
   );
 
 /** The day with which the week of a reader begins, as `Date` counts them: Sunday is 0. */
@@ -88,14 +92,17 @@ export const readingOf = (
   settings: Settings,
   account: Preferences | null,
   own: ReadonlyArray<string> = [],
+  /** The languages to choose from. Staff read what is for them in any. */
+  offered: ReadonlyArray<Language> = languagesOffered(settings),
 ): Reading => {
   const tags = accepted(request.headers["accept-language"]);
   const ownTime = pipe(
     Array.make(account?.timeZone, request.cookies[cookieNames.timeZone]),
     Array.filter(Predicate.isNotNullish),
     Array.findFirst(isZone),
+    Option.map(calledToday),
   );
-  const language = account?.language ?? languageOf(request, settings.language, own);
+  const language = account?.language ?? languageOf(request, settings.language, own, offered);
   const region = account?.region ?? regionFor(tags, language);
   return {
     language,

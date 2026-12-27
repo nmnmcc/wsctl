@@ -11,5 +11,8 @@ export const progress: CustomerTexts["progress"] = {
   waiting: "未着手",
   missing: "未入力",
   underWay: "進行中",
+  /** Who does it has failed at it, and knows that. */
+  delayed: "遅延",
+  delayedBy: (company: string) => `遅れています。${company}に連絡済みで、対応中です`,
   done: "完了",
 };

@@ -116,7 +116,7 @@ export const SitePages = Html.component({
                   isWritten(part)
                     ? PartForm(h, {
                         key: part,
-                        props: { subject: { part }, initial: filled(now) },
+                        props: { subject: { part }, initial: filled(now), success: texts.setup.versions.waits },
                         view: (form) => {
                           const fields = Fields.of(h, words, form, "pairs");
                           return fields.sheet(

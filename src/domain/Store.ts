@@ -5,7 +5,7 @@
 import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
-import { Amount, Price } from "./Amount.ts";
+import { Amount, Price, subtract } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
@@ -432,9 +432,14 @@ export const CartQuote = Schema.Struct({
   /** The tax number of the buyer. Nothing if it changes nothing about the taxes. */
   taxId: Schema.NullOr(QuotedTaxId),
   total: Amount,
+  /** What the credit of the account pays of that as soon as it is ordered, if whoever asks may know of it. */
+  credit: Amount,
   later: Schema.Array(Returning),
   year: FirstYear,
   /** The ways in which whoever orders can pay for it, in their order. */
   ways: Schema.Array(WayToPay),
 });
 export type CartQuote = typeof CartQuote.Type;
+
+/** What is left to pay once the credit is used. */
+export const dueOf = ({ credit, total }: Pick<CartQuote, "credit" | "total">): Amount => subtract(total, credit);

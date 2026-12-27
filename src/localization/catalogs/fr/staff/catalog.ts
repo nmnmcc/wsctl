@@ -511,7 +511,7 @@ export const catalog: StaffTexts["catalog"] = {
     never: "Pas encore",
     stop: "Retirer de la vente",
     sell: "Mettre en vente",
-    nothing: "Aucune extension de ce type",
+    nothing: "Aucune extension",
     costs: {
       on: "Date",
       sold: "Proposées ici",

@@ -59,6 +59,7 @@ import { naming } from "./database/Search.ts";
 import * as Disputes from "./Disputes.ts";
 import * as Failures from "./Failures.ts";
 import * as Holds from "./Holds.ts";
+import * as Invoices from "./Invoices.ts";
 import * as Jobs from "./Jobs.ts";
 import { mailCustomer, mailStaff } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
@@ -1096,6 +1097,19 @@ export const charged = Effect.gen(function* () {
       : [];
   };
 }).pipe(Effect.withSpan("Payments.charged"));
+
+/**
+ * On which day an invoice is charged by itself, and with what, and with what if that is not kept any more. Nothing if
+ * that does not happen.
+ */
+export const chargeOf = Effect.fnUntraced(function* (
+  invoice: Parameters<typeof Ledger.balanceOf>[0] &
+    Pick<Ledger.Invoice, "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "status">,
+) {
+  const day = invoice.status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
+  const [method, next = null] = (yield* charged)(invoice.gateway, Ledger.balanceOf(invoice), invoice.id);
+  return day === null || method === undefined ? null : { day, method, next };
+});
 
 const nothingKept: Effect.Success<typeof charged> = () => [];
 

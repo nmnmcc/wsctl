@@ -49,7 +49,7 @@ export const OrderCard = <M, C extends View.Children<M>>(
       .attr("aria-label", bill.title)
       .children(
         h.h2(bill.title),
-        Due(h, words, store, { currency, total: Amount.zero }, isAwaited),
+        Due(h, words, store, { currency, credit: Amount.zero, total: Amount.zero }, isAwaited),
         Button(h, { label: cart.checkOut, look: "main", isOff: true }),
       );
   }

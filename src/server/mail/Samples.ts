@@ -8,6 +8,7 @@ import { write } from "#domain/Numbering";
 import * as Rate from "#domain/Rate";
 import type { common, Variable } from "#domain/Templates";
 
+import * as BankTransfers from "../BankTransfers.ts";
 import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
 import { signInPage } from "../Site.ts";
@@ -15,6 +16,9 @@ import type { Wording } from "../Wording.ts";
 import { type FactsFor, itemsOf, valuesOf } from "./Facts.ts";
 
 export const ticketNumber = "ABCD2345";
+
+/** Whoever sends the money themselves is not charged for it, so no mail says both. */
+export const sentByHand = { chargeOn: "", payMethod: "" } as const satisfies Partial<Record<Variable, string>>;
 
 /** A fact for every variable but those that every message has. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
@@ -38,10 +42,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     amount: money(25),
     awaitedUntil: format.day(addDays(today, 14)),
     at: format.instantWithZone(now),
-    accountNumber: "0532013000",
     balance,
-    bank: "Example Bank",
-    bic: "EXAMDEFF",
     closing: money(-8),
     code: "407118",
     actor: sample.customer,
@@ -77,7 +78,6 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     other: sample.customer,
     entries: [{ at: format.instantWithZone(now), subject: sample.event, link }],
     holder: sample.customer,
-    iban: "DE02 1203 0000 0000 2020 51",
     reference: "2026-1024",
     endsOn: format.day(addDays(today, 30)),
     event: sample.event,
@@ -155,6 +155,16 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     time: messages.vocabulary.permissionTime.day,
     todo: `${messages.vocabulary.task.register}: ${domain}`,
     total: money(32),
+    transfer: valuesOf(
+      BankTransfers.rowsOf(
+        {
+          payee: { holder: sample.customer, number: "DE02120300000000202051", bank: "", bic: "BYLADEM1001" },
+          reference: invoice,
+        },
+        { format, messages },
+      ),
+      messages,
+    ),
     unpaid: balance,
     until: format.instantWithZone(now),
     used: format.quantity(Quantity.make(80_000)),

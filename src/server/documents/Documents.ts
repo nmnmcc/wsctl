@@ -20,11 +20,12 @@ import {
 import { Base64 } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
+import { codeOf } from "#domain/BankTransfers";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
-import { type Description, isIban, type Syntax } from "#domain/Electronic";
+import type { BankDetails, Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
 import type {
   CorrectionId,
@@ -52,6 +53,7 @@ import { statusName } from "#localization/Statuses";
 import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdLine, taxIdOf } from "#localization/TaxId";
 
+import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
@@ -66,6 +68,7 @@ import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
+import * as OwnAccount from "../OwnAccount.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
@@ -87,13 +90,9 @@ const papers = { A4: "A4", Letter: "LETTER" } as const;
 /** Lines under each other, without those that say nothing. */
 const under = (...lines: ReadonlyArray<string>) => Array.join(Array.filter(lines, String.isNonEmpty), "\n");
 
-/** An IBAN as it is written on paper. */
-const inFours = (iban: string): string =>
-  Array.join(Array.map(Array.chunksOf(Array.fromIterable(iban), 4), Array.join("")), " ");
-
 /** Everything of a document that depends only on who writes to whom, and on whether money is to come. */
 const letterhead = Effect.fnUntraced(function* ({
-  awaited = null,
+  awaited = [],
   buyer,
   language,
   seller,
@@ -105,8 +104,8 @@ const letterhead = Effect.fnUntraced(function* ({
   readonly seller: Party;
   readonly language: Language;
   readonly wording: Wording;
-  /** What a transfer is to name, if something is still to be paid. Otherwise nobody needs to know where the money goes. */
-  readonly awaited?: { readonly reference: string } | null;
+  /** What a transfer says, if something is still to be paid. Otherwise nobody needs to know where the money goes. */
+  readonly awaited?: ReadonlyArray<Fact>;
 }) {
   const { url } = yield* Site.Site;
   const { companyEmail, companyRegistration, documentFooter, documentHeader, documentPaper } = settings;
@@ -124,7 +123,6 @@ const letterhead = Effect.fnUntraced(function* ({
   const { addressed } = document;
   const { company, name } = buyer;
   const sender = written(seller, [seller.name]);
-  const account = settings.documentsNameAccount && awaited !== null ? companyAccount(settings) : null;
   return {
     language,
     paper:
@@ -150,19 +148,41 @@ const letterhead = Effect.fnUntraced(function* ({
           companyEmail ?? "",
           translate(documentFooter),
         ),
-        account === null
+        Array.isReadonlyArrayEmpty(awaited)
           ? ""
-          : under(
-              document.payTo,
-              account.name,
-              isIban(account.id) ? inFours(account.id) : account.id,
-              account.bic === "" ? "" : document.field("BIC", account.bic),
-              awaited === null || awaited.reference === "" ? "" : document.field(document.reference, awaited.reference),
-            ),
+          : under(document.payTo, ...Array.map(awaited, ({ label, value }) => document.field(label, value))),
       ],
       String.isNonEmpty,
     ),
   } satisfies Partial<Sheet>;
+});
+
+/** What a transfer says to the account that is known without one, if the operator wants it on paper. */
+const accountRows = (account: BankDetails | null, reference: string, wording: Wording): ReadonlyArray<Fact> =>
+  account === null ? [] : BankTransfers.rowsOf({ payee: OwnAccount.payeeOf(account), reference }, wording);
+
+const asideOf = (title: string, { code, rows }: Pick<NonNullable<Sheet["aside"]>, "code" | "rows">): Sheet["aside"] =>
+  Array.isReadonlyArrayEmpty(rows) ? null : { title, rows, code };
+
+/**
+ * Where the money for an invoice goes that is still to be paid. The account that the company has named stands there
+ * whatever way was chosen, as it always takes money.
+ */
+const awaitedFor = Effect.fnUntraced(function* (
+  { customerId, id, number }: Pick<Invoice, "customerId" | "id" | "number">,
+  wording: Wording,
+) {
+  const { settings } = yield* Office;
+  if (!settings.documentsNameAccount) return { rows: [], code: "", text: "" };
+  const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
+  return Option.match(expected, {
+    onNone: () => ({ rows: accountRows(companyAccount(settings), number ?? "", wording), code: "", text: "" }),
+    onSome: (transfer) => ({
+      rows: BankTransfers.rowsOf(transfer, wording),
+      code: Option.getOrElse(codeOf(transfer), () => ""),
+      text: plainOf(wording.translate(transfer.text)),
+    }),
+  });
 });
 
 /** What is told of whoever buys beside their address: the tax number, and the custom fields that documents print. */
@@ -360,15 +380,9 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     ),
   ];
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
+  const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
   const sheet = {
-    ...(yield* letterhead({
-      buyer,
-      seller,
-      language,
-      settings,
-      wording,
-      awaited: status === "unpaid" ? { reference: number } : null,
-    })),
+    ...(yield* letterhead({ buyer, seller, language, settings, wording })),
     day: invoice.issuedOn,
     title,
     number,
@@ -410,7 +424,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       total: null,
     },
     sums,
-    schedule: null,
+    aside: awaited === null ? null : asideOf(document.payTo, awaited),
     further: Array.isReadonlyArrayEmpty(payments)
       ? null
       : {
@@ -431,7 +445,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
             total: null,
           },
         },
-    notes: titled(document.notes, notes),
+    notes: titled(document.notes, Array.join(Array.filter([notes, awaited?.text ?? ""], String.isNonEmpty), "\n\n")),
     acceptAt: "",
     signing: null,
     talk: [],
@@ -522,6 +536,12 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     CreditNote: messages.vocabulary.documentKind.credit_note,
   }[kind];
   const isInvoice = kind === "Invoice";
+  const account = yield* OwnAccount.receiving(null);
+  const code =
+    account === null
+      ? Option.none()
+      : codeOf({ payee: OwnAccount.payeeOf(account), amount: { amount: total, currency }, reference: number });
+  const awaited = { rows: accountRows(account, number, wording), code: Option.getOrElse(code, () => "") };
   return {
     ...(yield* letterhead({
       buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
@@ -529,7 +549,6 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
       language,
       settings,
       wording,
-      awaited: isInvoice ? { reference: number } : null,
     })),
     day: today,
     title,
@@ -552,7 +571,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
       total: null,
     },
     sums: sumsOf({ currency, subtotal: total, taxes: [], taxInclusive: false, total }, wording),
-    schedule: null,
+    aside: isInvoice && settings.documentsNameAccount ? asideOf(document.payTo, awaited) : null,
     further: null,
     notes: null,
     acceptAt: "",
@@ -611,7 +630,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       language,
       settings,
       wording,
-      awaited: invoice.status === "unpaid" ? { reference: invoice.number ?? "" } : null,
+      awaited: invoice.status === "unpaid" ? (yield* awaitedFor(invoice, wording)).rows : [],
     })),
     day: correction.issuedOn,
     title,
@@ -648,7 +667,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       },
       wording,
     ),
-    schedule: null,
+    aside: null,
     // What the invoice comes to with everything that corrects it, what was paid of it, and what is left.
     further: {
       title: document.corrected,
@@ -745,7 +764,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
       total: null,
     },
     sums: sumsOf(own, wording),
-    schedule: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned },
+    aside: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned, code: "" },
     further: Array.isReadonlyArrayEmpty(own.steps)
       ? null
       : {
@@ -795,7 +814,10 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
       language: customer.language,
       settings,
       wording,
-      awaited: closing.amount > 0 ? { reference: "" } : null,
+      awaited:
+        closing.amount > 0 && settings.documentsNameAccount
+          ? accountRows(yield* OwnAccount.receiving(customer.gateway), "", wording)
+          : [],
     })),
     day: CalendarDate.min(span.until, today),
     title: own.title,
@@ -841,7 +863,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
       { label: own.credit, value: money(Amount.negate(credit)), isTotal: false },
       { label: own.closing, value: format.money(closing), isTotal: true },
     ],
-    schedule: null,
+    aside: null,
     further: null,
     notes: null,
     acceptAt: "",
@@ -913,7 +935,7 @@ export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: Trans
           ]),
       { label: document.total, value: money(Amount.sum(amount, refunded)), isTotal: true },
     ],
-    schedule: null,
+    aside: null,
     further: null,
     notes: null,
     acceptAt: "",
@@ -966,7 +988,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
         introduction: "",
         items: null,
         sums: [],
-        schedule: null,
+        aside: null,
         further: null,
         notes: null,
         acceptAt: "",

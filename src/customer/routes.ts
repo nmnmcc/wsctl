@@ -465,6 +465,15 @@ const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
 export const isSecret = (route: CustomerRoute): boolean =>
   letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
 
+/**
+ * Where a visitor signs in who wants to a page. Whoever has ordered without an account has no password, and opens the link
+ * that proves their address on the telephone: a code from a mail lets everybody in, and proves the address as well.
+ */
+export const doorTo = ({ _tag }: CustomerRoute, next: string | undefined): string => {
+  const search = next === undefined ? {} : { next };
+  return _tag === "VerifyEmail" ? CustomerRoute.SignInCode.href({ search }) : CustomerRoute.SignIn.href({ search });
+};
+
 /** The pages for who is signed in, whether or not they have chosen an account. */
 const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);

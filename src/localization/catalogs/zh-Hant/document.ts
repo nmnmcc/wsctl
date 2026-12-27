@@ -76,6 +76,13 @@ export const document: Messages["document"] = {
   reference: "交易編號",
   notes: "備註",
   payTo: "收款資訊",
+  transfer: {
+    holder: "收款人",
+    iban: "IBAN",
+    account: "帳號",
+    bank: "銀行",
+    reference: "轉帳備註",
+  },
   page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,
   ticket: "工單",
   openedAt: "建立時間",
