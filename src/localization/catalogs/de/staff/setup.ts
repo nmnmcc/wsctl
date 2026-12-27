@@ -826,6 +826,8 @@ export const setup: StaffTexts["setup"] = {
     tryPlace: "Testen",
     works: "Ziel funktioniert",
     keepDays: "Tage aufbewahren",
+    hour: "Uhrzeit",
+    afterDaily: "Nach den täglichen Aufgaben",
     restoredOn: "Letzter Test einer Wiederherstellung",
     makeBackup: "Jetzt sichern",
     ordered: "Sicherung gestartet",
@@ -994,6 +996,7 @@ export const setup: StaffTexts["setup"] = {
   blocks: {
     add: "Neue Regel",
     edit: "Regel bearbeiten",
+    removeMany: (count) => plural(count, { one: `${count.text} Regel löschen`, other: `${count.text} Regeln löschen` }),
     whom: "Netz oder E-Mail-Domain",
     whomHint: "Zum Beispiel 203.0.113.10, 203.0.113.0/24 oder example.com",
     areas: "Gilt für",

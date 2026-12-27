@@ -369,6 +369,7 @@ export const layer = Layer.effectDiscard(
       { discard: true },
     );
     yield* everyMinute(Daily.orderOnTime, "The daily work was not ordered");
+    yield* everyMinute(Backups.orderOnTime, "No backup was ordered at its hour");
     yield* everyMinute(Registration.orderSyncs, "No domain was ordered to be compared with its registrar");
     yield* everyMinute(Collecting.order, "No mailbox was ordered to be read");
     yield* everyMinute(Campaigns.advance, "No campaign went on");

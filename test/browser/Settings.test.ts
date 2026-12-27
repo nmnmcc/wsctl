@@ -689,6 +689,19 @@ layer(services, {
       yield* asked(() => page.getByText("On the allow list").waitFor());
       assert.strictEqual(yield* asked(() => results.filter({ hasText: "Blocked" }).count()), 0);
 
+      // Several rules go at once.
+      yield* asked(() => page.goto(at("/admin/block-list"), { waitUntil: "networkidle" }));
+      const rules = page.getByRole("link", { name: /^(spam\.example|192\.0\.2\.64\/27)$/u });
+      assert.strictEqual(yield* asked(() => rules.count()), 2);
+      yield* asked(() => page.getByRole("checkbox", { name: "spam.example" }).check());
+      yield* asked(() => page.getByRole("checkbox", { name: "192.0.2.64/27" }).check());
+      const chosen = page.getByRole("group", { name: "Selection" });
+      yield* asked(() => chosen.getByRole("button", { name: "Delete", exact: true }).click());
+      const doubt = page.getByRole("alertdialog", { name: "Delete 2 rules" });
+      yield* asked(() => doubt.getByRole("button", { name: "Delete", exact: true }).click());
+      yield* asked(() => rules.first().waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => rules.count()), 0);
+
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
       assert.deepStrictEqual(problems, []);

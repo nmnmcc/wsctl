@@ -56,7 +56,7 @@ import * as Failures from "./Failures.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTaken, throughout } from "./Lease.ts";
 import { unreachable } from "./modules/ModuleError.ts";
-import { asked, audit, first, known, Office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Sftp } from "./stores/Sftp.ts";
 import { type Place, Storage } from "./stores/Storage.ts";
@@ -99,6 +99,28 @@ const latest = Database.use(({ read }) =>
     .limit(1),
 ).pipe(Effect.orDie, Effect.map(Array.head));
 
+/** When a copy is made by itself the next time. It is in the past if that is about to happen. */
+const nextAt = Effect.fnUntraced(function* ({
+  hour,
+  savedAt,
+}: Pick<typeof backupPlan.$inferSelect, "hour" | "savedAt">) {
+  if (hour === null) {
+    const [next] = yield* DailyHistory.times(1);
+    return next?.now ?? null;
+  }
+  const { now, settings } = yield* Office;
+  const midnight = DateTime.startOf(DateTime.setZone(now, settings.timeZone), "day");
+  const at = DateTime.setParts(midnight, { hour });
+  const { read } = yield* Database;
+  const made = yield* read.query.backupRuns.findFirst({
+    where: { startedAt: { gte: DateTime.toUtc(at) } },
+    columns: { id: true },
+  });
+  // Whoever chooses an hour that has passed today means the next one.
+  const isOver = made !== undefined || DateTime.isLessThan(at, savedAt);
+  return DateTime.toUtc(isOver ? DateTime.add(at, { days: 1 }) : at);
+});
+
 export const view = Effect.gen(function* () {
   // The next time comes by itself.
   yield* beyond;
@@ -106,10 +128,11 @@ export const view = Effect.gen(function* () {
   const plan = yield* stored;
   const target = yield* chosen;
   const last = yield* latest;
-  const [next] = yield* DailyHistory.times(1);
+  const planned = Option.filter(plan, (one) => targetOf(one) !== null);
   return {
     target: Option.getOrNull(target),
     isElsewhere: Option.exists(plan, Struct.get("isElsewhere")),
+    hour: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("hour"))),
     keepDays: Option.match(plan, { onNone: () => usualDays, onSome: Struct.get("keepDays") }),
     restoredOn: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("restoredOn"))),
     publicKey: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("publicKey"))),
@@ -119,7 +142,7 @@ export const view = Effect.gen(function* () {
         ? target.value.host
         : yield* bucketNamed(target.value.storeId),
     madeAt: Option.getOrNull(Option.map(last, Struct.get("madeAt"))),
-    nextAt: Option.isNone(target) || next === undefined ? null : next.now,
+    nextAt: Option.isNone(planned) ? null : yield* nextAt(planned.value),
     failures: yield* read.$count(
       backupRuns,
       and(hasFailed, Option.isNone(last) ? undefined : sql`${backupRuns.id} > ${last.value.id}`),
@@ -144,7 +167,7 @@ export const runs = Effect.fn("Backups.runs")(function* (before?: BackupRunId) {
   return pageOf<BackupRun>(found);
 });
 
-/** A copy is asked for once a day, when the daily work is done. Neither takes as long every day. */
+/** A copy is asked for once a day, which takes longer on some days than on others. */
 const patience = Duration.hours(26);
 
 /**
@@ -190,7 +213,13 @@ export const attempt = Effect.fn("Backups.attempt")(function* (target: Target) {
 });
 
 /** Says where the copies go and for how long they stay, once wsctl has tried that place. */
-export const save = Effect.fn("Backups.save")(function* ({ isElsewhere, keepDays, restoredOn, target }: BackupPlan) {
+export const save = Effect.fn("Backups.save")(function* ({
+  hour,
+  isElsewhere,
+  keepDays,
+  restoredOn,
+  target,
+}: BackupPlan) {
   if (target !== null) yield* attempt(target);
   const where = yield* whereOf(target);
   yield* operation(
@@ -201,6 +230,7 @@ export const save = Effect.fn("Backups.save")(function* ({ isElsewhere, keepDays
         storeId: target?._tag === "Bucket" ? target.storeId : null,
         sftp: target?._tag === "Sftp" ? target : null,
         isElsewhere: target === null && isElsewhere,
+        hour,
         keepDays,
         restoredOn,
         savedAt: now,
@@ -232,6 +262,19 @@ export const makeKey = Effect.fn("Backups.makeKey")(function* () {
 export const order = Effect.gen(function* () {
   if (Option.isSome(yield* chosen)) yield* Jobs.use((jobs) => jobs.offer({ _tag: "Backup" }, { id: "backup" }));
 }).pipe(Effect.withSpan("Backups.order"));
+
+/** Asks for one when its hour has come, where the plan has an hour of its own. */
+export const orderOnTime = Effect.gen(function* () {
+  const isDue = yield* inquiry(
+    Effect.gen(function* () {
+      const plan = yield* stored;
+      if (Option.isNone(plan) || plan.value.hour === null) return false;
+      const next = yield* nextAt(plan.value);
+      return next !== null && DateTime.isLessThanOrEqualTo(next, (yield* Office).now);
+    }),
+  );
+  if (isDue) yield* order;
+}).pipe(Effect.withSpan("Backups.orderOnTime"));
 
 /** Whoever unpacks a copy is the only one on that machine who can read it. */
 const ownersOnly = { mode: 0o600 };

@@ -816,6 +816,8 @@ export const setup: StaffTexts["setup"] = {
     tryPlace: "測試",
     works: "保存位置正常",
     keepDays: "保留天數",
+    hour: "時間",
+    afterDaily: "每日工作之後",
     restoredOn: "上次還原測試",
     makeBackup: "立即備份",
     ordered: "備份已開始",
@@ -979,6 +981,7 @@ export const setup: StaffTexts["setup"] = {
   blocks: {
     add: "新增規則",
     edit: "編輯規則",
+    removeMany: (count) => plural(count, { other: `刪除 ${count.text} 條規則` }),
     whom: "網路或電子郵件網域",
     whomHint: "例如 203.0.113.10、203.0.113.0/24 或 example.com",
     areas: "範圍",

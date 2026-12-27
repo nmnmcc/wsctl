@@ -58,7 +58,7 @@ Once a day, from the **Time of the daily work** on, wsctl does this, in this ord
     nobody has paid for long, if you have set that,
 45. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
 46. takes up moves of files that stopped,
-47. makes a [backup](#backups-by-wsctl), if you have set where they go.
+47. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -752,7 +752,7 @@ Three things belong together:
 
 ### Backups by wsctl
 
-On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work, and sends
+On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work or at an hour that you choose, and sends
 it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
 does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
