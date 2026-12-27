@@ -41,7 +41,7 @@ export const entrance: CustomerTexts["entrance"] = {
     unknown: "見覚えのないアカウントや端末がある場合、ほかの人がこのアドレスを使用しています",
     keep: "確認してログインを維持",
     signOut: "確認してすべての端末をログアウト",
-    signInFirst: "変更にはログインが必要です",
+    signInFirst: "続けるにはログインが必要です",
   },
   enter: {
     isUsed: "使用済み",

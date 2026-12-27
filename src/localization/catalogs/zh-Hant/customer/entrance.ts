@@ -41,7 +41,7 @@ export const entrance: CustomerTexts["entrance"] = {
     unknown: "如有不認識的帳戶或裝置，表示有他人使用了此電子郵件地址",
     keep: "驗證並保持登入",
     signOut: "驗證並登出所有裝置",
-    signInFirst: "登入後才能變更",
+    signInFirst: "登入後才能繼續",
   },
   enter: {
     isUsed: "已使用",
