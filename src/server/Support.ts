@@ -60,6 +60,7 @@ import type {
   CustomerId,
   DepartmentId,
   FieldId,
+  ProjectId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -1149,11 +1150,17 @@ export const summary = Effect.fn("Support.summary")(function* (sought: OwnTicket
   } satisfies OwnTicketSummary;
 });
 
+/** What is read of a message besides itself: who has written it, and what came with it. */
+const ofReply = {
+  admin: { columns: { name: true } },
+  contact: { columns: { name: true, email: true } },
+  attachments: { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } },
+} as const;
+
 /** A ticket with its messages, with those that only staff see if they are asked for. */
 const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for the requester") {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const named = { columns: { name: true } } as const;
   return yield* known(
     read.query.tickets.findFirst({
       where: { id },
@@ -1170,18 +1177,14 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
         replies: {
           where: side === "for staff" ? {} : shared,
           orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
-          with: {
-            admin: named,
-            contact: { columns: { name: true, email: true } },
-            mail: { columns: { id: true } },
-            attachments: { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } },
-          },
+          with: { ...ofReply, mail: { columns: { id: true } } },
         },
       },
     }),
   );
 });
 type Loaded = Effect.Success<ReturnType<typeof load>>;
+type Reply = Loaded["replies"][number];
 
 const formerNumbers = ({ aliases }: Loaded) => Array.map(aliases, Struct.get("number"));
 
@@ -1195,7 +1198,7 @@ const ratingOf = (scores: ReadonlyArray<{ readonly score: Rating }>): Rating | n
 
 /** A message with the name of its author. */
 const replyOf =
-  ({ customer, guestName }: Loaded) =>
+  ({ customer, guestName }: Pick<Loaded, "guestName"> & { readonly customer: { readonly name: string } | null }) =>
   ({
     admin,
     attachments: files,
@@ -1208,7 +1211,7 @@ const replyOf =
     message,
     notation,
     sender,
-  }: Loaded["replies"][number]) => {
+  }: Omit<Reply, "mail">) => {
     const names = {
       staff: admin?.name,
       customer: contact?.name ?? contact?.email ?? customer?.name,
@@ -1226,6 +1229,39 @@ const replyOf =
       attachments: files,
     };
   };
+
+/**
+ * What both sides had written in the tickets of a project until its work was accepted there, as far as whoever looks sees
+ * the tickets. It stays in the ticket, so that what is changed or removed there is so here as well.
+ */
+export const talksOf = Effect.fn("Support.talksOf")(function* (
+  projectId: ProjectId,
+  isTheirs: (ticket: typeof tickets) => SQL | undefined,
+) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const found = yield* read.query.projectTickets.findMany({
+    where: { projectId, talkUntil: { isNotNull: true }, ticket: { RAW: (ticket) => given(isTheirs(ticket)) } },
+    orderBy: { ticketId: "asc" },
+    with: {
+      ticket: {
+        columns: { number: true, subject: true, guestName: true },
+        with: {
+          customer: { columns: { name: true } },
+          replies: { where: shared, orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" }, with: ofReply },
+        },
+      },
+    },
+  });
+  return Array.map(found, ({ talkUntil, ticket }) => ({
+    ...Struct.pick(ticket, ["number", "subject"]),
+    replies: pipe(
+      ticket.replies,
+      Array.filter(({ createdAt }) => talkUntil !== null && DateTime.isLessThanOrEqualTo(createdAt, talkUntil)),
+      Array.map(replyOf(ticket)),
+    ),
+  }));
+});
 
 /** What was said about everybody who has answered, or was not yet. */
 const opinionIn = ({ opinion, replies }: Loaded): OpinionView => {
@@ -1477,6 +1513,12 @@ const isAmongTheirs = (
   Array.isReadonlyArrayEmpty(departmentIds)
     ? undefined
     : or(inArray(departmentId, departmentIds), eq(assigneeId, adminId));
+
+/** Whether somebody of the staff sees a ticket that is read as a part of something else. */
+export const isSeenBy =
+  (who: Pick<Colleague, "adminId" | "departmentIds">) =>
+  (ticket: typeof tickets): SQL | undefined =>
+    isAmongTheirs(ticket, who);
 
 export const seenBy = (who: Pick<Colleague, "adminId" | "departmentIds">) => ({
   RAW: (ticket: typeof tickets) => given(isAmongTheirs(ticket, who)),

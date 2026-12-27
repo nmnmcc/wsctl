@@ -5,6 +5,8 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { TicketBill } from "#domain/Fees";
 import type { AdminId, CustomerId, ProjectId, TicketFeeId, TicketId } from "#domain/Ids";
+import type { Permission } from "#domain/Permission";
+import type { TicketTalk } from "#domain/Projects";
 import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 import { ContactPermission, type Invoicing } from "#domain/Vocabulary";
@@ -204,6 +206,49 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       assert.strictEqual((yield* viewed(project)).costs.hours, 3.1);
       const { entries } = yield* inquiry(ProjectList.list({ ticketId: ticket.id })).pipe(Desk.asAdmin(ada));
       assert.lengthOf(entries, 2);
+    }),
+  );
+
+  test.effect("takes along what both sides have written until it was accepted, for whoever sees the ticket", () =>
+    Effect.gen(function* () {
+      const { ada, desk, id, ticket } = yield* office;
+      yield* World.setRules({ projects: true, projectsShown: ["messages"] });
+      const accept = (hours: number) =>
+        Effect.andThen(propose(ada, ticket.id, byHours(hours, 5000)), respond(id, ticket.number, TicketBills.accept));
+      yield* Desk.answer(ada, ticket.id, { message: "Two hours will do." });
+      yield* Desk.answer(ada, ticket.id, { message: "She pays late.", internal: true });
+      yield* accept(2);
+      yield* World.setDay("2026-03-03");
+      yield* Desk.reply(id, ticket.number, "One more page, please.");
+
+      const { read } = yield* Database;
+      const { id: project } = yield* known(read.query.projects.findFirst({ where: { customerId: id } }));
+      const written = Effect.map(({ before }: { readonly before: ReadonlyArray<TicketTalk> }) =>
+        Array.map(before, ({ number, replies }) => ({ number, said: Array.map(replies, Struct.get("message")) })),
+      );
+      const seenBy = (admin: AdminId, ...permissions: ReadonlyArray<Permission>) =>
+        inquiry(Projects.view(project, { id: admin, permissions })).pipe(Desk.asAdmin(admin), written);
+      const seenAs = (permissions: ReadonlyArray<ContactPermission>) =>
+        inquiry(ofAccount(id)(Projects.ownView(project, World.contactOf(id, permissions)))).pipe(written);
+      const beginning = [Desk.question.message, "Two hours will do."];
+      assert.deepStrictEqual(yield* seenBy(ada, "all"), [{ number: ticket.number, said: beginning }]);
+      assert.deepStrictEqual(yield* seenAs(["projects", "support"]), [{ number: ticket.number, said: beginning }]);
+
+      // Whoever does not read the ticket does not read it here either.
+      assert.deepStrictEqual(yield* seenBy(ada, "projects", "projects.all"), []);
+      assert.deepStrictEqual(yield* seenAs(["projects"]), []);
+      const elsewhere = yield* Desk.addDepartment("Sales");
+      const bob = yield* Desk.addAdmin("Bob", [elsewhere]);
+      assert.deepStrictEqual(yield* seenBy(bob, "all"), []);
+
+      // More hours take along what was written about them, also in a ticket that has taken this one in.
+      yield* accept(1);
+      const all = [...beginning, "One more page, please."];
+      assert.deepStrictEqual(yield* seenAs(["projects", "support"]), [{ number: ticket.number, said: all }]);
+      const other = yield* Desk.open(id, desk);
+      yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
+      const [talk] = yield* seenBy(ada, "all");
+      assert.includeMembers([...(talk?.said ?? [])], all);
     }),
   );
 

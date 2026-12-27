@@ -94,6 +94,7 @@ import { ofName, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import { self } from "./Staff.ts";
+import * as Support from "./Support.ts";
 import * as TaskLists from "./TaskLists.ts";
 import * as Taxes from "./Taxes.ts";
 
@@ -350,12 +351,15 @@ const billPrice = Effect.fnUntraced(function* (project: Project) {
 const begin = Effect.fnUntraced(function* (
   about: typeof projects.$inferInsert,
   {
+    takesTalk = false,
     tasks = [],
     ticketId = null,
     watchers = [],
   }: {
     readonly tasks?: ReadonlyArray<Handed>;
     readonly ticketId?: TicketId | null;
+    /** Whether what was written in the ticket until now goes along. */
+    readonly takesTalk?: boolean;
     readonly watchers?: ReadonlyArray<AdminId>;
   },
 ) {
@@ -370,7 +374,9 @@ const begin = Effect.fnUntraced(function* (
     ),
   );
   yield* addWatchers(project.id, [...watchers, project.assigneeId]);
-  if (ticketId !== null) yield* writer.insert(projectTickets).values({ projectId: project.id, ticketId });
+  if (ticketId !== null) {
+    yield* writer.insert(projectTickets).values({ projectId: project.id, ticketId, talkUntil: takesTalk ? now : null });
+  }
   yield* Effect.forEach(tasks, (task, position) => insertTask(project, task, position), { discard: true });
   yield* record(project, { _tag: "ProjectCreated", ...named(project) });
   return project;
@@ -489,7 +495,7 @@ export const comeWith = Effect.fn("Projects.comeWith")(function* (serviceId: Ser
 /**
  * Work by the hour that a customer has accepted in a ticket: a project, or more hours on the one that such work in this
  * ticket has become, as long as it is open. Hours at another rate are a project of their own, as each is billed at the
- * rate that was accepted for it.
+ * rate that was accepted for it. What both sides have written about it until then goes along.
  */
 export const agree = Effect.fn("Projects.agree")(function* (
   ticket: { readonly id: TicketId; readonly customerId: CustomerId | null; readonly serviceId: ServiceId | null },
@@ -503,7 +509,7 @@ export const agree = Effect.fn("Projects.agree")(function* (
   yield* switchedOn;
   const writer = yield* Writer;
   const { read } = yield* Database;
-  const { today } = yield* Office;
+  const { now, today } = yield* Office;
   const amount = yield* accountMoney(costOf({ _tag: "Hours", hours, rate }));
   const going = yield* read.query.projects.findMany({
     where: {
@@ -525,6 +531,10 @@ export const agree = Effect.fn("Projects.agree")(function* (
         dueOn: about.dueOn ?? project.dueOn,
       })
       .where(eq(projects.id, project.id));
+    yield* writer
+      .update(projectTickets)
+      .set({ talkUntil: now })
+      .where(and(eq(projectTickets.projectId, project.id), eq(projectTickets.ticketId, ticket.id)));
     return yield* record(project, { _tag: "ProjectAgreed", ...named(project), amount });
   }
   const project = yield* begin(
@@ -538,7 +548,7 @@ export const agree = Effect.fn("Projects.agree")(function* (
       terms: { _tag: "Hours", rate },
       hours,
     },
-    { ticketId: ticket.id },
+    { ticketId: ticket.id, takesTalk: true },
   );
   return yield* record(project, { _tag: "ProjectAgreed", ...named(project), amount });
 });
@@ -1249,6 +1259,9 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         Struct.pick(["id", "name", "size"]),
       ),
     })),
+    before: grants(member.permissions, "support")
+      ? yield* Support.talksOf(id, Support.isSeenBy(yield* Support.colleague))
+      : [],
     files: Array.map(project.files, (file) => ({
       ...addedBy(customer)(file),
       adminId: file.adminId,
@@ -1482,6 +1495,10 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
       : null,
     files: shows("files") ? Array.map(files, addedBy(customer)) : null,
     messages: shows("messages") ? Array.map(messages, writtenBy(customer)) : null,
+    before:
+      shows("messages") && mayAccess(session, "support")
+        ? yield* Support.talksOf(id, (ticket) => and(eq(ticket.customerId, customer.id), isReached(ticket)))
+        : [],
     tickets: mayAccess(session, "support")
       ? Array.map(tickets, ({ createdAt, number, subject }) => ({
           number,

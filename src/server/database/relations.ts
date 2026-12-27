@@ -719,6 +719,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.invoices.id.through(r.projectInvoices.invoiceId),
     }),
   },
+  projectTickets: {
+    ticket: r.one.tickets({ from: r.projectTickets.ticketId, to: r.tickets.id, optional: false }),
+  },
   taskLists: { product: r.one.products({ from: r.taskLists.productId, to: r.products.id }) },
   projectTasks: {
     project: r.one.projects({ from: r.projectTasks.projectId, to: r.projects.id, optional: false }),
