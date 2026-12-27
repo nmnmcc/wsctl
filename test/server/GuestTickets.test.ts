@@ -120,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       // Anybody can sign up with the address of somebody else.
       assert.deepStrictEqual(yield* own, []);
       yield* operation(Credentials.sendVerification(person, grace));
-      yield* Credentials.verifyEmail({ token: yield* World.lastLink, known: null }, null);
+      yield* Credentials.verifyEmail(yield* World.lastLink, null);
       assert.deepStrictEqual(yield* own, [number]);
       const { guestEmail, replies } = yield* view(id, number);
       assert.isNull(guestEmail);

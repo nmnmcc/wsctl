@@ -26,7 +26,7 @@ export const entrance: CustomerTexts["entrance"] = {
     proof: "Confirmação",
   },
   /** Above the sign-in, for whoever was signed in until now. */
-  over: "Sessão expirada ou encerrada em outro dispositivo",
+  over: "Sessão expirada, ou encerrada em outro dispositivo ou pela confirmação do e-mail",
   verify: {
     confirm: "Confirmar",
     done: "Endereço confirmado",
@@ -38,9 +38,9 @@ export const entrance: CustomerTexts["entrance"] = {
     returnable: "Pode ser desfeito até",
     replace: "Alterar",
     name: "Nome",
-    unknown: "Uma conta ou um dispositivo desconhecido significa que outra pessoa usou este endereço",
-    keep: "Confirmar, manter as sessões",
-    signOut: "Confirmar, desconectar todos os dispositivos",
+    signedOut: "Desconexão dos outros dispositivos",
+    removed: "Formas de entrar removidas",
+    why: "Outra pessoa pode ter usado este endereço antes",
     signInFirst: "Possível só depois de entrar",
   },
   enter: {

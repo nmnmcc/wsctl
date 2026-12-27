@@ -26,7 +26,7 @@ export const entrance: CustomerTexts["entrance"] = {
     proof: "Bestätigung",
   },
   /** Above the sign-in, for whoever was signed in until now. */
-  over: "Sitzung abgelaufen oder auf einem anderen Gerät beendet",
+  over: "Sitzung abgelaufen oder beendet, auf einem anderen Gerät oder durch die Bestätigung der E-Mail-Adresse",
   verify: {
     confirm: "Bestätigen",
     done: "Adresse bestätigt",
@@ -38,9 +38,9 @@ export const entrance: CustomerTexts["entrance"] = {
     returnable: "Rücknahme möglich bis",
     replace: "Ändern",
     name: "Name",
-    unknown: "Ein unbekanntes Konto oder Gerät bedeutet, dass jemand anderes diese Adresse verwendet hat",
-    keep: "Bestätigen, angemeldet bleiben",
-    signOut: "Bestätigen, alle Geräte abmelden",
+    signedOut: "Abmeldung auf anderen Geräten",
+    removed: "Entfernte Wege zur Anmeldung",
+    why: "Jemand anderes könnte diese Adresse zuvor verwendet haben",
     signInFirst: "Erst nach der Anmeldung möglich",
   },
   enter: {

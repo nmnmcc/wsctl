@@ -24,7 +24,7 @@ export const entrance = {
     proof: "Confirmation",
   },
   /** Above the sign-in, for whoever was signed in until now. */
-  over: "Session expired or ended on another device",
+  over: "Session expired, or ended on another device or because the email address was confirmed",
   verify: {
     confirm: "Confirm",
     done: "Address confirmed",
@@ -36,9 +36,9 @@ export const entrance = {
     returnable: "Can be undone until",
     replace: "Change",
     name: "Name",
-    unknown: "An unknown account or device means that somebody else has used this address",
-    keep: "Confirm, stay signed in",
-    signOut: "Confirm, sign out all devices",
+    signedOut: "Sign-out on other devices",
+    removed: "Removed sign-in methods",
+    why: "Somebody else may have used this address before",
     signInFirst: "Only after signing in",
   },
   enter: {

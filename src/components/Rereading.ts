@@ -3,12 +3,13 @@
  * country. What the server says of the reader is asked for anew and takes the place of what the page came with. The page
  * itself stays, and with it all that somebody has typed and chosen on it.
  */
-import { type Cause, Context, Effect, Layer, Option, Ref, Schema, Semaphore } from "effect";
+import { type Cause, Context, Data, Effect, Layer, Option, Ref, Schema, Semaphore, SubscriptionRef } from "effect";
 import { FetchHttpClient, HttpClient, type HttpClientError } from "effect/http";
 import { Command, Router } from "effect/ui";
 
 import { invalidating } from "./Everything.ts";
 import { choosing, Lasting, withoutChoice } from "./Searching.ts";
+import { SessionStanding } from "./SessionOver.ts";
 
 /** What the server has put into a page under a name. */
 export const embeddedIn = <A, I>(page: Document, id: string, schema: Schema.Codec<A, I>) =>
@@ -19,6 +20,9 @@ export const embeddedIn = <A, I>(page: Document, id: string, schema: Schema.Code
 /** How a page takes what another one says of its reader. */
 type Taking = (page: Document) => Effect.Effect<void, Schema.SchemaError>;
 
+/** The server led to another page, as this one is not for its reader any more. What it says there is nothing for this one. */
+class LedElsewhere extends Data.TaggedError("LedElsewhere")<{}> {}
+
 /** Between what wants it and the page. */
 export class Rereading extends Context.Service<
   Rereading,
@@ -28,7 +32,10 @@ export class Rereading extends Context.Service<
     /** Takes what the page at an address says. One waits for the other, so that the last is what counts. */
     readonly take: (
       address: string,
-    ) => Effect.Effect<void, Cause.NoSuchElementError | HttpClientError.HttpClientError | Schema.SchemaError>;
+    ) => Effect.Effect<
+      void,
+      Cause.NoSuchElementError | HttpClientError.HttpClientError | LedElsewhere | Schema.SchemaError
+    >;
   }
 >()("wsctl/components/Rereading") {
   static readonly layer = Layer.effect(
@@ -43,7 +50,12 @@ export class Rereading extends Context.Service<
           turn.withPermit(
             Effect.gen(function* () {
               const shown = yield* Effect.fromOption(yield* Ref.get(taking));
-              const response = yield* client.get(new URL(address, window.location.href));
+              const asked = new URL(address, window.location.href);
+              const response = yield* Effect.filterOrFail(
+                client.get(asked),
+                ({ url }) => new URL(url).pathname === asked.pathname,
+                () => new LedElsewhere(),
+              );
               yield* shown(new DOMParser().parseFromString(yield* response.text, "text/html"));
             }),
           ),
@@ -78,15 +90,21 @@ export const readerOf = <Visit, Encoded, Made>(
     };
   });
 
-/** Has the page say what the server now says of its reader. If that cannot be had, it stays as it is. */
+/**
+ * Has the page say what the server now says of its reader. If that cannot be had, it stays as it is. If its reader was
+ * signed out meanwhile, that is said as after any other answer which says so.
+ */
 export class Reread extends Command.Service<Reread>()("Reread", {}) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      Rereading,
-      ({ take }) =>
-        () =>
-          Effect.ignore(Effect.suspend(() => take(window.location.href))),
-    ),
+    Effect.gen(function* () {
+      const { take } = yield* Rereading;
+      const standing = yield* SessionStanding;
+      return () =>
+        Effect.suspend(() => take(window.location.href)).pipe(
+          Effect.catchTag("LedElsewhere", () => SubscriptionRef.set(standing, "over")),
+          Effect.ignore,
+        );
+    }),
   );
 }
 

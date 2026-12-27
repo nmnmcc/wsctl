@@ -1,7 +1,7 @@
 /**
  * Where the link leads that was sent to an address, which whoever opens it reads the mails at. That confirms the address
- * with which somebody signs in, wherever the link is opened. Others may have signed up with it, so its reader says whether
- * it was them who did. To sign in with another address than before takes whoever is signed in.
+ * with which somebody signs in, wherever the link is opened. Others may have signed up with it, so everybody else is signed
+ * out, which the page says first. To sign in with another address than before takes whoever is signed in.
  */
 import { Array, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -10,16 +10,15 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Effects } from "#components/Effects";
+import { type Effect, Effects } from "#components/Effects";
 import { changing } from "#components/Everything";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Reread } from "#components/Rereading";
 import { shared } from "#components/SharedClient";
-import { Facts, Moment } from "#components/Show";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { type AddressAnswer, AddressProof } from "#domain/Credentials";
-import { SessionId } from "#domain/Ids";
+import { AddressProof } from "#domain/Credentials";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -42,11 +41,10 @@ class Verify extends UiHttpApi.CommandService<Verify>()("customer/Verify", {
 }) {}
 
 /** Programs that look at every link in a mail must not confirm anything, so a button does it. */
-const VerifyButton = Action.make(
-  "VerifyButton",
-  Schema.Struct({ token: Schema.String, known: Schema.NullOr(Schema.Array(SessionId)) }),
-  { command: Verify, args: ({ known, token }) => ({ payload: { token: Redacted.make(token), known } }) },
-);
+const VerifyButton = Action.make("VerifyButton", Schema.Struct({ token: Schema.String }), {
+  command: Verify,
+  args: ({ token }) => ({ payload: { token: Redacted.make(token) } }),
+});
 
 const Message = UiSchema.TaggedEnum({ Verified: {} });
 
@@ -73,16 +71,15 @@ export const VerifyEmail = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { entrance, titles } = texts;
-      const { security, signIn } = messages.entrance;
+      const { signIn } = messages.entrance;
       const own = entrance.verify;
       const { route } = h.props;
       const { token } = route.params;
       const known = Option.flatMap(AsyncResult.value(h.queries.link), Option.fromNullOr);
 
-      const button = (label: string, places: AddressAnswer["known"] = null, isMain = true) =>
+      const button = (label: string) =>
         VerifyButton(h, {
-          key: label,
-          props: { subject: { token, known: places }, label, look: isMain ? "main" : "side" },
+          props: { subject: { token }, label, look: "main" },
           onEmit: { Done: () => Message.Verified() },
         });
       /** Where whoever has no session here goes on. They come back to the page if there is still something to do on it. */
@@ -106,33 +103,31 @@ export const VerifyEmail = Html.component({
               Facts(h, [[signIn.email, email]]),
               onward,
             ),
-        Confirms: ({ email, name, places, ways }) =>
-          Array.isReadonlyArrayEmpty(places) && Array.isReadonlyArrayEmpty(ways)
-            ? h.div.class("stack").children(Facts(h, [[signIn.email, email]]), button(own.confirm))
-            : h.div.class("stack").children(
-                Facts(h, [
-                  [signIn.email, email],
-                  [own.name, name],
-                  [
-                    security.devices.title,
-                    Array.isReadonlyArrayNonEmpty(places) &&
-                      h.div.children(
-                        ...Array.map(places, ({ createdAt, device, id, ip }) =>
-                          h.div.key(id).children(`${messages.device(device)} · ${ip} · `, Moment(h, words, createdAt)),
-                        ),
-                      ),
-                  ],
-                  [security.ways.title, format.list(Array.map(ways, (way) => messages.vocabulary.signInWay[way]))],
+        Confirms: ({ email, name, others, ways }) => {
+          const ends: ReadonlyArray<Effect> = [
+            ...(others === 0
+              ? []
+              : [{ icon: "logout", name: own.signedOut, end: format.number(others) } satisfies Effect]),
+            ...(Array.isReadonlyArrayEmpty(ways)
+              ? []
+              : [
+                  {
+                    icon: "key",
+                    name: own.removed,
+                    end: format.list(Array.map(ways, (way) => messages.vocabulary.signInWay[way])),
+                  } satisfies Effect,
                 ]),
-                h.p.class("faint").children(own.unknown),
-                h.div.class("row").children(
-                  button(
-                    own.keep,
-                    Array.map(places, ({ id }) => id),
-                  ),
-                  button(own.signOut, null, false),
-                ),
-              ),
+          ];
+          return h.div.class("stack").children(
+            Facts(h, [
+              [signIn.email, email],
+              [own.name, name],
+            ]),
+            Array.isReadonlyArrayNonEmpty(ends) &&
+              h.div.class("stack").children(Effects(h, words, ends), h.p.class("faint").children(own.why)),
+            button(own.confirm),
+          );
+        },
         Moves: ({ accounts, from, returnableUntil, to }) =>
           h.div.class("stack").children(
             Facts(h, [

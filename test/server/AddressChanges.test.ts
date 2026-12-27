@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Redacted, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AddressAnswer } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
 import { Email } from "#domain/Text";
@@ -12,6 +11,7 @@ import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
+import * as Joining from "#server/Joining";
 import * as Logins from "#server/Logins";
 import { inquiry, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
@@ -19,6 +19,7 @@ import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 
+import { contact, invite } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
 const ada = Email.make("ada@example.com");
@@ -36,11 +37,8 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
   });
 
 /** Follows the link from a mail in the browser of a session, or in one in which nobody is signed in. */
-const verify = (
-  session: Redacted.Redacted | null,
-  token: Redacted.Redacted,
-  known: typeof AddressAnswer.Type.known = null,
-) => Credentials.verifyEmail({ token, known }, session).pipe(here);
+const verify = (session: Redacted.Redacted | null, token: Redacted.Redacted) =>
+  Credentials.verifyEmail(token, session).pipe(here);
 
 const linkFor = (session: Redacted.Redacted | null, token: Redacted.Redacted) =>
   inquiry(Credentials.verificationLink(token, session));
@@ -161,41 +159,56 @@ layer(World.layer, { buildPerTest: true })("Another address to sign in with", (t
 });
 
 layer(World.layer, { buildPerTest: true })("The link that confirms an address", (test) => {
-  test.effect("does so in a browser in which nobody is signed in, and leaves in whom the reader knows", () =>
+  test.effect("says what ends in a browser in which nobody is signed in, and ends it", () =>
     Effect.gen(function* () {
       const { link, person, session } = yield* comeUnproven;
-      const asked = yield* linkFor(null, link);
-      World.isWith(asked ?? undefined, { _tag: "Confirms", email: ada, ways: ["password"] });
-      const known = Array.map(asked?._tag === "Confirms" ? asked.places : [], ({ id }) => id);
-      assert.lengthOf(known, 1);
-      // Somebody else has come in since the page was opened, whom nobody has seen there.
-      const later = yield* begin(person.id);
-
-      yield* verify(null, link, known);
-      assert.isNotNull((yield* login(person.id)).verifiedAt);
-      assert.deepStrictEqual([yield* isIn(session), yield* isIn(later)], [true, false]);
-      assert.strictEqual(yield* signIn(ada), "done");
-      assert.deepStrictEqual(yield* linkFor(null, link), { _tag: "Confirmed", email: ada });
-      assert.strictEqual(yield* outcome(verify(null, link)), "done");
-      assert.isTrue(yield* isIn(session));
-    }),
-  );
-
-  test.effect("shuts out whoever came with the address before, unless its reader says that it was them", () =>
-    Effect.gen(function* () {
-      const { link, person, session } = yield* comeUnproven;
+      World.isWith((yield* linkFor(null, link)) ?? undefined, {
+        _tag: "Confirms",
+        email: ada,
+        others: 1,
+        ways: ["password"],
+      });
       yield* verify(null, link);
       assert.isNotNull((yield* login(person.id)).verifiedAt);
       assert.isFalse(yield* isIn(session));
       assert.strictEqual(yield* signIn(ada), "credentials_wrong");
+      assert.deepStrictEqual(yield* linkFor(null, link), { _tag: "Confirmed", email: ada });
+      // Whoever has come in since stays there if somebody opens the link once more.
+      const later = yield* begin(person.id);
+      assert.strictEqual(yield* outcome(verify(null, link)), "done");
+      assert.isTrue(yield* isIn(later));
     }),
   );
 
-  test.effect("asks nothing where somebody is signed in themselves, and signs out everybody else", () =>
+  test.effect(
+    "leaves nothing to a stranger who has come with the address and waits for what is sent to its owner",
+    () =>
+      Effect.gen(function* () {
+        const { link, person, session } = yield* comeUnproven;
+        const another = yield* begin(person.id);
+        const { id: account } = yield* World.addCustomer("Grace Hopper", { email: elsewhere });
+        const invited = Effect.map(inquiry(Joining.listOwn(person.id)), Array.length);
+        yield* invite(account, { ...contact, email: ada });
+        assert.strictEqual(yield* invited, 0);
+
+        // The owner reads the mail, and confirms the address without a second thought.
+        yield* verify(null, link);
+        assert.strictEqual(yield* invited, 1);
+        assert.deepStrictEqual([yield* isIn(session), yield* isIn(another)], [false, false]);
+        assert.strictEqual(yield* signIn(ada), "credentials_wrong");
+
+        // A code from a mail leads there, which only the owner can read.
+        const begun = yield* Entrance.requestCode({ email: ada, purpose: "sign_in" }).pipe(here);
+        const { token } = yield* Entrance.enterCode(begun, yield* World.lastCode).pipe(here);
+        assert.strictEqual(Option.getOrUndefined(yield* Sessions.userOf(token))?.id, person.id);
+      }),
+  );
+
+  test.effect("keeps whoever is signed in themselves, with what they have set up, and signs out everybody else", () =>
     Effect.gen(function* () {
       const { link, person, session } = yield* comeUnproven;
       const elsewhereIn = yield* begin(person.id);
-      World.isWith((yield* linkFor(session, link)) ?? undefined, { _tag: "Confirms", places: [], ways: [] });
+      World.isWith((yield* linkFor(session, link)) ?? undefined, { _tag: "Confirms", others: 1, ways: [] });
       yield* verify(session, link);
       assert.deepStrictEqual([yield* isIn(session), yield* isIn(elsewhereIn)], [true, false]);
       assert.strictEqual(yield* signIn(ada), "done");

@@ -1,12 +1,10 @@
 /** What people type to sign in and to change how they do. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Schema } from "effect";
 
-import { SessionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
-import { SessionView } from "./Sessions.ts";
 import { Email, Line } from "./Text.ts";
 import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
 
@@ -191,9 +189,6 @@ export const PasswordChange = Schema.Struct({ password: NewPassword });
 
 export const EmailChange = Schema.Struct({ email: Email });
 
-/** So many places are named to whoever confirms an address. They are signed out in any other. */
-export const mostPlaces = 20;
-
 /** What the link does that was sent to an address, for whoever opens it. */
 export const AddressProof = Schema.TaggedUnion({
   /** It was shown already that the address is theirs, with this link or in another way. */
@@ -204,11 +199,14 @@ export const AddressProof = Schema.TaggedUnion({
     /** Who they say that they are. */
     name: Schema.String,
     /**
-     * Where somebody is signed in with it. That can be somebody else than whoever reads the mails, and only they can tell.
-     * There is nothing to tell for whoever is signed in themselves.
+     * In how many other places somebody is signed in with it. That can be somebody else than whoever reads the mails, so it
+     * ends in all of them.
      */
-    places: Schema.Array(Schema.Struct(Struct.pick(SessionView.fields, ["createdAt", "device", "id", "ip"]))),
-    /** What has been set up to sign in with it, besides codes from mails. */
+    others: Schema.Int,
+    /**
+     * What was set up to sign in with it besides codes from mails, and does not count any more afterwards. There is nothing
+     * like that for whoever is signed in themselves.
+     */
     ways: Schema.Array(SignInWay),
   },
   /** It has whoever is signed in sign in with the address from then on. */
@@ -228,17 +226,6 @@ export const AddressProof = Schema.TaggedUnion({
   SignInFirst: {},
 });
 export type AddressProof = typeof AddressProof.Type;
-
-/** Whoever follows the link that was sent to an address. */
-export const AddressAnswer = Schema.Struct({
-  token: LinkToken,
-  /**
-   * If they say that all is theirs that `Confirms` has named: the places. They stay signed in there, and with what was set
-   * up. Without that, everybody is signed out and nothing of it lets anybody in any more.
-   */
-  known: Schema.NullOr(Schema.Array(SessionId).check(Schema.isMaxLength(mostPlaces))),
-});
-export type AddressAnswer = typeof AddressAnswer.Type;
 
 /** A change of an address that can still be taken back. */
 export const AddressReturn = Schema.Struct({

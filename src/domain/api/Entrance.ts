@@ -11,7 +11,6 @@ import {
   CodeRequest,
   Confirmation,
   ConfirmationAnswer,
-  AddressAnswer,
   AddressProof,
   AddressReturn,
   Joining,
@@ -217,10 +216,15 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       error,
     }),
     /**
-     * Shows with the link whose the address is, which takes no session. Only whoever is signed in can sign in with another
-     * one from then on. The address before gets a link with which that is taken back within seven days.
+     * Shows with the link whose the address is, which takes no session. Everybody is signed out then, except whoever is
+     * signed in here themselves, and without a session nothing counts any more that was set up to sign in with. Only
+     * whoever is signed in can sign in with another address from then on. The one before gets a link with which that is
+     * taken back within seven days.
      */
-    HttpApiEndpoint.post("verifyEmail", "/email-verification", { payload: AddressAnswer, error }),
+    HttpApiEndpoint.post("verifyEmail", "/email-verification", {
+      payload: Schema.Struct({ token: LinkToken }),
+      error,
+    }),
     /**
      * What the link takes back that was sent to the address with which somebody signed in before. `null` if that is over.
      */

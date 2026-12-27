@@ -195,16 +195,17 @@ order before. Without the confirmation
   address that may be that of a stranger. For the same reason they cannot wait for a
   [product that is sold out](billing.md#products-that-are-sold-out).
 
-The link works in every browser, as people order at a desk and read their mails on the phone. Where nobody is signed in, the page
-names the account, the devices that are signed in and what was set up to sign in with, and asks whether its reader has created
-the account. If they say so, the address is confirmed, and those devices stay signed in. Whoever has signed in since the page was
-opened does not. The link says that the address is confirmed if somebody opens it once more. Whoever is signed in themselves is asked
-nothing, and is signed out everywhere else.
+The link works in every browser, as people order at a desk and read their mails on the phone. Where nobody is signed in, to
+confirm the address with it does the same as to come with a [code from a mail](#signing-in) or a link for a new password: the
+account belongs to whoever reads the mails there from that moment on. Everybody else is signed out, whether or not the holder
+goes on, links and codes from before are void, and the password and what had been connected to sign in with count no more.
+They choose a password of their own then. What the other person was just about to change comes too late.
 
-If they have not created it, or come with a [code from a mail](#signing-in) or a link for a new password first, the account is
-theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
-and the password and what had been connected to sign in with count no more. They choose a password of their own then. What the
-other person was just about to change comes too late.
+The page names the account and what ends before anybody presses the button. It does not ask whether the other devices belong to
+its reader: after one wrong answer, somebody who has ordered with the address of a stranger would be taken for them, and get what is
+offered to them. So whoever has ordered at the desk signs in there once more, and the sign-in page says why. Whoever is
+signed in where they open the link stays so there, with what they have set up, and is signed out everywhere else. If somebody opens
+the link once more, it says that the address is confirmed.
 
 There is a second step beside an address that nobody has confirmed only after **staff have changed the address** of somebody. No code and no
 link from a mail takes it away. Whoever reads the mails there has to show it too, and with that the address is confirmed.

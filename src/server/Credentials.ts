@@ -3,9 +3,9 @@
  * their address, and the links that are sent to them.
  */
 import { and, eq, gt, gte, isNull, lte, ne, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
-import { type AddressAnswer, AddressProof, mostPlaces } from "#domain/Credentials";
+import { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
@@ -258,15 +258,16 @@ const greet = Effect.fnUntraced(function* (id: UserId) {
  * Notes that the address of someone is theirs, as they have just shown that
  * they read the mails there. Every way of showing that ends here. Whoever
  * signed up with the address may have been somebody else. So everybody is
- * signed out, except where it was shown by somebody who is signed in or in the
- * places of which they say that they are theirs, and links from before are
- * void. Without either nobody has said that they set up what else is there, so
- * nothing of that lets anybody in any more.
+ * signed out, except where it was shown by somebody who is signed in, and links
+ * from before are void. Without a session nobody has shown either that they set
+ * up what else is there, so nothing of that lets anybody in any more. Nobody is
+ * asked what of it is theirs: one wrong answer would have somebody else stay in
+ * who then counts as the owner of the address.
  */
 export const prove = Effect.fn("Credentials.prove")(function* (
   person: Person,
   email: Email,
-  staying: Sessions.Kept | null,
+  here: Redacted.Redacted | null,
 ) {
   if (person._tag === "Admin") return;
   const { id } = person;
@@ -275,19 +276,19 @@ export const prove = Effect.fn("Credentials.prove")(function* (
   const proven = yield* first(
     writer
       .update(users)
-      .set({ verifiedAt: now, ...(staying === null ? { ...Logins.withoutPassword, phonePin: null } : {}) })
+      .set({ verifiedAt: now, ...(here === null ? { ...Logins.withoutPassword, phonePin: null } : {}) })
       .where(and(eq(users.id, id), eq(users.email, email), isNull(users.verifiedAt)))
       .returning({ id: users.id }),
   );
   if (proven === undefined) return;
-  if (staying === null) {
+  if (here === null) {
     yield* writer.delete(identities).where(eq(identities.userId, id));
     yield* writer.delete(consents).where(eq(consents.userId, id));
   }
   yield* GuestTickets.claim(id);
   yield* greet(id);
   yield* SignIns.voidLinks(person);
-  yield* Sessions.endAll(person, staying ?? []);
+  yield* Sessions.endAll(person, here ?? undefined);
 });
 
 /** Asks someone to show that an address is theirs: that with which they sign in, or another with which they want to. */
@@ -361,12 +362,12 @@ export const verificationLink = Effect.fn("Credentials.verificationLink")(
     const isOwn = yield* isHere(session, person);
     if (person._tag === "Admin" || (needsThem(login, to) && !isOwn)) return AddressProof.make({ _tag: "SignInFirst" });
     if (from === to) {
-      const places = isOwn ? [] : Array.take(yield* Sessions.list(person, null), mostPlaces);
+      const places = yield* Sessions.list(person, isOwn ? session : null);
       return AddressProof.make({
         _tag: "Confirms",
         email: to,
         name,
-        places: Array.map(places, Struct.pick(["createdAt", "device", "id", "ip"])),
+        others: Array.countBy(places, ({ isHere: isThis }) => !isThis),
         ways: isOwn ? [] : Array.filter(Array.dedupe(Logins.waysIn(login)), (way) => way !== "mail"),
       });
     }
@@ -424,13 +425,12 @@ const replaceEmail = Effect.fnUntraced(function* (id: UserId, { email: from, per
 
 /**
  * Follows the link that was sent to an address. It shows who reads the mails there, and if that is the address with which
- * somebody signs in, it is theirs. Whoever came with it before may be somebody else, which only the reader can tell. To
- * have somebody sign in with another address than before takes their session as well: whoever reads the mails there may
- * have never signed up here, and have the address that somebody else mistyped. Whoever follows it once more is told that
- * it is done.
+ * somebody signs in, it is theirs. Whoever came with it before may be somebody else, and is signed out. To have somebody
+ * sign in with another address than before takes their session as well: whoever reads the mails there may have never
+ * signed up here, and have the address that somebody else mistyped. Whoever follows it once more is told that it is done.
  */
 export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (
-  { known, token }: AddressAnswer,
+  token: Redacted.Redacted,
   session: Redacted.Redacted | null,
 ) {
   const { isOwn, person } = yield* inquiry(
@@ -449,7 +449,7 @@ export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (
       if (isSame && Predicate.isNotNull(login.verifiedAt)) return yield* Effect.void;
       if (needsThem(login, to) && !isOwn) return yield* refuse("link_expired");
       return yield* isSame
-        ? Effect.andThen(prove(person, to, isOwn ? session : known), auditPerson(person, { _tag: "EmailVerified" }))
+        ? Effect.andThen(prove(person, to, isOwn ? session : null), auditPerson(person, { _tag: "EmailVerified" }))
         : Effect.asVoid(replaceEmail(person.id, login, to));
     }),
   ).pipe(asThemselves(person, columns(yield* Actor).ip));

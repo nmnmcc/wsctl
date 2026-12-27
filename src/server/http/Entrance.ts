@@ -185,9 +185,9 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), (session) =>
         Effect.andThen(beyond, inquiry(Credentials.verificationLink(token, session))),
       ),
-    verifyEmail: ({ payload }) =>
+    verifyEmail: ({ payload: { token } }) =>
       Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), (session) =>
-        asStranger(Credentials.verifyEmail(payload, session)),
+        asStranger(Credentials.verifyEmail(token, session)),
       ),
     returnLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.returnLink(token))),
     restoreEmail: ({ payload: { token } }) => Effect.flatMap(asStranger(Entrance.restoreEmail(token)), keepUnderWay),
