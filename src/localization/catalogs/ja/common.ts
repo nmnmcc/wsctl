@@ -117,7 +117,7 @@ export const common: Common = {
   more: "その他の操作",
   /** Whether the pages are light or dark. */
   appearance: "表示",
-  modes: { system: "デバイスに合わせる", light: "ライト", dark: "ダーク" } satisfies Readonly<Record<Mode, string>>,
+  modes: { system: "端末に合わせる", light: "ライト", dark: "ダーク" } satisfies Readonly<Record<Mode, string>>,
   notifications: "お知らせ",
   signIn: "ログイン",
   signOut: "ログアウト",
@@ -266,6 +266,7 @@ export const common: Common = {
   place: {
     area: "地域",
     city: "市区町村",
+    cep: "CEP",
     county: "郡・カウンティ",
     department: "県",
     district: "地区",
@@ -309,7 +310,7 @@ export const common: Common = {
     start: "開始日",
     billed: "請求済み",
     nextInvoice: "次回の請求書",
-    progress: (done: string, tasks: Count): string => `${tasks.text} 件中 ${done} 件のタスクが完了`,
+    progress: (done: Count, tasks: Count): string => `${tasks.text} 件中 ${done.text} 件のタスクが完了`,
     noTasks: "タスクはありません",
     worked: (hours: string, minutes: string): string => `${hours} 時間 ${minutes} 分`,
     dueOn: "期日",
@@ -356,7 +357,7 @@ export const common: Common = {
     remove: (name) => `${name}を外す`,
     hint: (most, size, types) => `最大 ${most} ファイル、各 ${size} まで：${types}`,
     choose: "ファイルを選択",
-    one: (size) => `${size}まで`,
+    one: (size) => `${size} まで`,
   },
   failure: {
     title: "エラー",

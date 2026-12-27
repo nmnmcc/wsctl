@@ -111,7 +111,7 @@ export const store = {
     temporaryHint: (least: string, most: string): string => `${least} to ${most} characters: a–z, 0–9 and hyphens`,
     wanted: "Name or words",
     /** What is wrong as long as none of those that were found is taken. */
-    noneChosen: "No domain chosen yet",
+    noneChosen: "No domain selected yet",
     state: "Status",
     /** While its registry has not answered yet. */
     asking: "Being checked",
@@ -133,9 +133,9 @@ export const store = {
     },
     /** Of a name that somebody else has. A mail tells of the first day on which it is free. */
     watch: {
-      start: "Notify when free",
+      start: "Notify when available",
       stop: "Stop notification",
-      started: "E-mail follows on the day the domain is free",
+      started: "Email follows on the day the domain becomes available",
       title: "Watched domains",
       since: "Since",
       end: "Stop",
@@ -146,8 +146,8 @@ export const store = {
     add: "Add",
     addOne: (name: string): string => `Add ${name}`,
     added: "Added",
-    take: "Choose",
-    chosen: "Chosen",
+    take: "Select",
+    chosen: "Selected",
     premiumTerm: (price: string, renewal: string): string => `${price} for the first year, then ${renewal} per year`,
     /** Names that come near to the wanted one. */
     similar: "Similar",
@@ -184,7 +184,7 @@ export const store = {
         transfer: (number: string): string => `Transfer ${number}`,
       },
       /** What in the list cannot be looked up. */
-      others: (list: string): string => `No domain names: ${list}`,
+      others: (list: string): string => `Not domain names: ${list}`,
     },
     extension: "Extension",
     register: "Registration",
@@ -229,7 +229,7 @@ export const store = {
     years: "Term",
     yearsOf: (name: string): string => `Term of ${name}`,
     nameservers: "Name servers",
-    nameserversHint: "One per line, at least two; empty for the standard ones",
+    nameserversHint: "One per line, at least two; empty: default name servers",
     category: "Category",
   },
   cart: {
@@ -248,7 +248,7 @@ export const store = {
     checkOutFor: (amount: string): string => `Checkout ${amount}`,
     code: "Promotion code",
     codeUsed: (code: string): string => `Promotion code ${code}`,
-    apply: "Redeem",
+    apply: "Apply",
   },
   checkout: {
     toCart: "Edit cart",
@@ -265,7 +265,7 @@ export const store = {
     repriced: (before: string, now: string): string => `Nothing charged, price changed from ${before} to ${now}`,
     replace: "Replace",
     replaceBy: (name: string): string => `Replace by ${name}`,
-    confirmedOnly: "Only with a confirmed e-mail address",
+    confirmedOnly: "Only with a confirmed email address",
     noAccount: "No account selected",
     registrant: {
       title: "Registrant of the domains",

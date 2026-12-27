@@ -4,7 +4,7 @@
  */
 import { Schema } from "effect";
 
-import { DisputeState } from "./Disputes.ts";
+import { DisputeCause, DisputeState } from "./Disputes.ts";
 import { PayableId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Month } from "./Payments.ts";
@@ -55,7 +55,10 @@ export const MoneyMoved = Schema.TaggedUnion({
     /** The provider's name for the dispute. */
     reference: Schema.String,
     amount: Money,
+    /** In the words of the provider. */
     reason: Schema.String,
+    /** The same in ours, so that staff read it in their language. Left out where the provider means something else. */
+    cause: Schema.optional(DisputeCause),
     state: DisputeState,
     dueBy: Schema.NullOr(Schema.DateTimeUtcFromString),
     /** What the provider kept for it, once it is lost. */

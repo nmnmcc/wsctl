@@ -39,18 +39,28 @@ const wishes = {
   prices: Schema.is(PricesListed),
 };
 
-/** What a link asks for, as those do with which search engines find each translation. */
-const askedOf = (name: string, request: HttpServerRequest.HttpServerRequest): Option.Option<string> =>
-  Option.flatMapNullishOr(HttpServerRequest.toURL(request), (url) => url.searchParams.get(name));
+/**
+ * What a link asks for, as those do with which search engines find each translation. What the page has for itself in its
+ * address (`own`) is about that page alone: a list of the customers in France makes nobody French.
+ */
+const askedOf = (
+  name: string,
+  request: HttpServerRequest.HttpServerRequest,
+  own: ReadonlyArray<string>,
+): Option.Option<string> =>
+  Array.contains(own, name)
+    ? Option.none()
+    : Option.flatMapNullishOr(HttpServerRequest.toURL(request), (url) => url.searchParams.get(name));
 
 /** What a link asks for, or else what the browser has kept. */
 const wishOf = <A extends string>(
   preference: keyof typeof wishes,
   isOne: (value: unknown) => value is A,
   request: HttpServerRequest.HttpServerRequest,
+  own: ReadonlyArray<string>,
 ): Option.Option<A> =>
   pipe(
-    askedOf(preference, request),
+    askedOf(preference, request, own),
     Option.filter(isOne),
     Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames[preference]], isOne)),
   );
@@ -60,8 +70,12 @@ const isMode = Schema.is(Mode);
 const isZone = (name: string): boolean => Option.isSome(DateTime.zoneFromString(name));
 
 /** The language that a request asks for. */
-export const languageOf = (request: HttpServerRequest.HttpServerRequest, otherwise: Language): Language =>
-  Option.getOrElse(wishOf("language", wishes.language, request), () =>
+export const languageOf = (
+  request: HttpServerRequest.HttpServerRequest,
+  otherwise: Language,
+  own: ReadonlyArray<string> = [],
+): Language =>
+  Option.getOrElse(wishOf("language", wishes.language, request, own), () =>
     languageFor(accepted(request.headers["accept-language"]), otherwise),
   );
 
@@ -73,6 +87,7 @@ export const readingOf = (
   request: HttpServerRequest.HttpServerRequest,
   settings: Settings,
   account: Preferences | null,
+  own: ReadonlyArray<string> = [],
 ): Reading => {
   const tags = accepted(request.headers["accept-language"]);
   const ownTime = pipe(
@@ -80,7 +95,7 @@ export const readingOf = (
     Array.filter(Predicate.isNotNullish),
     Array.findFirst(isZone),
   );
-  const language = account?.language ?? languageOf(request, settings.language);
+  const language = account?.language ?? languageOf(request, settings.language, own);
   const region = account?.region ?? regionFor(tags, language);
   return {
     language,
@@ -88,10 +103,10 @@ export const readingOf = (
     firstWeekday: firstWeekdayOf({ language, region }),
     timeZone: Option.getOrElse(ownTime, () => DateTime.zoneToString(settings.timeZone)),
     isOwnTime: Option.isSome(ownTime),
-    currency: Option.getOrNull(wishOf("currency", wishes.currency, request)),
+    currency: Option.getOrNull(wishOf("currency", wishes.currency, request, own)),
     // As long as they say nothing else, visitors are where their browser is, in the store as at the checkout.
-    country: Option.getOrElse(wishOf("country", wishes.country, request), () => region),
-    prices: Option.getOrNull(wishOf("prices", wishes.prices, request)),
+    country: Option.getOrElse(wishOf("country", wishes.country, request, own), () => region),
+    prices: Option.getOrNull(wishOf("prices", wishes.prices, request, own)),
     mode: Option.getOrElse(Option.liftPredicate(request.cookies[cookieNames.mode], isMode), () => "system"),
   };
 };
@@ -104,10 +119,11 @@ export const closedIssuesOf = ({ cookies }: HttpServerRequest.HttpServerRequest)
 export const remembering = (
   request: HttpServerRequest.HttpServerRequest,
   response: HttpServerResponse.HttpServerResponse,
+  own: ReadonlyArray<string>,
 ): HttpServerResponse.HttpServerResponse =>
   HttpServerResponse.updateCookies(response, (kept) =>
     Array.reduce(Struct.keys(wishes), kept, (all, wish) =>
-      Option.match(Option.filter(askedOf(wish, request), wishes[wish]), {
+      Option.match(Option.filter(askedOf(wish, request, own), wishes[wish]), {
         onNone: () => all,
         onSome: (chosen) => Cookies.setCookie(all, cookieOf(wish, chosen)),
       }),

@@ -253,7 +253,7 @@ export const store: CustomerTexts["store"] = {
     confirmedOnly: "Nur mit bestätigter E-Mail-Adresse",
     noAccount: "Kein Konto ausgewählt",
     registrant: {
-      title: "Domaininhaber",
+      title: "Domaininhaber/-in",
       above: "Wie oben",
       kept: "Wie im Konto",
       other: "Andere Angaben",

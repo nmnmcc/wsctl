@@ -241,7 +241,7 @@ export const logs: StaffTexts["logs"] = {
       overdueNotice: "督促の送信",
       about: (task: string, object: string) => `${task}：${object}`,
       /** What an invoice renews, and from which day. */
-      from: (names: string, day: string) => `${names}、${day}から`,
+      from: (names: string, day: string) => `${names}、${day} から`,
       more: (names: string, count: Count) => `${names}、ほか ${count.text} 件`,
       others: "その他の項目",
       invoice: (number: string) => `請求書 ${number}`,

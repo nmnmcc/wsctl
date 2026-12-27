@@ -145,6 +145,18 @@ const Dispute = Schema.Struct({
 /** Outcomes in which the customer got the money. The others leave it with the operator, or PayPal pays. */
 const lostIn = ["RESOLVED_BUYER_FAVOUR", "ACCEPTED"];
 
+/** What PayPal calls the causes of a dispute. The others are too general to say more than its own words. */
+const disputeCauses: Readonly<Record<string, Gateway.DisputeCause>> = {
+  UNAUTHORISED: "unauthorized",
+  MERCHANDISE_OR_SERVICE_NOT_RECEIVED: "not_received",
+  MERCHANDISE_OR_SERVICE_NOT_AS_DESCRIBED: "not_as_described",
+  DUPLICATE_TRANSACTION: "duplicate",
+  PAYMENT_BY_OTHER_MEANS: "duplicate",
+  INCORRECT_AMOUNT: "wrong_amount",
+  CREDIT_NOT_PROCESSED: "not_refunded",
+  CANCELED_RECURRING_BILLING: "cancelled",
+};
+
 const stateOf = ({ dispute_outcome: outcome, status }: typeof Dispute.Type): Gateway.DisputeState => {
   if (status === "RESOLVED") return Array.contains(lostIn, outcome?.outcome_code) ? "lost" : "won";
   return status === "WAITING_FOR_SELLER_RESPONSE" ? "answer" : "waits";
@@ -398,6 +410,7 @@ export const paypal = Gateway.make({
         reference: dispute.dispute_id,
         amount: yield* moneyOf(dispute.dispute_amount),
         reason: dispute.reason,
+        cause: disputeCauses[dispute.reason],
         state,
         dueBy: state === "answer" && due !== undefined ? Option.getOrNull(DateTime.make(due)) : null,
         fee: null,

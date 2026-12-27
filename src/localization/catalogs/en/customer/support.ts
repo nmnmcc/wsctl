@@ -21,7 +21,7 @@ export const support = {
     /** Until when staff mean to answer. */
     answerBy: "Reply by",
     send: "Send",
-    nobody: "No department takes messages",
+    nobody: "No department accepts messages",
   },
   /** Of tickets that somebody has opened without an account. */
   lost: {
@@ -65,20 +65,20 @@ export const support = {
     copies: {
       title: "Copies to",
       nobody: "Nobody",
-      addresses: "E-mail addresses",
-      address: "E-mail address",
+      addresses: "Email addresses",
+      address: "Email address",
       add: "Add address",
       /** How many there are, of as many as there can be. */
       count: (chosen: string, most: string): string => `${chosen} of ${most}`,
       /** How somebody came to get copies. */
       from: "From",
-      sources: { contact: "Contact", mail: "Copied in on a mail", customer: "Account", staff: "Staff" },
+      sources: { contact: "Contact", mail: "Cc of an email", customer: "Account", staff: "Staff" },
     },
     details: "Details",
     kept: "From another department",
     /** What whoever asked says of one answer. */
-    useful: "Useful",
-    useless: "Not useful",
+    useful: "Helpful",
+    useless: "Not helpful",
     /** What they say of the help as a whole. */
     comment: "Comment",
     /** What became of the ticket. */

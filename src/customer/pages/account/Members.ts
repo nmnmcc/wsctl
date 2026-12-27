@@ -209,7 +209,7 @@ export const Members = Html.component({
                           key: changeable.id,
                           props: {
                             subject: changeable.id,
-                            label: name,
+                            about: name,
                             entries: [
                               (changeable.state === "invited" || changeable.state === "missed") && {
                                 name: "invite",

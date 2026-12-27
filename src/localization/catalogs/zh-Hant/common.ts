@@ -266,6 +266,7 @@ export const common: Common = {
   place: {
     area: "地區",
     city: "城市",
+    cep: "CEP",
     county: "縣市",
     department: "省",
     district: "區",
@@ -309,7 +310,7 @@ export const common: Common = {
     start: "開始日期",
     billed: "已計費",
     nextInvoice: "下一張帳單",
-    progress: (done: string, tasks: Count): string => `已完成 ${done}/${tasks.text} 項任務`,
+    progress: (done: Count, tasks: Count): string => `已完成 ${done.text}/${tasks.text} 項任務`,
     noTasks: "沒有任務",
     worked: (hours: string, minutes: string): string => `${hours} 小時 ${minutes} 分鐘`,
     dueOn: "截止日期",

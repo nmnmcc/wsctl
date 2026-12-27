@@ -114,7 +114,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const main = page.locator("main");
       yield* go(page, "/sites/toechter.example/access");
       const given = main.locator("section", { has: page.getByRole("heading", { name: "Temporary access" }) });
-      yield* asked(() => given.getByRole("textbox", { name: /^E-mail address/u }).fill(nora));
+      yield* asked(() => given.getByRole("textbox", { name: /^Email address/u }).fill(nora));
       yield* asked(() => given.getByRole("combobox", { name: "Duration" }).selectOption({ label: "3 days" }));
       yield* press(page, "Send link");
       yield* asked(() => page.getByText("Link sent", { exact: true }).waitFor());
@@ -173,7 +173,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const main = page.locator("main");
       const looksRight = looksRightOn(page, problems);
       yield* go(page, "/sites/toechter.example/mail");
-      yield* asked(() => main.getByRole("heading", { name: "Mail programs" }).waitFor());
+      yield* asked(() => main.getByRole("heading", { name: "Email apps" }).waitFor());
       yield* looksRight;
 
       const typed = (name: string | RegExp) => inFront.getByRole("textbox", { name });
@@ -205,7 +205,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => guest.getByText("team@toechter.example").waitFor());
       yield* looksRightOn(guest, theirs);
       yield* press(guest, "Agree");
-      yield* asked(() => guest.getByText("Agreed; the mail comes from now on").waitFor());
+      yield* asked(() => guest.getByText("Agreed; emails are forwarded from now on").waitFor());
       assert.deepStrictEqual(theirs, []);
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => edits("orders@toechter.example").click());
@@ -219,7 +219,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => edits("orders@toechter.example").waitFor({ state: "detached" }));
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() =>
-        main.getByRole("combobox", { name: "Mail to them" }).selectOption({ label: "Put into a mailbox" }),
+        main.getByRole("combobox", { name: "Email to them" }).selectOption({ label: "Deliver to a mailbox" }),
       );
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => page.getByText("Unknown addresses saved", { exact: true }).waitFor());
@@ -240,11 +240,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       assert.strictEqual(yield* asked(() => each.count()), 5);
       yield* looksRight;
       yield* asked(() => each.first().click());
-      yield* asked(() => inFront.getByText("Restored in any case: Files and Mail").waitFor());
+      yield* asked(() => inFront.getByText("Restored in any case: Files and Email").waitFor());
       // Whoever restores after a break-in learns before that the passwords of that day come back, and what to do then.
       const passwords = inFront.getByRole("status");
       yield* asked(() => passwords.getByText(/ valid again: Control panel, FTP and Mailboxes$/u).waitFor());
-      yield* asked(() => passwords.getByText(/^After a break-in, new passwords needed/u).waitFor());
+      yield* asked(() => passwords.getByText(/^After a break-in, new passwords are needed/u).waitFor());
       yield* asked(() => inFront.getByRole("checkbox", { name: "Databases" }).check());
       yield* asked(() => passwords.getByText(/ valid again: Control panel, FTP, Databases and Mailboxes$/u).waitFor());
       yield* looksRight;
@@ -281,7 +281,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         yield* asked(() => inFront.getByRole("textbox", { name: /^Limit per month/u }).fill("5"));
         yield* asked(() => inFront.locator("label", { hasText: "Suspend at the limit" }).click());
         yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
-        yield* asked(() => main.getByText("€5.00, then suspended").waitFor());
+        yield* asked(() => main.getByText("Suspension at €5.00").waitFor());
         yield* asked(() => inFront.waitFor({ state: "detached" }));
         yield* looksRight;
         yield* follow(page, "Access");
@@ -336,9 +336,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
   it.effect("have their statement sent by itself, and read on which day the next one comes", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);
-      const next = page.getByText(/^Next statement by e-mail on /u);
+      const next = page.getByText(/^Next statement by email on /u);
       const choose = Effect.fnUntraced(function* (rhythm: string) {
-        yield* follow(page, "Regular sending");
+        yield* follow(page, "Regular statements");
         const chosen = page.locator("dialog").getByLabel("Statement");
         yield* asked(() => chosen.waitFor());
         yield* looksRightOn(page, problems);
@@ -462,6 +462,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const email = "kim@example.com";
       yield* signUp({
         name: "Kim",
+        reading: "",
         company: "",
         email,
         phone: null,
@@ -664,7 +665,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const heir = yield* newcomer("Noor");
       const { page, problems } = yield* arriving(lena);
       yield* go(page, `/domains/${domain}/transfer`);
-      yield* asked(() => page.getByRole("textbox", { name: "E-mail address of the customer" }).fill(heir));
+      yield* asked(() => page.getByRole("textbox", { name: "Email address of the customer" }).fill(heir));
       yield* press(page, "Hand over");
       yield* asked(() => page.getByRole("button", { name: "Withdraw offer" }).waitFor());
       yield* asked(() => page.locator("main").getByText(heir, { exact: true }).waitFor());
@@ -677,7 +678,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.getByText("Lena Schmidt", { exact: true }).waitFor());
       yield* asked(() => inFront.getByText("Billed from").waitFor());
       yield* looksRightOn(other, others);
-      yield* press(other, "Take over");
+      yield* press(other, "Accept");
       yield* asked(() => other.waitForURL(`**/domains/${domain}`));
       yield* asked(() => other.locator("main h1").getByText(domain).waitFor());
 

@@ -39,7 +39,7 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
         status: "open" as const,
         replies: [{ adminId: null, author: "staff" as const, internal: true }],
       };
-      assert.deepStrictEqual(yield* ticketsNow, [{ ...ticket, subject: "To be set up: example.com" }]);
+      assert.deepStrictEqual(yield* ticketsNow, [{ ...ticket, subject: "Set up example.com" }]);
       assert.strictEqual(yield* World.mailsOf("TicketReplied"), 0);
       assert.strictEqual(yield* World.mailsOf("StaffTicket"), 1);
 
@@ -50,7 +50,7 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
       yield* Provisioning.unsuspend(subject, "any");
       assert.deepStrictEqual(
         Array.map(yield* ticketsNow, ({ subject: about }) => about),
-        ["To be set up: example.com", "To be resumed: example.com"],
+        ["Set up example.com", "Resume example.com"],
       );
     }),
   );

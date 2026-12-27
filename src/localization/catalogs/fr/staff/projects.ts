@@ -74,9 +74,9 @@ export const projects: StaffTexts["projects"] = {
     edit: "Modifier la tâche",
     empty: "Aucune tâche",
     timer: "Chronomètre",
-    runs: (names) => `Chronomètre en marche : ${names}`,
+    runs: (names) => `Chronomètre en marche : ${names}`,
     tick: "Marquer comme terminée",
-    removeQuestion: (title: string): string => `Supprimer la tâche « ${title} »`,
+    removeQuestion: (title: string): string => `Supprimer la tâche « ${title} »`,
     removeConsequence: "Le temps passé reste, sans tâche",
   },
   time: {
@@ -119,7 +119,7 @@ export const projects: StaffTexts["projects"] = {
     upload: "Envoyer",
     kept: "Fichiers ajoutés",
     empty: "Aucun fichier",
-    removeQuestion: (name: string): string => `Supprimer le fichier « ${name} »`,
+    removeQuestion: (name: string): string => `Supprimer le fichier « ${name} »`,
     removeConsequence: "Action définitive",
   },
   forms: {
@@ -149,7 +149,7 @@ export const projects: StaffTexts["projects"] = {
     mail: "Écrire un e-mail",
     remove: "Supprimer le projet",
     removeQuestion: "Supprimer le projet",
-    removeConsequence: "Tâches, temps passé, messages et fichiers compris ; action définitive",
+    removeConsequence: "Tâches, temps passé, messages et fichiers compris ; action définitive",
   },
   lists: {
     add: "Nouvelle liste de tâches",
@@ -172,7 +172,7 @@ export const projects: StaffTexts["projects"] = {
         other: `${begun.text} projets`,
       }),
     empty: "Aucune liste de tâches",
-    removeQuestion: (name: string): string => `Supprimer la liste de tâches « ${name} »`,
+    removeQuestion: (name: string): string => `Supprimer la liste de tâches « ${name} »`,
     removeConsequence: "Les projets gardent leurs tâches",
   },
   of: {

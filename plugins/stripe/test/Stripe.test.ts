@@ -1248,6 +1248,7 @@ const disputed: Gateway.Event = {
   reference: "du_1",
   amount: money(123_45, "USD", 2),
   reason: "fraudulent",
+  cause: "unauthorized",
   state: "answer",
   dueBy: DateTime.makeUnsafe((now + 7 * 86_400) * 1000),
   fee: null,

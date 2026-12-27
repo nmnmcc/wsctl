@@ -65,7 +65,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The news",
       yield* looksRight;
 
       yield* menu;
-      yield* asked(() => entryIn(page, "Make a draft").click());
+      yield* asked(() => entryIn(page, "Revert to draft").click());
       yield* state("Draft");
       assert.notInclude(yield* headlines, "A plan for online shops");
       assert.deepStrictEqual(problems, []);

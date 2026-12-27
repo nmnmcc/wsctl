@@ -71,10 +71,10 @@ export const domains: CustomerTexts["domains"] = {
     order: "订购",
     end: "取消",
     endsOn: (day) => `于 ${day} 结束`,
-    question: (name) => `添加 ${name}`,
+    question: (name) => `添加${name}`,
     consequence: (amount) => `账单 ${amount}；付款后启用`,
     free: "立即启用，无需付款",
-    endQuestion: (name) => `取消 ${name}`,
+    endQuestion: (name) => `取消${name}`,
     endConsequence: {
       idProtection: "姓名与地址将公开",
       records: "记录保留但不能再更改",

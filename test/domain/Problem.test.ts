@@ -78,6 +78,7 @@ describe("Problem", () => {
   it("names what is wrong with each part of a form", () => {
     const decoded = Schema.decodeResult(Registration, { errors: "all", reportInput: true })({
       name: "",
+      reading: "",
       company: "a\nb",
       address: { country: "DE", area: "", locality: "", district: "", postcode: "", sortingCode: "", lines: [""] },
       phone: "123",

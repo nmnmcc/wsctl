@@ -245,6 +245,7 @@ const refusal = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 const newcomer = {
   name: "Ada Lovelace",
+  reading: "",
   company: "",
   address: World.registrant.address,
   phone: null,

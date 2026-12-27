@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, pipe, Record, type Schema, SchemaAST } from "effect";
 
+import { Lasting } from "#components/Searching";
 import { CustomerRoute, isSecret, needsChoice, pageAt } from "#customer/routes";
 import { accountInAddress } from "#domain/api/Access";
 import { secretParam } from "#domain/SecretAddress";
@@ -63,5 +64,15 @@ describe("Routes", () => {
       Array.map(taken, ([name]) => name),
       [],
     );
+  });
+
+  it("leaves the words with which a link chooses for all pages to that, on every page", () => {
+    const taken = Array.flatMap(Record.toEntries(CustomerRoute.routes), ([name, { search }]) =>
+      Array.map(
+        Array.filter(Lasting.literals, (choice) => choice in search),
+        (choice) => `${name}: ${choice}`,
+      ),
+    );
+    assert.deepStrictEqual(taken, []);
   });
 });

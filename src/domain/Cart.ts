@@ -6,6 +6,7 @@ import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { mostListed } from "./DomainList.ts";
 import { DomainId, ProductId, ServiceId, StockWaitId } from "./Ids.ts";
+import type { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SshKey } from "./SshKey.ts";
@@ -95,9 +96,13 @@ export const CartDomain = Schema.Struct({
 }).check(languageFits);
 export type CartDomain = typeof CartDomain.Type;
 
-/** The language of a domain as it was chosen, or as it is likely, where it has one. */
-export const languageFor = (kind: DomainKind, name: HostName, chosen: NameLanguage | null): NameLanguage | null =>
-  hasLanguage(kind, name) ? (chosen ?? likelyLanguage(name)) : null;
+/** The language of a domain as it was chosen, or as it is likely for whoever reads `reader`, where it has one. */
+export const languageFor = (
+  kind: DomainKind,
+  name: HostName,
+  chosen: NameLanguage | null,
+  reader: Language,
+): NameLanguage | null => (hasLanguage(kind, name) ? (chosen ?? likelyLanguage(name, reader)) : null);
 
 /** A domain that its customer has here already and wants to pay for in advance. */
 export const CartRenewal = Schema.Struct({ domainId: DomainId, years: Years });

@@ -4,7 +4,7 @@ import { Array, Option, Record, Schema, String } from "effect";
 import { Address } from "#domain/Address";
 import { Phone } from "#domain/Phone";
 import { nameOf, namesOf } from "#domain/Registrant";
-import { Extension, HostName, Line, Slug, slugOf } from "#domain/Text";
+import { Extension, HostName, Line, Reading, Slug, slugOf } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
 import { countries, linesOf } from "#server/Places";
 
@@ -86,6 +86,16 @@ describe("Text", () => {
 
   it("takes two ways to encode a letter for the same letter", () => {
     assert.deepStrictEqual<ReadonlyArray<unknown>>(decoded(Line, ["e\u0301te\u0301"]), ["\u00e9t\u00e9"]);
+  });
+
+  it("keeps how a name is read in katakana, however it was typed", () => {
+    assert.deepStrictEqual(decoded(Reading, ["やまだ　はなこ", "ﾔﾏﾀﾞ ﾊﾅｺ", " ヤマダ ハナコ ", "Yamada", ""]), [
+      "ヤマダ ハナコ",
+      "ヤマダ ハナコ",
+      "ヤマダ ハナコ",
+      "Yamada",
+      "",
+    ]);
   });
 
   it("takes telephone numbers of every country with their calling code", () => {

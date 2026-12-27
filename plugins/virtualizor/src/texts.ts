@@ -42,8 +42,8 @@ export const texts = Plugin.texts({
       osId: { label: "操作系统 ID" },
       serverId: { label: "服务器 ID", hint: "0：主服务器" },
       ips: { label: "IPv4 地址数" },
-      cores: { label: "CPU 核心数", hint: "留空：按套餐" },
-      memoryMegabytes: { label: "内存（MB）", hint: "留空：按套餐" },
+      cores: { label: "CPU 核心数", hint: "留空：按方案" },
+      memoryMegabytes: { label: "内存（MB）", hint: "留空：按方案" },
     },
   }),
   "zh-Hant": words({
@@ -127,11 +127,11 @@ export const texts = Plugin.texts({
       },
       serverId: {
         label: "Identifiant du serveur",
-        hint: "0 : le serveur maître",
+        hint: "0 : le serveur maître",
       },
       ips: { label: "Adresses IPv4" },
-      cores: { label: "Cœurs de processeur", hint: "Vide : selon le forfait" },
-      memoryMegabytes: { label: "Mémoire (Mo)", hint: "Vide : selon le forfait" },
+      cores: { label: "Cœurs de processeur", hint: "Vide : selon le forfait" },
+      memoryMegabytes: { label: "Mémoire (Mo)", hint: "Vide : selon le forfait" },
     },
   }),
   "pt-BR": words({

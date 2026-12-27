@@ -229,7 +229,7 @@ const enterDomain = Effect.fnUntraced(function* ({
           expiresOn,
           nextDue: nextDue ?? expiresOn ?? CalendarDate.addYears(today, 1),
           registrant: registrant.value,
-          language: likelyLanguage(name),
+          language: likelyLanguage(name, customer.language),
           nameservers,
           registeredOn: today,
         });

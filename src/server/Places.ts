@@ -7,7 +7,8 @@ import { Array, Brand, Effect, Function, Option, pipe, Record, Result, Schema, S
 
 import { Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
-import { addressLines, hasUsualParts, PartName, type Place, type Recipient } from "#domain/Places";
+import type { Language } from "#domain/Language";
+import { addressLines, hasUsualParts, PartName, type Place, type Recipient, speaks } from "#domain/Places";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, OptionalLine } from "#domain/Text";
@@ -36,6 +37,9 @@ const usual = "%N%n%O%n%A%n%D%n%C%n%S%n%Z";
 const nameOf = (type: string | undefined, usualName: PartName): PartName =>
   Option.getOrElse(Schema.decodeUnknownOption(PartName)(type), () => usualName);
 
+/** What people call the postcode where the data have a name for it that nobody there uses. */
+const postcodes: Readonly<Record<string, PartName>> = { BR: "cep" };
+
 /** How the addresses of a country are written, as the data of the package have it. */
 export const placeOf = (country: CountryCode): Place => {
   const data = dataOf(country);
@@ -48,7 +52,7 @@ export const placeOf = (country: CountryCode): Place => {
       area: nameOf(data?.state_name_type, "province"),
       locality: nameOf(data?.locality_name_type, "city"),
       district: nameOf(data?.sublocality_name_type, "suburb"),
-      postcode: nameOf(data?.zip_name_type, "postal"),
+      postcode: postcodes[country] ?? nameOf(data?.zip_name_type, "postal"),
     },
     areas: Array.map(data?.sub_regions ?? [], ({ key, name }) => ({
       code: key,
@@ -68,9 +72,18 @@ export const postalOf = (where: Whereabouts | null): ReadonlyArray<string> => {
   return address === null ? [] : linesOf(address);
 };
 
-/** The address of the company as lines, in the order of its country. */
-export const companyLines = ({ companyAddress }: Pick<Settings, "companyAddress">) =>
-  companyAddress === null ? [] : linesOf(companyAddress);
+/**
+ * The address of the company as lines, in the order of its country. Whoever reads another language than people there gets
+ * the one in Latin letters, if the operator has written it.
+ */
+export const companyLines = (
+  { companyAddress, companyAddressAbroad }: Pick<Settings, "companyAddress" | "companyAddressAbroad">,
+  reader: Language,
+): ReadonlyArray<string> => {
+  if (companyAddress === null) return [];
+  const isLocal = speaks(reader, placeOf(companyAddress.country).language);
+  return linesOf(isLocal ? companyAddress : (companyAddressAbroad ?? companyAddress));
+};
 
 /** The postcode of a country at the beginning of a line, after the sign of the country that some put before it. */
 const townLine = (country: CountryCode): Option.Option<RegExp> =>

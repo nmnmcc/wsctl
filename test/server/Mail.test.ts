@@ -14,12 +14,14 @@ import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
+import { catalogs } from "#localization/Catalogs";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
+import { itemsOf } from "#server/mail/Facts";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -193,6 +195,40 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       );
       for (const entry of logged) World.isWith(entry, { customerId: id, isOwn: true, error: null });
     }),
+  );
+
+  test.effect(
+    "say at their foot where the operator is, as each reader can read it, and the country to those in another",
+    () =>
+      Effect.gen(function* () {
+        const japan = CountryCode.make("JP");
+        const home = {
+          country: japan,
+          area: "13",
+          locality: "千代田区",
+          district: "",
+          postcode: "100-0005",
+          sortingCode: "",
+          lines: ["丸の内1-1-1"],
+        };
+        const abroad = { ...home, locality: "Chiyoda-ku", lines: ["1-1-1 Marunouchi"] };
+        yield* World.setRules({ companyName: "Aoi", companyAddress: home, companyAddressAbroad: abroad });
+        const footFor = Effect.fnUntraced(function* (name: string, values: Parameters<typeof World.addCustomer>[1]) {
+          const { id } = yield* World.addCustomer(name, values);
+          yield* Post.clear;
+          yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
+          const { text } = yield* Post.onlyLetter;
+          return Array.findFirst(String.split(text, /\r?\n/u), String.startsWith("Aoi · "));
+        });
+        assert.deepStrictEqual(
+          yield* footFor("Asha", { address: pune }),
+          Option.some("Aoi · 1-1-1 Marunouchi, Chiyoda-ku, Tokyo, 100-0005 · Japan"),
+        );
+        assert.deepStrictEqual(
+          yield* footFor("Hanako", { address: home, language: "ja" }),
+          Option.some("Aoi · 〒100-0005 東京都千代田区丸の内1-1-1"),
+        );
+      }),
   );
 
   test.effect("go where the customer wants them, and to the account if nobody else gets them", () =>
@@ -441,7 +477,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.lengthOf(failed, 1);
       const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(failed[0]));
       assert.match(subject, /^INV-\d+, US\$10\.00, payment failed$/u);
-      assert.include(text, "Payment method: 4242\nReason: Not enough money or no credit left\n");
+      assert.include(text, "Payment method: 4242\nReason: Insufficient funds or no credit left\n");
       assert.include(text, "Suspension on: 19 Feb 2025");
       // What the bank says is for staff.
       assert.notInclude(text, "Code 51");
@@ -472,12 +508,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.notMatch(html, /<!--[[\]]/u);
       // Links have the colour of the operator as well.
       assert.match(html, /<a href="https:\/\/a\.example\/help"[^>]*>Help<\/a> &lt;b&gt;/u);
-      assert.include(text, message);
+      // Whoever reads it as text gets no marks either.
+      assert.include(text, "Use port 465.\n\nHelp (https://a.example/help) <b>");
       yield* operation(Writer.use((writer) => writer.update(tables.ticketReplies).set({ notation: "plain" })));
       const plain = yield* shown;
       assert.include(plain.html, "<p>Use **port 465**.</p>\n<p>[Help](https://a.example/help) &lt;b&gt;</p>");
     }),
   );
+
+  test("say in their text what a line costs where its name is, and not where its last detail is", () => {
+    const [description, amount] = ["VPS S – vps1.example.com\n· System: Debian 13", "€81.00"];
+    const { rows, text } = itemsOf([{ description, amount }], catalogs.en);
+    assert.strictEqual(text, "VPS S – vps1.example.com: €81.00\n· System: Debian 13");
+    assert.deepStrictEqual(rows, [{ label: description, value: amount }]);
+  });
 
   test.effect("do not make markup, links or header lines of what people write", () =>
     Effect.gen(function* () {
@@ -634,6 +678,24 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, "Ada");
       assert.include(letter.text, `/admin/orders/${order.id}`);
       assert.notInclude(letter.text, "1 Main Street");
+    }),
+  );
+
+  test.effect("to the staff name what was ordered in the language of the staff, whatever its customer reads", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyEmail: "office@example.com" });
+      const { id } = yield* World.addCustomer("Hanako", { language: "ja" });
+      const productId = yield* World.addProduct({
+        prices: { monthly: 1250 },
+        values: { name: { en: "Starter", ja: "スターター" } },
+      });
+      const { order } = yield* World.order(id, { products: [World.cartProduct(productId)] });
+      yield* Post.deliver(toCustomer(id), { _tag: "OrderConfirmation", orderId: order.id });
+      yield* Post.deliver(toStaff("orders"), { _tag: "StaffNewOrder", orderId: order.id });
+      const [own, office] = yield* Post.letters;
+      assert.include(own?.text, "スターター");
+      assert.notMatch(office?.text ?? "", /[ァ-ヶ]/u);
+      assert.match(office?.text ?? "", /^Starter.*: \D+12\.50$/mu);
     }),
   );
 
@@ -800,7 +862,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const refund = Array.filter(texts, String.includes("The account is closed."));
       assert.lengthOf(refund, 1);
       assert.match(refund[0] ?? "", /\/admin\/transactions\//);
-      const dispute = Array.filter(texts, String.includes("The dispute is lost. The payment has left the books"));
+      const dispute = Array.filter(texts, String.includes("You have lost the dispute. The payment has been reversed"));
       assert.lengthOf(dispute, 1);
       assert.match(dispute[0] ?? "", /\/admin\/disputes\//);
     }),
@@ -817,7 +879,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.strictEqual(letter.subject, "Plan 1, example.com, ready");
       assert.include(letter.text, "Server: one.example.net");
       assert.include(letter.text, "Next renewal: 15 Feb 2025 · US$10.00");
-      assert.include(letter.text, "Password: in a mail of its own");
+      assert.include(letter.text, "Password: in a separate email");
       assert.notInclude(letter.text + letter.html, Redacted.value(password));
       assert.notInclude(letter.text, "Name servers");
     }),

@@ -45,7 +45,7 @@ export const planning: StaffTexts["planning"] = {
     endsOn: "Date de fin",
     startsAt: "Heure de début",
     endsAt: "Heure de fin",
-    timesHint: (zone: string) => `${zone} ; vide : toute la journée`,
+    timesHint: (zone: string) => `${zone} ; vide : toute la journée`,
     repeats: "Répétition",
     once: "Aucune",
     repetitions: {
@@ -59,8 +59,8 @@ export const planning: StaffTexts["planning"] = {
     until: "Dernière fois le",
     server: "Serveur",
     noServer: "Aucun",
-    publish: "Publier dans « État du réseau »",
-    question: (title: string) => `Supprimer « ${title} »`,
+    publish: "Publier dans « État du réseau »",
+    question: (title: string) => `Supprimer « ${title} »`,
     consequence: "Disparaît pour tout le monde, avec ses répétitions",
   },
   todos: {
@@ -87,8 +87,8 @@ export const planning: StaffTexts["planning"] = {
     staff: "Équipe",
     created: "Créée",
     reopen: "Marquer comme non terminée",
-    tick: (title: string) => `Terminée : ${title}`,
-    question: (title: string) => `Supprimer « ${title} »`,
+    tick: (title: string) => `Terminée : ${title}`,
+    question: (title: string) => `Supprimer « ${title} »`,
     consequence: "Disparaît pour tout le monde",
   },
   notes: {
@@ -121,7 +121,7 @@ export const planning: StaffTexts["planning"] = {
     compare: "Comparer",
     versionOf: (when: string) => `Version du ${when}`,
     restore: "Rétablir",
-    question: (title: string) => `Supprimer « ${title} »`,
+    question: (title: string) => `Supprimer « ${title} »`,
     removal: ({ text, ...count }: Count) =>
       plural(
         { text, ...count },

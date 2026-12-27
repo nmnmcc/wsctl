@@ -690,7 +690,7 @@ textarea {
     background: var(--surface);
   }
 }
-@media (width >= 600px) {
+@media (width >= 37.5rem) {
   .radio-boxes-paired {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -769,7 +769,7 @@ fieldset > nav.segments {
 .looks {
   display: none;
 }
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .looks {
     display: flex;
   }
@@ -902,7 +902,7 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .front {
     inset-block: auto 0;
     inset-inline: 0;
@@ -1043,7 +1043,7 @@ dialog::backdrop {
 :root:has(.menu-body:popover-open) {
   scroll-padding-block: 0;
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   /* What can be done with the thing of the page opens where the button is, as wide as the page. */
   @supports (position-area: block-end) {
     .head-actions .menu-body {
@@ -1067,7 +1067,7 @@ dialog::backdrop {
     }
   }
 }
-@media (width >= 600px) {
+@media (width >= 37.5rem) {
   @supports (position-area: block-end) {
     .menu-body {
       inset: auto;

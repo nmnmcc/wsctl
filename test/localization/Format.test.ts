@@ -1,9 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, DateTime, Effect, Option, Schema, String } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Schema, String } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
+import { Quantity } from "#domain/Metering";
+import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, HostName } from "#domain/Text";
 import * as Format from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
@@ -85,6 +87,25 @@ describe("Format", () => {
     ]);
   });
 
+  it("writes all numbers of English with the same signs, wherever its reader is", () => {
+    for (const region of [null, "DE", "FR", "SE", "BR", "IN", "ZA", "CH"]) {
+      const format = formatFor("en", region);
+      const amount = format.money(money(9, "EUR", 2));
+      const sign = String.includes(",")(amount) ? "," : ".";
+      const others = [
+        format.quantity(Quantity.make(402)),
+        format.rate(Rate.Rate.make(125)),
+        format.decimal(0.5),
+        format.fileSize(1.5 * 1024 ** 2),
+        format.duration(Duration.millis(1500)),
+        format.amount(money(9, "EUR", 2)),
+        format.percentage(Rate.Rate.make(125)),
+      ];
+      for (const text of others) assert.include(text, sign, `${region}`);
+      assert.deepStrictEqual(format.parseDecimal(`0${sign}5`), Option.some(0.5));
+    }
+  });
+
   it("writes amounts with the decimals of their currency", () => {
     assert.strictEqual(formatFor("ja").money(money(1500, "JPY", 0)), "￥1,500");
     assert.strictEqual(plain(formatFor("en").money(money(1_234_567, "KWD", 3))), "KWD 1,234.567");
@@ -101,6 +122,27 @@ describe("Format", () => {
       assert.include(text, "2027");
       assert.notInclude(text, "2028");
     }
+  });
+
+  it("writes a span with the same signs as a day, and what lasts in whole words", () => {
+    const span = { from: CalendarDate.make("2026-12-27"), until: CalendarDate.make("2027-01-26") };
+    const chinese = Array.map(["zh-Hans", "zh-Hant"] as const, (language) => formatFor(language).span(span));
+    assert.deepStrictEqual(
+      chinese,
+      Array.makeBy(2, () => "2026年12月27日至2027年1月26日"),
+    );
+    assert.strictEqual(formatFor("zh-Hans").span({ ...span, until: span.from }), "2026年12月27日");
+    const lasting = Array.map(["de", "fr", "zh-Hans", "ja"] as const, (language) =>
+      Array.map(["8 hours", "3 days"] as const, (took) =>
+        plain(formatFor(language).duration(Duration.fromInputUnsafe(took))),
+      ),
+    );
+    assert.deepStrictEqual(lasting, [
+      ["8 Stunden", "3 Tage"],
+      ["8 heures", "3 jours"],
+      ["8 小时", "3 天"],
+      ["8 時間", "3 日"],
+    ]);
   });
 
   it("names days of the week that follow each other", () => {

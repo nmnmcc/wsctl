@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import { Evidence } from "#domain/Disputes";
 import { DisputeId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
+import { disputeReason } from "#localization/Disputed";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
@@ -178,7 +179,7 @@ export const Dispute = Html.component({
                 },
                 Facts(h, [
                   [document.reference, reference],
-                  [own.reason, dispute.reason],
+                  [own.reason, disputeReason(words.messages, dispute)],
                   [
                     titles.Invoices,
                     Array.isReadonlyArrayNonEmpty(invoices)

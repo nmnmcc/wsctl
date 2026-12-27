@@ -1,0 +1,3 @@
+ALTER TABLE "customers" ADD COLUMN "reading" text DEFAULT '' NOT NULL;--> statement-breakpoint
+DROP INDEX "customers_searchable";--> statement-breakpoint
+CREATE INDEX "customers_searchable" ON "customers" USING gin (folded(coalesce("name", '') || ' ' || coalesce("reading", '') || ' ' || coalesce("company", '') || ' ' || coalesce("email", '') || ' ' || coalesce("phone", '') || ' ' || coalesce("tax_id", '')) gin_trgm_ops);

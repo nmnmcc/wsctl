@@ -53,7 +53,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
         assert.strictEqual(yield* asked(() => main.getByLabel(/^Server/u).inputValue()), serverId);
         yield* looksRight;
         yield* asked(() => main.getByLabel("Title", { exact: true }).first().fill("Mails arrive late"));
-        yield* asked(() => main.getByRole("checkbox", { name: "Mail", exact: true }).check());
+        yield* asked(() => main.getByRole("checkbox", { name: "Email", exact: true }).check());
         yield* asked(() => main.getByLabel("Draft for staff only").check());
         yield* press(page, "Save");
         yield* heading(page, "Mails arrive late");
@@ -65,7 +65,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
         yield* asked(() => main.getByRole("link", { name: "Mails arrive late" }).click());
         yield* asked(() => main.getByLabel("Status", { exact: true }).selectOption({ label: "Investigating" }));
         yield* asked(() => main.getByLabel("Text", { exact: true }).first().fill("We look for the **cause**."));
-        yield* asked(() => main.getByLabel("Mail it to customers").check());
+        yield* asked(() => main.getByLabel("Email customers").check());
         yield* press(page, "Publish");
         yield* asked(() => main.getByText(`Mailed: ${recipients}`).waitFor());
         // What was told is no longer in the form.

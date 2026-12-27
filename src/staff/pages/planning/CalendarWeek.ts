@@ -4,6 +4,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { CalledByHeading } from "#components/Called";
 import { explain, Failure } from "#components/Failure";
 import { told as toldBriefly } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -220,107 +221,114 @@ export const CalendarWeek = Html.component({
       const hour = Array.makeBy(hours, (index) => first + index);
       const nowAt = minuteOf(clockOf(now));
 
-      const grid = h.table.class("calendar-week").children(
-        h.thead(
-          h.tr(
-            h.td(),
-            ...Array.map(days, (on) =>
-              h.th
-                .key(on)
-                .attrs({ scope: "col", "aria-current": on === today ? "date" : undefined })
-                .children(
-                  h.a
-                    .attrs({
-                      href: StaffRoute.Calendar.href({ search: { ...Struct.omit(route.search, ["view"]), day: on } }),
-                      "aria-label": format.dayAndWeekday(on),
-                    })
-                    .children(
-                      `${format.weekday(on, "short")} `,
-                      h.span.class("calendar-day").children(`${dayOfMonth(on)}`),
-                    ),
-                ),
-            ),
-          ),
-        ),
-        h.tbody(
-          h.tr.key("whole").children(
-            h.th.attr("scope", "row").children(own.allDay),
-            ...Array.map(placed, ({ on, whole: some }) => {
-              const place = { day: on, at: null };
-              return h.td
-                .key(on)
-                .attr("data-over", over !== null && over.at === null && over.day === on ? "" : undefined)
-                .dropTarget({ accepts: [whole], dropEffect: "move" })
-                .on("dragover", () => overIt(place))
-                .on("drop", ({ data }) => dropped(data[whole], place))
-                .children(
-                  ...Array.map(some, (entry) => {
-                    const told = toldOf(reads, "event", entry, on, formOf);
-                    return Box(
-                      told,
-                      entry.startsAt === null && entry.startsOn === on && HashSet.has(moving, told.key) ? whole : null,
-                    );
-                  }),
-                );
-            }),
-          ),
-          ...Array.flatMap(kinds, (kind) => (kind === "event" ? [] : [row(kind, labels[kind])])),
-          h.tr
-            .key("hours")
-            .class("calendar-hours")
-            .style({ "--hours": `${hours}` })
-            .children(
-              h.th
-                .attr("scope", "row")
-                .children(...Array.map(hour, (one) => h.span.key(`${one}`).children(format.clock(atMinute(one * 60))))),
-              ...Array.map(placed, ({ on, timed: some }) =>
-                h.td
+      const grid = h.table
+        .class("calendar-week")
+        .onMount(CalledByHeading())
+        .children(
+          h.thead(
+            h.tr(
+              h.td(),
+              ...Array.map(days, (on) =>
+                h.th
                   .key(on)
-                  .dropTarget({ accepts: [timed], dropEffect: "move" })
-                  .on("dragover", (box) => overIt({ day: on, at: clockAt(box) }))
-                  .on("drop", ({ data, ...box }) => dropped(data[timed], { day: on, at: clockAt(box) }))
+                  .attrs({ scope: "col", "aria-current": on === today ? "date" : undefined })
                   .children(
-                    ...Array.map(some, ({ entry, from: begin, lane, lanes, until }) => {
-                      const told = toldOf(reads, "event", entry, on, formOf);
-                      return h.div
-                        .key(told.key)
-                        .class("calendar-event")
-                        .style({
-                          "--from": placeOf(begin),
-                          "--part": heightOf(until - begin),
-                          "--lane": `${lane}`,
-                          "--lanes": `${lanes}`,
-                        })
-                        .children(
-                          Box(
-                            told,
-                            entry.startsOn === on && HashSet.has(moving, told.key) ? timed : null,
-                            until - begin > shortest,
-                          ),
-                        );
-                    }),
-                    over !== null &&
-                      over.at !== null &&
-                      over.day === on &&
-                      h.div
-                        .key("over")
-                        .class("calendar-over")
-                        .attr("aria-hidden", "true")
-                        .style({ "--from": placeOf(minuteOf(over.at)) })
-                        .children(format.clock(over.at)),
-                    on === today &&
-                      nowAt >= first * 60 &&
-                      nowAt < last * 60 &&
-                      h.div
-                        .key("now")
-                        .class("calendar-now")
-                        .attr("aria-hidden", "true")
-                        .style({ "--from": placeOf(nowAt) }),
+                    h.a
+                      .attrs({
+                        href: StaffRoute.Calendar.href({ search: { ...Struct.omit(route.search, ["view"]), day: on } }),
+                        "aria-label": format.dayAndWeekday(on),
+                      })
+                      .children(
+                        `${format.weekday(on, "short")} `,
+                        h.span.class("calendar-day").children(`${dayOfMonth(on)}`),
+                      ),
                   ),
               ),
             ),
-        ),
-      );
+          ),
+          h.tbody(
+            h.tr.key("whole").children(
+              h.th.attr("scope", "row").children(own.allDay),
+              ...Array.map(placed, ({ on, whole: some }) => {
+                const place = { day: on, at: null };
+                return h.td
+                  .key(on)
+                  .attr("data-over", over !== null && over.at === null && over.day === on ? "" : undefined)
+                  .dropTarget({ accepts: [whole], dropEffect: "move" })
+                  .on("dragover", () => overIt(place))
+                  .on("drop", ({ data }) => dropped(data[whole], place))
+                  .children(
+                    ...Array.map(some, (entry) => {
+                      const told = toldOf(reads, "event", entry, on, formOf);
+                      return Box(
+                        told,
+                        entry.startsAt === null && entry.startsOn === on && HashSet.has(moving, told.key)
+                          ? whole
+                          : null,
+                      );
+                    }),
+                  );
+              }),
+            ),
+            ...Array.flatMap(kinds, (kind) => (kind === "event" ? [] : [row(kind, labels[kind])])),
+            h.tr
+              .key("hours")
+              .class("calendar-hours")
+              .style({ "--hours": `${hours}` })
+              .children(
+                h.th
+                  .attr("scope", "row")
+                  .children(
+                    ...Array.map(hour, (one) => h.span.key(`${one}`).children(format.clock(atMinute(one * 60)))),
+                  ),
+                ...Array.map(placed, ({ on, timed: some }) =>
+                  h.td
+                    .key(on)
+                    .dropTarget({ accepts: [timed], dropEffect: "move" })
+                    .on("dragover", (box) => overIt({ day: on, at: clockAt(box) }))
+                    .on("drop", ({ data, ...box }) => dropped(data[timed], { day: on, at: clockAt(box) }))
+                    .children(
+                      ...Array.map(some, ({ entry, from: begin, lane, lanes, until }) => {
+                        const told = toldOf(reads, "event", entry, on, formOf);
+                        return h.div
+                          .key(told.key)
+                          .class("calendar-event")
+                          .style({
+                            "--from": placeOf(begin),
+                            "--part": heightOf(until - begin),
+                            "--lane": `${lane}`,
+                            "--lanes": `${lanes}`,
+                          })
+                          .children(
+                            Box(
+                              told,
+                              entry.startsOn === on && HashSet.has(moving, told.key) ? timed : null,
+                              until - begin > shortest,
+                            ),
+                          );
+                      }),
+                      over !== null &&
+                        over.at !== null &&
+                        over.day === on &&
+                        h.div
+                          .key("over")
+                          .class("calendar-over")
+                          .attr("aria-hidden", "true")
+                          .style({ "--from": placeOf(minuteOf(over.at)) })
+                          .children(format.clock(over.at)),
+                      on === today &&
+                        nowAt >= first * 60 &&
+                        nowAt < last * 60 &&
+                        h.div
+                          .key("now")
+                          .class("calendar-now")
+                          .attr("aria-hidden", "true")
+                          .style({ "--from": placeOf(nowAt) }),
+                    ),
+                ),
+              ),
+          ),
+        );
       const filled = Array.filter(days, (on) => countOn(all, on) > 0);
       return h.div.class("stack").children(
         h.div.class("calendar").children(grid),

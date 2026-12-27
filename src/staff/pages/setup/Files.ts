@@ -252,7 +252,7 @@ export const Files = Html.component({
                             key: id,
                             props: {
                               subject: id,
-                              label: name,
+                              about: name,
                               entries: [
                                 {
                                   name: "remove",

@@ -447,6 +447,7 @@ export const view = Effect.gen(function* () {
   return {
     ...Struct.pick(customer, [
       "name",
+      "reading",
       "company",
       "address",
       "phone",
@@ -743,7 +744,8 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
       .where(and(seesHoldings, eq(table.customerId, customers.id), isLive));
   const nextDue = sql`least(${nextOf(services, running)}, ${nextOf(domains, held)})`;
   const order = ordered(CustomerOrder, filter, customers.id, {
-    name: customers.name,
+    // A name in Japanese has its place by how it is read.
+    name: sql`coalesce(nullif(${customers.reading}, ''), ${customers.name})`,
     // Whoever has nothing to pay again comes after all others.
     nextDue: sql`coalesce(extract(epoch from ${nextDue}), 1e12)`,
     // Whoever has never come in is away the longest.

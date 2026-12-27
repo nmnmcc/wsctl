@@ -47,7 +47,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
       yield* asked(() => main.getByLabel("Panel", { exact: true }).selectOption({ label: "cPanel & WHM" }));
       yield* asked(() => field(/^Host name/u).fill("127.0.0.1"));
       yield* asked(() => field(/^Port/u).fill(`${port}`));
-      yield* asked(() => field(/^User name/u).fill("root"));
+      yield* asked(() => field(/^Username/u).fill("root"));
       yield* asked(() => main.getByLabel("API token", { exact: true }).fill("token"));
       yield* press(page, "Test connection");
       yield* seen(page, "Self-signed");
@@ -81,12 +81,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
       // Somebody made an account there before. Its customer is known by the address.
       yield* asked(() => row("Tokyo 2").first().getByRole("link").first().click());
       yield* asked(() => main.getByRole("link", { name: "Account check" }).click());
-      yield* asked(() => row("toechter.example").getByRole("link", { name: "Take over" }).click());
-      const front = page.getByRole("dialog", { name: "Take over toechter.example" });
+      yield* asked(() => row("toechter.example").getByRole("link", { name: "Import" }).click());
+      const front = page.getByRole("dialog", { name: "Import toechter.example" });
       yield* asked(() => front.getByText(/^Invoice for .*toechter\.example/u).waitFor());
       yield* looksRight;
-      yield* asked(() => front.getByRole("button", { name: "Take over" }).click());
-      yield* asked(() => page.getByText("1 account taken over").waitFor());
+      yield* asked(() => front.getByRole("button", { name: "Import" }).click());
+      yield* asked(() => page.getByText("1 account imported").waitFor());
       yield* asked(() => front.waitFor({ state: "hidden" }));
       yield* asked(() => row("toechter.example").waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),

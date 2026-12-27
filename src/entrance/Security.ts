@@ -60,8 +60,10 @@ export const Demand = <M>(
 };
 
 /** A link at the end of a row, which says of what it is to whoever only hears it. */
-export const ChangeLink = <M>(h: Html.H<M>, label: string, of: string, href: string) =>
-  h.a.attrs({ href, "aria-label": `${label} ${of}` }).children(label);
+export const ChangeLink = <M>(h: Html.H<M>, { messages: { common, entrance } }: Wording, of: string, href: string) => {
+  const { change } = entrance.security.password;
+  return h.a.attrs({ href, "aria-label": common.about(change, of) }).children(change);
+};
 
 /** The same as one kind of thing, whatever they are switched and changed with. */
 const alike = <One extends Way<unknown, unknown>>(way: One): Way<One["toggle"], One["change"]> => way;
@@ -192,13 +194,14 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
     /** What everybody has: a password, an authenticator, and codes for when all else is lost. */
     ways: <M>(
       h: Html.H<M>,
-      { format, messages: { entrance } }: Wording,
+      words: Wording,
       signIn: SignInView,
       /** Where each is changed, and what has it open. */
       hrefTo: (part: SignInPart) => string,
       opening: (part: SignInPart) => M,
     ) => {
-      const { codes, password, totp } = entrance.security;
+      const { format, messages } = words;
+      const { codes, password, totp } = messages.entrance.security;
       const { codesLeft, lastUses, onlyWay, passwordSince, totpSince } = signIn;
       const day = (at: DateTime.Utc) => format.day(format.dayOf(at));
       const setUp = (label: string, part: SignInPart) =>
@@ -221,7 +224,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
                     doubt: { question: password.question, consequence: password.consequence },
                   },
                 }),
-          change: passwordSince !== null && ChangeLink(h, password.change, password.title, hrefTo("password")),
+          change: passwordSince !== null && ChangeLink(h, words, password.title, hrefTo("password")),
         },
         {
           key: "authenticator",
@@ -239,7 +242,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
                     doubt: { question: totp.question, consequence: totp.consequence },
                   },
                 }),
-          change: totpSince !== null && ChangeLink(h, password.change, totp.title, hrefTo("authenticator")),
+          change: totpSince !== null && ChangeLink(h, words, totp.title, hrefTo("authenticator")),
         },
         ...(hasSecondStep(signIn)
           ? [

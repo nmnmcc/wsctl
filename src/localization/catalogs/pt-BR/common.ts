@@ -273,6 +273,7 @@ export const common: Common = {
   place: {
     area: "Área",
     city: "Cidade",
+    cep: "CEP",
     county: "Condado",
     department: "Departamento",
     district: "Distrito",
@@ -316,11 +317,11 @@ export const common: Common = {
     start: "Início",
     billed: "Cobrado",
     nextInvoice: "Próxima fatura",
-    progress: (done: string, tasks: Count): string =>
+    progress: (done: Count, tasks: Count): string =>
       plural(tasks, {
-        one: `${done} de ${tasks.text} tarefa concluída`,
-        many: `${done} de ${tasks.text} tarefas concluídas`,
-        other: `${done} de ${tasks.text} tarefas concluídas`,
+        one: `${done.text} de ${tasks.text} tarefa concluída`,
+        many: `${done.text} de ${tasks.text} tarefas concluídas`,
+        other: `${done.text} de ${tasks.text} tarefas concluídas`,
       }),
     noTasks: "Nenhuma tarefa",
     worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,

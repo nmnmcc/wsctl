@@ -6,7 +6,7 @@
  *
  * Distances and borders are logical, so that a page can run in any direction.
  */
-@layer base, grounds, controls, parts, frames, pages;
+@layer base, grounds, controls, parts, frames, pages, forced;
 
 @import "@fontsource-variable/inter/opsz.css";
 @import "./base.css" layer(base);
@@ -15,3 +15,4 @@
 @import "./parts.css" layer(parts);
 @import "./frames.css" layer(frames);
 @import "./pages.css" layer(pages);
+@import "./forced.css" layer(forced);

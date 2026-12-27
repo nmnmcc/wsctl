@@ -5,6 +5,7 @@ import { Array, Effect, Equal, Predicate, Struct } from "effect";
 import { contactName, type Profile } from "#domain/Accounts";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { Party } from "#domain/Party";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
@@ -18,13 +19,13 @@ import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
 import { companyLines, postalOf } from "./Places.ts";
 
-/** The operator as a document names them now. */
-export const sellerOf = (settings: Settings): Party => ({
+/** The operator as a document in a language names them now. */
+export const sellerOf = (settings: Settings, language: Language): Party => ({
   name: settings.companyName,
   company: "",
   taxId: settings.companyTaxId,
   country: companyCountry(settings),
-  address: companyLines(settings),
+  address: companyLines(settings, language),
 });
 
 export type Payer = Pick<Profile, "address" | "company" | "name" | "taxId">;
@@ -58,10 +59,11 @@ export const payerOf = Effect.fn("Issuing.payerOf")(function* ({
 /** Who pays for the account now. */
 const payer = Effect.flatMap(Account, ({ customer }) => payerOf(customer));
 
-/** Who sells and who buys, as they are now. */
+/** Who sells and who buys, as they are now, in the language of the customer. */
 export const parties = Effect.gen(function* () {
   const { settings } = yield* Office;
-  return { seller: sellerOf(settings), buyer: buyerOf(yield* payer) };
+  const { customer } = yield* Account;
+  return { seller: sellerOf(settings, customer.language), buyer: buyerOf(yield* payer) };
 });
 
 /** The service whose custom fields a line prints. Setup fees and discounts beside it do not repeat them. */
@@ -109,7 +111,7 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
   yield* writer
     .update(tables.invoices)
     .set({
-      seller: sellerOf(settings),
+      seller: sellerOf(settings, invoice.language),
       buyer: buyerOf(paying),
       number,
       proforma: number,
@@ -136,7 +138,7 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
   yield* writer
     .update(tables.invoices)
     .set({
-      seller: sellerOf(settings),
+      seller: sellerOf(settings, invoice.language),
       buyer: buyerOf(paying),
       number,
       status: "unpaid",

@@ -83,7 +83,7 @@ layer(Post.layer, { buildPerTest: true })("Whoever has ordered something", (test
       const reference = `Payment reference: ${invoice.number ?? ""}`;
       for (const said of [
         "Hello Asha Rao,\n\nThank you for the order.",
-        "Still to pay: US$10.00",
+        "Balance due: US$10.00",
         "Due date: ",
         "Account holder: Example Hosting\nIBAN: DE02 1203 0000 0000 2020 51\n",
         reference,
@@ -123,7 +123,7 @@ layer(Post.layer, { buildPerTest: true })("Whoever has ordered something", (test
       yield* order(id);
       yield* send;
       const { text } = yield* Post.letterTo(makers);
-      assert.notInclude(text, "Still to pay");
+      assert.notInclude(text, "Balance due");
       assert.notInclude(text, "IBAN");
       assert.notInclude(text, "Setup follows");
     }),

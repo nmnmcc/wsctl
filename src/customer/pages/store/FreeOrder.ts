@@ -1,5 +1,5 @@
 /** What costs nothing is ordered on its own page: who it is for, what there is to choose, and until when it lasts. */
-import { Array, Effect, Option, Schema, Struct } from "effect";
+import { Array, Effect, Option, pipe, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
@@ -89,7 +89,10 @@ class PlaceFree extends Command.Service<PlaceFree>()("customer/PlaceFree", {
 
 const FreeOrderForm = Form.about(
   "FreeOrderForm",
-  Schema.Struct({ ...Struct.pick(Subject.fields, ["productId", "waitId"]), referrer: Schema.NullOr(Schema.String) }),
+  Schema.Struct({
+    ...Struct.pick(Subject.fields, ["productId", "waitId", "look"]),
+    referrer: Schema.NullOr(Schema.String),
+  }),
   {
     input: Schema.Struct({
       configuration: Configuration,
@@ -100,10 +103,10 @@ const FreeOrderForm = Form.about(
       ),
     }),
     command: PlaceFree,
-    args: ({ configuration, newcomer, order }, { productId, referrer, waitId }) => ({
+    args: ({ configuration, newcomer, order }, { look, productId, referrer, waitId }) => ({
       order: placementOf(order, {
         ids: [productId],
-        cart: cartWith(configuration, { productId, waitId }),
+        cart: cartWith(configuration, { productId, waitId, look }),
         referrer,
         registrant: null,
         total: Amount.zero,
@@ -132,13 +135,10 @@ export const FreeOrder = Html.component({
     priced: {
       query: PriceBasket,
       args: ({ props: { configuration, product, waitId }, reads: { visit } }) =>
-        Option.getOrUndefined(
-          Option.map(pricedOf(configuration, { productId: product.id, waitId }), (cart) => ({
-            ids: [product.id],
-            cart,
-            look: lookOf(visit.reading),
-            stranger: null,
-          })),
+        pipe(
+          pricedOf(configuration, { productId: product.id, waitId, look: lookOf(visit.reading) }),
+          Option.map((cart) => ({ ids: [product.id], cart, look: lookOf(visit.reading), stranger: null })),
+          Option.getOrUndefined,
         ),
     },
   },
@@ -161,7 +161,7 @@ export const FreeOrder = Html.component({
         FreeOrderForm(h, {
           props: {
             success: null,
-            subject: { productId: id, waitId, referrer: basket.contents.referral?.code ?? null },
+            subject: { productId: id, waitId, look, referrer: basket.contents.referral?.code ?? null },
             initial: {
               configuration,
               order: beginningOrder(priced, [], { site }),
@@ -253,7 +253,7 @@ export const FreeOrder = Html.component({
                   ),
               ),
               Price(h, {
-                props: { cart: Option.getOrNull(pricedOf(chosen.value, { productId: id, waitId })), look },
+                props: { cart: Option.getOrNull(pricedOf(chosen.value, { productId: id, waitId, look })), look },
                 view: (quoted) => {
                   const quote = wholePrice(quoted) ?? (AsyncResult.isFailure(quoted) ? null : priced.quote);
                   const refusal = Option.getOrNull(refusalOf(words, quoted));

@@ -94,6 +94,7 @@ export const health: StaffTexts["health"] = {
     part: "コンポーネント",
     unasked: "未確認",
     day: "直近 24 時間",
+    steady: "過去 24 時間のすべての確認に応答あり",
     silent: (slots: Count) => plural(slots, { other: `直近 24 時間のうち 30 分単位で ${slots.text} 回応答なし` }),
     response: "応答時間",
     checkedAt: "最終確認",
