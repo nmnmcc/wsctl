@@ -565,7 +565,7 @@ layer(services, {
         yield* asked(() => page.goto(`${own}/notes`, { waitUntil: "networkidle" }));
         yield* asked(() => main.getByRole("link", { name: "New order" }).waitFor());
         yield* asked(() => main.locator(".head").getByRole("button", { name: "More" }).click());
-        yield* asked(() => page.getByRole("button", { name: "Send link for new password" }).click());
+        yield* asked(() => page.getByRole("button", { name: "Send password reset link" }).click());
         yield* asked(() => page.getByText("Link sent").waitFor());
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
