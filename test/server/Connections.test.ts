@@ -6,7 +6,7 @@ import { type Connection, ConnectionView, daysShown } from "#domain/Connections"
 import { Finding } from "#domain/Health";
 import { Destination, unconditional } from "#domain/Hooks";
 import type { MailAccountInput } from "#domain/MailAccounts";
-import { ModuleName } from "#domain/Modules";
+import { type Merchant, ModuleName } from "#domain/Modules";
 import { Email } from "#domain/Text";
 import * as Connections from "#server/Connections";
 import { Writer } from "#server/database/Database";
@@ -77,6 +77,9 @@ const calling = (module: string, response: string) =>
       yield* writer.insert(tables.moduleLogs).values({ ...Modules.nothing, ...call, createdAt });
     }),
   );
+
+/** Has Stripe say whose the account is, or nothing of that. */
+const as = (merchant: Merchant | null) => World.stripeWith({ merchant: Effect.succeed(merchant) });
 
 layer(World.layer, { buildPerTest: true })("The connections", (test) => {
   test.effect("are broken if nobody answers, and not if the answer is no", () =>
@@ -242,6 +245,43 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
         endsOn: CalendarDate.make("2025-01-20"),
       });
       World.isWith(yield* of("namesilo"), { state: "ending", secretEndsOn: "2025-01-20" });
+    }),
+  );
+
+  test.effect("stay with one account at a payment provider when a secret is replaced", () =>
+    Effect.gen(function* () {
+      const name = ModuleName.make("stripe");
+      const [hosting, studio] = [
+        { id: "acct_1", name: "Aoi Hosting" },
+        { id: "acct_2", name: "Aoi Studio" },
+      ];
+      const secretKey = Redacted.make("another");
+      const replace = Modules.replaceSecret("gateway", name, "secretKey", {
+        value: secretKey,
+        former: "now",
+        endsOn: null,
+      });
+      const merchant = Effect.map(inquiry(Connections.account("gateway", name)), ({ account }) => account.merchant);
+      // As long as nobody has said whose it is, any is taken.
+      assert.isNull(yield* merchant);
+      yield* replace.pipe(as(hosting));
+      assert.strictEqual(yield* merchant, "Aoi Hosting");
+      const refusal = { _tag: "Refused", rule: "merchant_differs", detail: "Aoi Studio" };
+      World.isWith(yield* Effect.flip(replace.pipe(as(studio))), refusal);
+      // A key that may not see it says nothing against it, and what was known stays so.
+      yield* replace.pipe(as(null));
+      World.isWith(yield* Effect.flip(replace.pipe(as(studio))), refusal);
+
+      // Whoever changes all of the settings means it.
+      const settings = { secretKey, webhookSecret: Redacted.make("whsec"), keepMethods: true, publishableKey: "" };
+      yield* Payments.saveGateway({ name, enabled: true, settings }).pipe(as(studio));
+      assert.strictEqual(yield* merchant, "Aoi Studio");
+      // One that is not in use is not asked, so that nobody knows whose another key is.
+      yield* Payments.saveGateway({ name, enabled: false, settings });
+      assert.strictEqual(yield* merchant, "Aoi Studio");
+      const other = { ...settings, secretKey: Redacted.make("third") };
+      yield* Payments.saveGateway({ name, enabled: false, settings: other });
+      assert.isNull(yield* merchant);
     }),
   );
 

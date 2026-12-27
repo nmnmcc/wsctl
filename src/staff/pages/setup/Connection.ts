@@ -136,7 +136,7 @@ export const Connection = Html.component({
           [own.mode, isTest === null ? null : isTest ? own.modes.test : own.modes.live],
         ]);
 
-      const configuration = ({ fields, notifications, settings }: AccountView) => {
+      const configuration = ({ fields, merchant, notifications, settings }: AccountView) => {
         const told = Array.flatMap(fields, (field) => {
           const { label, name: setting, occasion } = field;
           const value = settings?.[setting];
@@ -147,6 +147,7 @@ export const Connection = Html.component({
         return h.section.class("card stack").children(
           h.h2(own.configuration),
           Facts(h, [
+            [own.merchant, merchant],
             ...told,
             [
               own.noticesTo,

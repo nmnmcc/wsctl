@@ -228,6 +228,7 @@ export const rule: Messages["rule"] = {
   module_refused: "Rejected by the panel, registrar, payment provider, mail server, storage or other system",
   module_settings_incomplete: "Setting or secret missing",
   module_unavailable: "Not supported by the panel, registrar, mail server or storage",
+  merchant_differs: "New value belongs to another account",
   module_unreachable: "Panel, registrar, payment provider, mail server, storage or other system not reachable",
   plugin_refused: "Rejected by a plugin; nothing changed",
   hook_not_encrypted: "Address without https://",

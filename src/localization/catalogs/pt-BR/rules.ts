@@ -229,6 +229,7 @@ export const rule: Messages["rule"] = {
     "Recusado pelo painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema",
   module_settings_incomplete: "Falta uma configuração ou chave secreta",
   module_unavailable: "Sem suporte do painel, registrador, servidor de e-mail ou armazenamento",
+  merchant_differs: "O novo valor pertence a outra conta",
   module_unreachable:
     "Painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema inacessível",
   plugin_refused: "Recusado por um plugin; nada alterado",

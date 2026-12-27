@@ -231,6 +231,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "Paramètre ou clé secrète manquant",
   module_unavailable:
     "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
+  merchant_differs: "Nouvelle valeur appartenant à un autre compte",
   module_unreachable:
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",

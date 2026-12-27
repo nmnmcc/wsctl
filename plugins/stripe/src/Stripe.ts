@@ -380,6 +380,13 @@ const Mandate = Schema.Struct({ payment_method: MethodId, status: Schema.String 
 
 const Funds = Schema.Array(Schema.Struct({ amount: Money.Amount.Amount, currency: Currency }));
 
+/** The account of the operator there. Both names can be missing. */
+const Owner = Schema.Struct({
+  id: Schema.String,
+  business_profile: Schema.NullOr(Schema.Struct({ name: Schema.NullOr(Schema.String) })),
+  settings: Schema.Struct({ dashboard: Schema.Struct({ display_name: Schema.NullOr(Schema.String) }) }),
+});
+
 /** What Stripe holds: what it can pay out, and what is still on its way, in each currency. */
 const Holding = Schema.Struct({ available: Funds, pending: Funds });
 
@@ -867,13 +874,19 @@ export const stripe = Gateway.make({
     });
 
     const isEmbedded = publishableKey !== "";
+    // Keys of the test mode say so, secret ones and restricted ones alike.
+    const isTest = /^[rs]k_test_/.test(Redacted.value(secretKey));
 
     return {
       // The form of Stripe is one that wsctl knows, and lets in what it loads.
       ...(isEmbedded ? { element: "Stripe" } : {}),
-      // Keys of the test mode say so, secret ones and restricted ones alike.
-      isTest: /^[rs]k_test_/.test(Redacted.value(secretKey)),
+      isTest,
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
+      merchant: Effect.map(get(Owner, "/account"), ({ business_profile: profile, id, settings: { dashboard } }) => {
+        const name = dashboard.display_name ?? profile?.name ?? id;
+        // Cards that are kept in the test mode are not there in the live one.
+        return isTest ? { id: `${id} test`, name: `${name} (test mode)` } : { id, name };
+      }),
       balance: Effect.gen(function* () {
         const today = yield* DateTime.withCurrentZoneOffset(Domain.Days.today, 0);
         // A restricted key may be allowed to see the balance and nothing else of it.

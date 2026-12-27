@@ -67,6 +67,7 @@ export const connections: StaffTexts["connections"] = {
   passed: "合格",
   untested: "テスト未実施",
   configuration: "設定",
+  merchant: "アカウント",
   noticesTo: "通知用のアドレス",
   secrets: "認証情報",
   changedAt: "入力日",

@@ -17,7 +17,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { Means, Told, Words } from "#domain/Modules";
+import type { Means, Merchant, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Element, FailureCause, Month } from "#domain/Payments";
@@ -235,6 +235,11 @@ export interface Abilities {
   readonly isTest?: boolean;
   /** Finds out whether the account works, by asking for something that changes nothing. */
   readonly trial?: Effect.Effect<void, ModuleError>;
+  /**
+   * Whose account it is, unless the key may not see that. A new key that opens another account is not taken in the place
+   * of the former one, as the cards that customers keep, and payments that can be paid back, belong to that.
+   */
+  readonly merchant?: Effect.Effect<Merchant | null, ModuleError>;
   /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**

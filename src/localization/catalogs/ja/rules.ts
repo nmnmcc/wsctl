@@ -227,6 +227,7 @@ export const rule: Messages["rule"] = {
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
   module_settings_incomplete: "設定または秘密の値が入力されていません",
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
+  merchant_differs: "新しい値は別のアカウントのもの",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",

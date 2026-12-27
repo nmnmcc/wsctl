@@ -12,6 +12,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Equal,
   Option,
   Predicate,
   Record,
@@ -35,6 +36,7 @@ import {
   type AuthorityName,
   type GatewayName,
   type GatewayView,
+  Merchant,
   type ModuleInput,
   type ModuleName,
   ModuleSettings,
@@ -65,7 +67,12 @@ import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
 import { Vault } from "./security/Vault.ts";
 
-const Stored = Schema.Struct({ enabled: Schema.Boolean, sealed: Schema.Uint8ArrayFromBase64 });
+const Stored = Schema.Struct({
+  enabled: Schema.Boolean,
+  sealed: Schema.Uint8ArrayFromBase64,
+  /** Whose account it is at a payment provider, if that has said so. */
+  merchant: Schema.optionalKey(Merchant),
+});
 const Settings = Schema.fromJsonString(Schema.JsonObject);
 
 type Key = `${AccountKind}:${ModuleName}`;
@@ -87,8 +94,8 @@ const sealedOf = Effect.fnUntraced(function* (settings: Schema.JsonObject) {
 const unsealed = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
   const row = Array.head(rows);
   if (Option.isNone(row)) return Option.none();
-  const { enabled, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
-  return Option.map(yield* Effect.option(settingsIn(sealed)), (settings) => ({ enabled, settings }));
+  const { enabled, merchant = null, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
+  return Option.map(yield* Effect.option(settingsIn(sealed)), (settings) => ({ enabled, merchant, settings }));
 });
 
 const stored = { value: tables.settings.value };
@@ -155,7 +162,7 @@ interface Account {
   readonly enabled: boolean;
   readonly settings: Schema.JsonObject;
 }
-type Before = Option.Option<Account>;
+type Before = Option.Option<Account & { readonly merchant: Merchant | null }>;
 
 /**
  * The settings of a form together with the secrets that it left out, which
@@ -192,6 +199,10 @@ const trials = {
   connector: ({ trial }: Connector) => trial ?? undefined,
 } as const;
 
+/** Whose account it is, as far as that is known. Whoever does not say so has nothing against the account. */
+type MerchantOf<Opened> = (opened: Opened) => Gateway["merchant"];
+const nobodySays = () => undefined;
+
 /** Says whether there was something to try. */
 const tried = (trial: Effect.Effect<void, ModuleError> | undefined): Effect.Effect<boolean, ModuleError> =>
   trial === undefined ? Effect.succeed(false) : Effect.as(trial, true);
@@ -207,6 +218,9 @@ interface Saving<Opened, Next, NextNeeds, Fits, FitsNeeds> {
   /** What is to be stored, by what is there. */
   readonly next: (module: AccountModule<unknown, unknown>, before: Before) => Effect.Effect<Account, Next, NextNeeds>;
   readonly trialOf: TrialOf<Opened>;
+  readonly merchantOf: MerchantOf<Opened>;
+  /** Whether only a secret is replaced, so that it has to be the same account as before. */
+  readonly isSame: boolean;
   /** Whether the account can be used here, once it lets wsctl in. */
   readonly fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>;
   /** For how long what was signed with a secret still counts once there is another. */
@@ -253,25 +267,40 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   kind: AccountKind,
   modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
   name: ModuleName,
-  { endsOn, fits, formerFor, next, trialOf }: Saving<Opened, Next, NextNeeds, Fits, FitsNeeds>,
+  { endsOn, fits, formerFor, isSame, merchantOf, next, trialOf }: Saving<Opened, Next, NextNeeds, Fits, FitsNeeds>,
   noted: (module: Module) => Effect.Effect<void, Noted, NotedNeeds>,
 ) {
   const module = yield* moduleIn(modules, name);
   const key: Key = `${kind}:${name}`;
   const connection = { _tag: "Module", kind, name } as const;
   const wanted = yield* next(module, yield* settingsOf(key));
+  const opened = wanted.enabled ? Option.some(yield* module.open(wanted.settings)) : Option.none();
   const [took, isTested] = yield* Effect.timed(
-    wanted.enabled
-      ? Effect.flatMap(module.open(wanted.settings), (account) => Effect.tap(tried(trialOf(account)), fits(account)))
-      : Effect.succeed(false),
+    Option.match(opened, {
+      onNone: () => Effect.succeed(false),
+      onSome: (account) => Effect.tap(tried(trialOf(account)), fits(account)),
+    }),
   );
+  const found = yield* Option.match(Option.flatMapNullishOr(opened, merchantOf), {
+    onNone: () => Effect.succeed(null),
+    onSome: Effect.orElseSucceed(() => null),
+  });
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const before = yield* unsealed(yield* writer.select(stored).from(tables.settings).where(at(key)).for("update"));
       const after = yield* next(module, before);
+      const former = Option.getOrNull(Option.flatMapNullishOr(before, Struct.get("merchant")));
+      if (isSame && former !== null && found !== null && found.id !== former.id) {
+        return yield* new Refused({ rule: "merchant_differs", detail: found.name });
+      }
+      // As long as nobody says otherwise, it is the one that it was.
+      const isAsBefore = isSame || Option.exists(before, ({ settings }) => Equal.equals(settings, after.settings));
+      const merchant = found ?? (isAsBefore ? former : null);
       const sealed = yield* sealedOf(after.settings);
-      const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ enabled: after.enabled, sealed }));
+      const value = yield* Effect.orDie(
+        Schema.encodeEffect(Stored)({ enabled: after.enabled, sealed, ...(merchant === null ? {} : { merchant }) }),
+      );
       yield* writer
         .insert(tables.settings)
         .values({ key, value })
@@ -279,6 +308,7 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
       yield* noteSecrets(connection, module, { before, after, formerFor, endsOn });
       yield* noted(module);
       if (isTested) yield* ConnectionTests.keep(connection, null, took);
+      return undefined;
     }),
   );
 });
@@ -290,6 +320,7 @@ const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
   { enabled, name, settings: entered }: ModuleInput,
   trialOf: TrialOf<Opened>,
   fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>,
+  merchantOf: MerchantOf<Opened> = nobodySays,
 ) {
   const given = yield* jsonOf(entered);
   yield* saveModule(
@@ -300,6 +331,8 @@ const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
       next: (module, before) =>
         Effect.map(completed(before, given, module), (settings): Account => ({ enabled, settings })),
       trialOf,
+      merchantOf,
+      isSame: false,
       fits,
       formerFor: null,
       endsOn: null,
@@ -317,7 +350,7 @@ export const saveGateway = Effect.fn("Modules.saveGateway")(function* <E, R>(
   fits: (opened: Gateway) => Effect.Effect<void, E, R>,
 ) {
   const { gateway: modules } = yield* Registry;
-  yield* saveForm("gateway", modules, input, trials.gateway, fits);
+  yield* saveForm("gateway", modules, input, trials.gateway, fits, Struct.get("merchant"));
 });
 
 export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: ModuleInput) {
@@ -356,6 +389,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
   const change = <Nature, Opened>(
     modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
     trialOf: TrialOf<Opened>,
+    merchantOf: MerchantOf<Opened> = nobodySays,
   ) =>
     saveModule(
       kind,
@@ -376,6 +410,8 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
           };
         }),
         trialOf,
+        merchantOf,
+        isSame: true,
         fits: nothingMore,
         formerFor: spans[former],
         endsOn,
@@ -390,7 +426,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
       }),
     );
   const changes = {
-    gateway: () => change(registry.gateway, trials.gateway),
+    gateway: () => change(registry.gateway, trials.gateway, Struct.get("merchant")),
     registrar: () => change(registry.registrar, trials.registrar),
     authority: () => change(registry.authority, trials.authority),
     accessPoint: () => change(registry.accessPoint, trials.accessPoint),
@@ -454,13 +490,16 @@ const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
     currencies: Option.getOrNull(Option.flatMapNullishOr(set, ({ currencies }) => currencies)),
     keeps: Option.exists(set, ({ charge }) => charge !== undefined),
     isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)),
+    merchant: Option.getOrNull(
+      Option.flatMapNullishOr(yield* settingsOf(`gateway:${module.name}`), ({ merchant }) => merchant?.name),
+    ),
   } satisfies AccountView;
 });
 
 /** Every payment provider that the plugins bring, set up or not. */
 export const gatewayList = Effect.flatMap(Registry, ({ gateway: modules }) =>
   Effect.forEach(modules.values(), (module) =>
-    Effect.map(gatewayView(module), (view): GatewayView => Struct.omit(view, ["isTest"])),
+    Effect.map(gatewayView(module), (view): GatewayView => Struct.omit(view, ["isTest", "merchant"])),
   ),
 ).pipe(Effect.withSpan("Modules.gatewayList"));
 
@@ -473,7 +512,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     gateway: gateways,
     registrar: registrars,
   } = yield* Registry;
-  const plain = { notifications: null, currencies: null, keeps: false, isTest: null };
+  const plain = { notifications: null, currencies: null, keeps: false, isTest: null, merchant: null };
   const plainly = (modules: ReadonlyMap<ModuleName, AccountModule<unknown, unknown>>) =>
     Effect.map(
       Effect.flatMap(moduleIn(modules, name), (module) => moduleView(kind, module)),

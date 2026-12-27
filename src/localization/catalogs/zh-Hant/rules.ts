@@ -229,6 +229,7 @@ export const rule: Messages["rule"] = {
   hook_not_encrypted: "位址不以 https:// 開頭",
   hook_out_of_reach: "位址不在網際網路上，也不在 WSCTL_REACHABLE_NETWORKS 中",
   module_unavailable: "控制面板、註冊商、郵件伺服器或儲存服務不支援",
+  merchant_differs: "新的值屬於另一個帳戶",
   module_unreachable: "無法連線至控制面板、註冊商、付款平台、郵件伺服器、儲存服務或其他系統",
   only_staff: "僅員工可執行此操作",
   number_given: "編號不大於最後使用的編號",

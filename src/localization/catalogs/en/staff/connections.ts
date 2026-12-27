@@ -73,6 +73,7 @@ export const connections = {
   passed: "Passed",
   untested: "No test yet",
   configuration: "Configuration",
+  merchant: "Account",
   noticesTo: "Address for notifications",
   /** The secrets that are stored, such as keys. */
   secrets: "Credentials",

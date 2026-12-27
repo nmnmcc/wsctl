@@ -49,7 +49,8 @@ one and leaves every other setting as it is:
 
 1. Make the new key at the provider, and leave the old one valid for now.
 2. Press **Replace** at the key in wsctl, and enter the new one. wsctl tries it first. One that does not work is not
-   stored, and the old one stays in use.
+   stored, and the old one stays in use. Neither is a key of another account at Stripe, Mollie or GoCardless, as the
+   cards and mandates that customers keep belong to the old one. If you do want to change the account, press **Edit**.
 3. Delete the old key at the provider.
 
 A provider that signs its notifications may have sent some with the old secret just before. For those, choose how long the

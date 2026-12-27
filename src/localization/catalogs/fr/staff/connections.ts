@@ -88,6 +88,7 @@ export const connections: StaffTexts["connections"] = {
   passed: "Réussi",
   untested: "Aucun test",
   configuration: "Configuration",
+  merchant: "Compte",
   noticesTo: "Adresse pour les notifications",
   secrets: "Identifiants",
   changedAt: "Saisie",

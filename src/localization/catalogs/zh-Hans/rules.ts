@@ -229,6 +229,7 @@ export const rule: Messages["rule"] = {
   hook_not_encrypted: "地址不以 https:// 开头",
   hook_out_of_reach: "地址不在互联网上，也不在 WSCTL_REACHABLE_NETWORKS 中",
   module_unavailable: "控制面板、注册商、邮件服务器或存储服务不支持",
+  merchant_differs: "新的值属于另一个账户",
   module_unreachable: "无法连接控制面板、注册商、支付平台、邮件服务器、存储服务或其他系统",
   only_staff: "仅员工可执行此操作",
   number_given: "编号不大于最后使用的编号",

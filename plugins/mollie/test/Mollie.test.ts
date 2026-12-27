@@ -423,6 +423,18 @@ layer(database())("Mollie", (it) => {
     }),
   );
 
+  it.effect("says for which website a key is, and whether for tests", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(mollie, settings, {
+        "GET /v2/profiles/me": {
+          status: 200,
+          body: '{"resource":"profile","id":"pfl_85dxyKqNHa","mode":"live","name":"Aoi Hosting"}',
+        },
+      });
+      assert.deepStrictEqual(yield* gateway.merchant, { id: "pfl_85dxyKqNHa live", name: "Aoi Hosting" });
+    }),
+  );
+
   it.effect("says when it does not accept the key", () =>
     Effect.gen(function* () {
       const { gateway } = yield* play(mollie, settings, {
