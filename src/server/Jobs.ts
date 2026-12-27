@@ -21,6 +21,7 @@ import {
   MailId,
   type OccasionId,
   type PayMethodId,
+  type PushBrowserId,
   type ServerId,
   type ServiceId,
   type SettingsPlanId,
@@ -28,7 +29,7 @@ import {
   type TrialId,
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
-import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
+import { type Message, type NetworkMessage, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 import type { AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import type { StaffNotice } from "#domain/Vocabulary";
 
@@ -69,6 +70,7 @@ const laneOf = Job.match({
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
   RenewForOther: (): Lane => "work",
+  Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   WatchedNames: (): Lane => "upkeep",
@@ -418,6 +420,10 @@ export const deliver = (deliveryId: DeliveryId, invoiceId: InvoiceId) =>
 /** Reads a mailbox, unless that is about to happen already. */
 export const readMailbox = (accountId: MailAccountId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mailbox", accountId }, { id: `mailbox:${accountId}` }));
+
+/** Has a browser show what is new about the network. */
+export const push = (browserId: PushBrowserId, message: NetworkMessage) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Push", browserId, message }));
 
 /** Sends a message. One that lets its reader into an account can only go to one person, at a given address. */
 export const mail: {

@@ -8,4 +8,5 @@ export const feed: Messages["feed"] = {
   due: (what, name) => `${what}：${name}`,
   issue: (title, status) => `${title}（${status}）`,
   outage: (parts) => `${parts}无法访问`,
+  begins: (moment) => `开始时间：${moment}`,
 };

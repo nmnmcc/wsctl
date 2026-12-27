@@ -24,6 +24,7 @@ import * as DnsKeys from "./DnsKeys.ts";
 import { barring, connector, lookingUp } from "./Guard.ts";
 import { exchange, glance, isSuccess, json } from "./Http.ts";
 import { Links } from "./Links.ts";
+import { Makers } from "./Makers.ts";
 import { unreachable } from "./ModuleError.ts";
 import { NameServers } from "./NameServers.ts";
 import { rdapAddress, Registries } from "./Registries.ts";
@@ -133,6 +134,12 @@ export const linksWithin = Effect.fnUntraced(function* (admits: Admits) {
   });
 });
 
+/** Hands notices to the makers of browsers, if a rule admits where they are. */
+export const makersWithin = Effect.fnUntraced(function* (admits: Admits) {
+  const client = HttpClient.withScope(yield* clientOf({ connect: connector(admits) }, yield* Effect.scope));
+  return Makers.of({ hand: (request) => Effect.map(glance(client, request), ({ status }) => status) });
+});
+
 /** So many addresses are asked at most. Others would hardly answer if none of these does. */
 const mostServers = 4;
 
@@ -232,6 +239,7 @@ export const layer = Layer.mergeAll(
   Layer.effect(Registries, registriesWithin(onTheInternet)),
   // Such an address may well be one without encryption. Nothing is told there but which file is meant.
   Layer.effect(Links, linksWithin(isPublic)),
+  Layer.effect(Makers, makersWithin(onTheInternet)),
   Layer.effect(NameServers, nameServersWithin({ admits: isPublic, port: 53 })),
   Layer.succeed(Certificates, Certificates.of({ read: readCertificate })),
 );

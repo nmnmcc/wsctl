@@ -8,6 +8,7 @@ import { EmailLogId, NetworkIssueId } from "../Ids.ts";
 import { MailEntry, MailFilter, MailSummary, MailView } from "../Mail.ts";
 import { NewsInput, Subscription } from "../News.ts";
 import { Page } from "../Page.ts";
+import { PushKey } from "../Pushes.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -44,6 +45,8 @@ export class FollowingApi extends HttpApiGroup.make("following")
     HttpApiEndpoint.get("get", "/network-following", { success: Following, error }),
     /** Chooses about what of the network mails are sent, and to whom. */
     HttpApiEndpoint.put("choose", "/network-following", { payload: FollowingInput, error }),
+    /** With what a browser agrees to notices about the network, before it is chosen as one that shows them. */
+    HttpApiEndpoint.post("pushKey", "/network-following/push-key", { success: PushKey, error }),
     /** Whether mails are sent about an outage or planned work. */
     HttpApiEndpoint.get("ofIssue", "/network-issues/:id/following", { params: issue, success: IssueFollowing, error }),
     /** Has mails sent about an outage or planned work, or no more of them, whatever is followed otherwise. */

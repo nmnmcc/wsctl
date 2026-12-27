@@ -34,6 +34,8 @@ const {
   mailAccounts,
   payMethods,
   productTrials,
+  pushBrowsers,
+  pushKeys,
   quoteOrders,
   servers,
   services,
@@ -73,6 +75,8 @@ export const places: ReadonlyArray<Place> = [
   { of: "others", table: formerSettings, sealed: formerSettings.sealed },
   { of: "others", table: keptCalls, sealed: keptCalls.answer },
   { of: "others", table: productTrials, sealed: productTrials.password },
+  { of: "others", table: pushKeys, sealed: pushKeys.sealed },
+  { of: "others", table: pushBrowsers, sealed: pushBrowsers.secret },
 ];
 
 /** How much is lost, by where it was. Nothing is opened for that. */

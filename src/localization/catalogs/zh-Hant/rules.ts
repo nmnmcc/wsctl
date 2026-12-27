@@ -184,6 +184,7 @@ export const rule: Messages["rule"] = {
   name_not_renewable: "網域目前無法在此續費",
   redirect_exists: "此路徑已有轉寄",
   redirect_in_circle: "目標會返回到此位址",
+  notices_not_allowed: "瀏覽器未允許通知",
   premium_yearly: "溢價網域每次僅限一年",
   domain_ascii_only: "此網域後綴僅限字母 a 至 z、數字和連字號",
   domain_language: "僅含 a 至 z 以外字母的名稱有語言",

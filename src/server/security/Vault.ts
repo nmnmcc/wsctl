@@ -43,6 +43,7 @@ export type Purpose =
   | "phonePin"
   | "plugin"
   | "provider"
+  | "push"
   | "puzzle"
   | "recoveryCodes"
   | "server"
