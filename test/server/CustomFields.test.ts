@@ -295,6 +295,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
           draft,
           sender: usualSender,
           isMarketing: false,
+          substitute: null,
           promotionId: null,
           portion: 10,
           minutes: 1,

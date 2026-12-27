@@ -346,6 +346,8 @@ export const Message = Schema.TaggedUnion({
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
+    /** The language that readers get for whom there is no text in theirs, before that of the operator. */
+    substitute: Schema.optionalKey(Language),
     about: About,
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),

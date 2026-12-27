@@ -593,6 +593,7 @@ export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
       "sender",
       "conditions",
       "draft",
+      "substitute",
       "isMarketing",
       "promotionId",
       "portion",
@@ -635,13 +636,14 @@ const moved = Effect.fnUntraced(function* (
 
 /** The mail of a campaign to one customer. It is about them, so that it can name what they have. */
 const mailTo = (
-  { draft, isMarketing, sender }: Pick<Campaign, "draft" | "isMarketing" | "sender">,
+  { draft, isMarketing, sender, substitute }: Pick<Campaign, "draft" | "isMarketing" | "sender" | "substitute">,
   customerId: CustomerId,
   mailId: MailId,
 ) =>
   mailKept(mailId, customerId, {
     _tag: "Custom",
     draft,
+    ...(substitute === null ? {} : { substitute }),
     about: { _tag: "Customer", id: customerId },
     templateId: null,
     sender,

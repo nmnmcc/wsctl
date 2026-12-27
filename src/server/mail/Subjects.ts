@@ -137,6 +137,8 @@ export interface Ticket {
 export type Template = Pick<typeof tables.mailTemplates.$inferSelect, "delivery" | "drafts"> & {
   readonly id?: TemplateId;
   readonly files: ReadonlyArray<StoredFile>;
+  /** The language for readers in whose language it has nothing, before that of the operator. */
+  readonly substitute?: Language;
 };
 
 interface About<Told extends Facts> {
@@ -2433,6 +2435,7 @@ const written = Effect.fnUntraced(function* ({
   draft,
   files = [],
   sender,
+  substitute,
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
@@ -2455,6 +2458,7 @@ const written = Effect.fnUntraced(function* ({
           : { ...usualDelivery, senderName: sender.name, senderAddress: sender.address },
       files: [...(begun?.files ?? []), ...along],
       drafts: draft,
+      ...(substitute === undefined ? {} : { substitute }),
     },
   };
 });

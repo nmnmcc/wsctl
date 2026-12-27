@@ -389,6 +389,9 @@ A campaign is a draft until you send it, and until then you can change everythin
 typing for two seconds. **Begin with a template** puts the
 words of one of your templates, or of a message of wsctl, in the place of the text.
 
+Each customer gets it in their language, if it has a text in that. Whoever has none gets the **Substitute language**, if you choose
+one, and otherwise yours, or whichever there is.
+
 It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
 [mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
 

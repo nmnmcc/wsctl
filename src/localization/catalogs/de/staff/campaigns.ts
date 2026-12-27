@@ -105,6 +105,8 @@ export const campaigns: StaffTexts["campaigns"] = {
   },
   answer: "Antwort",
   promotionHint: "Bestellungen mit diesem Code nach der E-Mail zählen als ihr Ergebnis",
+  substitute: "Ersatzsprache",
+  substituteHint: "Für alle, in deren Sprache es keinen Text gibt",
   reactions: { ordered: "Mit dem Code bestellt", answered: "Beantwortet", ended: "Innerhalb von 14 Tagen abbestellt" },
   nobody: "Keine Empfänger",
   customer: "Kundenkonto",
