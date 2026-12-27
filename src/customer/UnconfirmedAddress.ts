@@ -1,10 +1,11 @@
 /** Asks a person to confirm their address, and sends them the link for it once more. */
 import { Schema } from "effect";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Icon } from "#components/Icon";
+import { Reread } from "#components/Rereading";
 import type { CustomerVisit } from "#domain/Site";
 
 import { commands } from "./Client.ts";
@@ -21,7 +22,7 @@ class AskForLink extends UiHttpApi.CommandService<AskForLink>()("customer/AskFor
 }) {}
 const SendAgain = Action.make("SendAgain", Schema.Null, { command: AskForLink, args: () => ({}) });
 
-const Message = UiSchema.TaggedEnum({ Sent: {} });
+const Message = UiSchema.TaggedEnum({ Sent: {}, CameBack: {} });
 
 export const UnconfirmedAddress = Html.component({
   name: "UnconfirmedAddress",
@@ -32,7 +33,12 @@ export const UnconfirmedAddress = Html.component({
 })
   .make({
     init: () => ({ hasSentLink: false }),
-    update: { Sent: () => ({ hasSentLink: true }) },
+    update: {
+      Sent: () => ({ hasSentLink: true }),
+      CameBack: ($) => $.run(Reread.make().pipe(Command.asNoop)),
+    },
+    // They read the mail in another window or on another device, and have confirmed the address there when they come back.
+    subscriptions: () => [HtmlSubscription.onWindow("focus", () => Message.CameBack())],
     view: (h, { hasSentLink }) => {
       const { frame } = h.reads.texts;
       return h.div
@@ -49,4 +55,4 @@ export const UnconfirmedAddress = Html.component({
         );
     },
   })
-  .pipe(Component.provide(AskForLink.layer));
+  .pipe(Component.provide([AskForLink.layer, Reread.layer]));

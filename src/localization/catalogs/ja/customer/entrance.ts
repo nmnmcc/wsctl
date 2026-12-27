@@ -25,6 +25,8 @@ export const entrance: CustomerTexts["entrance"] = {
     email: "アカウントのメールアドレス",
     proof: "確認方法",
   },
+  /** Above the sign-in, for whoever was signed in until now. */
+  over: "セッションの有効期限切れ、またはほかの端末での終了",
   verify: {
     confirm: "確認",
     done: "メールアドレスを確認しました",
@@ -35,7 +37,11 @@ export const entrance: CustomerTexts["entrance"] = {
     mail: "メール",
     returnable: "取り消し期限",
     replace: "変更",
-    replaced: "メールアドレスを変更しました",
+    name: "名前",
+    unknown: "見覚えのないアカウントや端末がある場合、ほかの人がこのアドレスを使用しています",
+    keep: "確認してログインを維持",
+    signOut: "確認してすべての端末をログアウト",
+    signInFirst: "変更にはログインが必要です",
   },
   enter: {
     isUsed: "使用済み",

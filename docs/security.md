@@ -175,7 +175,7 @@ to sign in with. Staff are not bound by it.
 
 Whoever makes an account by themselves has shown with a code that the address is theirs. An order makes one without that, so that
 nobody has to look for a mail before they can buy something, and staff may mistype an address. So anybody can have an account with the
-address of somebody else. wsctl sends a link to such an address, and until it is opened by whoever is signed in with it, the
+address of somebody else. wsctl sends a link to such an address, and until somebody has confirmed the address with it, the
 address says nothing about who they are. **Require a confirmed email address for orders** only decides whether they can
 order before. Without the confirmation
 
@@ -195,7 +195,13 @@ order before. Without the confirmation
   address that may be that of a stranger. For the same reason they cannot wait for a
   [product that is sold out](billing.md#products-that-are-sold-out).
 
-If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
+The link works in every browser, as people order at a desk and read their mails on the phone. Where nobody is signed in, the page
+names the account, the devices that are signed in and what was set up to sign in with, and asks whether its reader has created
+the account. If they say so, the address is confirmed, and those devices stay signed in. Whoever has signed in since the page was
+opened does not. The link says that the address is confirmed if somebody opens it once more. Whoever is signed in themselves is asked
+nothing, and is signed out everywhere else.
+
+If they have not created it, or come with a [code from a mail](#signing-in) or a link for a new password first, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
 and the password and what had been connected to sign in with count no more. They choose a password of their own then. What the
 other person was just about to change comes too late.

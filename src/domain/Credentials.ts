@@ -1,10 +1,12 @@
 /** What people type to sign in and to change how they do. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 
+import { SessionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
+import { SessionView } from "./Sessions.ts";
 import { Email, Line } from "./Text.ts";
 import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
 
@@ -189,17 +191,51 @@ export const PasswordChange = Schema.Struct({ password: NewPassword });
 
 export const EmailChange = Schema.Struct({ email: Email });
 
-/** What the link does that was sent to an address, for whoever is signed in and has asked for it. */
-export const AddressProof = Schema.Struct({
-  /** With what they sign in now. It is the same if they only show that it is theirs. */
-  from: Email,
-  to: Email,
-  /** Where the mails about their accounts go, which changes nothing of. */
-  accounts: Schema.Array(Email),
-  /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
-  returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
+/** So many places are named to whoever confirms an address. They are signed out in any other. */
+export const mostPlaces = 20;
+
+/** What the link does that was sent to an address, for whoever opens it. */
+export const AddressProof = Schema.TaggedUnion({
+  /** It was shown already that the address is theirs, with this link or in another way. */
+  Confirmed: { email: Email },
+  /** It shows that the address is theirs with which somebody signs in. */
+  Confirms: {
+    email: Email,
+    /** Who they say that they are. */
+    name: Schema.String,
+    /**
+     * Where somebody is signed in with it. That can be somebody else than whoever reads the mails, and only they can tell.
+     * There is nothing to tell for whoever is signed in themselves.
+     */
+    places: Schema.Array(Schema.Struct(Struct.pick(SessionView.fields, ["createdAt", "device", "id", "ip"]))),
+    /** What has been set up to sign in with it, besides codes from mails. */
+    ways: Schema.Array(SignInWay),
+  },
+  /** It has whoever is signed in sign in with the address from then on. */
+  Moves: {
+    /** With what they sign in now. */
+    from: Email,
+    to: Email,
+    /** Where the mails about their accounts go, which changes nothing of. */
+    accounts: Schema.Array(Email),
+    /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
+    returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
+  },
+  /** It would do that for somebody who is not signed in in this browser, and does nothing without them. */
+  SignInFirst: {},
 });
 export type AddressProof = typeof AddressProof.Type;
+
+/** Whoever follows the link that was sent to an address. */
+export const AddressAnswer = Schema.Struct({
+  token: LinkToken,
+  /**
+   * If they say that all is theirs that `Confirms` has named: the places. They stay signed in there, and with what was set
+   * up. Without that, everybody is signed out and nothing of it lets anybody in any more.
+   */
+  known: Schema.NullOr(Schema.Array(SessionId).check(Schema.isMaxLength(mostPlaces))),
+});
+export type AddressAnswer = typeof AddressAnswer.Type;
 
 /** A change of an address that can still be taken back. */
 export const AddressReturn = Schema.Struct({

@@ -64,9 +64,14 @@ export const OrderCard = <M, C extends View.Children<M>>(
     h,
     words,
     store,
-    { quote: known?.quote ?? null, lines: linesOf(known), onRemove, isWaiting: isAwaited || priced.waiting },
+    {
+      quote: known?.quote ?? null,
+      lines: linesOf(known),
+      place: TaxPlace(h, {}),
+      onRemove,
+      isWaiting: isAwaited || priced.waiting,
+    },
     wrong !== null && Wrong(h, wrong),
     h.div.class("order-ways").children(...waysOn(isOff)),
-    TaxPlace(h, {}),
   );
 };

@@ -11,6 +11,8 @@ import {
   CodeRequest,
   Confirmation,
   ConfirmationAnswer,
+  AddressAnswer,
+  AddressProof,
   AddressReturn,
   Joining,
   LinkToken,
@@ -208,6 +210,17 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       payload: Schema.Struct({ token: LinkToken }),
       error,
     }),
+    /** What the link does that was sent to an address. `null` if it does not work any more. */
+    HttpApiEndpoint.get("verificationLink", "/email-verification", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(AddressProof),
+      error,
+    }),
+    /**
+     * Shows with the link whose the address is, which takes no session. Only whoever is signed in can sign in with another
+     * one from then on. The address before gets a link with which that is taken back within seven days.
+     */
+    HttpApiEndpoint.post("verifyEmail", "/email-verification", { payload: AddressAnswer, error }),
     /**
      * What the link takes back that was sent to the address with which somebody signed in before. `null` if that is over.
      */

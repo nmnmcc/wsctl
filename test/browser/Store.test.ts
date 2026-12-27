@@ -1,7 +1,7 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Function, Record, Schedule, String } from "effect";
-import type { Locator } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
@@ -47,6 +47,8 @@ const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
   nameservers: [],
   isSigned: false,
 });
+
+const fieldOf = (page: Page, name: string) => page.locator(`main form [name="${name}"]`);
 
 layer(services, {
   timeout: "2 minutes",
@@ -714,6 +716,103 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("change the country, the currency and the language, and nothing else that was chosen", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB", viewport: wide }));
+      const problems = listenTo(page);
+      const visits = Array.empty<string>();
+      page.on("request", (request) => {
+        if (request.isNavigationRequest()) visits.push(request.url());
+      });
+      const main = page.locator("main");
+      const due = main.locator(".order-due strong");
+      const country = main.getByRole("combobox", { name: /^(?:Country|Land)/u });
+      const backups = main.getByRole("checkbox", { name: /^(?:Hourly backups|Stündliche Sicherungen)/u });
+      const foot = page.locator("footer");
+      // Whoever has come by a link for another country can still say that they are elsewhere.
+      yield* asked(() =>
+        page.goto(at("/store/web-hosting/starter?country=JP&domain=own"), { waitUntil: "networkidle" }),
+      );
+      yield* asked(() => main.locator('[name="domain.name"]').fill("flow.example"));
+      yield* asked(() => main.locator('[name="cycle"][value="annually"]').check());
+      yield* asked(() => backups.check());
+      yield* asked(() => due.getByText("€88.00").waitFor());
+      const before = visits.length;
+      const isKept = Effect.gen(function* () {
+        assert.strictEqual(yield* asked(() => main.locator('[name="domain.name"]').inputValue()), "flow.example");
+        assert.isTrue(yield* asked(() => main.locator('[name="cycle"][value="annually"]').isChecked()));
+        assert.isTrue(yield* asked(() => backups.isChecked()));
+      });
+
+      yield* asked(() => country.selectOption("DE"));
+      yield* asked(() =>
+        main
+          .getByText(/19%.*Germany/u)
+          .first()
+          .waitFor(),
+      );
+      yield* isKept;
+      yield* asked(() => foot.getByRole("link", { name: "USD" }).click());
+      yield* asked(() => due.getByText("$").waitFor());
+      yield* isKept;
+      yield* asked(() => foot.getByRole("link", { name: "Deutsch" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Zur Kasse" }).waitFor());
+      yield* asked(() =>
+        main
+          .getByText(/19\s%.*Deutschland/u)
+          .first()
+          .waitFor(),
+      );
+      yield* isKept;
+      assert.strictEqual(yield* asked(() => page.locator("html").getAttribute("lang")), "de");
+      assert.strictEqual(yield* asked(() => country.inputValue()), "DE");
+      assert.lengthOf(visits, before);
+      yield* looks(page, problems);
+
+      // It is so from the next page on as well, and what the link has said does not come back.
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => page.locator("html").getAttribute("lang")), "de");
+      assert.strictEqual(yield* asked(() => country.inputValue()), "DE");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("speak another language to a visitor and to a customer who are filling something in", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const stranger = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB", viewport: wide }));
+      const strangerProblems = listenTo(stranger);
+      yield* asked(() => stranger.goto(at("/store")));
+      yield* fillCart(stranger);
+      yield* checkOut(stranger);
+      yield* asked(() => fieldOf(stranger, "account.name").fill("Sam Reed"));
+      yield* asked(() => fieldOf(stranger, "order.notes").fill("Not before March."));
+      yield* asked(() => stranger.locator("footer").getByRole("link", { name: "Deutsch" }).click());
+      yield* asked(() => stranger.getByRole("heading", { name: "Kasse" }).waitFor());
+      assert.strictEqual(yield* asked(() => fieldOf(stranger, "account.name").inputValue()), "Sam Reed");
+      assert.strictEqual(yield* asked(() => fieldOf(stranger, "order.notes").inputValue()), "Not before March.");
+      assert.deepStrictEqual(strangerProblems, []);
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const speak = (language: string) => page.locator("footer").getByRole("button", { name: language }).click();
+      yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+      yield* asked(() => fieldOf(page, "company").fill("Analytical Engines"));
+      yield* asked(() => speak("English"));
+      yield* asked(() => page.locator("html[lang=en]").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Save" }).first().waitFor());
+      assert.strictEqual(yield* asked(() => fieldOf(page, "company").inputValue()), "Analytical Engines");
+      yield* asked(() => speak("Deutsch"));
+      yield* asked(() => page.locator("html[lang=de]").waitFor());
+      assert.strictEqual(yield* asked(() => fieldOf(page, "company").inputValue()), "Analytical Engines");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("say what keeps a domain from moving here, and take its transfer code after the order", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -849,7 +948,7 @@ layer(services, {
       const due = asked(() => page.locator("main .order-due strong").innerText());
       const before = yield* due;
       yield* asked(() => land.selectOption("JP"));
-      yield* asked(() => page.getByText("Japan", { exact: false }).first().waitFor());
+      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
       yield* asked(() => said.waitFor({ state: "detached" }));
       assert.notStrictEqual(yield* due, before);
       // Domains are taxed as well, and for the country that was chosen.

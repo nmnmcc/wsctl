@@ -165,7 +165,8 @@ export const CustomerRoute = Route.union({
     },
   }),
 
-  SignIn: Route.make("/login", { search: { next: text } }),
+  /** `over` is there if somebody was signed in until now. */
+  SignIn: Route.make("/login", { search: { next: text, over: Schema.optionalKey(Schema.Literal("yes")) } }),
   /** Whoever has forgotten the password, or signs in without it, goes on there with a code from a mail. */
   SignInCode: Route.make("/login/code", {
     search: { next: text, for: Schema.optionalKey(Schema.Literal("password")) },
@@ -425,6 +426,7 @@ const open: ReadonlyArray<Name> = [
   "ServicePassword",
   "ForwardConsent",
   "GuestPanel",
+  "VerifyEmail",
   "Invitation",
   "Enter",
   "Unsubscribe",
@@ -469,17 +471,8 @@ const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
 export const isSecret = (route: CustomerRoute): boolean =>
   letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
 
-/**
- * Where a visitor signs in who wants to a page. Whoever has ordered without an account has no password, and opens the link
- * that proves their address on the telephone: a code from a mail lets everybody in, and proves the address as well.
- */
-export const doorTo = ({ _tag }: CustomerRoute, next: string | undefined): string => {
-  const search = next === undefined ? {} : { next };
-  return _tag === "VerifyEmail" ? CustomerRoute.SignInCode.href({ search }) : CustomerRoute.SignIn.href({ search });
-};
-
 /** The pages for who is signed in, whether or not they have chosen an account. */
-const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];
+const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** Whether a page only leads to one of them, such as the sign-in for whoever is to say who they are. */

@@ -173,6 +173,17 @@ const linkIn = Effect.fnUntraced(function* (table: keyof typeof links, email: st
     : yield* new Cause.NoSuchElementError(`${email} has no link in ${table}`);
 });
 
+/** The same for the mail in which somebody is asked to confirm the address with which they sign in. */
+const confirming = Effect.fnUntraced(function* (email: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const token = Base64Url.encode(email);
+  const found = yield* sql`
+    UPDATE tokens SET digest = sha256(convert_to(${token}, 'UTF8')) WHERE purpose = 'verify' AND email = ${email} RETURNING email`;
+  return Array.isReadonlyArrayNonEmpty(found)
+    ? `${path}/verify/${token}`
+    : yield* new Cause.NoSuchElementError(`${email} was not asked to confirm it`);
+});
+
 /** Offers a payment provider that is set up already. When staff do so, wsctl asks it whether it works. */
 const offered = Effect.fnUntraced(function* (gateway: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -201,6 +212,8 @@ export class Installation extends Context.Service<
     readonly forwardTo: (email: string) => Effect.Effect<string>;
     /** The address of the page on which somebody leaves a payment method, once a mail has asked them for one. */
     readonly methodLinkTo: (email: string) => Effect.Effect<string>;
+    /** The address of the page on which somebody confirms the address with which they have ordered. */
+    readonly confirmationOf: (email: string) => Effect.Effect<string>;
     /** Offers a payment provider that is set up, without asking it. */
     readonly offer: (gateway: string) => Effect.Effect<void>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
@@ -288,6 +301,7 @@ export class Installation extends Context.Service<
       const passOf = (email: string) => Effect.orDie(within(name, linkIn("passes", email)));
       const forwardTo = (email: string) => Effect.orDie(within(name, linkIn("forward_consents", email)));
       const methodLinkTo = (email: string) => Effect.orDie(within(name, linkIn("method_links", email)));
+      const confirmationOf = (email: string) => Effect.orDie(within(name, confirming(email)));
       const offer = (gateway: string) => Effect.orDie(within(name, offered(gateway)));
       return Installation.of({
         url,
@@ -298,6 +312,7 @@ export class Installation extends Context.Service<
         passOf,
         forwardTo,
         methodLinkTo,
+        confirmationOf,
         offer,
         serveAlso: serve,
       });

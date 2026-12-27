@@ -181,6 +181,14 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       }),
     keepLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.keepLink(token))),
     keepSecondStep: ({ payload: { token } }) => asStranger(operation(Credentials.keepByLink(token))),
+    verificationLink: ({ query: { token } }) =>
+      Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), (session) =>
+        Effect.andThen(beyond, inquiry(Credentials.verificationLink(token, session))),
+      ),
+    verifyEmail: ({ payload }) =>
+      Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), (session) =>
+        asStranger(Credentials.verifyEmail(payload, session)),
+      ),
     returnLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.returnLink(token))),
     restoreEmail: ({ payload: { token } }) => Effect.flatMap(asStranger(Entrance.restoreEmail(token)), keepUnderWay),
     entryLinkEnd: ({ query: { token } }) => Effect.andThen(beyond, inquiry(EntryLinks.endOf(token))),

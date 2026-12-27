@@ -117,7 +117,7 @@ export const Due = <M>(
       h.strong(quote === null ? "–" : format.money({ amount: dueOf(quote), currency: quote.currency })),
     );
 
-export const OrderSum = <M, R extends Removable, C extends View.Children<M>>(
+export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P extends View.Children<M>[number] = null>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
@@ -125,12 +125,15 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>>(
     isWaiting,
     lines,
     onRemove = null,
+    place,
     quote,
     referral = null,
     toEdit = null,
     toYear = null,
   }: {
     readonly lines: ReadonlyArray<Line<R>>;
+    /** What asks where the customer is, as long as nothing else does. It decides the taxes, so it comes before them. */
+    readonly place?: P;
     /** What takes one of them out, where the page can do that. */
     readonly onRemove?: ((removal: R) => M) | null;
     /** Nothing as long as nobody can say what it costs. */
@@ -155,6 +158,7 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>>(
       toEdit === null
         ? h.h2(bill.title)
         : h.div.class("row-apart").children(h.h2(bill.title), h.a.attr("href", toEdit).children(common.edit)),
+      place,
       (quote !== null || Array.isReadonlyArrayNonEmpty(lines)) &&
         h.ul
           .class("brief")

@@ -1,5 +1,5 @@
 /** Takes over a page that the server has made, in the browser. */
-import { Effect, Layer, Logger, Option, Record, Schema } from "effect";
+import { Effect, Layer, Logger, Option, Record, type Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
@@ -11,16 +11,13 @@ import type { Signal } from "./Early.ts";
 import { telling } from "./Idle.ts";
 import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
+import { embeddedIn } from "./Rereading.ts";
 import { heeding, SessionStanding } from "./SessionOver.ts";
 import { type Said, solver } from "./Widgets.ts";
 
-/** What the server has put into the page under a name. It is as whole as the page is. */
+/** What the server has put into this page under a name. It is as whole as the page is. */
 export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
-  Effect.orDie(
-    Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(schema)))(
-      document.querySelector(`script#${id}`)?.textContent,
-    ),
-  );
+  Effect.orDie(embeddedIn(document, id, schema));
 
 /** The element whose content is taken over. */
 export const container = Effect.orDie(Effect.fromNullishOr(document.querySelector("#app")));
@@ -35,7 +32,7 @@ export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
  * them. The page is told when the session is over, and tells how long ago
  * somebody was there.
  */
-export const http = (base: string, said: Said) =>
+export const http = (base: string, said: Effect.Effect<Said>) =>
   Layer.effect(
     HttpClient.HttpClient,
     Effect.gen(function* () {

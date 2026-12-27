@@ -25,6 +25,8 @@ export const entrance: CustomerTexts["entrance"] = {
     email: "帳戶的電子郵件地址",
     proof: "確認方式",
   },
+  /** Above the sign-in, for whoever was signed in until now. */
+  over: "工作階段已過期，或已在其他裝置上結束",
   verify: {
     confirm: "驗證",
     done: "電子郵件已驗證",
@@ -35,7 +37,11 @@ export const entrance: CustomerTexts["entrance"] = {
     mail: "郵件",
     returnable: "撤回期限",
     replace: "變更",
-    replaced: "地址已變更",
+    name: "姓名",
+    unknown: "如有不認識的帳戶或裝置，表示有他人使用了此電子郵件地址",
+    keep: "驗證並保持登入",
+    signOut: "驗證並登出所有裝置",
+    signInFirst: "登入後才能變更",
   },
   enter: {
     isUsed: "已使用",

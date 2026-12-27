@@ -25,6 +25,7 @@ import {
   lt,
   lte,
   ne,
+  notInArray,
   or,
   type SQL,
   sql,
@@ -470,11 +471,14 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
     .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
 });
 
+/** Where somebody stays signed in: in the place where they are, or in those of which they have said that they are theirs. */
+export type Kept = Redacted.Redacted | ReadonlyArray<SessionId>;
+
 /**
- * Signs someone out everywhere, except where they are now, also where they are only half in, and takes back what was
+ * Signs someone out everywhere, except where they stay, also where they are only half in, and takes back what was
  * given to others from there. Answers in how many places.
  */
-export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, here?: Redacted.Redacted) {
+export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, staying: Kept = []) {
   const writer = yield* Writer;
   const { now: knownSince } = yield* Office;
   yield* SignIns.endAll(person);
@@ -482,10 +486,12 @@ export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, he
   if (person._tag === "Admin") yield* writer.update(admins).set({ knownSince }).where(eq(admins.id, person.id));
   else yield* writer.update(users).set({ knownSince }).where(eq(users.id, person.id));
   yield* Offered.takeBack(person);
-  const kept = here === undefined ? undefined : ne(sessions.digest, yield* Tokens.digestOf(here));
+  const others = Redacted.isRedacted(staying)
+    ? ne(sessions.digest, yield* Tokens.digestOf(staying))
+    : notInArray(sessions.id, [...staying]);
   const ended = yield* writer
     .delete(sessions)
-    .where(and(isOf(person), kept))
+    .where(and(isOf(person), others))
     .returning({ id: sessions.id });
   return ended.length;
 });

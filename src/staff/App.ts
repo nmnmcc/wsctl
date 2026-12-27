@@ -19,6 +19,7 @@ import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
 import { titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
+import { Choose } from "#components/Rereading";
 import { Rights } from "#components/Rights";
 import { SessionOver } from "#components/SessionOver";
 import { Sign } from "#components/Sign";
@@ -55,6 +56,7 @@ const Message = UiSchema.TaggedEnum({
   /** The pages of an area are shown in the menu of a small window, or are not any more. */
   Unfolded: { area: Area },
   ToggledKeys: { isOpen: Schema.Boolean },
+  ChoseLanguage: { language: Language },
   /** Keys lead to a page. */
   /** Keys were pressed that lead somewhere from the page that is open then. */
   Pressed: { tag: Schema.String },
@@ -141,6 +143,8 @@ const Frame = Html.component({
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
     LookedNormally: ($) => $.run(AskAgain.make().pipe(Command.asNoop)),
+    ChoseLanguage: ($, { language }) =>
+      $.run(Choose.make({ choice: "language", value: language }).pipe(Command.asNoop)),
     TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model, props: { visit } }) => [
@@ -176,23 +180,19 @@ const Frame = Html.component({
 
     if (session === null) {
       return Telling(h, words, takingBack, () =>
-        h.div
-          .class("entrance")
-          .children(
-            skip,
-            StaffEntrance(h),
-            h.div
-              .class("entrance-page")
-              .children(
-                Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
-                h.footer
-                  .class("foot")
-                  .children(
-                    Languages(h, words, StaffRoute.print(route), Language.literals),
-                    h.a.attr("href", site.sourceUrl).children(common.source),
-                  ),
+        h.div.class("entrance").children(
+          skip,
+          StaffEntrance(h),
+          h.div.class("entrance-page").children(
+            Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
+            h.footer.class("foot").children(
+              Languages(h, words, StaffRoute.print(route), Language.literals, (language) =>
+                Message.ChoseLanguage({ language }),
               ),
+              h.a.attr("href", site.sourceUrl).children(common.source),
+            ),
           ),
+        ),
       );
     }
 
@@ -457,6 +457,7 @@ const Provided = Component.provide(Frame, [
   FindEverything.layer,
   LookNormally.layer,
   Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
+  Choose.layer,
   GoingOn.layer,
 ]);
 
