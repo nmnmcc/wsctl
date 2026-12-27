@@ -1,6 +1,6 @@
 /** The domains of all customers, as staff look for them: whose they are, when they expire, and what is wrong with them. */
-import { and, desc, eq, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Struct } from "effect";
+import { and, asc, desc, eq, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import { Array, Effect, Option, pipe, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
@@ -8,6 +8,7 @@ import {
   type DomainCountsFilter,
   DomainSequence,
   type DomainStanding,
+  type ListedDomain,
   soonDays,
   type StaffDomainFilter,
 } from "#domain/Domains";
@@ -19,6 +20,7 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import * as Hosted from "./Hosted.ts";
 import { dayNumber } from "./InvoiceList.ts";
 import { Office } from "./Operation.ts";
 
@@ -34,6 +36,7 @@ const standing = (now: DomainStanding, today: CalendarDate.CalendarDate): SQL | 
     return sql`exists (select from ${domainFindings}
       where ${domainFindings.domainId} = ${domains.id} and not ${domainFindings.isTaken})`;
   }
+  if (now === "elsewhere") return Hosted.isElsewhere;
   return eq(domains.status, now);
 };
 
@@ -43,12 +46,13 @@ type DomainSelection = Omit<StaffDomainFilter, "before" | "order">;
 const meant = Effect.fnUntraced(function* (filter: DomainSelection) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { customerId, endsBefore, orderId, registrar, renewal, search, status } = filter;
+  const { customerId, endsBefore, extension, orderId, registrar, renewal, search, status } = filter;
   const theirs = matching(search, searchable.customer(customers));
   return and(
     customerId === undefined ? undefined : eq(domains.customerId, customerId),
     orderId === undefined ? undefined : eq(domains.orderId, orderId),
     registrar === undefined ? undefined : eq(domains.registrar, registrar),
+    extension === undefined ? undefined : eq(domains.extension, extension),
     renewal === undefined ? undefined : eq(domains.autoRenew, renewal === "automatic"),
     status === undefined ? undefined : standing(status, today),
     endsBefore === undefined
@@ -81,7 +85,7 @@ export const idsOf = Effect.fn("DomainList.idsOf")(function* (filter: DomainSele
   return yield* found.orderBy(desc(domains.id)).limit(most);
 });
 
-/** How many domains match in each part of the list. */
+/** How many domains match in each part of the list, and which extensions there are to choose from. */
 export const counts = Effect.fn("DomainList.counts")(function* (filter: DomainCountsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
@@ -94,10 +98,19 @@ export const counts = Effect.fn("DomainList.counts")(function* (filter: DomainCo
       expiring: inPart("expiring"),
       late: inPart("late"),
       differing: inPart("differing"),
+      elsewhere: inPart("elsewhere"),
     })
     .from(domains)
     .where(yield* meant(filter));
-  return found ?? ({ all: 0, active: 0, expiring: 0, late: 0, differing: 0 } satisfies DomainCounts);
+  const there = yield* read
+    .selectDistinct({ extension: domains.extension })
+    .from(domains)
+    .where(yield* meant(Struct.omit(filter, ["extension"])))
+    .orderBy(asc(domains.extension));
+  return {
+    ...(found ?? { all: 0, active: 0, expiring: 0, late: 0, differing: 0, elsewhere: 0 }),
+    extensions: Array.map(there, Struct.get("extension")),
+  } satisfies DomainCounts;
 });
 
 /** The domains that match, in the order that staff ask for. */
@@ -118,9 +131,21 @@ export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainF
     .orderBy(...sequence.orderBy)
     .limit(size + 1);
   const { entries, next } = sequence.partOf(found);
-  const those = yield* Domains.staffThose(Array.map(entries, Struct.get("id")));
-  return {
-    entries: Array.flatMap(entries, ({ id }) => Array.filter(those, (domain) => domain.id === id)),
-    next,
-  };
+  const ids = Array.map(entries, Struct.get("id"));
+  const those = yield* Domains.staffThose(ids);
+  const sights = yield* Hosted.sightsOf(ids);
+  const differing = yield* read.query.domainFindings.findMany({
+    where: { domainId: { in: ids }, isTaken: false },
+    columns: { domainId: true },
+  });
+  const listed = Array.map(those, (domain): ListedDomain => ({
+    ...domain,
+    isDiffering: Array.some(differing, ({ domainId }) => domainId === domain.id),
+    sight: pipe(
+      Array.findFirst(sights, ({ id }) => id === domain.id),
+      Option.map(Struct.get("sight")),
+      Option.getOrNull,
+    ),
+  }));
+  return { entries: Array.flatMap(ids, (id) => Array.filter(listed, (domain) => domain.id === id)), next };
 });

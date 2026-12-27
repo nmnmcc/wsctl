@@ -12,11 +12,11 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Pager } from "#components/Show";
-import { DomainBadge } from "#components/Status";
+import { Day, Pager, Status } from "#components/Show";
+import { DomainBadge, LeadingBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
-import { DomainSequence, DomainStanding, soonDays, type StaffDomainEntry, StaffDomainFilter } from "#domain/Domains";
+import { DomainSequence, DomainStanding, type ListedDomain, soonDays, StaffDomainFilter } from "#domain/Domains";
 import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 
@@ -67,7 +67,7 @@ export const Domains = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { common, registry, vocabulary } = words.messages;
       const { sales, titles } = texts;
       const own = sales.domains;
       const { edit, saving } = h.props.route.search;
@@ -99,6 +99,18 @@ export const Domains = Html.component({
           ),
         }),
         FilterChoice({
+          label: texts.catalog.extensions.extension,
+          name: "extension",
+          value: filter.extension,
+          options: Array.map(
+            Option.match(counts, {
+              onNone: () => Array.fromNullishOr(filter.extension),
+              onSome: Struct.get("extensions"),
+            }),
+            (value) => ({ value, label: words.format.host(value) }),
+          ),
+        }),
+        FilterChoice({
           label: sales.domain.autoRenew,
           name: "renewal",
           value: filter.renewal,
@@ -109,7 +121,7 @@ export const Domains = Html.component({
         }),
       ];
 
-      const actions = (chosen: ReadonlyArray<StaffDomainEntry>) => {
+      const actions = (chosen: ReadonlyArray<ListedDomain>) => {
         const { currency = null } = chosen[0]?.recurring ?? {};
         const isOne = Array.every(chosen, ({ recurring }) => recurring.currency.code === currency?.code);
         return [
@@ -164,6 +176,7 @@ export const Domains = Html.component({
                     expiring: states.expiring,
                     late: states.late,
                     differing: states.differing,
+                    elsewhere: states.elsewhere,
                   },
                   counts: Option.getOrElse(counts, () => ({})),
                   all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
@@ -211,7 +224,13 @@ export const Domains = Html.component({
                         by: "customer",
                         cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
                       },
-                      { name: sales.state, cell: (row, { status }) => DomainBadge(row, words, status) },
+                      {
+                        name: sales.state,
+                        cell: (row, { isDiffering, status }) =>
+                          isDiffering && status === "active"
+                            ? Status(row, "warn", own.differs)
+                            : DomainBadge(row, words, status),
+                      },
                       {
                         name: own.expiresOn,
                         by: "expiresOn",
@@ -229,6 +248,24 @@ export const Domains = Html.component({
                       {
                         name: own.registrar,
                         cell: (_, { registrar }) => (registrar === null ? null : moduleName(registrar, words.naming)),
+                      },
+                      {
+                        name: registry.hosted.leads,
+                        cell: (row, { sight }) =>
+                          sight === null
+                            ? null
+                            : sight.leading === "here" && sight.server !== null
+                              ? Status(row, "good", sight.server)
+                              : LeadingBadge(row, words, sight.leading),
+                      },
+                      {
+                        name: own.certificateUntil,
+                        cell: (row, { sight }) =>
+                          sight === null || sight.validUntil === null
+                            ? null
+                            : row.span
+                                .class(sight.certificateState !== "valid" && "late")
+                                .children(Day(row, words, words.format.dayOf(sight.validUntil))),
                       },
                       {
                         name: sales.price,

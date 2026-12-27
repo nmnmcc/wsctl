@@ -11,7 +11,7 @@ import {
   DomainFindingFilter,
   DomainSequence,
   DomainsInFile,
-  StaffDomainEntry,
+  ListedDomain,
   StaffDomainFilter,
   StaffDomainView,
   WorkDone,
@@ -47,7 +47,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     /** The domains, the newest first unless another order is asked for. */
     HttpApiEndpoint.get("list", "/domains", {
       query: StaffDomainFilter,
-      success: DomainSequence.Part(StaffDomainEntry),
+      success: DomainSequence.Part(ListedDomain),
       error,
     }),
     /** How many domains match in each part of the list. */

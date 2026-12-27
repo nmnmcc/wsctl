@@ -94,7 +94,7 @@ export const HostedDomains = Html.component({
                       cell: ({ addresses, leading }) =>
                         h.div.children(
                           LeadingBadge(h, words, leading),
-                          ...Array.map(addresses, (address) =>
+                          ...Array.map(addresses ?? [], (address) =>
                             h.div.key(address).class("faint small").children(address),
                           ),
                         ),

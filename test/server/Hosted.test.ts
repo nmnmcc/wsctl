@@ -1,6 +1,7 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, flow, Predicate, Ref } from "effect";
+import * as Dns from "effect/net/Dns";
 
 import type { Websites } from "#demo/Internet";
 import { type Certificate, type CertificateState, type Leading, stateOf } from "#domain/Hosted";
@@ -50,6 +51,9 @@ const held = (cell: Cell) => {
   return cell._tag === "Record" ? cell.value.name : cell.value;
 };
 
+/** How a name server is asked that does not answer. */
+const silent = (hostname: string) => Effect.fail(new Dns.DnsError({ reason: "Timeout", method: "resolve", hostname }));
+
 /** The rule that refuses something, if one does. */
 const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
   Effect.match(effect, {
@@ -72,7 +76,11 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       yield* looked;
       const seen = yield* inquiry(Hosted.list({}));
       assert.deepStrictEqual(
-        Array.map(seen.entries, ({ addresses, domain, leading }) => [domain, leading, Array.join(addresses, " ")]),
+        Array.map(seen.entries, ({ addresses, domain, leading }) => [
+          domain,
+          leading,
+          Array.join(addresses ?? [], " "),
+        ]),
         [
           ["gone.example", "nowhere", ""],
           ["moved.example", "elsewhere", "198.51.100.7 2001:db8::7"],
@@ -228,6 +236,21 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       assert.strictEqual(yield* ruleOf(inquiry(ofAccount(other.id)(Hosted.ofDomain(domain.id)))), "NotFound");
       assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
     }),
+  );
+
+  test.effect(
+    "say that nobody could tell where they lead if no name server answers, and not that they lead nowhere",
+    () =>
+      Effect.gen(function* () {
+        const { customer, domain } = yield* World.holding();
+        yield* Hosted.look([domain.name]).pipe(
+          Effect.provideService(Dns.Dns, Dns.make({ lookup: silent, resolve: silent })),
+        );
+        const own = yield* inquiry(ofAccount(customer.id)(Hosted.ofDomain(domain.id)));
+        World.isWith(own ?? {}, { addresses: null, nameservers: null });
+        const [found] = yield* inquiry(Hosted.sightsOf([domain.id]));
+        World.isWith(found?.sight ?? {}, { leading: "unknown", server: null, validUntil: null });
+      }),
   );
 
   test.effect("are looked at again when their customer asks, who sees nothing of a domain from before", () =>

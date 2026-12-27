@@ -743,7 +743,9 @@ website shows at the first of the addresses, and tells whether browsers trust it
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
 astray, its customer reads there what the domain should have and what was found, and has it looked at again with
 **Check** after a change, without waiting for the next day. A domain whose website is not here only shows
-what was seen, as nothing is wrong with that. **Sales → Domains → Hosted domains** has those of all services, or those
+what was seen, as nothing is wrong with that. **Sales → Domains** says of every domain to which server it leads and until when its
+certificate is valid, and **Pointing elsewhere** there has those that lead to another server than that of their hosting
+service, or to one although they have no such service here. **Sales → Domains → Hosted domains** has those of all services, or those
 that lead astray or whose certificates need care, and **Check all again** has them looked at within minutes, at most
 once an hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on
 port 443, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**

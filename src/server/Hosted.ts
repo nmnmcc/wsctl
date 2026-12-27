@@ -4,13 +4,14 @@
  * show. Each name is looked at once a day, in groups of a few, and what was
  * seen is kept until the next look.
  */
-import { and, eq, inArray, isNotNull, notExists } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notExists, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Predicate, Schema, String, Struct } from "effect";
 import * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
 
 import {
   type DomainLook,
+  type DomainSight,
   type HostedFilter,
   type HostedLook,
   type Leading,
@@ -153,6 +154,12 @@ export const addressesOf = (name: HostName) =>
 const forStrangers = (addresses: ReadonlyArray<string>) =>
   Array.filter(addresses, (address) => !isOfOwnNetwork(address));
 
+/** What was seen of a name, as its customer may be told it. */
+const toldTo = <Seen extends { readonly addresses: ReadonlyArray<string> | null }>(seen: Seen) => ({
+  ...seen,
+  addresses: Predicate.isNull(seen.addresses) ? null : forStrangers(seen.addresses),
+});
+
 /** Its addresses of IPv4 alone, as anyone may be told them. */
 export const ipv4Of = (name: HostName) => Effect.option(Effect.map(addressesIn(name, "A"), forStrangers));
 
@@ -213,9 +220,8 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
     ),
   );
   const [found, nameservers] = yield* Effect.all([addressesOf(name), nameserversOf(name)], { concurrency: 2 });
-  const addresses = Option.getOrElse(found, () => []);
   const certificates = yield* Certificates;
-  const certificate = yield* Option.match(Array.head(addresses), {
+  const certificate = yield* Option.match(Option.flatMap(found, Array.head), {
     onNone: () => Effect.succeed(missing("no_address")),
     onSome: (address) => certificates.read(name, address),
   });
@@ -226,7 +232,7 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
   const look = {
     name,
     checkedAt: now,
-    addresses: Array.take(addresses, most),
+    addresses: Option.getOrNull(Option.map(found, Array.take(most))),
     nameservers: Option.getOrNull(Option.map(nameservers, Array.take(most))),
     certificate,
     certificateState: stateOf(certificate, now),
@@ -267,7 +273,7 @@ export const ofService = Effect.fn("Hosted.ofService")(function* (serviceId: Ser
     read.query.services.findFirst({ where: { id: serviceId, customerId: customer.id }, columns: { domain: true } }),
   );
   const seen = yield* lookOfService(serviceId);
-  return seen?.domain === domain ? { ...seen, addresses: forStrangers(seen.addresses) } : null;
+  return seen?.domain === domain ? toldTo(seen) : null;
 });
 
 /** Looks at the domain of a running service at once, for a customer who has just changed where it leads. */
@@ -316,7 +322,57 @@ const lookOfDomain = Effect.fnUntraced(function* (id: DomainId, customer?: Custo
 export const ofDomain = Effect.fn("Hosted.ofDomain")(function* (id: DomainId) {
   const { customer } = yield* Account;
   const seen = yield* lookOfDomain(id, customer.id);
-  return seen === null ? null : { ...seen, addresses: forStrangers(seen.addresses) };
+  return seen === null ? null : toldTo(seen);
+});
+
+/** Something of the newest hosting service that the customer of a domain has for it, as it was looked at last. */
+const ofHosting = <Value>(what: SQL) => {
+  const { domains, hostedLooks, servers, services } = tables;
+  return sql<Value | null>`(select ${what} from ${hostedLooks}
+    join ${services} on ${services.id} = ${hostedLooks.serviceId}
+    left join ${servers} on ${servers.id} = ${services.serverId}
+    where ${hostedLooks.domain} = ${domains.name} and ${services.customerId} = ${domains.customerId}
+    order by ${hostedLooks.serviceId} desc limit 1)`;
+};
+
+/** Where the name of a domain leads that was looked at. Without a hosting service here every address is another place. */
+const leadingOfDomain = sql<Leading>`coalesce(${ofHosting(sql`${tables.hostedLooks.leading}::text`)}, case
+  when ${tables.looks.addresses} is null then 'unknown'
+  when jsonb_array_length(${tables.looks.addresses}) = 0 then 'nowhere'
+  else 'elsewhere' end)`;
+
+/** Whoever had a domain before does not learn, and is not asked, where its name leads now. */
+const isStillHere = inArray(tables.domains.status, LiveDomainStatus.literals);
+
+/** Whether the name of a domain leads to another server than that of its hosting service here. */
+export const isElsewhere = and(
+  isStillHere,
+  sql`exists (select from ${tables.looks}
+    where ${tables.looks.name} = ${tables.domains.name} and ${leadingOfDomain} = 'elsewhere')`,
+);
+
+/** What was seen of some domains, as far as they are here and were looked at. */
+export const sightsOf = Effect.fn("Hosted.sightsOf")(function* (ids: ReadonlyArray<DomainId>) {
+  const { read } = yield* Database;
+  const { domains, looks, servers } = tables;
+  const found = yield* read
+    .select({
+      id: domains.id,
+      leading: leadingOfDomain,
+      server: ofHosting<string>(sql`${servers.name}`),
+      certificate: looks.certificate,
+      certificateState: looks.certificateState,
+    })
+    .from(domains)
+    .innerJoin(looks, eq(looks.name, domains.name))
+    .where(and(inArray(domains.id, ids), isStillHere));
+  return Array.map(found, ({ certificate, id, ...seen }) => ({
+    id,
+    sight: {
+      ...seen,
+      validUntil: certificate._tag === "Shown" ? certificate.validUntil : null,
+    } satisfies DomainSight,
+  }));
 });
 
 /** What was seen of any domain, for staff. */

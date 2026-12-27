@@ -60,8 +60,8 @@ export const stateOf = (certificate: Certificate, now: DateTime.Utc): Certificat
 /** What was seen of a name when it was looked at last. */
 const seen = {
   checkedAt: Schema.DateTimeUtc,
-  /** The addresses that it has, those of IPv4 first. */
-  addresses: Schema.Array(Schema.String),
+  /** The addresses that it has, those of IPv4 first. Nothing if nobody could tell. */
+  addresses: Schema.NullOr(Schema.Array(Schema.String)),
   /** The name servers that it has itself, which a part of a domain does not. Nothing if nobody could tell. */
   nameservers: Schema.NullOr(Schema.Array(HostName)),
   certificate: Certificate,
@@ -80,6 +80,18 @@ export const DomainLook = Schema.Struct({
   leading: Schema.NullOr(Leading),
 });
 export type DomainLook = typeof DomainLook.Type;
+
+/** The same in a few words, for a list of many domains. */
+export const DomainSight = Schema.Struct({
+  /** A name without a hosting service of its customer here that has an address leads elsewhere. */
+  leading: Leading,
+  /** The server of that service, by the name that staff gave it. */
+  server: Schema.NullOr(Schema.String),
+  certificateState: CertificateState,
+  /** Until when the certificate is valid that its website shows. */
+  validUntil: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type DomainSight = typeof DomainSight.Type;
 
 export const StaffHostedLook = Schema.Struct({
   ...HostedLook.fields,

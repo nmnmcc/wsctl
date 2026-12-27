@@ -1,14 +1,15 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Order, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Order, Ref, Stream, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { DomainsInFile, StaffDomainFilter } from "#domain/Domains";
-import { HostName } from "#domain/Text";
+import { Extension, HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DomainList from "#server/DomainList";
 import * as Exports from "#server/Exports";
+import * as Hosted from "#server/Hosted";
 import { inquiry, operation } from "#server/Operation";
 
 import * as World from "../support/world.ts";
@@ -80,6 +81,89 @@ layer(World.layer, { buildPerTest: true })("The list of domains", (test) => {
       yield* change(HostName.make("toechter.com"), { status: "grace" });
       assert.deepStrictEqual(yield* names({ status: "late" }), ["toechter.com"]);
       World.isWith(yield* inquiry(DomainList.counts({})), { expiring: 0, late: 1 });
+    }),
+  );
+
+  test.effect("says where each name leads, and until when the certificate of its website is valid", () =>
+    Effect.gen(function* () {
+      const { customer, lena } = yield* office;
+      const { websites } = yield* World.Outside;
+      yield* change(HostName.make("zoo.com"), { status: "active" });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const hosting = (id: typeof lena, name: string) =>
+        World.running(id, product, {
+          products: [{ ...World.cartProduct(product), domain: HostName.make(name) }],
+        });
+      yield* hosting(customer.id, "aoi.com");
+      // What somebody else has under the name says nothing of where its owner wants it.
+      yield* hosting(customer.id, "toechter.com");
+      const shows = { issuer: "Let's Encrypt", days: 5, problem: null };
+      yield* Ref.set(websites, {
+        "toechter.com": { addresses: ["198.51.100.7"], shows },
+        "zoo.com": { addresses: [], shows: null },
+      });
+      const before = yield* inquiry(DomainList.list({}));
+      assert.deepStrictEqual(Array.map(before.entries, Struct.get("sight")), [null, null, null]);
+
+      yield* operation(Hosted.daily);
+      yield* World.work;
+      const { entries } = yield* inquiry(DomainList.list({ order: { by: "name", isDescending: false } }));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ name, sight }) => [name, sight?.leading, sight?.server, sight?.certificateState]),
+        [
+          ["aoi.com", "here", "One", "valid"],
+          ["toechter.com", "elsewhere", null, "expiring"],
+          ["zoo.com", "nowhere", null, "missing"],
+        ],
+      );
+      const until = Array.map(entries, ({ sight }) => sight?.validUntil ?? null);
+      assert.deepStrictEqual(
+        Array.map(until, (day) => day !== null),
+        [true, true, false],
+      );
+      assert.deepStrictEqual(yield* names({ status: "elsewhere" }), ["toechter.com"]);
+      World.isWith(yield* inquiry(DomainList.counts({})), { elsewhere: 1 });
+
+      yield* change(HostName.make("toechter.com"), { status: "transferred_away" });
+      assert.deepStrictEqual(yield* names({ status: "elsewhere" }), []);
+    }),
+  );
+
+  test.effect("shows those of one extension, and names each that there is to choose", () =>
+    Effect.gen(function* () {
+      const { lena } = yield* office;
+      yield* operation(World.addExtension(".org", { registrar: "namesilo" }));
+      yield* World.order(lena, { domains: [World.cartDomain("verein.org")] });
+      const extension = Extension.make(".org");
+      assert.deepStrictEqual(yield* names({ extension }), ["verein.org"]);
+      World.isWith(yield* inquiry(DomainList.counts({ extension })), { all: 1, extensions: [".com", ".org"] });
+      World.isWith(yield* inquiry(DomainList.counts({ search: "aoi" })), { all: 1, extensions: [".com"] });
+    }),
+  );
+
+  test.effect("marks what its registrar says something else of, until somebody has decided", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* office;
+      const facts = { status: "active", expiresOn: CalendarDate.make("2025-06-01"), nameservers: [] } as const;
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* writer.insert(tables.domainFindings).values({
+            domainId: domain.id,
+            recorded: facts,
+            found: { ...facts, expiresOn: CalendarDate.make("2026-06-01") },
+            isTaken: false,
+            foundAt: yield* DateTime.now,
+          });
+        }),
+      );
+      const differing = Effect.map(inquiry(DomainList.list({})), ({ entries }) =>
+        Array.flatMap(entries, ({ isDiffering, name }) => (isDiffering ? [name] : [])),
+      );
+      assert.deepStrictEqual(yield* differing, ["aoi.com"]);
+      assert.deepStrictEqual(yield* names({ status: "differing" }), ["aoi.com"]);
+      yield* operation(Writer.use((writer) => writer.update(tables.domainFindings).set({ isTaken: true })));
+      assert.deepStrictEqual(yield* differing, []);
     }),
   );
 

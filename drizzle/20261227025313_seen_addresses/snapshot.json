@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "15bb765c-0408-41be-aed6-abdf45cc6d82",
+  "prevIds": [
+    "451e745c-20ca-4090-a268-2cd64c6033b9",
+    "3e00000a-3fd7-4bdc-9539-82ce56ec4760"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "looks",
+        "addresses"
+      ],
+      "writes": [
+        "s|colprop|public.looks.addresses.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.looks",
+        "n|sch|public",
+        "n|col|public.looks.addresses"
+      ],
+      "sqlHash": "bcf391b35f96761b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"looks\",\"addresses\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}
