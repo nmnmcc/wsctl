@@ -37,6 +37,11 @@ stands in a category that is.
 
 ## Articles
 
+What one customer has asked, others will ask too: **New help article** in the menu of a [ticket](support.md), or under **Related** beside it, begins an article with the
+subject of the ticket as its title and with your last answer in it. Rewrite it for everybody, and leave out what is about this
+customer. The article shows the **Tickets** that belong to it to staff who may see them, and never to its readers. **Link ticket** adds
+others by their number.
+
 A new article is written in one language, and is a **draft** that nobody but staff sees. **Publish** shows it to its readers, and a
 time under **Published from** does that by itself. Until then it is **planned**. Take the time out, and the article is a draft again.
 

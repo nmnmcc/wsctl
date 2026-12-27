@@ -138,6 +138,11 @@ export const TicketMenu = Html.component({
               icon: "board",
               href: StaffRoute.NewProject.href({ search: { ticket: id } }),
             },
+            visit.sees("NewArticle") && {
+              label: texts.titles.NewArticle,
+              icon: "book",
+              href: StaffRoute.NewArticle.href({ search: { ticket: id } }),
+            },
             {
               label: texts.titles.NewTodo,
               icon: "check",

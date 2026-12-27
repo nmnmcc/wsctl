@@ -880,6 +880,22 @@ export const articles = snakeCase.table(
   (t) => [index().on(t.categoryId)],
 );
 
+/** Which tickets an article answers, or which have led to it. */
+export const articleTickets = snakeCase.table(
+  "article_tickets",
+  {
+    articleId: uuid()
+      .$type<ArticleId>()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.articleId, t.ticketId] }), index().on(t.ticketId)],
+);
+
 /** Who has written an article in a language, and what of the original it was translated from. */
 export const articleTexts = snakeCase.table(
   "article_texts",

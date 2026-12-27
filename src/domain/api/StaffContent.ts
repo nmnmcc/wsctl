@@ -17,14 +17,25 @@ import {
   CategoryInput,
   CategoryRecord,
   MissedSearch,
+  NewArticle,
   NewsSubjectView,
   StaffAnnouncementEntry,
   StaffAnnouncementFilter,
   StaffArticleEntry,
+  TicketByNumber,
 } from "../Content.ts";
 import { DownloadDetails, DownloadFigures, DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AnnouncementId, ArticleId, CategoryId, DownloadId, FormerFileId, NetworkIssueId, PictureId } from "../Ids.ts";
+import {
+  AnnouncementId,
+  ArticleId,
+  CategoryId,
+  DownloadId,
+  FormerFileId,
+  NetworkIssueId,
+  PictureId,
+  TicketId,
+} from "../Ids.ts";
 import {
   DisturbedServer,
   AudienceQuery,
@@ -132,7 +143,7 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     /** How many articles are drafts, planned, published or have an outdated translation, and who has written them. */
     HttpApiEndpoint.get("articleFigures", "/article-figures", { success: ArticleFigures, error }),
     /** Writes an article for the knowledge base. */
-    HttpApiEndpoint.post("addArticle", "/articles", { payload: ArticleInput, success: ArticleId, error }).annotate(
+    HttpApiEndpoint.post("addArticle", "/articles", { payload: NewArticle, success: ArticleId, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),
@@ -170,6 +181,17 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       NeedsOfStaff,
       "content.change",
     ),
+    /** Links a ticket to an article, by the number of the ticket. */
+    HttpApiEndpoint.post("linkArticleTicket", "/articles/:id/tickets", {
+      params: article,
+      payload: TicketByNumber,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Takes the link between an article and a ticket away. Both stay. */
+    HttpApiEndpoint.delete("unlinkArticleTicket", "/articles/:id/tickets/:ticket", {
+      params: { ...article, ticket: TicketId },
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
     /** Deletes an article. */
     HttpApiEndpoint.delete("removeArticle", "/articles/:id", { params: article, error }).annotate(
       NeedsOfStaff,

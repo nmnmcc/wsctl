@@ -2,7 +2,7 @@
  * The articles of the help, as staff write them. The article itself holds what readers see. What is written of it in the
  * meantime waits in a draft, language by language, until somebody publishes it.
  */
-import { and, desc, eq, exists, gt, inArray, isNull, lt, lte, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, inArray, isNull, lt, lte, notInArray, type SQL, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, pipe, Record, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -22,20 +22,32 @@ import type {
   ArticleSettings,
   ArticleState,
   ArticleTranslation,
+  NewArticle,
   StaffArticleEntry,
 } from "#domain/Content";
-import type { AdminId, ArticleId } from "#domain/Ids";
+import type { AdminId, ArticleId, TicketId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
+import type { TicketNumber } from "#domain/Support";
 import type { Translated } from "#domain/Translated";
 
 import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { admins, articleDrafts, articles, articleTexts } from "./database/schema/index.ts";
+import {
+  admins,
+  articleDrafts,
+  articles,
+  articleTexts,
+  articleTickets,
+  customers,
+  tickets,
+} from "./database/schema/index.ts";
 import { matching, searchableOf } from "./database/Words.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, auditWork, first, known, Office, officeWording } from "./Operation.ts";
 import { publicationOf } from "./Readers.ts";
+import { ticketsSeen } from "./Sight.ts";
+import { permitted } from "./Staff.ts";
 
 interface Texts {
   readonly title: Translated;
@@ -154,7 +166,32 @@ const noteTogether = Effect.fnUntraced(function* (
   );
 });
 
-export const add = Effect.fn("Articles.add")(function* (given: ArticleInput) {
+/** Which tickets whoever acts may see, or nothing if they see none. */
+const isTheirs = Effect.gen(function* () {
+  const may = yield* permitted;
+  return may("support") ? yield* ticketsSeen : sql`false`;
+});
+
+/** A ticket that whoever acts may see. */
+const seen = Effect.fnUntraced(function* (isMeant: SQL) {
+  const writer = yield* Writer;
+  return yield* asked(
+    first(
+      writer
+        .select({ id: tickets.id })
+        .from(tickets)
+        .where(and(isMeant, yield* isTheirs)),
+    ),
+  );
+});
+
+const link = Effect.fnUntraced(function* (articleId: ArticleId, isMeant: SQL) {
+  const writer = yield* Writer;
+  const { id: ticketId } = yield* seen(isMeant);
+  yield* writer.insert(articleTickets).values({ articleId, ticketId }).onConflictDoNothing();
+});
+
+export const add = Effect.fn("Articles.add")(function* ({ ticketId, ...given }: NewArticle) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   const input = settled(given);
@@ -167,8 +204,32 @@ export const add = Effect.fn("Articles.add")(function* (given: ArticleInput) {
     ),
   );
   yield* noteTogether(id, input, originalOf(input, [], settings.language), languagesOf(input));
+  if (ticketId !== undefined) yield* link(id, eq(tickets.id, ticketId));
   yield* log({ id, title: input.title }, (about) => ({ _tag: "ArticleSaved", ...about }));
   return id;
+});
+
+/** Notes that a ticket belongs to an article. */
+export const linkTicket = Effect.fn("Articles.linkTicket")(function* (id: ArticleId, number: TicketNumber) {
+  const article = yield* locked(id);
+  yield* link(id, eq(tickets.number, number));
+  yield* log(article, (about) => ({ _tag: "ArticleSaved", ...about }));
+});
+
+/** Forgets that a ticket belongs to an article. */
+export const unlinkTicket = Effect.fn("Articles.unlinkTicket")(function* (id: ArticleId, ticketId: TicketId) {
+  const writer = yield* Writer;
+  const article = yield* locked(id);
+  const ticket = yield* seen(eq(tickets.id, ticketId));
+  yield* asked(
+    first(
+      writer
+        .delete(articleTickets)
+        .where(and(eq(articleTickets.articleId, id), eq(articleTickets.ticketId, ticket.id)))
+        .returning(),
+    ),
+  );
+  yield* log(article, (about) => ({ _tag: "ArticleSaved", ...about }));
 });
 
 /** Changes an article as a whole, as programs do that know all of its texts. Readers see it at once. */
@@ -366,7 +427,18 @@ const inState = Effect.gen(function* () {
 export const list = Effect.fn("Articles.list")(function* (filter: ArticleFilter) {
   const { read } = yield* Database;
   const states = yield* inState;
-  const { before, categoryId, language, readers, search = "", state, writer } = filter;
+  const { before, categoryId, language, readers, search = "", state, ticketId, writer } = filter;
+  const isOf = Effect.map(
+    isTheirs,
+    (areSeen) => (of: TicketId) =>
+      exists(
+        read
+          .select({ one: sql`1` })
+          .from(articleTickets)
+          .innerJoin(tickets, eq(tickets.id, articleTickets.ticketId))
+          .where(and(eq(articleTickets.articleId, articles.id), eq(tickets.id, of), areSeen)),
+      ),
+  );
   const isWrittenBy = (adminId: AdminId) =>
     exists(
       read
@@ -399,6 +471,7 @@ export const list = Effect.fn("Articles.list")(function* (filter: ArticleFilter)
         language === undefined ? undefined : sql`${articles.title} ? ${language}`,
         state === undefined ? undefined : states[state],
         writer === undefined ? undefined : isWrittenBy(writer),
+        ticketId === undefined ? undefined : (yield* isOf)(ticketId),
         Option.getOrUndefined(matching(articles.searchable, search))?.where,
       ),
     )
@@ -496,6 +569,16 @@ export const view = Effect.fn("Articles.view")(function* (id: ArticleId) {
     ...found,
     state: (yield* publicationOf)(found),
     translations,
+    tickets: yield* read
+      .select({
+        ...Struct.pick(tickets, ["id", "number", "subject"]),
+        requester: sql<string>`coalesce(${customers.name}, ${tickets.guestName}, '')`,
+      })
+      .from(articleTickets)
+      .innerJoin(tickets, eq(tickets.id, articleTickets.ticketId))
+      .leftJoin(customers, eq(customers.id, tickets.customerId))
+      .where(and(eq(articleTickets.articleId, id), yield* isTheirs))
+      .orderBy(desc(tickets.id)),
     whileOutdated: settings.outdatedArticles,
   } satisfies ArticleRecord;
 });
