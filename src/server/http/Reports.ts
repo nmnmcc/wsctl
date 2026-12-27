@@ -12,6 +12,7 @@ import * as BooksByMonth from "../BooksByMonth.ts";
 import * as DeliveryServer from "../DeliveryServer.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Exports from "../Exports.ts";
+import * as Headlines from "../Headlines.ts";
 import * as Journal from "../Journal.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
@@ -37,6 +38,7 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         ),
       ),
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
+    headlines: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Headlines.of(name, query))),
     file: ({ params: { name }, query }) =>
       Effect.flatMap(reader(name), (session) => Effect.map(inquiry(Reports.file(name, query, session)), send)),
     exports: () => inquiry(Exports.list),

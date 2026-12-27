@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Match, Option, Record, Schema, Stream, Struct 
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { convert, type Quoted } from "#domain/Money";
+import { convert, type Money, type Quoted } from "#domain/Money";
 import {
   Cell,
   type CellKind,
@@ -189,6 +189,18 @@ const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, fil
   return { isMoney: true, cells: yield* found(inCurrency, sql`${rows} group by ${currency}`) };
 });
 
+/** The currency of the operator, and what money in any currency is worth in it by now. */
+export const inOwn = Effect.gen(function* () {
+  const own = yield* Currencies.standard;
+  const all = yield* Currencies.list;
+  const convertedOf = ({ amount, currency }: Money): Amount.Amount =>
+    Option.match(
+      Array.findFirst(all, ({ code }) => code === currency.code),
+      { onNone: () => amount, onSome: (quoted) => convert(amount, quoted, own) },
+    );
+  return { own: Struct.pick(own, ["code", "decimals"]), convertedOf };
+});
+
 /** One number for all that a report has. */
 const figureOf = Effect.fnUntraced(function* (name: TalliedReport) {
   const tally: Tally = tallies[name];
@@ -197,19 +209,13 @@ const figureOf = Effect.fnUntraced(function* (name: TalliedReport) {
   const amounts = Array.filter(cells, Cell.guards.Money);
   // There are rows, and none of them says how much: the costs of no server are known.
   if (amounts.length === 0 && cells.length > 0) return { _tag: "Nothing" } satisfies Cell;
-  const own = yield* Currencies.standard;
-  const all = yield* Currencies.list;
-  const converted = Array.map(amounts, ({ value: { amount: found, currency: its } }) =>
-    Option.match(
-      Array.findFirst(all, ({ code }) => code === its.code),
-      { onNone: () => found, onSome: (quoted) => convert(found, quoted, own) },
-    ),
-  );
+  const { convertedOf, own } = yield* inOwn;
+  const converted = Array.map(amounts, ({ value }) => convertedOf(value));
   return {
     _tag: "Money",
     value: {
       amount: tally.by === "most" ? Amount.Amount.make(Math.max(0, ...converted)) : Amount.sumAll(converted),
-      currency: Struct.pick(own, ["code", "decimals"]),
+      currency: own,
     },
   } satisfies Cell;
 });

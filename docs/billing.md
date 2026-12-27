@@ -2407,13 +2407,18 @@ Some reports look ahead or compare:
   that are still to end. A domain ended when it expired, was deleted or was moved away. If nobody asked for the end of a
   service, its cause is that it was not paid if the time that was paid for was over, and **Other** if not. Below stand the
   causes, and how many services and domains there were at the start of each month and which share of them ended in it. The
-  months leave add-ons out.
+  months leave add-ons out. Above it stand how many have ended in the period and this year, how many are to end, each with what
+  they brought in a month, and how much expires within 30 days.
 - **Expiring without renewal** has the domains that expire within 30 days without anybody having paid for more, and the stored
   cards that expire by the end of the next month.
 - **Monthly recurring revenue** has what each product, add-on and domain extension brings in a month, and its share. Below it
   stand the months before, what changed it this month, and what will: orders that nobody has paid or set up, plans that
   change, and services whose end was asked for. How it was at the end of a month nobody can tell later, as prices change, so
-  the daily work writes it down. The months begin with the one in which wsctl did.
+  the daily work writes it down. The months begin with the one in which wsctl did. Above it stand what it is now beside the end of
+  last month, what came and what went this month, and what it will be at the end of the next one if all that is planned happens, in
+  your default currency at the rates of now.
+- **Support by department** has the tickets of the period above it as a whole: how long half of the customers waited at most for the
+  first reply, how many tickets came and are not closed, and the mean of all ratings.
 - **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
   add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that is to
   end is in it up to that day. What was due before this month is not, as that is among the unpaid invoices.
