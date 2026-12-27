@@ -23,6 +23,7 @@ import {
   type PayMethodId,
   type ServerId,
   type ServiceId,
+  type SettingsPlanId,
   type UpgradeId,
   type TrialId,
 } from "#domain/Ids";
@@ -61,6 +62,7 @@ const laneOf = Job.match({
   Compare: (): Lane => "upkeep",
   EndTrial: (): Lane => "work",
   Publish: (): Lane => "work",
+  PublishRules: (): Lane => "work",
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
   Daily: (): Lane => "upkeep",
@@ -383,6 +385,10 @@ export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =
 /** Has parts of a product published that were to be so by now. */
 export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Publish", ...due }));
+
+/** Has rules of the operator hold whose time has come. */
+export const publishRules = (planId: SettingsPlanId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "PublishRules", planId }));
 
 /** Has a registrar asked what extensions cost. */
 export const askCosts = (name: RegistrarName) =>

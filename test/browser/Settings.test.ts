@@ -127,6 +127,37 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("can wait in the draft for a time, until somebody takes that back", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() =>
+        office.request.put(at("/api/staff/settings/draft"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: { firstInvoiceDays: 44 },
+        }),
+      );
+      yield* asked(() => page.goto(at("/admin/setup/draft"), { waitUntil: "networkidle" }));
+      const all = page.getByRole("checkbox", { name: /^Select (all|none)$/ });
+      // What others have left there is not to go with it.
+      yield* asked(() => all.check());
+      yield* asked(() => all.uncheck());
+      yield* asked(() => page.getByRole("checkbox", { name: "Select Time to pay for an order" }).check());
+      yield* asked(() => page.getByLabel(/^Publish at/).fill("2099-01-01T00:00"));
+      yield* asked(() => page.getByRole("button", { name: "Schedule 1 change", exact: true }).click());
+      const row = page.getByRole("row", { name: /Time to pay for an order/ });
+      yield* asked(() => row.getByText(/^Scheduled: /).waitFor());
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => row.getByRole("button", { name: "Cancel schedule" }).click());
+      yield* asked(() => row.getByText(/^Scheduled: /).waitFor({ state: "detached" }));
+      yield* asked(() => row.getByRole("button", { name: "Undo", exact: true }).click());
+      yield* asked(() => row.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show how the pages would look, while colours are chosen and once they wait", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

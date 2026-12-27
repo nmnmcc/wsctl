@@ -674,6 +674,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "Konten eines Servers abgleichen",
     endTrial: "Konto eines Einrichtungstests löschen",
     publish: "Änderungen eines Produkts veröffentlichen",
+    publishRules: "Einstellungen veröffentlichen",
     handOver: "Arbeit eines Teammitglieds übergeben",
     compensate: "Guthaben nach einer Netzwerkmeldung geben",
     daily: "Tägliche Arbeiten",

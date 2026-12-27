@@ -652,6 +652,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "核对服务器账户",
     endTrial: "删除试开通的账户",
     publish: "发布产品的更改",
+    publishRules: "发布设置",
     handOver: "移交员工的工作",
     compensate: "网络事件后补偿余额",
     daily: "每日任务",

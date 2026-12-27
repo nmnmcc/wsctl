@@ -658,6 +658,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "サーバーのアカウントの照合",
     endTrial: "開設テストのアカウントの削除",
     publish: "商品の変更の公開",
+    publishRules: "設定の公開",
     handOver: "スタッフの作業の引き継ぎ",
     compensate: "ネットワーク障害後の残高の付与",
     daily: "日次処理",

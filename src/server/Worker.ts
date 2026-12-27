@@ -50,6 +50,7 @@ import * as Registration from "./Registration.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
+import * as SettingsPlans from "./SettingsPlans.ts";
 import * as SiteBackups from "./SiteBackups.ts";
 import * as SiteMail from "./SiteMail.ts";
 import * as Staff from "./Staff.ts";
@@ -126,6 +127,7 @@ const perform = Job.match({
   Compare: ({ serverId }) => Comparison.check(serverId),
   EndTrial: ({ trialId }) => Trials.end(trialId),
   Publish: Products.publishDue,
+  PublishRules: ({ planId }) => SettingsPlans.publish(planId),
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   Daily: ({ runId }) =>
@@ -209,6 +211,7 @@ const subjectOf = Job.match({
   Compare: serverNameOf,
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
+  PublishRules: ({ planId }) => inquiry(SettingsPlans.nameOf(planId)),
   HandOver: ({ leaverId }) => Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name),
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -364,6 +367,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Dispatches.order, "No reports were sent");
     yield* everyMinute(Products.retireDue, "The sale of no product was ended");
     yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
+    yield* everyMinute(SettingsPlans.order, "No change of the settings was ordered to be published");
     yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");
     yield* everyMinute(Staff.tellOfKeys, "Nobody was told of a key that ends soon");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
