@@ -343,6 +343,12 @@ const isHere = (session: Redacted.Redacted | null, { id }: Person) =>
         Option.exists((one) => one.id === id),
       );
 
+/**
+ * Whether a link that went to an address does nothing without the session of its person: it would have them sign in with
+ * another one, or they have a second step, for which no mail stands in.
+ */
+const needsThem = (login: Login, to: Email): boolean => login.email !== to || Logins.isTwoStep(login);
+
 /** What a link does that was sent to an address, for whoever opens it, also in a browser in which nobody is signed in. */
 export const verificationLink = Effect.fn("Credentials.verificationLink")(
   function* (token: Redacted.Redacted, session: Redacted.Redacted | null) {
@@ -351,9 +357,10 @@ export const verificationLink = Effect.fn("Credentials.verificationLink")(
     const { email: to, login } = yield* linkOf(token, "verify");
     const { email: from, name, person, verifiedAt } = login;
     if (Predicate.isNull(to)) return null;
+    if (from === to && Predicate.isNotNull(verifiedAt)) return AddressProof.make({ _tag: "Confirmed", email: to });
     const isOwn = yield* isHere(session, person);
+    if (person._tag === "Admin" || (needsThem(login, to) && !isOwn)) return AddressProof.make({ _tag: "SignInFirst" });
     if (from === to) {
-      if (Predicate.isNotNull(verifiedAt)) return AddressProof.make({ _tag: "Confirmed", email: to });
       const places = isOwn ? [] : Array.take(yield* Sessions.list(person, null), mostPlaces);
       return AddressProof.make({
         _tag: "Confirms",
@@ -363,7 +370,6 @@ export const verificationLink = Effect.fn("Credentials.verificationLink")(
         ways: isOwn ? [] : Array.filter(Array.dedupe(Logins.waysIn(login)), (way) => way !== "mail"),
       });
     }
-    if (!isOwn || person._tag === "Admin") return AddressProof.make({ _tag: "SignInFirst" });
     const { id } = person;
     const accounts = yield* read
       .selectDistinct({ email: customers.email })
@@ -439,14 +445,12 @@ export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (
       // Somebody may have changed the address meanwhile, which voids the link.
       const { email: to } = yield* linkOf(token, "verify");
       if (person._tag === "Admin" || Predicate.isNull(to)) return yield* refuse("link_expired");
-      if (login.email !== to) {
-        return yield* isOwn ? Effect.asVoid(replaceEmail(person.id, login, to)) : refuse("link_expired");
-      }
-      const proven = Effect.andThen(
-        prove(person, to, isOwn ? session : known),
-        auditPerson(person, { _tag: "EmailVerified" }),
-      );
-      return yield* Predicate.isNull(login.verifiedAt) ? proven : Effect.void;
+      const isSame = login.email === to;
+      if (isSame && Predicate.isNotNull(login.verifiedAt)) return yield* Effect.void;
+      if (needsThem(login, to) && !isOwn) return yield* refuse("link_expired");
+      return yield* isSame
+        ? Effect.andThen(prove(person, to, isOwn ? session : known), auditPerson(person, { _tag: "EmailVerified" }))
+        : Effect.asVoid(replaceEmail(person.id, login, to));
     }),
   ).pipe(asThemselves(person, columns(yield* Actor).ip));
 });

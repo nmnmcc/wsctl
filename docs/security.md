@@ -207,7 +207,8 @@ and the password and what had been connected to sign in with count no more. They
 other person was just about to change comes too late.
 
 There is a second step beside an address that nobody has confirmed only after **staff have changed the address** of somebody. No code and no
-link from a mail takes it away. Whoever reads the mails there has to show it too, and with that the address is confirmed. If they
+link from a mail takes it away. Whoever reads the mails there has to show it too, and with that the address is confirmed.
+The link that confirms it asks them to sign in first. If they
 cannot, as it was mistyped, correct it, or delete the person in **Customers → People**.
 
 A code or a link from a mail counts for one person and one address. It goes to that address and nowhere else, also if the

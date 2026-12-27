@@ -50,7 +50,7 @@ const VerifyButton = Action.make(
 
 const Message = UiSchema.TaggedEnum({ Verified: {} });
 
-const isMove = (link: AddressProof): boolean => link._tag === "Moves" || link._tag === "SignInFirst";
+const isMove = ({ _tag }: AddressProof): boolean => _tag === "Moves";
 
 export const VerifyEmail = Html.component({
   name: "VerifyEmail",

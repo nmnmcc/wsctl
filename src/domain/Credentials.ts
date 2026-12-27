@@ -221,7 +221,10 @@ export const AddressProof = Schema.TaggedUnion({
     /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
     returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
   },
-  /** It would do that for somebody who is not signed in in this browser, and does nothing without them. */
+  /**
+   * It does nothing in a browser in which its person is not signed in: it would have them sign in with another address, or
+   * they have a second step, for which no mail stands in.
+   */
   SignInFirst: {},
 });
 export type AddressProof = typeof AddressProof.Type;

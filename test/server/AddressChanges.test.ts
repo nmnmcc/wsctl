@@ -202,6 +202,27 @@ layer(World.layer, { buildPerTest: true })("The link that confirms an address", 
     }),
   );
 
+  test.effect("does not stand in for a second step, which whoever is signed in has shown", () =>
+    Effect.gen(function* () {
+      const { id } = yield* register;
+      const person = { _tag: "User", id } as const;
+      const { secret } = yield* inquiry(SecondSteps.proposeTotp(person));
+      const code = Redacted.make(yield* Totp.code(secret));
+      yield* operation(SecondSteps.enableTotp(person, { secret, code }));
+      // Staff may have mistyped it, so that a stranger reads the mails there.
+      yield* operation(Credentials.moveUser(id, next));
+      yield* operation(Credentials.requestVerification(person));
+      const link = yield* World.lastLink;
+      assert.deepStrictEqual(yield* linkFor(null, link), { _tag: "SignInFirst" });
+      assert.strictEqual(yield* outcome(verify(null, link)), "link_expired");
+      const before = yield* login(id);
+      assert.isNull(before.verifiedAt);
+      assert.isNotNull(before.passwordHash);
+      yield* verify(yield* begin(id), link);
+      assert.isNotNull((yield* login(id)).verifiedAt);
+    }),
+  );
+
   test.effect("says that it is confirmed if a code has shown that first, and is void for an address from before", () =>
     Effect.gen(function* () {
       const { link, person } = yield* comeUnproven;
