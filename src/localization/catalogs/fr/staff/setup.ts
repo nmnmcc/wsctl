@@ -97,6 +97,14 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Illimité",
   isOn: "Activé",
   isOff: "Désactivé",
+  requests: {
+    whom: "Destination",
+    every: "Intervalle",
+    last: "Dernière requête",
+    onPassword: "À la définition d’un mot de passe",
+    names: (count) =>
+      plural(count, { one: `${count.text} nom`, many: `${count.text} de noms`, other: `${count.text} noms` }),
+  },
   statuses: {
     add: "Nouveau statut",
     edit: "Modifier le statut",
@@ -190,7 +198,6 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "Textes des documents",
       published: "Informations publiées",
       downloads: "Téléchargements",
-      expiry: "Expiration",
       registrars: "Chez les bureaux d’enregistrement",
       names: "Noms en vente",
       receiving: "Documents pour les clients",
@@ -210,7 +217,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "Après l’échéance",
       silent: "Sans nouveau message",
       beforeLast: "Avant le dernier jour",
-      beforeExpiry: "Avant l’expiration",
       afterExpiry: "Après l’expiration",
       afterPaid: "Après le dernier paiement",
     },
@@ -222,6 +228,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "Non choisi",
     books: {
+      postings: "Écritures",
+      complete: "Chaque taux de taxe a un compte",
+      chart: "Plan comptable",
+      chartHint: "Les comptes usuels d’un plan, à la place de ceux ci-dessous",
       groups: { owed: "Clients", revenue: "Produits et taxes", money: "Argent", datev: "DATEV" },
       receivable: "Créances clients",
       credit: "Crédit des clients",
@@ -262,6 +272,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Avis d’expiration",
+      from: "Par rapport à l’expiration",
+      addNotice: { before: "Ajouter un avis avant l’expiration", after: "Ajouter un avis après l’expiration" },
+      removeNotice: "Supprimer l’avis d’expiration",
       expiry: "Expiration",
       enough: "Avis conformes aux exigences de l’ICANN",
       lacking: "Moins d’avis que l’ICANN n’en exige",

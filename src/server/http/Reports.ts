@@ -87,6 +87,7 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     sendDispatch: ({ params }) => operation(Dispatches.send(params.id)),
     removeDispatch: ({ params }) => operation(Dispatches.remove(params.id)),
     books: ({ query }) => inquiry(Journal.view(query)),
+    booksTrial: () => Effect.flatMap(CurrentStaff, ({ session }) => inquiry(BooksByMonth.trial(session))),
     booksYear: ({ query }) => inquiry(BooksByMonth.year(query)),
     booksMonth: ({ params }) => inquiry(BooksByMonth.view(params.month)),
     booksEntries: ({ params, query }) =>

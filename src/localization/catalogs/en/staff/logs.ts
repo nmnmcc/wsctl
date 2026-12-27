@@ -139,6 +139,7 @@ export const logs = {
   },
   daily: {
     parts: "Tasks",
+    place: "No.",
     next: "Next run",
     /** Each as something to do. */
     tasks: {

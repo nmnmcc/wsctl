@@ -78,6 +78,14 @@ export const setup = {
   unlimited: "No limit",
   isOn: "On",
   isOff: "Off",
+  /** What wsctl asks of others by itself. */
+  requests: {
+    whom: "Destination",
+    every: "Interval",
+    last: "Last request",
+    onPassword: "When a password is set",
+    names: (count: Count) => plural(count, { one: `${count.text} name`, other: `${count.text} names` }),
+  },
   /** What the statuses have that the operator keeps, such as those of tickets and of projects. */
   statuses: {
     add: "New status",
@@ -173,7 +181,6 @@ export const setup = {
       documentTexts: "Document texts",
       published: "Published information",
       downloads: "Downloads",
-      expiry: "Expiry",
       registrars: "At registrars",
       names: "Names on sale",
       receiving: "Documents for customers",
@@ -191,7 +198,6 @@ export const setup = {
       afterDue: "After the due date",
       silent: "Without a new message",
       beforeLast: "Before the last day",
-      beforeExpiry: "Before expiry",
       afterExpiry: "After expiry",
       afterPaid: "After the last payment",
     },
@@ -220,6 +226,10 @@ export const setup = {
       consultant: "Consultant number",
       client: "Client number",
       yearBegins: "Fiscal year starts in",
+      postings: "Postings",
+      complete: "Every tax rate has an account",
+      chart: "Chart of accounts",
+      chartHint: "The usual accounts of a chart, in place of those below",
     },
     also: "More about taxes",
     letterhead: "Invoice preview",
@@ -235,6 +245,10 @@ export const setup = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Expiry notice",
+      /** Above how many days before or after the expiry each step is. */
+      from: "From expiry",
+      addNotice: { before: "Add notice before expiry", after: "Add notice after expiry" },
+      removeNotice: "Remove expiry notice",
       expiry: "Expiry",
       enough: "Notices as required by ICANN",
       lacking: "Fewer notices than required by ICANN",

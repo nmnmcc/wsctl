@@ -14,7 +14,7 @@ import { dialled } from "#components/Phone";
 import { languages, OwnZoneField } from "#components/Profile";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
-import { LimitedTask } from "#domain/DailyWork";
+import { bookCharts } from "#domain/BookCharts";
 import { DomainRules } from "#domain/DomainDays";
 import { Format, Untaxed } from "#domain/Electronic";
 import { MachineAction } from "#domain/Modules";
@@ -26,7 +26,7 @@ import { isInLatin } from "#domain/Places";
 import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import type { SecondStepShares } from "#domain/SecondSteps";
-import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
+import { AccountNames, isGuarded, RulesPage, type SettingsForm } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -40,12 +40,15 @@ import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
+import { RequestTable, TaskTable } from "./AutomationTables.ts";
+import { BooksTrial } from "./BooksTrial.ts";
 import { ChargeFields } from "./ChargeFields.ts";
 import { ConsentPreview } from "./ConsentPreview.ts";
 import { Letterhead } from "./Consequences.ts";
-import { DailyFigures } from "./DailyFigures.ts";
+import { DailyFigures, GetDailyLatest } from "./DailyFigures.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
+import { DomainSteps } from "./DomainSteps.ts";
 import { DomainTimeline } from "./DomainTimeline.ts";
 import { EinvoiceFormats } from "./EinvoiceFormats.ts";
 import { ListFields } from "./FieldForm.ts";
@@ -75,6 +78,11 @@ class GetSecondSteps extends UiHttpApi.QueryService<GetSecondSteps>()("staff/Get
   ...queries,
   group: "setup",
   endpoint: "secondSteps",
+}) {}
+class GetOutgoing extends UiHttpApi.QueryService<GetOutgoing>()("staff/GetOutgoing", {
+  ...queries,
+  group: "setup",
+  endpoint: "outgoing",
 }) {}
 class GetRetention extends UiHttpApi.QueryService<GetRetention>()("staff/GetRetention", {
   ...queries,
@@ -164,6 +172,11 @@ export const Settings = Html.component({
     },
     secondSteps: { query: GetSecondSteps, args: ({ props }) => (props.section === "security" ? {} : undefined) },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
+    outgoing: { query: GetOutgoing, args: ({ props }) => (props.section === "automation" ? {} : undefined) },
+    latest: {
+      query: GetDailyLatest,
+      args: ({ props, reads }) => (props.section === "automation" && reads.visit.may("logs") ? {} : undefined),
+    },
     departments: { query: ListDepartments, args: () => ({}) },
   },
 })
@@ -179,6 +192,8 @@ export const Settings = Html.component({
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
+      const outgoing = AsyncResult.value(h.queries.outgoing);
+      const latest = Option.getOrNull(AsyncResult.value(h.queries.latest));
       const used = Option.match(AsyncResult.value(h.queries.state), {
         onNone: () => ({ affiliates: null, projects: null }),
         onSome: ({ affiliates, projects }) => ({
@@ -210,7 +225,7 @@ export const Settings = Html.component({
         form: Fields.Parts<Values>,
         fields: Fields.Fields<never, Values>,
         currency: Currency,
-        published: Values,
+        published: SettingsForm,
       ) => {
         const { cell } = fields;
         const said = saying(texts);
@@ -325,7 +340,7 @@ export const Settings = Html.component({
               ),
             ];
           },
-          look: () => lookFields(h, words, texts, fields, form, said, published.brandColor),
+          look: () => lookFields(h, words, texts, fields, form, said, filled(published).brandColor),
 
           web: () => webFields(texts, fields, said),
           documents: () => documentFields(texts, fields, said),
@@ -447,21 +462,7 @@ export const Settings = Html.component({
             ),
           ],
           domains: () => [
-            group(
-              "expiry",
-              fields.integers(cell("domainNoticesBefore"), {
-                ...said("domainNoticesBefore"),
-                none: setup.never,
-                unit: unitOf("days", noNumber),
-              }),
-              fields.integers(cell("domainNoticesAfter"), {
-                ...said("domainNoticesAfter"),
-                none: setup.never,
-                unit: unitOf("days", noNumber),
-              }),
-              counted(cell("domainsDueBefore"), "days", { ...said("domainsDueBefore"), from: "beforeExpiry" }),
-              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
-            ),
+            DomainSteps(h, words, texts, fields, form.known, { currencies: visit.site.currencies, published }),
             group(
               "registrars",
               counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
@@ -489,6 +490,7 @@ export const Settings = Html.component({
               "customers",
               fields.checkbox(cell("customersRelease"), said("customersRelease")),
               fields.checkbox(cell("customersRemove"), said("customersRemove")),
+              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
             ),
             group(
               "names",
@@ -708,23 +710,27 @@ export const Settings = Html.component({
                 },
               ),
             ),
-            group(
-              "limits",
-              h.p.class("small faint").children(said("taskLimits").hint),
-              ...Array.map(LimitedTask.literals, (task) =>
-                fields.optionalInteger(Form.at(cell("taskLimits"), task), {
-                  label: vocabulary.scheduledTask[task],
-                  none: texts.logs.daily.unlimited,
-                }),
+            h.section
+              .class("card stack")
+              .attr("id", anchorOf("limits"))
+              .key("limits")
+              .children(
+                h.h2(texts.logs.daily.parts),
+                h.p.class("small faint").children(said("taskLimits").hint),
+                TaskTable(h, words, texts, fields, latest),
               ),
-            ),
-
-            group(
-              "outside",
-              fields.checkbox(cell("watchServers"), said("watchServers")),
-              fields.checkbox(cell("lookAtDomains"), said("lookAtDomains")),
-              fields.checkbox(cell("askForReleases"), { ...said("askForReleases"), hint: hostOf(Outgoing.releases) }),
-            ),
+            Option.match(outgoing, {
+              onNone: () => null,
+              onSome: (requests) =>
+                h.section
+                  .class("card stack")
+                  .attr("id", anchorOf("outside"))
+                  .key("outside")
+                  .children(
+                    h.h2(own.groups.outside),
+                    RequestTable(h, words, texts, fields, form.whole.value, requests),
+                  ),
+            }),
           ],
           retention: () => [
             Option.match(kept, {
@@ -749,6 +755,17 @@ export const Settings = Html.component({
             return [
               fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
                 h.div.class("stack stack-l").children(
+                  fields.group(
+                    "chart",
+                    { label: ownBooks.chart, hint: ownBooks.chartHint },
+                    h.div
+                      .class("row")
+                      .children(
+                        ...Array.map(Record.toEntries(bookCharts), ([name, chart]) =>
+                          h.span.key(name).children(fields.changes(name, accounts.set(chart))),
+                        ),
+                      ),
+                  ),
                   fields.group(
                     "owed",
                     { label: ownBooks.groups.owed },
@@ -823,6 +840,7 @@ export const Settings = Html.component({
       const besides = (values: Values) => {
         if (section === "company") return Letterhead(h, texts, values);
         if (section === "web") return ConsentPreview(h, words, texts, values);
+        if (section === "books") return visit.may("billing") ? BooksTrial(h, {}) : null;
         if (section === "documents") {
           return DocumentPreview(h, { props: { rules: Option.getOrNull(triedIn(values)) } });
         }
@@ -861,7 +879,7 @@ export const Settings = Html.component({
                       view: (form) => {
                         const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
                         const aside = besides(form.whole.value);
-                        const parts = groupsOf(form, fields, currency, filled(settings));
+                        const parts = groupsOf(form, fields, currency, settings);
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
                         const sheet = fields.sheet(...parts, fields.save("main", setup.versions.atOnce));
 
@@ -912,6 +930,8 @@ export const Settings = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
+      GetOutgoing.layer,
+      GetDailyLatest.layer,
       GetSetupState.layer,
       GetSecondSteps.layer,
       ListFields.layer,

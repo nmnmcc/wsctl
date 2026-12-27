@@ -1,26 +1,30 @@
 /** The books month by month, and what of them an accountant has. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Stream, String, Struct } from "effect";
+import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { stateOf } from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { BooksHandoverId, CustomerId } from "#domain/Ids";
 import type { TransactionEdit } from "#domain/Payments";
-import type { Settings } from "#domain/Settings";
+import type { Settings as Rules } from "#domain/Settings";
+import { RulesChange } from "#domain/SettingsVersions";
 import { spanOfMonth } from "#domain/Spans";
 import * as BooksByMonth from "#server/BooksByMonth";
+import * as Corrections from "#server/Corrections";
 import * as Invoices from "#server/Invoices";
 import * as Journal from "#server/Journal";
+import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Settings from "#server/Settings";
 import * as Transactions from "#server/Transactions";
 
 import * as Desk from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
-const accounts: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
+const accounts: NonNullable<(typeof Rules.Encoded)["bookAccounts"]> = {
   receivable: "1400",
   credit: "1718",
   revenue: [{ rate: 19_000, account: "8400" }],
@@ -170,6 +174,45 @@ layer(World.layer, { buildPerTest: true })("The books by month", (test) => {
       yield* settle("8401");
       assert.include(yield* fileOf(handover), ",8400,");
       assert.include(yield* fileOf(), ",8401,");
+    }),
+  );
+
+  test.effect("try the accounts of the draft on the newest invoice, before they hold", () =>
+    Effect.gen(function* () {
+      const revenue = [{ rate: 7000, account: "8300" }];
+      yield* World.setRules({
+        bookAccounts: { ...accounts, revenue },
+        taxes: true,
+        companyAddress: addressIn("DE"),
+      });
+      yield* World.addTax("DE", 19_000);
+      const { id } = yield* World.addCustomer("Jonas", { address: addressIn("DE") });
+      const first = yield* invoiced(id, 1000, true);
+      const { number } = yield* invoiced(id, 2000, true);
+      // A credit note is newer, but it is booked the other way round and shows less of the accounts.
+      yield* World.onAccount(
+        id,
+        Effect.flatMap(Ledger.invoiceOf(first.id), (invoice) =>
+          Corrections.creditAmount(invoice, Amount.Amount.make(400), "Goodwill"),
+        ),
+      );
+      const tried = inquiry(BooksByMonth.trial(reader));
+      World.isWith(yield* tried, { unplaced: [{ rate: 19_000, country: "DE", entries: 3 }] });
+
+      const ada = yield* Desk.addAdmin("Ada");
+      const next = { ...accounts, revenue: [...revenue, { rate: 19_000, account: "8400" }] };
+      yield* operation(Settings.draft(yield* Schema.decodeEffect(RulesChange)({ bookAccounts: next }))).pipe(
+        Desk.asAdmin(ada),
+      );
+      const { invoice, unplaced } = yield* tried;
+      assert.isEmpty(unplaced);
+      assert.strictEqual(invoice?.document, number);
+      assert.includeMembers(
+        Array.map(invoice?.postings ?? [], ({ credit }) => credit),
+        ["8400", "1776"],
+      );
+      // Nothing holds before it is published.
+      World.isWith(yield* viewed, { unplaced: [{ rate: 19_000, country: "DE", entries: 3 }] });
     }),
   );
 });
