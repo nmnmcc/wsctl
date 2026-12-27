@@ -330,7 +330,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainExtraOrdered: "Option supplémentaire d’un domaine commandée",
     DomainExtraEnded: "Option supplémentaire d’un domaine arrêtée",
     DomainsDiffer: "Écarts constatés avec les bureaux d’enregistrement",
-    HostedLooksOrdered: "Vérification des domaines hébergés lancée à la main",
+    HostedLooksOrdered: "Vérification des domaines lancée à la main",
     QuoteHeld: "Devis mis en attente",
     QuoteWithdrawn: "Devis retiré",
     TicketJudged: "Aide évaluée",

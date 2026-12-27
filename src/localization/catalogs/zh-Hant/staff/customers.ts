@@ -201,6 +201,7 @@ export const customers: StaffTexts["customers"] = {
   holdings: {
     go: "套用",
     deeds: {
+      Renew: "續費",
       Spare: "延後暫停",
       Gateway: "付款方式",
       ServiceStatus: "服務狀態",

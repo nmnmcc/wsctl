@@ -6,8 +6,8 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as DomainList from "#server/DomainList";
 import * as Domains from "#server/Domains";
-import * as Hosted from "#server/Hosted";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Services from "#server/Services";
@@ -41,10 +41,10 @@ layer(World.layer, { buildPerTest: true })("A service that is paid in full", (te
       const today = CalendarDate.make("2025-03-03");
       assert.lengthOf(yield* Usage.during(id, { from: today, until: today }), 1);
       assert.lengthOf((yield* inquiry(Reports.view("usage", {}))).rows, 1);
-      const { entries } = yield* inquiry(Hosted.list({}));
+      const { entries } = yield* inquiry(DomainList.names({ status: "external" }));
       assert.deepStrictEqual(
-        Array.map(entries, ({ domain, serviceId }) => [domain, serviceId]),
-        [["example.com", id]],
+        Array.map(entries, ({ id: service, name, sight }) => `${name}: ${service} ${sight?.leading}`),
+        [`example.com: ${id} unknown`],
       );
     }),
   );

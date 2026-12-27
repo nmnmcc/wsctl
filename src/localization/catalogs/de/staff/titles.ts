@@ -198,7 +198,6 @@ export const titles: StaffTexts["titles"] = {
   Log: "Protokolle",
   LogEntry: "Eintrag",
   DomainFindings: "Abweichungen bei Registraren",
-  HostedDomains: "Gehostete Domains",
   Whois: "Domain nachschlagen",
   Failure: "Fehlgeschlagene Aufgaben",
   Calendar: "Kalender",

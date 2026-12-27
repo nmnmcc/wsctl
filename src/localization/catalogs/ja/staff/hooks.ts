@@ -315,7 +315,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainExtraOrdered: "ドメインの追加オプションの注文",
     DomainExtraEnded: "ドメインの追加オプションの終了",
     DomainsDiffer: "レジストラとの差異の検出",
-    HostedLooksOrdered: "ホストされているドメインの手動確認",
+    HostedLooksOrdered: "ドメインの手動確認",
     QuoteHeld: "見積書の保留",
     QuoteWithdrawn: "見積書の取り下げ",
     TicketJudged: "対応の評価",

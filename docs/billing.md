@@ -362,18 +362,24 @@ customer, domain, address and user name, and **Export** makes a file of what the
 
 ### Domains of all customers
 
-**Sales → Domains** has such views too:
+**Sales → Domains** has all names of your customers: the domains that are registered here, and those that customers have
+registered elsewhere and use for a hosting service. These are **External**, and nothing is known of them but where they lead.
+Temporary addresses are not among them, nor what is below a domain that is registered here. The list has views too:
 
-| View                         | What is in it                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Active**                   | Those that are registered and not expired                                                           |
-| **Expires within 30 days**   | Active ones that expire so soon, whether they are renewed by themselves or not                      |
-| **Late renewal**             | Those that have expired and can still be renewed, for a fee in their last days                      |
-| **Differs at the registrar** | Those of which [the registrar says something else](integrations.md#what-registrars-know) than wsctl |
+| View                         | What is in it                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Active**                   | Those that are registered and not expired                                                                         |
+| **Expires within 30 days**   | Active ones that expire so soon, whether they are renewed by themselves or not                                    |
+| **Late renewal**             | Those that have expired and can still be renewed, for a fee in their last days                                    |
+| **Differs at the registrar** | Those of which [the registrar says something else](integrations.md#what-registrars-know) than wsctl               |
+| **Pointing elsewhere**       | Those whose name leads [to another server](integrations.md#where-domains-lead) than that of their hosting service |
 
-The search finds domains by their name in any script and by their customer. You narrow the list down to a registrar and to
+Under **Status** there are more, such as **Certificates with problems**: those with a hosting service whose certificate is not
+trusted by browsers or ends within two weeks, or that have none.
+
+The search finds domains by their name in any script and by their customer. You narrow the list down to a registrar, an extension and to
 those that are renewed by themselves or not, put it in order by the day on which they expire, and **Export** makes a file of
-what is left.
+the domains among what is left.
 
 ### One service
 
@@ -429,6 +435,8 @@ below the list what is to be done with all of them:
   costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
   and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the same currency.
 - have it set up, suspended, resumed or deleted at the panel, or registered, renewed or compared at the registrar.
+- lock or unlock domains against transfers, or give them other **Name servers**. The registrars do that at once, and wsctl
+  asks for your password if you have not entered it for a few minutes. To unlock several, confirm it for the whole selection.
 - delete the records of what has ended. That is possible only on the page of the customer.
 
 Each of them is done on its own. If one cannot be done, such as a due date for something that is paid once, it stays as it

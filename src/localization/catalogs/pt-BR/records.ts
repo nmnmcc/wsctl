@@ -778,8 +778,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Parte das tarefas diárias concluída: ${dailyTasks(format, tasks)}`
       : `Parte das tarefas diárias concluída com ${failed}: ${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) =>
-    `Nova verificação ${plural(format.count(services), { one: `do domínio de ${format.number(services)} serviço de hospedagem`, many: `dos domínios de ${format.number(services)} de serviços de hospedagem`, other: `dos domínios de ${format.number(services)} serviços de hospedagem` })} solicitada`,
+  HostedLooksOrdered: ({ names }) =>
+    `Nova verificação de ${plural(format.count(names), { one: `${format.number(names)} nome de domínio`, many: `${format.number(names)} de nomes de domínio`, other: `${format.number(names)} nomes de domínio` })} solicitada`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Local dos arquivos alterado: ${vocabulary.fileKind[fileKind]} → ${store ?? "este servidor"}`,
   FilesMoved: ({ fileKind, files }) =>

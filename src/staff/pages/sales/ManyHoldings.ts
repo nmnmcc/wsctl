@@ -3,6 +3,7 @@ import { Array, Match, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ChangeMany } from "#components/domain/Outcomes";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
@@ -11,7 +12,15 @@ import { WayField } from "#components/PayMethods";
 import { Chosen, Worked } from "#components/Several";
 import { type Wording, Words } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
-import { HoldingsDeed, HoldingsOrder, HoldingsRefusals, type HoldingsWork, needOfWork } from "#domain/Holdings";
+import { DomainsChange, ManyDomains } from "#domain/Domains";
+import {
+  HoldingsDeed,
+  HoldingsOrder,
+  HoldingsRefusals,
+  type HoldingsWork,
+  needOfWork,
+  RegistrarDeed,
+} from "#domain/Holdings";
 import { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { DomainJob } from "#domain/Job";
 import { Currency } from "#domain/Money";
@@ -68,7 +77,26 @@ const HoldingsForm = Form.about("HoldingsForm", Held, {
   args: ({ work }, held) => ({ payload: { work, ...held } }),
 });
 
-const blank: { readonly [Deed in HoldingsDeed]: Work } = {
+/** What the registrars do at once with each of the domains. The server asks whoever wants that who they are. */
+const Told = Schema.Struct({ change: DomainsChange, isCertain: Schema.Boolean }).check(
+  fitting("isCertain", "confirmed", ({ change, isCertain }) => isCertain || change._tag !== "Lock" || change.isLocked),
+);
+type Change = (typeof Told.Encoded)["change"];
+
+const ToldForm = Form.about("ToldForm", ManyDomains, {
+  input: Told,
+  command: ChangeMany,
+  args: ({ change }, ids) => ({ payload: { ids, change } }),
+});
+
+const untold: { readonly [Deed in RegistrarDeed]: Change } = {
+  Lock: { _tag: "Lock", isLocked: true },
+  Nameservers: { _tag: "Nameservers", nameservers: [] },
+};
+const isRegistrarDeed = Schema.is(RegistrarDeed);
+
+const blank: { readonly [Deed in Exclude<HoldingsDeed, RegistrarDeed>]: Work } = {
+  Renew: { _tag: "Registrar", work: "renew" },
   Price: { _tag: "Price", amount: noNumber },
   Cycle: { _tag: "Cycle", cycle: "monthly", amount: null },
   NextDue: { _tag: "NextDue", on: "" },
@@ -90,6 +118,7 @@ const Handling = <M>(
   texts: StaffTexts,
   form: Fields.Parts<Values>,
   currency: Currency | null,
+  deed: HoldingsDeed,
 ) => {
   const { vocabulary } = words.messages;
   const { sales } = texts;
@@ -171,24 +200,67 @@ const Handling = <M>(
         : [at.value._tag === "Terminate" && certain(sales.service.terminateManyConsequence)];
     },
     Registrar: (work) => [
-      fields.select(
-        {
-          path: `${cell.path}.work`,
-          value: work.work,
-          // Whoever is certain of one thing is not yet certain of another.
-          set: (next): Values => ({ work: { ...work, work: next }, isCertain: false }),
-        },
-        {
-          label: own.work,
-          options: Array.map(DomainJob.literals, (each) => ({ value: each, label: vocabulary.task[each] })),
-        },
-      ),
+      deed === "Registrar" &&
+        fields.select(
+          {
+            path: `${cell.path}.work`,
+            value: work.work,
+            // Whoever is certain of one thing is not yet certain of another.
+            set: (next): Values => ({ work: { ...work, work: next }, isCertain: false }),
+          },
+          {
+            label: own.work,
+            options: Array.map(DomainJob.literals, (each) => ({ value: each, label: vocabulary.task[each] })),
+          },
+        ),
       work.work !== "sync" && certain(sales.domain.costs),
     ],
     Remove: () => [certain(own.removeHint)],
   });
 
   return h.div.class("form").children(...details, fields.submit(own.go));
+};
+
+/** What the registrars are to do with all domains that are chosen. */
+const Telling = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, form: Fields.Parts<typeof Told.Encoded>) => {
+  const { together } = words.messages.registry;
+  const { go } = texts.customers.holdings;
+  const fields = Fields.of(h, words, form);
+  const cell = fields.cell("change");
+  const { value: change } = cell;
+  return h.div.class("form").children(
+    change._tag === "Lock" &&
+      fields.segments(
+        {
+          path: `${cell.path}.isLocked`,
+          value: change.isLocked ? "on" : "off",
+          set: (next): typeof Told.Encoded => ({ change: { ...change, isLocked: next === "on" }, isCertain: false }),
+        },
+        {
+          label: together.lock,
+          options: [
+            { value: "on", label: together.lock },
+            { value: "off", label: together.unlock },
+          ],
+        },
+      ),
+    change._tag === "Lock" &&
+      !change.isLocked &&
+      fields.checkbox(fields.cell("isCertain"), {
+        label: texts.customers.holdings.certain,
+        hint: together.unlockConsequence,
+      }),
+    change._tag === "Nameservers" &&
+      fields.lines(
+        {
+          path: `${cell.path}.nameservers`,
+          value: change.nameservers ?? [],
+          set: (nameservers) => cell.set({ ...change, nameservers }),
+        },
+        { label: together.nameservers, hint: together.nameserversHint, rows: 4 },
+      ),
+    fields.submit(go),
+  );
 };
 
 const Refused = { refused: Refusals(Schema.String) };
@@ -244,6 +316,8 @@ export const HoldingsActions = Html.component({
 
       const labels: Readonly<Record<HoldingsDeed, string>> = {
         ...deeds,
+        Lock: words.messages.registry.together.lock,
+        Nameservers: words.messages.registry.together.nameservers,
         Price: sales.price,
         Cycle: own.cycle,
         AutoRenew: sales.domain.autoRenew,
@@ -252,6 +326,9 @@ export const HoldingsActions = Html.component({
         Terminate: own.terminate,
       };
       const icons = {
+        Renew: "renew",
+        Lock: "lock",
+        Nameservers: "server",
         Price: "invoice",
         Cycle: "renew",
         NextDue: "calendar",
@@ -267,6 +344,9 @@ export const HoldingsActions = Html.component({
       } as const satisfies Record<HoldingsDeed, unknown>;
       /** Whether it fits something of what is chosen. The server refuses the rest, each with its reason. */
       const isFor: Readonly<Record<HoldingsDeed, boolean>> = {
+        Renew: isOf.domains,
+        Lock: isOf.domains,
+        Nameservers: isOf.domains,
         Price: currency !== null,
         Cycle: isOf.services,
         NextDue: true,
@@ -281,7 +361,8 @@ export const HoldingsActions = Html.component({
         // Records are not deleted across customers.
         Remove: route._tag === "CustomerProducts",
       };
-      const mayDo = (deed: HoldingsDeed) => isFor[deed] && visit.may(needOfWork(blank[deed]));
+      const mayDo = (deed: HoldingsDeed) =>
+        isFor[deed] && visit.may(isRegistrarDeed(deed) ? "services.commands" : needOfWork(blank[deed]));
       const deed = route.search.form;
       const isOpen = deed !== undefined && mayDo(deed);
 
@@ -331,17 +412,31 @@ export const HoldingsActions = Html.component({
         Front(h, {
           props: { name: "form", title: isOpen ? labels[deed] : null },
           slots: {
-            form: isOpen
-              ? HoldingsForm(h, {
-                  key: deed,
-                  props: { subject: held, initial: { work: blank[deed], isCertain: false }, success: null },
-                  onEmit: { Sent: ({ result }) => Message.Sent({ refused: result }) },
-                  view: (form) => form.root(h.form).children(Handling(h, words, texts, form, currency)),
-                })
-              : null,
+            form: !isOpen
+              ? null
+              : isRegistrarDeed(deed)
+                ? ToldForm(h, {
+                    key: deed,
+                    props: { subject: domains, initial: { change: untold[deed], isCertain: false }, success: null },
+                    onEmit: {
+                      Sent: ({ result }) =>
+                        Message.Sent({
+                          refused: Array.flatMap(result, ({ id, refused }) =>
+                            refused === null ? [] : [{ id, ...refused }],
+                          ),
+                        }),
+                    },
+                    view: (form) => form.root(h.form).children(Telling(h, words, texts, form)),
+                  })
+                : HoldingsForm(h, {
+                    key: deed,
+                    props: { subject: held, initial: { work: blank[deed], isCertain: false }, success: null },
+                    onEmit: { Sent: ({ result }) => Message.Sent({ refused: result }) },
+                    view: (form) => form.root(h.form).children(Handling(h, words, texts, form, currency, deed)),
+                  }),
           },
         }),
       );
     },
   })
-  .pipe(Component.provide([WorkOnHoldings.layer, Close.layer]));
+  .pipe(Component.provide([WorkOnHoldings.layer, ChangeMany.layer, Close.layer]));

@@ -34,7 +34,6 @@ import { PagePart } from "#domain/Front";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
 import { EventArea } from "#domain/Hooks";
-import { HostedFilter } from "#domain/Hosted";
 import { ProviderPeopleFilter } from "#domain/Identities";
 import {
   ActivityId,
@@ -465,7 +464,6 @@ export const StaffRoute = Route.union({
   }),
   EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
-  HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
   /** What the registry says of any name. */
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
@@ -1214,7 +1212,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Domain: "services",
   EditDomain: "services.change",
   DomainFindings: "services",
-  HostedDomains: "services",
   Whois: "services",
   DomainPart: "services",
   Invoices: "billing",

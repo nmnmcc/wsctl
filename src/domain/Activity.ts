@@ -791,8 +791,8 @@ export const Activity = Schema.TaggedUnion({
   /** Someone wanted it at once, only some tasks of it or, with `null`, all. */
   DailyWorkOrdered: { tasks: Schema.NullOr(SomeTasks) },
   DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },
-  /** Staff had the hosted domains looked at before their day. */
-  HostedLooksOrdered: { services: Schema.Int },
+  /** Staff had the names of hosting services and domains looked at before their day. */
+  HostedLooksOrdered: { names: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */

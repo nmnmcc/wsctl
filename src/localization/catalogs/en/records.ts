@@ -675,8 +675,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Finished tasks of the daily work: ${dailyTasks(format, tasks)}`
       : `Finished tasks of the daily work with ${failed}: ${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) =>
-    `Requested a new check of ${plural(format.count(services), { one: `the domain of ${format.number(services)} hosting service`, other: `the domains of ${format.number(services)} hosting services` })}`,
+  HostedLooksOrdered: ({ names }) =>
+    `Requested a new check of ${plural(format.count(names), { one: `${format.number(names)} domain name`, other: `${format.number(names)} domain names` })}`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Changed the file storage: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>

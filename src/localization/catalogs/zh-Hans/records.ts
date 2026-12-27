@@ -678,7 +678,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `完成部分每日任务：${dailyTasks(format, tasks)}`
       : `完成部分每日任务，其中 ${format.number(failures)} 项失败：${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) => `重新检查 ${format.number(services)} 个托管服务的域名`,
+  HostedLooksOrdered: ({ names }) => `重新检查 ${format.number(names)} 个域名`,
   FileHomeChanged: ({ fileKind, store }) =>
     `更改文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
