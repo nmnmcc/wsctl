@@ -9,7 +9,7 @@ import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { type CartQuote, dueOf } from "#domain/Store";
 
-import { type Line, LineEntry, type Removal } from "./Lines.ts";
+import { type Line, LineEntry, type Removable } from "./Lines.ts";
 import { Entry } from "./Quoted.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
@@ -117,7 +117,7 @@ export const Due = <M>(
       h.strong(quote === null ? "–" : format.money({ amount: dueOf(quote), currency: quote.currency })),
     );
 
-export const OrderSum = <M, C extends View.Children<M>>(
+export const OrderSum = <M, R extends Removable, C extends View.Children<M>>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
@@ -130,9 +130,9 @@ export const OrderSum = <M, C extends View.Children<M>>(
     toEdit = null,
     toYear = null,
   }: {
-    readonly lines: ReadonlyArray<Line>;
+    readonly lines: ReadonlyArray<Line<R>>;
     /** What takes one of them out, where the page can do that. */
-    readonly onRemove?: ((removal: Removal) => M) | null;
+    readonly onRemove?: ((removal: R) => M) | null;
     /** Nothing as long as nobody can say what it costs. */
     readonly quote: CartQuote | null;
     readonly isWaiting: boolean;

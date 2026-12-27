@@ -228,7 +228,14 @@ const orderAs = (note: string | null, plan: ProductId, total: number) =>
   FirstOrders.placeFromElsewhere(note, {
     account: newcomer,
     order: {
-      cart: { products: [World.cartProduct(plan)], domains: [], renewals: [], renewedServices: [], promotion: null },
+      cart: {
+        products: [World.cartProduct(plan)],
+        domains: [],
+        renewals: [],
+        renewedServices: [],
+        renewedNames: [],
+        promotion: null,
+      },
       registrant: null,
       gateway: null,
       notes: "",

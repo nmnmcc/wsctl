@@ -162,6 +162,7 @@ export const ProgramRule = Schema.Literals([
   "domain_language",
   "premium_yearly",
   "domain_not_renewable",
+  "name_not_renewable",
   "domain_required",
   "download_empty",
   "file_missing",

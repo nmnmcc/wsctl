@@ -63,6 +63,7 @@ const laneOf = Job.match({
   Publish: (): Lane => "work",
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
+  RenewForOther: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   WatchedNames: (): Lane => "upkeep",

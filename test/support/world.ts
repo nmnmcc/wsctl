@@ -1492,7 +1492,15 @@ export const order = (
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart },
+      cart: {
+        products: [],
+        domains: [],
+        renewals: [],
+        renewedServices: [],
+        renewedNames: [],
+        promotion: null,
+        ...cart,
+      },
       registrant,
       gateway: null,
       notes: "",

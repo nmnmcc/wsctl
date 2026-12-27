@@ -362,6 +362,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
             domains: [],
             renewals: [],
             renewedServices: [],
+            renewedNames: [],
             promotion: null,
           },
           { ...guest, currency: World.usd },
@@ -415,7 +416,10 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
 
 const quote = (cart: Partial<Cart>, visitor = guest) =>
   inquiry(
-    Store.quote({ products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart }, visitor),
+    Store.quote(
+      { products: [], domains: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null, ...cart },
+      visitor,
+    ),
   );
 
 layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
@@ -463,6 +467,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         domains: [World.cartDomain("ada.com")],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: code,
       };
       const quoted = yield* inquiry(Store.quote(cart, as(id)));
@@ -518,6 +523,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         domains: [World.cartDomain("ada.com")],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: code,
       };
       const { later, year } = yield* inquiry(Store.quote(cart, as(id)));

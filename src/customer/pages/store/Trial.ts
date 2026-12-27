@@ -54,6 +54,7 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
               domains: wanted.domains,
               renewals: [],
               renewedServices: [],
+              renewedNames: [],
               promotion: null,
             },
           });

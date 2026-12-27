@@ -249,7 +249,7 @@ const Frame = Html.component({
               .class("entrance-page")
               .children(
                 ...above,
-                Ways(h, { props: waysOn, view: () => main.children(...pending, show(h, words, route)) }),
+                Ways(h, { props: waysOn, view: () => main.children(...pending, show(h, words, route, session)) }),
                 foot,
               ),
             Confirm(h, { props: { realm: "customer" } }),
@@ -300,7 +300,7 @@ const Frame = Html.component({
                 key: entry.page,
                 label: Navigation.nameOf(texts, session, entry.page),
                 href: Navigation.open[entry.page].href(),
-                isCurrent: route._tag === entry.page,
+                isCurrent: Navigation.isAt(entry.page, route, session),
                 pages: [],
               }
             : {
@@ -425,7 +425,7 @@ const Frame = Html.component({
                   !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
                   ...pending,
                   lacked === null
-                    ? show(h, words, route)
+                    ? show(h, words, route, session)
                     : deny(h, words, route, { title: titles[lacked.tag], needed: lacked.needed }),
                 ),
             }),

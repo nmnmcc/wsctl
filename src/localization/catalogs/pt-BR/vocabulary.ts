@@ -671,6 +671,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publish: "Publicar as alterações de um produto",
     handOver: "Repassar o trabalho de alguém da equipe",
     compensate: "Conceder crédito após um incidente de rede",
+    renewForOther: "Renovar um domínio para outra pessoa",
     daily: "Tarefas diárias",
     move: "Mover arquivos",
     backup: "Fazer backup",

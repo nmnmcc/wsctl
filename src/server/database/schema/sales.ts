@@ -71,6 +71,7 @@ import type {
   QuoteFileId,
   QuoteId,
   QuoteItemId,
+  RenewalForOtherId,
   QuoteMessageId,
   ReferralId,
   ServerId,
@@ -781,6 +782,28 @@ export const upgrades = snakeCase.table(
   ],
 );
 
+/**
+ * Years that an invoice pays for a domain by its name, whoever has it. They come to it once the invoice is paid, in the
+ * account that has it by then.
+ */
+export const renewalsForOthers = snakeCase.table(
+  "renewals_for_others",
+  {
+    id: id<RenewalForOtherId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "set null" }),
+    name: text().$type<HostName>().notNull(),
+    years: integer().notNull(),
+    /** When the domain got them. */
+    madeAt: instant(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.domainId), check("renewals_for_others_years", sql`${t.years} between 1 and 10`)],
+);
+
 /** Asks for the end of a service. */
 export const cancelRequests = snakeCase.table(
   "cancel_requests",
@@ -1326,6 +1349,9 @@ export const invoiceItems = snakeCase.table(
     billableId: uuid()
       .$type<BillableId>()
       .references(() => billables.id),
+    renewalForOtherId: uuid()
+      .$type<RenewalForOtherId>()
+      .references(() => renewalsForOthers.id),
     description: text().notNull(),
     /**
      * What the service was that it pays for. The database notes with the line what it is at the moment, unless whoever
@@ -1354,6 +1380,7 @@ export const invoiceItems = snakeCase.table(
     index().on(t.domainExtraId),
     index().on(t.upgradeId),
     index().on(t.billableId),
+    index().on(t.renewalForOtherId),
     // Whatever happens at once, nothing that was used is billed twice.
     uniqueIndex("invoice_items_meter_once")
       .on(t.meterId)
@@ -1376,6 +1403,10 @@ export const invoiceItems = snakeCase.table(
     check("invoice_items_upgrade", sql`${t.upgradeId} is null or ${t.kind} = 'upgrade'`),
     check("invoice_items_meter", sql`${t.meterId} is null or ${t.kind}::text = 'usage'`),
     check("invoice_items_billable", sql`${t.billableId} is null or ${t.kind} = 'manual'`),
+    check(
+      "invoice_items_renewal_for_other",
+      sql`(${t.renewalForOtherId} is not null) = (${t.kind}::text = 'domain_renew_other')`,
+    ),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),
     check(
       "invoice_items_credited",

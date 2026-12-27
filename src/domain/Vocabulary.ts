@@ -117,6 +117,7 @@ export const InvoiceItemKind = Schema.Literals([
   "domain_renew",
   "domain_late",
   "domain_extra",
+  "domain_renew_other",
   "upgrade",
   "usage",
   "late_fee",

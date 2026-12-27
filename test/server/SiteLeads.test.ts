@@ -65,6 +65,7 @@ const placing = (
         domains: [World.cartDomain(called, { extras, kind, authCode: "code" })],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: null,
       },
       registrant: World.registrant,

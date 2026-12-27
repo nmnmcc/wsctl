@@ -23,6 +23,7 @@ export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<C
       domains,
       renewals: [],
       renewedServices: [],
+      renewedNames: [],
       promotion,
     }),
     ({ issue }): Problem.Problem =>

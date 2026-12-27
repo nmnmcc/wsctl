@@ -189,6 +189,7 @@ export const hooks: StaffTexts["hooks"] = {
     TransferPrepared: "ドメインの認証コードの追加",
     DomainEntered: "ドメインの手動登録",
     DomainHandedOver: "ドメインの別の顧客への移管",
+    DomainRenewedByOther: "ほかの人によるドメインの更新",
     DomainOffered: "別の顧客へのドメインの譲渡の申し出",
     DomainOfferWithdrawn: "ドメインの譲渡の申し出の取り消し",
     DomainOfferDeclined: "ドメインの譲受の辞退",

@@ -24,7 +24,7 @@ import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import { type Hold, isPaying } from "#domain/Hold";
-import { type CustomerId, DomainId, type OrderId, ServiceId, type UserId } from "#domain/Ids";
+import { type CustomerId, DomainId, type OrderId, type RenewalForOtherId, ServiceId, type UserId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import {
   type Attribution,
@@ -118,6 +118,7 @@ import {
 } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
+import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
 import * as SiteLeads from "./SiteLeads.ts";
@@ -331,7 +332,7 @@ interface Booking
 
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
-  { domains, products, promotion, renewals, renewedServices, totals }: Renewals.PricedCart,
+  { domains, products, promotion, renewals, renewalsForOthers, renewedServices, totals }: Renewals.PricedCart,
   { asking, gateway, isPaid, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
@@ -350,6 +351,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const registered = yield* addDomains(ordered, domains, wishes);
   yield* Renewals.prepare({ renewals, renewedServices });
+  const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
   if (!(yield* Newcomers.awaitsStaff(order.id))) {
     yield* Effect.forEach(
       Array.filter(services, ({ product }) => product.setup === "order"),
@@ -366,6 +368,7 @@ export const book = Effect.fn("Orders.book")(function* (
       ...Array.flatMap(registered, Struct.get("lines")),
       ...Array.flatMap(renewals, Struct.get("lines")),
       ...Array.map(renewedServices, Struct.get("line")),
+      ...forOthers,
     ],
   };
 });
@@ -445,7 +448,11 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
       // It takes the place of a bill that would have been charged.
       owed:
         payer === undefined &&
-        priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
+        priced.products.length +
+          priced.domains.length +
+          priced.renewedServices.length +
+          priced.renewalsForOthers.length ===
+          0 &&
         Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
       purchaseOrder: placement.purchaseOrder,
       announce: settings.mailFirstInvoice,
@@ -460,7 +467,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
 /** Orders what a customer renews where it stands. */
 export const renew = ({ renewals, renewedServices, ...agreed }: RenewalOrder) =>
   place({
-    cart: { products: [], domains: [], renewals, renewedServices, promotion: null },
+    cart: { products: [], domains: [], renewals, renewedServices, renewedNames: [], promotion: null },
     registrant: null,
     gateway: null,
     notes: "",
@@ -694,7 +701,9 @@ const contentsOf = (
       ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
       // What an order renews is only on its invoice.
       ...Array.flatMap(lines, ({ about, domain, kind, service }): ReadonlyArray<OrderContent> => {
-        if (kind === "domain_renew" && isOwn(domain)) return [{ _tag: "DomainRenewal" }];
+        if (kind === "domain_renew_other" || (kind === "domain_renew" && isOwn(domain))) {
+          return [{ _tag: "DomainRenewal" }];
+        }
         return kind === "service" && isOwn(service) && about !== null && !own.has(service.id)
           ? [{ _tag: "ServiceRenewal", product: about.product }]
           : [];
@@ -883,6 +892,7 @@ const ofBill = {
         domain: ofOwnDomain,
         domainExtra: { columns: { domainId: true } },
         upgrade: { columns: { serviceId: true } },
+        renewalForOther: { columns: { id: true, name: true, years: true, madeAt: true } },
       },
       orderBy: { id: "asc" },
     },
@@ -1001,11 +1011,11 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
     ([{ domain, domainExtra, service, upgrade, ...item }, tax]) => ({
       ...item,
       tax,
-      about: service?.id ?? upgrade?.serviceId ?? domain?.id ?? domainExtra?.domainId,
+      about: service?.id ?? upgrade?.serviceId ?? domain?.id ?? domainExtra?.domainId ?? item.renewalForOther?.id,
     }),
   );
   const money = (amount: Amount.Amount) => ({ amount, currency });
-  return (id: DomainId | ServiceId): Billed | null => {
+  return (id: DomainId | RenewalForOtherId | ServiceId): Billed | null => {
     const own = Array.filter(lines, ({ about }) => about === id);
     if (Array.isReadonlyArrayEmpty(own)) return null;
     const sumOf = (some: typeof own) => Amount.sumAll(Array.map(some, Struct.get("amount")));
@@ -1054,7 +1064,10 @@ const told = (order: Details) => {
   const items = invoice?.items ?? [];
   const billOf = bills(order);
   const isOwn = isOf(customer.id);
-  const billed = <A extends { readonly id: DomainId | ServiceId }>(one: A) => ({ ...one, billed: billOf(one.id) });
+  const billed = <A extends { readonly id: DomainId | RenewalForOtherId | ServiceId }>(one: A) => ({
+    ...one,
+    billed: billOf(one.id),
+  });
   return {
     id,
     number,
@@ -1066,6 +1079,12 @@ const told = (order: Details) => {
       kind !== "domain_renew" || !isOwn(domain) || Predicate.isNull(periodEnd)
         ? Result.failVoid
         : Result.succeed(billed({ ...Struct.pick(domain, ["id", "name"]), until: periodEnd })),
+    ),
+    // One that has expired has a line for its fee as well.
+    renewalsForOthers: pipe(
+      Array.flatMap(items, ({ renewalForOther }) => Array.fromNullishOr(renewalForOther)),
+      Array.dedupeWith((one, other) => one.id === other.id),
+      Array.map(({ madeAt, ...renewal }) => billed({ ...renewal, isMade: Predicate.isNotNull(madeAt) })),
     ),
     renewedServices: Array.filterMap(items, ({ about, kind, periodEnd: end, periodStart: start, service }) =>
       kind !== "service" ||

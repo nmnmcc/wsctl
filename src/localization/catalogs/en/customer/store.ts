@@ -232,6 +232,15 @@ export const store = {
     nameserversHint: "One per line, at least two; empty: default name servers",
     category: "Category",
   },
+  /** Domains that somebody pays for by their names, whoever has them. */
+  renew: {
+    title: "Renew domain",
+    about: (company: string): string => `Domain renewal at ${company}, without signing in`,
+    stays: "Renewal only, whoever has the domain keeps it",
+    expires: "Expires on",
+    until: "New expiry",
+    years: (name: string): string => `Years for ${name}`,
+  },
   cart: {
     title: "Cart",
     holding: (n: Count): string => plural(n, { one: `Cart, ${n.text} item`, other: `Cart, ${n.text} items` }),

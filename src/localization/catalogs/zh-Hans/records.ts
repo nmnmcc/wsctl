@@ -365,6 +365,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `填写了域名 ${format.host(domain)} 的转移码`,
   DomainEntered: ({ domain }) => `手动录入域名 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `将域名 ${format.host(domain)} 从 ${from} 转移至 ${to}`,
+  DomainRenewedByOther: ({ domain, until }) => `域名 ${format.host(domain)} 已续费至 ${format.day(until)}，由他人付款`,
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交域名 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交域名 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒绝接受域名 ${format.host(domain)} 的移交：${to}`,

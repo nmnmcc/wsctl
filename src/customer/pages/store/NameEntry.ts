@@ -1,0 +1,68 @@
+/** The field for one more domain, which says at once whether that can be a name. */
+import { Array, Match, Option, pipe, Result, Schema, String } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { Button } from "#components/Button";
+import { TextField } from "#components/Control";
+import { Words } from "#components/Words";
+import * as Problem from "#domain/Problem";
+import { HostName } from "#domain/Text";
+
+import { Texts } from "../../Texts.ts";
+
+const Message = UiSchema.TaggedEnum({ Typed: { name: Schema.String }, Tried: {} });
+const Events = UiSchema.TaggedEnum({ Named: { name: HostName } });
+
+const read = Schema.decodeResult(HostName, { reportInput: true });
+
+export const NameEntry = Html.component({
+  name: "NameEntry",
+  /** Whether what is typed was to be taken, and is no name. */
+  model: Schema.Struct({ typed: Schema.String, isTried: Schema.Boolean }),
+  message: Message,
+  events: Events,
+  reads: { words: Words, texts: Texts },
+}).make({
+  init: () => ({ typed: "", isTried: false }),
+  update: {
+    Typed: (_, { name }) => ({ typed: name, isTried: false }),
+    Tried: ($) => {
+      const { typed } = $.model;
+      return Result.match(read(String.trim(typed)), {
+        onFailure: () => ({ typed, isTried: true }),
+        onSuccess: (name) => $.set({ typed: "", isTried: false }).emit(Events.Named({ name })),
+      });
+    },
+  },
+  view: (h, { isTried, typed }) => {
+    const { texts, words } = h.reads;
+    const { domain } = texts.store;
+    const { common } = words.messages;
+    const problem = pipe(
+      Result.getFailure(read(String.trim(typed))),
+      Option.filter(() => isTried),
+      Option.flatMap(({ issue }) => Array.head([...Problem.ofIssue(issue).values()])),
+      Option.map(Match.valueTags(common.problem(words.format))),
+      Option.getOrUndefined,
+    );
+    return h.div
+      .class("row row-code")
+      .on("keydown", ({ composing, key }) => (key === "Enter" && !composing ? Message.Tried() : undefined), {
+        preventDefault: true,
+      })
+      .children(
+        TextField(h, words, {
+          id: h.id("name"),
+          name: "name",
+          label: domain.name,
+          hint: domain.nameHint,
+          isRequired: true,
+          value: typed,
+          problem,
+          onUpdate: (name) => Message.Typed({ name }),
+        }),
+        Button(h, { label: common.add, onPress: Message.Tried() }),
+      );
+  },
+});

@@ -29,12 +29,12 @@ type Key = Array.NonEmptyReadonlyArray<string>;
 /**
  * Counts a try for a key, and says when there is another one if there were
  * too many. Tries come back one by one as time passes. What counts does more
- * than to answer.
+ * than to answer. One that asks for several things at once counts as so many.
  */
-export const allow = (key: Key, { limit, window }: Limit) =>
+export const allow = (key: Key, { limit, window }: Limit, tokens = 1) =>
   Effect.andThen(beyond, RateLimiter.RateLimiter).pipe(
     Effect.flatMap((limiter) =>
-      limiter.consume({ algorithm: "token-bucket", key: Array.join(key, " "), limit, window }),
+      limiter.consume({ algorithm: "token-bucket", key: Array.join(key, " "), limit, window, tokens }),
     ),
     Effect.catch((error) =>
       Effect.gen(function* () {

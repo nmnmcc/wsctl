@@ -5,11 +5,13 @@ import { Command } from "effect/ui";
 
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
+import * as Form from "#components/Form";
 import { QuoteId } from "#domain/Ids";
 import { OrderToQuote, Placed, Placement } from "#domain/Orders";
 
 import { CustomerClient } from "../../Client.ts";
-import type { HandedOn } from "./HandOn.ts";
+import { HandedOn } from "./HandOn.ts";
+import { Ordering, OrderInput, placementOf } from "./Ordering.ts";
 
 export const Wanted = Schema.TaggedUnion({
   Order: { placement: Schema.toType(Placement) },
@@ -58,3 +60,17 @@ export class PlaceOrder extends Command.Service<PlaceOrder>()("customer/PlaceOrd
     ),
   );
 }
+
+/** The order of whoever has an account. */
+export const OrderForm = Form.about(
+  "OrderForm",
+  Schema.Struct({
+    ...Ordering.fields,
+    handedOn: Schema.NullOr(HandedOn),
+  }),
+  {
+    input: Schema.Struct({ order: OrderInput }),
+    command: PlaceOrder,
+    args: ({ order }, { handedOn, ...ordering }) => ({ wanted: wantedFrom(placementOf(order, ordering), handedOn) }),
+  },
+);

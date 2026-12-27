@@ -18,6 +18,7 @@ import {
   PayMethodId,
   ProductId,
   QuoteId,
+  RenewalForOtherId,
   ServerId,
   ServiceId,
   TrialId,
@@ -177,6 +178,8 @@ export const Job = Schema.TaggedUnion({
   HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
   /** Gives a customer the credit that is theirs for trouble with a server. */
   Compensate: { issueId: NetworkIssueId, customerId: CustomerId },
+  /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
+  RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -214,6 +217,7 @@ export const Task = Schema.Literals([
   "publish",
   "handOver",
   "compensate",
+  "renewForOther",
   "daily",
   "look",
   "watchedNames",
@@ -248,6 +252,7 @@ export const taskOf = Job.match({
   Publish: (): Task => "publish",
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
+  RenewForOther: (): Task => "renewForOther",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   WatchedNames: (): Task => "watchedNames",
@@ -284,6 +289,8 @@ export const matterOf = Job.match({
   Publish: () => null,
   HandOver: () => null,
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
+  // If it cannot be done, whoever has paid gets the money back.
+  RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

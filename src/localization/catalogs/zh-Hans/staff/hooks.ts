@@ -189,6 +189,7 @@ export const hooks: StaffTexts["hooks"] = {
     TransferPrepared: "已填写域名的转移码",
     DomainEntered: "已手动录入域名",
     DomainHandedOver: "域名已转移至另一位客户",
+    DomainRenewedByOther: "他人已为域名续费",
     DomainOffered: "已向另一位客户发起域名移交",
     DomainOfferWithdrawn: "已取消域名移交",
     DomainOfferDeclined: "已拒绝域名移交",

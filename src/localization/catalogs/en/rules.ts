@@ -178,6 +178,7 @@ export const rule: Messages["rule"] = {
     "New name servers lack the key of the domain; turn off DNSSEC first, change the name servers a day later",
   domain_of_website: "Already the domain of the website",
   domain_not_renewable: "Domain outside its renewal period or in another account",
+  name_not_renewable: "Domain cannot be renewed here at present",
   premium_yearly: "Premium domain only for one year at a time",
   domain_ascii_only: "Only letters a to z, digits and hyphens with this extension",
   domain_language: "Language only for names with characters other than a to z",

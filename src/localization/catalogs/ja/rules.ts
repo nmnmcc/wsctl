@@ -176,6 +176,7 @@ export const rule: Messages["rule"] = {
   domain_signed: "新しいネームサーバーにドメインの鍵がない。先に DNSSEC を無効にし、1 日後にネームサーバーを変更",
   domain_of_website: "既にこのサイトのドメイン",
   domain_not_renewable: "ドメインは更新できる期間外か、別のアカウントのものです",
+  name_not_renewable: "このドメインは現在ここでは更新できません",
   premium_yearly: "プレミアムドメインは 1 年単位のみです",
   domain_ascii_only: "このドメイン拡張子で使えるのは、a～z、数字、ハイフンだけです",
   domain_language: "言語を指定できるのは、a～z 以外の文字を含む名前だけです",

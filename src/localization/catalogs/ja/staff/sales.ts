@@ -195,6 +195,7 @@ export const sales: StaffTexts["sales"] = {
     item: "項目",
     tax: "税",
     renewal: "契約の更新",
+    renewalForOther: "ほかの人のための更新",
     until: (day: string) => `${day} まで`,
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,
     registry: {

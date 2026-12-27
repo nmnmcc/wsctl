@@ -407,6 +407,8 @@ export const Activity = Schema.TaggedUnion({
   TransferPrepared: Domain,
   DomainEntered: Domain,
   DomainHandedOver: { ...Domain, from: Text, to: Text },
+  /** Somebody else has paid for so many years more. Whoever has it is not told who that was. */
+  DomainRenewedByOther: { ...Domain, years: Schema.Int, until: CalendarDate },
   /** Its customer offers it to an address, takes that back, or hears that nobody there wants it. */
   DomainOffered: { ...Domain, to: Text, until: CalendarDate },
   DomainOfferWithdrawn: { ...Domain, to: Text },

@@ -16,6 +16,7 @@ import type {
   InvoiceItemId,
   MeterId,
   OrderId,
+  RenewalForOtherId,
   ServiceId,
   UpgradeId,
 } from "#domain/Ids";
@@ -50,11 +51,15 @@ type Subject =
     }
   | { readonly kind: "domain_extra"; readonly domainExtraId: DomainExtraId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
+  | { readonly kind: "domain_renew_other"; readonly renewalForOtherId: RenewalForOtherId }
   | { readonly kind: "usage"; readonly meterId: MeterId }
   | { readonly kind: "late_fee" | "funds" }
   | { readonly kind: "manual"; readonly billableId?: BillableId }
   // What a line of another invoice was for, whatever that is.
-  | Pick<Item, "billableId" | "domainId" | "kind" | "meterId" | "moves" | "serviceId" | "upgradeId">;
+  | Pick<
+      Item,
+      "billableId" | "domainId" | "kind" | "meterId" | "moves" | "renewalForOtherId" | "serviceId" | "upgradeId"
+    >;
 
 /** The words and the price of a line, and the time it pays for. */
 export interface Content {

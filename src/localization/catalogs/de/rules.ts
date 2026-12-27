@@ -178,6 +178,7 @@ export const rule: Messages["rule"] = {
     "Neue Nameserver ohne den Schlüssel der Domain; erst DNSSEC ausschalten, einen Tag später die Nameserver ändern",
   domain_of_website: "Bereits die Domain der Website",
   domain_not_renewable: "Domain außerhalb des Verlängerungszeitraums oder in einem anderen Konto",
+  name_not_renewable: "Domain kann hier derzeit nicht verlängert werden",
   premium_yearly: "Premium-Domain nur für jeweils ein Jahr",
   domain_ascii_only: "Mit dieser Domainendung nur Buchstaben a bis z, Ziffern und Bindestriche",
   domain_language: "Sprache nur bei Namen mit anderen Buchstaben als a bis z",

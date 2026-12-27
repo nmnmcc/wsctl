@@ -10,7 +10,16 @@ import { Discount } from "./Discount.ts";
 import { Doer } from "./History.ts";
 import { MoneyOnItsWay } from "./Hold.ts";
 import { Leading } from "./Hosted.ts";
-import { CustomerId, DomainId, OrderId, OrderLabelId, PromotionId, ServerId, ServiceId } from "./Ids.ts";
+import {
+  CustomerId,
+  DomainId,
+  OrderId,
+  OrderLabelId,
+  PromotionId,
+  RenewalForOtherId,
+  ServerId,
+  ServiceId,
+} from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
@@ -306,6 +315,16 @@ const OrderedDomain = Schema.Struct({
 
 const RenewedDomain = Schema.Struct({ id: DomainId, name: HostName, until: CalendarDate, ...billing });
 
+/** A domain of somebody else, of whom nothing is told. */
+const RenewedForOther = Schema.Struct({
+  id: RenewalForOtherId,
+  name: HostName,
+  years: Schema.Int,
+  /** Whether whoever has it has got the years. */
+  isMade: Schema.Boolean,
+  ...billing,
+});
+
 const RenewedService = Schema.Struct({ ...ServiceName.fields, period: Period, ...billing });
 
 /** What becomes of a running service. It has that as soon as the order is paid. */
@@ -340,6 +359,8 @@ export const OrderView = Schema.Struct({
   domains: Schema.Array(OrderedDomain),
   /** The domains that it renews, with the day up to which they are paid then. */
   renewals: Schema.Array(RenewedDomain),
+  /** The domains of others that it renews. */
+  renewalsForOthers: Schema.Array(RenewedForOther),
   /** Services that were there before and are paid for one period more. */
   renewedServices: Schema.Array(RenewedService),
   /** The change of a service that was there before, if the order is for one. */

@@ -135,6 +135,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
         domains: [],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: null,
       };
       // Whoever was refused goes on in the same browser, as they have shown already that the address is theirs.

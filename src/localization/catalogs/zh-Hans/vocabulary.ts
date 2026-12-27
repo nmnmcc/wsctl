@@ -654,6 +654,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publish: "发布产品的更改",
     handOver: "移交员工的工作",
     compensate: "网络事件后补偿余额",
+    renewForOther: "代他人续费域名",
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",

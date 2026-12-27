@@ -1,0 +1,434 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d73667f5-ae8b-4465-89cd-ea94f58ebac7",
+  "prevIds": [
+    "f6cc4466-5725-4496-80ea-cfd45b8e0bcf",
+    "e9919131-7029-482c-aebd-14d640d1b6e4",
+    "47ad3e2f-0696-4c96-a31e-5cdc2b05434d"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "renewals_for_others"
+      ],
+      "writes": [
+        "s|tbl|public.renewals_for_others",
+        "n|tbl|public.renewals_for_others",
+        "e|tbl|public.renewals_for_others",
+        "n|rel|public.renewals_for_others",
+        "n|type|public.renewals_for_others",
+        "n|rel|public.renewals_for_others_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "renewal_for_other_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.renewal_for_other_id",
+        "n|col|public.invoice_items.renewal_for_other_id",
+        "e|col|public.invoice_items.renewal_for_other_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_items",
+        "invoice_items_renewal_for_other_id_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_items_renewal_for_other_id_index",
+        "n|idx|public.invoice_items_renewal_for_other_id_index",
+        "e|idx|public.invoice_items_renewal_for_other_id_index",
+        "n|rel|public.invoice_items_renewal_for_other_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.renewal_for_other_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "renewals_for_others",
+        "renewals_for_others_domain_id_index"
+      ],
+      "writes": [
+        "s|idx|public.renewals_for_others_domain_id_index",
+        "n|idx|public.renewals_for_others_domain_id_index",
+        "e|idx|public.renewals_for_others_domain_id_index",
+        "n|rel|public.renewals_for_others_domain_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.renewals_for_others",
+        "n|sch|public",
+        "n|col|public.renewals_for_others.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_renewal_for_other_id_renewals_for_others_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_renewal_for_other_id_renewals_for_others_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_renewal_for_other_id_renewals_for_others_id_fkey",
+        "n|con|public.invoice_items.invoice_items_renewal_for_other_id_renewals_for_others_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.renewals_for_others",
+        "n|sch|public",
+        "n|col|public.invoice_items.renewal_for_other_id",
+        "n|col|public.renewals_for_others.id",
+        "e|uniqueness|public.renewals_for_others.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "renewals_for_others"
+      ],
+      "writes": [
+        "s|fk|public.renewals_for_others.renewals_for_others_domain_id_domains_id_fkey",
+        "n|fk|public.renewals_for_others.renewals_for_others_domain_id_domains_id_fkey",
+        "e|fk|public.renewals_for_others.renewals_for_others_domain_id_domains_id_fkey",
+        "n|con|public.renewals_for_others.renewals_for_others_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.renewals_for_others",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.renewals_for_others.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_renewal_for_other",
+        "n|ck|public.invoice_items.invoice_items_renewal_for_other",
+        "e|ck|public.invoice_items.invoice_items_renewal_for_other",
+        "n|con|public.invoice_items.invoice_items_renewal_for_other"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.renewal_for_other_id",
+        "n|col|public.invoice_items.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "renewals_for_others",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "renewal_for_other_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "years",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "made_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_renewal_for_other_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "renewal_for_other_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "renewals_for_others_domain_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_renewal_for_other_id_renewals_for_others_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "renewal_for_other_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "renewals_for_others",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "renewals_for_others_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "renewals_for_others_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_renewal_for_other",
+        "value": "(\"renewal_for_other_id\" is not null) = (\"kind\"::text = 'domain_renew_other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "renewals_for_others",
+        "name": "renewals_for_others_years",
+        "value": "\"years\" between 1 and 10",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "promo",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "domain_late",
+          "domain_extra",
+          "domain_renew_other",
+          "upgrade",
+          "usage",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    }
+  ]
+}
