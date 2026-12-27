@@ -166,6 +166,8 @@ export const common = {
     refused: "Not changed",
   },
   /** How much of a form is not saved yet. */
+  /** Beside the button of a form that does without it. */
+  savesItself: "Saved automatically",
   unsaved: (changes: Count): string =>
     plural(changes, { one: `${changes.text} change`, other: `${changes.text} changes` }),
   /** Before a page or a form is left that holds something that was entered and not sent. */

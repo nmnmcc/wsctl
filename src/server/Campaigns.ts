@@ -25,7 +25,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Stream, Struct } from "effect";
 
 import {
   type CampaignEntry,
@@ -53,7 +53,7 @@ import {
 import { eachOf } from "#domain/Conditions";
 import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import type { Receipt, ReceiptFilter } from "#domain/Receipts";
+import type { Receipt, ReceiptFilter, ReceiptSelection } from "#domain/Receipts";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
 
@@ -66,7 +66,7 @@ import { mailKept, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { admit, hadNews, isReader } from "./News.ts";
-import { asked, audit, first, known, Office, onItsOwn, operation } from "./Operation.ts";
+import { asked, audit, auditWork, first, known, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Receipts from "./Receipts.ts";
 import * as Senders from "./Senders.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -438,7 +438,18 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
   };
 });
 
-const saved = (name: string) => audit({ _tag: "RecordSaved", record: "campaign", name });
+/** The same one after the other. */
+export const allReceipts = (id: CampaignId, filter: ReceiptSelection) =>
+  Stream.paginate(undefined, (before: CustomerId | undefined) =>
+    Effect.map(
+      receipts(id, { ...filter, ...(before === undefined ? {} : { before }) }),
+      ({ entries, isLast }) =>
+        [entries, isLast ? Option.none() : Option.map(Array.last(entries), (receipt) => receipt.id)] as const,
+    ),
+  );
+
+const savedAs = (name: string) => ({ _tag: "RecordSaved", record: "campaign", name }) as const;
+const saved = (name: string) => audit(savedAs(name));
 
 /** Adds a draft. A copy has the sender of what it was made from, whatever the templates say by now. */
 const insert = Effect.fnUntraced(function* (input: CampaignInput) {
@@ -480,7 +491,7 @@ export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input
   yield* Senders.check(input.sender, sender);
   yield* checkAll(input.draft, variablesOf("Customer"));
   yield* writer.update(campaigns).set(input).where(eq(campaigns.id, id));
-  yield* saved(input.name);
+  yield* auditWork(savedAs(input.name));
 });
 
 /** Leaves a customer out of a campaign that has not begun, or takes them in again. */

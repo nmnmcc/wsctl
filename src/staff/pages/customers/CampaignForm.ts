@@ -47,6 +47,7 @@ export const EditForm = Form.about("EditForm", CampaignId, {
   input: CampaignInput,
   command: EditCampaign,
   args: (payload, id) => ({ params: { id }, payload }),
+  savesItself: true,
 });
 
 export const filled = Form.filled(CampaignInput);
@@ -108,6 +109,6 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
       FromTemplate(h, texts, fields, fields.cell("draft"), "Customer"),
       Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
     ),
-    isNew ? fields.submit(words.messages.common.save) : form.unsaved > 0 && fields.save(),
+    isNew ? fields.submit(words.messages.common.save) : fields.save("side"),
   );
 };

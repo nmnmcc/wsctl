@@ -44,6 +44,10 @@ What you save of an article that readers see already is **unpublished**. It has 
 text before it, and **Publish** has them see everything that was written since, in all languages at once. **Undo** drops what was
 written in one language.
 
+A text saves itself once you stop typing for two seconds, as neither a draft nor what is unpublished is seen by a reader. **Save**
+does it at once. Where something is missing, such as the title, the page says that it is not saved. The activity log names
+whoever writes once in ten minutes, however often that was.
+
 The list has a view for each state, and says of each article in which languages there is a text.
 
 Texts are written in [Markdown](https://commonmark.org/help/). The buttons above the field set its marks and show how it will

@@ -20,10 +20,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => page.getByRole("link", { name: "New data centre" }).click());
       yield* asked(() => send.waitFor());
 
-      // The old text would go out, so nothing does until the new one is saved.
+      // The old text would go out, so nothing does until the new one has saved itself.
       yield* asked(() => page.getByLabel("Internal name").fill("Works in January"));
       yield* asked(() => send.waitFor({ state: "detached" }));
-      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.getByRole("heading", { name: "Works in January", level: 1 }).waitFor());
       yield* asked(() => send.waitFor());
 

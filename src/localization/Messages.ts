@@ -22,6 +22,7 @@ import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
+import type { ExtensionColumn } from "#domain/ExtensionPrices";
 import type { LateStage } from "#domain/Extensions";
 import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
@@ -573,6 +574,7 @@ export interface ReportWords {
     | OrderColumn
     | CommissionColumn
     | TransferColumn
+    | ExtensionColumn
     | OwnCorrectionColumn
     | OwnProductColumn
   >;

@@ -59,6 +59,7 @@ export interface Parts<Whole> {
   readonly wasTried: boolean;
   readonly maySend: boolean;
   readonly isRecord: boolean;
+  readonly savesItself: boolean;
   readonly id: (path: string) => string;
   readonly ownProblem: (path: string) => Problem | undefined;
   readonly problem: (path: string) => Problem | undefined;
@@ -1166,7 +1167,7 @@ export const of = <M, Whole extends object>(
     save: (look?: Look, otherwise?: string) => {
       const { known, maySend, submission, unsaved } = form;
       if (!maySend) return null;
-      const isBehind = form.isRecord && unsaved > 0;
+      const isBehind = form.isRecord && unsaved > 0 && !form.savesItself;
       const send = Submit(h, common.save, submission, look);
       return h.div
         .class("stack", isBehind && "unsaved")
@@ -1177,6 +1178,7 @@ export const of = <M, Whole extends object>(
             .children(
               isBehind && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
               isBehind && form.changes(Button(h, { label: common.undo, look: "text" }), known),
+              form.savesItself && h.span.class("faint").children(common.savesItself),
               otherwise === undefined || form.otherwise === null
                 ? send
                 : h.div

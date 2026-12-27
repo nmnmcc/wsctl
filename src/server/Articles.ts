@@ -34,7 +34,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { admins, articleDrafts, articles, articleTexts } from "./database/schema/index.ts";
 import { matching, searchableOf } from "./database/Words.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { asked, audit, auditWork, first, known, Office, officeWording } from "./Operation.ts";
 import { publicationOf } from "./Readers.ts";
 
 interface Texts {
@@ -74,14 +74,15 @@ const sourceIn = ({ body, title }: Texts, language: Language): ArticleSource => 
   body: body[language] ?? "",
 });
 
-/** Writes into the log what was done to an article, by its name in the operator's own language. */
-const log = Effect.fnUntraced(function* (
-  { id, title }: { readonly id: ArticleId; readonly title: Translated },
+/** An article as the log calls it, by its name in the operator's own language. */
+const named = ({ id, title }: { readonly id: ArticleId; readonly title: Translated }) =>
+  Effect.map(officeWording, ({ translate }) => ({ articleId: id, name: translate(title) }));
+
+/** Writes into the log what was done to an article. */
+const log = (
+  article: Parameters<typeof named>[0],
   entry: (about: { readonly articleId: ArticleId; readonly name: string }) => Activity,
-) {
-  const { translate } = yield* officeWording;
-  yield* audit(entry({ articleId: id, name: translate(title) }));
-});
+) => Effect.flatMap(named(article), (about) => audit(entry(about)));
 
 /** An article that nobody else changes until the operation is over. */
 const locked = Effect.fnUntraced(function* (id: ArticleId) {
@@ -252,7 +253,7 @@ export const write = Effect.fn("Articles.write")(function* (
         set: { text, adminId, changedAt },
       });
   } else yield* put(found, [{ language, text, source, adminId, changedAt }]);
-  yield* log(found, (about) => ({ _tag: "ArticleWritten", ...about, language }));
+  yield* auditWork({ _tag: "ArticleWritten", ...(yield* named(found)), language });
 });
 
 /** Takes back what was written in one language and not published. */

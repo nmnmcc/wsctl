@@ -461,7 +461,8 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 log**), what other systems were asked (**Module calls**), which mails were sent (**Sent emails**), and
 [which came in](mail.md#what-became-of-a-mail) (**Received emails**), which work was given up (**Failed jobs**), and at what
 wsctl itself has failed (**Errors of wsctl**). You can search all of them at once, or only one, and leave out what went
-well or what is of other days.
+well or what is of other days. **Export** has what the page finds in a CSV file for a spreadsheet, the latest 10,000 entries of it,
+and never more than you may read on the page.
 
 **What belongs together** is on the page of each entry, below **From the same cause**. When a customer pays, wsctl books the
 payment, asks the panel for an account and sends a mail, perhaps minutes later, if the panel did not answer at first.

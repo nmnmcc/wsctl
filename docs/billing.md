@@ -1325,7 +1325,8 @@ checkout](fields.md#what-registries-ask).
 
 The list of extensions shows what a year of each costs you beside what customers pay for it, and the **Margin** that is left once
 the taxes in the price are taken off. A margin below nothing is red. **For** shows the prices for several years at once, and
-**Currency** those in another currency.
+**Currency** those in another currency. **Export** has all of them in a CSV file for a spreadsheet, for these years and in this
+currency: cost, price and margin of a registration, a renewal and a transfer.
 
 A registrar that tells its prices gives the cost. wsctl asks every such registrar once a day. **Cost changes** at the
 list of extensions has a button that asks one at once. For all other extensions, enter the **Cost** at the extension itself. What a

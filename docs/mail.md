@@ -385,7 +385,8 @@ begun names it.
 **Customers → Mailings** has all mails to many in one list: first what is on its way or planned, then the follow-ups, then the
 drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
 
-A campaign is a draft until you send it, and until then you can change everything on its page. **Begin with a template** puts the
+A campaign is a draft until you send it, and until then you can change everything on its page. It saves itself once you stop
+typing for two seconds. **Begin with a template** puts the
 words of one of your templates, or of a message of wsctl, in the place of the text.
 
 It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
@@ -412,7 +413,7 @@ is their turn is skipped.
 
 It then goes out in portions: **Customers per batch**, and after **Minutes between batches** the next. The page of
 the campaign shows a square for each customer and when each portion went out, how many are waiting, on their way, sent, came back,
-failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. You can **Pause**, or
+failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. **Export** has the same of all of them in a CSV file. You can **Pause**, or
 **End early**, after which nobody else gets it. While it is paused, you can change the portions before you press **Resume**, and
 have the mails that failed sent once more. **Send failed emails again** does that also when a campaign is over. Nobody gets a mail
 twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
