@@ -30,6 +30,11 @@ layer(World.layer, { buildPerTest: true })("The console of a machine", (test) =>
       World.isWith(entry, { customerId: machine.customerId });
       // It says whose machine it was, and nothing of what let somebody in.
       assert.sameMembers(Struct.keys(entry?.activity ?? {}), ["_tag", "service", "serviceId"]);
+      const [call] = yield* Database.use(({ read }) =>
+        read.query.moduleLogs.findMany({ where: { action: "console" }, orderBy: { id: "desc" } }),
+      );
+      const { username } = yield* World.serviceNow(machine.id);
+      World.isWith(call, { module: "hetzner", request: username, response: "", failed: false });
     }),
   );
 
