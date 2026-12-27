@@ -96,6 +96,9 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.campaigns.adminId, to: r.admins.id }),
     promotion: r.one.promotions({ from: r.campaigns.promotionId, to: r.promotions.id }),
   },
+  followUps: {
+    admin: r.one.admins({ from: r.followUps.adminId, to: r.admins.id }),
+  },
   campaignRecipients: {
     customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
   },

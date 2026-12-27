@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -15,7 +15,7 @@ import { Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import type { CostChange } from "#domain/ExtensionPrices";
+import { type CostChange, CostMove } from "#domain/ExtensionPrices";
 import { RegistrarName } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
@@ -23,7 +23,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCostState } from "./Parts.ts";
+import { GetCostState, SellExtensions, Selling } from "./Parts.ts";
 
 class ListCostChanges extends UiHttpApi.QueryService<ListCostChanges>()("staff/ListCostChanges", {
   ...queries,
@@ -73,6 +73,7 @@ export const ExtensionCosts = Html.component({
         const [registrar, ...others] = Array.dedupe(
           Array.flatMap(chosen, (one) => (one.isSold ? [] : [one.registrar])),
         );
+        const extensions = Array.dedupe(Array.map(chosen, Struct.get("extension")));
         return [
           Array.isReadonlyArrayEmpty(others) &&
             LinkButton(h, {
@@ -80,11 +81,22 @@ export const ExtensionCosts = Html.component({
               icon: "currency",
               href: StaffRoute.ExtensionPrices.href({
                 search: {
-                  extensions: Array.dedupe(Array.map(chosen, Struct.get("extension"))),
+                  extensions,
                   ...(registrar === undefined ? {} : { registrar }),
                 },
               }),
             }),
+          // What is not sold here has nothing yet that could be changed or taken off sale.
+          ...(registrar === undefined && Array.isReadonlyArrayNonEmpty(extensions)
+            ? [
+                LinkButton(h, {
+                  label: words.messages.common.edit,
+                  icon: "edit",
+                  href: StaffRoute.Extensions.href({ search: { several: extensions } }),
+                }),
+                Selling(h, { props: { subject: { extensions, isOnSale: false }, label: own.stop } }),
+              ]
+            : []),
         ];
       };
 
@@ -109,18 +121,19 @@ export const ExtensionCosts = Html.component({
                     }),
                   ),
                 }),
-                Array.isReadonlyArrayEmpty(registrars) && h.p.class("notice").children(ask.none),
-                Figures(
-                  h,
-                  Array.map(
-                    registrars,
-                    ({ readAt, registrar }) =>
-                      [
-                        own.readFrom(moduleName(registrar, naming)),
-                        readAt === null ? own.never : Moment(h, words, readAt),
-                      ] as const,
-                  ),
-                ),
+                Array.isReadonlyArrayEmpty(registrars)
+                  ? h.p.class("notice").children(ask.none)
+                  : Figures(
+                      h,
+                      Array.map(
+                        registrars,
+                        ({ readAt, registrar }) =>
+                          [
+                            own.readFrom(moduleName(registrar, naming)),
+                            readAt === null ? own.never : Moment(h, words, readAt),
+                          ] as const,
+                      ),
+                    ),
                 Array.isReadonlyArrayNonEmpty(withoutRate) &&
                   h.p.class("notice notice-warn").children(ask.withoutRate(format.list(withoutRate))),
                 Filter(
@@ -141,6 +154,17 @@ export const ExtensionCosts = Html.component({
                     value: search.show,
                     none: ask.sold,
                     options: [{ value: "all", label: ask.all }],
+                  }),
+                  FilterChoice({
+                    label: ask.change,
+                    name: "moved",
+                    value: search.moved,
+                    options: Array.map(CostMove.literals, (value) => ({ value, label: ask.moves[value] })),
+                  }),
+                  FilterSpan({
+                    label: ask.on,
+                    from: { name: "from", value: search.from },
+                    until: { name: "until", value: search.until },
                   }),
                 ),
               );
@@ -201,4 +225,4 @@ export const ExtensionCosts = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetCostState.layer, ListCostChanges.layer, ReadCosts.layer]));
+  .pipe(Component.provide([GetCostState.layer, ListCostChanges.layer, ReadCosts.layer, SellExtensions.layer]));

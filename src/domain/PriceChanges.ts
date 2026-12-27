@@ -1,5 +1,5 @@
 /** New prices, for the store or for what customers have already: planned for a day, told before, and taken back until then. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
@@ -7,7 +7,7 @@ import { MailState } from "./Campaigns.ts";
 import { Years } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { agree, type Agreed } from "./Discount.ts";
-import { PriceChangeId, ProductId, RepricedItemId } from "./Ids.ts";
+import { EmailLogId, PriceChangeId, ProductId, RepricedItemId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, DomainName, ProductName, ServiceName } from "./Reference.ts";
@@ -132,6 +132,14 @@ export const PriceChangeTerms = Schema.Struct({
 });
 export type PriceChangeTerms = typeof PriceChangeTerms.Type;
 
+/** Asks what a change would do that is not planned yet, or what one that is planned would do with other terms. */
+export const PriceChangeQuestion = Schema.Struct({
+  ...PriceChangeTerms.fields,
+  /** The planned change that would get these terms. What it is for counts as if nothing were planned for it. */
+  instead: Schema.optionalKey(PriceChangeId),
+});
+export type PriceChangeQuestion = typeof PriceChangeQuestion.Type;
+
 /** What something brings in by the month before and after a change, in the default currency and without discounts. */
 const Worth = { now: Money, next: Money };
 
@@ -252,13 +260,14 @@ export const PriceChangeView = Schema.Struct({
   customers: Schema.Int,
   prices: Schema.Array(PriceStep),
   begins: PriceChangePreview.fields.begins,
+  ...Struct.pick(PriceChangeTerms.fields, ["sparesUnlisted", "sparesPromoted"]),
   notice: Schema.NullOr(PriceNotice),
   /** What became of the prices. */
   states: Schema.Record(RepricedState, Schema.Int),
   /** What became of the mails, by customer. */
   mails: Schema.Record(MailState, Schema.Int),
   createdAt: Schema.DateTimeUtc,
-  /** Who planned it. */
+  /** Who planned it, or edited it last. */
   admin: Schema.NullOr(Schema.String),
   noticedAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Since when the store has the new prices. */
@@ -273,6 +282,8 @@ export const RepricedEntry = Schema.Struct({
   state: RepricedState,
   /** What became of the mail to its customer. Null if there was none. */
   mail: Schema.NullOr(MailState),
+  /** The same mail in the log, once it is there. */
+  mailId: Schema.NullOr(EmailLogId),
 });
 export type RepricedEntry = typeof RepricedEntry.Type;
 

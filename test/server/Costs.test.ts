@@ -3,6 +3,7 @@ import { Array, Effect, Option, Ref, Stream, String, Struct } from "effect";
 
 import { dollars, priceList } from "#demo/Registry";
 import { Amount } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { Markup, type PriceRule } from "#domain/Costs";
 import type { CostChangeFilter, ExtensionLook, ExtensionPricing } from "#domain/ExtensionPrices";
 import type { ExtensionStart } from "#domain/Extensions";
@@ -69,6 +70,10 @@ const yearly = (year: number | null, redemption: number | null = null) => ({
 const changes = (filter: CostChangeFilter = {}) =>
   Effect.map(inquiry(ExtensionPrices.changes(filter)), Struct.get("entries"));
 
+/** What a registrar asks since it has changed that, each amount once. */
+const askedSince = (filter: CostChangeFilter) =>
+  Effect.map(changes(filter), (found) => Array.dedupe(Array.map(found, ({ after }): number | null => after)));
+
 const pricesOf = (extension: Extension) =>
   Effect.map(inquiry(Extensions.view(extension)), ({ prices }) =>
     Array.map(
@@ -134,6 +139,26 @@ layer(World.layer, { buildPerTest: true })("What a registrar asks", (test) => {
       World.isWith(yield* entryOf(com), { prices: yearly(1295, 8495), changedAt: found[0]?.changedAt });
       assert.lengthOf(yield* changes({ search: ".org" }), 0);
       assert.lengthOf(yield* changes({ registrar: "namecheap" }), 0);
+    }),
+  );
+
+  test.effect("is found by whether it became dearer, and by the day on which it was read", () =>
+    Effect.gen(function* () {
+      yield* read;
+      yield* World.setDay("2025-02-01");
+      yield* ask("12.00");
+      yield* read;
+      yield* World.setDay("2025-02-03");
+      yield* ask("11.00");
+      yield* read;
+      assert.deepStrictEqual(yield* askedSince({}), [1100, 1200]);
+      assert.deepStrictEqual(yield* askedSince({ moved: "dearer" }), [1200]);
+      assert.deepStrictEqual(yield* askedSince({ moved: "cheaper" }), [1100]);
+      const [first, last] = [CalendarDate.make("2025-02-01"), CalendarDate.make("2025-02-03")];
+      assert.deepStrictEqual(yield* askedSince({ until: first }), [1200]);
+      assert.deepStrictEqual(yield* askedSince({ from: last }), [1100]);
+      assert.deepStrictEqual(yield* askedSince({ from: first, until: last }), [1100, 1200]);
+      assert.isEmpty(yield* askedSince({ from: last, moved: "dearer" }));
     }),
   );
 

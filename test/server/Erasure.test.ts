@@ -189,8 +189,8 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       const { id } = yield* lived;
       const readers = inquiry(
         Effect.all([
-          Mails.count({ audience: { _tag: "Customer", id }, isMarketing: false }),
-          Campaigns.reach({ conditions: anyCustomer, isMarketing: false }),
+          Mails.count({ audience: { _tag: "Customer", id }, kind: "notice" }),
+          Campaigns.reach({ conditions: anyCustomer, kind: "notice" }),
         ]),
       ).pipe(Effect.map(Array.map(Struct.get("customers"))));
       assert.deepStrictEqual(yield* readers, [1, 1]);

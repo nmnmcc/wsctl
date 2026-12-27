@@ -16,6 +16,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit, ServiceInputs } from "./Conditions.ts";
 import { FollowUpOutlook } from "./FollowUpOutlook.ts";
 import { FromTemplate } from "./FromTemplate.ts";
+import { KindInput } from "./Kinds.ts";
 import { SenderInput } from "./Senders.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
@@ -72,16 +73,18 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
   /** The one that is changed, unless it is new. */
   id: FollowUpId | null,
 ) => {
-  const { campaigns, customers } = texts;
+  const { campaigns } = texts;
   const own = campaigns.followUps;
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
   const moment = Form.at(conditions, "moment");
   const customersMeant = Form.at(conditions, "customers");
-  const isMarketing = fields.cell("isMarketing");
+  const category = fields.cell("kind");
   const { value } = moment;
   return fields.form(
-    fields.text(fields.cell("name"), { label: campaigns.name }),
+    h.div
+      .class("columns columns-s")
+      .children(fields.text(fields.cell("name"), { label: campaigns.name }), KindInput(texts, fields, category)),
     fields.checkbox(fields.cell("enabled"), { label: own.enabled }),
     h.div.class("stack").children(
       h.div.class("row").children(
@@ -112,12 +115,11 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
         ),
     ),
     CustomerInputs(h, words, texts, fields, customersMeant, choices),
-    fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
-    Option.match(readReach({ conditions: customersMeant.value, isMarketing: isMarketing.value }), {
+    Option.match(readReach({ conditions: customersMeant.value, kind: category.value }), {
       onNone: () => null,
       onSome: (reach) => Fit(h, { props: reach }),
     }),
-    Option.match(readOutlook({ conditions: conditions.value, isMarketing: isMarketing.value, id }), {
+    Option.match(readOutlook({ conditions: conditions.value, kind: category.value, id }), {
       onNone: () => null,
       onSome: (outlook) => FollowUpOutlook(h, { props: outlook }),
     }),

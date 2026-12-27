@@ -540,6 +540,9 @@ export const sales: StaffTexts["sales"] = {
     item: "Service ou domaine",
     cycle: "Cycle de facturation",
     store: "Prix en boutique",
+    editing: "Revoir la modification de prix",
+    toldBefore: (day: string) =>
+      `Les clients ont reçu un e-mail à ce sujet le ${day} ; l’enregistrement en envoie un nouveau`,
     withdraw: "Retirer",
     withdrawing: "Retirer la modification de prix",
     again: "Planifier à nouveau",

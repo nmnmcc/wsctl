@@ -52,12 +52,13 @@ import {
 } from "#domain/Campaigns";
 import { eachOf } from "#domain/Conditions";
 import type { CampaignId, CustomerId, MailId, PromotionId } from "#domain/Ids";
+import { needsConsent } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import type { Receipt, ReceiptFilter, ReceiptSelection } from "#domain/Receipts";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
 
-import { Actor, system } from "./Actor.ts";
+import { actingAdmin, Actor, system } from "./Actor.ts";
 import { ofCustomers } from "./Conditions.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -65,7 +66,7 @@ import { after, containing } from "./database/Search.ts";
 import { mailKept, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
-import { admit, hadNews, isReader } from "./News.ts";
+import { admit, hadNews, isReader, isSought } from "./News.ts";
 import { asked, audit, auditWork, first, known, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Promotions from "./Promotions.ts";
 import * as PromotionSales from "./PromotionSales.ts";
@@ -120,14 +121,14 @@ const comesBack = Effect.gen(function* () {
 });
 
 /** Whom some conditions mean, and why not everybody of them gets the mail. Closed accounts are never meant. */
-const meantBy = Effect.fnUntraced(function* ({ conditions, isMarketing }: typeof Reach.Type) {
+const meantBy = Effect.fnUntraced(function* ({ conditions, kind }: typeof Reach.Type) {
   const { today } = yield* Office;
   const returns = yield* comesBack;
-  const isUnwanted = isMarketing
+  const isUnwanted = needsConsent(kind)
     ? sql`when ${eq(customers.marketing, "none")} then 'news' when ${hadNews(today)} then 'quarter'`
     : undefined;
   return {
-    isMeant: and(isReader(false), yield* ofCustomers(conditions)),
+    isMeant: and(isReader("notice"), yield* ofCustomers(conditions)),
     skipped: sql<SkipReason | null>`case ${isUnwanted} when ${returns} then 'returned' end`,
   };
 });
@@ -148,7 +149,7 @@ export const reach = Effect.fn("Campaigns.reach")(function* (asking: typeof Reac
   const steps = yield* Effect.forEach(
     each,
     (condition, index) =>
-      Effect.map(read.$count(customers, and(isReader(false), ...Array.take(met, index + 1))), (left) => ({
+      Effect.map(read.$count(customers, and(isReader("notice"), ...Array.take(met, index + 1))), (left) => ({
         condition,
         customers: left,
       })),
@@ -172,7 +173,7 @@ const isExcluded = Effect.fnUntraced(function* (id: CampaignId) {
 });
 
 const reading = {
-  columns: { id: true, conditions: true, isMarketing: true },
+  columns: { id: true, conditions: true, kind: true },
 } as const;
 
 /** Whom a campaign would go to if it began now, and in which languages they read. */
@@ -277,13 +278,13 @@ const orderedWith = (promotionId: PromotionId) =>
 
 /** What those did for whom a campaign is, as conditions on them. */
 const reactionsOf = Effect.fnUntraced(function* ({
-  isMarketing,
+  kind,
   promotionId,
-}: Pick<typeof campaigns.$inferSelect, "isMarketing" | "promotionId">) {
+}: Pick<typeof campaigns.$inferSelect, "kind" | "promotionId">) {
   const { read } = yield* Database;
   const isAnswered = yield* Receipts.isAnswered;
   // Whoever ends the news after a mail about their account does not do so for its sake.
-  const endedAt = isMarketing
+  const endedAt = needsConsent(kind)
     ? Receipts.endedNews(recipients.customerId, recipients.orderedAt)
     : sql<null>`null::timestamptz`;
   return {
@@ -335,7 +336,7 @@ const entry = {
     name: true,
     status: true,
     conditions: true,
-    isMarketing: true,
+    kind: true,
     startsAt: true,
     endedAt: true,
     recipients: true,
@@ -344,18 +345,15 @@ const entry = {
   with: { admin: { columns: { name: true } } },
 } as const;
 
-export const list = Effect.fn("Campaigns.list")(function* ({ before, search, stage }: CampaignFilter) {
+export const list = Effect.fn("Campaigns.list")(function* ({ before, stage, ...filter }: CampaignFilter) {
   const { read } = yield* Database;
-  const pattern = containing(search ?? "");
   const page = pageOf(
     yield* read.query.campaigns.findMany({
       ...entry,
       where: {
         id: after(before),
         ...(stage === undefined ? {} : { status: { in: [...stageOf[stage]] } }),
-        ...(search === undefined || search === ""
-          ? {}
-          : { RAW: (row) => sql`(${row.name} ilike ${pattern} or ${row.draft}::text ilike ${pattern})` }),
+        RAW: (row) => isSought(row, filter),
       },
       orderBy: { id: "desc" },
       limit: size + 1,
@@ -446,7 +444,7 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
 ) {
   const { read } = yield* Database;
   const campaign = yield* asked(
-    read.query.campaigns.findFirst({ where: { id }, columns: { isMarketing: true, promotionId: true } }),
+    read.query.campaigns.findFirst({ where: { id }, columns: { kind: true, promotionId: true } }),
   );
   const may = yield* permitted;
   const state = yield* stateOf;
@@ -528,13 +526,11 @@ const saved = (name: string) => audit(savedAs(name));
 const insert = Effect.fnUntraced(function* (input: CampaignInput) {
   const writer = yield* Writer;
   yield* checkAll(input.draft, variablesOf("Customer"));
-  const actor = yield* Actor;
-  const adminId = actor._tag === "Admin" ? actor.id : null;
   const { id } = yield* known(
     first(
       writer
         .insert(campaigns)
-        .values({ ...input, adminId })
+        .values({ ...input, adminId: yield* actingAdmin })
         .returning({ id: campaigns.id }),
     ),
   );
@@ -594,7 +590,7 @@ export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
       "conditions",
       "draft",
       "substitute",
-      "isMarketing",
+      "kind",
       "promotionId",
       "portion",
       "minutes",
@@ -636,7 +632,7 @@ const moved = Effect.fnUntraced(function* (
 
 /** The mail of a campaign to one customer. It is about them, so that it can name what they have. */
 const mailTo = (
-  { draft, isMarketing, sender, substitute }: Pick<Campaign, "draft" | "isMarketing" | "sender" | "substitute">,
+  { draft, kind, sender, substitute }: Pick<Campaign, "draft" | "kind" | "sender" | "substitute">,
   customerId: CustomerId,
   mailId: MailId,
 ) =>
@@ -647,14 +643,14 @@ const mailTo = (
     about: { _tag: "Customer", id: customerId },
     templateId: null,
     sender,
-    isMarketing,
+    kind,
   });
 
 /** Orders the mails of the next portion, and ends the campaign after the last one. */
 const order = Effect.fnUntraced(function* (campaign: Campaign) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const { id, isMarketing, minutes, portion } = campaign;
+  const { id, kind, minutes, portion } = campaign;
   const { last } = yield* known(
     first(
       writer
@@ -670,7 +666,7 @@ const order = Effect.fnUntraced(function* (campaign: Campaign) {
     .orderBy(recipients.customerId)
     .limit(portion + 1);
   const portioned = Array.take(next, portion);
-  const admitted = yield* admit(Array.map(portioned, Struct.get("customerId")), isMarketing);
+  const admitted = yield* admit(Array.map(portioned, Struct.get("customerId")), kind);
   yield* Effect.forEach(
     portioned,
     Effect.fnUntraced(function* ({ customerId, mailId }) {

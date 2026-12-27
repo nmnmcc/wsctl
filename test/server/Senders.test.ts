@@ -26,7 +26,7 @@ const campaign = (sender: Sender): CampaignInput => ({
   sender,
   conditions: anyCustomer,
   draft,
-  isMarketing: false,
+  kind: "notice",
   substitute: null,
   promotionId: null,
   portion: 10,
@@ -78,7 +78,7 @@ layer(Post.layer, { buildPerTest: true })("Mailings", (test) => {
         sender: news,
         conditions: { moment: { _tag: "Registered", days: 1 }, customers: anyCustomer },
         draft,
-        isMarketing: false,
+        kind: "notice",
       } as const;
       yield* operation(FollowUps.add(followUp));
       World.isWith(yield* Effect.flip(operation(FollowUps.add({ ...followUp, sender: { ...news, address: null } }))), {

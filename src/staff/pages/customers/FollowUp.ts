@@ -25,7 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { conditionLayers, CustomerFacts, GetChoices, serviceFacts } from "./Conditions.ts";
 import { GetFollowUp } from "./FollowUpForm.ts";
-import { ReceiptBadge } from "./Progress.ts";
+import { aboutOf, ReceiptBadge } from "./Progress.ts";
 import { ListSenders, SenderFact } from "./Senders.ts";
 import { Written } from "./Writing.ts";
 
@@ -116,7 +116,7 @@ export const FollowUp = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { campaigns, customers, setup, titles } = texts;
+      const { campaigns, setup, titles } = texts;
       const own = campaigns.followUps;
       const { format } = words;
       const { route } = h.props;
@@ -258,7 +258,7 @@ export const FollowUp = Html.component({
                 {
                   title: page.title(h.h1),
                   state: enabled ? Status(h, "good", own.enabled) : Status(h, "quiet", own.off),
-                  about: own.when[moment._tag](format.count(moment.days)),
+                  about: aboutOf(texts, "followUp", followUp),
                   actions: [
                     mayChange &&
                       LinkButton(h, {
@@ -291,6 +291,7 @@ export const FollowUp = Html.component({
                     }),
                   ],
                   figures: Figures(h, [
+                    [own.moment, own.when[moment._tag](format.count(moment.days))],
                     [own.next, next === undefined ? null : Day(h, words, next.on)],
                     [own.ahead(format.count(daysAhead)), enabled ? format.number(plan.number) : null],
                     [campaigns.receipts.sent, format.number(progress.sent)],
@@ -305,8 +306,13 @@ export const FollowUp = Html.component({
                       h,
                       { title: campaigns.conditions },
                       "of" in moment && Facts(h, serviceFacts(words, texts, moment.of, choices)),
-                      CustomerFacts(h, words, texts, conditions.customers, choices),
-                      followUp.isMarketing && h.p(customers.mailing.marketingHint),
+                      CustomerFacts(
+                        h,
+                        words,
+                        texts,
+                        { conditions: conditions.customers, kind: followUp.kind },
+                        choices,
+                      ),
                     ),
                   ],
                 },

@@ -10,6 +10,7 @@ import {
   CampaignStart,
   CampaignStep,
   CampaignView,
+  MailingFilter,
   OfferedSender,
   Reach,
   ReachedInSteps,
@@ -156,7 +157,11 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
 export class FollowUpsApi extends HttpApiGroup.make("followUps")
   .add(
     /** The mails that are sent some days before or after something, such as a renewal or an order. */
-    HttpApiEndpoint.get("list", "/follow-ups", { success: Schema.Array(FollowUpEntry), error }),
+    HttpApiEndpoint.get("list", "/follow-ups", {
+      query: MailingFilter.fields,
+      success: Schema.Array(FollowUpEntry),
+      error,
+    }),
     /** A mail that is sent some days before or after something, to whom, and what became of it so far. */
     HttpApiEndpoint.get("get", "/follow-ups/:id", { params: followUp, success: FollowUpView, error }),
     /** Who gets the mail in the next 60 days, as far as that is known today. As long as it is off, nobody does. */

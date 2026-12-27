@@ -498,6 +498,7 @@ export const catalog: StaffTexts["catalog"] = {
       before: "旧原価",
       after: "新原価",
       change: "変化率",
+      moves: { dearer: "値上がり", cheaper: "値下がり" },
       byRule: "ルールによる料金",
       nothing: "原価の変更なし",
       scope: "拡張子",

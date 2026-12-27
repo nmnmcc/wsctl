@@ -507,6 +507,7 @@ export const catalog = {
       before: "Old cost",
       after: "New cost",
       change: "Change",
+      moves: { dearer: "Dearer", cheaper: "Cheaper" },
       /** What the rule of the extension makes of the new cost. */
       byRule: "Price by rule",
       nothing: "No cost changes",

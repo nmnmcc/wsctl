@@ -19,6 +19,7 @@ import {
 import { Array, DateTime, Effect, HashSet, Number as Num, Option, String, Struct } from "effect";
 
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
+import type { MailingFilter } from "#domain/Campaigns";
 import type { ServiceConditions } from "#domain/Conditions";
 import {
   daysAhead,
@@ -41,22 +42,23 @@ import { variablesOf } from "#domain/Templates";
 import { find as textOf } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
+import { actingAdmin } from "./Actor.ts";
 import { ofCustomers, ofServices } from "./Conditions.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailKept } from "./Jobs.ts";
 import { checkAll } from "./mail/Template.ts";
-import { admit, isReader } from "./News.ts";
+import { admit, isReader, isSought } from "./News.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import * as Senders from "./Senders.ts";
 
-const { customers, followUpMails: mails, followUps, orders, services } = tables;
+const { admins, customers, followUpMails: mails, followUps, orders, services } = tables;
 
 type FollowUp = typeof followUps.$inferSelect;
 
-export const list = Effect.gen(function* () {
+export const list = Effect.fn("FollowUps.list")(function* (filter: MailingFilter) {
   const { read } = yield* Database;
   const sent = read.$with("sent").as(
     read
@@ -71,18 +73,22 @@ export const list = Effect.gen(function* () {
       name: followUps.name,
       enabled: followUps.enabled,
       conditions: followUps.conditions,
+      kind: followUps.kind,
+      by: admins.name,
       sent: sql`coalesce(${sent.number}, 0)`.mapWith(Number),
       lastSentAt: sql<DateTime.Utc | null>`${sent.last}`.mapWith(mails.sentAt),
     })
     .from(followUps)
     .leftJoin(sent, eq(sent.id, followUps.id))
+    .leftJoin(admins, eq(admins.id, followUps.adminId))
+    .where(isSought(followUps, filter))
     .orderBy(followUps.name, followUps.id);
   return Array.map(found, ({ conditions: { customers: whom, moment }, ...entry }): FollowUpEntry => ({
     ...entry,
     moment,
     conditions: whom,
   }));
-}).pipe(Effect.withSpan("FollowUps.list"));
+});
 
 /** What became of a mail whose turn has come. */
 const stateOf = Effect.map(
@@ -94,7 +100,9 @@ const nothing: FollowUpView["progress"] = { ordered: 0, sent: 0, returned: 0, fa
 
 export const find = Effect.fn("FollowUps.find")(function* (id: FollowUpId) {
   const { read } = yield* Database;
-  const followUp = yield* asked(read.query.followUps.findFirst({ where: { id } }));
+  const { admin, ...followUp } = yield* asked(
+    read.query.followUps.findFirst({ where: { id }, with: { admin: { columns: { name: true } } } }),
+  );
   const state = yield* stateOf;
   const isAnswered = yield* Receipts.isAnswered;
   const states = read.$with("states").as(
@@ -114,6 +122,7 @@ export const find = Effect.fn("FollowUps.find")(function* (id: FollowUpId) {
     .groupBy(states.state);
   return {
     ...followUp,
+    by: admin?.name ?? null,
     progress: Array.reduce(counted, nothing, (all, { number, state: became }): typeof nothing => ({
       ...all,
       [became]: number,
@@ -197,7 +206,7 @@ export const add = Effect.fn("FollowUps.add")(function* (input: FollowUpInput) {
     first(
       writer
         .insert(followUps)
-        .values({ ...input, since: today })
+        .values({ ...input, since: today, adminId: yield* actingAdmin })
         .returning({ id: followUps.id }),
     ),
   );
@@ -253,19 +262,19 @@ interface Occurrence {
   readonly serviceId: ServiceId | null;
 }
 
-interface Asking extends Pick<FollowUp, "conditions" | "isMarketing" | "since"> {
+interface Asking extends Pick<FollowUp, "conditions" | "kind" | "since"> {
   /** What has gone out for one that is there does not go out again. */
   readonly id: FollowUpId | null;
 }
 
 /** The mails that are to go out until some days from now, unless they did, by what is known today. */
-const comingUp = Effect.fnUntraced(function* ({ conditions, id, isMarketing, since }: Asking, ahead: number) {
+const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: Asking, ahead: number) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const { customers: asking, moment } = conditions;
   /** Whether something is so many days before the day of its mail, or after it, and that comes while it is on. */
   const isIn = (day: SQLWrapper, shift: number) => between(day, addDays(since, shift), addDays(today, shift + ahead));
-  const isFor = and(isReader(isMarketing), yield* ofCustomers(asking));
+  const isFor = and(isReader(kind), yield* ofCustomers(asking));
   const isNew = (event: SQL) =>
     id === null
       ? undefined
@@ -447,7 +456,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
 }: Effect.Success<typeof due>[number]) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
-  const { draft, id, isMarketing, sender } = followUp;
+  const { draft, id, kind, sender } = followUp;
   const made = yield* writer
     .insert(mails)
     .values({ followUpId: id, customerId, event, dueOn, sentAt: now })
@@ -456,14 +465,14 @@ export const send = Effect.fn("FollowUps.send")(function* ({
   yield* Effect.forEach(
     made,
     Effect.fnUntraced(function* ({ mailId }) {
-      const readers = yield* admit([customerId], isMarketing);
+      const readers = yield* admit([customerId], kind);
       if (HashSet.isEmpty(readers)) {
         yield* writer.update(mails).set({ sentAt: null, passedOver: "news" }).where(eq(mails.mailId, mailId));
         return;
       }
       const about: About =
         serviceId === null ? { _tag: "Customer", id: customerId } : { _tag: "Service", id: serviceId };
-      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, sender, isMarketing });
+      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, sender, kind });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
       yield* audit({ _tag: "MessageSent", subject, purpose: about._tag, customers: 1 }, customerId);
     }),

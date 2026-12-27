@@ -455,7 +455,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
             about: { _tag: "Invoice", id },
             draft: {},
             templateId: null,
-            isMarketing: false,
+            kind: "notice",
           });
           assert.deepStrictEqual(written, files);
           return Array.map(files, ({ name, type }) => [String.slice(-4)(name), type]);

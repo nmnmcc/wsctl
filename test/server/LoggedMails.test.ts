@@ -67,7 +67,7 @@ layer(office, { buildPerTest: true })("The log of mails", (test) => {
           about: { _tag: "Invoice", id: invoice.id },
           draft: { en: { subject: "About what you owe", body: "Please pay." } },
           templateId: null,
-          isMarketing: false,
+          kind: "notice",
         },
       ];
       yield* Effect.forEach(messages, (message, index) =>

@@ -1,16 +1,17 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Schema } from "effect";
+import { Array, DateTime, Effect, Exit, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { agree } from "#domain/Discount";
-import type { ProductId, ServiceId } from "#domain/Ids";
+import type { PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
 import { type PriceChange, PriceChangeOrder, PriceChangePreview, PriceChangeView } from "#domain/PriceChanges";
 import { HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Mails from "#server/Mails";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnServices from "#server/OwnServices";
 import * as PriceChanges from "#server/PriceChanges";
@@ -18,6 +19,7 @@ import * as Products from "#server/Products";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 
+import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 /** Refuses what has more in it than its schema tells. */
@@ -77,6 +79,9 @@ const told = (values?: Partial<Omit<Held, "_tag">>) =>
 
 const plan = (change: Written["change"], count: number, rest?: Rest) =>
   Effect.flatMap(orderOf(change, count, rest), (order) => operation(PriceChanges.plan(order)));
+
+const edit = (id: PriceChangeId, change: Written["change"], count: number, rest?: Rest) =>
+  Effect.flatMap(orderOf(change, count, rest), (order) => operation(PriceChanges.edit(id, order)));
 
 const viewed = (id: Parameters<typeof PriceChanges.view>[0]) => inquiry(PriceChanges.view(id));
 
@@ -235,6 +240,62 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
     }),
   );
 
+  test.effect("can be edited until they begin, and are told anew to whoever was told before", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ ...fiveDaysBefore, priceNoticeDays: 30 });
+      const ada = yield* World.addCustomer("Ada");
+      const bob = yield* World.addCustomer("Bob");
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const large = yield* World.addProduct({ prices: { monthly: 2000 } });
+      const own = yield* World.running(ada.id, small);
+      const other = yield* World.running(bob.id, large);
+      const reason = { en: "Electricity costs more." };
+      const id = yield* plan(held(), 2, {
+        notice: { on: "2025-01-20", reason },
+        day: "2025-02-19",
+        sparesUnlisted: true,
+      });
+      World.isWith(yield* viewed(id), { count: 2, sparesUnlisted: true, sparesPromoted: false });
+
+      // What it is for itself is not planned already when it is asked about it, but is for any other change.
+      const both = yield* orderOf(held({ price: raised(10) }), 2, { day: "2025-02-19" });
+      World.isWith(yield* inquiry(PriceChanges.preview(both)), {
+        count: 0,
+        unmoved: [{ reason: "planned", count: 2 }],
+      });
+      World.isWith(yield* inquiry(PriceChanges.preview({ ...both, instead: id })), { count: 2, unmoved: [] });
+
+      // Nobody was told yet, so nobody has to be.
+      yield* edit(id, held({ price: raised(10) }), 2, { day: "2025-02-19" });
+      World.isWith(yield* viewed(id), { state: "planned", count: 2, notice: null, sparesUnlisted: false });
+      yield* World.liveThrough("2025-01-20");
+      assert.strictEqual(yield* World.mailsOf("PricesChanged"), 0);
+
+      yield* edit(id, held(), 2, { notice: { on: "2025-01-20", reason }, day: "2025-02-19" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("PricesChanged"), 2);
+      yield* World.setDay("2025-01-25");
+      const less = held({ of: { ...services, products: [small] }, price: raised(2) });
+      World.isWith(yield* Effect.flip(edit(id, less, 1, { day: "2025-02-26" })), { rule: "price_notice_again" });
+      const notice = { on: "2025-01-25", reason };
+      World.isWith(yield* Effect.flip(edit(id, less, 1, { notice, day: "2025-02-19" })), {
+        rule: "price_notice_short",
+      });
+      World.isWith(yield* Effect.flip(edit(id, less, 2, { notice, day: "2025-02-26" })), {
+        rule: "price_change_outdated",
+      });
+      yield* edit(id, less, 1, { notice, day: "2025-02-26" });
+      yield* World.work;
+      World.isWith(yield* viewed(id), { state: "planned", count: 1, customers: 1, day: "2025-02-26", notice });
+      assert.strictEqual(yield* World.mailsOf("PricesChanged"), 3, "only who has something of it is told");
+      assert.strictEqual((yield* inquiry(Services.staffView(own.id))).planned?.price.amount, 1020);
+      assert.isNull((yield* inquiry(Services.staffView(other.id))).planned);
+
+      yield* World.setDay("2025-02-26");
+      World.isWith(yield* Effect.flip(edit(id, held(), 2, { day: "2025-02-26" })), { rule: "price_change_begun" });
+    }),
+  );
+
   test.effect("can be withdrawn until they are paid for the first time", () =>
     Effect.gen(function* () {
       yield* World.setRules(fiveDaysBefore);
@@ -378,6 +439,24 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       yield* World.setDay(domain.nextInvoice);
       yield* World.onAccount(id, Renewals.invoice);
       World.isWith(yield* World.domainNow(domain.id), { recurringAmount: domain.recurringAmount + 100 });
+    }),
+  );
+});
+
+layer(Post.layer, { buildPerTest: true })("The mail about a new price", (test) => {
+  test.effect("is found in the log from the price that it tells of", () =>
+    Effect.gen(function* () {
+      const { email, id: customerId } = yield* World.addCustomer("Ada");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(customerId, product);
+      yield* Post.clear;
+      const id = yield* plan(held(), 1, { notice: { on: World.begin, reason: {} }, day: "2025-04-01" });
+      yield* World.work;
+      assert.deepStrictEqual(yield* Post.addressesWritten, [email]);
+      const { entries } = yield* inquiry(PriceChanges.entries(id, {}));
+      const { entries: log } = yield* inquiry(Mails.log({}));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("mail")), ["sent"]);
+      assert.deepStrictEqual(Array.map(entries, Struct.get("mailId")), Array.map(log, Struct.get("id")));
     }),
   );
 });

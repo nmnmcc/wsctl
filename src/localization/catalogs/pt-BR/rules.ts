@@ -308,6 +308,7 @@ export const rule: Messages["rule"] = {
   rights_of_oneself: "Próprias permissões alteradas somente por outra pessoa",
   website_unknown: "Nenhum site com este domínio na conta",
   price_notice_short: "Clientes seriam avisados tarde demais",
+  price_notice_again: "Clientes já avisados; é preciso um novo e-mail",
   price_changed: "Preço alterado nesse meio-tempo",
   price_not_held: "O preço muda de um dia para o outro, por isso não há orçamento",
   password_not_held: "Pedido com senha, por isso não há orçamento",
