@@ -7,4 +7,5 @@ export const feed: Messages["feed"] = {
   calendar: (company) => `Calendar of ${company}`,
   due: (what, name) => `${what}: ${name}`,
   issue: (title, status) => `${title} (${status})`,
+  outage: (parts) => `${parts} not available`,
 };

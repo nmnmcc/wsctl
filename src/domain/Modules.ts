@@ -352,11 +352,17 @@ export const GatewayView = Schema.Struct({
 });
 export type GatewayView = typeof GatewayView.Type;
 
+/** An account at a payment provider: what it is known by there, which never changes, and what people call it. */
+export const Merchant = Schema.Struct({ id: Schema.String, name: Schema.String });
+export type Merchant = typeof Merchant.Type;
+
 /** A module of any kind with the account there. What only payment providers have is `null` for the others. */
 export const AccountView = Schema.Struct({
   ...GatewayView.fields,
   /** Whether it is an account for tests, where nothing is paid or registered in truth. Only one that says so is known. */
   isTest: Schema.NullOr(Schema.Boolean),
+  /** What the account is called at the payment provider, if that has said so. */
+  merchant: Schema.NullOr(Schema.String),
 });
 export type AccountView = typeof AccountView.Type;
 

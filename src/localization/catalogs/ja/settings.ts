@@ -135,6 +135,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "未払いのサービスを停止する" },
     unsuspendWhenPaid: { label: "支払い後に再開する" },
+    sparesUnreached: { label: "最後の請求メールが届いていない顧客を除外する", help: "届くまで停止も削除もなし" },
     terminateAfter: { label: "未払いのサービスを削除する", help: "すべてのデータを含む" },
     cancelOrdersAfter: { label: "未払いの注文を取り消す" },
     remindLastDay: { label: "サービスの最終日をお知らせする" },

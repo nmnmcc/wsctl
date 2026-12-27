@@ -49,7 +49,8 @@ one and leaves every other setting as it is:
 
 1. Make the new key at the provider, and leave the old one valid for now.
 2. Press **Replace** at the key in wsctl, and enter the new one. wsctl tries it first. One that does not work is not
-   stored, and the old one stays in use.
+   stored, and the old one stays in use. Neither is a key of another account at Stripe, Mollie or GoCardless, as the
+   cards and mandates that customers keep belong to the old one. If you do want to change the account, press **Edit**.
 3. Delete the old key at the provider.
 
 A provider that signs its notifications may have sent some with the old secret just before. For those, choose how long the
@@ -1396,3 +1397,7 @@ of its own and sends each document by mail to its own address instead of through
 wsctl keeps the name that e-invoice.be gives a document before it sends it, so that it is never sent twice. If the
 answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be
 tells no reason when a delivery fails, so **Failed** says only that it did. Its app may know more.
+
+The page of the access point says how many documents arrived and how many failed among those that it was given this month,
+for how many customers it is there, and names the last ten documents with how long each took. Only staff who may see invoices
+see that.

@@ -510,6 +510,7 @@ export const sales: StaffTexts["sales"] = {
     store: "商店價格",
     withdraw: "撤回",
     withdrawing: "撤回價格調整",
+    again: "重新安排",
     kept: "價格維持不變；不另寄郵件",
     unreached: "未送達",
     told: "郵件",

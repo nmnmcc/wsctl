@@ -85,9 +85,14 @@ export const choicesOf = (kind: Filterable, modules: NamedModules): ReadonlyArra
 export const tests = {
   words: ["contains"],
   number: ["atLeast", "atMost"],
-  day: ["from", "until"],
+  day: ["from", "until", "last", "next"],
   choice: ["is"],
 } as const;
+
+/** The tests of a day against a fixed one, and against today, so that an export that is kept finds what is new. */
+const FixedDay = Schema.Literals(tests.day).pick(["from", "until"]);
+const DaysAround = Schema.Literals(tests.day).pick(["last", "next"]);
+const Span = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 }));
 
 /** What sort of value a filter of a column of some kind asks for. */
 export const askedOf = (kind: Filterable) => asked[kind];
@@ -341,7 +346,9 @@ export const Filter = Schema.Union([
   Schema.Struct({ column: ExportColumn, test: Schema.Literal("contains"), value: Line }),
   Schema.Struct({ column: ExportColumn, test: Schema.Literal("is"), value: Schema.String }),
   Schema.Struct({ column: ExportColumn, test: Schema.Literals(tests.number), value: Schema.Finite }),
-  Schema.Struct({ column: ExportColumn, test: Schema.Literals(tests.day), value: CalendarDate }),
+  Schema.Struct({ column: ExportColumn, test: FixedDay, value: CalendarDate }),
+  /** Today and so many days before it, or after it. */
+  Schema.Struct({ column: ExportColumn, test: DaysAround, value: Span }),
 ]);
 export type Filter = typeof Filter.Type;
 

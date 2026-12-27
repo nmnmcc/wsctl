@@ -11,7 +11,7 @@ import {
   CampaignStep,
   CampaignView,
   Reach,
-  Reached,
+  ReachedInSteps,
   Reader,
   ReaderFilter,
   Readership,
@@ -112,8 +112,8 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       NeedsOfStaff,
       "customers.delete",
     ),
-    /** How many customers some conditions mean now. It changes nothing. */
-    HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: Reached, error }).annotate(
+    /** How many customers some conditions mean now, and how many are left after each of them. It changes nothing. */
+    HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: ReachedInSteps, error }).annotate(
       NeedsOfStaff,
       "customers",
     ),

@@ -33,9 +33,11 @@ import {
 import { Destination, Event, unconditional } from "#domain/Hooks";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { LeitwegId } from "#domain/LeitwegId";
+import { ModuleName } from "#domain/Modules";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import * as Connections from "#server/Connections";
 import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -60,6 +62,7 @@ import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Peppol from "#server/Peppol";
 
+import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
 import { placeIn, problems, sample, taxedAt } from "../support/einvoice.ts";
 import * as World from "../support/world.ts";
 
@@ -559,6 +562,22 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       yield* later;
       yield* later;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "delivered", ["delivered", "transit", "waiting"]]]);
+      // The page of the access point has it too, for those who may see invoices.
+      const carried = Effect.map(
+        inquiry(Connections.account("accessPoint", ModuleName.make("einvoicebe"))),
+        ({ standing }) => standing?.documents,
+      );
+      const seen = yield* carried.pipe(asAdmin(yield* addAdmin("Ada")));
+      World.isWith(seen ?? undefined, {
+        month: { waiting: 0, transit: 0, delivered: 1, failed: 0 },
+        customers: 1,
+      });
+      const [latest, ...others] = seen?.latest ?? [];
+      assert.isEmpty(others);
+      World.isWith(latest, { invoiceId: id, kind: "invoice", state: "delivered" });
+      assert.strictEqual(latest?.customer.id, customerId);
+      assert.isNotNull(latest?.endedAt);
+      assert.isNull(yield* carried.pipe(asAdmin(yield* addClerk("Ben", ["settings"]))));
       assert.deepStrictEqual(yield* toldStates, ["transit", "delivered"]);
       assert.strictEqual(yield* World.mailsOf("StaffDelivery"), 1);
       const calls = yield* World.Outside.use(({ calls: all }) => Ref.get(all));

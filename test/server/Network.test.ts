@@ -577,6 +577,51 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
     }),
   );
 
+  test.effect("begins a draft once a server has not answered for a while, and only one", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, silent } = yield* outside;
+      yield* change(id, { publicName: "Tokyo 1", checks: ["web", "mail", "ftp"] });
+      const issues = Effect.map(inquiry(Network.issueRecords({})), Struct.get("entries"));
+      yield* look;
+      const startsAt = yield* DateTime.now;
+      MutableHashMap.set(silent, 443, true);
+      MutableHashMap.set(silent, 993, true);
+      yield* look;
+      yield* TestClock.adjust("9 minutes");
+      yield* look;
+      // Until then it may only have been started anew.
+      assert.isEmpty(yield* issues);
+
+      yield* TestClock.adjust("1 minute");
+      yield* look;
+      yield* look;
+      const [draft, ...others] = yield* issues;
+      assert.isEmpty(others);
+      World.isWith(draft, { kind: "outage", status: null, serverId: id, parts: ["web", "mail"], startsAt });
+      World.isWith(draft?.title, { en: "Web and Email not available", de: "Web und E-Mail nicht erreichbar" });
+      assert.isEmpty(yield* inquiry(Network.openIssues(reader())));
+
+      // Whoever deletes it does not get it again for the same outage, but for the next one.
+      yield* operation(Network.removeIssue(Option.getOrThrow(Option.fromUndefinedOr(draft)).id));
+      yield* look;
+      assert.isEmpty(yield* issues);
+      const comeBack = Effect.gen(function* () {
+        MutableHashMap.clear(silent);
+        yield* look;
+        MutableHashMap.set(silent, 443, true);
+        yield* look;
+        yield* TestClock.adjust("10 minutes");
+        yield* look;
+      });
+      yield* comeBack;
+      assert.lengthOf(yield* issues, 1);
+      // That one is not over as long as nobody has said so.
+      yield* comeBack;
+      assert.lengthOf(yield* issues, 1);
+    }),
+  );
+
   test.effect("asks no server while the operator does not want it", () =>
     Effect.gen(function* () {
       const { id } = yield* onlyServer;

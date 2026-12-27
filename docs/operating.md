@@ -326,6 +326,13 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 - The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
   publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
+A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
+first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
+wait for somebody again, and so does another change of it, as nobody has said when that is to hold. The rules without a tick
+cannot wait for a time, because somebody has to say who they are for them. A plan ends as well when whoever made it is [signed
+out everywhere](security.md#how-long-and-where), such as with a new password or when they leave. If a rule does not fit the others any more when its
+time comes, nothing is published, and it stands under [**Failed jobs**](#work-in-the-background).
+
 **Search settings** finds a rule by its name, wherever it is set. The first page of **Settings** then lists what was found with the
 value, what it was **Before** if the draft has another, and the page where it is set. A switch, a choice or a number can be
 changed in that list, and **Save** puts all that you changed into the draft. What takes more, such as a text in several
@@ -569,7 +576,8 @@ lines, credit and debit notes, payments and refunds, and of quotes, billable ite
 there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
-which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+which it falls. A day can also be **in the last** or **in the next** days, counted from the day on which the file is made, such as
+the payments of the last 30 days, so that the same export serves every month. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
 
 Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
 file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an

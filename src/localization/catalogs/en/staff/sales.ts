@@ -536,6 +536,7 @@ export const sales = {
     store: "Price in the store",
     withdraw: "Withdraw",
     withdrawing: "Withdraw price change",
+    again: "Schedule again",
     kept: "Prices stay as they are; no email about it",
     unreached: "Not reached",
     told: "Emails",

@@ -172,6 +172,17 @@ const answering = (reply: Reply, ...before: ReadonlyArray<string>) => ({
 const refunding = (reply: Reply) =>
   Effect.flatMap(play(stripe, settings, answering(reply)), ({ gateway }) => gateway.refund("pi_1", amount, "key"));
 
+/** Whose account Stripe says a key opens, by the two names that it can have there. */
+const merchantOf = Effect.fnUntraced(function* (business: string, dashboard: string, secretKey: string) {
+  const { open } = yield* play(stripe, settings, {
+    "GET /v1/account": {
+      status: 200,
+      body: `{"id":"acct_1","business_profile":{"name":${business}},"settings":{"dashboard":{"display_name":${dashboard}}}}`,
+    },
+  });
+  return yield* (yield* open({ ...settings, secretKey })).merchant;
+});
+
 layer(database())("Stripe", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
@@ -340,6 +351,19 @@ layer(database())("Stripe", (it) => {
       assert.isTrue(offered.isTest);
       assert.isTrue((yield* open({ ...settings, secretKey: "rk_test_123" })).isTest);
       assert.isFalse((yield* open({ ...settings, secretKey: "sk_live_123" })).isTest);
+    }),
+  );
+
+  it.effect("says whose account it is, and tells the test mode from the live one", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* merchantOf('"Aoi"', '"Aoi Hosting"', "sk_live_1"), {
+        id: "acct_1",
+        name: "Aoi Hosting",
+      });
+      assert.deepStrictEqual(yield* merchantOf("null", "null", "sk_test_1"), {
+        id: "acct_1 test",
+        name: "acct_1 (test mode)",
+      });
     }),
   );
 

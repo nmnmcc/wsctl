@@ -28,6 +28,8 @@ export interface DayStep {
   readonly key: string;
   readonly name: string;
   readonly about?: string | undefined;
+  /** For whom it is not done. */
+  readonly except?: Part;
   readonly mail: TemplateName | null;
   /** How many days after the one in the middle, or fewer than none before it, by which the steps are in order. */
   readonly place: number;
@@ -86,8 +88,12 @@ export const DaySteps = (
     columns: [
       {
         name: own.action,
-        cell: ({ about, name }) =>
-          about === undefined ? name : h.div.children(name, h.p.class("faint").children(about)),
+        cell: ({ about, except = null, name }) =>
+          h.div.children(
+            name,
+            about !== undefined && h.p.class("faint").children(about),
+            except !== null && h.p.class("small").children(except),
+          ),
       },
       { name: from, cell: ({ day }) => day },
       {

@@ -288,6 +288,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       const stored = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       assert.deepStrictEqual(Option.getOrNull(stored), {
         enabled: false,
+        merchant: null,
         settings: { keepMethods: false, publishableKey: "", secretKey: "sk_new", webhookSecret: "whsec" },
       });
       World.isWith(yield* Effect.flip(inquiry(Modules.gateway("stripe"))), { rule: "gateway_disabled" });

@@ -38,6 +38,7 @@ import {
   type CampaignView,
   type Reach,
   type Reached,
+  type ReachedInSteps,
   type Reader,
   type ReaderFilter,
   type Readership,
@@ -49,6 +50,7 @@ import {
   stepsFrom,
   undoWithin,
 } from "#domain/Campaigns";
+import { eachOf } from "#domain/Conditions";
 import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Receipt, ReceiptFilter } from "#domain/Receipts";
@@ -119,7 +121,7 @@ const meantBy = Effect.fnUntraced(function* ({ conditions, isMarketing }: typeof
   };
 });
 
-/** How many customers would get a mail now. */
+/** How many customers would get a mail now, and how many each condition leaves. */
 export const reach = Effect.fn("Campaigns.reach")(function* (asking: typeof Reach.Type) {
   const { read } = yield* Database;
   const { isMeant, skipped } = yield* meantBy(asking);
@@ -130,7 +132,21 @@ export const reach = Effect.fn("Campaigns.reach")(function* (asking: typeof Reac
     })
     .from(customers)
     .where(isMeant);
-  return Option.getOrElse(Array.head(found), (): Reached => ({ customers: 0, skipped: 0 }));
+  const each = eachOf(asking.conditions);
+  const met = yield* Effect.forEach(each, ofCustomers);
+  const steps = yield* Effect.forEach(
+    each,
+    (condition, index) =>
+      Effect.map(read.$count(customers, and(isReader(false), ...Array.take(met, index + 1))), (left) => ({
+        condition,
+        customers: left,
+      })),
+    { concurrency: 3 },
+  );
+  return {
+    ...Option.getOrElse(Array.head(found), (): Reached => ({ customers: 0, skipped: 0 })),
+    steps,
+  } satisfies ReachedInSteps;
 });
 
 /** Those whom staff have left out of a campaign. */

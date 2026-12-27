@@ -273,6 +273,9 @@ export const setup = {
       /** Behind a number that somebody types. */
       daysBefore: (count: Count) => plural(count, { one: `day before`, other: `days before` }),
       daysAfter: (count: Count) => plural(count, { one: `day after`, other: `days after` }),
+      /** For whom a step is not done, below its name. */
+      except: (customers: Count) =>
+        plural(customers, { one: `Except ${customers.text} customer`, other: `Except ${customers.text} customers` }),
       addNotice: "Add overdue notice",
       removeNotice: "Remove overdue notice",
       /** Of a step that cannot be switched off. */

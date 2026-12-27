@@ -41,6 +41,7 @@ import {
   type MailId,
   type PortraitId,
   type RoleId,
+  type SettingsPlanId,
   type StoreId,
   type TemplateFileId,
   type TemplateId,
@@ -85,6 +86,24 @@ export const settings = snakeCase.table("settings", {
   value: json(Schema.Json).notNull(),
 });
 
+/** Rules of the draft that are to hold from the same time on, in one version. */
+export const settingPlans = snakeCase.table(
+  "setting_plans",
+  {
+    id: id<SettingsPlanId>(),
+    publishAt: instant().notNull(),
+    /** What the version is about then. */
+    note: text().notNull(),
+    /** Who wanted it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Its time has come, and it is there only until its rules hold. */
+    isOrdered: boolean().notNull().default(false),
+  },
+  (t) => [index().on(t.adminId)],
+);
+
 /** What a rule of the operator is to be once somebody publishes it. */
 export const settingDrafts = snakeCase.table(
   "setting_drafts",
@@ -96,8 +115,12 @@ export const settingDrafts = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     changedAt: instant().notNull(),
+    /** With which others it is published by itself, if somebody wanted that. */
+    planId: uuid()
+      .$type<SettingsPlanId>()
+      .references(() => settingPlans.id, { onDelete: "set null" }),
   },
-  (t) => [index().on(t.adminId)],
+  (t) => [index().on(t.adminId), index().on(t.planId)],
 );
 
 /** The rules of the operator as they once were, all of them each time. The newest version is what `settings` has. */

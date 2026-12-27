@@ -1,5 +1,6 @@
 /** What becomes of the work of a colleague who leaves. */
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -10,7 +11,8 @@ import type { Departure } from "#domain/Staff";
 import { Email } from "#domain/Text";
 import { everyTicket } from "#domain/TicketConditions";
 import * as Automation from "#server/Automation";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import { admins } from "#server/database/schema/index";
 import * as Departures from "#server/Departures";
 import * as Logs from "#server/Logs";
 import { inquiry, known, operation } from "#server/Operation";
@@ -180,6 +182,49 @@ layer(Post.layer, { buildPerTest: true })("A colleague who leaves", (test) => {
       // It is done in the name of whoever has said so.
       const { entries } = yield* inquiry(Logs.activities({ adminId: ada }));
       assert.deepInclude(Array.map(entries, Struct.get("activity")), { _tag: "ColleagueLeft", name: "Grace" });
+    }),
+  );
+
+  test.effect("does not once whoever planned it is signed out everywhere, which staff see at once", () =>
+    Effect.gen(function* () {
+      const { ada, grace } = yield* busy;
+      const eve = yield* Desk.addAdmin("Eve");
+      const at = DateTime.add(yield* DateTime.now, { hours: 1 });
+      yield* leaving(ada, eve, {}, at);
+      yield* leaving(grace, ada, { tickets: ada }, at);
+      yield* leaving(eve, ada, {});
+      yield* World.work;
+      const [failure, ...others] = yield* World.failures;
+      assert.isEmpty(others);
+      const trouble = { _tag: "Rule", rule: "planner_signed_out", detail: null };
+      World.isWith(failure, { task: "leave", subject: "Ada", trouble });
+      World.isWith(yield* inquiry(Departures.view(ada)), { disabled: false, leavesAt: null });
+      // What others have planned goes on.
+      yield* TestClock.adjust("1 hour");
+      yield* Departures.leaveOnTime;
+      yield* World.work;
+      World.isWith(yield* inquiry(Departures.view(ada)), { disabled: false });
+      World.isWith(yield* inquiry(Departures.view(grace)), { disabled: true });
+    }),
+  );
+
+  test.effect("does not if whoever planned it may not do that any more by then", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const boss = yield* addClerk("Eve", ["admins.change", "support"]);
+      const clerk = yield* addClerk("Kim", ["support"]);
+      const at = DateTime.add(yield* DateTime.now, { hours: 1 });
+      yield* leaving(clerk, boss, {}, at);
+      const { roleId } = yield* known(inquiry(Effect.map(Staff.adminViews(clerk), ([view]) => view)));
+      yield* operation(Writer.use((writer) => writer.update(admins).set({ roleId }).where(eq(admins.id, boss))));
+      yield* TestClock.adjust("1 hour");
+      yield* Departures.leaveOnTime;
+      yield* World.work;
+      const [failure, ...others] = yield* World.failures;
+      assert.isEmpty(others);
+      const trouble = { _tag: "Rule", rule: "permission_lost", detail: null };
+      World.isWith(failure, { task: "leave", subject: "Kim", trouble });
+      World.isWith(yield* inquiry(Departures.view(clerk)), { disabled: false, leavesAt: null });
     }),
   );
 });

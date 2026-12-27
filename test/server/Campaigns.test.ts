@@ -138,6 +138,20 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       const newYear = CalendarDate.make("2025-01-01");
       assert.strictEqual(yield* reach({ ...anyCustomer, registeredFrom: newYear, registeredUntil: newYear }), 1);
       assert.strictEqual(yield* reach({ ...anyCustomer, registeredUntil: addDays(newYear, -1) }), 0);
+      // Each condition by itself, with how many it leaves of those that the ones before it left.
+      const several = { ...having({ products: [small] }), statuses: ["active" as const], groups: [group.id] };
+      const { steps } = yield* inquiry(Campaigns.reach({ conditions: several, isMarketing: false }));
+      assert.deepStrictEqual(
+        Array.map(steps, ({ condition }) => condition),
+        [
+          { ...anyCustomer, statuses: ["active"] },
+          { ...anyCustomer, groups: [group.id] },
+          having({ products: [small] }),
+        ],
+      );
+      const counts = Array.map(steps, Struct.get("customers"));
+      assert.deepStrictEqual(counts, Array.sort(counts, Order.flip(Order.Number)));
+      assert.strictEqual(counts.at(-1), yield* reach(several));
 
       assert.strictEqual(yield* reach(having({ products: [small] })), 1);
       assert.strictEqual(yield* reach(having({ products: [small, large] })), 2);
@@ -303,7 +317,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
         ]);
         assert.deepStrictEqual(yield* readersOf("readers", cleo.email), [["Cleo", null]]);
         const reached = yield* inquiry(Campaigns.reach({ conditions: anyCustomer, isMarketing: true }));
-        assert.deepStrictEqual(reached, { customers: 2, skipped: 2 });
+        assert.deepStrictEqual(reached, { customers: 2, skipped: 2, steps: [] });
 
         yield* isReturned(null);
         yield* operation(Campaigns.exclude(id, ada.id, true));
@@ -473,6 +487,7 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
       assert.deepStrictEqual(yield* inquiry(Campaigns.reach({ conditions: anyCustomer, isMarketing: true })), {
         customers: 1,
         skipped: 1,
+        steps: [],
       });
       const next = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
       const passedOver = yield* inquiry(Campaigns.readers(next, { kind: "skipped" }));

@@ -114,7 +114,10 @@ export const reports = {
       atMost: "at most",
       from: "on or after",
       until: "on or before",
+      last: "in the last",
+      next: "in the next",
     },
+    days: (days: Count) => plural(days, { one: "day", other: "days" }),
     value: "Value",
     amountHint: "In the currency of each row",
     download: "Download (CSV)",
@@ -127,6 +130,19 @@ export const reports = {
       atMost: (column: string, value: string) => `${column} at most ${value}`,
       from: (column: string, value: string) => `${column} from ${value}`,
       until: (column: string, value: string) => `${column} until ${value}`,
+    },
+    /** The same of days around today. */
+    around: {
+      last: (column: string, days: Count) =>
+        plural(days, {
+          one: `${column} in the last ${days.text} day`,
+          other: `${column} in the last ${days.text} days`,
+        }),
+      next: (column: string, days: Count) =>
+        plural(days, {
+          one: `${column} in the next ${days.text} day`,
+          other: `${column} in the next ${days.text} days`,
+        }),
     },
     rows: "Rows",
     order: "Order in the file",

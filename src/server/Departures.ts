@@ -18,9 +18,9 @@ import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Filing from "./Filing.ts";
-import { handOn } from "./Jobs.ts";
+import { handOn, shutOut as orderShutOut } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, Office, operation } from "./Operation.ts";
+import { asked, audit, Office, operation } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import { stillWorking, worker } from "./ProjectStaff.ts";
 import * as Staff from "./Staff.ts";
@@ -150,30 +150,41 @@ export const stay = Effect.fn("Departures.stay")(function* (id: AdminId) {
   yield* audit({ _tag: "ColleagueStays", name });
 });
 
-/** Shuts those out whose time has come, in the name of whoever has said so. */
-export const leaveOnTime = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const isDue = lte(admins.leavesAt, yield* DateTime.now);
-  const due = yield* read.select({ id: admins.id }).from(admins).where(isDue);
-  yield* Effect.forEach(
-    due,
-    ({ id }) =>
-      operation(
-        Effect.gen(function* () {
-          const writer = yield* Writer;
-          const mine = writer
-            .select()
-            .from(admins)
-            .where(and(eq(admins.id, id), isDue));
-          const admin = yield* first(mine.for("update"));
-          if (admin === undefined || admin.departure === null) return;
-          const { byId, ...departure } = admin.departure;
-          yield* Effect.provideService(shutOut(admin, departure), Actor, byId === null ? system : inPerson(byId));
-        }),
-      ),
-    { discard: true },
-  );
-}).pipe(Effect.withSpan("Departures.leaveOnTime"));
+/** Orders that those are shut out whose time has come. */
+export const leaveOnTime = operation(
+  Effect.gen(function* () {
+    const writer = yield* Writer;
+    const { now } = yield* Office;
+    const due = yield* writer
+      .select({ id: admins.id, departure: admins.departure })
+      .from(admins)
+      .where(lte(admins.leavesAt, now))
+      .for("update");
+    yield* Effect.forEach(
+      due,
+      Effect.fnUntraced(function* ({ departure, id }) {
+        if (departure === null) return;
+        yield* writer.update(admins).set({ leavesAt: null, departure: null }).where(eq(admins.id, id));
+        yield* orderShutOut({ leaverId: id, ...departure, isTakenBack: false });
+      }),
+      { discard: true },
+    );
+  }),
+).pipe(Effect.provideService(Actor, system), Effect.withSpan("Departures.leaveOnTime"));
+
+/**
+ * Shuts a colleague out in the name of whoever has said when. If that one may not say so any more, the colleague stays,
+ * and somebody else has to decide.
+ */
+export const leaveDue = ({ byId, isTakenBack, leaverId, ...departure }: Extract<Job, { _tag: "Leave" }>) =>
+  operation(
+    Effect.gen(function* () {
+      if (isTakenBack) return yield* refuse("planner_signed_out");
+      if (byId !== null) yield* Colleagues.requireStill(byId, "admins.change");
+      const admin = yield* Staff.managed(leaverId);
+      return admin.disabled ? undefined : yield* shutOut(admin, departure);
+    }),
+  ).pipe(Effect.provideService(Actor, byId === null ? system : inPerson(byId)), Effect.withSpan("Departures.leaveDue"));
 
 /** Gives what a colleague had to others. An heir who may not have it any more by now gets nothing. */
 export const handOver = Effect.fn("Departures.handOver")(

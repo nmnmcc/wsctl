@@ -22,6 +22,7 @@ import { Visit } from "../../Visit.ts";
 import { ReceiptBadge } from "../customers/Progress.ts";
 import {
   changeOf,
+  GetPriceChange,
   ItemTable,
   PriceChangeBadge,
   pricesOf,
@@ -33,11 +34,6 @@ import {
 
 const group = "priceChanges";
 
-class GetPriceChange extends UiHttpApi.QueryService<GetPriceChange>()("staff/GetPriceChange", {
-  ...queries,
-  group,
-  endpoint: "get",
-}) {}
 class ListRepriced extends UiHttpApi.QueryService<ListRepriced>()("staff/ListRepriced", {
   ...queries,
   group,
@@ -125,6 +121,14 @@ export const PriceChange = Html.component({
                     LinkButton(h, {
                       label: titles.NewAnnouncement,
                       href: StaffRoute.NewAnnouncement.href({ search: { priceChange: id } }),
+                    }),
+                  // What it was for is planned anew with what was wrong in it put right.
+                  isOff &&
+                    change.change._tag === "Held" &&
+                    visit.sees("NewPriceChange") &&
+                    LinkButton(h, {
+                      label: own.again,
+                      href: StaffRoute.NewPriceChange.href({ search: { like: id } }),
                     }),
                   state === "planned" &&
                     WithdrawButton(h, {

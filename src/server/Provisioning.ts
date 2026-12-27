@@ -95,6 +95,7 @@ import * as Servers from "./Servers.ts";
 import * as Services from "./Services.ts";
 import { hasOneUser, otherHolder } from "./SharedAccounts.ts";
 import { termsOf } from "./Terms.ts";
+import * as Unreached from "./Unreached.ts";
 
 /** A service and whose it is. One that belongs to someone else is not found. */
 export interface Subject {
@@ -695,7 +696,13 @@ const requireTerms = Effect.fnUntraced(function* (service: Services.Service, { i
 });
 
 const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _tag: why }: Suspension) {
-  if (why === "Overdue") return isRunningService(service.status) && (yield* isOverdue(service));
+  if (why === "Overdue") {
+    return (
+      isRunningService(service.status) &&
+      (yield* isOverdue(service)) &&
+      !(yield* Unreached.isSpared(service.customerId))
+    );
+  }
   if (why === "Staff") return Services.isPossible("suspend", service);
   if (why === "Limit") return isRunningService(service.status) && (yield* Metering.isStopped(service.id));
   // What changes the account of its service stops with that. What is owed for is suspended for that.
@@ -821,7 +828,13 @@ const isWithdrawn = Effect.fnUntraced(function* ({ orderId, status }: Services.S
 });
 
 const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End) {
-  if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOwedFor(service));
+  if (why === "overdue") {
+    return (
+      Services.isSuspendedOverdue(service) &&
+      (yield* isOwedFor(service)) &&
+      !(yield* Unreached.isSpared(service.customerId))
+    );
+  }
   if (why === "withParent") return yield* isParent(service, (status) => !isOpenService(status));
   if (why === "onDay") return isLiveService(service.status) && (yield* isOver(service));
   if (why === "kept") return service.keptUntil !== null && service.keptUntil <= (yield* Office).today;
