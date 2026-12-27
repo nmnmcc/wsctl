@@ -166,6 +166,13 @@ export const catalog: StaffTexts["catalog"] = {
     unschedule: "取消计划",
     firstPublished: "首次发布",
     priceBecame: (price) => `价格 ${price}`,
+    ahead: {
+      begins: (code: string): string => `${code} 开始`,
+      ends: (code: string): string => `${code} 结束`,
+      publish: (parts: string): string => `发布：${parts}`,
+      retired: "停售",
+      repriced: "现有客户的新价格",
+    },
     versions: "版本",
     noVersions: "尚未发布",
     pricesAndServices: "价格与服务",

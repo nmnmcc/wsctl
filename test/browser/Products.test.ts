@@ -345,6 +345,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByRole("textbox", { name: "Monthly, EUR" }).fill("14"));
       yield* plan;
       yield* seen(page, "€14.00");
+
+      // The page of the product says what comes next, whoever has planned it.
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Business");
+      yield* asked(() => page.locator(".timeline-next").nth(2).waitFor());
+      const ahead = yield* asked(() => page.locator(".timeline-next > span").allInnerTexts());
+      assert.sameMembers(ahead, ["BUSINESS starts", "BUSINESS ends", "New price for customers"]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

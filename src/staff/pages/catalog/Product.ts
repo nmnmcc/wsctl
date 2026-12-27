@@ -1,5 +1,5 @@
 /** One product: what it costs, how it sells, what of it is new, and what waits to be published. */
-import { Array, Match, Option, pipe, Predicate, Schema } from "effect";
+import { Array, Match, Option, Order, pipe, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,9 +9,8 @@ import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Beside, Figures, Part } from "#components/Record";
 import { Empty, Facts } from "#components/Show";
-import { Timeline } from "#components/Timeline";
+import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
-import type { CalendarDate } from "#domain/CalendarDate";
 import { endonyms, Language } from "#domain/Language";
 import { type ProductVersion, pricesOf } from "#domain/Products";
 import { moduleName } from "#localization/Cells";
@@ -23,7 +22,9 @@ import { Visit } from "../../Visit.ts";
 import { partNames, PostponeProductPart, UndoProductDraft, Waiting } from "./Drafts.ts";
 import { frameLayers, frameQueries, inStore, ProductPage } from "./Frame.ts";
 import { ListProducts } from "./Parts.ts";
+import { ListPromotions } from "./PromotionParts.ts";
 import { Publishing } from "./Publishing.ts";
+import { ListPriceChanges } from "./Repricing.ts";
 import { RetireForm, RetireInputs, RetireProduct } from "./Retiring.ts";
 import { GetProductSales, Sales } from "./Sales.ts";
 
@@ -52,6 +53,15 @@ export const Product = Html.component({
   queries: {
     ...frameQueries,
     products: { query: ListProducts, args: () => ({}) },
+    running: {
+      query: ListPromotions,
+      args: ({ props: { route } }) => ({ query: { product: route.params.id, state: "running" as const } }),
+    },
+    planned: {
+      query: ListPromotions,
+      args: ({ props: { route } }) => ({ query: { product: route.params.id, state: "planned" as const } }),
+    },
+    repriced: { query: ListPriceChanges, args: () => ({ query: { state: "planned" as const } }) },
     versions: { query: ListProductVersions, args: ({ props: { route } }) => ({ params: route.params }) },
     sales: {
       query: GetProductSales,
@@ -105,6 +115,37 @@ export const Product = Html.component({
                     Array.map(parts, (part) => names[part]),
                     " · ",
                   );
+
+        const promoted = (some: typeof h.queries.running) =>
+          Option.match(AsyncResult.value(some), { onNone: () => [], onSome: ({ entries }) => entries });
+        const repriced = Option.match(AsyncResult.value(h.queries.repriced), {
+          onNone: () => [],
+          onSome: ({ entries }) => entries,
+        });
+        /** What is known to happen with it next, the first of it. A promotion can be used until the end of its last day. */
+        const ahead: ReadonlyArray<Event> = pipe(
+          [
+            ...Array.flatMap(draft.changes, ({ part, publishAt }): ReadonlyArray<Event> =>
+              publishAt === null ? [] : [[own.ahead.publish(names[part]), format.dayOf(publishAt)]],
+            ),
+            ...Array.map(promoted(h.queries.planned), ({ code, startsOn }): Event => [
+              own.ahead.begins(code),
+              startsOn,
+            ]),
+            ...Array.map(
+              [...promoted(h.queries.running), ...promoted(h.queries.planned)],
+              ({ code, endsOn }): Event => [own.ahead.ends(code), endsOn, "all day"],
+            ),
+            ...Array.map(
+              Array.filter(repriced, ({ products: some }) => Array.some(some, (one) => one.id === id)),
+              ({ day }): Event => [own.ahead.repriced, day],
+            ),
+            [own.ahead.retired, retirement?.on ?? null] satisfies Event,
+          ],
+          Array.filter(([, day]) => day !== null && day >= words.today),
+          Array.sortWith(([, day]) => day ?? "", Order.String),
+          Array.take(mostEvents),
+        );
 
         return h.div.class("stack stack-l").children(
           status === "draft" &&
@@ -174,16 +215,14 @@ export const Product = Html.component({
             onNone: () => null,
             onSome: (versions) =>
               Array.isReadonlyArrayNonEmpty(versions)
-                ? Timeline(
-                    h,
-                    words,
-                    common.status[status],
+                ? Timeline(h, words, common.status[status], [
                     // What was published on one day stays in its order, so the oldest comes first.
-                    Array.map(
-                      Array.reverse(Array.take(versions, mostEvents)),
-                      (version): readonly [string, CalendarDate] => [said(version), format.dayOf(version.publishedAt)],
-                    ),
-                  )
+                    ...Array.map(Array.reverse(Array.take(versions, mostEvents)), (version): Event => [
+                      said(version),
+                      format.dayOf(version.publishedAt),
+                    ]),
+                    ...ahead,
+                  ])
                 : null,
           }),
           Beside(
@@ -267,6 +306,8 @@ export const Product = Html.component({
       ...frameLayers,
       ListProducts.layer,
       ListProductVersions.layer,
+      ListPromotions.layer,
+      ListPriceChanges.layer,
       GetProductSales.layer,
       RetireProduct.layer,
       UndoProductDraft.layer,

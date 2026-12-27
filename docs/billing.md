@@ -1769,6 +1769,9 @@ on sale** brings a discontinued product back.
 The page of the product lists all its **Unpublished changes**. It also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
 payment pay, with their discounts, for a month and in the default currency. Who may not see the reports does not see that.
 
+A line of days shows what was published last, and what comes next: what goes to the store at a time that you have set, promotions
+that begin or end, a new price for customers who have the product already, and the day from which it is no longer sold.
+
 Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
 `POST /products/{id}/publications` [publishes](api.md) what waits, at once or `at` a time.
 
