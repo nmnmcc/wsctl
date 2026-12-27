@@ -422,6 +422,7 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
   const traits = yield* Traits.ofProducts(Array.map(found, ({ offer }) => offer.product.id));
   return {
     renewal: situation.service.nextInvoice,
+    areTaxesAdded: !situation.buyer.taxes.inclusive && !Tax.isFree(situation.buyer.taxes),
     traits: Array.map(traits, Struct.pick(["id", "name"])),
     plans: yield* Effect.forEach(
       found,

@@ -1,23 +1,19 @@
 /** What waits for whoever looks at the pages, by the page that has it. */
+import { Array, Number, Record } from "effect";
 import { UiHttpApi } from "effect/ui";
 
 import type { Overview } from "#domain/Reports";
-import type { TicketCounts } from "#domain/Support";
+import type { QueueKind } from "#domain/Vocabulary";
+import type { QueueCounts } from "#domain/Workbench";
 
 import { queries } from "./Client.ts";
+import type { StaffRoute } from "./routes.ts";
 
 export class GetCounts extends UiHttpApi.QueryService<GetCounts>()("staff/GetCounts", {
   ...queries,
   group: "overview",
   endpoint: "counts",
 }) {}
-/** Departments have tickets of their own, so these are counted for whoever looks. */
-export class CountTickets extends UiHttpApi.QueryService<CountTickets>()("staff/CountTickets", {
-  ...queries,
-  group: "staffTickets",
-  endpoint: "counts",
-}) {}
-
 /** How much there is of each kind in the queue of whoever looks. */
 export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/CountQueue", {
   ...queries,
@@ -25,13 +21,31 @@ export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/Coun
   endpoint: "queueCounts",
 }) {}
 
-type Waiting = Readonly<Record<"Orders" | "Services" | "DomainFindings" | "Tickets" | "Health", number>>;
+/** The page of the menu below which each kind of what waits is found. What has no page there is in the queue alone. */
+const placeOf: Readonly<Partial<globalThis.Record<QueueKind, StaffRoute["_tag"]>>> = {
+  Ticket: "Tickets",
+  Order: "Orders",
+  Service: "Services",
+  Cancellation: "Changes",
+  Domain: "DomainFindings",
+  Dispute: "Disputes",
+  Quote: "Quotes",
+};
 
-/** What waits on pages that they may not see did not come. An overdue invoice waits for its customer, so it is not among them. */
-export const waitingOf = (counts: Overview, tickets: Pick<TicketCounts, "waiting">): Waiting => ({
-  Orders: counts.pendingOrders ?? 0,
-  Services: counts.pendingServices ?? 0,
-  DomainFindings: counts.domainFindings ?? 0,
-  Tickets: tickets.waiting,
-  Health: counts.failures ?? 0,
+/**
+ * How much waits on each page. It is what the queue of whoever looks has of it, so that the numbers of the menu come to
+ * that of the queue, and go as the work is done. An overdue invoice waits for its customer, so it is not among them.
+ */
+export const waitingOf = (
+  { failures = 0 }: Pick<Overview, "failures">,
+  queue: QueueCounts,
+): Readonly<Record<string, number>> => ({
+  ...Record.fromEntries(
+    Array.flatMap(queue, ({ entries, kind }) => {
+      const place = placeOf[kind];
+      return place === undefined ? [] : [[place, entries] as const];
+    }),
+  ),
+  Queue: Number.sumAll(Array.map(queue, ({ entries }) => entries)),
+  Health: failures,
 });

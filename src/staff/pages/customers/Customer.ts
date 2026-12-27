@@ -32,7 +32,6 @@ import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
-import { CustomerActions } from "./CustomerActions.ts";
 import { Erasing, ErasureOn } from "./Erasing.ts";
 import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
@@ -478,43 +477,37 @@ export const Customer = Html.component({
         return search.form === "erase" ? erase.title(name) : erase.day;
       };
 
-      return CustomerPage(
-        h,
-        h.reads,
-        customer,
-        "Customer",
-        (found) =>
-          h.div.class("stack-l stack").children(
-            (found.status === "inactive" || found.closing !== null) && Standing(h, { props: found }),
-            merger !== null && Splitting(h, { props: { id: found.id, merger } }),
-            figures(found),
-            isClosed && course(found),
-            Beside(h, beside(found), ...holdings, Totals(h, { props: { id: params.id } })),
-            Front(h, {
-              props: { title: headlineOf(found), name: "form" },
-              slots: {
-                form:
-                  search.form === undefined
-                    ? null
-                    : search.form === "due"
-                      ? DueInvoices(h, { props: { id: params.id } })
-                      : search.form === "call"
-                        ? Calling(h, { props: { customer: found } })
-                        : search.form === "erase"
-                          ? Erasing(h, { props: { id: params.id, name: found.name } })
-                          : search.form === "erasing"
-                            ? ErasureOn(h, { props: { id: params.id, day: found.closing?.erasesOn ?? null } })
-                            : ErrandForm(h, {
-                                props: {
-                                  customer: found,
-                                  as: search.as ?? null,
-                                  mayChange: search.form === "act",
-                                },
-                              }),
-              },
-            }),
-          ),
-        (found) => CustomerActions(h, { props: found }),
+      return CustomerPage(h, h.reads, customer, "Customer", (found) =>
+        h.div.class("stack-l stack").children(
+          (found.status === "inactive" || found.closing !== null) && Standing(h, { props: found }),
+          merger !== null && Splitting(h, { props: { id: found.id, merger } }),
+          figures(found),
+          isClosed && course(found),
+          Beside(h, beside(found), ...holdings, Totals(h, { props: { id: params.id } })),
+          Front(h, {
+            props: { title: headlineOf(found), name: "form" },
+            slots: {
+              form:
+                search.form === undefined
+                  ? null
+                  : search.form === "due"
+                    ? DueInvoices(h, { props: { id: params.id } })
+                    : search.form === "call"
+                      ? Calling(h, { props: { customer: found } })
+                      : search.form === "erase"
+                        ? Erasing(h, { props: { id: params.id, name: found.name } })
+                        : search.form === "erasing"
+                          ? ErasureOn(h, { props: { id: params.id, day: found.closing?.erasesOn ?? null } })
+                          : ErrandForm(h, {
+                              props: {
+                                customer: found,
+                                as: search.as ?? null,
+                                mayChange: search.form === "act",
+                              },
+                            }),
+            },
+          }),
+        ),
       );
     },
   })

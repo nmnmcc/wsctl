@@ -75,7 +75,7 @@ export const report: Messages["report"] = {
       title: "托管的域名",
       about: "上次检查时托管域名的地址和证书，有问题的排在前面",
     },
-    servers: { title: "服务器负载", about: "每台服务器的服务数、每月收入和成本，以默认货币计" },
+    servers: { title: "服务器收入与成本", about: "每台服务器的服务数、每月收入和成本，以默认货币计" },
     usage: {
       title: "用量最高的账户",
       about: "过去一周内最近一次查询时运行中服务的用量，以 MB 和限额比例计",
@@ -306,7 +306,6 @@ export const report: Messages["report"] = {
   expiring: { domain: "域名", card: "银行卡" },
   movement: { new: "新增", changed: "更换方案", ended: "终止" },
   awaited: { payment: "付款", review: "审核", setup: "开通", renewal: "下次续费", end: "已申请的终止" },
-  answer: { yes: "是", no: "否" },
   unanswered: "未回答",
   everyYears: (years) => `每 ${years.text} 年`,
   perCurrency: "金额按货币分列，不相加",

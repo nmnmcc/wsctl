@@ -124,11 +124,12 @@ export const EditService = Html.component({
               cell: Form.Cell<A, typeof value>,
               there: There | null | undefined,
               text: (there: There) => string = String,
-              isSame = cell.value === there,
-            ) =>
-              Predicate.isNullish(there) || there === ""
+            ) => {
+              const isSame = cell.value === there;
+              return Predicate.isNullish(there) || there === ""
                 ? {}
                 : { there: text(there), isSame, adopting: fields.changes(records.adopt, cell.set(there)) };
+            };
             const { item } = shared;
             const plan =
               account === null || account.plan === ""
@@ -180,12 +181,9 @@ export const EditService = Html.component({
                   shared.ip !== false && {
                     name: sales.ip,
                     field: shared.ip,
-                    ...beside(
-                      cells.ip,
-                      account?.ip,
-                      String,
-                      cells.ip.value === account?.ip || (cells.ip.value === "" && account?.isServerIp === true),
-                    ),
+                    ...beside(cells.ip, account?.ip),
+                    // An account without an address of its own has that of its server, and nothing on record.
+                    ...(cells.ip.value === "" && account?.isServerIp === true ? { fitting: records.shared } : {}),
                   },
                   shared.password !== false && { name: own.storedPassword, field: shared.password },
                   {

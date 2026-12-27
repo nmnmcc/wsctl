@@ -181,7 +181,9 @@ export const Services = Html.component({
               },
             }),
             Loaded(h, words, h.queries.places, () => Filter(h, ...parts)),
-            Selection(h, texts, [customerId, orderId, productId, serverId], StaffRoute.Services.href()),
+            Selection(h, {
+              props: { customerId, by: [orderId, productId, serverId], whole: StaffRoute.Services.href() },
+            }),
             Loaded(h, words, h.queries.services, (services) =>
               h.div.class("stack").children(
                 Several(

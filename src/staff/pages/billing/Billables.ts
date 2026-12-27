@@ -166,12 +166,13 @@ export const Billables = Html.component({
                 cost: document.amount,
               }),
             ),
-            Selection(
-              h,
-              texts,
-              [filter.customerId, filter.projectId, filter.ticketId],
-              StaffRoute.Billables.href({ search: { state: "any" } }),
-            ),
+            Selection(h, {
+              props: {
+                customerId: filter.customerId,
+                by: [filter.projectId, filter.ticketId],
+                whole: StaffRoute.Billables.href({ search: { state: "any" } }),
+              },
+            }),
             Loaded(h, words, h.queries.billables, ({ entries, next }) =>
               h.div.class("stack").children(
                 Several(

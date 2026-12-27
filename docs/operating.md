@@ -194,13 +194,14 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - quotes about which a customer has written, as long as nobody has answered,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
-- invoices that are late, as one entry for each colleague who looks after some,
+- invoices that are late, as one entry for each colleague who looks after several,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
 own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
-renews itself while it is open, and the number beside **Workbench** is what waits for you.
+renews itself while it is open, and the number beside **Workbench** is what waits for you. The numbers beside **Sales** and
+**Support** are the part of it that is done there.
 
 In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
 you can do what is to be done without leaving it. `J` and `K` or the arrow keys go through the list, and **Open** leads to the

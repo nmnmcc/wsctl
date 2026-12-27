@@ -66,7 +66,7 @@ export const Quotes = Html.component({
                 options: Array.map(QuoteStage.literals, (value) => ({ value, label: vocabulary.quoteStage[value] })),
               }),
             ),
-            Selection(h, texts, [customerId], StaffRoute.Quotes.href()),
+            Selection(h, { props: { customerId, whole: StaffRoute.Quotes.href() } }),
             Loaded(h, words, h.queries.quotes, (quotes) =>
               h.div.class("stack").children(
                 Several(

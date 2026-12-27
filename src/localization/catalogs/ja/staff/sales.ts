@@ -39,6 +39,7 @@ export const sales: StaffTexts["sales"] = {
     here: "登録内容",
     result: "結果",
     same: "一致",
+    shared: "共有アドレス",
     differs: "相違",
     adopt: "採用",
     again: "再取得",
@@ -428,6 +429,8 @@ export const sales: StaffTexts["sales"] = {
     day: "支払期限",
     per: (cycle: string) => `料金（${cycle}）`,
     difference: "差額",
+    taxed: "差額（税込）",
+    untaxed: "税抜価格",
     starts: "適用時期",
     paid: "入金後",
     renewal: (day: string) => `更新時、${day}`,
@@ -554,7 +557,7 @@ export const sales: StaffTexts["sales"] = {
   },
   whois: {
     name: "ドメイン名",
-    record: "レジストリの登録情報",
+    record: "レジストリの登録情報（WHOIS）",
   },
   hosted: {
     show: "表示",

@@ -40,6 +40,7 @@ export const sales = {
     here: "On record",
     result: "Result",
     same: "Same",
+    shared: "Shared address",
     differs: "Different",
     adopt: "Use this",
     again: "Read again",
@@ -452,6 +453,8 @@ export const sales = {
     day: "Due date",
     per: (cycle: string) => `${cycle} price`,
     difference: "Difference",
+    taxed: "Difference with taxes",
+    untaxed: "Price without taxes",
     starts: "Takes effect",
     paid: "Once paid",
     renewal: (day: string) => `With the renewal, ${day}`,
@@ -582,7 +585,7 @@ export const sales = {
   },
   whois: {
     name: "Domain name",
-    record: "Record at the registry",
+    record: "Registry data (WHOIS)",
   },
   hosted: {
     show: "Show",

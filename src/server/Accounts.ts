@@ -282,8 +282,8 @@ const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, 
   const changes = [
     ...Described.differing(
       ProfilePart.literals,
-      yield* Described.customer(customer),
-      yield* Described.customer({ ...customer, ...after }),
+      Described.customer(customer),
+      Described.customer({ ...customer, ...after }),
     ),
     ...(Array.isReadonlyArrayNonEmpty(answered) ? [{ field: "answers" as const, from: null, to: null }] : []),
   ];

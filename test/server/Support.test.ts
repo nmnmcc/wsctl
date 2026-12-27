@@ -686,8 +686,8 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         ),
         [
           // Whoever answers first looks after it.
-          { actor: "admin", field: "assignee", to: "Grace" },
-          { actor: "customer", field: "copies", to: bo },
+          { actor: "admin", field: "assignee", to: World.written("Grace") },
+          { actor: "customer", field: "copies", to: { _tag: "Texts", texts: [bo] } },
         ],
       );
       yield* share(id, number);

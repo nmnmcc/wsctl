@@ -854,7 +854,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         },
         customer: ofPayer,
         order: ofOrder,
-        server: { columns: { hostname: true, ip: true, nameservers: true, publicName: true } },
+        server: { columns: { hostname: true, ip: true, name: true, nameservers: true, publicName: true } },
         promotion: { columns: { code: true } },
         ...withPlanned,
         upgrades: {
@@ -887,12 +887,13 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "endsOn",
       "username",
       "ip",
-      "server",
       "suspension",
       "resumesOn",
       "billingPausedOn",
       "choices",
     ]),
+    // What it is called is for staff.
+    server: rest.server === null ? null : Struct.omit(rest.server, ["name"]),
     sshKey: Predicate.isNull(rest.sshKey) ? null : yield* SshKeys.named(rest.sshKey),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
     options: (yield* chosenAmong([rest.choices]))(rest.choices),
@@ -962,6 +963,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     ]),
     move:
       move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
+    serverName: rest.server?.name ?? null,
     customer,
     cancellation: ending,
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "staff"),

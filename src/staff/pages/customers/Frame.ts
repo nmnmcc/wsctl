@@ -17,6 +17,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { CustomerActions } from "./CustomerActions.ts";
 import { Marks, Ways } from "./Marks.ts";
 import { StickyNotes } from "./StickyNotes.ts";
 
@@ -48,14 +49,12 @@ type Tab = (typeof views)[keyof typeof views][number];
 const addressOf = (tag: Tab, id: CustomerId): string => StaffRoute[tag].href({ params: { id } });
 
 /** A page about a customer. Its heading is the customer, and only the title of the window says which page it is. */
-export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends View.Children<M>[number] = null>(
+export const CustomerPage = <M, C extends View.Content<M, any>>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   customer: AsyncResult.AsyncResult<Customer, Failure>,
   current: Tab,
   view: (customer: Customer) => C,
-  /** What can be done for the customer, on the page where that is looked for. */
-  actionsFor?: (customer: Customer) => Actions,
 ) => {
   const { titles } = texts;
   const seen = Array.flatMap(Struct.keys(views), (name) => {
@@ -75,7 +74,14 @@ export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends 
               .class("row")
               .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
             about: Ways(h, words, found),
-            ...(actionsFor === undefined ? {} : { actions: [actionsFor(found)] }),
+            actions: [
+              CustomerActions(h, {
+                props: {
+                  ...Struct.pick(found, ["id", "owner", "status"]),
+                  isMain: current === "Customer" || current === "CustomerProducts",
+                },
+              }),
+            ],
           }),
           h.div.class("stack").children(
             Views(

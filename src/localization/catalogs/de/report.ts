@@ -132,7 +132,7 @@ export const report: Messages["report"] = {
       about: "Adressen und Zertifikate gehosteter Domains bei der letzten Prüfung, Probleme zuerst",
     },
     servers: {
-      title: "Serverauslastung",
+      title: "Server: Einnahmen und Kosten",
       about: "Dienste, Einnahmen und Kosten im Monat nach Server, in der Standardwährung",
     },
     usage: {
@@ -393,7 +393,6 @@ export const report: Messages["report"] = {
     renewal: "Nächste Verlängerung",
     end: "Beantragtes Ende",
   },
-  answer: { yes: "Ja", no: "Nein" },
   unanswered: "Keine Antwort",
   everyYears: (years) => plural(years, { one: "Jährlich", other: `Alle ${years.text} Jahre` }),
   perCurrency: "Beträge je Währung, nicht addiert",
