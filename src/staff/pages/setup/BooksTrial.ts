@@ -58,7 +58,6 @@ export const BooksTrial = Html.component({
                 h.h2(Array.join([own.postings, invoice.document], " · ")),
                 Rows(h, words, {
                   rows: invoice.postings,
-                  isNarrow: true,
                   key: ({ credit, debit, text }) => `${debit} ${credit} ${text}`,
                   columns: [
                     { name: column.description, cell: ({ text }) => text },

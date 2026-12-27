@@ -23,8 +23,11 @@ export const SiteBackup = Schema.Struct({
 });
 export type SiteBackup = typeof SiteBackup.Type;
 
-/** Whether a backup is still made, or what comes from one is still brought back, or what has become of that. */
-export const BackupStep = Schema.Literals(["making", "restoring", "done", "failed"]);
+/**
+ * Whether a backup is still made, or the machine is made anew after that, or what comes from one is still brought back,
+ * or what has become of that.
+ */
+export const BackupStep = Schema.Literals(["making", "reinstalling", "restoring", "done", "failed"]);
 export type BackupStep = typeof BackupStep.Type;
 
 /** What is brought back, and from which backup. */
@@ -36,6 +39,8 @@ export const SiteBackupRun = Schema.Struct({
   step: BackupStep,
   /** Nothing if a backup is only made. */
   restores: Schema.NullOr(Restoration),
+  /** Whether the machine is made anew once the backup is there. */
+  reinstalls: Schema.Boolean,
   startedAt: Schema.DateTimeUtc,
   /** Nothing as long as it goes on. */
   endedAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -57,6 +62,8 @@ export const SiteBackups = Schema.Struct({
    * databases those of who gets into them, and with the mail those of the mailboxes. Whoever knew one can use it again.
    */
   passwords: Schema.Array(BackupPart),
+  /** For how many days each is kept that was made before the machine was made anew. Nothing if none are made. */
+  keptFor: Schema.NullOr(Schema.Int),
   run: Schema.NullOr(SiteBackupRun),
 });
 export type SiteBackups = typeof SiteBackups.Type;

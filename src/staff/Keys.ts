@@ -129,7 +129,7 @@ export const KeyList = <M>(
           name: own.lastUsedAt,
           cell: ({ lastUse }: ApiKeyView) => (lastUse === null ? own.never : Moment(h, words, lastUse.at)),
         },
-        { name: own.callsFor, isNumber: true, cell: (key: ApiKeyView) => format.number(callsOf(key)) },
+        { name: own.callsFor, isNumber: true, room: 4, cell: (key: ApiKeyView) => format.number(callsOf(key)) },
         {
           name: own.expiresAt,
           isShort: true,

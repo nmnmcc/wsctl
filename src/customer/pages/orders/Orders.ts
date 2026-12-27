@@ -121,7 +121,7 @@ export const Orders = Html.component({
                         href: ({ id }) => CustomerRoute.Order.href({ params: { id } }),
                         first: { name: own.order },
                         columns: [
-                          { name: own.contents, cell: (_, { contents }) => contentsName(words, contents) },
+                          { name: own.contents, cell: (_, { contents }) => contentsName(words, contents), room: 6.5 },
                           { name: own.product, cell: (_, { about }) => placesName(words, about) },
                           { name: document.day, cell: (within, { placedOn }) => Day(within, words, placedOn) },
                           { name: own.part, cell: (within, entry) => OrderState(within, words, entry) },

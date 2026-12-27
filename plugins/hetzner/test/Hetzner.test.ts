@@ -137,6 +137,16 @@ const gone = turn("GET /servers/42", {
   status: 404,
   data: { error: { code: "not_found", message: "server with ID '42' not found", details: null } },
 });
+const image = (id: number, status = "available"): Schema.Json => ({
+  id,
+  type: "snapshot",
+  status,
+  created: "2025-01-15T12:00:00+00:00",
+  image_size: status === "available" ? 2.3 : null,
+  labels: { "wsctl-service": shop.id },
+});
+const snapshots = (...images: ReadonlyArray<Schema.Json>) =>
+  turn(`GET /images?type=snapshot&label_selector=wsctl-service==${shop.id}&per_page=50`, { data: { images } });
 const lookup = (...servers: ReadonlyArray<Schema.Json>) =>
   turn(`GET /servers?label_selector=wsctl-service==${shop.id}`, {
     data: {
@@ -369,7 +379,12 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
       const { assertHeard, hypervisor } = yield* converse([
         reading(),
         ...acting("DELETE /servers/42", "delete_server"),
+        // Its snapshots would stay, and be billed.
+        snapshots(image(7), image(8, "creating")),
+        turn("DELETE /images/7", { data: {} }),
+        turn("DELETE /images/8", { data: {} }),
         gone,
+        snapshots(),
       ]);
       yield* hypervisor.terminate(account);
       yield* hypervisor.terminate(account);
@@ -383,6 +398,7 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
         reading(),
         turn("DELETE /servers/42", { status: 404, data: { error: { code: "not_found", message: "not found" } } }),
         gone,
+        snapshots(),
       ]);
       yield* hypervisor.terminate(account);
       yield* assertHeard;
@@ -578,6 +594,39 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
       ]);
       yield* doing(hypervisor, "reboot");
       yield* doing(hypervisor, "reboot");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("is kept as a snapshot, to which it can go back", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn(
+          "POST /servers/42/actions/create_image",
+          { status: 201, data: { action: action(14, "create_image") } },
+          { type: "snapshot", description: account.domain, labels: { "wsctl-service": shop.id } },
+        ),
+        snapshots(image(7), image(8, "creating")),
+        reading(),
+        turn(
+          "POST /servers/42/actions/rebuild",
+          { status: 201, data: { action: action(15, "rebuild_server", "success"), root_password: null } },
+          { image: "7" },
+        ),
+        turn("DELETE /images/7", { status: 404, data: { error: { code: "not_found", message: "not found" } } }),
+      ]);
+      const { all, restore, snapshots: kept } = yield* Effect.fromNullishOr(hypervisor.backups);
+      assert(kept !== undefined);
+      yield* kept.make(account);
+      // One that is still being made cannot be gone back to yet.
+      const madeAt = DateTime.makeUnsafe("2025-01-15T12:00:00Z");
+      assert.deepStrictEqual(yield* all(account), {
+        backups: [{ id: "7", madeAt, parts: ["files"], megabytes: 2355 }],
+        most: null,
+      });
+      yield* restore(account, "7", ["files"]);
+      yield* kept.remove(account, "7");
       yield* assertHeard;
     }),
   );

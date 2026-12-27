@@ -86,6 +86,8 @@ export interface Bill {
   readonly owed?: boolean | undefined;
   /** Whether the customer gets a mail about what is left to pay. */
   readonly announce?: boolean | undefined;
+  /** Whether another mail confirms the order, which says that to those who get it. */
+  readonly isConfirmed?: boolean | undefined;
 }
 
 const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId, lines: ReadonlyArray<Line>) {
@@ -153,11 +155,15 @@ export const payOpen = Effect.gen(function* () {
 const present = Effect.fn("Invoices.present")(function* (
   invoice: Ledger.Invoice,
   isAnnounced: boolean,
-  meant?: Amount.Amount,
+  { confirmed, meant }: { readonly meant?: Amount.Amount; readonly confirmed?: OrderId } = {},
 ) {
   const settled = yield* payFromCredit(invoice, meant);
   if (settled.status === "unpaid" && isAnnounced) {
-    yield* mailCustomer(settled.customerId, { _tag: "InvoiceCreated", invoiceId: settled.id });
+    yield* mailCustomer(settled.customerId, {
+      _tag: "InvoiceCreated",
+      invoiceId: settled.id,
+      ...(confirmed === undefined ? {} : { confirmed }),
+    });
   }
   return settled;
 });
@@ -222,7 +228,8 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   }
   const invoice = yield* issue(draft);
   yield* auditAccount({ _tag: "InvoiceCreated", ...Ledger.reference(invoice), total });
-  return yield* present(invoice, bill.announce === true);
+  const confirmed = bill.isConfirmed === true ? bill.orderId : undefined;
+  return yield* present(invoice, bill.announce === true, confirmed === undefined ? {} : { confirmed });
 });
 
 /** Raises an invoice that becomes credit when it is paid. Customers who buy it pay at once, and need no mail about it. */
@@ -247,7 +254,7 @@ export const publish = Effect.fn("Invoices.publish")(function* (
   if (draft.status !== "draft") return yield* Ledger.refuse("invoice_not_draft");
   const invoice = yield* issue(draft);
   yield* auditAccount({ _tag: "InvoiceIssued", ...Ledger.reference(invoice) });
-  return yield* present(invoice, isAnnounced, meant);
+  return yield* present(invoice, isAnnounced, meant === undefined ? {} : { meant });
 });
 
 /** Makes the totals of a draft or proforma those of its lines, which have changed, and settles it. */

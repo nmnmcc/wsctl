@@ -269,7 +269,7 @@ export const common: Common = {
   country: "Pays ou région",
   street: "Adresse (rue et numéro)",
   address: "Adresse",
-  usualPart: "Habituel dans ce pays",
+  usualPart: "Vide uniquement si l’adresse n’en a pas",
   phoneHint: "Au format national, ou avec + et l’indicatif du pays",
   phoneRead: (number) => `Enregistré sous la forme ${number}`,
   place: {

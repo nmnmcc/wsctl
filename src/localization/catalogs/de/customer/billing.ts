@@ -93,9 +93,11 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "QR-Code für Banking-Apps",
-      announce: "Überweisung ankündigen",
+      announce: "Überweisung ausgeführt",
+      onceAnnounced: (button: string): string => `Nach „${button}“`,
+      spared: "Keine Mahnung, Abbuchung oder Sperrung bis",
       withdraw: "Ankündigung zurücknehmen",
-      until: "Gewartet wird bis",
+      until: "Zahlbar bis",
       details: "Angaben zur Überweisung",
       otherWays: "Anders bezahlen",
     },

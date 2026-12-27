@@ -152,7 +152,7 @@ interface Work extends Written {
   readonly mail: Mail;
   /** Who gets a copy, and may be seen to get it. */
   readonly copies: ReadonlyArray<Email>;
-  readonly enclosures: ReadonlyArray<Enclosure>;
+  readonly enclosuresFor: (reader: Reader) => ReadonlyArray<Enclosure>;
   readonly matter: AccountMatter | null;
   readonly way: Way;
 }
@@ -258,7 +258,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
   const mailer = yield* Mailer;
-  const { copies, enclosures, mail, matter, subject, template, way: taken } = work;
+  const { copies, enclosuresFor, mail, matter, subject, template, way: taken } = work;
   const { id, message, recipient } = mail;
   const { ticket } = subject;
   const { delivery } = template;
@@ -288,7 +288,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     replyTo: ticket?.department.email ?? delivery.senderAddress ?? settings.companyEmail,
     language,
     unsubscribe,
-    enclosures,
+    enclosures: enclosuresFor(reader),
   };
   const isHeldBack = !settings.sendMails;
   const result = isHeldBack
@@ -372,10 +372,20 @@ export const wouldReach = Effect.fn("Postman.wouldReach")((mail: Draft) =>
   ).pipe(Effect.catchTag("NotFound", () => Effect.succeed(false))),
 );
 
-/** The files that go along with a message. */
-const enclosuresOf = Effect.fnUntraced(function* (message: Message, { enclosures = [] }: Subject, { files }: Template) {
+/** The files that go along with a message, for each who reads it. An invoice is for those who get the mails about invoices. */
+const enclosuresOf = Effect.fnUntraced(function* (
+  { message, recipient }: Draft,
+  subject: Subject,
+  { files }: Template,
+) {
   const made = yield* Enclosures;
-  return [...enclosures, ...(yield* made(message)), ...(yield* Effect.forEach(files, enclosed))];
+  const { enclosures = [], invoiceId } = subject;
+  const all = [...enclosures, ...(yield* made(message)), ...(yield* Effect.forEach(files, enclosed))];
+  if (invoiceId === undefined) return () => all;
+  const aboutInvoice = { _tag: "InvoiceCreated", invoiceId } as const;
+  const invoice = yield* made(aboutInvoice);
+  const payers = Array.map(yield* readersOf(recipient, aboutInvoice, subject), Struct.get("address"));
+  return ({ address }: Reader) => (Array.contains(payers, address) ? [...invoice, ...all] : all);
 });
 
 /** What the first who gets a message would read if it was sent now, without what is secret in it. */
@@ -386,13 +396,13 @@ export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
   const [reader] = readers;
   if (reader === undefined) return Option.none();
   const { language, record } = yield* written(work, reader, "reader");
-  const files = yield* enclosuresOf(mail.message, work.subject, work.template);
+  const filesFor = yield* enclosuresOf(mail, work.subject, work.template);
   return Option.some<MailPreview>({
     recipient: reader.address,
     language,
     subject: record.subject,
     body: record.text,
-    files: Array.map(files, ({ name }) => name),
+    files: Array.map(filesFor(reader), ({ name }) => name),
   });
 });
 
@@ -426,7 +436,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
     ...common,
     copies,
     matter: yield* matterOf(message),
-    enclosures: yield* enclosuresOf(message, common.subject, common.template),
+    enclosuresFor: yield* enclosuresOf(mail, common.subject, common.template),
     way: yield* way,
   };
   const all = [

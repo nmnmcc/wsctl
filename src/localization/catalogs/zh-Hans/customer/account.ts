@@ -102,6 +102,7 @@ export const account: CustomerTexts["account"] = {
     title: "关闭账户",
     close: "关闭",
     open: "未结",
+    first: "以下各项全部终止或结清后即可关闭；关闭域名的自动续费后，域名到期终止",
     endless: "未设定终止日期",
     draft: "准备中的账单",
     payout: "待转出款项",

@@ -87,7 +87,7 @@ export const make = <
                   );
             },
           },
-          { name: own.set, cell: ({ status: one }) => (isOwn(one.id) ? own.byHand : own.byItself) },
+          { name: own.set, room: 6.5, cell: ({ status: one }) => (isOwn(one.id) ? own.byHand : own.byItself) },
           { name: own.isTimed, cell: ({ status: one }) => (isTimed(one.meaning) ? common.yes : common.no) },
           { name: own.count, isNumber: true, isBeside: true, cell: ({ count }) => words.format.number(count) },
           {

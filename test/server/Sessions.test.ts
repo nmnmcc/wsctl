@@ -11,6 +11,7 @@ import type { Device } from "#domain/Sessions";
 import { Email } from "#domain/Text";
 import { Actor, type ActorKind, inPerson, system } from "#server/Actor";
 import * as Arrivals from "#server/Arrivals";
+import { Database } from "#server/database/Database";
 import * as Entrance from "#server/Entrance";
 import * as Logs from "#server/Logs";
 import { inquiry, operation } from "#server/Operation";
@@ -38,15 +39,20 @@ const begin = (
   by: ReadonlyArray<string> = [person.id],
   ip = office,
   at: DateTime.Utc = DateTime.makeUnsafe(0),
+  timeZone: string | null = null,
 ) =>
   operation(Sessions.begin(person, ["password"])).pipe(
     as({ _tag: "Guest", ip }),
-    Effect.provideService(Arrivals.Arrival, { device: firefox, before: Array.map(by, (id) => ({ id, at })) }),
+    Effect.provideService(Arrivals.Arrival, {
+      device: firefox,
+      before: Array.map(by, (id) => ({ id, at })),
+      timeZone,
+    }),
   );
 
 /** Who has used a browser before, by its note. */
 const readers = (note: Redacted.Redacted) =>
-  Effect.map(Arrivals.read("", note), ({ before }) => Array.map(before, Struct.get("id")));
+  Effect.map(Arrivals.read("", "", note), ({ before }) => Array.map(before, Struct.get("id")));
 
 const placesOf = (person: Person, here: Redacted.Redacted | null = null) => inquiry(Sessions.list(person, here));
 
@@ -210,10 +216,30 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
     }),
   );
 
+  test.effect("tells the clocks by which somebody lives, unless the browser is strange", () =>
+    Effect.gen(function* () {
+      const person = yield* World.ownerOf((yield* World.addCustomer()).id);
+      const from = (timeZone: string | null, by?: ReadonlyArray<string>) =>
+        Effect.andThen(
+          begin(person, by, office, undefined, timeZone),
+          Database.use(({ read }) =>
+            read.query.users.findFirst({ where: { id: person.id }, columns: { timeZone: true } }),
+          ),
+        );
+      assert.deepStrictEqual(yield* from("Europe/Berlin", []), { timeZone: "Europe/Berlin" });
+      assert.deepStrictEqual(yield* from("Asia/Tokyo", []), { timeZone: "Europe/Berlin" });
+      assert.deepStrictEqual(yield* from(null), { timeZone: "Europe/Berlin" });
+      assert.deepStrictEqual(yield* from("America/Sao_Paulo"), { timeZone: "America/Sao_Paulo" });
+      const known = Effect.map(Arrivals.read("", "Europe/Paris", Redacted.make("")), Struct.get("timeZone"));
+      const unknown = Effect.map(Arrivals.read("", "Nowhere/Else", Redacted.make("")), Struct.get("timeZone"));
+      assert.deepStrictEqual([yield* known, yield* unknown], ["Europe/Paris", null]);
+    }),
+  );
+
   test.effect("is remembered by a browser in a note that nobody else can write", () =>
     Effect.gen(function* () {
       const boss = yield* install;
-      const none = yield* Arrivals.read("", Redacted.make(""));
+      const none = yield* Arrivals.read("", "", Redacted.make(""));
       const note = yield* Arrivals.noted(none, boss);
       assert.deepStrictEqual(yield* readers(note), [boss.id]);
       assert.deepStrictEqual(yield* readers(Redacted.make(World.forged(Redacted.value(note)))), []);

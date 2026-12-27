@@ -111,6 +111,8 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "Two-step sign-in removed",
     let_in: "Sign-in approved from another device, without the second step",
   },
+  onceArrived: "Setup follows as soon as the payment has arrived.",
+  withoutPassword: "The account has no password. To sign in, have a code sent to this address.",
   disputeOutcome: {
     won: "You have won the dispute. The money is yours.",
     takenBack:

@@ -94,7 +94,7 @@ export const entrance = {
     operation: "Operation",
     object: "For",
     confirm: "Confirm",
-    nothing: "Neither password nor passkey; only a new sign-in confirms the identity",
+    nothing: "Neither password nor passkey is set. Signing in once more shows who is there",
     again: "Sign in again",
   },
   security: {
@@ -146,6 +146,7 @@ export const entrance = {
     },
     codes: {
       title: "Recovery codes",
+      about: "For signing in if the phone or the passkey is lost; each code works once",
       left: (codes: string, all: string) => `${codes} of ${all} left`,
       renew: "New codes",
       made: "Created",

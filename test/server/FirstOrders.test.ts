@@ -123,10 +123,11 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid", purchaseOrder: "KA-31" });
       World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token, "")), { id: customer.id });
       yield* World.work;
-      // The mail that asks for the confirmation says that there is an account, and the greeting follows it.
-      assert.strictEqual(yield* World.mailsOf("VerifyEmail"), 1);
-      assert.strictEqual(yield* World.mailsOf("Welcome"), 0);
-      assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 1);
+      // One mail says that there is an account and that its address is to be confirmed, and another one all of the order.
+      const mails = yield* World.Outside.use(({ mails: all }) => Ref.get(all));
+      const told = Array.filter(Array.map(mails, Struct.get("_tag")), (tag) => !String.startsWith("Staff")(tag));
+      assert.sameMembers(told, ["VerifyEmail", "OrderConfirmation", "InvoiceCreated"]);
+      // They are greeted once they have shown that the address is theirs.
       const begun = yield* Entrance.requestCode({ email: mia, purpose: "sign_in" }).pipe(here);
       yield* Entrance.enterCode(begun, yield* World.lastCode).pipe(here);
       yield* World.work;

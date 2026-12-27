@@ -71,6 +71,7 @@ export const FreshCodes = Html.component({
     const finish = Button(h, { label: own.done, look: "main", isOff: !isKept, isBusy, onPress: Message.Done() });
     return h.div.class("stack fresh-codes").children(
       h.p.class("only-paper").children(`${company}, ${email}`),
+      h.p(own.about),
       Facts(h, [
         [own.made, made],
         [own.shown, own.once],

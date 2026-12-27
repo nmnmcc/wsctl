@@ -145,6 +145,8 @@ interface About<Told extends Facts> {
   readonly ticket?: Ticket;
   /** What those read whom wsctl does not know, if not the language of the operator. */
   readonly language?: Language;
+  /** The invoice whose document goes along to those who get the mails about invoices. */
+  readonly invoiceId?: InvoiceId;
   /** Files that say what the mail says, and are made with it. */
   readonly enclosures?: ReadonlyArray<Enclosure>;
 }
@@ -268,7 +270,7 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
     };
   });
 
-/** An invoice that is to be paid, with what is charged for it by itself. */
+/** An invoice that is to be paid, with what is charged for it by itself, or where the money goes. */
 const aboutUnpaid = Effect.fnUntraced(function* (message: { readonly invoiceId: InvoiceId }) {
   const { facts, invoice } = yield* aboutInvoice("unpaid")(message);
   const charge = yield* chargeOf(invoice);
@@ -466,7 +468,15 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   const { read } = yield* Database;
   const items = { ...withItems.items, with: ofPurchase.with };
   const order = yield* asked(
-    read.query.orders.findFirst({ where: { id }, with: { invoice: { with: { items } }, ...withMoney } }),
+    read.query.orders.findFirst({
+      where: { id },
+      with: {
+        invoice: { with: { items } },
+        services: { columns: { setup: true, status: true }, with: { product: { columns: { setup: true } } } },
+        domains: { columns: { status: true } },
+        ...withMoney,
+      },
+    }),
   );
   const { customer, invoice } = order;
   /**
@@ -490,7 +500,14 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
     ...(Predicate.isNull(invoice) ? { items: "", lines: [] } : costOfInvoice(invoice, customer.money, wording)),
     total: wording.format.money(money(order.total, customer.money)),
   });
-  return { invoice, factsOf, thingsOf };
+  // Something is registered or set up only once it is paid.
+  const isAwaited =
+    Array.some(order.domains, ({ status }) => status === "pending") ||
+    Array.some(
+      order.services,
+      ({ product, setup, status }) => status === "pending" && (setup ?? product?.setup) === "payment",
+    );
+  return { customer, invoice, isAwaited, factsOf, thingsOf };
 });
 
 /** What a service is called, and how many it is of that. */
@@ -712,7 +729,7 @@ const aboutTicketLink = Effect.fnUntraced(function* ({ ticketId: id }: { readonl
       ticket: ticket.number,
       subject: ticket.subject,
       link: linkFor(reader),
-      validUntil: ticket.accessEndsAt === null ? "" : format.instant(ticket.accessEndsAt),
+      validUntil: ticket.accessEndsAt === null ? "" : format.instantWithZone(ticket.accessEndsAt),
     }),
   };
 });
@@ -774,7 +791,7 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
       ticket: ticket.number,
       subject: ticket.subject,
       actor,
-      at: format.instant(reply.createdAt),
+      at: format.instantWithZone(reply.createdAt),
       message,
       link: linkFor(reader),
     }),
@@ -954,9 +971,15 @@ const abouts = {
     Effect.map(Site.signInPage, ({ href: link }) => ({
       facts: (_: Wording, { address }: Reader) => ({ email: address, link }),
     })),
-  VerifyEmail: ({ link, until }) =>
+  VerifyEmail: ({ link, opened, until }) =>
     Effect.succeed({
-      facts: ({ format }, { address }) => ({ email: address, until: format.instantWithZone(until), link }),
+      facts: ({ format, messages }, { address }) => ({
+        customer: opened?.account ?? "",
+        email: address,
+        until: format.instantWithZone(until),
+        event: opened?.hasPassword === false ? messages.mail.withoutPassword : "",
+        link,
+      }),
     }),
   ResetPassword: ({ from, link, until }) =>
     Effect.succeed({
@@ -1117,9 +1140,22 @@ const abouts = {
     return { facts: ({ format }) => ({ file: title, dueOn: signBy === null ? "" : format.day(signBy), link }) };
   }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
-    const { invoice, factsOf } = yield* findOrder(orderId);
-    const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;
-    return { facts: (wording) => ({ ...factsOf(wording), link }) };
+    const { customer, factsOf, invoice, isAwaited } = yield* findOrder(orderId);
+    const { settings } = yield* Office;
+    const { href: link } = yield* Site.orderPage(orderId);
+    const unpaid = invoice?.status === "unpaid" ? invoice : null;
+    const transfer = unpaid === null ? null : yield* transferOf(unpaid.id, customer.id);
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        transfer: transfer === null ? "" : transfer(wording).transfer,
+        balance: unpaid === null ? "" : wording.format.money(money(balanceOf(unpaid), customer.money)),
+        dueOn: unpaid === null ? "" : wording.format.day(unpaid.dueOn),
+        event: unpaid !== null && isAwaited ? wording.messages.mail.onceArrived : "",
+        link,
+      }),
+      ...(unpaid !== null && settings.mailFirstInvoice ? { invoiceId: unpaid.id } : {}),
+    };
   }),
   OrderCancelled: Effect.fnUntraced(function* ({ message, orderId }) {
     const { read } = yield* Database;
@@ -2185,7 +2221,7 @@ const abouts = {
         day: format.day(format.dayOf(toldAt)),
         // It is made of what its reader may see. Who reads the log may see less.
         entries: Array.map(found, ({ createdAt, link, subject }) => ({
-          at: format.instant(createdAt),
+          at: format.instantWithZone(createdAt),
           subject: Redacted.make(subject),
           link: link ?? "",
         })),

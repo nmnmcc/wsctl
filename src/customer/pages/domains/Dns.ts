@@ -141,6 +141,15 @@ export const Dns = Html.component({
               ],
             }),
             Tabs(h, words, texts, rights, domain, "dns"),
+            // Whoever looks for the records here has to know where they are.
+            !can("records") &&
+              h.p
+                .class("notice")
+                .children(
+                  Array.isReadonlyArrayEmpty(nameservers)
+                    ? own.keptElsewhere
+                    : own.keptAt(format.list(Array.map(nameservers, format.host))),
+                ),
             can("records") &&
               Loaded(h, words, h.queries.zone, ({ isServed, kinds, others }) =>
                 h.div.class("stack stack-l").children(

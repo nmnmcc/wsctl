@@ -98,7 +98,7 @@ import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
 import { WebLead } from "#domain/SiteLeads";
-import type { SshKey } from "#domain/SshKey";
+import { SshKey } from "#domain/SshKey";
 import { Suspension } from "#domain/Suspension";
 import {
   type CountryCode,
@@ -636,6 +636,8 @@ export const siteBackupRuns = snakeCase.table(
     step: text().$type<BackupStep>().notNull(),
     /** What is brought back, once a backup was made if one is to be made before. */
     restores: json(Restoration),
+    /** With what the machine is made anew once the backup is there, if it is made for that. */
+    reinstalls: json(Schema.Struct({ choices: Choices, sshKey: Schema.NullOr(SshKey) })),
     /** The backups that there were. If there is another one, it is the one that was ordered. */
     known: json(Schema.Array(Schema.String)).notNull(),
     startedAt: instant().notNull(),
@@ -644,8 +646,13 @@ export const siteBackupRuns = snakeCase.table(
     /** When it goes on, or is looked after, until it is over. */
     nextAt: instant(),
     endedAt: instant(),
+    /** When the first of its snapshots is to be deleted. */
+    expiresAt: instant(),
   },
   (t) => [
+    index()
+      .on(t.expiresAt)
+      .where(sql`${t.expiresAt} is not null`),
     index()
       .on(t.nextAt)
       .where(sql`${t.nextAt} is not null`),

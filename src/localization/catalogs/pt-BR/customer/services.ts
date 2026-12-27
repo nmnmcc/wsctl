@@ -10,6 +10,7 @@ export const services: CustomerTexts["services"] = {
     status: "Situação",
     nextPayment: "Próximo pagamento",
     price: "Preço",
+    priceWithTaxes: "Preço com impostos",
     order: "Contratar",
   },
   parts: {
@@ -171,6 +172,9 @@ export const services: CustomerTexts["services"] = {
     key: { name: "Nome", type: "Tipo", fingerprint: "Impressão digital" },
     /** What is asked when a machine is made anew, and what becomes of it. */
     reinstall: {
+      snapshot: (days: string) => `Snapshot, mantido por ${days}`,
+      snapshotUntil: (day: string) => `Snapshot até ${day}`,
+
       otherKey: "Outra chave",
       confirm: "Nome do host para confirmar",
       erased: "Conteúdo do disco excluído",
@@ -179,6 +183,9 @@ export const services: CustomerTexts["services"] = {
     usualName: "Vazio: nome padrão",
   },
   backups: {
+    reinstalling: "Máquina em reinstalação",
+    notReinstalled: "Máquina não reinstalada",
+    keptUntil: "Mantido até",
     make: "Fazer backup agora",
     ordered: "Backup solicitado",
     none: "Nenhum backup",
@@ -272,6 +279,7 @@ export const services: CustomerTexts["services"] = {
     withdrawsInvoice: (number: string) => `Fatura ${number} cancelada`,
     reducesInvoice: (number: string) => `Fatura ${number} sem este serviço`,
     stays: "Os dados permanecem, outro serviço os usa",
+    keepsDomain: (domain: string, price: string) => `${domain} permanece, renovação por ${price}`,
   },
   plan: {
     difference: "Diferença",

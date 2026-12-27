@@ -136,10 +136,9 @@ export const RequestTable = <M>(
     columns: [
       { name: setup.name, cell: (rule) => setting[rule].label },
       { name: own.whom, cell: (rule) => asking[rule].whom },
-      { name: own.every, isShort: true, cell: (rule) => asking[rule].every },
+      { name: own.every, cell: (rule) => asking[rule].every },
       {
         name: own.last,
-        isShort: true,
         cell: (rule) => {
           const { last } = asking[rule];
           return DateTime.isDateTime(last) ? Moment(h, words, last) : last;

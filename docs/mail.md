@@ -184,9 +184,10 @@ today, passage by passage. Tick what you want back and save. **Compare with defa
 that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
 default text**. Look at them there and take over what you like. **Keep custom text** says that you have seen them.
 
-The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Then come the
-values, each with its name, and at the end a button to the page where the reader goes on. Nobody is greeted or thanked. A
-sentence is only there where a value is not enough, such as when the reader may have to act because somebody else has signed in.
+The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Customers are
+greeted with their name, as it is usual in their language. Then come the values, each with its name, and at the end a button
+to the page where the reader goes on. A sentence is only there where a value is not enough, such as when the reader may have to
+act because somebody else has signed in. Mails to staff have no greeting, as they get many of them.
 
 That is also how you change them:
 

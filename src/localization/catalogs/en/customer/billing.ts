@@ -97,9 +97,13 @@ export const billing = {
     },
     transfer: {
       code: "QR code for banking apps",
-      announce: "Announce the transfer",
+      announce: "Transfer made",
+      /** What comes of pressing that button. */
+      onceAnnounced: (button: string): string => `After “${button}”`,
+      /** What does not happen until a day, as the money is waited for. */
+      spared: "No reminder, charge or suspension until",
       withdraw: "Withdraw the announcement",
-      until: "Waiting until",
+      until: "Payable until",
       details: "Transfer details",
       otherWays: "Other payment methods",
     },

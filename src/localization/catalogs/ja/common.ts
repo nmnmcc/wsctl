@@ -59,7 +59,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} は 1 回だけ。ほかに使えるのは {YEAR}、{MONTH}、{DAY} のみ",
   number_formats: "別の書類と同じ形式",
   number_period: "毎年 1 から始める番号には {YEAR}、毎月の場合は {MONTH} も必要",
-  phone: "住所の国の番号、または国番号付きの番号（例：+81 3 1234 5678）",
+  phone: "住所の国の番号、または + と国番号で始まる番号",
   promotion_code: "英字、数字、ハイフン、アンダースコアのみ",
   readable: "読み取れない文字があります",
   return_address: "https://… または http://localhost…（# は不可）",
@@ -262,7 +262,7 @@ export const common: Common = {
   country: "国・地域",
   street: "番地・建物名",
   address: "市区町村・番地・建物名",
-  usualPart: "この国では通常必要です",
+  usualPart: "住所にない場合のみ空欄",
   phoneHint: "国内形式、または + と国番号",
   phoneRead: (number) => `${number} として保存`,
   place: {

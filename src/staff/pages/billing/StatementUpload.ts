@@ -147,7 +147,6 @@ const Columns = <M, Whole extends object>(
     rows,
     empty: { add: null },
     key: ({ entry }) => entry.path,
-    isNarrow: true,
     columns: [
       {
         name: imports.there,

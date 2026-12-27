@@ -157,6 +157,7 @@ export const TrialTable = <M>(
       {
         name: texts.logs.calls.took,
         isNumber: true,
+        room: 4,
         cell: (trial) => format.duration(Duration.millis(durationOf(trial))),
       },
       ...(isBrief

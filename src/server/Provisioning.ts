@@ -184,7 +184,9 @@ const openPanel = Effect.fnUntraced(function* (module: string, server: Server, s
  * A service with its panel. A service without a module or a server is at no
  * panel: there is nothing to do for it, or staff do it.
  */
-const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "productId" | "serverId">>(service: S) {
+export const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "productId" | "serverId">>(
+  service: S,
+) {
   const { read } = yield* Database;
   const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
@@ -1041,7 +1043,7 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
 export type Anew = Pick<Services.Service, "choices" | "sshKey">;
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
-const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
+export const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
   const { settings } = yield* inquiry(Office.use(Effect.succeed));
   return !asCustomer(actor) || Array.contains(settings.customerActions, action);

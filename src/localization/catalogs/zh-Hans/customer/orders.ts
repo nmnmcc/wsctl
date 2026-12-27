@@ -17,6 +17,8 @@ export const orders: CustomerTexts["orders"] = {
   invoice: "账单",
   empty: "没有订单",
   title: (number: string) => `订单 ${number}`,
+  onceArrived: "到账后开通",
+  setup: "开通",
   review: "审核",
   checking: "等待审核",
   notes: "备注",

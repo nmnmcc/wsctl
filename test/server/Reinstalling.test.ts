@@ -1,8 +1,10 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Ref, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import type { CustomerId, OptionValueId, ProductId } from "#domain/Ids";
+import type { SiteBackup } from "#domain/SiteBackups";
 import { HostName } from "#domain/Text";
 import { Ipv4 } from "#domain/Zone";
 import { Database } from "#server/database/Database";
@@ -14,6 +16,7 @@ import * as OwnServices from "#server/OwnServices";
 import type { Subject } from "#server/Provisioning";
 import * as Reinstalling from "#server/Reinstalling";
 import * as Services from "#server/Services";
+import * as SiteBackups from "#server/SiteBackups";
 import * as Upgrades from "#server/Upgrades";
 
 import { answerOf } from "../support/desk.ts";
@@ -101,7 +104,7 @@ layer(World.layer, { buildPerTest: true })("A machine that is made anew", (test)
       assert.lengthOf(theirs.keys ?? [], 1);
       assert.strictEqual(yield* answerOf(offered({ ...machine, customerId: stranger })), "NotFound");
       const other = yield* offered(yield* World.runningCloudMachine);
-      assert.deepStrictEqual(other, { system: null, keys: null });
+      assert.deepStrictEqual(other, { system: null, keys: null, snapshotFor: 7 });
     }),
   );
 
@@ -110,7 +113,7 @@ layer(World.layer, { buildPerTest: true })("A machine that is made anew", (test)
       const { centos, debian, small, ubuntu, windows } = yield* plans;
       const { id } = yield* World.addCustomer();
       const machine = yield* ordered(id, small, debian);
-      const wanted = { system: ubuntu, sshKey: rsaKey };
+      const wanted = { system: ubuntu, sshKey: rsaKey, snapshot: false };
       for (const system of [windows, centos]) {
         const answer = yield* answerOf(Reinstalling.reinstall(machine, { ...wanted, system }));
         assert.strictEqual(answer, "option_value_not_offered");
@@ -123,7 +126,7 @@ layer(World.layer, { buildPerTest: true })("A machine that is made anew", (test)
       assert.deepStrictEqual(page.system?.value, { en: "ubuntu" });
       assert.deepStrictEqual(page.options, []);
       assert.strictEqual(page.sshKey?.key, rsaKey);
-      yield* Reinstalling.reinstall(machine, { system: null, sshKey: null });
+      yield* Reinstalling.reinstall(machine, { system: null, sshKey: null, snapshot: false });
       World.isWith(yield* World.serviceNow(machine.id), {
         sshKey: null,
         choices: [{ value: ubuntu, quantity: 1 }],
@@ -138,7 +141,7 @@ layer(World.layer, { buildPerTest: true })("A machine that is made anew", (test)
       const machine = yield* ordered(id, small, debian);
       const { trouble } = yield* World.Outside;
       yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "Nobody answers." }));
-      yield* Effect.flip(Reinstalling.reinstall(machine, { system: ubuntu, sshKey: rsaKey }));
+      yield* Effect.flip(Reinstalling.reinstall(machine, { system: ubuntu, sshKey: rsaKey, snapshot: false }));
       World.isWith(yield* World.serviceNow(machine.id), { sshKey: edKey, choices: [{ value: debian, quantity: 1 }] });
     }),
   );
@@ -153,10 +156,97 @@ layer(World.layer, { buildPerTest: true })("A machine that is made anew", (test)
         id,
         Upgrades.order(machine.id, { productId: big, choices, cycle, quantity }),
       );
-      yield* Reinstalling.reinstall(machine, { system: ubuntu, sshKey: edKey });
+      yield* Reinstalling.reinstall(machine, { system: ubuntu, sshKey: edKey, snapshot: false });
       yield* World.pay(yield* Effect.fromNullishOr(invoice), "upgrade");
       yield* World.work;
       World.isWith(yield* World.serviceNow(machine.id), { productId: big, choices: [{ value: ubuntu, quantity: 1 }] });
+    }),
+  );
+});
+
+/** What the panel was told to do that has to do with snapshots. */
+const orders = World.Outside.use(({ calls }) =>
+  Effect.map(
+    Ref.get(calls),
+    Array.filter((call) => /^(forget|reinstall|snapshot) /.test(call)),
+  ),
+);
+const taken = (id: string, madeAt: string): SiteBackup => ({
+  id,
+  madeAt: DateTime.makeUnsafe(madeAt),
+  parts: ["files"],
+  megabytes: 2048,
+});
+const held = (...backups: ReadonlyArray<SiteBackup>) =>
+  World.Outside.use(({ backups: all }) => Ref.set(all, { backups, most: null, restored: "running" }));
+const goOn = Effect.andThen(TestClock.adjust("1 minute"), SiteBackups.run);
+const kept = { system: null, sshKey: null, snapshot: true };
+const stepOf = (subject: Subject) => Effect.map(SiteBackups.view(subject), ({ run }) => run?.step);
+
+layer(World.layer, { buildPerTest: true })("A snapshot of a machine", (test) => {
+  test.effect("is there before the machine is made anew, and is deleted once its days are over", () =>
+    Effect.gen(function* () {
+      const { debian, small, ubuntu } = yield* plans;
+      const { id } = yield* World.addCustomer();
+      const machine = yield* ordered(id, small, debian);
+      assert.strictEqual((yield* offered(machine)).snapshotFor, 7);
+      yield* Reinstalling.reinstall(machine, { ...kept, system: ubuntu });
+      assert.deepStrictEqual(yield* orders, []);
+      yield* SiteBackups.run;
+      yield* goOn;
+      assert.deepStrictEqual(yield* orders, ["snapshot example.com"]);
+      assert.strictEqual(yield* stepOf(machine), "making");
+      World.isWith(yield* World.serviceNow(machine.id), { choices: [{ value: debian, quantity: 1 }] });
+
+      yield* held(taken("before", "2025-01-15T00:01:00Z"));
+      yield* goOn;
+      assert.strictEqual(yield* stepOf(machine), "reinstalling");
+      yield* goOn;
+      assert.strictEqual(yield* stepOf(machine), "done");
+      assert.deepStrictEqual(yield* orders, ["snapshot example.com", "reinstall example.com"]);
+      World.isWith(yield* World.serviceNow(machine.id), {
+        sshKey: null,
+        choices: [{ value: ubuntu, quantity: 1 }],
+      });
+
+      yield* TestClock.adjust("6 days");
+      yield* SiteBackups.run;
+      assert.lengthOf(yield* orders, 2);
+      yield* TestClock.adjust("1 day");
+      yield* SiteBackups.run;
+      assert.strictEqual(Array.last(yield* orders).pipe(Option.getOrNull), "forget before");
+      assert.isEmpty((yield* SiteBackups.view(machine)).backups);
+      yield* TestClock.adjust("2 days");
+      yield* SiteBackups.run;
+      assert.lengthOf(yield* orders, 3);
+    }),
+  );
+
+  test.effect("keeps the machine as it is if it cannot be made", () =>
+    Effect.gen(function* () {
+      const { debian, small } = yield* plans;
+      const { id } = yield* World.addCustomer();
+      const machine = yield* ordered(id, small, debian);
+      yield* Reinstalling.reinstall(machine, kept);
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "No room." }));
+      yield* SiteBackups.run;
+      yield* Ref.set(trouble, undefined);
+      assert.strictEqual(yield* stepOf(machine), "failed");
+      assert.deepStrictEqual(yield* orders, []);
+    }),
+  );
+
+  test.effect("is one of three at most, and only where the operator keeps any", () =>
+    Effect.gen(function* () {
+      const { debian, small } = yield* plans;
+      const { id } = yield* World.addCustomer();
+      const machine = yield* ordered(id, small, debian);
+      yield* held(...Array.map(["a", "b", "c"], (name) => taken(name, "2025-01-15T00:01:00Z")));
+      assert.strictEqual(yield* answerOf(Reinstalling.reinstall(machine, kept)), "snapshots_full");
+      yield* World.setRules({ keepSnapshotsFor: null });
+      assert.isNull((yield* offered(machine)).snapshotFor);
+      assert.strictEqual(yield* answerOf(Reinstalling.reinstall(machine, kept)), "module_unavailable");
     }),
   );
 });

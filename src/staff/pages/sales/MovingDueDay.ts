@@ -158,7 +158,6 @@ export const MovingDueDay = Html.component({
                     fields.drawn(fields.cell("others"), (within, tell) =>
                       Rows(within, words, {
                         // It has half of the page.
-                        isNarrow: true,
                         rows: services,
                         key: (one) => one.id,
                         choosing: {

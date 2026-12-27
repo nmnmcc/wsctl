@@ -122,12 +122,12 @@ export const Tickets = Html.component({
                     href: ({ number }) => CustomerRoute.Ticket.href({ params: { number } }),
                     first: { name: own.subject },
                     columns: [
-                      { name: own.number, cell: (_, { number }) => number },
+                      { name: own.number, cell: (_, { number }) => number, isShort: true, room: 5.5 },
                       {
                         name: texts.support.question.service,
                         cell: (_, { service }) => (service === null ? null : serviceChoice(words, service).label),
                       },
-                      { name: own.department, cell: (_, { department }) => translate(department) },
+                      { name: own.department, cell: (_, { department }) => translate(department), room: 5.5 },
                       {
                         name: own.state,
                         isBeside: true,

@@ -36,7 +36,10 @@ export const Reading = Schema.Struct({
   isOwnTime: Schema.Boolean,
   /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
   currency: Schema.NullOr(CurrencyCode),
-  /** Where a visitor says that they are, for the taxes on what they see. Those of customers follow their account. */
+  /**
+   * Where a visitor is, for the taxes on what they see: where they say that they are, or else where their browser is. Those
+   * of customers follow their account.
+   */
   country: Schema.NullOr(CountryCode),
   /** How they want prices to be listed. Otherwise it is as the operator sets them. */
   prices: Schema.NullOr(PricesListed),
@@ -95,6 +98,8 @@ export const SiteView = Schema.Struct({
   staffReset: Schema.Boolean,
   /** Whether some way to pay keeps payment methods of customers. */
   keepsPayMethods: Schema.Boolean,
+  /** Whether taxes are charged at all, so that prices have to say whether these are in them. */
+  chargesTaxes: Schema.Boolean,
   /** Whether it is looked up once a day where domains lead. */
   looksAtDomains: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */

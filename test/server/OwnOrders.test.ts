@@ -2,7 +2,14 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
 import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
-import { OrderEntry, type OrderFilter, type OrderSelection, OrderSummary, OrderView } from "#domain/Orders";
+import {
+  OrderEntry,
+  type OrderFilter,
+  type OrderPart,
+  type OrderSelection,
+  OrderSummary,
+  OrderView,
+} from "#domain/Orders";
 import * as Rate from "#domain/Rate";
 import { ContactPermission } from "#domain/Vocabulary";
 import * as BankTransfers from "#server/BankTransfers";
@@ -168,11 +175,37 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
       yield* World.onAccount(id, BankTransfers.announce(invoice.id, "banktransfer"));
-      // As long as the money is waited for, nothing is given up by itself.
-      World.isWith(yield* viewOf(id, order.id), { isCancellable: true, givenUpOn: null });
+      World.isWith(yield* viewOf(id, order.id), { isCancellable: true, givenUpOn: "2025-01-29" });
+      // The list says it like the page: the money is waited for.
+      World.isWith((yield* listOf(id))[0]?.invoice ?? undefined, { status: "unpaid", awaits: "Transfer" });
+      yield* World.setRules({ cancelOrdersAfter: 2 });
+      // It is not given up before the last day on which the money is waited for.
+      World.isWith(yield* viewOf(id, order.id), { givenUpOn: "2025-01-23" });
       yield* cancel(id, order.id);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled", hold: null });
       World.isWith(yield* viewOf(id, order.id), { status: "cancelled", isCancellable: false });
+    }),
+  );
+
+  test.effect("are under way as long as something in them is still to come", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "never" });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      yield* World.pay(invoice, "paid");
+      yield* World.work;
+      const found = (part: OrderPart) =>
+        Effect.map(listOf(id, { part }), Array.map(Struct.pick(["isUnderWay", "status"])));
+      const isDone = (yield* viewOf(id, order.id)).status === "active";
+      assert.isTrue(isDone, "it is accepted, but nobody has set it up");
+      assert.deepStrictEqual(yield* found("open"), [{ status: "active", isUnderWay: true }]);
+      assert.deepStrictEqual(yield* found("done"), []);
+      World.isWith(yield* viewOf(id, order.id), { isUnderWay: true });
+
+      yield* operation(Writer.use((writer) => writer.update(tables.services).set({ status: "active" })));
+      assert.deepStrictEqual(yield* found("open"), []);
+      assert.deepStrictEqual(yield* found("done"), [{ status: "active", isUnderWay: false }]);
+      assert.deepStrictEqual((yield* summaryOf(id)).parts, { open: 0, done: 1, withdrawn: 0 });
     }),
   );
 

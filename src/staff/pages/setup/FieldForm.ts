@@ -308,6 +308,7 @@ const choicesTable = <M, Whole extends object>(
         columns: [
           {
             name: own.name,
+            room: 11,
             cell: ({ cell }) =>
               h.div
                 .class("cell-name")
@@ -317,6 +318,7 @@ const choicesTable = <M, Whole extends object>(
           },
           {
             name: own.choiceValue,
+            room: 10,
             cell: ({ cell }) =>
               h.div
                 .class("cell-field cell-name")

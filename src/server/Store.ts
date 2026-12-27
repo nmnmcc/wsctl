@@ -24,7 +24,9 @@ import type { CustomerId, ProductGroupId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { SearchTexts } from "#domain/SearchTexts";
+import { companyCountry } from "#domain/Settings";
 import {
+  type CartQuote,
   comparedBy,
   type DomainState,
   type FoundDomain,
@@ -47,6 +49,7 @@ import * as Tax from "#domain/Tax";
 import type { Taxed } from "#domain/TaxRules";
 import { givenUnder, needsName } from "#domain/TemporaryAddress";
 import {
+  type CountryCode,
   type CurrencyCode,
   type Extension,
   extensionOf,
@@ -94,6 +97,8 @@ export interface Visitor extends ListLook {
 /** Whoever looks at prices, and how these are listed for them. */
 interface Viewer extends Pricing.Buyer {
   readonly prices: ListLook["prices"];
+  /** Where a visitor is taken to be for the taxes. */
+  readonly country: CountryCode | null;
 }
 
 interface Shopper {
@@ -110,6 +115,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
   language,
   currency: wanted,
   country,
+  region,
   prices,
   stranger = country === undefined ? unknown : { ...unknown, address: { country, area: "" } },
 }: Visitor) {
@@ -120,7 +126,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
     return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices },
+      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, country: null },
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
@@ -130,7 +136,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
     buyer: {
       id: null,
       currency: currency.code,
-      wording: wordingFor({ language, region: null, timeZone: null }, settings),
+      wording: wordingFor({ language, region: region ?? null, timeZone: null }, settings),
       groupId: null,
       terms: { discount: Rate.zero, relief },
       taxes,
@@ -138,6 +144,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
       prices,
+      country: stranger.address?.country ?? companyCountry(settings),
     },
     currency,
   } satisfies Shopper;
@@ -173,7 +180,8 @@ const listed = (
 };
 
 /** What the reader is told of the taxes on what is listed. */
-const taxesFor = ({ prices, taxes, wording }: Viewer): ListedTaxes => ({
+const taxesFor = ({ country, prices, taxes, wording }: Viewer): ListedTaxes => ({
+  country,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   levels: pipe(
     [taxes.tax1, taxes.tax2],
@@ -589,13 +597,15 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
 export const extensions = Effect.fn("Store.extensions")(function* (visitor: Visitor) {
   const { read } = yield* Database;
   const { buyer, currency } = yield* shopperOf(visitor);
+  const { settings } = yield* Office;
   const textOf = textsFor(buyer);
   const offered = yield* extensionsFor(buyer);
   const used = HashSet.fromIterable(Array.flatMap(offered, Struct.get("categories")));
   const categories = yield* read.query.extensionCategories.findMany({ orderBy: { position: "asc", id: "asc" } });
   return {
     currency,
-    taxes: taxesFor(buyer),
+    // Domains may be free of the taxes that everything else has.
+    taxes: { ...taxesFor(buyer), ...(settings.taxDomains ? {} : { levels: [] }) },
     extensions: offered,
     categories: pipe(
       categories,
@@ -855,5 +865,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const taxId = yield* customerId === null
     ? TaxIdStates.ofStranger(stranger, finding)
     : ofAccount(customerId)(TaxIdStates.ofPayer);
-  return yield* CartQuotes.quoteOf(cart, yield* Renewals.quoted(cart, buyer), buyer, currency, taxId, seesCredit);
+  const renewals = yield* Renewals.quoted(cart, buyer);
+  const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit);
+  return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
 });

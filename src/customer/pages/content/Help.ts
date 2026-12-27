@@ -1,7 +1,7 @@
 /** The help: its categories and what is read the most, or what somebody has looked for, also in their own tickets. */
 import { Array, type DateTime, Option, Order, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, type View } from "effect/ui";
+import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Find } from "#components/Find";
@@ -16,20 +16,23 @@ import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { type ArticleEntry, FindingKind } from "#domain/Content";
 
-import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListTickets } from "../support/Queries.ts";
 import { Hours } from "./Hours.ts";
 import { Missed } from "./Missed.ts";
-import { ArticleLink, Changed, articlesOf, amountIn, FileLink, ReadSections, sizeOf, Topics } from "./Sections.ts";
-
-class FindArticles extends UiHttpApi.QueryService<FindArticles>()("customer/FindArticles", {
-  ...queries,
-  group: "content",
-  endpoint: "search",
-}) {}
+import {
+  ArticleLink,
+  Changed,
+  articlesOf,
+  amountIn,
+  FileLink,
+  FindArticles,
+  ReadSections,
+  sizeOf,
+  Topics,
+} from "./Sections.ts";
 
 /** What the address asks for. */
 const soughtIn = ({ search = "" }: { readonly search?: string | undefined }) =>

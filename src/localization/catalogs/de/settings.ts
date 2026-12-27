@@ -168,6 +168,7 @@ export const settings: Messages["settings"] = {
     },
     cancellation: { label: "Kündigung im Kundenkonto" },
     keepEndedFor: { label: "Daten beendeter Websites aufbewahren" },
+    keepSnapshotsFor: { label: "Snapshot vor der Neuinstallation aufbewahren" },
     panelLinks: { label: "Links in cPanel" },
 
     taxes: { label: "Steuern berechnen" },

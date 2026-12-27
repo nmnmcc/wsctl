@@ -80,6 +80,7 @@ layer(World.layer, { buildPerTest: true })("The backups of a service", (test) =>
         makes: true,
         always: ["databases"],
         passwords: ["mail"],
+        keptFor: 7,
         run: null,
       });
       // Some panels tell only the day of a backup.

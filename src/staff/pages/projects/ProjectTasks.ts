@@ -220,6 +220,7 @@ export const ProjectTasks = Html.component({
             {
               name: shown.duration,
               isNumber: true,
+              room: 3,
               cell: (row) =>
                 h.div(
                   format.worked(workedIn(row.time, Amount.zero, clock.now).minutes),
@@ -228,6 +229,7 @@ export const ProjectTasks = Html.component({
             },
             {
               name: own.timer,
+              room: 3,
               cell: (row) =>
                 TimerButton(h, texts, visit.session, {
                   subject: { id, taskId: row.task?.id ?? null },
