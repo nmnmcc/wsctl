@@ -1,12 +1,18 @@
 /** The client of the API for other programs, with wsctl at the other end. */
+import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Layer, Redacted, Result, Schema } from "effect";
-import { FetchHttpClient, HttpEffect, HttpServer } from "effect/http";
+import { Array, Cause, DateTime, Effect, Layer, Redacted, Result, Schema } from "effect";
+import { FetchHttpClient, HttpEffect } from "effect/http";
 
 import * as Client from "#client/Client";
 import { NewCustomer } from "#domain/Accounts";
+import { Amount } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { AccountRequest } from "#domain/Credentials";
 import { TooMany } from "#domain/Errors";
+import { CustomerId, InvoiceId } from "#domain/Ids";
+import { GatewayName } from "#domain/Modules";
+import { TicketForCustomerInput } from "#domain/Support";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -14,10 +20,10 @@ import { operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
 
 import { inVain, origin, patiently } from "../support/calls.ts";
-import { addAdmin } from "../support/desk.ts";
+import { addAdmin, addDepartment } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer));
+const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
 
 const about = {
   name: "Kim Lee",
@@ -143,6 +149,55 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       };
       assert.deepStrictEqual(yield* limited(30), { _tag: "TooMany", asked: 5 });
       assert.deepStrictEqual(yield* limited(900), { _tag: "TooMany", asked: 1 });
+    }),
+  );
+
+  test.effect("says which call was wrong, and where the program has made it", () =>
+    Effect.gen(function* () {
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey });
+      const reach = yield* network;
+      const saidBy = <A, E>(call: Effect.Effect<A, E>) =>
+        Effect.map(Effect.sandbox(call).pipe(Effect.flip, withFetch(reach)), Cause.pretty);
+      const payment = {
+        gateway: GatewayName.make("banktransfer"),
+        reference: "1",
+        paidOn: CalendarDate.make("2025-01-15"),
+        // Nothing is no payment, which the type cannot say.
+        amount: Amount.make(0),
+        fee: Amount.make(0),
+        note: "",
+        notify: false,
+      };
+      const params = { id: InvoiceId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708") };
+      const unsent = yield* saidBy(wsctl.staffBilling.addPayment({ params, payload: payment }));
+      assert.include(unsent, "Expected a value greater than 0");
+      assert.match(unsent, /at wsctl\.staffBilling\.addPayment \(.*Client\.test\.ts/);
+      const id = CustomerId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708");
+      assert.match(yield* saidBy(wsctl.customers.get({ params: { id } })), /at wsctl\.customers\.get \(/);
+    }),
+  );
+
+  test.effect("sends a ticket with a file and one without, and knows the types of both", () =>
+    Effect.gen(function* () {
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey });
+      const { id } = yield* World.addCustomer();
+      const params = { id };
+      const departmentId = yield* addDepartment("Support");
+      const input = yield* Schema.decodeEffect(TicketForCustomerInput)({
+        departmentId,
+        subject: "The website is slow",
+        message: "Every page takes ten seconds.",
+        priority: "medium",
+        serviceId: null,
+        answers: {},
+      });
+      const reach = withFetch(yield* network);
+      yield* wsctl.staffTickets.openFor({ params, payload: { input } }).pipe(reach);
+      const payload = yield* Client.form("staffTickets", "openFor", { input, files: [new File(["500"], "error.log")] });
+      yield* wsctl.staffTickets.openFor({ params, payload }).pipe(reach);
+      const names = yield* Database.use(({ read }) => read.query.attachments.findMany({ columns: { name: true } }));
+      assert.deepStrictEqual(names, [{ name: "error.log" }]);
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.tickets)), 2);
     }),
   );
 });

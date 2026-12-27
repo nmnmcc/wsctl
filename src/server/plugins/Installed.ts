@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import {
   Array,
   Config,
+  Data,
   Effect,
   FileSystem,
   Option,
@@ -108,7 +109,11 @@ const read = (origin: string, root: string, source: Loader.Candidate["source"]) 
     const path = yield* Path.Path;
     const manifest = yield* files.readFileString(path.join(root, "package.json")).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest))),
-      Effect.mapError(() => `It is not installed at ${root}. Run wsctl plugins install.`),
+      Effect.mapError(() =>
+        source === "npm"
+          ? `It is not installed at ${root}. Run wsctl plugins install.`
+          : `There is no package.json that can be read at ${root}.`,
+      ),
     );
     const failed = (problem: string): Loader.Candidate => ({
       source,
@@ -179,6 +184,9 @@ export const all = Effect.map(
  */
 export const layer = Loader.layer(all);
 
+/** pnpm has not installed what `WSCTL_PLUGINS` names, and has said why. */
+export class NotInstalled extends Data.TaggedError("NotInstalled")<{ readonly packages: ReadonlyArray<string> }> {}
+
 /** What pnpm has to know where plugins are installed: their peers are not, as they get those of wsctl. */
 const settings = `autoInstallPeers: false
 peerDependencyRules:
@@ -214,7 +222,7 @@ export const install = Effect.gen(function* () {
     .pipe(
       Effect.filterOrFail(
         (code) => code === 0,
-        (code) => `pnpm ended with ${code}.`,
+        () => new NotInstalled({ packages }),
       ),
     );
 });

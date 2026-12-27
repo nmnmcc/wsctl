@@ -43,6 +43,7 @@ import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import { Registry } from "./plugins/Registry.ts";
 import * as SignInServices from "./SignInServices.ts";
 
 const {
@@ -67,7 +68,7 @@ const withEnds = <E, R>(all: Effect.Effect<ReadonlyArray<Standing>, E, R>) =>
     const endings = yield* ConnectionSecrets.endings;
     return Array.map(yield* all, ({ state, ...one }) => {
       const secretEndsOn = endings.get(keyOf(one.what)) ?? null;
-      const isDue = state === "good" && isEnding(secretEndsOn, today);
+      const isDue = (state === "good" || state === "unused") && isEnding(secretEndsOn, today);
       return { ...one, state: isDue ? ("ending" as const) : state, secretEndsOn };
     });
   });
@@ -150,6 +151,14 @@ const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
 
 type Tested = Effect.Success<typeof tests>;
 
+/** How something that is on does, by what is wrong with it and when it has done its part the last time. */
+const stateBy = ({ succeededAt, trouble }: Pick<Standing, "succeededAt" | "trouble">) =>
+  trouble !== null ? "failing" : succeededAt === null ? "unused" : "good";
+
+/** Whether wsctl never speaks to it, as when staff enter what has come to an account at a bank. */
+const isMute = (kind: AccountKind, name: ModuleName) =>
+  Effect.map(Registry, ({ gateway }) => kind === "gateway" && gateway.get(name)?.nature.means === "transfer");
+
 /** The account at a module, which was set up. */
 const standingOf = Effect.fnUntraced(function* (
   kind: AccountKind,
@@ -160,12 +169,12 @@ const standingOf = Effect.fnUntraced(function* (
   const { call, succeededAt } = yield* callsOf(name);
   const { passedAt, test } = tested(connection);
   const { answered, trouble } = toldBy([test, call]);
+  const known = { trouble, succeededAt: latest([passedAt, succeededAt]) };
   return {
+    ...known,
     what: { ...connection, label },
-    state: enabled ? (trouble === null ? "good" : "failing") : "off",
-    trouble,
+    state: !enabled ? "off" : (yield* isMute(kind, name)) ? "good" : stateBy(known),
     answered,
-    succeededAt: latest([passedAt, succeededAt]),
   } satisfies Standing;
 });
 
@@ -184,14 +193,13 @@ const mails = (tested: Tested) =>
       const connection = { _tag: "Mail", id } as const;
       const { passedAt, test } = tested(connection);
       const told = toldBy([test, readAt === null ? null : { at: readAt, trouble: null, took: null }]);
-      const trouble = known ?? told.trouble;
+      const so = { trouble: known ?? told.trouble, succeededAt: latest([passedAt, readAt]) };
       return {
+        ...so,
         what: { ...connection, address, service: service._tag, sends, reads: departmentId !== null },
         // One that neither reads nor sends does nothing.
-        state: departmentId === null && !sends ? "off" : isOpen ? (trouble === null ? "good" : "failing") : "waits",
-        trouble,
+        state: departmentId === null && !sends ? "off" : isOpen ? stateBy(so) : "waits",
         answered: told.answered,
-        succeededAt: latest([passedAt, readAt]),
       };
     }),
   );
@@ -234,14 +242,13 @@ const hooks = Effect.gen(function* () {
     return at === null ? null : { at, took: null };
   };
   return Array.map(yield* Hooks.list, ({ enabled, failingSince, id, name, place }): Standing => {
-    const trouble = troubleOf(id);
+    const known = { trouble: troubleOf(id), succeededAt: momentOf(delivered, id) };
     return {
+      ...known,
       what: { _tag: "Hook", id, name, channel: place.channel },
       // What was given up is known for longer than the attempts are kept.
-      state: enabled ? (trouble === null && failingSince === null ? "good" : "failing") : "off",
-      trouble,
+      state: !enabled ? "off" : failingSince === null ? stateBy(known) : "failing",
       answered: answeredAt(id),
-      succeededAt: momentOf(delivered, id),
     };
   });
 });
@@ -278,13 +285,8 @@ const signIns = Effect.fnUntraced(function* (tested: Tested) {
         of === id && at !== null ? [{ at, trouble: words, took: null }] : [],
       ),
     ]);
-    return {
-      what: { ...connection, name, kind },
-      state: enabled ? (trouble === null ? "good" : "failing") : "off",
-      trouble,
-      answered,
-      succeededAt: latest([passedAt, usedAt]),
-    };
+    const known = { trouble, succeededAt: latest([passedAt, usedAt]) };
+    return { ...known, what: { ...connection, name, kind }, state: enabled ? stateBy(known) : "off", answered };
   });
 });
 
@@ -296,18 +298,20 @@ const applications = Effect.fnUntraced(function* (tested: Tested) {
     const { passedAt, test } = tested(connection);
     const usedAt = momentOf(used, id);
     const { answered, trouble } = toldBy([test, usedAt === null ? null : { at: usedAt, trouble: null, took: null }]);
-    return {
-      what: { ...connection, name },
-      state: trouble === null ? "good" : "failing",
-      trouble,
-      answered,
-      succeededAt: latest([passedAt, usedAt]),
-    };
+    const known = { trouble, succeededAt: latest([passedAt, usedAt]) };
+    return { ...known, what: { ...connection, name }, state: stateBy(known), answered };
   });
 });
 
 /** Those that need somebody come first, and the others in the order of their kinds. */
-const urgency: Readonly<Record<ConnectionState, number>> = { failing: 0, waits: 1, ending: 2, good: 3, off: 3 };
+const urgency: Readonly<Record<ConnectionState, number>> = {
+  failing: 0,
+  waits: 1,
+  ending: 2,
+  good: 3,
+  unused: 3,
+  off: 3,
+};
 
 /** Every connection that is set up, those first that need somebody. */
 export const standing = Effect.gen(function* () {
@@ -321,6 +325,7 @@ export const standing = Effect.gen(function* () {
     ...(yield* applications(tested)),
     ...(yield* modules("accessPoint", Modules.accessPointList, tested)),
     ...(yield* modules("authority", Modules.authorityList, tested)),
+    ...(yield* modules("connector", Modules.connectorList, tested)),
   ];
   return Array.sortWith(yield* withEnds(Effect.succeed(all)), ({ state }) => urgency[state], Order.Number);
 });
@@ -647,6 +652,7 @@ const saves = {
   registrar: Modules.saveRegistrar,
   authority: Modules.saveAuthority,
   accessPoint: Modules.saveAccessPoint,
+  connector: Modules.saveConnector,
 } as const;
 
 /** Sets up an account, or changes it. */

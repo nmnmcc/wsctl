@@ -29,6 +29,7 @@
   },
   "exports": {
     ".": "./dist/client/index.js",
+    "./values": "./dist/client/values.js",
     "./domain/*": "./dist/domain/*.js"
   },
   "scripts": {

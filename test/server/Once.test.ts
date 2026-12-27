@@ -71,6 +71,8 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
 
       // Later as well, and with another key it is another call.
       assert.deepStrictEqual(yield* Effect.flatMap(add, told), first);
+      // The marks around it are no part of it.
+      assert.deepStrictEqual(yield* Effect.flatMap(ask("/api/staff/customers", "kim-1", lee), told), first);
       assert.strictEqual((yield* ask("/api/staff/customers", '"kim-2"', lee)).status, 200);
       assert.strictEqual(yield* customers, 2);
     }),
@@ -163,7 +165,7 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
   test.effect("needs somebody whose it is, and a key that can be told", () =>
     Effect.gen(function* () {
       const ask = yield* program;
-      for (const key of ["with space", "é", String.repeat(256)("x")]) {
+      for (const key of ["with space", "é", '"half', '""', String.repeat(256)("x")]) {
         assert.strictEqual((yield* ask("/api/staff/customers", key, lee)).status, 400, key);
       }
       const stranger = yield* send("/api/registration", {

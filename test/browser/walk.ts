@@ -354,7 +354,7 @@ export const sharedOf = Effect.fn("sharedOf")(function* (browser: Browser, url: 
   yield* signIn(context, url, "customer", lena);
   const { id } = yield* firstUnpaid(context);
   const made = yield* asked(() =>
-    context.request.post(at("/api/payment-links"), {
+    context.request.post(at("/api/shared-payments"), {
       headers: { "sec-fetch-site": "same-origin" },
       data: { invoices: [id], recipient: null, note: "Thank you!", days: 14, language: "en", isEnclosed: false },
     }),

@@ -9,6 +9,7 @@ import { CustomerAccess, needOfCustomer, needOfStaff, StaffAccess } from "#domai
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import * as Contract from "#server/http/Contract";
+import { Site } from "#server/Site";
 
 import { jsonOf, origin } from "../support/calls.ts";
 
@@ -32,7 +33,8 @@ const Document = Schema.Struct({
   components: Schema.Struct({ schemas: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Json)) }),
 });
 
-const described = Effect.flatMap(Contract.contract, Schema.decodeUnknownEffect(Document));
+const here = { url: origin, description: "Here" };
+const described = Effect.flatMap(Contract.contract(here), Schema.decodeUnknownEffect(Document));
 
 const operationsOf = ({ paths }: typeof Document.Type): ReadonlyArray<Operation> =>
   Array.flatMap(Record.values(paths), Record.values);
@@ -54,7 +56,7 @@ layer(NodeServices.layer)("The description of the API", (it) => {
   it.effect("may be made into a program under any license", () =>
     Effect.gen(function* () {
       const { info } = yield* Effect.flatMap(
-        Contract.contract,
+        Contract.contract(here),
         Schema.decodeUnknownEffect(
           Schema.Struct({ info: Schema.Struct({ license: Schema.Struct({ identifier: Schema.String }) }) }),
         ),
@@ -138,9 +140,45 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     }),
   );
 
+  it.effect("has no two calls that a program could not tell apart, and says where they are", () =>
+    Effect.gen(function* () {
+      const { paths } = yield* described;
+      // What stands for something else in an address has no name there.
+      const shapes = Array.map(Record.keys(paths), String.replaceAll(/\{\w+\}/g, "{}"));
+      assert.deepStrictEqual(
+        Array.filter(shapes, (shape, index) => shapes.indexOf(shape) !== index),
+        [],
+      );
+      const { servers } = yield* Contract.contract(here);
+      assert.deepStrictEqual(servers, [here]);
+    }),
+  );
+
+  it.effect("is there for each side alone, with all that it needs and nothing else", () =>
+    Effect.gen(function* () {
+      const whole = yield* Contract.contract(here);
+      const parts = { staff: Contract.sideOf("staff", whole), customers: Contract.sideOf("customers", whole) };
+      assert.strictEqual(Record.size(parts.staff.paths) + Record.size(parts.customers.paths), Record.size(whole.paths));
+      assert.isTrue(Array.every(Record.keys(parts.staff.paths), String.startsWith("/api/staff/")));
+      for (const part of Record.values(parts)) {
+        const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(part);
+        const referred = Array.map(
+          Array.fromIterable(String.matchAll(/"#\/components\/schemas\/([^"]+)"/g)(text)),
+          ([, name = ""]) => name,
+        );
+        assert.sameMembers(Array.dedupe(referred), Record.keys(part.components.schemas));
+      }
+    }),
+  );
+
   it.effect("is answered to whoever asks", () =>
     Effect.gen(function* () {
-      const handle = HttpEffect.toWebHandler(yield* HttpRouter.toHttpEffect(Contract.layer));
+      const handle = HttpEffect.toWebHandler(
+        yield* Effect.provideService(HttpRouter.toHttpEffect(Contract.layer), Site, {
+          url: new URL(origin),
+          source: new URL(origin),
+        }),
+      );
       const context = yield* Effect.context<NodeServices.NodeServices>();
       const answer = yield* Effect.promise(() => handle(new Request(new URL(openapiPath, origin)), context));
       assert.include(yield* jsonOf(answer), { openapi: "3.1.0" });

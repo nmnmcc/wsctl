@@ -46,10 +46,11 @@ const instructionsOf = Effect.fnUntraced(function* (id: PayableId, gateway: Gate
  * The last day on which the money for some invoices is waited for: the first of those that were named before, or else so
  * many days from now as the operator gives. Nothing if that is over, or if the operator waits for none.
  */
-const lastDayOf = Effect.fnUntraced(function* (invoices: Invoices) {
+const lastDayOf = Effect.fnUntraced(function* ({ payee }: Pick<BankTransfer, "payee">, invoices: Invoices) {
   const { settings, today } = yield* Office;
   const { transferDays } = settings;
-  if (transferDays === null) return null;
+  // Nobody announces that they come to the shop, or whatever else the instructions ask for without an account.
+  if (payee === null || transferDays === null) return null;
   const fresh = CalendarDate.addDays(today, transferDays);
   const until = Array.reduce(
     Array.map(invoices, ({ transferUntil }) => transferUntil ?? fresh),
@@ -84,7 +85,7 @@ export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, ga
       balance: { ...owed, amount: Ledger.balanceOf(invoice) },
     })),
     isAnnounced,
-    waitsUntil: yield* lastDayOf(invoices),
+    waitsUntil: yield* lastDayOf({ payee }, invoices),
   } satisfies BankTransfer;
 });
 
@@ -133,9 +134,9 @@ export const rowsOf = (
 export const announce = Effect.fn("BankTransfers.announce")(function* (id: PayableId, gateway: GatewayName) {
   const { customer } = yield* Account;
   yield* Limits.allow(["transfer", customer.id], { limit: 30, window: "1 hour" });
-  yield* instructionsOf(id, gateway);
+  const instructions = yield* instructionsOf(id, gateway);
   const invoices = yield* Payables.openOf(id);
-  const until = yield* lastDayOf(invoices);
+  const until = yield* lastDayOf(instructions, invoices);
   if (Predicate.isNull(until)) return yield* Ledger.refuse("transfer_not_awaited");
   return yield* Effect.forEach(invoices, (invoice) => Holds.expect(invoice, { gateway, until }), { discard: true });
 });

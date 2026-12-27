@@ -212,7 +212,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "每次付款仅限一张账单",
   nothing_to_invoice: "没有可出账的项目",
   link_expired: "链接已过期或已使用",
-  entry_links_off: "此账户已关闭登录链接",
+  entry_links_off: "已对所有客户关闭登录链接（设置 → 登录与安全）",
+  entry_links_refused: "客户未允许对此账户使用登录链接",
   sign_in_expired: "登录已超时，或在其他浏览器中开始",
   not_let_in: "尚未放行，或已超时",
   elsewhere_failed: "服务未确认身份",
@@ -220,12 +221,13 @@ export const rule: Messages["rule"] = {
   application_unknown: "应用未在此设置，或返回地址未登记",
   phone_pin_off: "电话 PIN 码已关闭",
   phone_pin_wrong: "电话 PIN 码错误",
-  module_refused: "被控制面板、注册商、支付平台、邮件服务器或存储服务拒绝",
+  module_refused: "被控制面板、注册商、支付平台、邮件服务器、存储服务或其他系统拒绝",
   module_settings_incomplete: "缺少设置或密钥",
   plugin_refused: "被插件拒绝；未作更改",
   hook_not_encrypted: "地址不以 https:// 开头",
+  hook_out_of_reach: "地址不在互联网上，也不在 WSCTL_REACHABLE_NETWORKS 中",
   module_unavailable: "控制面板、注册商、邮件服务器或存储服务不支持",
-  module_unreachable: "无法连接控制面板、注册商、支付平台、邮件服务器或存储服务",
+  module_unreachable: "无法连接控制面板、注册商、支付平台、邮件服务器、存储服务或其他系统",
   only_staff: "仅员工可执行此操作",
   number_given: "编号不大于最后使用的编号",
   numbers_alike: "两种单据的编号格式相同",
@@ -382,7 +384,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "已不存在",
+  missing: "不存在",
   reused: "Idempotency-Key 已用于另一个请求",
   unauthorized: {
     unknown: "未登录",

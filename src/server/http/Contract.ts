@@ -7,10 +7,13 @@ import {
   Array,
   type Context,
   Effect,
+  type FileSystem,
   Function,
+  Iterable,
   JsonSchema,
   Option,
   Path,
+  pipe,
   Predicate,
   Record,
   Schema,
@@ -22,13 +25,23 @@ import {
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApi, type HttpApiEndpoint, OpenApi } from "effect/http-api";
 
-import { Confirmed, CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
+import {
+  accountHeader,
+  accountInAddress,
+  Confirmed,
+  CustomerAccess,
+  CustomerInPerson,
+  needOfCustomer,
+  needOfStaff,
+  StaffInPerson,
+} from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import { openapiPath } from "#domain/api/StaffSide";
+import { openapiPath, openapiPaths } from "#domain/api/StaffSide";
 import { Event } from "#domain/Hooks";
 
 import packageJson from "../../../package.json" with { type: "json" };
-import { exampleOf } from "./Examples.ts";
+import { Site } from "../Site.ts";
+import { exampleOf, singular } from "./Examples.ts";
 import { modulesIn, remarks } from "./Remarks.ts";
 
 const named = (needs: string): string => `\`${needs}\``;
@@ -81,6 +94,14 @@ export const accessOf = ({ method, middlewares }: HttpApiEndpoint.Top, annotatio
 /** The first sentence without its full stop, which is enough in a list. */
 export const summaryOf = (words: string): string => String.replace(/^(.*?)[.?!](?:\s.*)?$/su, "$1")(words);
 
+/** A name of the program as words, such as "Mail templates" for `mailTemplates`. */
+export const phraseOf = (identifier: string): string =>
+  pipe(identifier, String.split(/(?=[A-Z])/), Array.map(String.toLowerCase), Array.join(" "), String.capitalize);
+
+/** What the calls of a group are about, such as "customers", whoever makes them. */
+export const nounOf = (group: string): string =>
+  String.toLowerCase(phraseOf(String.uncapitalize(String.replace(/^(?:staff|own|guest)(?=[A-Z])/, "")(group))));
+
 /** What is sent for a value, before the parts of it are looked at. */
 const sentFor = (ast: SchemaAST.AST): SchemaAST.AST =>
   ast.encoding === undefined ? ast : sentFor(Array.lastNonEmpty(ast.encoding).to);
@@ -120,6 +141,21 @@ const labelled =
   ({ ast, identifier }) =>
     labels.get(ast) ?? (identifier === undefined ? undefined : String.replace(/Encoded$/u, "")(identifier));
 
+/** What the source calls its schemas, and what it says of their fields. */
+export interface Dictionary {
+  readonly labelled: SchemaRepresentation.ReferencePolicy;
+  /** The words beside the fields of what has such a label. */
+  readonly fieldsOf: (label: string) => Readonly<Record<string, string>>;
+}
+
+export const dictionary = Effect.map(Effect.all([remarks, names]), ([said, known]): Dictionary => {
+  const places = Record.fromEntries(Array.map(known, ({ label, place }) => [label, place]));
+  return {
+    labelled: labelled(new Map(Array.map(known, ({ ast, label }) => [ast, label] as const))),
+    fieldsOf: (label) => said.fields[places[label] ?? `Errors.${label}`] ?? {},
+  };
+});
+
 /** Something with what is said of it, if anything is. */
 const saying = <A extends object>(value: A, words: string | undefined): A | (A & { readonly description: string }) =>
   words === undefined || words === "" ? value : { ...value, description: words };
@@ -149,6 +185,15 @@ const repeatable: OpenApi.OpenAPISpecParameter = {
     "Something of your own, new for each thing that you want done. The same call with the same key is done once, and answered alike each time.",
 };
 
+/** What an address says of the account that a call is about, for whoever gets into several. */
+const ofAccount: OpenApi.OpenAPISpecParameter = {
+  name: accountInAddress,
+  in: "query",
+  required: false,
+  schema: { type: "string" },
+  description: `The ID of the account that the call is about, for whoever gets into several. The header ${accountHeader} says the same, and without either it is the one that was chosen last.`,
+};
+
 /** The status of `Reused`, which a call has that looks at the key. */
 const reused = "422";
 
@@ -167,9 +212,10 @@ const json = "application/json";
 const shown = <A extends { readonly content?: OpenApi.OpenApiSpecContent }>(
   body: A,
   schemas: Iterable<Schema.Constraint>,
+  about: string,
 ): A => {
   const media = body.content?.[json];
-  const example = Option.flatMap(Array.head(Array.fromIterable(schemas)), exampleOf);
+  const example = Option.flatMap(Array.head(Array.fromIterable(schemas)), (schema) => exampleOf(schema, about));
   return media === undefined || Option.isNone(example)
     ? body
     : { ...body, content: { ...body.content, [json]: { ...media, example: example.value } } };
@@ -202,8 +248,73 @@ const titled = Api.annotateMerge(
   }),
 );
 
-/** The description as a program gets it. */
-export const contract = Effect.gen(function* () {
+/** The name of an alternative that says itself which one it is, such as `Paid` of what a payment provider tells. */
+const tagOf = (schema: unknown): string | undefined => {
+  const properties = Predicate.hasProperty(schema, "properties") ? schema.properties : undefined;
+  const tag = Predicate.hasProperty(properties, "_tag") ? properties._tag : undefined;
+  const values = Predicate.hasProperty(tag, "enum") && Array.isArray(tag.enum) ? tag.enum : [];
+  return values.length === 1 && Predicate.isString(values[0]) ? values[0] : undefined;
+};
+
+/**
+ * Gives each alternative within a schema a name of its own, such as `ReductionCode`, by which the tools that make clients call its
+ * type. They would count otherwise. No two may have the same, so each begins with where it is.
+ */
+const alternatives = (schema: unknown, name: string): unknown => {
+  if (Array.isArray(schema)) return Array.map(schema, (one) => alternatives(one, name));
+  if (!Predicate.isObject(schema)) return schema;
+  return Record.map({ ...schema }, (part: unknown, key) => {
+    if (key === "properties" && Predicate.isObject(part)) {
+      return Record.map({ ...part }, (field: unknown, property) =>
+        alternatives(field, `${name}${String.capitalize(property)}`),
+      );
+    }
+    if (key !== "anyOf" || !Array.isArray(part)) return alternatives(part, name);
+    return Array.map(part, (one: unknown) => {
+      const tag = tagOf(one);
+      const title = `${name}${tag ?? ""}`;
+      const own = alternatives(one, title);
+      return tag === undefined || !Predicate.isObject(own) ? own : { title, ...own };
+    });
+  });
+};
+
+/** What everything in a part of the document refers to, by the names of the schemas. */
+const referredIn = (part: unknown): ReadonlyArray<string> =>
+  Array.isArray(part)
+    ? Array.flatMap(part, referredIn)
+    : Predicate.isObject(part)
+      ? Array.flatMap(Record.toEntries({ ...part }), ([key, value]: readonly [string, unknown]) =>
+          key === "$ref" && Predicate.isString(value)
+            ? [String.replace("#/components/schemas/", "")(value)]
+            : referredIn(value),
+        )
+      : [];
+
+/** The part of the document about one side, with no schema that its calls do not need. */
+export const sideOf = (side: keyof typeof openapiPaths, whole: Effect.Success<ReturnType<typeof contract>>) => {
+  const paths = Record.filter(whole.paths, (_, path) => String.startsWith("/api/staff/")(path) === (side === "staff"));
+  const { schemas } = whole.components;
+  const needed = new Set<string>();
+  const { webhooks, ...rest } = whole;
+  // Only staff have events sent elsewhere.
+  const sent = side === "staff" ? { webhooks } : {};
+  const open = [...referredIn([paths, sent])];
+  for (let name = open.pop(); name !== undefined; name = open.pop()) {
+    if (needed.has(name)) continue;
+    needed.add(name);
+    open.push(...referredIn(schemas[name]));
+  }
+  return {
+    ...rest,
+    paths,
+    components: { ...whole.components, schemas: Record.filter(schemas, (_, name) => needed.has(name)) },
+    ...sent,
+  };
+};
+
+/** The description as a program gets it, with where the installation is that it is about. */
+export const contract = Effect.fnUntraced(function* (server: { readonly url: string; readonly description: string }) {
   const said = yield* remarks;
   const known = yield* names;
   const labels = new Map(Array.map(known, ({ ast, label }) => [ast, label] as const));
@@ -229,6 +340,7 @@ export const contract = Effect.gen(function* () {
       const responses = possible(method, operation);
       const words = said.ofCall(group.identifier, { name: endpoint.identifier, method, path: endpoint.path });
       const bodies = endpoint.payload.get(json)?.schemas ?? [];
+      const about = singular(nounOf(group.identifier));
       described.push({
         path,
         method,
@@ -236,9 +348,15 @@ export const contract = Effect.gen(function* () {
           ...operation,
           summary: summaryOf(words),
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
-          parameters: Record.has(responses, reused) ? [...parameters, repeatable] : parameters,
-          ...(requestBody === undefined ? {} : { requestBody: shown(requestBody, bodies) }),
-          responses: Record.map(responses, (response, status) => shown(response, successes.get(Number(status)) ?? [])),
+          parameters: [
+            ...parameters,
+            ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
+            ...(Record.has(responses, reused) ? [repeatable] : []),
+          ],
+          ...(requestBody === undefined ? {} : { requestBody: shown(requestBody, bodies, about) }),
+          responses: Record.map(responses, (response, status) =>
+            shown(response, successes.get(Number(status)) ?? [], about),
+          ),
         },
       });
     },
@@ -246,6 +364,7 @@ export const contract = Effect.gen(function* () {
 
   return {
     ...rest,
+    servers: [server],
     tags: Array.map(tags, (tag) => saying(tag, said.groups[tag.name])),
     paths: Record.map(
       Array.groupBy(described, ({ path }) => path),
@@ -255,7 +374,7 @@ export const contract = Effect.gen(function* () {
       ...components,
       schemas: Record.map(components.schemas, (schema, label) => {
         const place = places[label] ?? `Errors.${label}`;
-        return saying(explained(schema, said.fields[place] ?? {}), said.schemas[place]);
+        return alternatives(saying(explained(schema, said.fields[place] ?? {}), said.schemas[place]), label);
       }),
     },
     webhooks: { event: { post: event() } },
@@ -265,18 +384,29 @@ export const contract = Effect.gen(function* () {
 /** Answers programs that ask what they can call. It is made when the first one asks, and stays as it is. */
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const services = yield* Effect.context<Effect.Services<typeof contract>>();
-    const text = yield* contract.pipe(
-      Effect.flatMap(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))),
+    const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+    const { url } = yield* Site;
+    const whole = yield* contract({ url: String.replace(/\/$/, "")(url.href), description: "This installation" }).pipe(
       Effect.orDie,
       Effect.provideContext(services),
       Effect.uninterruptible,
       Effect.cached,
     );
-    yield* router.add(
-      "GET",
-      openapiPath,
-      Effect.map(text, (described) => HttpServerResponse.text(described, { contentType: json })),
-    );
+    const answers = (path: `/${string}`, part: (all: Effect.Success<typeof whole>) => unknown) =>
+      Effect.gen(function* () {
+        const text = yield* whole.pipe(
+          Effect.flatMap((all) => Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(part(all))),
+          Effect.orDie,
+          Effect.cached,
+        );
+        yield* router.add(
+          "GET",
+          path,
+          Effect.map(text, (described) => HttpServerResponse.text(described, { contentType: json })),
+        );
+      });
+    yield* answers(openapiPath, Function.identity);
+    yield* answers(openapiPaths.staff, (all) => sideOf("staff", all));
+    yield* answers(openapiPaths.customers, (all) => sideOf("customers", all));
   }),
 );

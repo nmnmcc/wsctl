@@ -56,6 +56,11 @@ export class ListAccessPoints extends UiHttpApi.QueryService<ListAccessPoints>()
   group: "setup",
   endpoint: "accessPoints",
 }) {}
+export class ListConnectors extends UiHttpApi.QueryService<ListConnectors>()("staff/ListConnectors", {
+  ...queries,
+  group: "setup",
+  endpoint: "connectors",
+}) {}
 export class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListGateways", {
   ...queries,
   group: "setup",

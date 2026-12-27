@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, ConfigProvider, Effect, FileSystem, Path, Record, Struct } from "effect";
+import { Array, ConfigProvider, Effect, FileSystem, Path, Record, String, Struct } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Installed from "#server/plugins/Installed";
@@ -37,6 +37,18 @@ const published = {
   `,
 };
 
+/** Runs scripts in a folder. By itself pnpm installs before it runs one, but not where it runs below another pnpm, as here. */
+const all = (cwd: string, ...scripts: ReadonlyArray<readonly [string, ...ReadonlyArray<string>]>) =>
+  Effect.forEach(
+    scripts,
+    Effect.fnUntraced(function* (does) {
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const run = ChildProcess.make("pnpm", does, { cwd, stdout: "ignore", stderr: "inherit" });
+      assert.strictEqual(yield* spawner.exitCode(run), 0, `pnpm ${does[0]}`);
+    }),
+    { discard: true },
+  );
+
 layer(NodeServices.layer)("Plugins that are installed", (test) => {
   test.effect("come from npm without the peers that wsctl gives them, and load with those", () =>
     Effect.gen(function* () {
@@ -55,18 +67,40 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
     }),
   );
 
+  test.effect("go on as the guide says, whose samples compile and pass their test", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const guide = yield* files.readFileString("docs/plugins.md");
+      const samples = Array.map(
+        Array.fromIterable(String.matchAll(/^```ts\n([^]*?)^```$/gm)(guide)),
+        ([, code = ""]) => code,
+      );
+      const sampleWith = (words: string) => Effect.fromOption(Array.findFirst(samples, String.includes(words)));
+      const parent = yield* files.makeTempDirectoryScoped();
+      const cwd = yield* Scaffold.make("counter", "gateway", parent);
+      const parts = {
+        "src/index.ts": "provides: { gateways: { counter } } });",
+        "src/texts.ts": "export const texts = Plugin.texts({",
+        "src/tables.ts": 'Tables.schema("counter")',
+        "src/crm.ts": "export const crm = Connector.make({",
+        "test/index.test.ts": '("Counter", (it) => {',
+      };
+      yield* Effect.forEach(Record.toEntries(parts), ([file, words]) =>
+        Effect.flatMap(sampleWith(words), (code) => files.writeFileString(path.join(cwd, file), code)),
+      );
+      yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"], ["build"]);
+      assert.isTrue(yield* files.exists(path.join(cwd, "dist/index.js")));
+    }),
+  );
+
   for (const kind of Scaffold.kinds)
     test.effect(`begin as a package with one ${kind}, which compiles, passes its tests and loads`, () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const parent = yield* files.makeTempDirectoryScoped();
         const cwd = yield* Scaffold.make("our-bank", kind, parent);
-        // By itself pnpm installs before it runs a script, but not where it runs below another pnpm, as here.
-        for (const does of [["install", "--offline"], ["check"], ["test"]]) {
-          const run = ChildProcess.make("pnpm", does, { cwd, stdout: "ignore", stderr: "inherit" });
-          assert.strictEqual(yield* spawner.exitCode(run), 0, `pnpm ${does[0]}`);
-        }
+        yield* all(cwd, ["install", "--offline"], ["check"], ["test"]);
         assert.deepStrictEqual(yield* configured(cwd, parent)(loaded), [
           { name: "our-bank", source: "directory", problems: [] },
         ]);

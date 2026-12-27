@@ -15,6 +15,8 @@ export interface Sent {
   readonly method?: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: Schema.Json;
+  /** What a form sends, in place of JSON. */
+  readonly form?: FormData | URLSearchParams;
   /** Browsers say from which site a request comes, and programs do not. */
   readonly isProgram?: boolean;
   /** Ends when whoever has asked goes away. */
@@ -24,13 +26,17 @@ export interface Sent {
 /** Sends a request, like a page of this site does unless a program is to be the sender. */
 export const send = Effect.fnUntraced(function* (
   path: string,
-  { body, headers = {}, isProgram = false, method = "GET", signal }: Sent = {},
+  { body, form, headers = {}, isProgram = false, method = "GET", signal }: Sent = {},
 ) {
   const { answer } = yield* Backend;
   const handle = HttpEffect.toWebHandler(answer);
   const context = yield* Effect.context();
   const content =
-    body === undefined ? {} : { body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Json))(body) };
+    form !== undefined
+      ? { body: form }
+      : body === undefined
+        ? {}
+        : { body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Json))(body) };
   return yield* Effect.promise(() =>
     handle(
       new Request(new URL(path, origin), {

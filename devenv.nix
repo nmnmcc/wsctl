@@ -82,6 +82,9 @@ in
     pkgs.libxml2.bin
     saxon
     pkgs.verapdf
+    # The samples of the guides are run as they stand there.
+    pkgs.curl
+    pkgs.jq
   ];
 
   services.postgres = {

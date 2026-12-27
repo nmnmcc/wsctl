@@ -620,7 +620,8 @@ const kindOn = (route: StaffRoute): ConnectionKind | undefined => {
 export const setupOf = (route: StaffRoute) => {
   if (route._tag === "Settings") return placeOfRules(route.params.section);
   const about = kindOn(route);
-  if (about !== undefined) return placeCalled(about);
+  // A kind that only plugins bring has no entry of its own, and stands below all connections.
+  if (about !== undefined) return Option.orElse(placeCalled(about), () => placeCalled("Connections"));
   const path = StaffRoute.printPath(route);
   return Array.findFirst(placesOfSetup, ({ place: one }) => currentFor(one, path) !== undefined);
 };

@@ -10,7 +10,8 @@ call: what it does, who may make it, an example of what it takes and answers, an
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1. Tools that make clients from such a
 description work with it: every call has a name, a summary and an example there, and every schema the name that it has in the
-source of wsctl.
+source of wsctl. A client of all calls is large. `/api/openapi/staff.json` has those with a key alone, and
+`/api/openapi/customers.json` the others.
 
 The description itself is free of any conditions, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): a
 program that is made from it may have any license, also a closed one. wsctl and its own client stay under the AGPL. Without
@@ -74,26 +75,65 @@ where it does not belong, remove it at once.
 ## Calls
 
 Below `WSCTL_URL`, everything for staff begins with `/api/staff`. Bodies are JSON and need the header
-`Content-Type: application/json`, which curl sends with `--json`.
+`Content-Type: application/json`, which curl sends with `--json`. A call that takes files takes a form: `input` is what it wants as
+JSON, and `files` is there once for each file. Without files, send `{ "input": … }` as JSON.
 
-Make a customer. The answer is the ID of the new record, as a string in JSON. The account belongs to the person with that
-address. Somebody new gets a mail with a link to choose a password.
+Make a customer. The answer is the ID of the new record, as a string in JSON, which `jq` reads here. The account belongs to the
+person with that address. Somebody new gets a mail with a link to choose a password.
 
 ```bash
-curl "$WSCTL/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
+CUSTOMER=$(curl --silent "$WSCTL/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
   "name": "Kim Lee", "company": "", "email": "kim@example.com",
   "address": null, "phone": null, "taxId": "",
   "language": "en", "timeZone": null, "currency": "EUR", "marketing": "none"
+}' | jq --raw-output .)
+```
+
+One person can have several accounts, so the same call makes a second one. A program that may run twice sends [a key](#trying-again)
+with it, or looks first with `GET /api/staff/customers?search=kim@example.com`.
+
+### Place an order
+
+What a shop orders for a customer is what staff order on the phone. First ask what there is, at the prices of this customer:
+
+```bash
+PRODUCT=$(curl --silent "$WSCTL/api/staff/customers/$CUSTOMER/assortment" --header "Authorization: Bearer $KEY" |
+  jq --raw-output '.products | map(select(.needsName and .payType == "recurring")) | first.id')
+```
+
+Each product has its `id`, the cycles that it has a price for in `offers`, and in `needsName` whether it is ordered for a domain. What
+can be chosen for one, such as more disk space, is at `/assortment/$PRODUCT?cycle=monthly`.
+
+A cart has `products` and `domains`. Everything has its usual value if you leave it out: one of a product, at the price of the catalog,
+without options. Ask what it costs, which orders nothing:
+
+```bash
+CART='{ "products": [{ "productId": "'$PRODUCT'", "cycle": "monthly", "domain": "kim.example.com" }] }'
+
+curl "$WSCTL/api/staff/customers/$CUSTOMER/order-quotes?language=en" --header "Authorization: Bearer $KEY" --json "$CART"
+```
+
+Then order it:
+
+```bash
+curl "$WSCTL/api/staff/customers/$CUSTOMER/orders" --header "Authorization: Bearer $KEY" --json '{
+  "cart": '"$CART"', "isAccepted": true, "isConfirmed": true, "invoicing": "sent"
 }'
 ```
 
-Write an invoice for this customer, and issue it:
+The answer has the number of the order and its invoice. `isAccepted` says whether the order goes on by itself or waits for staff, and
+`isConfirmed` whether the customer gets the mail that confirms it. With `invoicing` the invoice goes out by mail (`sent`) or not
+(`silent`), or there is `none`, and what is ordered counts as paid until its first renewal. With `fees` a product costs what you
+say, and with `reduction` something is taken off the whole.
+
+### Write an invoice
+
+Write an invoice for this customer, and issue it. The amounts of the lines are without tax, unless your [prices contain
+it](billing.md#taxes): wsctl adds the tax to every line that is `taxable`.
 
 ```bash
-CUSTOMER=…
-
 INVOICE=$(curl --silent "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" --json '{
-  "due": "2027-01-31", "notes": "",
+  "due": "2030-01-31", "notes": "",
   "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true }]
 }' | jq --raw-output .)
 
@@ -107,14 +147,18 @@ curl "$WSCTL/api/staff/invoices/$INVOICE" --header "Authorization: Bearer $KEY"
 curl "$WSCTL/api/staff/invoices/$INVOICE/document" --header "Authorization: Bearer $KEY" --output invoice.pdf
 ```
 
-Enter a bank transfer that has arrived:
+Enter a bank transfer that has arrived. This one pays all that is left of the invoice, on the day on which it was issued:
 
 ```bash
-curl "$WSCTL/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json '{
-  "gateway": "banktransfer", "reference": "2027-01-14/0042", "paidOn": "2027-01-14",
-  "amount": 18000, "fee": 0, "note": "", "notify": true
-}'
+PAYMENT=$(curl --silent "$WSCTL/api/staff/invoices/$INVOICE" --header "Authorization: Bearer $KEY" | jq '{
+  gateway: "banktransfer", reference: "2030-01-14/0042", paidOn: .issuedOn,
+  amount: .balance.amount, fee: 0, note: "", notify: true
+}')
+
+curl "$WSCTL/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json "$PAYMENT"
 ```
+
+`paidOn` is a day in the time zone of the company. No payment is from a day that has not begun there.
 
 With `notify`, the customer gets a mail about it. The answer is the ID of the payment. The same call at
 `/payments/consequences` books nothing, and says what would come of it: whether the invoice is paid, which charge is
@@ -153,11 +197,15 @@ browser and no proxy on the way keeps what was meant for one reader. Only docume
   `2026-12-20T13:43:49.553Z`.
 - **Texts in several languages** are objects with a field for each language, such as
   `{ "en": "Web hosting", "de": "Webhosting" }`.
-- A field that can be empty has to be there all the same, as `""` or `null`.
+- A field that can be empty has to be there all the same, as `""` or `null`. In the reference, those that can be left out have a `?`.
+- What a call does not know, it refuses: a field, or a filter in the address. `errors` then names all that it knows. So a typo in a
+  filter never answers with the records of everybody.
+- What is read has more than can be saved at the same address, such as the ID and what has a call of its own. So to change a
+  record, read it and send the fields that the call takes. `errors` names each one that is too many.
 - **Custom fields** are in `answers`, by their key: `{ "tax_office": "Berlin", "newsletter": true }`. Those that you leave out
   stay as they are. `GET /api/staff/customer-fields/asked` tells which there are.
 
-## Lists
+## Lists and pagination
 
 Long lists come in pages of 50, the newest first:
 
@@ -168,6 +216,8 @@ Long lists come in pages of 50, the newest first:
 If `isLast` is `false`, ask for the next page with the ID of the last entry in `before`:
 
 ```bash
+LAST=$(curl --silent "$WSCTL/api/staff/transactions" --header "Authorization: Bearer $KEY" | jq --raw-output '.entries[-1].id')
+
 curl "$WSCTL/api/staff/transactions?before=$LAST" --header "Authorization: Bearer $KEY"
 ```
 
@@ -209,7 +259,7 @@ Everything else is for your program, and is the same in every language.
 | 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                              |
 | 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one  |
 | 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                 |
-| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Limits](#limits)                                      |
+| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                            |
 | 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log   |
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
@@ -257,11 +307,14 @@ If an answer gets lost, you do not know whether the call was done. So give every
 does it once and answers both alike:
 
 ```bash
-curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" \
-  --header 'Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"' --json '{ "announce": true }'
+curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" \
+  --header "Idempotency-Key: order-1024" --json '{
+    "due": "2030-01-31", "notes": "",
+    "lines": [{ "description": "Order 1024 in the shop", "amount": 2500, "taxable": true }]
+  }'
 ```
 
-- A key has up to 255 characters without spaces. Take something random such as a UUID, or something that belongs to what you do,
+- A key has up to 255 characters without spaces. With quotation marks around it, it is the same key. Take something random such as a UUID, or something that belongs to what you do,
   such as the number of the order in your shop.
 - wsctl keeps the answer for a day at least. One that comes again has the header `Idempotent-Replayed: true`.
 - What came first may still be running. The second call waits up to ten seconds for its answer, and then is refused with the rule
@@ -275,7 +328,7 @@ curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer 
 
 `GET`, `PUT`, `PATCH` and `DELETE` need no such key, as doing them twice changes no more than doing them once.
 
-## Limits
+## Rate limits
 
 There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too. Whoever tries it too
 often gets an answer with status 429, which says when it goes on:
@@ -299,7 +352,7 @@ seconds, and there is another try in 87. Tries come back one by one, not all at 
 
 A body can have 2 MiB, apart from attachments and the files of [an import](moving-in.md#by-a-program).
 
-To learn of changes, let wsctl [tell your program](notifications.md#for-programs) of them. Asking from time to time
+To learn of changes, let wsctl [tell your program](notifications.md#webhooks) of them. Asking from time to time
 works as well: an answer that has not changed costs wsctl very little.
 
 ## TypeScript
@@ -310,9 +363,7 @@ itself in the reference, such as **Add invoice** under **Billing**:
 
 ```ts
 import { Client } from "@nmnmcc/wsctl-client";
-import { Amount } from "@nmnmcc/wsctl-client/domain/Amount";
-import { CalendarDate } from "@nmnmcc/wsctl-client/domain/CalendarDate";
-import type { CustomerId } from "@nmnmcc/wsctl-client/domain/Ids";
+import { Amount, CalendarDate, type CustomerId } from "@nmnmcc/wsctl-client/values";
 import { Config, Effect } from "effect";
 
 /** Writes the invoice for an order in your shop. */
@@ -328,10 +379,15 @@ export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
 `Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
 answer, it can begin from the start, and there is one invoice for the order.
 
-Each release of wsctl has the package as a file that npm takes:
+`@nmnmcc/wsctl-client/values` has all kinds of values that calls take, such as `Email`, `HostName` and `CurrencyCode`. A text becomes
+one with `Email.make("kim@example.com")`. What goes wrong names the call and the line of your program that made it. Calls that
+take files take `{ input }` without any, and what `Client.form` makes with some, as [the README of the
+package](https://github.com/nmnmcc/wsctl/blob/main/packages/client/README.md#files) shows.
+
+Each release of wsctl has the package as a file that npm takes, together with Effect. It is not in the registry of npm:
 
 ```bash
-npm install https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/nmnmcc-wsctl-client-0.1.0.tgz
+npm install https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/nmnmcc-wsctl-client-0.1.0.tgz effect
 ```
 
 Until version 0.1.0 is released, `pnpm --dir packages/client pack` makes that file in a copy of the source.
@@ -405,7 +461,7 @@ contacts `userId` names, and leads to the page in `to`, which can be any page fo
 back to the portal.
 
 Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
-Only for [what weighs much](security.md#before-what-weighs-much), and to change how they sign in, do they have to show first who
-they are.
+Only for [what weighs much](security.md#before-what-weighs-much), to change how they sign in, and to go on to [another program of
+yours](security.md#in-your-other-applications) do they have to show first who they are.
 The [links in cPanel](integrations.md#links-back-to-wsctl) ask for such links by themselves.
 Customers can refuse such links on the page of their account, and for an account that is closed there are none.

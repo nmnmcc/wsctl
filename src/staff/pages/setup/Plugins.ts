@@ -26,6 +26,10 @@ const group = "setup";
 /** The part that tells more about one of them. */
 const more = "plugin";
 
+/** How often it and what it brings have failed lately. */
+const failuresOf = ({ hearing, modules }: PluginView) =>
+  Array.reduce([hearing, ...modules], 0, (sum, { failures }) => sum + failures);
+
 /** What ends when a plugin is switched off. */
 const broughtBy = ({ hears, modules }: PluginView) =>
   Array.dedupe([
@@ -97,8 +101,8 @@ export const Plugins = Html.component({
       };
 
       const About = (plugin: PluginView) => {
-        const { about, hears, modules, name, origin } = plugin;
-        const failedAt = Array.filterMap(modules, ({ failedAt: at, name: module }) =>
+        const { about, hearing, hears, modules, name, origin } = plugin;
+        const failedAt = Array.filterMap([{ ...hearing, name }, ...modules], ({ failedAt: at, name: module }) =>
           at === null ? Result.failVoid : Result.succeed({ at, module }),
         );
         return Part(
@@ -106,6 +110,7 @@ export const Plugins = Html.component({
           { title: nameOf(plugin) },
           h.p.class("faint").children(words.translate(about)),
           Facts(h, [
+            [texts.setup.name, h.code(name)],
             [own.packed, h.code(origin)],
             [
               own.brings,
@@ -136,12 +141,7 @@ export const Plugins = Html.component({
                     ),
                   ),
             ],
-            [
-              own.failures,
-              Array.isReadonlyArrayEmpty(modules)
-                ? null
-                : format.number(Array.reduce(modules, 0, (sum, { failures }) => sum + failures)),
-            ],
+            [own.failures, format.number(failuresOf(plugin))],
           ]),
         )
           .key(name)
@@ -175,10 +175,7 @@ export const Plugins = Html.component({
                   rows: pipe(
                     only === "on" ? on : plugins,
                     // Those that failed lately come first.
-                    Array.sortWith(
-                      ({ modules }) => (Array.some(modules, ({ failures }) => failures > 0) ? 0 : 1),
-                      Order.Number,
-                    ),
+                    Array.sortWith((plugin) => (failuresOf(plugin) > 0 ? 0 : 1), Order.Number),
                   ),
                   key: ({ name }) => name,
                   current: open,
@@ -188,6 +185,7 @@ export const Plugins = Html.component({
                       name: texts.setup.name,
                       cell: (plugin) =>
                         h.a
+                          .class("words")
                           .attr(
                             "href",
                             `${StaffRoute.Plugins.href({ search: { ...(only === undefined ? {} : { only }), open: plugin.name } })}#${more}`,
@@ -200,7 +198,13 @@ export const Plugins = Html.component({
                     {
                       name: texts.setup.state,
                       isShort: true,
-                      cell: ({ enabled }) => (enabled ? Status(h, "good", own.on) : Status(h, "quiet", own.off)),
+                      cell: (plugin) => {
+                        const failures = failuresOf(plugin);
+                        if (!plugin.enabled) return Status(h, "quiet", own.off);
+                        return failures === 0
+                          ? Status(h, "good", own.on)
+                          : Status(h, "bad", own.failing(format.count(failures)));
+                      },
                     },
                     { name: null, cell: TurnOnOff },
                   ],

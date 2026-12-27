@@ -15,20 +15,31 @@ export const Extra = Schema.Struct({
   fees: Schema.NullOr(OwnFees),
 });
 
+/** A form has everything filled in that a program may leave out. */
+const filled = {
+  domain: SoldProduct.fields.domain.to,
+  fees: SoldProduct.fields.fees.to,
+  quantity: SoldProduct.fields.quantity.to,
+};
+
 const Item = Schema.Struct({
   ...Struct.omit(SoldProduct.fields, ["addons", "choices", "parentId"]),
+  ...filled,
   settings: Settings,
   extras: Schema.Record(ProductId, Extra),
 });
 export type WrittenItem = typeof Item.Encoded;
 
-const Wanted = withQuestions(SoldDomain.fields);
+const Wanted = withQuestions({ ...SoldDomain.fields, fees: SoldDomain.fields.fees.to });
 
 export const OrderInput = Schema.Struct({
   ...Struct.omit(Sale.fields, ["cart"]),
+  registrant: Sale.fields.registrant.to,
+  gateway: Sale.fields.gateway.to,
+  notes: Sale.fields.notes.to,
   products: Schema.Array(Item),
   domains: Schema.Array(Wanted),
-  reduction: SoldCart.fields.reduction,
+  reduction: SoldCart.fields.reduction.to,
 }).check(...isOrderable);
 export type OrderInput = typeof OrderInput.Type;
 export type Written = typeof OrderInput.Encoded;
@@ -73,7 +84,7 @@ export const saleOf = (input: OrderInput): Sale => ({
 
 const readItem = Schema.decodeOption(Item);
 const readDomain = Schema.decodeOption(Wanted);
-const readReduction = Schema.decodeOption(SoldCart.fields.reduction);
+const readReduction = Schema.decodeOption(OrderInput.fields.reduction);
 const isCart = Schema.is(SoldCart);
 
 /** Whether something would be set up under a domain, and nobody has entered which one. It has a price all the same. */
