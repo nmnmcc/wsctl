@@ -57,7 +57,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       success: Page(Receipt),
       error,
     }),
-    /** The same as a file for a spreadsheet, with all of them. */
+    /** Whom a campaign is for, and what became of the mail to each, as a file for a spreadsheet (CSV), all of them at once. */
     HttpApiEndpoint.get("receiptsFile", "/campaigns/:id/recipients/file", {
       params: campaign,
       query: ReceiptSelection,

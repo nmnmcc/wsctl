@@ -58,7 +58,7 @@ export class LogsApi extends HttpApiGroup.make("logs")
      * else follows from the same request.
      */
     HttpApiEndpoint.get("timelineEntry", "/timeline/:id", { params: { id: RecordId }, success: TimelineRecord, error }),
-    /** The same list as a file for a spreadsheet, with the latest 10,000 entries that match. */
+    /** What happened, from all logs, as a file for a spreadsheet (CSV), with the latest 10,000 entries that match. */
     HttpApiEndpoint.get("timelineFile", "/timeline-file", { query: TimelineSelection, success: csv, error }),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
