@@ -399,6 +399,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       yield* go(page, "/admin/extras");
       const row = page.getByRole("row", { name: /^Storage/u });
+      const storage = page.getByRole("link", { name: "More storage, 10 GB", exact: true });
+      const backups = page.getByRole("link", { name: "Hourly backups", exact: true });
+      yield* asked(() => page.getByLabel("Setup", { exact: true }).selectOption({ label: "None (manual)" }));
+      yield* asked(() => backups.waitFor({ state: "detached" }));
+      yield* asked(() => storage.waitFor());
+      yield* asked(() => row.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByLabel("Setup", { exact: true }).selectOption({ label: "All" }));
+      yield* asked(() => page.getByLabel("Status", { exact: true }).selectOption({ label: "Draft" }));
+      yield* asked(() => storage.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByLabel("Status", { exact: true }).selectOption({ label: "All" }));
+      yield* asked(() => row.waitFor());
       assert.include(yield* asked(() => row.innerText()), "€4.00");
 
       yield* go(page, "/store/web-hosting/business");

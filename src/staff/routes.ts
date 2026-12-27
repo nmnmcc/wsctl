@@ -118,7 +118,7 @@ import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
 import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
-import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
@@ -827,6 +827,9 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.Literals(["addon", "options"])),
       search: Schema.optionalKey(Schema.String),
       productId: Schema.optionalKey(ProductId),
+      /** What sets an add-on up: staff, a change of the account of its service, or a panel by its name. */
+      delivery: Schema.optionalKey(Schema.Union([Schema.Literals(["Staff", "Feature"]), PanelName])),
+      status: Schema.optionalKey(ProductStatus),
     },
   }),
   OptionGroup: Route.make("/admin/extras/options/:id", {

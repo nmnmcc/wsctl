@@ -1339,7 +1339,8 @@ registrar asks in another currency is converted by your [exchange rates](#severa
 names the currency: add it with its rate.
 
 **Cost changes** is the list of what registrars have changed, with the old and the new cost, your price and margin, and what
-[your rule](#prices-from-a-registrar) would make of the new cost. **Cost changed** in the list of extensions has those of the last
+[your rule](#prices-from-a-registrar) would make of the new cost. It can be narrowed to what became **Dearer** or **Cheaper** and to
+some days, and what you choose in it can be priced anew, edited or taken off sale at once. **Cost changed** in the list of extensions has those of the last
 30 days.
 
 An extension that is **Off sale** is not in the store any more: nobody can register or transfer a domain with it. Domains that
@@ -2074,7 +2075,8 @@ then customers find it only at a service that they have. Staff can add it to any
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 **Products → Options and add-ons** lists them with the products that they are sold with, their prices, and how many services
-have one. It can be narrowed to the add-ons of one product.
+have one. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
+that are in one state.
 
 ## The end of a service
 

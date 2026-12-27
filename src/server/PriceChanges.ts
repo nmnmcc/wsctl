@@ -39,7 +39,6 @@ import {
 
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { MailState } from "#domain/Campaigns";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed } from "#domain/Discount";
 import type { CustomerId, DomainId, MailId, PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
@@ -1043,7 +1042,7 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
     }),
   );
   const mails = yield* read
-    .select({ customerId: priceNotices.customerId, state: outcome })
+    .select({ customerId: priceNotices.customerId, mailId: priceNotices.mailId, state: outcome })
     .from(priceNotices)
     .where(
       and(
@@ -1051,12 +1050,16 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
         inArray(priceNotices.customerId, Array.dedupe(Array.map(found, Struct.get("customerId")))),
       ),
     );
-  const mailOf = (customerId: CustomerId): MailState | null =>
+  const logOf = yield* Receipts.logsOf(Array.map(mails, Struct.get("mailId")));
+  const mailOf = (customerId: CustomerId): Pick<RepricedEntry, "mail" | "mailId"> =>
     Option.match(
       Array.findFirst(mails, (mail) => mail.customerId === customerId),
       {
-        onNone: () => (change.noticeOn !== null && change.noticedAt === null ? "waiting" : null),
-        onSome: Struct.get("state"),
+        onNone: () => ({
+          mail: change.noticeOn !== null && change.noticedAt === null ? "waiting" : null,
+          mailId: null,
+        }),
+        onSome: ({ mailId, state: became }) => ({ mail: became, mailId: logOf(mailId).mailId }),
       },
     );
   return {
@@ -1066,7 +1069,7 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
         ...own,
         id: item.id,
         state: item.state,
-        mail: mailOf(item.customerId),
+        ...mailOf(item.customerId),
       })),
     ),
   };

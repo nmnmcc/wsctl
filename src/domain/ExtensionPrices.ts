@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { Years } from "./Cart.ts";
 import { Kind, PriceRule, PriceSteps, Yearly } from "./Costs.ts";
 import { ExtensionEdit, ExtensionView, SomeExtensions } from "./Extensions.ts";
@@ -123,11 +124,20 @@ export const CostChange = Schema.Struct({
 });
 export type CostChange = typeof CostChange.Type;
 
+/** Where a cost went. */
+export const CostMove = Schema.Literals(["dearer", "cheaper"]);
+export type CostMove = typeof CostMove.Type;
+
 export const CostChangeFilter = Schema.Struct({
   registrar: Schema.optionalKey(RegistrarName),
   search: Schema.optionalKey(OptionalLine),
   /** Without this, only extensions are listed that are sold here. */
   show: Schema.optionalKey(Schema.Literal("all")),
+  /** Only what costs more than before, or less. What began or ended to be offered is neither. */
+  moved: Schema.optionalKey(CostMove),
+  /** The first and the last day on which it was read. */
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
   before: Schema.optionalKey(CostChangeId),
 });
 export type CostChangeFilter = typeof CostChangeFilter.Type;

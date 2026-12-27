@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Schema } from "effect";
+import { Array, DateTime, Effect, Exit, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -11,6 +11,7 @@ import { HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Mails from "#server/Mails";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnServices from "#server/OwnServices";
 import * as PriceChanges from "#server/PriceChanges";
@@ -18,6 +19,7 @@ import * as Products from "#server/Products";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 
+import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 /** Refuses what has more in it than its schema tells. */
@@ -437,6 +439,24 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       yield* World.setDay(domain.nextInvoice);
       yield* World.onAccount(id, Renewals.invoice);
       World.isWith(yield* World.domainNow(domain.id), { recurringAmount: domain.recurringAmount + 100 });
+    }),
+  );
+});
+
+layer(Post.layer, { buildPerTest: true })("The mail about a new price", (test) => {
+  test.effect("is found in the log from the price that it tells of", () =>
+    Effect.gen(function* () {
+      const { email, id: customerId } = yield* World.addCustomer("Ada");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(customerId, product);
+      yield* Post.clear;
+      const id = yield* plan(held(), 1, { notice: { on: World.begin, reason: {} }, day: "2025-04-01" });
+      yield* World.work;
+      assert.deepStrictEqual(yield* Post.addressesWritten, [email]);
+      const { entries } = yield* inquiry(PriceChanges.entries(id, {}));
+      const { entries: log } = yield* inquiry(Mails.log({}));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("mail")), ["sent"]);
+      assert.deepStrictEqual(Array.map(entries, Struct.get("mailId")), Array.map(log, Struct.get("id")));
     }),
   );
 });

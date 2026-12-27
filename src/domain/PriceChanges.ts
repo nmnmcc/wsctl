@@ -7,7 +7,7 @@ import { MailState } from "./Campaigns.ts";
 import { Years } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { agree, type Agreed } from "./Discount.ts";
-import { PriceChangeId, ProductId, RepricedItemId } from "./Ids.ts";
+import { EmailLogId, PriceChangeId, ProductId, RepricedItemId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, DomainName, ProductName, ServiceName } from "./Reference.ts";
@@ -282,6 +282,8 @@ export const RepricedEntry = Schema.Struct({
   state: RepricedState,
   /** What became of the mail to its customer. Null if there was none. */
   mail: Schema.NullOr(MailState),
+  /** The same mail in the log, once it is there. */
+  mailId: Schema.NullOr(EmailLogId),
 });
 export type RepricedEntry = typeof RepricedEntry.Type;
 

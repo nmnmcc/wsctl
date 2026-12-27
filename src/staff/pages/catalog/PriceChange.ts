@@ -166,7 +166,7 @@ export const PriceChange = Html.component({
                     h.div.class("stack").children(
                       ItemTable(h, words, texts, visit, items.entries, {
                         name: sales.state,
-                        cell: ({ mail, state: each }) =>
+                        cell: ({ customer, mail, mailId, state: each }) =>
                           h.div
                             .class("row")
                             .children(
@@ -175,7 +175,15 @@ export const PriceChange = Html.component({
                                 each === "applied" ? "good" : each === "planned" ? "info" : "quiet",
                                 own.items[each],
                               ),
-                              mail !== null && ReceiptBadge(h, texts, mail),
+                              mail !== null &&
+                                (mailId === null
+                                  ? ReceiptBadge(h, texts, mail)
+                                  : h.a
+                                      .attr(
+                                        "href",
+                                        StaffRoute.CustomerMail.href({ params: { id: customer.id, mail: mailId } }),
+                                      )
+                                      .children(ReceiptBadge(h, texts, mail))),
                             ),
                       }),
                       Pager(h, words, search.before, nextOf(items), (more) => at({ ...only, ...more })),
