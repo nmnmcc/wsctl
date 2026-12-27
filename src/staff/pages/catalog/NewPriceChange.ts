@@ -11,6 +11,7 @@ import { Page } from "#components/Page";
 import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { type Wording, Words } from "#components/Words";
+import { max } from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import { PriceChangeId } from "#domain/Ids";
 import {
@@ -18,6 +19,7 @@ import {
   PriceChange,
   type PriceChangeChoices,
   PriceChangePreview,
+  type PriceChangeView,
   PricedServiceStatus,
 } from "#domain/PriceChanges";
 import { noNumber } from "#domain/Problem";
@@ -30,6 +32,7 @@ import {
   Ahead,
   CheckChange,
   EffectFigures,
+  GetPriceChange,
   GetPriceChangeChoices,
   Intent,
   IntentFields,
@@ -178,7 +181,14 @@ export const NewPriceChange = Html.component({
   model: Schema.NullOr(Schema.Struct({ intent: Intent, preview: PriceChangePreview })),
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { choices: { query: GetPriceChangeChoices, args: () => ({}) } },
+  queries: {
+    choices: { query: GetPriceChangeChoices, args: () => ({}) },
+    former: {
+      query: GetPriceChange,
+      args: ({ props: { route } }) =>
+        route.search.like === undefined ? undefined : { params: { id: route.search.like } },
+    },
+  },
 })
   .make({
     init: () => null,
@@ -198,18 +208,22 @@ export const NewPriceChange = Html.component({
       const { today } = words;
       const { titles } = texts;
 
-      const filling = (choices: PriceChangeChoices) => {
+      const filling = (choices: PriceChangeChoices, former: PriceChangeView | null) => {
         const { currencies: offered, noticeDays } = choices;
-        const notice = { on: today, reason: {} };
+        const notice = former === null ? { on: today, reason: {} } : former.notice && { ...former.notice, on: today };
+        const earliest = earliestOf({ today, days: noticeDays }, notice);
         const initial: Values = {
-          change: {
-            _tag: "Held",
-            of: blank.Services,
-            currency: offered[0]?.code ?? "",
-            present: null,
-            price: blankPrice.RaisedByShare,
-          },
-          day: earliestOf({ today, days: noticeDays }, notice),
+          change:
+            former?.change._tag === "Held"
+              ? former.change
+              : {
+                  _tag: "Held",
+                  of: blank.Services,
+                  currency: offered[0]?.code ?? "",
+                  present: null,
+                  price: blankPrice.RaisedByShare,
+                },
+          day: former === null ? earliest : max(former.day, earliest),
           sparesUnlisted: false,
           sparesPromoted: true,
           notice,
@@ -274,7 +288,14 @@ export const NewPriceChange = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
-            Loaded(h, words, h.queries.choices, filling),
+            h.props.route.search.like === undefined
+              ? Loaded(h, words, h.queries.choices, (choices) => filling(choices, null))
+              : Loaded(
+                  h,
+                  words,
+                  AsyncResult.all({ choices: h.queries.choices, former: h.queries.former }),
+                  ({ choices, former }) => filling(choices, former),
+                ),
             LastLook(h, {
               props: { asked },
               onEmit: { Closed: () => Message.Closed(), Planned: ({ id }) => Message.Planned({ id }) },
@@ -283,4 +304,4 @@ export const NewPriceChange = Html.component({
       });
     },
   })
-  .pipe(Component.provide([...planningLayers]));
+  .pipe(Component.provide([...planningLayers, GetPriceChange.layer]));

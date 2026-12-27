@@ -45,7 +45,10 @@ export const relations = defineRelations(schema, (r) => ({
   emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
   mistakes: { customer: r.one.customers({ from: r.mistakes.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
-  settingDrafts: { admin: r.one.admins({ from: r.settingDrafts.adminId, to: r.admins.id }) },
+  settingDrafts: {
+    admin: r.one.admins({ from: r.settingDrafts.adminId, to: r.admins.id }),
+    plan: r.one.settingPlans({ from: r.settingDrafts.planId, to: r.settingPlans.id }),
+  },
   connectionSecrets: { admin: r.one.admins({ from: r.connectionSecrets.adminId, to: r.admins.id }) },
   productDrafts: { admin: r.one.admins({ from: r.productDrafts.adminId, to: r.admins.id }) },
   productTrials: {
@@ -55,6 +58,8 @@ export const relations = defineRelations(schema, (r) => ({
   },
   productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
+  taxReturns: { filings: r.many.taxFilings({ from: r.taxReturns.id, to: r.taxFilings.returnId }) },
+  taxFilings: { admin: r.one.admins({ from: r.taxFilings.adminId, to: r.admins.id }) },
   booksHandovers: { admin: r.one.admins({ from: r.booksHandovers.adminId, to: r.admins.id }) },
   dailyEntries: {
     run: r.one.dailyRuns({ from: r.dailyEntries.runId, to: r.dailyRuns.id, optional: false }),

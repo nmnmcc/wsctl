@@ -148,7 +148,7 @@ const stay = Effect.fnUntraced(function* (person: Person) {
   yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), eq(tokens.purpose, "keep")));
   const kept = yield* writer
     .update(users)
-    .set({ secondStepsEndAt: null })
+    .set({ secondStepsEndAt: null, secondStepsEndById: null })
     .where(and(eq(users.id, person.id), isNotNull(users.secondStepsEndAt)))
     .returning({ id: users.id });
   return Array.isReadonlyArrayNonEmpty(kept);

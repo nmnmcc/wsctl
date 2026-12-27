@@ -17,6 +17,8 @@ export const campaigns: StaffTexts["campaigns"] = {
   recipients: "Destinatários",
   name: "Nome interno",
   conditions: "Condições",
+  fromMailing: "Usar as condições de um envio em massa",
+  replacesConditions: "Substitui as condições abaixo",
   status: "Status",
   countries: "Países",
   languages: "Idiomas",
@@ -37,6 +39,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   atMost: "No máximo",
   noLimit: "sem limite",
   cycles: "Ciclos de cobrança",
+  left: "Clientes restantes",
   fit: (count: Count) =>
     plural(count, {
       one: `${count.text} cliente correspondente`,

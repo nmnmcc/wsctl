@@ -132,6 +132,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "暫停未付款的服務" },
     unsuspendWhenPaid: { label: "付款後恢復服務" },
+    sparesUnreached: { label: "略過未收到最近一封帳單郵件的客戶", help: "送達前不暫停也不刪除" },
     terminateAfter: { label: "刪除未付款的服務", help: "連同全部資料" },
     cancelOrdersAfter: { label: "取消未付款的訂單" },
     remindLastDay: { label: "提醒服務的最後一天" },

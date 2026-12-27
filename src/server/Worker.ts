@@ -7,7 +7,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import type { DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
+import type { AdminId, DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import { isHandWork, Job, type ServiceJob } from "#domain/Job";
 import type { Trouble } from "#domain/Trouble";
 
@@ -34,6 +34,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
+import * as Logins from "./Logins.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
@@ -51,6 +52,7 @@ import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
+import * as SettingsPlans from "./SettingsPlans.ts";
 import * as SiteBackups from "./SiteBackups.ts";
 import * as SiteMail from "./SiteMail.ts";
 import * as Staff from "./Staff.ts";
@@ -127,6 +129,9 @@ const perform = Job.match({
   Compare: ({ serverId }) => Comparison.check(serverId),
   EndTrial: ({ trialId }) => Trials.end(trialId),
   Publish: Products.publishDue,
+  PublishRules: ({ planId }) => SettingsPlans.publish(planId),
+  Leave: Departures.leaveDue,
+  EndSecondSteps: Credentials.takeSecondSteps,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   RenewForOther: RenewalsForOthers.make,
@@ -178,6 +183,9 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   return { _tag: "Again", trouble };
 };
 
+const nameOfColleague = ({ leaverId }: { readonly leaverId: AdminId }) =>
+  Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name);
+
 const serverNameOf = ({ serverId }: { readonly serverId: ServerId }) =>
   Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
     asked,
@@ -211,7 +219,10 @@ const subjectOf = Job.match({
   Compare: serverNameOf,
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
-  HandOver: ({ leaverId }) => Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name),
+  PublishRules: ({ planId }) => inquiry(SettingsPlans.nameOf(planId)),
+  Leave: nameOfColleague,
+  EndSecondSteps: ({ userId: id }) => Effect.map(inquiry(Logins.byPerson({ _tag: "User", id })), ({ email }) => email),
+  HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -367,6 +378,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Dispatches.order, "No reports were sent");
     yield* everyMinute(Products.retireDue, "The sale of no product was ended");
     yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
+    yield* everyMinute(SettingsPlans.order, "No change of the settings was ordered to be published");
     yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");
     yield* everyMinute(Staff.tellOfKeys, "Nobody was told of a key that ends soon");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");

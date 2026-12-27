@@ -133,6 +133,9 @@ export type ExportId = typeof ExportId.Type;
 export const DispatchId = id().pipe(Schema.brand("DispatchId"));
 export type DispatchId = typeof DispatchId.Type;
 
+/** A tax return that the operator files again and again. */
+export const TaxReturnId = id().pipe(Schema.brand("TaxReturnId"));
+export type TaxReturnId = typeof TaxReturnId.Type;
 /** Entries of the books that were handed over together. */
 export const BooksHandoverId = id().pipe(Schema.brand("BooksHandoverId"));
 export type BooksHandoverId = typeof BooksHandoverId.Type;
@@ -425,6 +428,10 @@ export type PayableId = typeof PayableId.Type;
 
 export const BackupRunId = id().pipe(Schema.brand("BackupRunId"));
 export type BackupRunId = typeof BackupRunId.Type;
+
+/** Rules of the operator that are to hold from the same time on. */
+export const SettingsPlanId = id().pipe(Schema.brand("SettingsPlanId"));
+export type SettingsPlanId = typeof SettingsPlanId.Type;
 
 export const TrialId = id().pipe(Schema.brand("TrialId"));
 export type TrialId = typeof TrialId.Type;

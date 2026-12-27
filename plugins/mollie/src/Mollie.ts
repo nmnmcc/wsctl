@@ -41,6 +41,8 @@ const toMollie = (money: Money.Money) =>
 const fromMollie = ({ currency, value }: typeof Amount.Type) =>
   Money.fromDecimal(value, currency, decimalsOf(currency), "Mollie");
 
+/** The website that a key is for. */
+const Profile = Schema.Struct({ id: Schema.String, mode: Schema.String, name: Schema.String });
 const Refund = Schema.Struct({ id: Name, status: Schema.String, amount: Amount });
 
 const Chargeback = Schema.Struct({
@@ -372,6 +374,8 @@ export const mollie = Gateway.make({
     return {
       isTest: String.startsWith("test_")(Redacted.value(apiKey)),
       trial: Effect.asVoid(get(Schema.Struct({}), "/methods")).pipe(Effect.withSpan("Mollie.trial")),
+      // What was made with the key for tests is not there with the other one.
+      merchant: Effect.map(get(Profile, "/profiles/me"), ({ id, mode, name }) => ({ id: `${id} ${mode}`, name })),
 
       checkout: Effect.fn("Mollie.checkout")(function* (payable) {
         const { cancelUrl, description, holder, notifyUrl, payableId, payer, returnUrl } = payable;

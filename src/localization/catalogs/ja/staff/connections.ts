@@ -25,6 +25,15 @@ export const connections: StaffTexts["connections"] = {
     cost: "費用",
     yearly: "年間費用",
   },
+  carried: {
+    delivered: "今月の配信済み",
+    failed: "今月の失敗",
+    documents: "書類",
+    document: "書類",
+    givenAt: "引き渡し",
+    took: "所要時間",
+    state: "状態",
+  },
   states: {
     good: "正常",
     unused: "未使用",
@@ -67,6 +76,7 @@ export const connections: StaffTexts["connections"] = {
   passed: "合格",
   untested: "テスト未実施",
   configuration: "設定",
+  merchant: "アカウント",
   noticesTo: "通知用のアドレス",
   secrets: "認証情報",
   changedAt: "入力日",

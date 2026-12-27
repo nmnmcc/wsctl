@@ -135,6 +135,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspender serviços não pagos" },
     unsuspendWhenPaid: { label: "Reativar após o pagamento" },
+    sparesUnreached: {
+      label: "Ignorar clientes que não receberam o último e-mail de fatura",
+      help: "Sem suspensão nem exclusão até a entrega de um e-mail",
+    },
     terminateAfter: { label: "Excluir serviços não pagos", help: "Com todos os dados" },
     cancelOrdersAfter: { label: "Cancelar pedidos não pagos" },
     remindLastDay: { label: "Lembrar do último dia de um serviço" },

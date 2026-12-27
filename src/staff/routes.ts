@@ -98,6 +98,7 @@ import {
   StaffNoteVersionId,
   StoreId,
   TaskListId,
+  TaxReturnId,
   TaxRuleId,
   TemplateId,
   TemplateVersionId,
@@ -441,7 +442,8 @@ export const StaffRoute = Route.union({
   PriceChanges: Route.make("/admin/price-changes", {
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
   }),
-  NewPriceChange: Route.make("/admin/price-changes/new"),
+  /** With one that was withdrawn, as which the form begins. */
+  NewPriceChange: Route.make("/admin/price-changes/new", { search: { like: Schema.optionalKey(PriceChangeId) } }),
   PriceChange: Route.make("/admin/price-changes/:id", {
     params: { id: PriceChangeId },
     search: {
@@ -1074,6 +1076,14 @@ export const StaffRoute = Route.union({
       country: Schema.optionalKey(CountryCode),
     },
   }),
+  /** One of them, and one of its periods, stand beside the list. */
+  TaxReturns: Route.make("/admin/tax-returns", {
+    search: {
+      open: Schema.optionalKey(TaxReturnId),
+      from: Schema.optionalKey(CalendarDate),
+      form: editing(TaxReturnId),
+    },
+  }),
   NewExport: Route.make("/admin/exports/new"),
   Export: Route.make("/admin/exports/:id", { params: { id: ExportId }, search: dispatching }),
 
@@ -1349,6 +1359,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Report: "reports",
   Exports: "reports",
   Books: "billing",
+  TaxReturns: "billing",
   NewExport: "reports",
   Export: "reports",
   Log: "logs",

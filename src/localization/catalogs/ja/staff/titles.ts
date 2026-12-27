@@ -195,6 +195,7 @@ export const titles: StaffTexts["titles"] = {
   NewExport: "新しいエクスポート",
   Export: "エクスポート",
   Books: "仕訳",
+  TaxReturns: "税務申告",
   Log: "記録",
   LogEntry: "記録の詳細",
   DomainFindings: "レジストラとの差異",

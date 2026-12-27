@@ -76,7 +76,8 @@ If you come from another billing system, look here first.
 - **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of
   wsctl](integrations.md#links-back-to-wsctl).
 - **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
-  DATEV, for the program of your accountant. It does not keep a general ledger or file the tax return of any country.
+  DATEV, for the program of your accountant. It does not keep a general ledger. It tells you [when a
+  tax return is due and with which figures](operating.md#tax-returns), but files none.
 - **Its e-invoices follow the European standard.** It writes them after EN 16931, as XRechnung, Factur-X and ZUGFeRD,
   and delivers them through Peppol with e-invoice.be as its access point. It does not write the variants of Peppol of
   Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals, and it

@@ -216,6 +216,24 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
     }),
   );
 
+  test.effect("narrows down to those with whom something is agreed, also with their group, and counts them", () =>
+    Effect.gen(function* () {
+      const { id: clubs } = yield* World.addGroup("Clubs", { overdueExempt: true });
+      yield* World.addCustomer("Ada");
+      yield* World.addCustomer("Kim", { groupId: clubs });
+      yield* World.addCustomer("Lena", { overdueExempt: true, lateFeeExempt: true });
+      yield* World.addCustomer("Noor", { noticeExempt: true });
+      assert.deepStrictEqual(yield* all({ term: "overdueExempt", order: "name" }), [["Kim", "Lena"]]);
+      assert.deepStrictEqual(yield* all({ term: "lateFeeExempt" }), [["Lena"]]);
+      World.isWith(yield* inquiry(Accounts.terms), {
+        overdueExempt: 2,
+        lateFeeExempt: 1,
+        noticeExempt: 1,
+        chargeExempt: 0,
+      });
+    }),
+  );
+
   test.effect("finds customers by their domains and numbers, and counts how many of them are in each part", () =>
     Effect.gen(function* () {
       const { id: lena } = yield* World.addCustomer("Lena", { taxId: "DE 811 569 869" });

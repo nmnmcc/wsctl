@@ -194,6 +194,7 @@ export const titles = {
   NewExport: "New export",
   Export: "Export",
   Books: "Books",
+  TaxReturns: "Tax returns",
   Log: "Logs",
   LogEntry: "Entry",
   DomainFindings: "Differences at registrars",

@@ -28,6 +28,10 @@ export type TermsChange = typeof TermsChange.Type;
 export const Term = Schema.Literals(Struct.keys(Terms.fields));
 export type Term = typeof Term.Type;
 
+/** With how many customers each of them is agreed, for themselves or for their group. Closed accounts do not count. */
+export const TermCounts = Schema.Record(Term, Schema.Int);
+export type TermCounts = typeof TermCounts.Type;
+
 /** Those that can hold for everyone in a group too, whatever their own account says. */
 export const GroupTerms = Terms.mapFields(Struct.pick(["overdueExempt", "separateInvoices", "separateLines"]));
 export const GroupTerm = Schema.Literals(Struct.keys(GroupTerms.fields));

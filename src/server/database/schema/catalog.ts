@@ -207,6 +207,8 @@ export const serverChecks = snakeCase.table(
     isAnswering: boolean(),
     /** When that began. */
     since: instant(),
+    /** Whether there is an issue about that it does not answer, so that no other one is begun for it. */
+    hasIssue: boolean().notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.serverId, t.check] }),

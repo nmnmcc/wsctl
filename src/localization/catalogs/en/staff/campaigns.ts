@@ -16,6 +16,8 @@ export const campaigns = {
   recipients: "Recipients",
   name: "Internal name",
   conditions: "Conditions",
+  fromMailing: "Take conditions from a mailing",
+  replacesConditions: "Replaces the conditions below",
   status: "Status",
   countries: "Countries",
   languages: "Languages",
@@ -36,6 +38,8 @@ export const campaigns = {
   atMost: "At most",
   noLimit: "no limit",
   cycles: "Billing cycles",
+  /** How many customers a condition and those before it leave. */
+  left: "Customers left",
   fit: (count: Count) =>
     plural(count, { one: `${count.text} matching customer`, other: `${count.text} matching customers` }),
   everyone: "All customers",

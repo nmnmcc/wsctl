@@ -23,6 +23,19 @@ export const Publication = SettingsChange.mapFields(Struct.assign(saying));
 export const GuardedPublication = RulesChange.mapFields(Struct.assign(saying));
 export type GuardedPublication = typeof GuardedPublication.Type;
 
+/** The rules that wsctl can publish by itself. Whoever publishes the others has to say at that moment who they are. */
+export const PlannedRule = Schema.Literals(Struct.keys(SettingsChange.fields));
+export type PlannedRule = typeof PlannedRule.Type;
+
+/** When some rules of the draft are to hold. */
+export const SettingsPlan = Schema.Struct({
+  rules: Schema.UniqueArray(PlannedRule).check(Schema.isMinLength(1)),
+  /** Without a time they wait until somebody publishes them. */
+  at: Schema.NullOr(Schema.DateTimeUtc),
+  ...saying,
+});
+export type SettingsPlan = typeof SettingsPlan.Type;
+
 /** What the administrators want to change and have not published. All of them share it. */
 export const SettingsDraft = Schema.Struct({
   /** The rules that would change, as they would be. */
@@ -34,6 +47,8 @@ export const SettingsDraft = Schema.Struct({
       /** Without a name it was somebody who is no administrator any more. */
       admin: Schema.NullOr(Schema.String),
       changedAt: Schema.DateTimeUtc,
+      /** When it is published by itself, if somebody wanted that. */
+      publishAt: Schema.NullOr(Schema.DateTimeUtc),
     }),
   ),
 });

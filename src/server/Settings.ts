@@ -54,7 +54,7 @@ export const view = Effect.map(Office, ({ settings: rules }) => rules);
 /**
  * The rules as they are at this moment, which the operation may have begun before. Nobody else changes them meanwhile.
  */
-const locked = Effect.gen(function* () {
+export const locked = Effect.gen(function* () {
   const writer = yield* Writer;
   const stored = yield* writer.select(storedSettings).from(settings).where(eq(settings.key, settingsKey)).for("update");
   return yield* decodeSettings(stored);
@@ -174,7 +174,7 @@ const unfitting = {
   invoiceNumbers: "numbers_alike",
   untaxedReason: "exemption_unexplained",
 } as const;
-const verified = (rules: KeptSettings) =>
+export const verified = (rules: Parameters<typeof misfits>[0]) =>
   Option.match(Array.head(misfits(rules)), {
     onNone: () => Effect.void,
     onSome: ({ rule }) => refuse(unfitting[rule]),
@@ -228,9 +228,14 @@ const lifetimes: ReadonlyArray<RuleName> = [
   "staffSessionHours",
 ];
 
+/** What some rules are called. */
+export const namesOf = Effect.fnUntraced(function* (rules: ReadonlyArray<RuleName>) {
+  const { format, messages } = yield* officeWording;
+  return format.list(Array.map(rules, (rule) => messages.settings.setting[rule].label));
+});
+
 /** Saves some of the rules, or all, which makes a version if any is another than before. The log names those. */
 export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given }: GuardedPublication) {
-  const { format, messages } = yield* officeWording;
   const now = yield* locked;
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...(yield* placed(given)) };
@@ -247,9 +252,8 @@ export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given 
   // What is now as it was to be does not wait any more.
   yield* drop(met(yield* waiting, after));
   if (Array.isReadonlyArrayNonEmpty(Array.intersection(changed, lifetimes))) yield* Sessions.shorten(next);
-  const names = Array.map(changed, (rule) => messages.settings.setting[rule].label);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
-  yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });
+  yield* audit({ _tag: "RecordSaved", record: "settings", name: yield* namesOf(changed) });
   return number;
 });
 
@@ -275,7 +279,8 @@ export const draft = Effect.fn("Settings.draft")(function* (given: RulesChange) 
     .values(rows)
     .onConflictDoUpdate({
       target: settingDrafts.rule,
-      set: { value: sql`excluded.value`, adminId: who, changedAt },
+      // Whoever wanted it published at a time had not seen this.
+      set: { value: sql`excluded.value`, adminId: who, changedAt, planId: null },
     });
 });
 
@@ -317,14 +322,15 @@ const admin = { columns: { name: true } } as const;
 export const drafted = Effect.gen(function* () {
   const { read } = yield* Database;
   const rows = yield* read.query.settingDrafts.findMany({
-    with: { admin },
+    with: { admin, plan: { columns: { publishAt: true, isOrdered: true } } },
     orderBy: { changedAt: "desc", rule: "asc" },
   });
   return {
     rules: yield* Effect.orDie(decodeSome(together(rows))),
-    changes: Array.map(rows, ({ admin: by, changedAt, rule }) => ({
+    changes: Array.map(rows, ({ admin: by, changedAt, plan, rule }) => ({
       rule,
       changedAt,
+      publishAt: plan === null || plan.isOrdered ? null : plan.publishAt,
       admin: by?.name ?? null,
     })),
   } satisfies SettingsDraft;

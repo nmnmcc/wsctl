@@ -100,7 +100,15 @@ import {
   registrar,
 } from "./Jobs.ts";
 import { holding } from "./Keeping.ts";
-import { type Condition, quietUntil, serviceIn, suspendedAfter, unawaited, unpaidFor } from "./LateServices.ts";
+import {
+  type Condition,
+  isReached,
+  quietUntil,
+  serviceIn,
+  suspendedAfter,
+  unawaited,
+  unpaidFor,
+} from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
@@ -908,12 +916,12 @@ const plannedChanges = part({
 const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
-    (after, { today }) =>
+    (after, { settings, today }) =>
       Effect.gen(function* () {
         const { read } = yield* Database;
         return yield* read.query.services.findMany({
           columns: { id: true },
-          where: suspendedAfter(after, today, yield* Holds.Released),
+          where: suspendedAfter(after, today, yield* Holds.Released, settings),
         });
       }),
   ),
@@ -924,12 +932,16 @@ const suspensions = part({
 const terminations = part({
   find: onlyIf(
     ({ settings }) => settings.terminateAfter,
-    (after, { today }) =>
+    (after, { settings, today }) =>
       Effect.gen(function* () {
         const { read } = yield* Database;
         const services = yield* read.query.services.findMany({
           columns: { id: true, suspension: true },
-          where: { status: "suspended", ...unpaidFor(after, today, unawaited(yield* Holds.Released)) },
+          where: {
+            status: "suspended",
+            ...unpaidFor(after, today, unawaited(yield* Holds.Released)),
+            ...(settings.sparesUnreached ? { customer: isReached } : {}),
+          },
         });
         // Staff decide about what staff have suspended.
         return Array.filter(services, ({ suspension }) => suspension?._tag === "Overdue");

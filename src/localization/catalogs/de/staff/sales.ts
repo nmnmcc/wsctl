@@ -515,6 +515,7 @@ export const sales: StaffTexts["sales"] = {
     store: "Preis im Shop",
     withdraw: "Zurückziehen",
     withdrawing: "Preisänderung zurückziehen",
+    again: "Erneut planen",
     kept: "Preise bleiben, wie sie sind; keine E-Mail dazu",
     unreached: "Nicht erreicht",
     told: "E-Mails",

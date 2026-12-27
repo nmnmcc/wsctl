@@ -249,6 +249,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "郵件", charges: "扣款", services: "服務" },
       daysBefore: (count: Count) => plural(count, { other: `天前` }),
       daysAfter: (count: Count) => plural(count, { other: `天後` }),
+      except: (customers: Count) => plural(customers, { other: `${customers.text} 位客戶除外` }),
       addNotice: "新增逾期通知",
       removeNotice: "移除逾期通知",
       always: "一律開啟",

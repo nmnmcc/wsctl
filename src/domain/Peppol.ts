@@ -6,9 +6,10 @@
  */
 import { Schema, String, Struct } from "effect";
 
-import { DeliveryId } from "./Ids.ts";
+import { DeliveryId, InvoiceId } from "./Ids.ts";
 import { LeitwegId } from "./LeitwegId.ts";
 import { expects, fitting } from "./Problem.ts";
+import { CustomerName } from "./Reference.ts";
 import { OptionalCode } from "./Text.ts";
 import { DocumentKind } from "./Vocabulary.ts";
 
@@ -135,10 +136,39 @@ export const DeliveryStep = Schema.Struct({
 });
 export type DeliveryStep = typeof DeliveryStep.Type;
 
+/** The documents of which it can tell. */
+const Carried = DocumentKind.pick(["invoice", "credit_note", "debit_note"]);
+
+/** So many documents are named at an access point, the latest first. The rest is at the invoices. */
+export const mostCarried = 10;
+
+/** What an access point has been given for customers, for those who may see invoices. */
+export const CarriedDocuments = Schema.Struct({
+  /** How many documents came to which state among those that it was given since the month began. */
+  month: Schema.Record(DeliveryState, Schema.Int),
+  /** How many customers have ever been sent something through it. */
+  customers: Schema.Int,
+  latest: Schema.Array(
+    Schema.Struct({
+      id: DeliveryId,
+      invoiceId: InvoiceId,
+      kind: Carried,
+      number: Schema.String,
+      customer: CustomerName,
+      state: DeliveryState,
+      /** When the access point got it. */
+      givenAt: Schema.DateTimeUtc,
+      /** When it arrived, or was known not to. */
+      endedAt: Schema.NullOr(Schema.DateTimeUtc),
+    }),
+  ),
+});
+export type CarriedDocuments = typeof CarriedDocuments.Type;
+
 /** How a document of an invoice went through Peppol, with every step, the newest first. */
 export const DeliveryView = Schema.Struct({
   id: DeliveryId,
-  kind: DocumentKind.pick(["invoice", "credit_note", "debit_note"]),
+  kind: Carried,
   number: Schema.String,
   state: DeliveryState,
   steps: Schema.Array(DeliveryStep),

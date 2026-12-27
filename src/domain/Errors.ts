@@ -128,6 +128,10 @@ export const ProgramRule = Schema.Literals([
   "auth_code_required",
   "block_own_address",
   "books_month_running",
+  /** It lasts until today or longer. */
+  "tax_period_running",
+  /** Which periods and which taxes it is about stays as it is. */
+  "tax_return_filed",
   "books_not_set_up",
   "books_nothing_open",
   "books_rate_without_account",
@@ -214,6 +218,7 @@ export const ProgramRule = Schema.Literals([
   "module_refused",
   "module_settings_incomplete",
   "module_unavailable",
+  "merchant_differs",
   "module_unreachable",
   "news_subject_out",
   "nothing_to_invoice",
@@ -259,6 +264,8 @@ export const ProgramRule = Schema.Literals([
   "transfers_not_sepa",
   "note_not_yours",
   "permission_not_yours",
+  "permission_lost",
+  "planner_signed_out",
   "copies_not_yours",
   "copies_beyond_website",
   "permission_beyond_website",

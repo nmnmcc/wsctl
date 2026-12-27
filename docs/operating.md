@@ -326,6 +326,13 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 - The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
   publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
+A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
+first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
+wait for somebody again, and so does another change of it, as nobody has said when that is to hold. The rules without a tick
+cannot wait for a time, because somebody has to say who they are for them. A plan ends as well when whoever made it is [signed
+out everywhere](security.md#how-long-and-where), such as with a new password or when they leave. If a rule does not fit the others any more when its
+time comes, nothing is published, and it stands under [**Failed jobs**](#work-in-the-background).
+
 **Search settings** finds a rule by its name, wherever it is set. The first page of **Settings** then lists what was found with the
 value, what it was **Before** if the draft has another, and the page where it is set. A switch, a choice or a number can be
 changed in that list, and **Save** puts all that you changed into the draft. What takes more, such as a text in several
@@ -569,7 +576,8 @@ lines, credit and debit notes, payments and refunds, and of quotes, billable ite
 there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
-which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+which it falls. A day can also be **in the last** or **in the next** days, counted from the day on which the file is made, such as
+the payments of the last 30 days, so that the same export serves every month. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
 
 Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
 file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an
@@ -660,6 +668,33 @@ Each month has two files:
   by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
 
 No other format is written.
+
+## Tax returns
+
+**Reports → Books → Tax returns** has the returns that you file, each with its periods until today: what is due when, what was
+charged, and which of them you have filed. wsctl knows the law of no country and files nothing itself. **New tax return**
+takes what yours tells you:
+
+- the period: a month, a quarter or a year, and the first one that you file here;
+- the taxes: those charged to buyers in some countries, those charged to all others, or what was sold under
+  [reverse charge](billing.md#reverse-charge);
+- when it is due: so many months after the month in which the period ends, and on which day of that month. A month that is
+  shorter has it on its last day.
+
+A company in Germany that also files at the one-stop shop of the European Union would have one return with the taxes
+charged in Germany, one with those charged in all countries except Germany, and one with what it sold under reverse charge.
+
+The figures are those of the report **Taxes**: by country, tax and rate, with how many documents are behind them, on the day on
+which an invoice was paid. A return that wants the day of the invoice instead needs the figures of your accountant.
+
+Once a period is over, file the return with your authority, and press **Mark as filed**, with a note such as its reference. The figures
+of that day are kept with it. If they are others later, for example because a transfer of the last day of the period was entered
+after it, the period says **Changed since filing** and shows both. File a correction, and mark the period again. **Undo
+filing** in its menu takes back a mark that was a mistake. As long as anything is filed, the period, the taxes and the first period of
+the return stay as they are, and it cannot be deleted; give it a **Last period** once you no longer file it.
+
+Whoever may see billing sees all of this, and **Change** of billing is needed for the rest. The report on taxes shows the
+returns of its days as well.
 
 ## Where files are kept
 

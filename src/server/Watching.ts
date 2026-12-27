@@ -1,9 +1,11 @@
 /** Looks every minute how the servers are, so that whoever opens the page about the network asks none of them. */
-import { and, eq, lte, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Equal, Predicate } from "effect";
+import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Equal, Predicate, Record, Struct } from "effect";
 
+import { Language } from "#domain/Language";
 import type { Vitals } from "#domain/Servers";
 import { slotAt, slotsShown } from "#domain/Systems";
+import type { Translated } from "#domain/Translated";
 import type { ServerCheck } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
@@ -11,7 +13,9 @@ import { Database, Writer } from "./database/Database.ts";
 import { serverChecks, servers, serverSoundings, serverVitals } from "./database/schema/index.ts";
 import { mailStaff } from "./Jobs.ts";
 import { Probe } from "./modules/Probe.ts";
+import * as Network from "./Network.ts";
 import { audit, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** Where each can be asked. Mail is there where programs fetch it, as a server takes mail for others at any time. */
 const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<ServerCheck, number>;
@@ -75,7 +79,7 @@ const noteChanges = Effect.fnUntraced(function* (server: Watched, changes: Reado
   const noted = yield* Effect.filter(changes, ({ check, isAnswering }) =>
     writer
       .update(serverChecks)
-      .set({ isAnswering, since: now })
+      .set({ isAnswering, since: now, hasIssue: false })
       .where(
         and(
           eq(serverChecks.serverId, server.id),
@@ -96,6 +100,56 @@ const noteChanges = Effect.fnUntraced(function* (server: Watched, changes: Reado
     Array.filter(noted, ({ before, isAnswering }) => isAnswering && before !== null),
     true,
   );
+});
+
+/** An outage that lasts so long is no server that is only started anew. */
+const patience = Duration.minutes(10);
+
+/** What an outage is called in every language, by what does not answer. Customers may read it one day. */
+const outageTitle = (parts: ReadonlyArray<ServerCheck>) =>
+  Effect.map(Office, ({ settings }): Translated =>
+    Record.fromIterableWith(Language.literals, (language) => {
+      const { format, messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+      const named = Array.map(parts, (part) => messages.vocabulary.serverPart[part]);
+      return [language, messages.feed.outage(format.list(named))];
+    }),
+  );
+
+/**
+ * Begins an issue about a server that has not answered for a while, with all that is known of it. It is a draft, so that
+ * nobody but staff sees it until one of them has something to say. There is none if staff have told of the server already,
+ * such as of work on it.
+ */
+const draftIssue = Effect.fnUntraced(function* (server: Watched) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { check, hasIssue, isAnswering, serverId, since } = serverChecks;
+  const isOf = eq(serverId, server.id);
+  const silent = yield* writer
+    .select({ check, hasIssue, since })
+    .from(serverChecks)
+    .where(and(isOf, eq(isAnswering, false)))
+    .orderBy(asc(check))
+    .for("update");
+  const begun = Array.filter(Array.map(silent, Struct.get("since")), Predicate.isNotNull);
+  if (!Array.isReadonlyArrayNonEmpty(begun) || Array.some(silent, Struct.get("hasIssue"))) return;
+  const startsAt = Array.reduce(begun, now, (earliest, begin) => DateTime.min(earliest, begin));
+  if (DateTime.isGreaterThan(startsAt, DateTime.subtractDuration(now, patience))) return;
+  if (yield* Network.isTold(server.id)) return;
+  yield* writer
+    .update(serverChecks)
+    .set({ hasIssue: true })
+    .where(and(isOf, eq(isAnswering, false)));
+  const parts = Array.map(silent, Struct.get("check"));
+  yield* Network.addIssue({
+    title: yield* outageTitle(parts),
+    kind: "outage",
+    serverId: server.id,
+    parts,
+    priority: "high",
+    startsAt,
+    update: null,
+  });
 });
 
 interface Sounding {
@@ -176,6 +230,7 @@ const look = Effect.fnUntraced(function* (server: Watched) {
       if (Array.isReadonlyArrayNonEmpty(found)) yield* noteSoundings(server, found);
       if (Array.isReadonlyArrayNonEmpty(changed)) yield* noteChanges(server, changed);
       if (!isSameVitals) yield* noteVitals(server, vitals);
+      if (Array.some(found, ({ isAnswering }) => !isAnswering)) yield* draftIssue(server);
     }),
   );
 });

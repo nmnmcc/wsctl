@@ -131,6 +131,25 @@ export const addIssue = Effect.fn("Network.addIssue")(function* ({ update, ...in
   return id;
 });
 
+/** Whether there is an issue about a server that has begun and is not over, be it a draft. */
+export const isTold = Effect.fn("Network.isTold")(function* (serverId: ServerId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.networkIssues.findFirst({
+    where: {
+      serverId,
+      startsAt: { lte: now },
+      AND: [
+        { OR: [{ status: { isNull: true } } as const, { status: { ne: "resolved" } }] },
+        // Work that was planned is over at its end.
+        { OR: [{ endsAt: { isNull: true } } as const, { endsAt: { gt: now } }] },
+      ],
+    },
+    columns: { id: true },
+  });
+  return found !== undefined;
+});
+
 export const editIssue = Effect.fn("Network.editIssue")(function* (id: NetworkIssueId, input: NetworkIssueEdit) {
   const writer = yield* Writer;
   const { now } = yield* Office;

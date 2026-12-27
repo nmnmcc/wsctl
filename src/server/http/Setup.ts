@@ -25,6 +25,7 @@ import * as Sequences from "../Sequences.ts";
 import * as Servers from "../Servers.ts";
 import * as ServerServices from "../ServerServices.ts";
 import * as Settings from "../Settings.ts";
+import * as SettingsPlans from "../SettingsPlans.ts";
 import * as SetupState from "../SetupState.ts";
 import * as SiteClosings from "../SiteClosings.ts";
 import * as Systems from "../Systems.ts";
@@ -50,6 +51,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     settingsDraft: () => inquiry(Settings.drafted),
     draftSettings: ({ payload }) => operation(Settings.draft(payload)),
     draftSafeguards: ({ payload }) => operation(Settings.draft(payload)),
+    planSettings: ({ payload }) => operation(SettingsPlans.plan(payload)),
     undoDraft: ({ params }) => operation(Settings.undo(params.rule)),
     discardDraft: () => operation(Settings.undo(null)),
     settingsVersions: ({ query }) => inquiry(Settings.versions(query)),

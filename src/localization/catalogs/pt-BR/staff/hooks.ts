@@ -301,6 +301,8 @@ export const hooks: StaffTexts["hooks"] = {
     ReportsSent: "Relatórios enviados",
     BooksHandedOver: "Contabilidade entregue",
     BooksTakenBack: "Entrega da contabilidade desfeita",
+    TaxReturnFiled: "Declaração de impostos entregue",
+    TaxFilingTakenBack: "Entrega de declaração desfeita",
     DailyWorkDone: "Tarefas diárias concluídas",
     InvoiceDeferred: "Vencimento de fatura adiado",
     InvoiceResent: "Fatura enviada de novo",

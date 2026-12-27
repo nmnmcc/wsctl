@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Exit, Schema, Stream, String } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -115,6 +115,22 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
         ["Jürgen Weiß"],
       );
       assert.deepStrictEqual(yield* namesOf([{ column: "registeredOn", test: "until", value: "2000-01-01" }]), []);
+    }),
+  );
+
+  test.effect("ask for days around today, so that they find something else tomorrow", () =>
+    Effect.gen(function* () {
+      const days = ["2025-01-07", "2025-01-08", "2025-01-15", "2025-01-22", "2025-01-23"];
+      yield* Effect.forEach(days, (day) =>
+        World.addCustomer(day, { createdAt: DateTime.makeUnsafe(`${day}T12:00:00Z`) }),
+      );
+      const lately = namesOf([{ column: "registeredOn", test: "last", value: 7 }]);
+      const soon = namesOf([{ column: "registeredOn", test: "next", value: 7 }]);
+      assert.deepStrictEqual(yield* lately, ["2025-01-08", "2025-01-15"]);
+      assert.deepStrictEqual(yield* soon, ["2025-01-15", "2025-01-22"]);
+      yield* World.setDay("2025-01-16");
+      assert.deepStrictEqual(yield* lately, ["2025-01-15"]);
+      assert.deepStrictEqual(yield* soon, ["2025-01-22", "2025-01-23"]);
     }),
   );
 
@@ -276,6 +292,9 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
     assert.isFalse(isTaken(["domain"], [{ column: "recurring", test: "contains", value: "a" }]));
     assert.isFalse(isTaken(["domain"], [{ column: "registrar", test: "is", value: "No Name" }]));
     assert.isFalse(isTaken(["domain"], [{ column: "expiresOn", test: "from", value: "soon" }]));
+    assert.isTrue(isTaken(["domain"], [{ column: "expiresOn", test: "next", value: 30 }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "expiresOn", test: "next", value: 0 }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "domain", test: "next", value: 30 }]));
     assert.isFalse(isTaken(["domain"], Array.replicate({ column: "domain", test: "contains", value: "a" }, 6)));
   });
 

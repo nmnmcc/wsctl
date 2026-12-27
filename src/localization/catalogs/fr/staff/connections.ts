@@ -25,6 +25,15 @@ export const connections: StaffTexts["connections"] = {
     cost: "Coût",
     yearly: "Coût annuel",
   },
+  carried: {
+    delivered: "Remis ce mois-ci",
+    failed: "En échec ce mois-ci",
+    documents: "Documents",
+    document: "Document",
+    givenAt: "Transmis",
+    took: "Durée",
+    state: "Statut",
+  },
   states: {
     good: "Fonctionne",
     unused: "Pas encore utilisée",
@@ -88,6 +97,7 @@ export const connections: StaffTexts["connections"] = {
   passed: "Réussi",
   untested: "Aucun test",
   configuration: "Configuration",
+  merchant: "Compte",
   noticesTo: "Adresse pour les notifications",
   secrets: "Identifiants",
   changedAt: "Saisie",

@@ -145,6 +145,8 @@ export const rule: Messages["rule"] = {
   campaign_not_in_state: "Impossible dans l’état de la campagne",
   block_own_address: "Adresse actuelle comprise dans ce réseau",
   books_month_running: "Mois pas encore terminé",
+  tax_period_running: "La période est encore en cours",
+  tax_return_filed: "Déjà déposée ; périodes, taxes et début ne changent plus",
   books_not_set_up: "Comptes de la comptabilité non définis",
   books_nothing_open: "Plus rien à remettre",
   books_rate_without_account: "Taux de taxe d’une facture de cette période sans compte de produits",
@@ -234,6 +236,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "Paramètre ou clé secrète manquant",
   module_unavailable:
     "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
+  merchant_differs: "Nouvelle valeur appartenant à un autre compte",
   module_unreachable:
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
@@ -289,6 +292,8 @@ export const rule: Messages["rule"] = {
   transfers_not_sepa: "SEPA réservé aux euros d’IBAN à IBAN",
   note_not_yours: "Réservé à la personne qui a écrit la note",
   permission_not_yours: "Droit absent de son propre rôle",
+  permission_lost: "Planifié par une personne qui n’en a plus le droit",
+  planner_signed_out: "Planifié par une personne qui a depuis été déconnectée partout",
   copies_not_yours: "Droit de voir le contenu de ces e-mails manquant",
   copies_beyond_website: "E-mails sur l’ensemble du compte impossibles pour un accès limité à un site",
   permission_beyond_website: "Droits sur l’ensemble du compte impossibles pour un accès limité à un site",

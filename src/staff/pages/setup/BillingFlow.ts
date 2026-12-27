@@ -1,7 +1,7 @@
 /** What happens around the day on which a renewal is due, as long as nobody pays: every step with its day. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -13,7 +13,9 @@ import { Words } from "#components/Words";
 import { noNumber } from "#domain/Problem";
 import { Renewed, SettingsForm } from "#domain/Settings";
 import type { TemplateName } from "#domain/Templates";
+import type { Term } from "#domain/Terms";
 
+import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -25,7 +27,21 @@ import { GetSettings, GetSettingsDraft } from "./Parts.ts";
 import { DraftSettings, filled, SaveSettings, saying, SectionForm, type Values } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
+class GetTerms extends UiHttpApi.QueryService<GetTerms>()("staff/GetCustomerTerms", {
+  ...queries,
+  group: "customers",
+  endpoint: "terms",
+}) {}
+
 const read = Schema.decodeOption(SettingsForm);
+
+/** What is agreed with some customers so that a step is not done for them. */
+const sparing = {
+  cancelInvoicesAfter: null,
+  remindDaysBefore: null,
+  suspendAfter: "overdueExempt",
+  terminateAfter: "overdueExempt",
+} as const;
 
 export const BillingFlow = Html.component({
   name: "BillingFlow",
@@ -35,6 +51,7 @@ export const BillingFlow = Html.component({
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
+    terms: { query: GetTerms, args: ({ reads: { visit } }) => (visit.sees("Customers") ? {} : undefined) },
   },
 })
   .make({
@@ -51,6 +68,21 @@ export const BillingFlow = Html.component({
         onSome: (draft) => draft.changes,
       });
       const said = saying(texts);
+      const spared = AsyncResult.value(h.queries.terms);
+      /** The way to those with whom it is agreed that a step is not done, if there are any. */
+      const exceptFor = (term: Term | null) =>
+        term === null
+          ? null
+          : Option.match(
+              Option.filter(Option.map(spared, Struct.get(term)), (some) => some > 0),
+              {
+                onNone: () => null,
+                onSome: (some) =>
+                  h.a
+                    .attr("href", StaffRoute.Customers.href({ search: { status: "open", term } }))
+                    .children(own.except(count(some))),
+              },
+            );
 
       /** All steps, placed as they were when the page was opened, so that none moves while its day is typed. */
       const stepsOf = (fields: Fields.Fields<never, Values>, published: SettingsForm, known: Values) => {
@@ -74,6 +106,7 @@ export const BillingFlow = Html.component({
             key: rule,
             name: label,
             about,
+            except: exceptFor(sparing[rule]),
             mail,
             place: (side === "before" ? -1 : 1) * (known[rule] ?? start),
             day: value === null ? null : dayField({ path, set, value }, side, label),
@@ -112,7 +145,7 @@ export const BillingFlow = Html.component({
           {
             key: "charge",
             name: said("chargeDaysBefore").label,
-            about: undefined,
+            except: exceptFor("chargeExempt"),
             mail: "PaymentFailed" as const,
             place: -known.chargeDaysBefore,
             day: dayField(cell("chargeDaysBefore"), "before", said("chargeDaysBefore").label),
@@ -122,7 +155,7 @@ export const BillingFlow = Html.component({
           {
             key: "again",
             name: said("chargeAgain").label,
-            about: undefined,
+            except: exceptFor("chargeExempt"),
             mail: "PaymentFailed" as const,
             place: every - known.chargeDaysBefore,
             day:
@@ -144,7 +177,7 @@ export const BillingFlow = Html.component({
           ...Array.map(Form.entriesOf(notices), (day, index) => ({
             key: `notice ${index}`,
             name: words.messages.vocabulary.pursuitStep.notice,
-            about: undefined,
+            except: exceptFor("noticeExempt"),
             mail: "InvoiceOverdue" as const,
             // One that was just added stands last.
             place: known.overdueNoticeDays[index] ?? Number.POSITIVE_INFINITY,
@@ -155,7 +188,7 @@ export const BillingFlow = Html.component({
           {
             key: "fee",
             name: said("lateFee").label,
-            about: undefined,
+            except: exceptFor("lateFeeExempt"),
             mail: null,
             place: known.lateFee?.after ?? 10,
             day:
@@ -232,6 +265,7 @@ export const BillingFlow = Html.component({
                               "rules",
                               { label: own.rules },
                               fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
+                              fields.checkbox(cell("sparesUnreached"), said("sparesUnreached")),
                               fee.value !== null &&
                                 ChargeFields(h, texts, fields, Form.at({ ...fee, value: fee.value }, "fee"), currency),
                               // A share of a small invoice may be less than what it costs to ask for it.
@@ -254,4 +288,12 @@ export const BillingFlow = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, DraftSettings.layer, SaveSettings.layer]));
+  .pipe(
+    Component.provide([
+      GetSettings.layer,
+      GetSettingsDraft.layer,
+      GetTerms.layer,
+      DraftSettings.layer,
+      SaveSettings.layer,
+    ]),
+  );

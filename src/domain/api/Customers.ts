@@ -38,7 +38,7 @@ import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Refusals, some } from "../Several.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
-import { TermsChange } from "../Terms.ts";
+import { TermCounts, TermsChange } from "../Terms.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
 import { OpenCustomerStatus } from "../Vocabulary.ts";
@@ -67,6 +67,8 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: CustomerCounts,
       error,
     }),
+    /** With how many customers something is agreed apart from the others, such as that nothing of theirs is suspended. */
+    HttpApiEndpoint.get("terms", "/customer-terms", { success: TermCounts, error }),
     /** Accounts that may belong to the same customer, two by two, the latest of the newer ones first. */
     HttpApiEndpoint.get("duplicates", "/duplicate-customers", {
       query: DuplicateFilter,

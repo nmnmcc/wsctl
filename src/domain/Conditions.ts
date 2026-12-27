@@ -3,7 +3,7 @@
  * of them and by what they have. A list that is empty asks for nothing, and
  * one with entries for any of them. Everything that is asked for must be so.
  */
-import { Schema } from "effect";
+import { Array, Equal, Schema } from "effect";
 
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { longest, Shape } from "./CustomFields.ts";
@@ -94,6 +94,22 @@ export const anyCustomer: CustomerConditions = {
   domains: [],
   fields: [],
 };
+
+/** Each of some conditions by itself, in the order in which the form asks for them. */
+export const eachOf = ({ domains, fields, services, ...own }: CustomerConditions): ReadonlyArray<CustomerConditions> =>
+  Array.filter(
+    [
+      { ...anyCustomer, statuses: own.statuses },
+      { ...anyCustomer, groups: own.groups },
+      { ...anyCustomer, countries: own.countries },
+      { ...anyCustomer, languages: own.languages },
+      { ...anyCustomer, registeredFrom: own.registeredFrom, registeredUntil: own.registeredUntil },
+      ...Array.map(services, (owned) => ({ ...anyCustomer, services: [owned] })),
+      ...Array.map(domains, (owned) => ({ ...anyCustomer, domains: [owned] })),
+      ...Array.map(fields, (filled) => ({ ...anyCustomer, fields: [filled] })),
+    ],
+    (one) => !Equal.equals(one, anyCustomer),
+  );
 
 /** What conditions can name: what the operator has, and the countries and extensions that occur. */
 export const Choices = Schema.Struct({

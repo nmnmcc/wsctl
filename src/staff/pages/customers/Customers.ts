@@ -26,6 +26,7 @@ import {
 import { daysUntil } from "#domain/CalendarDate";
 import { DuplicateTrait } from "#domain/Duplicates";
 import { addressIn } from "#domain/Site";
+import { Term } from "#domain/Terms";
 import { Email } from "#domain/Text";
 import { CustomerStatus } from "#domain/Vocabulary";
 
@@ -66,7 +67,7 @@ type Search = Extract<StaffRoute, { readonly _tag: "Customers" }>["search"];
 
 /** What stays from one part of the list to the next. */
 const describedIn = (search: Search): CustomerCountsFilter =>
-  Struct.pick(search, ["country", "dueWithin", "groupId", "productId", "renewal", "search"]);
+  Struct.pick(search, ["country", "dueWithin", "groupId", "productId", "renewal", "search", "term"]);
 
 /** What the address says of the list alone, and not of what stands in front of it or in its place. */
 const listedIn = (search: Search) => Struct.pick(search, Struct.keys(CustomerFilter.fields));
@@ -104,7 +105,7 @@ export const Customers = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
-      const { duplicates: own, fields, list, totals } = texts.customers;
+      const { duplicates: own, fields, list, terms, totals } = texts.customers;
       const { search } = h.props.route;
       const { before, saving, view: shownNow } = search;
       const filter = Struct.omit(listedIn(search), ["before"]);
@@ -175,6 +176,12 @@ export const Customers = Html.component({
           name: "joinedWithin",
           value: inDays(filter.joinedWithin),
           options: Array.map(spans, (days) => ({ value: `${days}`, label: list.joinedIn(words.format.count(days)) })),
+        }),
+        FilterChoice({
+          label: terms.title,
+          name: "term",
+          value: filter.term,
+          options: Array.map(Term.literals, (value) => ({ value, label: vocabulary.term[value] })),
         }),
         ...(visit.may("services")
           ? [

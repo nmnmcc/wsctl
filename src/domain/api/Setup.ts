@@ -46,6 +46,7 @@ import {
   RuleName,
   RulesChange,
   SettingsDraft,
+  SettingsPlan,
   SettingsVersion,
   SettingsVersionFilter,
   SettingsVersionView,
@@ -106,6 +107,15 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.put("draftSafeguards", "/settings/draft/safeguards", { payload: RulesChange, error }).annotate(
       NeedsOfStaff,
       "all",
+    ),
+    /**
+     * Has some rules of the draft hold by themselves from a time on, or without a time only once somebody publishes them.
+     * One that is changed in the draft before that waits without a time again. The rules that `setup.saveSafeguards` is
+     * for are refused, as somebody has to confirm who they are for them.
+     */
+    HttpApiEndpoint.put("planSettings", "/settings/draft/plan", { payload: SettingsPlan, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
     ),
     /** Takes a rule out of the draft. */
     HttpApiEndpoint.delete("undoDraft", "/settings/draft/:rule", { params: { rule: RuleName }, error }).annotate(

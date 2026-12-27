@@ -1,8 +1,9 @@
 /**
  * What somebody has given others and nobody has accepted yet: a way in among the staff or into an account of a customer, a
- * whole account, and domains. The same goes for whom they have let into the panel of a website for a while.
+ * whole account, and domains. The same goes for whom they have let into the panel of a website for a while, and for what
+ * a colleague has planned to be published in their name.
  */
-import { and, eq, gt, gte, inArray } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
@@ -11,15 +12,50 @@ import { Person } from "#domain/Person";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Jobs from "./Jobs.ts";
 import * as Logins from "./Logins.ts";
 import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { customers, domainOffers, handovers, invitations, passes } = tables;
+const { admins, customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans, users } = tables;
 
-/** Voids what lets those join whom a colleague has invited. Others can invite them again. */
+/**
+ * Voids what lets those join whom a colleague has invited, and has what they have planned wait without a time. Others can
+ * invite and publish again.
+ */
 const ofColleague = Effect.fnUntraced(function* (madeById: AdminId) {
   const { read } = yield* Database;
+  const writer = yield* Writer;
+  // The rules of a plan stay in the draft.
+  yield* writer.delete(settingPlans).where(eq(settingPlans.adminId, madeById));
+  yield* writer
+    .update(productDrafts)
+    .set({ publishAt: null, publisherId: null })
+    .where(eq(productDrafts.publisherId, madeById));
+  // Whom they wanted to leave stays. That nobody is shut out is a trouble, which somebody has to see.
+  const leaving = yield* writer
+    .select({ id: admins.id, departure: admins.departure })
+    .from(admins)
+    .where(sql`${admins.departure} ->> 'byId' = ${madeById}`)
+    .for("update");
+  yield* Effect.forEach(
+    leaving,
+    Effect.fnUntraced(function* ({ departure, id }) {
+      if (departure === null) return;
+      yield* writer.update(admins).set({ leavesAt: null, departure: null }).where(eq(admins.id, id));
+      yield* Jobs.shutOut({ leaverId: id, ...departure, isTakenBack: true });
+    }),
+    { discard: true },
+  );
+  // So do the second steps that they wanted to take away, and whoever has lost them still waits for help.
+  const losing = yield* writer
+    .update(users)
+    .set({ secondStepsEndAt: null, secondStepsEndById: null })
+    .where(and(eq(users.secondStepsEndById, madeById), isNotNull(users.secondStepsEndAt)))
+    .returning({ userId: users.id });
+  yield* Effect.forEach(losing, ({ userId }) => Jobs.endSecondSteps({ userId, byId: madeById, isTakenBack: true }), {
+    discard: true,
+  });
   const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
   yield* Effect.forEach(
     made,

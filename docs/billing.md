@@ -28,7 +28,8 @@ next daily work does what is left, and a customer who missed several notices get
 
 **Settings → Billing flow** has all these days on one page. A line shows each step at its distance from the due date, and
 below it every step has its days, the mail that goes with it and a switch. There can be as many overdue notices as you add, up
-to twenty. What you save waits in the [draft](operating.md#changing-the-settings): on the line a step of the draft is filled,
+to twenty. Below the name of a step stands with how many customers it is agreed that it is not done, for themselves or for their
+group, such as **No suspension when overdue**, and leads to them. What you save waits in the [draft](operating.md#changing-the-settings): on the line a step of the draft is filled,
 and where it is now is hollow. Before you publish it, look at what it would do:
 
 - **Invoices with another suspension date** lists the unpaid invoices whose services would be suspended earlier, later or not
@@ -38,6 +39,11 @@ and where it is now is hollow. Before you publish it, look at what it would do:
   to charge. **By date** does the same for any renewal that is due on a day that you choose.
 
 Neither sends a mail, charges anything or suspends a service.
+
+**Skip customers who did not get the last invoice email** spares whoever may not know what they owe: as long as the last mail about an
+invoice [came back](mail.md#mails-that-come-back) or was not taken by their mail server, nothing of theirs is suspended or ended. The next
+one that is not refused lets it go on. So after you have corrected the address, send them a reminder, as the daily work may suspend
+what is late for long on the day after. wsctl can only know of mails that come back if it reads the mailbox to which they do.
 
 ## What an invoice is
 
@@ -351,7 +357,8 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
 
 The page of a price change shows who got the mail, who did not, and who pays the new price already. **Withdraw** takes it back as
 long as nobody was invoiced at a new price. Nobody is told of that, so if the mails are out, [write to these
-customers](mail.md#write-to-customers).
+customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
+in which you put right what was wrong.
 
 ### Services of all customers
 
@@ -1754,7 +1761,8 @@ product lists them with who published them, and with the price if that was anoth
 
 With a time in **Publish at**, the changes go to the store then, by themselves and in your name. Until that time each of
 them says for when it is **Scheduled**, and **Cancel schedule** has it wait for somebody again. Whoever changes it once more
-takes its time away, as you have not seen what it says now.
+takes its time away, as you have not seen what it says now. So does [signing out everywhere](security.md#how-long-and-where), which a
+new password does too.
 
 | State            | What it means                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------- |

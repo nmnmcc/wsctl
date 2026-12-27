@@ -71,6 +71,7 @@ import {
   type TicketNumber,
   ticketTag,
 } from "#domain/Support";
+import { TaxReturnInput } from "#domain/TaxReturns";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
 import { TicketRuleInput } from "#domain/TicketRules";
@@ -216,7 +217,7 @@ export const people = [
 ] as const satisfies ReadonlyArray<typeof Introduction.Encoded>;
 
 const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
-  const { catalog, connections, mailTemplates, setup } = staff;
+  const { catalog, connections, mailTemplates, reports, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
   yield* setup.saveSettings({
@@ -296,6 +297,18 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       Effect.flatMap(
         given(TaxRuleInput, { level: 1, area: null, source: { _tag: "Fixed", rate }, ...rule }),
         (payload) => setup.addTaxRule({ payload }),
+      ),
+  );
+  const startsOn = yield* Company.today;
+  yield* Effect.forEach(
+    [
+      { name: "Consumption tax", scope: { _tag: "Within", countries: ["JP"] }, dueMonths: 2 },
+      { name: "One-stop shop", scope: { _tag: "Within", countries: ["DE"] }, dueMonths: 1 },
+    ] as const,
+    (each) =>
+      Effect.flatMap(
+        given(TaxReturnInput, { every: "quarter", startsOn, endsOn: null, dueDay: 31, ...each }),
+        (payload) => reports.addTaxReturn({ payload }),
       ),
   );
   yield* setup.addBlock({
