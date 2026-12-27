@@ -16,6 +16,7 @@ import { opening, opensBeside } from "./Panes.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, type Way } from "./Show.ts";
+import { roomFor } from "./Table.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -122,6 +123,7 @@ const Rows = Html.component({
     ids: Schema.Array(Schema.String),
     /** Those that have a box. */
     choosable: Schema.Array(Schema.String),
+    columns: Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String), isNumber: Schema.Boolean })),
     /** The form in the address that gives to somebody what is chosen. */
     assign: Schema.optionalKey(Schema.String),
     /** The row that is open beside the list. Without that, nothing opens there. */
@@ -213,7 +215,11 @@ const Rows = Html.component({
     // Beside a list with an entry that is open, the page itself hears of the keys.
     subscriptions: ({ props: { open } }) => [open === undefined && enters],
     view: (h) =>
-      h.div.class("records").on("keydown", keys, { preventDefault: true }).children(h.props.draw(h, h.reads.chosen)),
+      h.div
+        .class("records")
+        .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
+        .on("keydown", keys, { preventDefault: true })
+        .children(h.props.draw(h, h.reads.chosen)),
   })
   .pipe(Component.provide(PatchAddress.layer));
 
@@ -446,6 +452,11 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     props: {
       ids,
       choosable,
+      columns: [
+        { name: first.name, isNumber: false },
+        ...Array.map(columns, ({ isNumber = false, name: column }) => ({ name: column, isNumber })),
+        ...(next === undefined ? [] : [{ name: null, isNumber: false }]),
+      ],
       draw,
       ...(open === undefined ? {} : { open }),
       ...(assign === undefined ? {} : { assign }),

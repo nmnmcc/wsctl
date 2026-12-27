@@ -57,31 +57,44 @@ export interface Sorting<M, A> {
   readonly grip: (of: A) => Begun<M, "button">;
 }
 
+/** What a bold letter needs. */
+const widthOf = (letter: string): number => (/[fijlrtI.,:]/u.test(letter) ? 0.35 : /[mwMW%]/u.test(letter) ? 0.9 : 0.6);
+
 /** What a word of a heading needs. One in Chinese or Japanese goes on in another line after some letters. */
-const widthOf = (word: string): number =>
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word) ? Math.min(word.length, 4) : word.length * 0.6;
+const lengthOf = (word: string): number =>
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word)
+    ? Math.min(word.length, 4)
+    : Number.sumAll(Array.map(Array.fromIterable(word), widthOf));
 
 /**
  * How much room the columns need, so that no word is broken in two: that of the longest word of their heads, and what is
- * usual for what they hold. It is counted in the letters of the page, so that it grows with these. A list that has less turns
- * into blocks (`parts.css`, where the least widths are the same).
+ * usual for what they hold. There is some to spare for days, states and amounts, which stay whole: more where there are many
+ * columns, as each has less then. It is counted in the letters of the page, so that it grows with these. A list that has less turns into blocks
+ * (`parts.css`).
  */
-const roomOf = <A, C>(
-  columns: ReadonlyArray<Column<A, C>>,
-  naming: number,
-  { hasGrips, hasTicks }: { readonly hasGrips: boolean; readonly hasTicks: boolean },
-): number =>
-  Array.reduce(
+export const roomFor = (
+  columns: ReadonlyArray<Pick<Column<never, never>, "isBox" | "isNumber" | "name">>,
+  {
+    hasGrips = false,
+    hasTicks = false,
+    naming = 0,
+  }: { readonly hasGrips?: boolean; readonly hasTicks?: boolean; readonly naming?: number },
+) => {
+  const { least, spare } = columns.length > 7 ? { least: 5.5, spare: 4 } : { least: 7.25, spare: 0.6 };
+  const room = Array.reduce(
     columns,
-    1 + (hasTicks ? 3.25 : 0) + (hasGrips ? 2.75 : 0),
-    (room, { isBox = false, isNumber = false, name }, index) => {
-      const usual = isBox ? 2.5 : index === naming ? 9 : name === null ? 7.5 : 6.25;
-      const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), widthOf);
+    spare + (hasTicks ? 2.25 : 0) + (hasGrips ? 2.75 : 0),
+    (sum, { isBox = false, isNumber = false, name }, index) => {
+      const held = isNumber ? Math.min(least - 1, 5.25) : least - 1;
+      const usual = isBox ? 2.5 : index === naming ? 9 : name === null ? 7.5 : held;
+      const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), lengthOf);
       // Numbers keep their distance from words that follow them.
       const isApart = isNumber && Option.exists(Array.get(columns, index + 1), (next) => next.isNumber !== true);
-      return room + Math.max(usual, ...words) + (isApart ? 2.5 : 1);
+      return sum + Math.max(usual, ...words) + (isApart ? 2.5 : 1);
     },
   );
+  return { "--room": `${Number.round(room, 1)}`, "--least": `${least}` };
+};
 
 /** Whether nobody can choose it now. */
 const isShut = <M, A>({ areAlike, chosen, isOff }: Choosing<M, A>, row: A): boolean =>
@@ -165,10 +178,13 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  const room = roomOf(all, naming, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined });
   const around = h.div
     .class("scroll", moved !== undefined && "scroll-moved")
-    .style(isFixed || moved !== undefined ? {} : { "--room": `${Number.round(room, 1)}` });
+    .style(
+      isFixed || moved !== undefined
+        ? {}
+        : roomFor(all, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined, naming }),
+    );
   return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
     h.table
       .class("list", isFixed && "list-fixed")

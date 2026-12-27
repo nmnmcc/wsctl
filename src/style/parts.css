@@ -552,10 +552,10 @@ fieldset[disabled] .views {
 .language-boxes,
 .language-key {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.1875rem;
 }
 .language-key {
-  flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
@@ -1130,13 +1130,15 @@ div.empty {
   }
 }
 /* How much room the columns need (`Table.ts`) is told in the letters of the place that they stand in, of which 40 are too few. */
-.scroll {
-  overflow-x: auto;
+:is(.scroll, .records) {
   font-size: calc(var(--room, 40) / 40 * 1rem);
 
   & > .list {
     font-size: 1rem;
   }
+}
+.scroll {
+  overflow-x: auto;
 }
 /* The names of the rows stay while the columns are moved. */
 .scroll-moved th:first-child {
@@ -1168,8 +1170,9 @@ div.empty {
   & :is(th, td):first-child {
     padding-inline-start: 1rem;
   }
-  & tbody td:not(:where(.cell-box, .tick, .grip)) {
-    min-inline-size: 7.25rem;
+  /* A number is never broken, and needs no more than it has. */
+  & tbody td:not(:where(.number, .cell-box, .tick, .grip)) {
+    min-inline-size: calc(var(--least, 0) * 1rem);
   }
   /* A day stays whole. What has a time as well may have it in a second line. */
   & time:not([datetime*="T"]) {
@@ -1370,9 +1373,6 @@ div.empty {
 .list-fixed {
   & :is(th, td) {
     overflow-wrap: break-word;
-  }
-  & tbody td {
-    min-inline-size: 0;
   }
   /* A width gives way where there is little room, and this does not. */
   & .tick {

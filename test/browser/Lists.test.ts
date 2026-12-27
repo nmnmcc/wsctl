@@ -19,6 +19,8 @@ const staff = [
   "/admin/automation",
   "/admin/extensions",
   "/admin/tickets?as=table",
+  "/admin/projects",
+  "/admin/affiliates",
   "/admin/servers",
   "/admin/downloads",
   "/admin/invoices",
@@ -42,7 +44,7 @@ const keepsWords = (side: "customer" | "staff", email: string, pages: ReadonlyAr
             assert.deepStrictEqual(yield* brokenWords(page), [], place);
             const beyond = yield* asked(() =>
               page
-                .locator("main .scroll:has(> .list:not(.list-fixed)):visible")
+                .locator("main :is(.scroll, .records):has(> .list:not(.list-fixed)):visible")
                 .evaluateAll((all) => Math.max(0, ...Array.from(all, (one) => one.scrollWidth - one.clientWidth))),
             );
             assert.isAtMost(beyond, 1, place);
