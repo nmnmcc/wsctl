@@ -7,7 +7,8 @@ CREATE TABLE "affiliate_terms" (
 	CONSTRAINT "affiliate_terms_agreed" CHECK ("commission" is not null or not "recurring")
 );
 --> statement-breakpoint
-INSERT INTO "affiliate_terms" SELECT "id", "created_at"::date, "commission", "recurring" FROM "affiliates" WHERE "commission" IS NOT NULL;--> statement-breakpoint
+-- The day where it begins last, so that it is ahead of today nowhere.
+INSERT INTO "affiliate_terms" SELECT "id", ("created_at" AT TIME ZONE 'Etc/GMT+12')::date, "commission", "recurring" FROM "affiliates" WHERE "commission" IS NOT NULL;--> statement-breakpoint
 ALTER TABLE "affiliates" DROP CONSTRAINT "affiliates_agreed";--> statement-breakpoint
 ALTER TABLE "affiliates" ADD COLUMN "to_bank" boolean;--> statement-breakpoint
 ALTER TABLE "affiliates" DROP COLUMN "commission";--> statement-breakpoint
