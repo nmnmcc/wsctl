@@ -28,7 +28,7 @@ export const overview = {
     open: "Open",
     back: "All waiting",
     /** Said of an entry that somebody else is done with. */
-    gone: "Not waiting any more",
+    gone: "No longer waiting",
     action: "Action",
     time: "Time",
   },
@@ -53,7 +53,7 @@ export const overview = {
     staff: "Staff online",
     customers: "Customers online",
     nobody: "No customers in the last 15 minutes",
-    seen: "Last there",
+    seen: "Last seen",
   },
   newRelease: {
     title: (version: string) => `wsctl ${version} available`,

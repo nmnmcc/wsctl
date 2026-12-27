@@ -19,7 +19,7 @@ export const shared: SharedMessages = {
     learnt: {
       visits: "Cookies and pages visited",
       orders: "Paid orders, without a name",
-      person: "Name and e-mail address",
+      person: "Name and email address",
     },
     allow: "Allow",
     decline: "Decline",
@@ -47,7 +47,7 @@ export const shared: SharedMessages = {
   metering,
   network: {
     availability: "Availability over 90 days",
-    fine: "No outage",
+    fine: "No outages",
     on: (state, days) => `${state}: ${days}`,
   },
   objection,

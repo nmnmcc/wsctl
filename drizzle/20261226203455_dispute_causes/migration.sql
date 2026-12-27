@@ -1,0 +1,2 @@
+CREATE TYPE "dispute_cause" AS ENUM('unauthorized', 'unrecognized', 'not_received', 'not_as_described', 'duplicate', 'wrong_amount', 'not_refunded', 'cancelled', 'debit_returned');--> statement-breakpoint
+ALTER TABLE "disputes" ADD COLUMN "cause" "dispute_cause";

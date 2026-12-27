@@ -1159,9 +1159,9 @@ layer(Post.layer, { buildPerTest: true })("Mails about projects", (test) => {
       assert.include(added?.text, "Aufgabe „Proofread the copy“ zum Projekt „Shop relaunch“ hinzugefügt");
       assert.include(done?.text, "als erledigt markiert");
       assert.deepStrictEqual(Array.map(yield* lettersTo("alan"), Struct.get("subject")), [
-        "Ada names you: Shop relaunch",
-        "News: Shop relaunch",
-        "News: Shop relaunch",
+        "Ada mentioned you: Shop relaunch",
+        "Activity: Shop relaunch",
+        "Activity: Shop relaunch",
       ]);
     }),
   );

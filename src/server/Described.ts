@@ -120,6 +120,7 @@ export const customer = Effect.fnUntraced(function* ({
   const { format, module, text } = yield* words;
   return {
     name: text(row.name),
+    reading: text(row.reading),
     company: text(row.company),
     phone: Predicate.isNull(row.phone) ? null : Phone.format(row.phone),
     address: address === null ? null : Array.join([...postalOf(address), address.country], ", "),

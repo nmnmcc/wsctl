@@ -26,10 +26,10 @@ account, and press **New key**:
 
 - **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
 - **Permissions** takes [the same permissions as a role](security.md#roles), in the same table: a row for each part of wsctl, with
-  boxes for **See**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Template** fills it in
+  boxes for **View**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Template** fills it in
   for what keys are often made for, such as **Accounting export** or **Prices for a website**, and you can change every box after that.
   **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
-  on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
+  on a website needs **View** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.
 
 The key is shown once, with a call for curl that tries it, and the page tells when the first call has come, from where, and how
@@ -447,7 +447,7 @@ as the key may act as a customer. The log names the administrator whose key it w
 ## Lead someone in from a portal
 
 If people sign in at a portal of yours already, it can bring them to a page of wsctl without a second password. Switch
-on **Links that sign customers in** under **Sign-in and security** in the settings. A key with the permission
+on **Sign-in links for customers** under **Sign-in and security** in the settings. A key with the permission
 **Sign-in and contacts** then asks for a link when somebody wants to go on:
 
 ```bash

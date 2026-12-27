@@ -36,7 +36,8 @@ const named = 3;
 export const Purchases = Schema.Struct({ first: Schema.Array(Purchase), count: Schema.Int });
 export type Purchases = typeof Purchases.Type;
 
-const keyOf = Purchase.match({
+/** Tells apart what lines are about. */
+export const keyOf = Purchase.match({
   Service: ({ id }): string => id,
   Domain: ({ id }) => id,
   Words: ({ text }) => text,

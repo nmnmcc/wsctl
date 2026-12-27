@@ -99,6 +99,6 @@ export const imports: StaffTexts["imports"] = {
     Unallotted: ({ amount }) => `${format.money(amount)} はどの請求書にも充てられていません`,
     NoLines: () => "合計から明細を 1 行作成",
     Quiet: () => "返信のない期間が長いため、通知なしで終了",
-    Unbilled: ({ since }) => `${format.day(since)}まで支払い済み。以降は毎日の処理で請求`,
+    Unbilled: ({ since }) => `${format.day(since)} まで支払い済み。以降は毎日の処理で請求`,
   }),
 };

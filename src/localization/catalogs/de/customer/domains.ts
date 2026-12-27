@@ -23,7 +23,7 @@ export const domains: CustomerTexts["domains"] = {
     transfer: "Transfer",
   },
   overview: {
-    registrant: "Domaininhaber",
+    registrant: "Domaininhaber/-in",
     registered: "Registriert",
     expires: "Registriert bis",
     order: "Bestellung",
@@ -205,7 +205,7 @@ export const domains: CustomerTexts["domains"] = {
     renewal: "Verlängerung hier endet",
     handover: {
       title: "Übergeben",
-      email: "E-Mail-Adresse des Kunden",
+      email: "E-Mail-Adresse des Kundenkontos",
       hint: (days) =>
         `Geht nach der Annahme mit DNS, Kontaktdaten und bezahlter Zeit über, innerhalb von ${days} Tagen`,
       send: "Übergeben",
@@ -221,7 +221,7 @@ export const domains: CustomerTexts["domains"] = {
     into: "Konto",
     renewal: "Preis der Verlängerung",
     from: "Berechnet ab",
-    registrant: "Domaininhaber unverändert; änderbar unter Kontakte",
+    registrant: "Inhaberdaten unverändert; änderbar unter Kontakte",
     accept: "Übernehmen",
     decline: "Ablehnen",
     declineQuestion: (domain) => `${domain} ablehnen`,

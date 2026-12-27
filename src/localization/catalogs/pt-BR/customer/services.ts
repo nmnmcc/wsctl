@@ -122,6 +122,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "Acesso temporário",
+    none: "Nenhum acesso temporário",
     email: "Endereço de e-mail",
     hint: "Abre todo o painel de controle; o que for criado ali permanece",
     duration: "Duração",

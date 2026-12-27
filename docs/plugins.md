@@ -87,7 +87,7 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
 failed in the last 30 days come first, and say how often. What fails is a call of something that it brings, and each time that it
 heard of an event and did not come to an end with it, also while it will be told again. The name of one opens more below
 the list: its own name, its package, what it **Provides** with links to where each is set up, the events that it [hears
-of](#hearing-of-what-happens), how often it failed, and the last time, with a link to **Operations → Records → Module calls**, where it
+of](#hearing-of-what-happens), how often it failed, and the last time, with a link to **Operations → Logs → Module calls**, where it
 stands with what it said.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its

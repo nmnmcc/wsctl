@@ -151,7 +151,7 @@ themselves, and is forgotten anyway after 90 days.
 
 ### Who can make an account
 
-**Settings → Accounts** has three answers: **Everybody**, **With an order**, or **Only staff**. With the second one,
+**Settings → Accounts** has three answers: **Everybody**, **With an order**, or **Staff only**. With the second one,
 somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts with
 the first two.
 
@@ -176,7 +176,7 @@ to sign in with. Staff are not bound by it.
 Whoever makes an account by themselves has shown with a code that the address is theirs. An order makes one without that, so that
 nobody has to look for a mail before they can buy something, and staff may mistype an address. So anybody can have an account with the
 address of somebody else. wsctl sends a link to such an address, and until it is opened by whoever is signed in with it, the
-address says nothing about who they are. **Require a confirmed e-mail address for orders** only decides whether they can
+address says nothing about who they are. **Require a confirmed email address for orders** only decides whether they can
 order before. Without the confirmation
 
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
@@ -252,7 +252,7 @@ and security**. Below the field it says how hard a password is to guess while so
 Nobody can choose
 
 - a password that **leaked** elsewhere. wsctl comes with the 46 000 most common ones that are long enough, and compares
-  without a network. With **Ask Have I Been Pwned about leaked passwords** it also asks that service, which knows
+  without a network. With **Check for leaked passwords with Have I Been Pwned** it also asks that service, which knows
   hundreds of millions. The service gets the first five characters of a hash, which hundreds of leaked passwords have in
   common, and never the password, a name or an address. If it does not answer within three seconds, the own list
   decides,
@@ -268,7 +268,7 @@ any other hash they choose a new password.
 Whoever has forgotten it chooses another with **Reset password**. Customers get a [code by mail](#signing-in) for that, and say
 at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Whoever has set
 up none can have their device make a [passkey](#two-steps) instead: the password is gone then, and recovery codes come with the
-passkey. Staff can have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
+passkey. Staff can have a link sent, with **Password reset by email for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
 Administrators**, or you use the [command line](operating.md#locked-out).
 
 ## Signing in
@@ -362,7 +362,7 @@ nothing without the first step, and is over once the password is changed.
 
 **Customers** are let in by another device of theirs that is signed in. The browser that asks shows a number. On the other
 device the pages say from which browser and which network address somebody wants to get in, and show three numbers. The right one
-lets that browser in, once and within two minutes. A wrong one refuses it, and so does **Refuse**, and then the password has to be
+lets that browser in, once and within two minutes. A wrong one refuses it, and so does **Reject**, and then the password has to be
 shown again. A browser waits for five minutes, and [nobody can ask without end](#limits), so that nobody presses something in
 the end only to have quiet. Whoever was let in like that can use everything, but is still asked for the second step
 [before what weighs much](#before-what-weighs-much), and cannot let in anybody else. Neither can who came in by a link, or
@@ -381,17 +381,17 @@ In both cases the person is signed out everywhere.
 
 **Staff** are let in by a colleague who may change administrators and may do all that they may. Their browser shows a number
 in the same way, and who of these colleagues is there. [The bell](operating.md#what-you-are-told) tells all of them, and leads
-to **Let in**: the time, the browser and the network address of the request stand beside those of the last sign-in. Whoever
+to **Approve**: the time, the browser and the network address of the request stand beside those of the last sign-in. Whoever
 asks has shown the password, which may be stolen. So call your colleague at a number that you know, and choose the number that
 they tell you. The right one lets the browser in, and a wrong one refuses it.
 
 Whoever was let in like that begins anew: their passkeys, their authenticator and their recovery codes are deleted, they are
 signed out everywhere else, and a mail tells them so.
 
-The same page has **Switch off two-step sign-in**, whether or not anybody waits: for a colleague who cannot get as far as a
+The same page has **Turn off two-step sign-in**, whether or not anybody waits: for a colleague who cannot get as far as a
 number. It does the same: their passkeys, their authenticator and their recovery codes are deleted, they are signed out
 everywhere, and a mail tells them so. But no number is compared, and from then on the password alone is enough, until they have
-set up a new second step. So call them here as well, and prefer **Let in**. It also takes the same: the right to change
+set up a new second step. So call them here as well, and prefer **Approve**. It also takes the same: the right to change
 administrators, and all that your colleague may do.
 
 If there is no such colleague, use the [command line](operating.md#locked-out). The page has the command.
@@ -484,7 +484,7 @@ password could have given it to an address of their own:
 
 What was accepted before stays. So look at who is among the **Members** of the account, or among the administrators.
 
-**Networks from which staff get in** are for whoever wants the side of staff to answer only in the office or in a
+**Networks from which staff can sign in** are for whoever wants the side of staff to answer only in the office or in a
 VPN. From anywhere else nobody signs in as staff, no session of
 staff and no API key works, and the pages of staff say only that they are not available there. Customers do not notice. Your own
 address has to be in the list when you save it. If your networks change and nobody gets in any more, the
@@ -548,16 +548,16 @@ Customers can sign in with an account that they have at Google, Microsoft, GitHu
 [OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Settings →
 Sign-in**:
 
-1. In **Settings → All connections**, press **New connection** and choose the service. The form shows its **return address**, which
-   ends with what you enter under **Name in the return address**.
-2. Register wsctl at the service with that return address:
+1. In **Settings → All connections**, press **New connection** and choose the service. The form shows its **redirect URL**, which
+   ends with what you enter under **Name in the redirect URL**.
+2. Register wsctl at the service with that redirect URL:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
-     application_, with the return address as an _authorised redirect URI_.
-   - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the return address as a
+     application_, with the redirect URL as an _authorised redirect URI_.
+   - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the redirect URL as a
      redirect URI of the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, wsctl
      lets in everybody with a Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`,
      only the people of your directory.
-   - At GitHub, among the _OAuth Apps_ of the _Developer settings_, with the return address as the _Authorization callback
+   - At GitHub, among the _OAuth Apps_ of the _Developer settings_, with the redirect URL as the _Authorization callback
      URL_.
    - Any other service needs its issuer, the address under which it describes itself at
      `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS. A service that
@@ -590,10 +590,9 @@ connected or disconnected.
 
 The page of a service says how often people signed in with it today, how often that failed because of the service, and who
 has connected an account there, with their other ways to sign in. If it failed the last time, for example because the client secret
-is over, the page and the list of connections say so in the words of the service. **Only by code** lists those who have set up nothing else. **Stop offering**
-takes the button away. What people have connected stays, so that it works again once you press **Offer**. With **Tell them by
-mail**, those who have nothing else get a mail that says how they sign in from then on. Its text is the
-[template](mail.md#change-a-text) **Service for signing in ended**.
+is over, the page and the list of connections say so in the words of the service. **Email code only** lists those who have set up nothing else. **Stop offering**
+takes the button away. What people have connected stays, so that it works again once you press **Offer**. With **Notify them by email**, those who have nothing else get a mail that says how they sign in from then on. Its text is the
+[template](mail.md#change-a-text) **Sign-in service no longer available**.
 
 If you remove a service, everybody who signed in with it signs in otherwise from then on. Whoever has
 nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off. The same holds once you
@@ -607,10 +606,10 @@ Staff do not sign in with other services.
 Your forum, your status page or any other application of yours can let customers sign in with their sign-in here, if it
 speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl is then its provider:
 
-1. In **Settings → All connections**, press **New connection**, choose **Application**, and enter its name, its address, and the return addresses
+1. In **Settings → All connections**, press **New connection**, choose **Application**, and enter its name, its address, and the redirect URLs
    that it names, one per line. They have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
 2. wsctl shows the **client secret** only once. Enter it in the application, together with the **client ID** and the
-   **discovery address**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
+   **discovery URL**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
    there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo` and `/oauth/keys`.
 3. The application asks for the scope `openid`, and `profile` and `email` if it wants them.
 
@@ -632,18 +631,18 @@ get in:
 
 | What it says            | What to do                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------------- |
-| Unknown return address  | Enter the address with which the application sends people here among its return addresses       |
+| Unknown redirect URL    | Enter the address with which the application sends people here among its redirect URLs          |
 | Unsupported request     | The application asks for something that wsctl does not do as a provider, which is written below |
 | Wrong client secret     | Enter the secret in the application once more, or replace it                                    |
 | Invalid or expired code | The application was too slow, or somebody has opened an old address once more                   |
 
-Who decides against it is not among them. **Test** looks whether the return addresses can be reached and have a valid
+Who decides against it is not among them. **Test** looks whether the redirect URLs can be reached and have a valid
 certificate.
 
 To replace the secret, press **Replace** on that page, and choose for how long the former one works on: for 7 days,
 unless you say otherwise. Enter the new one in the application within that time, and nobody notices. **Last used** says
 with which secret the application still comes, and **End now** ends the former one before its time. If somebody else may
-have the secret, choose **Ends now** when you replace it.
+have the secret, choose **Ends immediately** when you replace it.
 
 Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
 without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
@@ -658,13 +657,13 @@ worth nothing any more, and whoever is signing in to an application at that mome
 
 ### On the phone
 
-With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they
+With **Phone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they
 see under **Sign-in and security** once they have shown again who they are. When they call, staff choose **Check caller** in the
 menu on the page of the customer and say who it is: the owner or a member. They enter the PIN that they hear, and learn only
 whether it is right. Below stands what this person may do in the account, so that nobody is told more on the phone than they
 would see on the pages, and there is room for a note about the call. The PIN can also be compared beside a ticket.
 
-Whoever has no PIN gets a code with **Send code by mail**, at the address with which they sign in. They say it on the phone
+Whoever has no PIN gets a code with **Send code by email**, at the address with which they sign in. They say it on the phone
 instead. It is good once and for ten minutes, and only for this: nobody signs in with it, and it is not enough to have
 [the second step](#a-second-step-that-is-lost) go at once. The mail says that somebody is on the phone as them, so whoever has
 not called knows of it.
@@ -677,29 +676,29 @@ who they are.
 
 A role is a list of permissions, and each administrator has one role. **Settings → Roles** has all roles side by side, with
 those who have them above. The name of a role leads to its page, where a table has a row for each part of wsctl. For each there
-is a permission to **See** it, and others go further and include that one, so ticking one of them ticks **See** as well. Under
+is a permission to **View** it, and others go further and include that one, so ticking one of them ticks **View** as well. Under
 **Changes** stands what is not saved yet, and **Undo** takes one of them back:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
-- **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
+- **Read-only** chooses **View** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
   second steps, and **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while.
-- For billing: **Refunds**, **See disputes**, **Answer disputes**, **Give up disputes**, and **Provider balances**, what payment
+- For billing: **Refunds**, **View disputes**, **Respond to disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
 - For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
   another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
 - For settings: **Server panels**, to get into them as the user that wsctl has there.
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
-  and **Bill projects**, which has time worked invoiced. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
+  and **Bill projects**, which has time worked invoiced. Without the first, **View**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
-- Each report has its own, as some have figures that not everyone should know. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
+- Each report has its own, as some have figures that not everyone should know. An export is downloaded by whoever may see the records that it holds, such as invoices with **View** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
-**See** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **See** of
+**View** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **View** of
 billing as well, their products and domains with that of services, and how many tickets they have with that of support. So it is in the
 list of customers and its file too: by what somebody may not see, it finds nobody and has no order. And so it is where a
-form says beforehand what comes of it: without **See** of billing it counts the changes to invoices, and names none of them.
+form says beforehand what comes of it: without **View** of billing it counts the changes to invoices, and names none of them.
 
 A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may
 not see, and hides nothing on its own page.
@@ -736,7 +735,7 @@ permission. **Decline** leaves your role as it is, and you can ask again.
 they have done. **Lock account** is there for whoever leaves:
 
 - Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys nor their iCal address let anybody in.
-  With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
+  With a time wsctl does it then. Until it comes, **Cancel locking** has them stay.
 - Whoever they have invited and who has not joined yet cannot do so any more, as a colleague who leaves may have invited
   themselves. Invite them again if they are to come. Look as well at who has joined by their invitation.
 - Under **Hand over** you choose who goes on with their open tickets, their to-dos, their projects with the tasks in them, and what
@@ -819,7 +818,7 @@ of wsctl: it searches for a number that gives a hash with 16 leading zero bits, 
 that wants to send a thousand forms a thousand moments. Nobody has to read or click anything, and nothing goes to other
 services. A puzzle is good once, and for ten minutes.
 
-In **Settings → Protection against bots** you choose:
+In **Settings → Bot protection** you choose:
 
 - **Method**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
   Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
@@ -874,7 +873,7 @@ If wsctl itself fails, staff read only that it did. The cause is in [the log](op
 passwords, keys and one-time links are left out, as are the values in queries to the database. Some systems repeat what they
 were sent, such as a password that they do not like. wsctl takes it out of their answers before anyone reads them.
 
-Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
+Passwords and keys are left out of **Module calls**, of **Sent emails**, and of the [copies](mail.md#sender-copies-and-files) of
 mails. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).
 
@@ -1034,7 +1033,7 @@ customer, so pay it out. A dispute that is open needs what is known of the payme
 **Settings → Data retention** can do it by itself for every account: **Unused accounts** erases those in which no
 invoice was paid and no payment was made for as many months as you choose. An account in which nobody ever paid goes in
 the next night. One that holds credit, or in which something runs or is unpaid, stays. It is off until you choose a
-number, and **Erase people who are in no other account** is off as well. The latter also counts for accounts that you gave a
+number, and **Erase people without another account** is off as well. The latter also counts for accounts that you gave a
 day of their own.
 
 ### What erasing does not do

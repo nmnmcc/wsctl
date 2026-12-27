@@ -4,7 +4,7 @@ export const permissions = {
   nothing: "None",
   template: "Template",
   ownChoice: "Own selection",
-  onlyLook: "Read only",
+  onlyLook: "Read-only",
   name: "Permission",
   area: "Area",
   /** Those that go beyond seeing, changing and deleting. */
@@ -33,7 +33,7 @@ export const permissions = {
   /** What may be done in an area. To look at it is what its own name grants. */
   verbs: {
     none: "None",
-    look: "See",
+    look: "View",
     change: "Change",
     delete: "Delete",
   },
@@ -42,8 +42,8 @@ export const permissions = {
     "customers.access": "Sign-in and contacts",
     "customers.act": "Act as customer",
     "billing.refunds": "Refunds",
-    "billing.disputes": "See disputes",
-    "billing.disputes.answer": "Answer disputes",
+    "billing.disputes": "View disputes",
+    "billing.disputes.answer": "Respond to disputes",
     "billing.disputes.close": "Give up disputes",
     "billing.balances": "Provider balances",
     "services.passwords": "Passwords and transfer codes",

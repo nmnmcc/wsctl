@@ -94,9 +94,9 @@ export const reports: StaffTexts["reports"] = {
     setUp: "Définir les comptes",
     journal: "Journal (CSV)",
     datev: "DATEV (CSV)",
-    datevNotSetUp: "DATEV : numéros de conseiller et de client manquants",
-    datevTwoYears: "DATEV : jours d’un seul exercice",
-    left: "DATEV : euros seulement, sans les factures à deux taxes",
+    datevNotSetUp: "DATEV : numéros de conseiller et de client manquants",
+    datevTwoYears: "DATEV : jours d’un seul exercice",
+    left: "DATEV : euros seulement, sans les factures à deux taxes",
     accounts: "Comptes",
     byDays: "Période libre",
     years: "Années",
@@ -146,7 +146,7 @@ export const reports: StaffTexts["reports"] = {
     reasons: { currency: "Autre devise", two_taxes: "Deux taxes" },
     revenue: "Compte de produits",
     digits: (count: Count): string => `${count.text} chiffres`,
-    onlyFrom: (country: string): string => `Seulement pour les achats depuis : ${country}`,
+    onlyFrom: (country: string): string => `Seulement pour les achats depuis : ${country}`,
   },
   exports: {
     empty: "Aucun export",
@@ -184,7 +184,7 @@ export const reports: StaffTexts["reports"] = {
     export: "Exporter",
     conditions: {
       contains: (column: string, value: string) => `${column} contient ${value}`,
-      is: (column: string, value: string) => `${column} : ${value}`,
+      is: (column: string, value: string) => `${column} : ${value}`,
       atLeast: (column: string, value: string) => `${column} au moins ${value}`,
       atMost: (column: string, value: string) => `${column} au plus ${value}`,
       from: (column: string, value: string) => `${column} à partir du ${value}`,
@@ -226,7 +226,7 @@ export const reports: StaffTexts["reports"] = {
     colleagues: "Équipe",
     addresses: "Autres adresses",
     addressesHint: (most: string) =>
-      `Une par ligne, ${most} au plus ; chiffres et fichiers, sans lien vers les pages de l’équipe`,
+      `Une par ligne, ${most} au plus ; chiffres et fichiers, sans lien vers les pages de l’équipe`,
     send: "Envoyer maintenant",
     sent: "Envoyé",
     pause: "Suspendre",
@@ -237,10 +237,10 @@ export const reports: StaffTexts["reports"] = {
   },
   present: (value: string) => `Au ${value}`,
   download: "CSV",
-  incomplete: (value: string) => `${value} premières lignes ; toutes dans le fichier`,
+  incomplete: (value: string) => `${value} premières lignes ; toutes dans le fichier`,
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,
-    largest: (value: string) => `${value} plus grands ; tous dans le tableau`,
+    largest: (value: string) => `${value} plus grands ; tous dans le tableau`,
   },
   empty: "Aucune donnée",
   change: {

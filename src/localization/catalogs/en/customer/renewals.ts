@@ -8,7 +8,7 @@ export const renewals = {
   domain: "Domain",
   empty: "No renewals",
   nextCharge: "Next charge",
-  inAYear: "12 months in all",
+  inAYear: "12 months in total",
   monthly: (currency: string) => `Per month, ${currency}`,
   times: (count: string, price: string) => `${count} × ${price}`,
   total: "Total",
@@ -17,7 +17,7 @@ export const renewals = {
     /** The title for more than one of them. */
     several: (count: string) => `Renew ${count} products`,
     until: "Paid until",
-    otherWay: "Another way",
+    otherWay: "Another payment method",
     tooEarly: "Cannot be renewed today",
     invoiced: "Invoice not paid yet",
     renewed: (name: string) => `Renewed ${name}`,

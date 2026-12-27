@@ -13,7 +13,7 @@ export const texts = Plugin.texts({
     about: "Web hosting accounts",
     access: {
       user: {
-        name: { label: "User name" },
+        name: { label: "Username" },
         secret: { label: "Password", hint: "Or a login key" },
       },
     },
@@ -33,9 +33,9 @@ export const texts = Plugin.texts({
       user: { name: { label: "用户名" }, secret: { label: "密码", hint: "或登录密钥" } },
     },
     settings: {
-      package: { label: "套餐" },
+      package: { label: "方案" },
       ip: { label: "IP 地址", hint: "留空：服务器的 IP 地址" },
-      reseller: { label: "代理商账户", hint: "需要经销商套餐" },
+      reseller: { label: "代理商账户", hint: "需要经销商方案" },
     },
   }),
   "zh-Hant": words({
@@ -103,7 +103,7 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "Forfait" },
-      ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
+      ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
       reseller: {
         label: "Compte revendeur",
         hint: "Nécessite un forfait revendeur",

@@ -46,14 +46,16 @@ const looks = { answered: "day-good", silent: "day-failed", unasked: "day-unused
   Record<Slot, string>
 >;
 
-/** The halves of the hours as small bars. Who hears the page is told in how many there was no answer. */
+/** The halves of the hours as small bars. Who hears the page is told in how many there was no answer, if there were any. */
 export const Slots = <M>(
   h: Html.H<M>,
   { format }: Wording,
   { health: { health: own } }: StaffTexts,
   slots: SystemView["slots"],
 ) => {
-  const label = own.silent(format.count(Array.countBy(slots, (slot) => slot === "silent")));
+  const silent = Array.countBy(slots, (slot) => slot === "silent");
+  const label =
+    silent > 0 ? own.silent(format.count(silent)) : Array.contains(slots, "answered") ? own.steady : own.unasked;
   return h.span
     .class("days days-slots")
     .attrs({ role: "img", "aria-label": label, title: label })

@@ -259,7 +259,7 @@ export const domains = Effect.fn("Holdings.domains")(function* (ground: Ground, 
         gateway: gateway.value,
         registrant: found.registrant,
         nameservers: record.nameservers ?? [],
-        language: likelyLanguage(name),
+        language: likelyLanguage(name, owner.language),
         notes: record.notes ?? "",
         createdAt: noonOf(registeredOn),
       } satisfies NewDomain;

@@ -69,6 +69,7 @@ const contactsOf = (id: CustomerId) => inquiry(ofAccount(id)(Contacts.list));
 
 const opening: AccountOpening = {
   name: "Analytical Engines",
+  reading: "",
   company: "",
   address: World.registrant.address,
   phone: null,

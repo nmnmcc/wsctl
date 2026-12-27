@@ -211,7 +211,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceDeferred: ({ invoice: number, due }) => `将账单 ${number} 的付款期限延至 ${format.day(due)}`,
   InvoiceResent: ({ invoice: number }) => `重新发送账单 ${number}`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
-    gateway === "" ? `取消账单 ${number} 的支付平台` : `将账单 ${number} 的支付平台设为 ${gateway}`,
+    gateway === "" ? `取消账单 ${number} 的支付平台` : `设置账单 ${number} 的支付平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换账单 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
@@ -224,22 +224,21 @@ export const activity: Messages["activity"] = (format) => ({
     `撤销账单 ${number} 的付款记录 ${reference}，金额 ${format.money(amount)}`,
   NumberAdvanced: ({ document, number }) => `设置下一个编号：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `通过 ${gateway} 收到账单 ${number} 的付款 ${format.money(amount)}（${reference}）`,
+    `收到账单 ${number} 的付款 ${format.money(amount)}（${gateway}，${reference}）`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `退还账单 ${number} 的付款 ${reference}，金额 ${format.money(amount)}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `将账单 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 转为余额`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `开始通过 ${gateway} 支付账单 ${number}：${format.money(amount)}`,
-  PaymentFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 支付账单 ${number} 失败：${reason}`,
+    `开始支付账单 ${number}：${format.money(amount)}（${gateway}）`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) => `支付账单 ${number} 失败（${gateway}）：${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `通过 ${gateway}${method === "" ? "" : `（${method}）`} 自动扣款账单 ${number}（${format.money(amount)}）失败：${reason}`,
+    `自动扣款账单 ${number} 的 ${format.money(amount)} 失败（${gateway}${method === "" ? "" : `，${method}`}）：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `通过 ${gateway} 退还付款 ${payment}（${refund}）失败：${reason}`,
+    `退还付款 ${payment} 失败，${refund}（${gateway}）：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `通过 ${gateway} 收到 ${format.money(amount)}，不对应账单（${reference}）`,
-  MoneyPaidOut: ({ amount, gateway, reference }) =>
-    `通过 ${gateway} 向客户付款 ${format.money(amount)}（${reference}）`,
+    `收到 ${format.money(amount)}，不对应账单（${gateway}，${reference}）`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `向客户付款 ${format.money(amount)}（${gateway}，${reference}）`,
   MoneyReturned: ({ amount, reference }) => `退还付款 ${reference} 中不对应账单的 ${format.money(amount)}`,
   MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `编辑交易 ${reference}`,

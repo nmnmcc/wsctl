@@ -52,7 +52,7 @@ export const support: CustomerTexts["support"] = {
     firstReply: "Erste Antwort nach",
     opened: "Eröffnet",
     closedOn: "Geschlossen",
-    you: "Kunde",
+    you: "Kundenkonto",
     reply: "Antworten",
     close: "Anfrage schließen",
     reopen: "Anfrage wieder öffnen",

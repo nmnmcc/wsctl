@@ -34,7 +34,7 @@ export const logs: StaffTexts["logs"] = {
   by: "Fait par",
   person: "Personne",
   address: "Adresse IP",
-  withKey: (name: string, key: string) => `${name}, clé d’API « ${key} »`,
+  withKey: (name: string, key: string) => `${name}, clé d’API « ${key} »`,
   kinds: {
     Activity: "Activité",
     Call: "Appel à un module",
@@ -69,7 +69,7 @@ export const logs: StaffTexts["logs"] = {
     same: "Même action",
   },
   mails: {
-    withheld: "Envoi désactivé à ce moment ; pas d’envoi ultérieur",
+    withheld: "Envoi désactivé à ce moment ; pas d’envoi ultérieur",
     to: "À",
     states: {
       sent: "Envoyé",
@@ -111,16 +111,16 @@ export const logs: StaffTexts["logs"] = {
       no_department: "Aucun service d’assistance à cette adresse",
       customers_only: "Service d’assistance réservé aux clients",
       replies_only: "Nouvelles demandes du service uniquement sur le site",
-      ticket_closed: "Demande fermée ; pas de réouverture par e-mail",
+      ticket_closed: "Demande fermée ; pas de réouverture par e-mail",
     },
   },
   failures: {
-    fault: "Erreur dans wsctl ; détails dans le journal du programme",
-    pluginFault: "Erreur dans l’extension ; détails dans le journal du programme",
+    fault: "Erreur dans wsctl ; détails dans le journal du programme",
+    pluginFault: "Erreur dans l’extension ; détails dans le journal du programme",
     none: "Aucune tâche en échec",
     dismiss: "Abandonner",
     question: "Abandonner la tâche en échec",
-    consequence: "Plus aucune tentative ; le reste revient à l’équipe",
+    consequence: "Plus aucune tentative ; le reste revient à l’équipe",
     retryAll: "Tout réessayer",
     retried: "Tâche relancée",
     retriedAll: "Toutes les tâches relancées",
@@ -130,7 +130,7 @@ export const logs: StaffTexts["logs"] = {
     note: "Note pour le journal",
     fate: "État du service",
     cancelOrder: "Annuler toute la commande",
-    about: (task: string, subject: string) => `${task} : ${subject}`,
+    about: (task: string, subject: string) => `${task} : ${subject}`,
   },
   mistakes: {
     code: "Code",
@@ -253,7 +253,7 @@ export const logs: StaffTexts["logs"] = {
         other: `${count.text} éléments en échec`,
       }),
     onlyFailed: "Échecs uniquement",
-    late: "Tâches quotidiennes en retard ; ni factures, ni rappels, ni suspensions d’ici là",
+    late: "Tâches quotidiennes en retard ; ni factures, ni rappels, ni suspensions d’ici là",
     see: "Afficher les tâches quotidiennes",
     /** What a task is about, and when it does something. */
     topic: "Domaine",
@@ -290,14 +290,14 @@ export const logs: StaffTexts["logs"] = {
     unlimited: "Aucune",
     /** A task that has more to do than it may do by itself. */
     waits: "En attente de validation",
-    heldBack: (count: string) => `En attente de validation : ${count}`,
+    heldBack: (count: string) => `En attente de validation : ${count}`,
     /** How it went on a day. */
     lately: "30 derniers jours",
     onDay: {
-      well: (day: string) => `${day} : effectué`,
-      failed: (day: string, count: string) => `${day} : ${count} en échec`,
-      waits: (day: string) => `${day} : en attente de validation`,
-      none: (day: string) => `${day} : aucune exécution`,
+      well: (day: string) => `${day} : effectué`,
+      failed: (day: string, count: string) => `${day} : ${count} en échec`,
+      waits: (day: string) => `${day} : en attente de validation`,
+      none: (day: string) => `${day} : aucune exécution`,
     },
     started: "Début",
     objects: "Objets",
@@ -323,7 +323,7 @@ export const logs: StaffTexts["logs"] = {
       amount: "Montant",
       nothing: "Rien de prévu",
       overdueNotice: "Envoyer une relance",
-      about: (task: string, object: string) => `${task} : ${object}`,
+      about: (task: string, object: string) => `${task} : ${object}`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}, à partir du ${day}`,
       more: (names: string, count: Count) => `${names} et ${count.text} de plus`,

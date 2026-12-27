@@ -32,7 +32,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       // What the invoice does not need becomes credit.
       yield* asked(() => front.getByLabel("Amount").fill("25"));
       yield* asked(() => effects.getByText("€0.00 → €5.00").waitFor());
-      yield* asked(() => front.getByLabel(`Send mail to ${customer.email}`).uncheck());
+      yield* asked(() => front.getByLabel(`Send email to ${customer.email}`).uncheck());
       yield* asked(() => effects.getByText(customer.email).waitFor({ state: "hidden" }));
       yield* asked(() => front.getByLabel("Reference").fill("T-9001"));
       assert.deepStrictEqual(yield* obstacles(page), []);
@@ -128,10 +128,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       assert.deepStrictEqual(yield* statuses, ["unpaid", "paid"]);
 
       yield* asked(() => main.getByRole("link", { name: "Edit" }).click());
-      yield* asked(() => front.getByRole("button", { name: "Take out of the books" }).click());
+      yield* asked(() => front.getByRole("button", { name: "Reverse payment" }).click());
       const doubt = page.getByRole("alertdialog");
-      yield* asked(() => doubt.getByRole("button", { name: "Take out of the books" }).click());
-      yield* asked(() => main.getByText("Taken out of the books").waitFor());
+      yield* asked(() => doubt.getByRole("button", { name: "Reverse payment" }).click());
+      yield* asked(() => main.getByText("Reversed", { exact: true }).waitFor());
       yield* asked(() => main.getByRole("link", { name: "Edit" }).waitFor({ state: "hidden" }));
       assert.deepStrictEqual(yield* statuses, ["unpaid", "unpaid"]);
       assert.deepStrictEqual(problems, []);

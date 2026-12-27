@@ -20,6 +20,7 @@ export const owing = Effect.fn("owing")(function* (
   const id = yield* staff.customers.add({
     payload: yield* given(NewCustomer, {
       name,
+      reading: "",
       company: "",
       address: null,
       phone: null,

@@ -14,7 +14,7 @@ export const frame: CustomerTexts["frame"] = {
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? [terms, " akzeptieren"] : [terms, " und ", privacy, " akzeptieren"],
   privacyChoices: "Datenschutz-Einstellungen",
-  closedToOthers: "Für Kunden geschlossen, für das Team offen",
+  closedToOthers: "Für die Kundschaft geschlossen, für das Team offen",
   issues: {
     since: (moment: string): string => `Seit ${moment}`,
     planned: (moment: string): string => `Geplant ab ${moment}`,

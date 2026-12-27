@@ -254,7 +254,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const contact = email("kim@example.com");
       const { email: owner, id } = yield* World.addCustomer("Ada");
       yield* addContact(id, { email: contact, copies: ["general"] });
-      const mails = "Mail settings: https://my.example/account/contacts";
+      const mails = "Email settings: https://my.example/account/contacts";
       const network = "Network status: https://my.example/status";
       const below = (address: Email) =>
         Effect.map(Post.letterTo(address), ({ text }) =>
