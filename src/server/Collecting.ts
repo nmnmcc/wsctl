@@ -26,9 +26,7 @@ import { asked, inquiry, Office, operation } from "./Operation.ts";
 
 const { mailAccountDays, mailAccounts, takenMails } = tables;
 
-/** How long wsctl waits before it looks into a mailbox again. */
-const pause = Duration.minutes(2);
-/** After a failure it waits longer each time, but never longer than this. */
+/** After a failure wsctl waits longer each time before it looks into a mailbox again, but never longer than this. */
 const longestPause = Duration.hours(1);
 /** After so many failures in a row the staff are told. */
 const worthTelling = 5;
@@ -172,6 +170,7 @@ const alone = (id: MailAccountId) => exclusively(`mailbox:${id}`);
 /** Reads the mailbox of an account, and says when that is to be done again. */
 export const collect = Effect.fn("Collecting.collect")(function* (id: MailAccountId) {
   const account = yield* find(id);
+  const pause = Duration.minutes(account.readEvery);
   yield* empty(account).pipe(
     alone(id),
     // That something cannot be deleted there is no reason to look there less often.

@@ -353,7 +353,7 @@ left without any if the page closes in between.
 You can **demand** a second step of all staff and of all customers, in **Settings → Sign-in and security**. Whoever has
 none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
-who has it.
+who has one, and whether it is a passkey or an authenticator.
 
 A **mail** goes to the person whenever something about their sign-in was changed, when somebody signs in with a browser that
 is new, and when there were too many wrong tries, so that they notice if it was somebody else. In **Sign-in and security** they

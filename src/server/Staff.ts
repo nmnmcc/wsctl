@@ -413,7 +413,7 @@ export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId)
     role: role.name,
     departments: Array.map(departments, Struct.get("id")),
     hasJoined: Predicate.isNotNull(passwordHash) || Array.isReadonlyArrayNonEmpty(passkeys),
-    isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
+    secondSteps: Logins.secondStepsOf({ passkeys, totpSecret }),
     invitedUntil: links[0]?.expiresAt ?? null,
   }));
 });

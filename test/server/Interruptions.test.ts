@@ -67,6 +67,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
         departmentId: yield* addDepartment("Desk"),
         sends: false,
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("password"),
       });

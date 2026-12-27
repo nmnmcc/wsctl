@@ -65,6 +65,7 @@ const viewed = (accounts: ReadonlyArray<Account>) =>
         "service",
         "departmentId",
         "sends",
+        "readEvery",
         "dkimSelector",
         "readAt",
         "trouble",

@@ -36,7 +36,7 @@ import { actorOf, entryName } from "../logs/EntryTexts.ts";
 import { ListTimeline } from "../logs/LogParts.ts";
 import { NoticeFields } from "../profile/Notices.ts";
 import { ListDepartments } from "../support/Desk.ts";
-import { AdminBadge, Face, workNames } from "./AdminParts.ts";
+import { AdminBadge, Face, stepsNamed, workNames } from "./AdminParts.ts";
 import { ListKeys } from "./ApiKeys.ts";
 import { Leave, LeavingForm } from "./LeavingForm.ts";
 import { ListAdmins, ListRoles } from "./Parts.ts";
@@ -296,7 +296,7 @@ export const Admin = Html.component({
       });
 
       return LoadedPage(h, words, found, ({ admin, choices }) => {
-        const { disabled, email, hasJoined, id, isTwoStep, lastLoginAt, leavesAt, name, request, roleId } = admin;
+        const { disabled, email, hasJoined, id, lastLoginAt, leavesAt, name, request, roleId, secondSteps } = admin;
         const role = Array.findFirst(choices.roles, (one) => one.id === roleId);
         const mayChange =
           visit.may(needs) &&
@@ -337,7 +337,7 @@ export const Admin = Html.component({
                             success: own.linkSent,
                           },
                         mayChange &&
-                          isTwoStep &&
+                          Array.isReadonlyArrayNonEmpty(secondSteps) &&
                           !disabled && {
                             label: own.letIn.action,
                             icon: "key",
@@ -362,7 +362,7 @@ export const Admin = Html.component({
                 notices: [visit.may(needs) && !mayChange && h.p.class("notice").children(setup.beyondYou)],
                 figures: Figures(h, [
                   [own.role, h.a.attr("href", StaffRoute.Role.href({ params: { id: roleId } })).children(admin.role)],
-                  [own.twoStep, isTwoStep ? common.yes : common.no],
+                  [own.twoStep, stepsNamed(words, secondSteps)],
                   [own.lastLogin, lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)],
                 ]),
                 aside: [work(admin), details(admin, choices)],

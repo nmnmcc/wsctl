@@ -66,7 +66,9 @@ export const SecretForm = Form.about("SecretForm", MailAccountId, {
 
 const encoded = Form.filled(MailAccountEdit);
 export const filled = (account: MailAccountView): Values =>
-  encoded(Struct.pick(account, ["address", "service", "departmentId", "sends", "secretEndsOn", "dkimSelector"]));
+  encoded(
+    Struct.pick(account, ["address", "service", "departmentId", "sends", "secretEndsOn", "readEvery", "dkimSelector"]),
+  );
 
 const noServers = { username: "", imap: null, smtp: null };
 const noServer: Server = { hostname: "", port: null, encryption: "implicit" };
@@ -88,6 +90,7 @@ const blank: Values = {
   departmentId: null,
   sends: false,
   secretEndsOn: null,
+  readEvery: 2,
   dkimSelector: null,
 };
 
@@ -258,6 +261,9 @@ export const MailAccountInputs = <M>(
           none: own.unread,
           options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
         }),
+      !onlySends &&
+        form.whole.value.departmentId !== null &&
+        fields.integer(fields.cell("readEvery"), { label: own.readEvery }),
     ),
     save,
   );

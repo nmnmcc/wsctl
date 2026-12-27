@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "67867a7f-b156-4772-961d-ccda03ecad93",
+  "prevIds": [
+    "b0cfdd45-77d1-4ef2-ac06-627c284527de"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mail_accounts",
+        "read_every"
+      ],
+      "writes": [
+        "s|col|public.mail_accounts.read_every",
+        "n|col|public.mail_accounts.read_every",
+        "e|col|public.mail_accounts.read_every"
+      ],
+      "reads": [
+        "n|tbl|public.mail_accounts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_accounts"
+      ],
+      "writes": [
+        "s|ck|public.mail_accounts.mail_accounts_read_every",
+        "n|ck|public.mail_accounts.mail_accounts_read_every",
+        "e|ck|public.mail_accounts.mail_accounts_read_every",
+        "n|con|public.mail_accounts.mail_accounts_read_every"
+      ],
+      "reads": [
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|col|public.mail_accounts.read_every"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "read_every",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "2",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "mail_accounts_read_every",
+        "value": "\"read_every\" BETWEEN 1 AND 60",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
