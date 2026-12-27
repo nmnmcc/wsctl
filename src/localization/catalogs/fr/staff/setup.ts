@@ -247,6 +247,8 @@ export const setup: StaffTexts["setup"] = {
       revenue: "Produits par taux de taxe",
       rate: "Taux de taxe",
       account: "Compte",
+      taxAccount: "Compte de taxe",
+      taxAccountHint: "Vide : celui de toutes les taxes",
       addRate: "Ajouter un taux",
       untaxed: "Produits non taxés",
       reverseCharge: "Autoliquidation",

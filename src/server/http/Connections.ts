@@ -12,6 +12,8 @@ export const ConnectionsLive = HttpApiBuilder.group(Api, "connections", (handler
     list: () => inquiry(Connections.list),
     account: ({ params }) => inquiry(Connections.account(params.kind, params.name)),
     saveAccount: ({ params, payload }) => explained(Connections.save(params.kind, { name: params.name, ...payload })),
+    trySettings: ({ params: { kind, name }, payload: { settings } }) =>
+      explained(Connections.attempt(kind, name, settings)),
     replaceSecret: ({ params, payload }) =>
       explained(Modules.replaceSecret(params.kind, params.name, params.setting, payload)),
     test: ({ payload }) => Connections.test(payload),

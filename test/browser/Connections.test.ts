@@ -50,6 +50,15 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.getByRole("link", { name: "Set up: Mollie", exact: true }).click());
       yield* asked(() => page.getByLabel("API key").first().waitFor());
       assert.include(page.url(), "/admin/connections/gateway/mollie");
+
+      // What is filled in can be tested before it is saved. Of a transfer there is nobody to ask.
+      yield* go(page, "/admin/connections/gateway/banktransfer");
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
+      const inFront = page.locator("dialog[open]");
+      yield* asked(() => inFront.getByRole("button", { name: "Test", exact: true }).click());
+      yield* asked(() => inFront.getByText("No test available for Bank transfer").waitFor());
+      yield* asked(() => inFront.getByLabel("Account holder").fill("Somebody else"));
+      yield* asked(() => inFront.getByText("No test available for Bank transfer").waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

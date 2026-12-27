@@ -630,7 +630,7 @@ their name. **Operations → Logs → Sent emails** has each of them without its
 
 **Reports → Books** has every month with its entries, each with its postings, and writes them as files that accountants import. **Settings →
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
-have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse
+have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, each with an account of its own for its tax where one for all tax will not do, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
 noted, and the fees that providers keep. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.

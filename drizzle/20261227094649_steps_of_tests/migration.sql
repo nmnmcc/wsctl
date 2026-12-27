@@ -1,0 +1,1 @@
+ALTER TABLE "connection_tests" ADD COLUMN "steps" jsonb DEFAULT '[]' NOT NULL;

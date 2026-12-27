@@ -207,6 +207,8 @@ export const setup: StaffTexts["setup"] = {
       revenue: "税率ごとの売上",
       rate: "税率",
       account: "勘定科目",
+      taxAccount: "税の勘定科目",
+      taxAccountHint: "空欄：すべての税と同じ",
       addRate: "税率を追加",
       untaxed: "非課税売上",
       reverseCharge: "リバースチャージ",

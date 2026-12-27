@@ -9,6 +9,7 @@ import { ProviderView } from "./Identities.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailAccountView, MailServiceName, SenderRecord } from "./MailAccounts.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
+import { Money } from "./Money.ts";
 import { CarriedDocuments } from "./Peppol.ts";
 import { ProviderKind } from "./Vocabulary.ts";
 
@@ -117,6 +118,32 @@ export const AccountSecret = Schema.Struct({
 });
 export type AccountSecret = typeof AccountSecret.Type;
 
+/** What a test asks, one after the other. Whose account it is and what is left there decide nothing: a connection works without. */
+export const TestStep = Schema.Literals([
+  /** Whether it lets wsctl in: at a mail account, to send and to receive. */
+  "access",
+  "send",
+  "receive",
+  /** A mail to whoever tests it, and a look into the mailbox. */
+  "mail",
+  "mailbox",
+  /** Whose account it is, and what is left there. */
+  "account",
+  "balance",
+]);
+export type TestStep = typeof TestStep.Type;
+
+export const TakenStep = Schema.Struct({
+  step: TestStep,
+  /** How many milliseconds it took. */
+  took: Schema.Int,
+  /** What came of it that is worth a word. */
+  said: Schema.NullOr(Schema.TaggedUnion({ Text: { text: Schema.String }, Money: { money: Money } })),
+  /** What the other system said against it. */
+  trouble: Schema.NullOr(Schema.String),
+});
+export type TakenStep = typeof TakenStep.Type;
+
 /** How a connection does, as its page tells it. */
 const Standing = Schema.Struct({
   ...Struct.omit(ConnectionView.fields, ["what", "answered"]),
@@ -128,6 +155,7 @@ const Standing = Schema.Struct({
       trouble: Schema.NullOr(Schema.String),
       /** How many milliseconds it took. */
       took: Schema.Int,
+      steps: Schema.Array(TakenStep),
     }),
   ),
 });
@@ -227,3 +255,7 @@ export const ConnectionTrial = Schema.TaggedUnion({
   Fails: { detail: Schema.String },
 });
 export type ConnectionTrial = typeof ConnectionTrial.Type;
+
+/** What a test of settings has shown that nobody has saved. */
+export const SettingsTrial = Schema.Struct({ trial: ConnectionTrial, steps: Schema.Array(TakenStep) });
+export type SettingsTrial = typeof SettingsTrial.Type;

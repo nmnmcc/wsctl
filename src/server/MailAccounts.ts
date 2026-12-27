@@ -156,11 +156,11 @@ const tried = Effect.fn("MailAccounts.tried")(function* (account: Plain, proof: 
   const { imap, smtp } = serversOf(account.service);
   if (Predicate.isNotNull(account.departmentId) && Predicate.isNotNull(imap)) {
     const mailboxes = yield* Mailboxes;
-    yield* Effect.scoped(mailboxes.open(loginOf(account, "imap", imap, proof)));
+    yield* ConnectionTests.step("receive", Effect.scoped(mailboxes.open(loginOf(account, "imap", imap, proof))));
   }
   if (account.sends && Predicate.isNotNull(smtp)) {
     const mailer = yield* Mailer;
-    yield* mailer.check(routeOf(account, smtp, proof));
+    yield* ConnectionTests.step("send", mailer.check(routeOf(account, smtp, proof)));
   }
 });
 
@@ -320,9 +320,9 @@ export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId)
   yield* tried(account, proof);
   const { smtp } = serversOf(account.service);
   if (account.sends && Predicate.isNotNull(smtp)) {
-    yield* tryWay(routeOf(account, smtp, proof), account.address);
+    yield* ConnectionTests.step("mail", tryWay(routeOf(account, smtp, proof), account.address));
   }
-  if (Predicate.isNotNull(account.departmentId)) yield* readMailbox(id);
+  if (Predicate.isNotNull(account.departmentId)) yield* ConnectionTests.step("mailbox", readMailbox(id));
 });
 
 /** What goes along with whoever is sent to a service, so that nobody can come back in their place or much later. */
