@@ -441,7 +441,8 @@ export const StaffRoute = Route.union({
   PriceChanges: Route.make("/admin/price-changes", {
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
   }),
-  NewPriceChange: Route.make("/admin/price-changes/new"),
+  /** With one that was withdrawn, as which the form begins. */
+  NewPriceChange: Route.make("/admin/price-changes/new", { search: { like: Schema.optionalKey(PriceChangeId) } }),
   PriceChange: Route.make("/admin/price-changes/:id", {
     params: { id: PriceChangeId },
     search: {

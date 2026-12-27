@@ -344,7 +344,8 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
 
 The page of a price change shows who got the mail, who did not, and who pays the new price already. **Withdraw** takes it back as
 long as nobody was invoiced at a new price. Nobody is told of that, so if the mails are out, [write to these
-customers](mail.md#write-to-customers).
+customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
+in which you put right what was wrong.
 
 ### Services of all customers
 
