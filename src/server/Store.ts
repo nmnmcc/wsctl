@@ -9,7 +9,20 @@
  * see the prices of their group, and quotes are never kept.
  */
 import { and, inArray, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Stream, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  HashMap,
+  HashSet,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Schema,
+  Stream,
+  Struct,
+} from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -22,6 +35,7 @@ import { Refused } from "#domain/Errors";
 import { fits, lengthOf } from "#domain/Extensions";
 import type { CustomerId, ProductGroupId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
+import { PromotionRefusal } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import type { SearchTexts } from "#domain/SearchTexts";
 import { companyCountry } from "#domain/Settings";
@@ -75,6 +89,7 @@ import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
 import * as StockWaits from "./StockWaits.ts";
+import { Tallies } from "./Tallies.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
@@ -857,6 +872,26 @@ export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (car
   yield* Renewals.cart(cart, buyer);
 });
 
+const isRefusal = Schema.is(PromotionRefusal);
+
+/**
+ * Counts that a code did not count for what somebody wants, so that staff see what keeps people from using it. A cart has
+ * its price anew with every change, so each visitor counts once in a day.
+ */
+const noteRefusal = Effect.fnUntraced(function* (promotion: CartQuote["promotion"]) {
+  const actor = yield* Actor;
+  // Staff who try it out for a customer are none of them.
+  if (promotion === null || promotion.refusal === null || (actor._tag !== "Guest" && actor._tag !== "User")) return;
+  const { code, refusal } = promotion;
+  const { rule } = refusal;
+  if (!isRefusal(rule)) return;
+  const { read } = yield* Database;
+  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
+  if (found === undefined) return;
+  const isFirst = yield* Limits.isFirst(["refusal", found.id, rule, Limits.visitorOf(actor.ip)], "1 day");
+  if (isFirst) yield* Tallies.use(({ refuse }) => refuse(found.id, rule));
+});
+
 /** What a cart costs without ordering it, and what of it cannot be ordered. */
 export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
   yield* limitCodes(cart);
@@ -867,5 +902,6 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
     : ofAccount(customerId)(TaxIdStates.ofPayer);
   const renewals = yield* Renewals.quoted(cart, buyer);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit);
+  yield* noteRefusal(quoted.promotion);
   return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
 });

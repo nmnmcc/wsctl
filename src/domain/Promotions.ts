@@ -159,6 +159,21 @@ const brought = {
 export const PromotionIncome = Schema.Struct({ id: PromotionId, ...brought });
 export type PromotionIncome = typeof PromotionIncome.Type;
 
+/** Why a code does not count for what somebody wants to order. */
+export const PromotionRefusal = Rule.pick([
+  "promotion_not_valid",
+  "promotion_not_begun",
+  "promotion_over",
+  "promotion_once",
+  "promotion_new_customers",
+  "promotion_present_customers",
+  "promotion_other_customers",
+  "promotion_other_domains",
+  "promotion_other_cycle",
+  "promotion_other_products",
+]);
+export type PromotionRefusal = typeof PromotionRefusal.Type;
+
 /** What came of a promotion: when it was used, for what, and what that brought in. */
 export const PromotionUse = Schema.Struct({
   ...brought,
@@ -181,6 +196,11 @@ export const PromotionUse = Schema.Struct({
       ...brought,
     }),
   ),
+  /**
+   * How often its code did not count, for each reason, the most frequent first. A visitor counts once in a day for each of
+   * them, and nobody knows who it was.
+   */
+  refusals: Schema.Array(Schema.Struct({ rule: PromotionRefusal, times: Schema.Int })),
 });
 export type PromotionUse = typeof PromotionUse.Type;
 

@@ -50,7 +50,7 @@ import type { PanelName, RegistrarName } from "#domain/Modules";
 import { type Measure, PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
-import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
+import { DomainsInPromotion, type PromotionCode, type PromotionRefusal } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -907,6 +907,20 @@ export const promotions = snakeCase.table(
     check("promotions_dates", sql`${t.endsOn} >= ${t.startsOn}`),
     check("promotions_limits", sql`coalesce(${t.renewals} > 0, true) and coalesce(${t.maxUses} > 0, true)`),
   ],
+);
+
+/** How often the code of a promotion did not count, and why. It stands apart from them, as strangers bring it about. */
+export const promotionRefusals = snakeCase.table(
+  "promotion_refusals",
+  {
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    rule: text().$type<PromotionRefusal>().notNull(),
+    times: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.promotionId, t.rule] })],
 );
 
 /** The products a promotion is for; none means all. A product is not deleted as long as one is for it. */

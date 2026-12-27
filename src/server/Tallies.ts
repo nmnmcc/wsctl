@@ -1,7 +1,7 @@
 /**
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
  * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
- * websites asked the store. Programs bring this about by the thousand, so it is counted here and written down together
+ * websites asked the store, and why codes of promotions did not count. Programs bring this about by the thousand, so it is counted here and written down together
  * every few seconds: being refused makes the database work for nobody.
  */
 import { inArray, lt, sql } from "drizzle-orm";
@@ -11,7 +11,8 @@ import type { SignInEnd } from "#domain/Applications";
 import { toldDays } from "#domain/Blocks";
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
-import type { ApplicationId, BlockId, IdentityProviderId } from "#domain/Ids";
+import type { ApplicationId, BlockId, IdentityProviderId, PromotionId } from "#domain/Ids";
+import type { PromotionRefusal } from "#domain/Promotions";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -19,7 +20,7 @@ import { office, onItsOwn } from "./Operation.ts";
 
 const { applicationDays, applications, blockDays, blocks, captchaDays, identityProviderDays, identityProviders } =
   tables;
-const { websiteDays } = tables;
+const { promotionRefusals, promotions, websiteDays } = tables;
 
 interface Hits {
   readonly hits: number;
@@ -35,6 +36,9 @@ const oneMore = <Key>(all: MutableHashMap.MutableHashMap<Key, Hits>, key: Key) =
 
 /** That a program sent somebody here, and how it ended. */
 class SignIns extends Data.Class<{ readonly applicationId: ApplicationId; readonly end: SignInEnd }> {}
+
+/** That the code of a promotion did not count, and why. */
+class Refused extends Data.Class<{ readonly promotionId: PromotionId; readonly rule: PromotionRefusal }> {}
 
 interface Checks {
   readonly asked: number;
@@ -184,6 +188,28 @@ const writeAskings = Effect.fnUntraced(function* (counted: ReadonlyArray<readonl
     });
 });
 
+const writeRefusals = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [Refused, Hits]>) {
+  const writer = yield* Writer;
+  const ids = Array.map(counted, ([{ promotionId }]) => promotionId);
+  // Staff may delete a promotion meanwhile.
+  const there = yield* writer
+    .select({ id: promotions.id })
+    .from(promotions)
+    .where(inArray(promotions.id, ids))
+    .for("key share");
+  const rows = Array.flatMap(counted, ([{ promotionId, rule }, { hits }]) =>
+    Array.some(there, ({ id }) => id === promotionId) ? [{ promotionId, rule, times: hits }] : [],
+  );
+  if (!Array.isReadonlyArrayNonEmpty(rows)) return;
+  yield* writer
+    .insert(promotionRefusals)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [promotionRefusals.promotionId, promotionRefusals.rule],
+      set: { times: sql`${promotionRefusals.times} + excluded.times` },
+    });
+});
+
 /** Older days are not shown. */
 const forgetOld = Effect.gen(function* () {
   const writer = yield* Writer;
@@ -209,6 +235,8 @@ export class Tallies extends Context.Service<
     readonly answer: (providerId: IdentityProviderId, trouble: string | null) => Effect.Effect<void>;
     /** Counts that a page of an own website has asked the store for something. */
     readonly ask: (website: string) => Effect.Effect<void>;
+    /** Counts that the code of a promotion did not count. */
+    readonly refuse: (promotionId: PromotionId, rule: PromotionRefusal) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
   }
@@ -222,6 +250,7 @@ export class Tallies extends Context.Service<
       const sent = MutableHashMap.empty<SignIns, Hits>();
       const answered = MutableHashMap.empty<IdentityProviderId, Answers>();
       const asking = MutableHashMap.empty<string, Hits>();
+      const refused = MutableHashMap.empty<Refused, Hits>();
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
@@ -229,7 +258,9 @@ export class Tallies extends Context.Service<
         const signIns = yield* taken(sent);
         const answers = yield* taken(answered);
         const askings = yield* taken(asking);
-        if (hits.length + checks.length + signIns.length + answers.length + askings.length === 0) return;
+        const refusals = yield* taken(refused);
+        const all: ReadonlyArray<ReadonlyArray<unknown>> = [hits, checks, signIns, answers, askings, refusals];
+        if (Array.every(all, Array.isReadonlyArrayEmpty)) return;
         const { transaction } = yield* Database;
         yield* transaction(
           Effect.all(
@@ -239,6 +270,7 @@ export class Tallies extends Context.Service<
               writeSignIns(signIns),
               writeAnswers(answers),
               writeAskings(askings),
+              writeRefusals(refusals),
               forgetOld,
             ],
             {
@@ -256,6 +288,7 @@ export class Tallies extends Context.Service<
         hit: (id) => oneMore(blocked, id),
         ask: (website) => oneMore(asking, website),
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
+        refuse: (promotionId, rule) => oneMore(refused, new Refused({ promotionId, rule })),
         check: (place, how) =>
           another(checked, place, { asked: 0, passed: 0 }, (before) => ({ ...before, [how]: before[how] + 1 })),
         answer: (providerId, trouble) =>

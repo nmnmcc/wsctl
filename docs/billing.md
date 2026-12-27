@@ -2211,7 +2211,9 @@ what you write, and nobody can guess the rest. Copy them when they are made. The
 
 ### Changing and ending a promotion
 
-The page of a promotion shows when it was used, for what, and the latest orders. Another discount holds for further
+The page of a promotion shows when it was used, for what, and the latest orders. **Rejected** counts how often its code did not
+count for what somebody wanted to order, and why: for example that it was for another billing cycle, or that they had used it
+before. Each visitor counts once in a day for each reason. wsctl does not keep who it was. Another discount holds for further
 orders. Renewals keep the price that was agreed, for as many of them as the promotion says by then. The duplicate of a
 promotion begins with the same terms and needs another code.
 
