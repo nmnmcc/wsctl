@@ -471,6 +471,27 @@ renewal is still unpaid on the day on which the service would be invoiced anyway
 is invoiced as usual. An order that only renews services is accepted as soon as it is paid, whatever you have chosen for
 other orders.
 
+### Domains that somebody else renews
+
+Whoever knows the name of a domain can pay for its renewal without signing in: an agency for its client, or a customer who has
+no password at hand. In the store, **Renew domain** beside the search for domains leads there. For each name the page says when
+the domain expires, for how many years it can be renewed, and what that costs. It never says who has it.
+
+- The price is that of your list, with the taxes of whoever pays, and with a late fee if the domain has expired. It contains
+  the extras that are renewed together with the domain, such as a hidden registrant, so that whoever has it owes nothing for
+  them.
+- A name that is not with you, one that cannot be renewed yet, and one for which the registry wants a price of its own all get
+  the same answer, that they cannot be renewed there.
+- The order and its invoice belong to whoever pays, with an account like that of anybody who orders for the first time. In the account of
+  the domain nothing changes before the invoice is paid. Then the domain gets the years, an open invoice for the same time
+  loses its line, the registrar renews the domain, and its customer gets the usual mail. Their log says that somebody else has
+  paid, but not who.
+- With **Check orders of new customers** the domain waits until you have accepted the order.
+- If the domain has left you by the time that the money comes, the work is under **Operations → Status → Health** among the **Failed
+  jobs**, with a link to the invoice, so that you can pay it back.
+
+Whoever is signed in and renews one of their own domains there gets the usual renewal, at the price that you have agreed on.
+
 ### A price for some payments only
 
 A product can have a **Number of payments**. After so many periods, of which the first counts even if it was shorter, the

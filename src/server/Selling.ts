@@ -138,7 +138,7 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
   const { buyer: usual, currency } = yield* sellingTo;
   const buyer = { ...usual, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
   const promotion = yield* reducing(reduction, buyer);
-  const wanted = { ...cart, renewals: [], renewedServices: [], promotion };
+  const wanted = { ...cart, renewals: [], renewedServices: [], renewedNames: [], promotion };
   const quoted = yield* Renewals.quoted(wanted, buyer);
   // Staff put an order together step by step, and are told the first thing that is in the way.
   const [refused] = [
@@ -185,7 +185,10 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
   const { domains, products, reduction } = cart;
   const promotion = yield* codeOf(reduction);
   if (Predicate.isNotNull(promotion)) yield* Pricing.lockPromotion(promotion);
-  const priced = yield* Renewals.cart({ products, domains, renewals: [], renewedServices: [], promotion }, buyer);
+  const priced = yield* Renewals.cart(
+    { products, domains, renewals: [], renewedServices: [], renewedNames: [], promotion },
+    buyer,
+  );
   const isPaid = invoicing === "none";
   const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;

@@ -157,7 +157,10 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   const account = yield* Account;
   const { today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(account.customer);
-  const { domains, products, totals } = yield* Renewals.cart({ ...cart, renewals: [], renewedServices: [] }, buyer);
+  const { domains, products, totals } = yield* Renewals.cart(
+    { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
+    buyer,
+  );
   if (total !== undefined && total !== totals.total) return yield* Ledger.refuse("price_changed");
   if (changesByDay({ domains, products }, buyer)) return yield* Ledger.refuse("price_not_held");
   const lines = writing(account, buyer);
@@ -289,7 +292,12 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   if (Predicate.isNotNull(order.promotion)) yield* Pricing.lockPromotion(order.promotion);
   const buyer = yield* Pricing.buyerOf(customer);
   const priced = yield* Renewals.cart(
-    { ...Struct.pick(order, ["domains", "products", "promotion", "since"]), renewals: [], renewedServices: [] },
+    {
+      ...Struct.pick(order, ["domains", "products", "promotion", "since"]),
+      renewals: [],
+      renewedServices: [],
+      renewedNames: [],
+    },
     { ...buyer, terms: { ...buyer.terms, discount } },
   );
   // A registry may want more for a name by now, and a product may be billed until a fixed day.

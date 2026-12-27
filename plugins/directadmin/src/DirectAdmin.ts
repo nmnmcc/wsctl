@@ -11,6 +11,8 @@ import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
+import { mailOf } from "./Mail.ts";
+
 /** The domain of a reseller is at the main address of the server, so a product cannot say another. */
 const unaddressedReseller = Schema.makeFilter(
   ({ ip, reseller }: { readonly ip: string; readonly reseller: boolean }) =>
@@ -202,6 +204,9 @@ const fields =
       Effect.mapError(() => new Failure.ModuleError({ reason: "Unreachable", detail: "The answer makes no sense." })),
     );
 
+/** An error has a number. In a list, the same word can be the name of a mailbox or of a forward. */
+const isCode = (error: string): boolean => /^\d+$/.test(error) && error !== "0";
+
 /** Instead of an error, someone who may not come in gets the page to sign in, often with a status of success. */
 const isTurnedAway = ({ headers, status, text }: Http.Answer): boolean =>
   status === 401 ||
@@ -223,7 +228,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     if (!Http.isSuccess(answered))
       return yield* Failure.unreachable(`DirectAdmin answered with status ${answered.status}.`);
     const { details = "", error = "0", text = "" } = yield* fields(Verdict)(answered);
-    if (error === "0") return answered;
+    if (!isCode(error)) return answered;
     return yield* Failure.refused(
       pipe([text, details], Array.map(String.trim), Array.filter(String.isNonEmpty), Array.join(": ")) ||
         `Error ${error}.`,
@@ -429,6 +434,7 @@ export const directadmin = Panel.make({
           (found) => found.domain === domain && found.email === owner.email && found.usertype === kind,
         );
       return {
+        mail: mailOf(({ username }) => connect(http, { ...server, username: `${server.username}|${username}` })),
         earlier: Effect.fn("DirectAdmin.earlier")(function* (account) {
           const isThere = Array.contains(yield* namesFrom(command.list), account.username) && (yield* isOf(account));
           return isThere ? Option.some({ username: account.username, data: {} }) : Option.none();

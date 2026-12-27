@@ -12,6 +12,7 @@ import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { auditAccount } from "./Operation.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
+import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
 
@@ -67,6 +68,11 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
   // How long an extra is paid for depends on its domain.
   each("domainExtraId", { bring: DomainExtras.paid, takeBack: DomainExtras.retract }),
   each("upgradeId", { bring: Upgrades.paid, takeBack: stays }),
+  {
+    bring: ({ id }) => RenewalsForOthers.bring(id),
+    // No registry takes back a year that a domain has, so whoever ordered it owes it again.
+    takeBack: stays,
+  },
   each("meterId", { bring: (_, lines) => Services.relieve(lines), takeBack: stays }),
   {
     bring: Effect.fnUntraced(function* ({ id: invoiceId }) {

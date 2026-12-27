@@ -383,6 +383,7 @@ const mailAt = (outside: Outer, { domain, username }: Panel.Held) =>
       mailboxes: [{ address: `info@${domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }],
       forwards: [],
       unmatched: { _tag: "Refused" },
+      fates: ["Refused", "Kept"],
     })),
   );
 
@@ -450,6 +451,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
     mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),
     forwards: (account) => Effect.map(mailAt(outside, account), ({ forwards }) => forwards),
     unmatched: (account) => Effect.map(mailAt(outside, account), ({ unmatched }) => unmatched),
+    fates: ["Refused", "Kept"],
     addMailbox: (account, { name, quotaMegabytes }) => {
       const address = `${name}@${account.domain}`;
       return changeMail(outside, `mailbox ${address}`, account, (mail) => ({
@@ -1495,7 +1497,15 @@ export const order = (
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart },
+      cart: {
+        products: [],
+        domains: [],
+        renewals: [],
+        renewedServices: [],
+        renewedNames: [],
+        promotion: null,
+        ...cart,
+      },
       registrant,
       gateway: null,
       notes: "",

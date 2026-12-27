@@ -100,6 +100,7 @@ const served = Effect.gen(function* () {
     domains: [World.cartDomain("example.com")],
     renewals: [],
     renewedServices: [],
+    renewedNames: [],
     promotion: null,
   };
   const quote = yield* read(CartQuote)(

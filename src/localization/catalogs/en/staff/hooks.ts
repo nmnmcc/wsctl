@@ -196,6 +196,7 @@ export const hooks = {
     TransferPrepared: "Transfer code of a domain added",
     DomainEntered: "Domain added manually",
     DomainHandedOver: "Domain moved to another customer",
+    DomainRenewedByOther: "Domain renewed by somebody else",
     DomainOffered: "Domain offered to another customer",
     DomainOfferWithdrawn: "Offer of a domain withdrawn",
     DomainOfferDeclined: "Offer of a domain declined",

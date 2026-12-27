@@ -14,7 +14,15 @@ import type { PanelPackage } from "#domain/Packages";
 import type { Fingerprint } from "#domain/Servers";
 import type { Usage } from "#domain/Services";
 import type { BackupPart, SiteBackup } from "#domain/SiteBackups";
-import type { Mailbox, MailboxEdit, NewMailbox, SiteForward, SiteForwardsChange, Unmatched } from "#domain/SiteMail";
+import type {
+  Fate,
+  Mailbox,
+  MailboxEdit,
+  NewMailbox,
+  SiteForward,
+  SiteForwardsChange,
+  Unmatched,
+} from "#domain/SiteMail";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -62,6 +70,11 @@ export interface Held {
   readonly username: string;
   /** What the driver asked to be kept when it created the account. */
   readonly data: Readonly<Record<string, string>>;
+}
+
+/** The same of one that has a domain, whose mail the panel looks after. */
+export interface Mailed extends Held {
+  readonly domain: HostName;
 }
 
 /** An account as it is to be, for a panel that makes it so. */
@@ -127,20 +140,23 @@ export interface Listed extends PanelAccount {
  * need not ask whose it is.
  */
 export interface PanelMail {
-  /** The mailboxes of the account, of all its domains. */
-  readonly mailboxes: (account: Held) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
+  /** The mailboxes of the account: those of its domain, and of its other ones where the panel tells all at once. */
+  readonly mailboxes: (account: Mailed) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
   /** What the domain of the account forwards to addresses. What it hands to programs is not among them, and stays. */
-  readonly forwards: (account: Held) => Effect.Effect<ReadonlyArray<SiteForward>, ModuleError>;
+  readonly forwards: (account: Mailed) => Effect.Effect<ReadonlyArray<SiteForward>, ModuleError>;
   /** What becomes of the rest, or nothing if that is none of what customers can choose here. */
-  readonly unmatched: (account: Held) => Effect.Effect<Unmatched | null, ModuleError>;
+  readonly unmatched: (account: Mailed) => Effect.Effect<Unmatched | null, ModuleError>;
   /** Makes a mailbox for the domain of the account. */
-  readonly addMailbox: (account: Held, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
-  readonly editMailbox: (account: Held, address: string, edit: MailboxEdit) => Effect.Effect<void, ModuleError>;
+  readonly addMailbox: (account: Mailed, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
+  readonly editMailbox: (account: Mailed, address: string, edit: MailboxEdit) => Effect.Effect<void, ModuleError>;
   /** Deletes a mailbox with all that is in it. */
-  readonly removeMailbox: (account: Held, address: string) => Effect.Effect<void, ModuleError>;
+  readonly removeMailbox: (account: Mailed, address: string) => Effect.Effect<void, ModuleError>;
   /** Makes the forwards that are added, then deletes those that are removed, so that no mail is lost between. */
-  readonly changeForwards: (account: Held, change: SiteForwardsChange) => Effect.Effect<void, ModuleError>;
-  readonly setUnmatched: (account: Held, unmatched: Unmatched) => Effect.Effect<void, ModuleError>;
+  readonly changeForwards: (account: Mailed, change: SiteForwardsChange) => Effect.Effect<void, ModuleError>;
+  /** What the panel can be told to do with the rest. */
+  readonly fates: ReadonlyArray<Fate>;
+  /** Has the panel do one of these with it. */
+  readonly setUnmatched: (account: Mailed, unmatched: Unmatched) => Effect.Effect<void, ModuleError>;
 }
 
 /** The backups of accounts, those that the panel makes by itself among them. */

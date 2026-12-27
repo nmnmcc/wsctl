@@ -31,7 +31,7 @@ import { inCycle, mostServers, pricedOf, type Written } from "./Configuration.ts
 import { Directions } from "./Directions.ts";
 import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
-import { linesOf } from "./Lines.ts";
+import { linesOf, type Removal } from "./Lines.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
@@ -53,7 +53,7 @@ interface Context {
 interface OrderedContext<M> extends Context {
   /** The wait at whose end the product was kept, if it was sold out. */
   readonly waitId: StockWaitId | null;
-  readonly referral: Parameters<typeof OrderSum<M, []>>[3]["referral"];
+  readonly referral: Parameters<typeof OrderSum<M, Removal, []>>[3]["referral"];
   /** Whether the costs of the first year are told in front of the page, and where they are. */
   readonly year: { readonly isOpen: boolean; readonly href: string };
 }

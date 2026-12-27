@@ -203,23 +203,6 @@ domains, or to webmail, without a password. [The mail of the website](#the-mail-
 Staff whose role has **Server panels** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
 
-#### The mail of a website
-
-The page of a service lists its mailboxes, with the space that each uses and whether cPanel suspended it, and what is
-forwarded. Customers make, change and delete both there, and say what becomes of mail to an address that nobody has: it
-goes back to whoever wrote it, it is discarded, or a mailbox gets it. Everything is changed in cPanel at once, and the log
-of the account says who did it.
-
-- Forwards to programs, which only cPanel can make, are not listed and stay as they are.
-- A new mailbox gets the space that cPanel gives if none is entered. When one is changed, no number means no limit.
-- With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
-  iPhone, iPad and Mac sets itself up. Neither holds the password.
-- Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
-  A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
-
-wsctl changes only mailboxes and forwards that cPanel lists for the account of the very service, although the token of WHM
-could change others.
-
 #### Links back to wsctl
 
 cPanel can show links to pages of wsctl in each account, such as to the invoices or to contact support. Choose them
@@ -622,6 +605,33 @@ The page lists who was let in, until when, and how often they have signed in. **
   up to 30 times an hour.
 
 The log of the account says who let whom in, and has every sign-in with a link. Entries of the list go 30 days after their end.
+
+### The mail of a website
+
+With cPanel, DirectAdmin, HestiaCP, Plesk and Virtualmin, the page of a service lists its mailboxes, with the space that each
+uses and whether the panel suspended it, and what is forwarded. Customers make, change and delete both there, and say what
+becomes of mail to an address that nobody has: it goes back to whoever wrote it, a mailbox gets it, or, with cPanel and
+DirectAdmin, it is discarded. Everything is changed in the panel at once, and the log of the account says who did it.
+
+- Forwards to programs, which only the panel can make, are not listed and stay as they are.
+- A new mailbox gets the space that the panel gives if none is entered. When one is changed, no number means no limit.
+- With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
+  iPhone, iPad and Mac sets itself up. Neither holds the password.
+- Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
+  A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
+
+wsctl changes only mailboxes and forwards that the panel lists for the account of the very service, although what lets wsctl
+in could change others.
+
+| Panel       | What to know                                                                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DirectAdmin | wsctl asks as the user of the account, which the login key has to allow. What a mailbox uses is told only where DirectAdmin counts it, with `count_pop_usage`                                               |
+| HestiaCP    | An address that only forwards is an account there as well, with a password that nobody knows. A mailbox that is deleted goes on to forward what it forwarded                                                |
+| Plesk       | The mail is that of the website that the subscription has for the domain of the service. A mailbox that is deleted goes on to forward what it forwarded                                                     |
+| Virtualmin  | A mailbox is a user of the virtual server, and its space is the quota of that user. An alias cannot be changed there, so wsctl makes it anew, with the old targets if Virtualmin does not take the new ones |
+
+InterWorx documents no call for the mail that nobody gets, and Enhance does not say in which unit it counts the space of a
+mailbox, so customers look after their mail there in the panel itself.
 
 ### The backups of a website
 

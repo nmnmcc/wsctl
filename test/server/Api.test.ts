@@ -603,7 +603,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const products = [World.cartProduct(plan)];
       const order: Placement = {
-        cart: { products, domains: [], renewals: [], renewedServices: [], promotion: null },
+        cart: { products, domains: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null },
         registrant: null,
         gateway: null,
         notes: "",

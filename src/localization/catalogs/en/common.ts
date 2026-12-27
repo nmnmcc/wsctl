@@ -323,6 +323,8 @@ export const common = {
   conversation: {
     label: "Messages",
     earlier: (count: string): string => `Earlier messages (${count})`,
+    /** What was written in a ticket before its work became a project. */
+    ofTicket: (number: string, count: string): string => `Messages in ticket ${number} (${count})`,
     stale: "No connection; new messages not shown",
     edited: "Edited",
     formerNumbers: "Previous numbers",

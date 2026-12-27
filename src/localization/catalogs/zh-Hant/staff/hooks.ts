@@ -189,6 +189,7 @@ export const hooks: StaffTexts["hooks"] = {
     TransferPrepared: "已填寫網域的轉移碼",
     DomainEntered: "已手動登錄網域",
     DomainHandedOver: "網域已轉移至另一位客戶",
+    DomainRenewedByOther: "他人已為網域續費",
     DomainOffered: "已向另一位客戶提出網域移交",
     DomainOfferWithdrawn: "已取消網域移交",
     DomainOfferDeclined: "已拒絕網域移交",

@@ -295,6 +295,8 @@ export const CustomerRoute = Route.union({
       ...productSearch,
       /** The domain of another customer that somebody can take over, in front of the list. */
       offer: Schema.optionalKey(DomainId),
+      /** The domains that somebody renews by their names, whoever has them. */
+      renew: Schema.optionalKey(Schema.Array(HostName)),
     },
   }),
   /** A domain is found by its name. */
@@ -408,6 +410,8 @@ const open: ReadonlyArray<Name> = [
   "Product",
   "DomainSearch",
   "Whois",
+  // Whoever has no account renews domains there.
+  "Domains",
   "Referral",
   "Checkout",
   "SignIn",
@@ -482,7 +486,7 @@ export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(p
 export const leadsToPersonal = (route: CustomerRoute): boolean => Option.exists(nextOf(route), isPersonal);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
-const either: ReadonlyArray<Name> = ["Home", "Checkout", "Ticket"];
+const either: ReadonlyArray<Name> = ["Home", "Checkout", "Domains", "Ticket"];
 export const needsChoice = (route: CustomerRoute): boolean =>
   !hasKey(route) && (Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route)));
 

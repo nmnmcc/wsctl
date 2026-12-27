@@ -57,10 +57,10 @@ import { forOwner, HandedOn, HandedOnPart, HandOnForm, titleOf, waysOn } from ".
 import { type Line, linesIn, Removal } from "./Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
-import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
+import { beginningOrder, OrderWay, orderWays, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum, payLabel } from "./OrderSum.ts";
-import { PlaceOrder, wantedFrom } from "./PlaceOrder.ts";
+import { OrderForm, PlaceOrder } from "./PlaceOrder.ts";
 import { asking, beginningWith, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
 import { GetBuyer, ListExtensions, lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
@@ -86,19 +86,6 @@ class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameReg
     ),
   );
 }
-
-const OrderForm = Form.about(
-  "OrderForm",
-  Schema.Struct({
-    ...Ordering.fields,
-    handedOn: Schema.NullOr(HandedOn),
-  }),
-  {
-    input: Schema.Struct({ order: OrderInput }),
-    command: PlaceOrder,
-    args: ({ order }, { handedOn, ...ordering }) => ({ wanted: wantedFrom(placementOf(order, ordering), handedOn) }),
-  },
-);
 
 const RegistrantForm = Form.make("RegistrantForm", {
   input: Registrant,
@@ -619,6 +606,8 @@ export const Checkout = Html.component({
                     known: taxId?.state ?? null,
                     newcomer,
                     order,
+                    signIn: signingIn,
+                    next: here,
                   }),
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,

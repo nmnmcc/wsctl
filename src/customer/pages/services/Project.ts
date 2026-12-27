@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Attached } from "#components/Attached";
 import { LinkButton } from "#components/Button";
+import { TalkBefore } from "#components/Conversation";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -271,10 +272,27 @@ export const Project = Html.component({
                   }),
                 ),
               project.messages !== null &&
-                (mayAnswer || Array.isReadonlyArrayNonEmpty(project.messages)) &&
+                (mayAnswer || project.messages.length + project.before.length > 0) &&
                 Part(
                   h,
                   { title: messages.common.conversation.label },
+                  ...Array.map(project.before, (talk) =>
+                    TalkBefore(h, words, talk, {
+                      link: h.a
+                        .attr("href", CustomerRoute.Ticket.href({ params: { number: talk.number } }))
+                        .children(talk.subject),
+                      voice: ({ author, name }) => ({
+                        side: author === "staff" ? "staff" : "requester",
+                        name: name ?? visit.site.companyName,
+                        role: null,
+                      }),
+                      href: (file) =>
+                        addressIn(
+                          visit.site,
+                          addresses.tickets.download({ params: { number: talk.number, id: file } }),
+                        ),
+                    }),
+                  ),
                   Array.isReadonlyArrayNonEmpty(project.messages) &&
                     h.div
                       .attrs({ role: "log", "aria-label": messages.common.conversation.label })

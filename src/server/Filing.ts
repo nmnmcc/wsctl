@@ -2,7 +2,7 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
@@ -520,14 +520,19 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
       yield* writer.update(ticketBillables).set({ ticketId: id }).where(inArray(ticketBillables.ticketId, formerIds));
       const worked = yield* writer
-        .select({ projectId: projectTickets.projectId })
+        .select({ projectId: projectTickets.projectId, talkUntil: max(projectTickets.talkUntil) })
         .from(projectTickets)
-        .where(inArray(projectTickets.ticketId, formerIds));
+        .where(inArray(projectTickets.ticketId, formerIds))
+        .groupBy(projectTickets.projectId);
       if (Array.isReadonlyArrayNonEmpty(worked)) {
         yield* writer
           .insert(projectTickets)
-          .values(Array.map(worked, ({ projectId }) => ({ projectId, ticketId: id })))
-          .onConflictDoNothing();
+          .values(Array.map(worked, (work) => ({ ...work, ticketId: id })))
+          .onConflictDoUpdate({
+            target: [projectTickets.projectId, projectTickets.ticketId],
+            // What the project has of either of them it has of the one that is left.
+            set: { talkUntil: sql`greatest(${projectTickets.talkUntil}, excluded.talk_until)` },
+          });
       }
       yield* partFromOthers(id, ticket.customerId);
       yield* TicketFields.takeOver(id, formerIds);

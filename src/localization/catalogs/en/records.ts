@@ -330,6 +330,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `Added the transfer code of ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `Added domain ${format.host(domain)} manually`,
   DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
+  DomainRenewedByOther: ({ domain, until }) =>
+    `Domain ${format.host(domain)} renewed until ${format.day(until)}, paid by somebody else`,
   DomainOffered: ({ domain, to, until }) =>
     `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Withdrew the offer of the domain ${format.host(domain)} to ${to}`,

@@ -48,6 +48,7 @@ import { Postman } from "./Postman.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
+import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
@@ -134,6 +135,7 @@ const perform = Job.match({
   DeliverReports: Dispatches.deliver,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
+  RenewForOther: RenewalsForOthers.make,
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -224,6 +226,7 @@ const subjectOf = Job.match({
   DeliverReports: ({ dispatchId }) => inquiry(Dispatches.nameOf(dispatchId)),
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
+  RenewForOther: RenewalsForOthers.nameOf,
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   WatchedNames: ({ names }) => Effect.succeed(Array.join(names, " ")),

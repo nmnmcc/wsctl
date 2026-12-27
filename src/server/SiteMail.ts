@@ -40,7 +40,7 @@ const mailOf = Effect.fnUntraced(function* (subject: Subject) {
   const concern = about(subject.customerId, subject.id, serverId);
   return {
     domain,
-    held: heldOf(service),
+    held: { ...heldOf(service), domain },
     keeping: (action: string, request: string) => logged(module, action, request, concern),
     mail: panel.mail,
     serverId,
@@ -70,7 +70,7 @@ export const view = Effect.fn("SiteMail.view")(function* (subject: Subject) {
     keeping("mail", held.username),
     Effect.zipWith(
       inquiry(ofAccount(subject.customerId)(ForwardConsents.beside(ForwardConsents.atService(subject.id)))),
-      (all, beside): SiteMailView => ({ ...all, ...beside }),
+      (all, beside): SiteMailView => ({ ...all, fates: mail.fates, ...beside }),
     ),
   );
 });
@@ -205,8 +205,9 @@ export const setUnmatched = Effect.fn("SiteMail.setUnmatched")(function* (subjec
   const { held, keeping, mail, service } = yield* unmatched._tag === "Kept"
     ? withMailbox(subject, unmatched.mailbox)
     : mailOf(subject);
+  if (!Array.contains(mail.fates, unmatched._tag)) return yield* refuse("module_unavailable");
   yield* mail.setUnmatched(held, unmatched).pipe(keeping("unmatched", held.username));
-  yield* note(subject, service, (reference) => ({ _tag: "UnmatchedMailChanged", ...reference }));
+  return yield* note(subject, service, (reference) => ({ _tag: "UnmatchedMailChanged", ...reference }));
 });
 
 /** A file from which the mail program of a telephone or a computer sets itself up for a mailbox. */

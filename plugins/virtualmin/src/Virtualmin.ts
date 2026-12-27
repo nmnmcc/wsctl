@@ -14,6 +14,8 @@ import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, Schema, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
+import { mailOf } from "./Mail.ts";
+
 const Settings = Schema.Struct({ plan: Setting.Line });
 
 /** Whether a program ran and succeeded. Virtualmin runs none for an `error`, such as one it does not know. */
@@ -87,6 +89,9 @@ const countsOf = (limits: Panel.Limits): Readonly<Record<string, string>> =>
     }),
   );
 
+/** What a program is told. A parameter can come several times, and one without a value is a flag. */
+type Parameters = Readonly<Record<string, string | ReadonlyArray<string>>>;
+
 /** Virtualmin refuses a colon in a description, and would take a line break for the next argument. */
 const descriptionOf = (name: string): string => String.trim(String.replace(/[\s:\p{Cc}]+/gu, " ")(name));
 
@@ -96,10 +101,11 @@ const lineOf = String.replace(/\p{Cc}+/gu, " ");
 const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const { base, client } = Panel.endpoint(http, server);
 
-  /** Runs a program. A parameter without a value is a flag. */
-  const run = Effect.fn("Virtualmin.run")(function* (program: string, parameters: Readonly<Record<string, string>>) {
+  /** Runs a program. */
+  const run = Effect.fn("Virtualmin.run")(function* (program: string, parameters: Parameters) {
     // A value of several lines would give the program arguments that nobody meant.
-    if (Array.some(Record.values(parameters), String.includes("\n"))) {
+    const values = Array.flatMap(Record.values(parameters), (value) => (Predicate.isString(value) ? [value] : value));
+    if (Array.some(values, String.includes("\n"))) {
       return yield* Failure.refused("Virtualmin takes each line of a value for an argument of its own.");
     }
     const answer = yield* Http.exchange(
@@ -122,17 +128,17 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return status === "success" ? answer : yield* Failure.refused(error ?? `Virtualmin did not run ${program}.`);
   });
 
-  const write = (program: string, parameters: Readonly<Record<string, string>>) =>
+  const write = (program: string, parameters: Parameters) =>
     Effect.flatMap(run(program, parameters), (answer) =>
       Effect.map(Http.json(Written)(answer), ({ output }) => output),
     );
 
-  const listed = (program: string, parameters: Readonly<Record<string, string>>) =>
+  const listed = (program: string, parameters: Parameters) =>
     Effect.flatMap(run(program, { ...parameters, multiline: "" }), (answer) =>
       Effect.map(Http.json(Listing)(answer), ({ data }) => data),
     );
 
-  const list = (parameters: Readonly<Record<string, string>>) => listed("list-domains", parameters);
+  const list = (parameters: Parameters) => listed("list-domains", parameters);
 
   const plans = listed("list-plans", {});
 
@@ -145,7 +151,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       ),
     );
 
-  return { list, plans, run, shown, write };
+  return { list, listed, plans, run, shown, write };
 };
 
 const madeOn = (seconds: number) =>
@@ -210,7 +216,7 @@ export const virtualmin = Panel.make({
     accounts: (server) => Effect.map(connect(http, server).list({ toplevel: "" }), Array.map(listedOf)),
     packages: (server) => Effect.map(connect(http, server).plans, Array.map(packageOf)),
     open: (server, settings) => {
-      const { list, run, shown, write } = connect(http, server);
+      const { list, listed, run, shown, write } = connect(http, server);
       const planOf = ({ options }: Panel.Account): string => options["plan"] || settings.plan;
       const isDisabled = (domain: string) => Effect.map(shown(domain), (values) => Record.has(values, "disabled"));
 
@@ -240,6 +246,7 @@ export const virtualmin = Panel.make({
       });
 
       return {
+        mail: mailOf({ listed, run }, existing),
         create: Effect.fn("Virtualmin.create")(function* (account) {
           const domain = yield* domainOf(account);
           const { owner, username } = account;
