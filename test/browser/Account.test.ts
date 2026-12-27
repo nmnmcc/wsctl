@@ -986,7 +986,8 @@ layer(services, {
         const own = yield* opened(other);
         yield* asked(() => own.goto(at("/account?edit=closing"), { waitUntil: "networkidle" }));
         yield* asked(() => own.locator("dialog[open]").getByRole("button", { name: "Close account" }).click());
-        yield* asked(() => own.waitForURL("**/accounts"));
+        yield* asked(() => own.waitForURL("**/accounts?closed=yes"));
+        yield* asked(() => own.getByText("Account closed").waitFor());
         yield* asked(() => own.getByText("No accounts").waitFor());
         yield* asked(() => own.goto(at("/account")));
         yield* asked(() => own.waitForURL("**/accounts?*"));

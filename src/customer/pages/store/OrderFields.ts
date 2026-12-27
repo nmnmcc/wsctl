@@ -14,7 +14,7 @@ import type { HostName } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import type { Contents, Item } from "../../Basket.ts";
-import { addressAmong } from "./Lines.ts";
+import { addressOf } from "./Lines.ts";
 import type { OrderWay, OrderWritten } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { domainIn, type Priced, productIn, type QuotedProduct } from "./Priced.ts";
@@ -138,7 +138,7 @@ export const OrderFields = <
     ...Array.flatMap(contents.items, (item) =>
       Option.toArray(
         Option.map(productIn(priced, item.id), (product) =>
-          ItemPart(h, words, fields, order, { ...item, address: addressAmong(words, contents.items, item) }, product),
+          ItemPart(h, words, fields, order, { ...item, address: addressOf(words, item) }, product),
         ),
       ),
     ),

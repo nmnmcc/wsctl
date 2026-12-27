@@ -220,6 +220,8 @@ export const CustomerRoute = Route.union({
     search: {
       next: text,
       do: Schema.optionalKey(Schema.Literal("new")),
+      /** Whoever has just closed their account comes here, where it is no more. */
+      closed: Schema.optionalKey(Schema.Literal("yes")),
       /** The account that somebody is about to leave. */
       leave: Schema.optionalKey(CustomerId),
     },

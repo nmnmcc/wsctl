@@ -45,6 +45,9 @@ const contentsIn = (block: Markdown.Block): ReadonlyArray<string | ReadonlyArray
 const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
   Array.map(contentsIn(block), (content) => (typeof content === "string" ? content : textOf(content)));
 
+/** Whether a link says itself where it leads. */
+export const saysItself = (said: string, url: string): boolean => Array.contains([said, `mailto:${said}`], url);
+
 /** The same with the addresses of its links, where nobody can follow them. */
 const spelled = (content: ReadonlyArray<Markdown.Inline>): string =>
   Array.join(
@@ -52,7 +55,7 @@ const spelled = (content: ReadonlyArray<Markdown.Inline>): string =>
       if (inline._tag === "HardBreak") return "\n";
       if (inline._tag !== "Link") return "content" in inline ? spelled(inline.content) : wordsOf(inline);
       const said = textOf(inline.content);
-      return Array.contains([said, `mailto:${said}`], inline.url) ? said : `${said} (${inline.url})`;
+      return saysItself(said, inline.url) ? said : `${said} (${inline.url})`;
     }),
     "",
   );

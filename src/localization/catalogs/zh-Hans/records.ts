@@ -725,7 +725,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "第一个域名服务器的前缀",
   secondPrefix: "第二个域名服务器的前缀",
-  prefixHint: "ns1 → ns1.example.com",
+  prefixHint: "仅用于在此服务器上运行的域名服务器：ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {

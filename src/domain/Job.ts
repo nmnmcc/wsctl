@@ -36,7 +36,7 @@ import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
 import { Departure, Heirs } from "./Staff.ts";
 import { FileKind } from "./Stores.ts";
-import { Email, HostName } from "./Text.ts";
+import { Email, HostName, ZoneName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
 
 /**
@@ -108,7 +108,12 @@ export const Recipient = Schema.TaggedUnion({
   /** Someone at an address with which they do not sign in any more, or not yet. */
   PersonAt: { person: Person, address: Email },
   /** Someone who wants an account, or something that is sold out, and is nobody here yet. */
-  Newcomer: { email: Email, language: Language },
+  Newcomer: {
+    email: Email,
+    language: Language,
+    /** That of the browser in which they have just asked for the mail. */
+    timeZone: Schema.optionalKey(Schema.NullOr(ZoneName)),
+  },
   /** Someone who is invited into an account. */
   Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },

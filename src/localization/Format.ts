@@ -156,15 +156,13 @@ const build = (reader: Reader) => {
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const times = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone });
-  const instantsWithZone = new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-    timeZone,
-  });
+  const zones = new Intl.DateTimeFormat(locale, { timeZoneName: "short", timeZone });
+  /** What the zone is called at a moment, as it has another name in summer. */
+  const zoneAt = (moment: number): string =>
+    Array.join(
+      Array.flatMap(zones.formatToParts(moment), ({ type, value }) => (type === "timeZoneName" ? [value] : [])),
+      "",
+    );
   const lists = new Intl.ListFormat(locale, { type: "conjunction" });
   const regions = new Intl.DisplayNames(locale, { type: "region" });
   const currencies = new Intl.DisplayNames(locale, { type: "currency" });
@@ -345,7 +343,10 @@ const build = (reader: Reader) => {
     dayOf: (instant: DateTime.Utc): CalendarDate.CalendarDate =>
       CalendarDate.ofInstant(DateTime.setZone(instant, reader.timeZone)),
     /** A moment with its time zone, for those who may read it elsewhere. */
-    instantWithZone: (instant: DateTime.Utc): string => instantsWithZone.format(DateTime.toEpochMillis(instant)),
+    instantWithZone: (instant: DateTime.Utc): string => {
+      const moment = DateTime.toEpochMillis(instant);
+      return `${instants.format(moment)} ${zoneAt(moment)}`;
+    },
     /** A moment as the field of a browser for a day and a time has it, on the clocks of the reader. */
     localTime: (instant: DateTime.Utc): string =>
       String.slice(0, 16)(DateTime.formatIsoOffset(DateTime.setZone(instant, reader.timeZone))),

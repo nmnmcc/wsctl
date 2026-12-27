@@ -17,6 +17,7 @@ export const entrance: Entrance = {
   code: {
     digit: (digit, of) => `${of} 桁中 ${digit} 桁目`,
     send: "コードを送信",
+    onlyKnown: "コードはアカウントのあるメールアドレスにのみ届きます",
     change: "変更",
     goOn: "続ける",
     valid: "有効期限",

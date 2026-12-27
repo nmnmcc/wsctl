@@ -817,7 +817,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "Prefix of the first name server",
   secondPrefix: "Prefix of the second name server",
-  prefixHint: "ns1 → ns1.example.com",
+  prefixHint: "Only for name servers run on this server: ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {

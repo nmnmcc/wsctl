@@ -112,7 +112,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
       const cart = page.getByRole("dialog", { name: "Cart" });
-      const plan = cart.getByRole("row", { name: /^Starter Monthly €5\.00/u });
+      const plan = cart.getByRole("row", { name: /^Starter flow\.example Monthly €5\.00/u });
       yield* asked(() => plan.waitFor());
       // There is one way on, whatever else can be done with the cart.
       assert.deepStrictEqual(yield* asked(() => cart.locator(".button-main").allInnerTexts()), ["Checkout €15.40"]);
@@ -123,7 +123,7 @@ layer(services, {
       yield* asked(() => cart.getByText("Promotion code unknown or no longer valid").waitFor());
       yield* asked(() => cart.getByRole("link", { name: "Checkout €15.40" }).waitFor());
 
-      yield* asked(() => cart.getByRole("button", { name: "Remove Starter", exact: true }).click());
+      yield* asked(() => cart.getByRole("button", { name: /^Remove Starter .*flow\.example$/u }).click());
       yield* asked(() => cart.getByText("Cart empty").waitFor());
       yield* asked(() => cart.getByRole("button", { name: "Undo" }).click());
       yield* asked(() => plan.waitFor());
@@ -379,7 +379,7 @@ layer(services, {
       const found = page.getByRole("row", { name: /camille-cuisine\.com/u });
       yield* asked(() => found.getByRole("button", { name: "Select" }).click());
       yield* asked(() => page.locator("main .order-ways button[type=button]").click());
-      yield* asked(() => page.getByRole("dialog", { name: "Cart" }).getByText("camille-cuisine.com").waitFor());
+      yield* asked(() => page.getByRole("dialog", { name: "Cart" }).getByText("camille-cuisine.com").first().waitFor());
       // The name was free when it was looked for.
       const free = yield* asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart") ?? ""));
       const taken = String.replaceAll("camille-cuisine.com", "schmidt-und-toechter.com")(free);
@@ -541,6 +541,8 @@ layer(services, {
       // The names are in the address, and whoever types goes on where they were.
       assert.isTrue(String.endsWith("/domains?renew=nobody.org&renew=schmidt-und-toechter.org")(page.url()));
       assert.isTrue(yield* asked(() => name.evaluate((field) => field === document.activeElement)));
+      // The next one is asked for, and nothing is wrong with that.
+      assert.isFalse(yield* asked(() => name.evaluate((field) => field.matches(":user-invalid"))));
       const pay = order.getByRole("button", { name: /^Order and pay/u });
       assert.isTrue(yield* asked(() => pay.isDisabled()));
       yield* asked(() => page.getByRole("button", { name: "Remove nobody.org" }).click());
@@ -553,7 +555,11 @@ layer(services, {
       assert.notMatch(yield* asked(() => page.locator("main").innerText()), /Lena|lena@example/u);
 
       yield* asked(() => page.locator('main form [name="account.address.country"]').selectOption("GB"));
-      yield* send(page, { "account.name": "Noah Reed", email: "noah@example.com" }, "**/orders/*");
+      yield* asked(() => fieldOf(page, "account.name").fill("Noah Reed"));
+      yield* asked(() => fieldOf(page, "email").fill("noah@example.com"));
+      // The field for one more domain is a form of its own.
+      yield* asked(() => pay.click());
+      yield* asked(() => page.waitForURL("**/orders/*"));
       yield* asked(() => page.locator("main").getByText("schmidt-und-toechter.org").first().waitFor());
       yield* asked(() => page.locator("main").getByText("Not applied yet").waitFor());
       assert.deepStrictEqual(problems, []);
