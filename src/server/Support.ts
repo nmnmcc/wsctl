@@ -123,12 +123,12 @@ import {
 import type { Email, Tag } from "#domain/Text";
 import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus } from "#domain/TicketStatus";
-import type { Translated } from "#domain/Translated";
+import { find as findText, type Translated } from "#domain/Translated";
 import type { DepartmentUses } from "#domain/Uses";
 import type { Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
 import { after } from "#domain/WorkTime";
 
-import { Actor, columns, contactId as contactOf } from "./Actor.ts";
+import { actingAdmin, Actor, columns, contactId as contactOf } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -1576,15 +1576,39 @@ export const openWork = Effect.fn("Support.openWork")(function* ({
 /** One message of staff. */
 type Saying = Omit<StaffReplyInput, "note" | "seen"> & Pick<Words, "notation">;
 
-/** Writes down which canned replies a message was made with. One that is gone by now is not missed. */
-const countUses = Effect.fnUntraced(function* (replyId: TicketReplyId, canned: ReadonlyArray<CannedReplyId>) {
+/** A text without what nobody sees in it. */
+const plainly = (text: string) => String.trim(String.replaceAll(/\s+/gu, " ")(text));
+
+/**
+ * Writes down which canned replies a message was made with, and in which of them somebody had to change the text before
+ * it went out. One that is gone by now is not missed.
+ */
+const countUses = Effect.fnUntraced(function* (
+  { id, language }: Pick<Ticket, "id" | "language">,
+  adminId: AdminId | null,
+  replyId: TicketReplyId,
+  { canned = [], message }: Pick<Saying, "canned" | "message">,
+) {
   if (Array.isReadonlyArrayEmpty(canned)) return;
   const writer = yield* Writer;
-  yield* writer.insert(cannedReplyUses).select(
-    writer
-      .select({ cannedReplyId: cannedReplies.id, replyId: sql`${replyId}::uuid`.as("reply_id") })
-      .from(cannedReplies)
-      .where(inArray(cannedReplies.id, canned)),
+  const { settings } = yield* Office;
+  const { facts } = yield* speaking(id, adminId);
+  const isIn = (text: string) => String.includes(plainly(filled(text, facts)))(plainly(filled(message, facts)));
+  // Nobody takes one away before its use is written down.
+  const used = yield* writer
+    .select({ cannedReplyId: cannedReplies.id, texts: cannedReplies.message })
+    .from(cannedReplies)
+    .where(inArray(cannedReplies.id, canned))
+    .for("key share");
+  if (Array.isReadonlyArrayEmpty(used)) return;
+  yield* writer.insert(cannedReplyUses).values(
+    Array.map(used, ({ cannedReplyId, texts }) => ({
+      cannedReplyId,
+      replyId,
+      isRewritten: !Option.exists(Option.fromNullishOr(findText(texts, [language, settings.language])), ({ text }) =>
+        isIn(text),
+      ),
+    })),
   );
 });
 
@@ -1600,7 +1624,7 @@ export const say = Effect.fnUntraced(function* (
 ) {
   const { customerId, id } = ticket;
   const replyId = yield* add(id, { author: "staff", adminId }, { message, internal, notation }, files);
-  yield* countUses(replyId, canned);
+  yield* countUses(ticket, adminId, replyId, { canned, message });
   if (internal) {
     if (status !== undefined) yield* update(id, { status });
     const told = yield* Mentions.tell(
@@ -1636,9 +1660,10 @@ const openForThem = Effect.fnUntraced(function* (
   const { assigneeId = null } = question;
   if (Predicate.isNotNull(assigneeId)) yield* Colleagues.requireAble(assigneeId, "Ticket");
   const opened = yield* begin(owner, { author: "staff", adminId }, question, files);
-  yield* countUses(opened.replyId, canned);
+  const ticket = yield* known(findNamed({ id: opened.id }));
+  yield* countUses(ticket, adminId, opened.replyId, { canned, message: question.message });
   if (String.isNonEmpty(note)) {
-    yield* say(yield* known(findNamed({ id: opened.id })), adminId, { message: note, internal: true }, []);
+    yield* say(ticket, adminId, { message: note, internal: true }, []);
   }
   if (Predicate.isNotNull(assigneeId) && assigneeId !== adminId) yield* tellAssignee(opened.id, assigneeId);
   yield* looked(opened.id, adminId);
@@ -2409,14 +2434,22 @@ export const cannedReplyList = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const since = DateTime.subtractDuration(now, Duration.days(usesDays));
-  return (yield* read.query.cannedReplies.findMany({
+  const counted = (id: SQLWrapper, which?: SQL) => sql<number>`(select count(*)::int from ${cannedReplyUses}
+    join ${ticketReplies} on ${ticketReplies.id} = ${cannedReplyUses.replyId}
+    where ${and(eq(cannedReplyUses.cannedReplyId, id), gte(ticketReplies.createdAt, since), which)})`;
+  const found = yield* read.query.cannedReplies.findMany({
     orderBy: { category: "asc", name: "asc", id: "asc" },
+    columns: { changedById: false },
+    with: { changedBy: { columns: { name: true } } },
     extras: {
-      uses: ({ id }) => sql<number>`(select count(*)::int from ${cannedReplyUses}
-        join ${ticketReplies} on ${ticketReplies.id} = ${cannedReplyUses.replyId}
-        where ${cannedReplyUses.cannedReplyId} = ${id} and ${gte(ticketReplies.createdAt, since)})`,
+      uses: ({ id }) => counted(id),
+      rewrites: ({ id }) => counted(id, eq(cannedReplyUses.isRewritten, true)),
     },
-  })) satisfies ReadonlyArray<CannedReplyView>;
+  });
+  return Array.map(found, ({ changedAt, changedBy, ...canned }): CannedReplyView => ({
+    ...canned,
+    changed: Predicate.isNull(changedAt) ? null : { at: changedAt, by: changedBy?.name ?? null },
+  }));
 }).pipe(Effect.withSpan("Support.cannedReplyList"));
 
 /** Checks the placeholders of a canned reply in each of its languages. */
@@ -2429,10 +2462,23 @@ const checkCanned = ({ message }: CannedReplyInput) =>
 
 const cannedReplySaved = (name: string) => audit({ _tag: "RecordSaved", record: "cannedReply", name });
 
+/** What is written down of whoever changes one now. */
+const changedNow = Effect.gen(function* () {
+  const { now } = yield* Office;
+  return { changedAt: now, changedById: yield* actingAdmin };
+});
+
 export const addCannedReply = Effect.fn("Support.addCannedReply")(function* (input: CannedReplyInput) {
   const writer = yield* Writer;
   yield* checkCanned(input);
-  const { id } = yield* known(first(writer.insert(cannedReplies).values(input).returning({ id: cannedReplies.id })));
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(cannedReplies)
+        .values({ ...input, ...(yield* changedNow) })
+        .returning({ id: cannedReplies.id }),
+    ),
+  );
   yield* cannedReplySaved(input.name);
   return id;
 });
@@ -2444,7 +2490,13 @@ export const editCannedReply = Effect.fn("Support.editCannedReply")(function* (
   const writer = yield* Writer;
   yield* checkCanned(input);
   yield* asked(
-    first(writer.update(cannedReplies).set(input).where(eq(cannedReplies.id, id)).returning({ id: cannedReplies.id })),
+    first(
+      writer
+        .update(cannedReplies)
+        .set({ ...input, ...(yield* changedNow) })
+        .where(eq(cannedReplies.id, id))
+        .returning({ id: cannedReplies.id }),
+    ),
   );
   yield* cannedReplySaved(input.name);
 });

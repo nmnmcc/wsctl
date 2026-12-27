@@ -149,8 +149,12 @@ and texts. Beside what it finds, you see what goes into the answer:
 - An article becomes a link to it. Only those are found that the requester can open. Before you type anything, you see the ones
   that are read most.
 
-The arrow keys go through the list, and Enter puts what you see where the cursor was. The page **Canned replies** counts how often
-each was used.
+The arrow keys go through the list, and Enter puts what you see where the cursor was.
+
+The page **Canned replies** has them beside the one that is open, those first that are used most. The number is in how many
+messages of the last 30 days each was put. Below its text, which has a tab for each language, a **Preview** shows how it reads in
+a ticket that you choose, while you write. **Changed before sending** says how often somebody had to change the text in an answer:
+if that is often, change it here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
 You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. In
@@ -168,7 +172,7 @@ the form says which one it is. In an answer such a word stays as you typed it.
 
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits. Beside a list, the
-ticket stays.
+ticket stays, and keeps its place in the list with its new status until you open another one: `J` goes on to the one below it.
 
 Below the text you say which status the ticket gets with the answer and who takes care of it from then on. **Send and close**
 closes it. A note changes neither. Whoever is about to leave a page on which something would be lost that is typed and not

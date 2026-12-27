@@ -752,7 +752,7 @@ export const sharedBy = (
     : { name: here === null ? session.name : pageName(texts, here.page), pages: together };
 };
 
-/** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything. */
+/** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything, with what the address tells. */
 export const waysOn = (
   { titles }: StaffTexts,
   { common }: SharedMessages,
@@ -763,6 +763,7 @@ export const waysOn = (
   if (session === null) {
     return {
       path,
+      about: null,
       links: [
         { label: common.signIn, icon: "external", href: StaffRoute.SignIn.href() },
         { label: site.companyName, icon: "home", href: CustomerRoute.Home.href() },
@@ -779,20 +780,20 @@ export const waysOn = (
     ],
     path,
   );
+  const list = Option.filter(near, ({ tag }) => tag !== "Queue");
+  const base = Option.match(near, { onNone: () => StaffRoute.Queue.href(), onSome: ({ href }) => href() });
+  const rest = String.slice(base.length + 1)(path);
+  // Numbers are in no address, so one with a number says nothing of what has that number.
+  const isRecord = route._tag !== "NotFound" && Option.isSome(list) && !String.includes("/")(rest);
   return {
     path,
+    about: isRecord ? Option.getOrNull(Record.get<string, string>(titles, route._tag)) : null,
     links: [
-      ...Array.map(
-        Array.filter(Option.toArray(near), ({ tag }) => tag !== "Queue"),
-        ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() }),
-      ),
-      { label: titles.Queue, icon: "home", href: StaffRoute.Queue.href() },
-      {
-        label: titles.Search,
-        icon: "search",
-        href: StaffRoute.Search.href({ search: { q: wordsIn(String.slice(StaffRoute.Queue.href().length)(path)) } }),
-      },
+      Option.match(list, {
+        onNone: () => ({ label: titles.Queue, icon: "home" as const, href: StaffRoute.Queue.href() }),
+        onSome: ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() }),
+      }),
     ],
-    search: null,
+    search: { address: StaffRoute.Search.href(), label: titles.Search, name: "q", sought: wordsIn(rest) },
   };
 };

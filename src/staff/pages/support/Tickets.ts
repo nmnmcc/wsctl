@@ -14,7 +14,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
+import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -27,9 +27,10 @@ import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
 import { yearOf } from "#domain/CalendarDate";
 import type { TicketId } from "#domain/Ids";
-import type { Requester, StaffTicketEntry, TicketFilter } from "#domain/Support";
+import { type Requester, StaffTicketEntry, type TicketFilter } from "#domain/Support";
 import { statusName } from "#localization/Statuses";
 
+import { Answering } from "../../Answering.ts";
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -41,6 +42,7 @@ import { Visit } from "../../Visit.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn, DueBy, statusesIn } from "./Desk.ts";
 import { OpenTicket } from "./Inbox.ts";
 import { EditTickets, Former, TicketsActions, TicketsDeed } from "./Many.ts";
+import { GetTicket } from "./Ticket.ts";
 
 /** What tells the usual views of the list from each other. */
 const kinds = ["status", "assigneeId"] as const;
@@ -70,6 +72,8 @@ class ListTags extends UiHttpApi.QueryService<ListTags>()("staff/ListTags", {
 
 const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
+  /** Another ticket is open, or another list is asked for. */
+  Asked: { isOfList: Schema.Boolean },
   /** They go on without the focus in the list, which hears the same keys itself. */
   Turned: { by: Schema.Int },
   /** Something was done to several of them. */
@@ -78,6 +82,15 @@ const Message = UiSchema.TaggedEnum({
   Restored: {},
   NotRestored: { failure: Failure },
 });
+
+const entriesOf = (found: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<StaffTicketEntry> }, unknown>) =>
+  Option.match(AsyncResult.value(found), { onNone: () => [], onSome: Struct.get("entries") });
+
+const standing = (found: Parameters<typeof entriesOf>[0], open: string | undefined) =>
+  Option.getOrNull(standingOf(entriesOf(found), open));
+
+/** What of a ticket in the list can have changed by what somebody does to it beside the list. */
+const StandingFields = ["status", "assignee", "priority", "pinned", "dueAt", "lastReplyAt"] as const;
 
 /** What is told of several tickets, whichever they are. */
 const ofSeveral = "tickets";
@@ -90,20 +103,39 @@ export const Tickets = Html.component({
     isWide: Schema.Boolean,
     /** What those were to which something was done last, as long as it can be taken back. */
     former: Former,
+    /** The ticket that is open beside the list, as it stood there when it was opened. */
+    stood: Schema.NullOr(Schema.Struct({ entry: StaffTicketEntry, place: Schema.Int })),
   }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, answering: Answering },
   queries: {
     tickets: { query: ListTickets, args: ({ props: { route } }) => ({ query: ticketsAsked(route.search) }) },
     counts: { query: CountStates, args: () => ({}) },
     tags: { query: ListTags, args: () => ({}) },
+    // It is what stands beside the list, and says how the ticket is now once the list has it no more.
+    standing: {
+      query: GetTicket,
+      args: ({ model: { stood } }) => (stood === null ? undefined : { params: { id: stood.entry.id } }),
+    },
     ...choices,
   },
 })
   .make({
-    init: () => ({ isWide: false, former: null }),
+    init: () => ({ isWide: false, former: null, stood: null }),
+    onPropsChange: ({ route }, { route: before }) => {
+      const isOfList = Equal.equals(ticketsAsked(route.search), ticketsAsked(before.search));
+      return isOfList && route.search.open === before.search.open ? undefined : Message.Asked({ isOfList });
+    },
     update: {
-      Measured: ($, { isWide }) => ({ ...$.model, isWide }),
+      Measured: ($, { isWide }) => ({
+        ...$.model,
+        isWide,
+        stood: $.model.stood ?? standing($.queries.tickets, $.props.route.search.open),
+      }),
+      Asked: ($, { isOfList }) => ({
+        ...$.model,
+        stood: isOfList ? standing($.queries.tickets, $.props.route.search.open) : null,
+      }),
       Filed: ($, { count, deed, former }) => {
         const { texts, words } = $.reads;
         const text = texts.support.tickets.filed[deed](words.format.count(count));
@@ -128,11 +160,8 @@ export const Tickets = Html.component({
       Restored: ($) => $.send(ToastProvider, told($.reads.words.messages.common.undone)),
       NotRestored: ($, { failure }) => $.send(ToastProvider, told(explain(failure, $.reads.words))),
       Turned: ($, { by }) => {
-        const entries = Option.match(AsyncResult.value($.queries.tickets), {
-          onNone: () => [],
-          onSome: (found) => found.entries,
-        });
-        return Option.match(turnedBy(entries, $.props.route.search.open, by), {
+        const { open } = $.props.route.search;
+        return Option.match(turnedBy(withStanding(entriesOf($.queries.tickets), open, $.model.stood), open, by), {
           onNone: () => $.model,
           onSome: ({ id }) => $.run(opening(id)),
         });
@@ -146,8 +175,8 @@ export const Tickets = Html.component({
         route.search.open !== undefined &&
         turning((by) => Message.Turned({ by })),
     ],
-    view: (h, { isWide }) => {
-      const { texts, visit, words } = h.reads;
+    view: (h, { isWide, stood }) => {
+      const { answering, texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
       const { common, vocabulary } = messages;
       const { newTicket, tickets: own } = texts.support;
@@ -307,7 +336,26 @@ export const Tickets = Html.component({
           : [];
       };
 
-      const waiting = Option.match(AsyncResult.value(result), { onNone: () => [], onSome: ({ entries }) => entries });
+      /** The tickets of the list as they are now: an answer that goes out in a moment counts as given. */
+      const inPlace = (entries: ReadonlyArray<StaffTicketEntry>) => {
+        const changed = Option.match(AsyncResult.value(h.queries.standing), {
+          onNone: () => ({}),
+          onSome: (ticket) => ({ ...Struct.pick(ticket, StandingFields), isNew: false, waitsSince: null }),
+        });
+        const all = withStanding(
+          entries,
+          opened,
+          stood === null ? null : { ...stood, entry: { ...stood.entry, ...changed } },
+        );
+        const { sent } = answering;
+        const next = Array.findFirst(statuses, ({ id }) => id === sent?.sending.status);
+        return Array.map(all, (entry) =>
+          entry.id === sent?.ticketId && Option.isSome(next)
+            ? { ...entry, status: next.value, waitsSince: null, dueAt: null }
+            : entry,
+        );
+      };
+      const waiting = inPlace(entriesOf(result));
       // Somebody may just be done with the first one, as long as the list is asked for anew.
       const open = opened ?? (AsyncResult.isWaiting(result) ? undefined : waiting[0]?.id);
 
@@ -336,10 +384,10 @@ export const Tickets = Html.component({
                 Several(
                   h,
                   words,
-                  { rows: found.entries, name: ({ subject }) => subject, actions: false },
+                  { rows: waiting, name: ({ subject }) => subject, actions: false },
                   List(h, words, {
                     label: texts.titles.Tickets,
-                    rows: found.entries,
+                    rows: waiting,
                     name: ({ subject }) => subject,
                     href: ({ id }) =>
                       hasBeside
@@ -508,6 +556,7 @@ export const Tickets = Html.component({
       ListTickets.layer,
       CountStates.layer,
       ListTags.layer,
+      GetTicket.layer,
       EditTickets.layer,
       PatchAddress.layer,
       choicesLayer,
