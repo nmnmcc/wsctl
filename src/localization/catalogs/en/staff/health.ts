@@ -27,6 +27,7 @@ export const health = {
       DiskFull: "Disk space",
       MailServerClosed: "Access to the mail server",
       SenderUnproven: "SPF and DMARC",
+      FundsShort: "Funds at registrars",
       ProxyUnknown: "Web server in front of wsctl",
       ClocksApart: "Clocks",
       OneStepOnly: "Two-step sign-in with full access",
@@ -107,6 +108,7 @@ export const health = {
     DiskFull: (free: string, size: string) => `Only ${free} of ${size} free on the disk with the files of wsctl`,
     MailServerClosed: (server: string, detail: string) => `No access to the mail server ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `No record for ${records} in the DNS of ${domain}`,
+    FundsShort: (registrar: string) => `Balance at ${registrar} too low for the renewals of the next 30 days`,
     ProxyUnknown: "Web server in front of wsctl missing in WSCTL_TRUSTED_PROXIES; all visitors share one address",
     ClocksApart: (seconds: Count) =>
       plural(seconds, {

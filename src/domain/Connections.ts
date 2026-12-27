@@ -3,6 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { ApplicationView, SignInsThere } from "./Applications.ts";
 import { addDays, CalendarDate, isAfter } from "./CalendarDate.ts";
+import { RegistrarFunds } from "./Funds.ts";
 import { Channel, HookView } from "./Hooks.ts";
 import { ProviderView } from "./Identities.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
@@ -140,6 +141,8 @@ export const AccountStanding = Schema.Struct({
   secrets: Schema.Array(AccountSecret),
   /** Until when notices are taken that were signed with a secret that was replaced. */
   formerUntil: Schema.NullOr(Schema.DateTimeUtc),
+  /** What a registrar holds, and what is to be paid from it. */
+  funds: Schema.NullOr(RegistrarFunds),
 });
 export type AccountStanding = typeof AccountStanding.Type;
 

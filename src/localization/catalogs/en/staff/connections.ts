@@ -16,6 +16,16 @@ export const connections = {
     authority: "Tax authorities",
     connector: "Other systems",
   },
+  /** What is left at a registrar, and what is to be paid from it soon. */
+  funds: {
+    balance: "Balance",
+    renewals: "Renewals in 30 days",
+    unknown: "Renewals without a known cost",
+    expiresOn: "Expiry",
+    autoRenew: "Auto-renewal",
+    cost: "Cost",
+    yearly: "Cost per year",
+  },
   states: {
     good: "Working",
     unused: "Not used yet",

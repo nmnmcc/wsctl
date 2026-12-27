@@ -990,6 +990,18 @@ layer(database())("Namecheap", (it) => {
     }),
   );
 
+  it.effect("tells what is left of what was paid in, without what is held back", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "users.getBalances":
+          ok(`<UserGetBalancesResult Currency="USD" AvailableBalance="4932.96" AccountBalance="4990.00"
+          EarnedAmount="381.70" WithdrawableAmount="1243.36" FundsRequiredForAutoRenew="0.00" />`),
+      });
+      assert.deepStrictEqual(yield* extra(registrar.balance), dollars("4932.96"));
+      assert.deepStrictEqual(yield* calls, [["users.getBalances", {}]]);
+    }),
+  );
+
   it.effect("tells what a year costs, with the fees", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({

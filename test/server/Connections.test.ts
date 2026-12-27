@@ -114,17 +114,19 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
 
   test.effect("can be tested, whether they are on or off, and the list tells what that has shown", () =>
     Effect.gen(function* () {
+      // The test is all that is asked of this one. Others are also asked what is left there, which goes into the log.
+      const reseller: Connection = { ...registrar, name: "resellerclub" };
       yield* World.setDay("2025-01-16");
       yield* fail(true);
-      World.isWith(yield* Connections.test(registrar), { _tag: "Fails" });
-      assert.deepStrictEqual((yield* states)[0], ["namesilo", "failing"]);
+      World.isWith(yield* Connections.test(reseller), { _tag: "Fails" });
+      assert.deepStrictEqual((yield* states)[0], ["resellerclub", "failing"]);
       yield* World.setDay("2025-01-17");
       yield* fail(false);
-      assert.deepStrictEqual(yield* Connections.test(registrar), { _tag: "Works" });
-      const works = yield* of("namesilo");
+      assert.deepStrictEqual(yield* Connections.test(reseller), { _tag: "Works" });
+      const works = yield* of("resellerclub");
       World.isWith(works, { state: "good", trouble: null });
       assert.deepStrictEqual(works.succeededAt, yield* DateTime.now);
-      assert.deepStrictEqual(yield* lately("namesilo", 2), [
+      assert.deepStrictEqual(yield* lately("resellerclub", 2), [
         [0, 1],
         [1, 0],
       ]);

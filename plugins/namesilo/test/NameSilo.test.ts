@@ -208,6 +208,12 @@ const reasonOf = Effect.fnUntraced(function* (reply: Reply) {
   return reason;
 });
 
+/** What the driver makes of a balance that NameSilo tells. */
+const leftIn = (balance: string) =>
+  Effect.flatMap(open({ getAccountBalance: ok(`<balance>${balance}</balance>`) }), ({ registrar }) =>
+    extra(registrar.balance),
+  );
+
 layer(database())("NameSilo", (it) => {
   it.effect("asks for XML with the key, over a verified connection", () =>
     Effect.gen(function* () {
@@ -944,6 +950,14 @@ layer(database())("NameSilo", (it) => {
       });
       const { reason } = yield* Effect.flip(extra(registrar.signing).list(name));
       assert.strictEqual(reason, "Unreachable");
+    }),
+  );
+
+  it.effect("tells what is left of what was paid in", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* leftIn("355.75"), dollars("355.75"));
+      assert.deepStrictEqual(yield* leftIn("1,355.75"), dollars("1355.75"));
+      assert.strictEqual((yield* Effect.flip(leftIn("much"))).reason, "Unreachable");
     }),
   );
 

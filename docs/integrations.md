@@ -38,7 +38,8 @@ knows of it.
 
 The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
-the account is one for tests where the provider tells, the last test, the settings, and the last calls.
+the account is one for tests where the provider tells, the last test, the settings, and the last calls. That of a registrar
+also says [what is left there](#what-is-left-at-a-registrar).
 
 ### Replace a key
 
@@ -776,6 +777,7 @@ Domain extensions**.
 | Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                      | yes, without their locks            | yes                                               |
 | Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
 | What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
+| [What is left there](#what-is-left-at-a-registrar)                             | yes                                           | yes, as US dollars                  | no                                                |
 | Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |
 | Test environment                                                               | an account of its own                         | a key of its own                    | a demo account                                    |
 
@@ -801,6 +803,17 @@ the **Reseller ID** stands in your profile there.
   postcode, the city for a missing province, the only name for a missing family name.
 - Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
   ResellerClub. NameSilo has no way to order them.
+
+### What is left at a registrar
+
+Registrations and renewals are paid from what you have paid in there. Its page below **Settings → All connections** says how
+much of that is left, as Namecheap and NameSilo tell it whenever the connection is tested, which happens every day. Beside it
+stands what the renewals of the next 30 days cost: those of active domains that are renewed by themselves, for as many years
+as each is renewed for. If that is more than what is left, **Operations → Status → Health** says so.
+
+Below are the domains that expire in these days with what each costs, and the extensions that go to this registrar with its
+price of a year. Domains are only named to staff who may see them, and prices of extensions to staff who may see the
+catalogue. Both prices are those that the registrar [told last](billing.md#prices-from-a-registrar).
 
 ### The pages of a domain
 

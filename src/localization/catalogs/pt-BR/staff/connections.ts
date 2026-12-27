@@ -16,6 +16,15 @@ export const connections: StaffTexts["connections"] = {
     authority: "Autoridades fiscais",
     connector: "Outros sistemas",
   },
+  funds: {
+    balance: "Saldo",
+    renewals: "Renovações em 30 dias",
+    unknown: "Renovações sem custo conhecido",
+    expiresOn: "Vencimento",
+    autoRenew: "Renovação automática",
+    cost: "Custo",
+    yearly: "Custo por ano",
+  },
   states: {
     good: "Funcionando",
     unused: "Ainda não usada",
