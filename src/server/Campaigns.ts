@@ -25,7 +25,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Stream, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, pipe, Stream, Struct } from "effect";
 
 import {
   type CampaignEntry,
@@ -51,7 +51,7 @@ import {
   undoWithin,
 } from "#domain/Campaigns";
 import { eachOf } from "#domain/Conditions";
-import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
+import type { CampaignId, CustomerId, MailId, PromotionId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Receipt, ReceiptFilter, ReceiptSelection } from "#domain/Receipts";
 import { variablesOf } from "#domain/Templates";
@@ -67,11 +67,21 @@ import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { admit, hadNews, isReader } from "./News.ts";
 import { asked, audit, auditWork, first, known, Office, onItsOwn, operation } from "./Operation.ts";
+import * as Promotions from "./Promotions.ts";
+import * as PromotionSales from "./PromotionSales.ts";
 import * as Receipts from "./Receipts.ts";
 import * as Senders from "./Senders.ts";
+import { permitted } from "./Staff.ts";
 import { troubleOf } from "./Trouble.ts";
 
-const { campaignExclusions: exclusions, campaignRecipients: recipients, campaigns, customers, emailLogs } = tables;
+const {
+  campaignExclusions: exclusions,
+  campaignRecipients: recipients,
+  campaigns,
+  customers,
+  emailLogs,
+  orders,
+} = tables;
 
 type Campaign = typeof campaigns.$inferSelect;
 
@@ -256,8 +266,21 @@ const stateOf = Effect.map(
     sql<ReceiptState>`case when ${recipients.skipped} then 'skipped' when ${recipients.orderedAt} is null then 'waiting' else ${outcome} end`,
 );
 
+/** What a recipient has ordered with the code of a promotion since the mail went out. */
+const orderedWith = (promotionId: PromotionId) =>
+  and(
+    eq(orders.promotionId, promotionId),
+    Promotions.standing,
+    eq(orders.customerId, recipients.customerId),
+    gte(orders.createdAt, recipients.orderedAt),
+  );
+
 /** What those did for whom a campaign is, as conditions on them. */
-const reactionsOf = Effect.fnUntraced(function* (isMarketing: boolean) {
+const reactionsOf = Effect.fnUntraced(function* ({
+  isMarketing,
+  promotionId,
+}: Pick<typeof campaigns.$inferSelect, "isMarketing" | "promotionId">) {
+  const { read } = yield* Database;
   const isAnswered = yield* Receipts.isAnswered;
   // Whoever ends the news after a mail about their account does not do so for its sake.
   const endedAt = isMarketing
@@ -265,7 +288,19 @@ const reactionsOf = Effect.fnUntraced(function* (isMarketing: boolean) {
     : sql<null>`null::timestamptz`;
   return {
     endedAt,
-    has: { answered: isAnswered(recipients.mailId), ended: isNotNull(endedAt) } satisfies Record<Reaction, SQL>,
+    has: {
+      ordered:
+        promotionId === null
+          ? sql`false`
+          : exists(
+              read
+                .select({ one: sql`1` })
+                .from(orders)
+                .where(orderedWith(promotionId)),
+            ),
+      answered: isAnswered(recipients.mailId),
+      ended: isNotNull(endedAt),
+    } satisfies Record<Reaction, SQL>,
   };
 });
 
@@ -347,8 +382,13 @@ const lastPortions = 6;
 export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
   const { read } = yield* Database;
   const { admin, ...campaign } = yield* asked(
-    read.query.campaigns.findFirst({ where: { id }, with: { admin: { columns: { name: true } } } }),
+    read.query.campaigns.findFirst({
+      where: { id },
+      with: { admin: { columns: { name: true } }, promotion: { columns: { id: true, code: true } } },
+    }),
   );
+  const { promotionId } = campaign;
+  const may = yield* permitted;
   const progress = (yield* progressesOf([id]))(id);
   const state = yield* stateOf;
   const portions = yield* read
@@ -363,11 +403,12 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
     .groupBy(recipients.portion)
     .orderBy(desc(recipients.portion))
     .limit(lastPortions);
-  const { has } = yield* reactionsOf(campaign.isMarketing);
+  const { has } = yield* reactionsOf(campaign);
   const reactions = yield* known(
     first(
       read
         .select({
+          ordered: sql`count(*) filter (where ${has.ordered})`.mapWith(Number),
           answered: sql`count(*) filter (where ${has.answered})`.mapWith(Number),
           ended: sql`count(*) filter (where ${has.ended})`.mapWith(Number),
         })
@@ -382,6 +423,17 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
     failed: failedIn(progress),
     progress,
     reactions,
+    income:
+      promotionId === null || !may("reports.promotions")
+        ? null
+        : yield* PromotionSales.incomeOf(
+            exists(
+              read
+                .select({ one: sql`1` })
+                .from(recipients)
+                .where(and(eq(recipients.campaignId, id), orderedWith(promotionId))),
+            ),
+          ),
     excluded: yield* read.$count(exclusions, eq(exclusions.campaignId, id)),
     portions: Array.reverse(portions),
   } satisfies CampaignView;
@@ -393,11 +445,12 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
   { before, only, state: wanted }: ReceiptFilter,
 ) {
   const { read } = yield* Database;
-  const { isMarketing } = yield* asked(
-    read.query.campaigns.findFirst({ where: { id }, columns: { isMarketing: true } }),
+  const campaign = yield* asked(
+    read.query.campaigns.findFirst({ where: { id }, columns: { isMarketing: true, promotionId: true } }),
   );
+  const may = yield* permitted;
   const state = yield* stateOf;
-  const { endedAt, has } = yield* reactionsOf(isMarketing);
+  const { endedAt, has } = yield* reactionsOf(campaign);
   const found = yield* read
     .select({
       id: recipients.customerId,
@@ -425,6 +478,21 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
   const nameOf = yield* Receipts.namesOf(Array.map(page.entries, Struct.get("id")));
   const logOf = yield* Receipts.logsOf(mailIds);
   const answerTo = yield* Receipts.answersTo(mailIds);
+  const { promotionId } = campaign;
+  const ordered =
+    promotionId === null || !may("orders")
+      ? []
+      : yield* read
+          .select({ customerId: orders.customerId, id: orders.id, number: orders.number, on: orders.placedOn })
+          .from(orders)
+          .innerJoin(recipients, orderedWith(promotionId))
+          .where(
+            and(
+              eq(recipients.campaignId, id),
+              inArray(recipients.customerId, Array.map(page.entries, Struct.get("id"))),
+            ),
+          )
+          .orderBy(orders.id);
   return {
     ...page,
     entries: Array.flatMap(page.entries, ({ mailId, ...receipt }): ReadonlyArray<Receipt> =>
@@ -433,6 +501,11 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
         ...logOf(mailId),
         customer,
         answer: answerTo(mailId),
+        order: pipe(
+          Array.findFirst(ordered, ({ customerId }) => customerId === receipt.id),
+          Option.map(Struct.omit(["customerId"])),
+          Option.getOrNull,
+        ),
       })),
     ),
   };
@@ -521,6 +594,7 @@ export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
       "conditions",
       "draft",
       "isMarketing",
+      "promotionId",
       "portion",
       "minutes",
       "failureLimit",

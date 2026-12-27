@@ -10,6 +10,8 @@ import { anyCustomer, anyService, type CustomerConditions, type ServicesOwned } 
 import type { FollowUpInput, Moment } from "#domain/FollowUps";
 import type { CampaignId, CustomerId } from "#domain/Ids";
 import { usualSender } from "#domain/Message";
+import { PromotionCode, type PromotionInput } from "#domain/Promotions";
+import * as Rate from "#domain/Rate";
 import { CountryCode, Extension } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import * as Campaigns from "#server/Campaigns";
@@ -20,6 +22,7 @@ import * as FollowUps from "#server/FollowUps";
 import { receiptsFile } from "#server/http/ReceiptsFile";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
+import * as Promotions from "#server/Promotions";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -33,11 +36,31 @@ const campaign = (values: Partial<CampaignInput> = {}): CampaignInput => ({
   draft,
   sender: usualSender,
   isMarketing: false,
+  promotionId: null,
   portion: 2,
   minutes: 5,
   failureLimit: null,
   ...values,
 });
+
+/** Ten percent off, for everybody. */
+const winter: PromotionInput = {
+  code: PromotionCode.make("WINTER"),
+  discount: { _tag: "Percent", rate: Rate.Rate.make(10_000) },
+  recurring: false,
+  renewals: null,
+  cycles: [],
+  products: [],
+  domains: null,
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  oncePerCustomer: false,
+  newCustomersOnly: false,
+  presentCustomersOnly: false,
+  groups: [],
+  notes: "",
+};
 
 /** How one goes on that rests. */
 const goingOn = { portion: 2, minutes: 5, failureLimit: null, again: false };
@@ -566,7 +589,7 @@ layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => 
       yield* World.onAccount(alan.id, Accounts.chooseNews("none"));
       yield* doneOn("2025-01-20");
 
-      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { answered: 1, ended: 1 } });
+      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { ordered: 0, answered: 1, ended: 1 } });
       const answered = yield* inquiry(Campaigns.receipts(id, { only: "answered" }));
       assert.deepStrictEqual(
         Array.map(answered.entries, ({ answer, customer }) => [customer.name, answer !== null]),
@@ -582,11 +605,59 @@ layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => 
       const { content } = yield* inquiry(receiptsFile(id, {}, { language: "de", timeZone: null }));
       const lines = String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n");
       assert.lengthOf(Array.filter(lines, String.isNonEmpty), 3);
-      assert.isTrue(Array.some(lines, String.startsWith("Alan;Gesendet;;;2025-01-20 ")));
+      assert.isTrue(Array.some(lines, String.startsWith("Alan;Gesendet;;;;2025-01-20 ")));
 
       // What somebody wants a month later says nothing of this mail.
       yield* doneOn("2025-02-20");
-      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { answered: 1, ended: 0 } });
+      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { ordered: 0, answered: 1, ended: 0 } });
+    }),
+  );
+
+  test.effect("is what was ordered with the code of its promotion since, and what was paid for that", () =>
+    Effect.gen(function* () {
+      const grace = yield* World.addCustomer("Grace");
+      const alan = yield* World.addCustomer("Alan");
+      const joan = yield* World.addCustomer("Joan");
+      const mary = yield* World.addCustomer("Mary", { status: "inactive" });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const promotionId = yield* operation(Promotions.add(winter));
+      const conditions = { ...anyCustomer, statuses: ["active"] } as const;
+      const id = yield* operation(Campaigns.add(campaign({ promotionId, conditions, portion: 10 })));
+      const cart = { products: [World.cartProduct(product)], promotion: winter.code };
+      // Alan has ordered before the mail came, Joan without the code, and Mary gets no mail.
+      yield* World.order(alan.id, cart);
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.orders).set({ createdAt: DateTime.makeUnsafe("2024-12-01T12:00:00Z") }),
+        ),
+      );
+      yield* begin(id);
+      const { invoice } = yield* World.order(grace.id, cart);
+      yield* World.order(joan.id, { products: [World.cartProduct(product)] });
+      yield* World.order(mary.id, cart);
+
+      const found = Campaigns.find(id);
+      const reactions = { ordered: 1, answered: 0, ended: 0 };
+      World.isWith(yield* inquiry(found), {
+        promotion: { id: promotionId, code: winter.code },
+        reactions,
+        income: World.dollars(0),
+      });
+      yield* World.pay(invoice, "grace");
+      World.isWith(yield* inquiry(found), { income: World.dollars(900) });
+      const ordered = Campaigns.receipts(id, { only: "ordered" });
+      const { entries } = yield* inquiry(ordered);
+      assert.deepStrictEqual(
+        Array.map(entries, ({ customer, order }) => [customer.name, order !== null]),
+        [["Grace", true]],
+      );
+
+      // Who sees neither orders nor reports learns that somebody has ordered, and nothing of what.
+      yield* Desk.addAdmin("Grete");
+      const clerk = Desk.asAdmin(yield* Desk.addClerk("Clara", ["customers"]));
+      World.isWith(yield* inquiry(found).pipe(clerk), { reactions, income: null });
+      const seen = yield* inquiry(ordered).pipe(clerk);
+      assert.deepStrictEqual(Array.map(seen.entries, Struct.get("order")), [null]);
     }),
   );
 });

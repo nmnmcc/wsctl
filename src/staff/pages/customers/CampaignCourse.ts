@@ -122,7 +122,7 @@ export const CampaignCourse = Html.component({
       const { format } = words;
       const { campaign, choices, route } = h.props;
       const { before, only, state } = route.search;
-      const { id, progress, reactions, status } = campaign;
+      const { id, income, progress, promotion, reactions, status } = campaign;
       const isPlanned = status === "scheduled";
       const mayChange = visit.may("customers.change");
       const at = (search: typeof route.search) => StaffRoute.Campaign.href({ params: { id }, search });
@@ -190,6 +190,20 @@ export const CampaignCourse = Html.component({
                   },
                   { name: own.error, cell: ({ error }) => error },
                   // As long as nobody has done anything after it, there is nothing to say of that.
+                  ...(reactions.ordered === 0
+                    ? []
+                    : [
+                        {
+                          name: own.reactions.ordered,
+                          isShort: true,
+                          cell: ({ order }: Receipt) =>
+                            order === null
+                              ? null
+                              : h.a
+                                  .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
+                                  .children(order.number),
+                        },
+                      ]),
                   ...(reactions.answered === 0
                     ? []
                     : [
@@ -315,6 +329,18 @@ export const CampaignCourse = Html.component({
                 : Figures(h, [
                     [own.recipients, format.number(campaign.recipients)],
                     [own.receipts.sent, format.number(progress.sent)],
+                    [
+                      texts.titles.Promotion,
+                      promotion === null
+                        ? null
+                        : visit.sees("Promotion")
+                          ? h.a
+                              .attr("href", StaffRoute.Promotion.href({ params: { id: promotion.id } }))
+                              .children(promotion.code)
+                          : promotion.code,
+                    ],
+                    [own.reactions.ordered, promotion === null ? null : format.number(reactions.ordered)],
+                    [texts.catalog.promotions.income, income === null ? null : format.money(income)],
                     [own.reactions.answered, some(reactions.answered)],
                     [own.reactions.ended, some(reactions.ended)],
                     [own.receipts.failed, some(progress.failed)],

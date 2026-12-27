@@ -1,10 +1,12 @@
 /** A mail to many customers that is prepared, sent in portions, and can be stopped. */
-import { Duration, Schema } from "effect";
+import { Duration, Effect, Schema } from "effect";
 
 import { CustomerConditions } from "./Conditions.ts";
-import { CampaignId, CustomerId } from "./Ids.ts";
+import { CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Sender, TranslatedDraft } from "./Message.ts";
+import { Money } from "./Money.ts";
+import { PromotionCode } from "./Promotions.ts";
 import { Email, Line } from "./Text.ts";
 import { Halt } from "./Trouble.ts";
 
@@ -34,6 +36,8 @@ export const CampaignInput = Schema.Struct({
   draft: TranslatedDraft,
   /** News and offers, which only those get who want them. */
   isMarketing: Schema.Boolean,
+  /** The promotion that it tells of, if there is one. What is ordered with its code after the mail counts as brought by it. */
+  promotionId: Schema.NullOr(PromotionId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   ...pace,
 });
 export type CampaignInput = typeof CampaignInput.Type;
@@ -88,8 +92,8 @@ export type MailState = typeof MailState.Type;
 export const CampaignProgress = Schema.Record(ReceiptState, Schema.Int);
 export type CampaignProgress = typeof CampaignProgress.Type;
 
-/** What somebody did after a mail to many: answer it, or want no more news. */
-export const Reaction = Schema.Literals(["answered", "ended"]);
+/** What somebody did after a mail to many: order with the code of its promotion, answer it, or want no more news. */
+export const Reaction = Schema.Literals(["ordered", "answered", "ended"]);
 export type Reaction = typeof Reaction.Type;
 
 /** What somebody looks for in the list: those that are planned, on their way or resting, those not sent yet, or those that are over. */
@@ -144,8 +148,12 @@ export const CampaignView = Schema.Struct({
   ...CampaignInput.fields,
   ...CampaignEntry.fields,
   progress: CampaignProgress,
-  /** How many have answered, and how many want no more news since. */
+  /** How many have ordered with the code of its promotion, how many have answered, and how many want no more news since. */
   reactions: Schema.Record(Reaction, Schema.Int),
+  /** The promotion that it tells of. */
+  promotion: Schema.NullOr(Schema.Struct({ id: PromotionId, code: PromotionCode })),
+  /** What was paid for what they have ordered, in the default currency. Only for staff who may see that of promotions. */
+  income: Schema.NullOr(Money),
   /** How many customers staff have left out by hand. */
   excluded: Schema.Int,
   /** The last portions that went out, and when the next one does. */
