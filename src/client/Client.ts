@@ -224,10 +224,25 @@ type From<Answer extends Part> = {
 /**
  * Reads a part of a list for `Stream.paginate`: its entries, and what the query for the next part has besides, if there is one.
  *
+ * **Example** (A list to its end)
+ *
  * ```ts
- * const unpaid = Stream.paginate({}, (from: Pick<StaffInvoiceFilter, "before">) =>
- *   Effect.map(wsctl.staffBilling.invoices({ query: { status: "unpaid", ...from } }), Client.part),
- * );
+ * import { deepStrictEqual } from "node:assert/strict";
+ * import { Effect, Stream } from "effect";
+ *
+ * import * as Client from "#client/Client";
+ *
+ * // Two parts of a list, as a call answers with them.
+ * const ask = ({ before }: { readonly before?: string }) =>
+ *   Effect.succeed(
+ *     before === undefined
+ *       ? { entries: [{ id: "INV-3" }, { id: "INV-2" }], isLast: false }
+ *       : { entries: [{ id: "INV-1" }], isLast: true },
+ *   );
+ *
+ * const all = Stream.paginate({}, (from: { readonly before?: string }) => Effect.map(ask(from), Client.part));
+ *
+ * deepStrictEqual(Effect.runSync(Stream.runCollect(all)), [{ id: "INV-3" }, { id: "INV-2" }, { id: "INV-1" }]);
  * ```
  */
 export function part<Answer extends Part>(answer: Answer): readonly [Answer["entries"], Option.Option<From<Answer>>];
