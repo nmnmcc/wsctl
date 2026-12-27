@@ -57,6 +57,7 @@ export const billing: CustomerTexts["billing"] = {
     issuer: "開立方",
     pay: "付款",
     pending: "付款處理中",
+    payAgain: "重新付款",
     awaited: "付款處理中，最長數日",
     failed: "付款失敗",
     payAmount: (amount: string) => `支付 ${amount}`,

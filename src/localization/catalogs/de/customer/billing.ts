@@ -60,6 +60,7 @@ export const billing: CustomerTexts["billing"] = {
     issuer: "Ausgestellt von",
     pay: "Bezahlen",
     pending: "Zahlung unterwegs",
+    payAgain: "Erneut bezahlen",
     awaited: "Zahlung unterwegs, bis zu einigen Tagen",
     failed: "Zahlung fehlgeschlagen",
     payAmount: (amount: string) => `${amount} bezahlen`,

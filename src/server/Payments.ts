@@ -464,6 +464,7 @@ const bookOther = Effect.fnUntraced(function* (
           const waiting = yield* Effect.forEach(ids, (id) => Holds.wait(id, named));
           return Array.some(waiting, Boolean) ? yield* tellHowItStands("PaymentPending", payableId) : undefined;
         }
+        yield* Payables.noteAttempt(payableId, true);
         const why = { reason: event.reason, cause: event.cause ?? null };
         const failed = yield* Effect.forEach(ids, (id) => Holds.fail(id, named, why));
         // Nobody who waits for it has read yet that it did not go through.
@@ -757,6 +758,7 @@ const noteStarter = Effect.fnUntraced(function* (id: PayableId) {
   const startedBy: PaymentStarter = who === "System" ? "wsctl" : who === "Admin" ? "staff" : "customer";
   const ids = Array.map(invoices, Struct.get("id"));
   yield* writer.update(tables.invoices).set({ startedBy }).where(inArray(tables.invoices.id, ids));
+  yield* Payables.noteAttempt(id, false);
   return invoices;
 });
 
@@ -885,7 +887,8 @@ const finish = Effect.fnUntraced(function* (
     Effect.catchTag("Refused", () => Effect.succeedNone),
   );
   if (Option.isNone(payable)) return null;
-  if (opened.returned === undefined) return "pending";
+  // Then only its notifications tell, which may have been here before the browser.
+  if (opened.returned === undefined) return (yield* inquiry(Payables.lastFailed(subject.id))) ? "failed" : "pending";
   const events = yield* opened
     .returned(payable.value, parameters)
     .pipe(Modules.logged(gateway, "return", payable.value.number, yield* Payables.concernOf(subject.id)));
@@ -904,7 +907,10 @@ export const cameBack = Effect.fn("Payments.cameBack")(function* (
   parameters: Readonly<Record<string, string>>,
 ) {
   yield* Limits.allow(["back", subject.customerId], tries);
-  return yield* finish(subject, gateway, parameters);
+  const unpaid = yield* finish(subject, gateway, parameters);
+  // Nobody knows of this attempt yet, whatever failed before it on the page of the processor.
+  if (unpaid === "pending") yield* operation(Payables.noteAttempt(subject.id, false));
+  return unpaid;
 });
 
 /** The same for whoever it is that comes back: it counts only what the processor says. */
@@ -1156,6 +1162,7 @@ const declined = <E, R>(
     withAccount(customerId)(
       Effect.gen(function* () {
         const invoices = yield* Payables.openOf(id);
+        yield* Payables.noteAttempt(id, true);
         yield* Effect.forEach(
           invoices,
           Effect.fnUntraced(function* (invoice) {

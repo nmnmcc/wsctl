@@ -86,8 +86,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
       "settings.change",
     ),
     /**
-     * The same for all rules, also those that decide who gets in, which scripts of others run on the pages and what is
-     * deleted for good. Whoever could change them could get in as anybody.
+     * Has rules of every kind hold from now on, also those that decide who gets in, which scripts of others run on the
+     * pages and what is deleted for good. Whoever could change them could get in as anybody.
      */
     HttpApiEndpoint.put("saveSafeguards", "/settings/safeguards", {
       payload: GuardedPublication,
@@ -103,7 +103,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.change",
     ),
-    /** The same for all rules, as when they are saved. */
+    /** Puts rules of every kind into the draft, also those that only `setup.saveSafeguards` takes. */
     HttpApiEndpoint.put("draftSafeguards", "/settings/draft/safeguards", { payload: RulesChange, error }).annotate(
       NeedsOfStaff,
       "all",
@@ -230,7 +230,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.delete",
     ),
-    /** A link that signs whoever asks in to the panel of the server, as the user of wsctl there. */
+    /** Makes a link that signs whoever asks in to the panel of the server, as the user of wsctl there. */
     HttpApiEndpoint.post("enterServer", "/servers/:id/sign-ins", {
       params: server,
       success: Schema.URLFromString,
@@ -299,7 +299,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.delete",
     ),
-    /** Where whoever the mailbox belongs to lets wsctl in. They come back to wsctl from there. */
+    /** Answers where whoever the mailbox belongs to lets wsctl in. They come back to wsctl from there. */
     HttpApiEndpoint.post("askConsent", "/mail-accounts/:id/consent", {
       params: mailAccount,
       success: Schema.URLFromString,
@@ -478,7 +478,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       success: Schema.Array(TrustedNetworkView),
       error,
     }),
-    /** Never blocks a network from now on, not even after failed attempts to sign in. */
+    /** Trusts a network from now on, so that it is never blocked, not even after failed attempts to sign in. */
     HttpApiEndpoint.post("addTrustedNetwork", "/trusted-networks", {
       payload: TrustedNetworkInput,
       success: TrustedNetworkId,

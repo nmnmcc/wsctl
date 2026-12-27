@@ -155,7 +155,7 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       NeedsOfStaff,
       "customers",
     ),
-    /** The people and the files of the account that a mail is about. */
+    /** Answers with the people and the files of the account that a mail is about. */
     HttpApiEndpoint.post("belongings", "/mailings/belongings", {
       payload: About,
       success: Belongings,

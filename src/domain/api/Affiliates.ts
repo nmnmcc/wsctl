@@ -44,7 +44,7 @@ export class AffiliateApi extends HttpApiGroup.make("affiliate")
       success: Page(CommissionEntry),
       error,
     }),
-    /** The same list as a file for a spreadsheet (CSV), all of it at once. */
+    /** The commission of the affiliate as a file for a spreadsheet (CSV), all of it at once. */
     HttpApiEndpoint.get("commissionsFile", "/affiliate/commissions/file", {
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,

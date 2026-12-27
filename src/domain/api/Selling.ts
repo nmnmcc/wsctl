@@ -31,8 +31,8 @@ export class SellingApi extends HttpApiGroup.make("selling")
       error,
     }).annotate(NeedsOfStaff, sellers),
     /**
-     * What an order would cost, in the language of whoever asks. Its invoice is written in that of the customer. Nothing
-     * is ordered. A product that needs a domain has a price before it has one.
+     * Works out what an order would cost, in the language of whoever asks. Its invoice is written in that of the
+     * customer. Nothing is ordered. A product that needs a domain has a price before it has one.
      */
     HttpApiEndpoint.post("quoteOrder", "/customers/:id/order-quotes", {
       params,

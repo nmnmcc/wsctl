@@ -220,7 +220,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
   const { orders, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       ...ofOwn,
-      columns: { ...ofOwn.columns, buyer: true, reverseCharge: true },
+      columns: { ...ofOwn.columns, buyer: true, lastFailed: true, reverseCharge: true },
       where: { id, customerId: customer.id, ...Billing.issued },
       with: { ...ofOwn.with, orders: { ...ofOrder, orderBy: { id: "asc" } } },
     }),
@@ -235,6 +235,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     taxIdCheck: yield* taxIdCheckOf(invoice),
     links: yield* PaymentLinks.openFor(id),
     failures: yield* failuresOf(id),
+    lastFailed: invoice.lastFailed,
     steps: yield* Ahead.stepsOf(id),
   } satisfies OwnInvoiceView;
 });

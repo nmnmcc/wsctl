@@ -71,7 +71,7 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
       success: Download,
       error,
     }),
-    /** The customer cannot accept it any more until it is sent again. */
+    /** Sets a quote back, so that the customer cannot accept it any more until it is sent again. */
     HttpApiEndpoint.put("setBack", "/quotes/:id/stage", { params, payload: QuoteSetback, error }).annotate(
       NeedsOfStaff,
       "billing.change",

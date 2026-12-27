@@ -138,7 +138,7 @@ const find = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const { today } = yield* Office;
   return yield* read.query.paymentLinks.findFirst({
     where: { digest: { eq: yield* Tokens.digestOf(token) }, until: { gte: today } },
-    with: { jointPayment: { columns: { customerId: true } }, sender: { columns: { name: true } } },
+    with: { jointPayment: { columns: { customerId: true, lastFailed: true } }, sender: { columns: { name: true } } },
   });
 });
 
@@ -152,7 +152,11 @@ const over = SharedPayment.cases.Over.make({});
 /** What is paid with a link, and by whom. */
 const subjectOf = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const { jointPayment, jointPaymentId: id, language, receiptTo } = yield* inquiry(linkOf(token));
-  return { ...jointPayment, id, link: { token, language, email: receiptTo } } satisfies Payments.Subject;
+  return {
+    customerId: jointPayment.customerId,
+    id,
+    link: { token, language, email: receiptTo },
+  } satisfies Payments.Subject;
 });
 
 /** What somebody sees who has a link. */
@@ -160,7 +164,7 @@ export const view = Effect.fn("PaymentLinks.view")(function* (token: Redacted.Re
   const link = yield* find(token);
   if (link === undefined) return over;
   const { createdAt: at, jointPayment, jointPaymentId: id, note, recipient, sender, until } = link;
-  const { customerId } = jointPayment;
+  const { customerId, lastFailed } = jointPayment;
   return yield* ofAccount(customerId)(
     Effect.gen(function* () {
       const { read } = yield* Database;
@@ -206,6 +210,7 @@ export const view = Effect.fn("PaymentLinks.view")(function* (token: Redacted.Re
         balance,
         shares: yield* Billing.sharesOf(unpaid),
         ways,
+        lastFailed,
         transfer: pipe(
           Array.findFirst(unpaid, ({ hold }) =>
             hold?._tag === "Transfer" ? Option.some(hold.gateway) : Option.none(),

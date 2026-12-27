@@ -293,7 +293,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: ProductId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Refused if somebody has it, or had it: then it can be retired. */
+    /** Deletes a product. It is refused if somebody has it, or had it: then it can be retired. */
     HttpApiEndpoint.delete("removeProduct", "/products/:id", { params: product, error }).annotate(
       NeedsOfStaff,
       "catalog.delete",
@@ -400,8 +400,8 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       "catalog.change",
     ),
     /**
-     * What is known about extensions that somebody thinks of taking up: whether they are here already, which registrars
-     * have them and what those ask, and the rule by which their prices would be made.
+     * Says what is known about extensions that somebody thinks of taking up: whether they are here already, which
+     * registrars have them and what those ask, and the rule by which their prices would be made.
      */
     HttpApiEndpoint.post("offeredExtensions", "/extension-starts/preview", {
       payload: WantedExtensions,
@@ -490,7 +490,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: Schema.Array(UnsoldExtension),
       error,
     }),
-    /** What a rule would make of the prices of extensions, without changing any. */
+    /** Works out what a rule would make of the prices of extensions, without changing any. */
     HttpApiEndpoint.post("proposePrices", "/extension-prices/preview", {
       payload: ExtensionPricing,
       success: Schema.Array(PriceProposal),

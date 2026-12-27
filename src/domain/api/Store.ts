@@ -58,8 +58,8 @@ export class StoreApi extends HttpApiGroup.make("store")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["domainSearch"]),
     /**
-     * The same as it becomes known, in lines of JSON: at first all names with what they cost, and then those of which a
-     * registrar or a registry has told more.
+     * Whether a domain can be had, as it becomes known, in lines of JSON: at first all names with what they cost, and
+     * then those of which a registrar or a registry has told more.
      */
     HttpApiEndpoint.get("followDomains", "/domains/answers", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
@@ -69,8 +69,8 @@ export class StoreApi extends HttpApiGroup.make("store")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["domainSearch"]),
     /**
-     * Whether each name of a list can be had, and what it costs, for up to 200 of them. The answer comes in lines of JSON
-     * like that for a single name. An hour has room for 20 lists.
+     * Says whether each name of a list can be had, and what it costs, for up to 200 of them. The answer comes in lines
+     * of JSON like that for a single name. An hour has room for 20 lists.
      */
     HttpApiEndpoint.post("followNames", "/domains/answers", {
       query: Look.fields,
@@ -117,7 +117,7 @@ export class StoreApi extends HttpApiGroup.make("store")
       success: Schema.NullOr(KeptStock),
       error,
     }),
-    /** What a cart costs, as far as it can be ordered. Whatever cannot says why. Nothing is ordered. */
+    /** Works out what a cart costs, as far as it can be ordered. Whatever cannot says why. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", {
       query: Look,
       payload: QuoteRequest,

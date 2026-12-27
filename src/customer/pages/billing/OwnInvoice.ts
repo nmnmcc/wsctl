@@ -19,7 +19,8 @@ export class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("custom
   group: "billing",
   endpoint: "invoice",
   refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) && (result.value.status !== "unpaid" || result.value.hold !== null)
+    AsyncResult.isSuccess(result) &&
+    (result.value.status !== "unpaid" || result.value.hold !== null || result.value.lastFailed)
       ? undefined
       : "5 seconds",
 }) {}
