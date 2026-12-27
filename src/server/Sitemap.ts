@@ -13,6 +13,9 @@ interface Place {
   readonly changedAt?: DateTime.Utc;
 }
 
+/** A map may not have more. */
+const most = 50_000;
+
 export const places = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* Office;
@@ -38,7 +41,7 @@ export const places = Effect.gen(function* () {
     CustomerRoute.News,
     CustomerRoute.Status,
   ];
-  return [
+  const all: ReadonlyArray<Place> = [
     ...Array.map(always, ({ href }): Place => ({ path: href() })),
     ...(extension === undefined ? [] : [{ path: CustomerRoute.DomainSearch.href() }]),
     ...(settings.registration ? [{ path: CustomerRoute.Register.href() }] : []),
@@ -57,5 +60,6 @@ export const places = Effect.gen(function* () {
       path: CustomerRoute.Announcement.href({ params: { id } }),
       changedAt: publishedAt,
     })),
-  ] satisfies ReadonlyArray<Place>;
+  ];
+  return Array.take(all, most);
 });

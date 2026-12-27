@@ -26,8 +26,8 @@ const Message = UiSchema.TaggedEnum({
   Recalled: { answer: Answer },
   Answered: { isGranted: Schema.Boolean },
   Opened: {},
-  /** Whether a script that counts visits is there. */
-  Loaded: { counts: Schema.Boolean },
+  /** Whether a script that learns of paid orders is there. */
+  Loaded: { orders: Schema.Boolean },
   Paid: { orders: Schema.Array(PaidOrder) },
   Done: {},
 });
@@ -75,16 +75,16 @@ const Load = Command.make(
   "Load",
   {
     args: {
-      scripts: Schema.Array(Schema.Struct({ src: Schema.String, counts: Schema.Boolean, who: Schema.NullOr(Person) })),
+      scripts: Schema.Array(Schema.Struct({ src: Schema.String, orders: Schema.Boolean, who: Schema.NullOr(Person) })),
     },
   },
   ({ scripts }) =>
-    Effect.forEach(scripts, ({ counts, src, who }) =>
+    Effect.forEach(scripts, ({ orders, src, who }) =>
       Effect.map(
         loadScript(src, who === null ? {} : { wsctlName: who.name, wsctlEmail: who.email }),
-        (isThere) => isThere && counts,
+        (isThere) => isThere && orders,
       ),
-    ).pipe(Effect.map((loaded) => Message.Loaded({ counts: Array.some(loaded, (counts) => counts) }))),
+    ).pipe(Effect.map((loaded) => Message.Loaded({ orders: Array.some(loaded, (orders) => orders) }))),
 );
 
 /** The person who is signed in, with the address of their account. Staff who act for one are nobody to other makers. */
@@ -93,8 +93,8 @@ const customerOf = (session: CustomerSession | null) =>
 
 const load = (scripts: ReadonlyArray<Script>, session: CustomerSession | null) =>
   Load.make({
-    scripts: Array.map(scripts, ({ counts, identifies, src }) => ({
-      counts,
+    scripts: Array.map(scripts, ({ identifies, orders, src }) => ({
+      orders,
       src,
       who: identifies ? customerOf(session) : null,
     })),
@@ -103,7 +103,7 @@ const load = (scripts: ReadonlyArray<Script>, session: CustomerSession | null) =
 /** What runs already cannot be stopped. The page comes again without it. */
 const Reload = Command.make("Reload", {}, () => Effect.sync(() => window.location.reload()));
 
-/** The script that counts visits listens for these events. */
+/** Scripts that learn of paid orders listen for these events. */
 const Tell = Command.make("Tell", { args: { orders: Schema.Array(PaidOrder) } }, ({ orders }) =>
   Effect.sync(() => {
     for (const detail of orders) window.dispatchEvent(new CustomEvent("wsctl:paid", { detail }));
@@ -154,8 +154,8 @@ const Choice = Html.component({
       return !wasGranted && isGranted ? answered.run(load(askingOf(others), session)) : answered;
     },
     Opened: ($) => ({ ...$.model, isOpen: true }),
-    Loaded: ($, { counts }) => {
-      return counts && customerOf($.reads.visit.session) !== null
+    Loaded: ($, { orders: isHeard }) => {
+      return isHeard && customerOf($.reads.visit.session) !== null
         ? $.run(
             TellPaid.make({}).pipe(
               Command.match({ onSuccess: (orders) => Message.Paid({ orders }), onFailure: () => Message.Done() }),

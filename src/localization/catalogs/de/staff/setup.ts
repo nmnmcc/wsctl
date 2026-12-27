@@ -91,6 +91,9 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "Einwilligungsfenster",
+      mapped: (count) =>
+        plural(count, { one: `${count.text} Seite in der Sitemap`, other: `${count.text} Seiten in der Sitemap` }),
+      addScript: "Skript hinzufügen",
       none: "Keine",
       measurementId: "Mess-ID",
       url: "Adresse des Dienstes",
@@ -164,7 +167,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "Farben",
       sheet: "Stylesheet",
       found: "Suchmaschinen",
-      others: "Statistik und externe Skripte",
+      others: "Statistik",
+      scripts: "Skripte",
       paper: "Papier und Logo",
       documentTexts: "Texte auf Dokumenten",
       published: "Veröffentlichte Angaben",
@@ -301,6 +305,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "Desktop", narrow: "Telefon" },
   },
   front: {
+    everyPart: "Seitenteile",
     everywhere: "Alle Seiten",
     start: "Startseite",
     parts: {
@@ -371,6 +376,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Texte durchsuchen",
     edit: "Text bearbeiten",
+    inPreview: "In der Vorschau",
+    unchosen: "Kein Text ausgewählt",
+    onPage: "Auf dieser Seite",
+    others: (count) => plural(count, { one: `${count.text} weitere Sprache`, other: `${count.text} weitere Sprachen` }),
     textHint: "Mit {{1}}; leer: Standardtext",
     more: (count) => `Weitere Treffer: ${count}`,
     views: {

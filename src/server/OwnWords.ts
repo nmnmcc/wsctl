@@ -6,6 +6,7 @@ import { NotFound, Refused } from "#domain/Errors";
 import { Language } from "#domain/Language";
 import {
   fits,
+  marked,
   mostTexts,
   type OwnTextInput,
   type OwnWords,
@@ -72,6 +73,16 @@ const usualTexts = Effect.fnUntraced(function* (language: Language) {
     vocabulary,
     rule,
   });
+});
+
+/** Everything that is said in a language, each text with its key behind it, in the place of what the operator says. */
+export const allMarked = Effect.fnUntraced(function* (language: Language, own: OwnWords) {
+  return Record.fromEntries(
+    Array.flatMap(yield* usualTexts(language), ({ id, usual }) => {
+      const text = own[id]?.text ?? usual;
+      return text === "" ? [] : [[id, { text: marked(id, text), usual }] as const];
+    }),
+  );
 });
 
 const wordOf = (language: Language, usual: string, own: OwnWords[string] | undefined): Word => {

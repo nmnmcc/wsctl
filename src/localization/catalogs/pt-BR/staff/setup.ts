@@ -116,6 +116,13 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "Janela de consentimento",
+      mapped: (count) =>
+        plural(count, {
+          one: `${count.text} página no mapa do site`,
+          many: `${count.text} de páginas no mapa do site`,
+          other: `${count.text} páginas no mapa do site`,
+        }),
+      addScript: "Adicionar script",
       none: "Nenhuma",
       measurementId: "ID da métrica",
       url: "Endereço do serviço",
@@ -189,7 +196,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "Cores",
       sheet: "Folha de estilo",
       found: "Mecanismos de busca",
-      others: "Estatísticas e scripts externos",
+      others: "Estatísticas",
+      scripts: "Scripts",
       paper: "Papel e logotipo",
       documentTexts: "Textos dos documentos",
       published: "Informações publicadas",
@@ -338,6 +346,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "Computador", narrow: "Celular" },
   },
   front: {
+    everyPart: "Partes da página",
     everywhere: "Todas as páginas",
     start: "Página inicial",
     parts: {
@@ -422,6 +431,15 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Buscar textos",
     edit: "Editar texto",
+    inPreview: "Na prévia",
+    unchosen: "Nenhum texto selecionado",
+    onPage: "Nesta página",
+    others: (count) =>
+      plural(count, {
+        one: `Mais ${count.text} idioma`,
+        many: `Mais ${count.text} de idiomas`,
+        other: `Mais ${count.text} idiomas`,
+      }),
     textHint: "Com {{1}}; vazio: texto padrão",
     more: (count) => `Outros resultados: ${count}`,
     views: {

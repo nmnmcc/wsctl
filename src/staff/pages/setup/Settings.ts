@@ -28,6 +28,7 @@ import { noNumber } from "#domain/Problem";
 import type { SecondStepShares } from "#domain/SecondSteps";
 import { AccountNames, isGuarded, RulesPage, type SettingsForm } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
+import { addressIn } from "#domain/Site";
 import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
@@ -79,6 +80,13 @@ class GetSecondSteps extends UiHttpApi.QueryService<GetSecondSteps>()("staff/Get
   group: "setup",
   endpoint: "secondSteps",
 }) {}
+
+class GetListedPages extends UiHttpApi.QueryService<GetListedPages>()("staff/GetListedPages", {
+  ...queries,
+  group: "look",
+  endpoint: "listedPages",
+}) {}
+
 class GetOutgoing extends UiHttpApi.QueryService<GetOutgoing>()("staff/GetOutgoing", {
   ...queries,
   group: "setup",
@@ -172,6 +180,7 @@ export const Settings = Html.component({
     },
     secondSteps: { query: GetSecondSteps, args: ({ props }) => (props.section === "security" ? {} : undefined) },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
+    listed: { query: GetListedPages, args: ({ props }) => (props.section === "web" ? {} : undefined) },
     outgoing: { query: GetOutgoing, args: ({ props }) => (props.section === "automation" ? {} : undefined) },
     latest: {
       query: GetDailyLatest,
@@ -192,6 +201,7 @@ export const Settings = Html.component({
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
+      const listed = Option.getOrNull(AsyncResult.value(h.queries.listed));
       const outgoing = AsyncResult.value(h.queries.outgoing);
       const latest = Option.getOrNull(AsyncResult.value(h.queries.latest));
       const used = Option.match(AsyncResult.value(h.queries.state), {
@@ -342,7 +352,17 @@ export const Settings = Html.component({
           },
           look: () => lookFields(h, words, texts, fields, form, said, filled(published).brandColor),
 
-          web: () => webFields(texts, fields, said),
+          web: () =>
+            webFields(
+              h,
+              words,
+              texts,
+              fields,
+              said,
+              published.indexed && listed !== null
+                ? { pages: listed.pages, address: addressIn(visit.site, "/sitemap.xml") }
+                : null,
+            ),
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
             group(
@@ -930,6 +950,7 @@ export const Settings = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
+      GetListedPages.layer,
       GetOutgoing.layer,
       GetDailyLatest.layer,
       GetSetupState.layer,

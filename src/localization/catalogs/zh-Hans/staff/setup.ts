@@ -88,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意窗口",
+      mapped: (count) => plural(count, { other: `站点地图中 ${count.text} 个页面` }),
+      addScript: "添加脚本",
       none: "无",
       measurementId: "衡量 ID",
       url: "服务地址",
@@ -161,7 +163,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "颜色",
       sheet: "样式表",
       found: "搜索引擎",
-      others: "访问统计和外部脚本",
+      others: "访问统计",
+      scripts: "脚本",
       paper: "纸张和徽标",
       documentTexts: "单据文字",
       published: "公开的信息",
@@ -297,6 +300,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "桌面", narrow: "手机" },
   },
   front: {
+    everyPart: "页面结构",
     everywhere: "所有页面",
     start: "首页",
     parts: {
@@ -367,6 +371,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "搜索文字",
     edit: "编辑文字",
+    inPreview: "在预览中编辑",
+    unchosen: "未选中文字",
+    onPage: "本页",
+    others: (count) => plural(count, { other: `其他 ${count.text} 种语言` }),
     textHint: "保留 {{1}}；留空：默认文字",
     more: (count) => `另有 ${count} 条`,
     views: {
