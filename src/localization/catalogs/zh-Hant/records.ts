@@ -678,7 +678,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `完成部分每日工作：${dailyTasks(format, tasks)}`
       : `完成部分每日工作，其中 ${format.number(failures)} 項失敗：${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) => `重新檢查 ${format.number(services)} 個代管服務的網域`,
+  HostedLooksOrdered: ({ names }) => `重新檢查 ${format.number(names)} 個網域`,
   FileHomeChanged: ({ fileKind, store }) =>
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,

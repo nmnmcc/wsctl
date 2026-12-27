@@ -321,7 +321,7 @@ export const hooks = {
     DomainExtraOrdered: "Extra of a domain ordered",
     DomainExtraEnded: "Extra of a domain ended",
     DomainsDiffer: "Differences found at registrars",
-    HostedLooksOrdered: "Check of hosted domains started manually",
+    HostedLooksOrdered: "Check of domains started manually",
     QuoteHeld: "Quote put on hold",
     QuoteWithdrawn: "Quote withdrawn",
     TicketJudged: "Help rated",

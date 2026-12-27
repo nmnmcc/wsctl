@@ -330,7 +330,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainExtraOrdered: "Adicional de domínio pedido",
     DomainExtraEnded: "Adicional de domínio encerrado",
     DomainsDiffer: "Diferenças encontradas nos registradores",
-    HostedLooksOrdered: "Verificação dos domínios hospedados iniciada manualmente",
+    HostedLooksOrdered: "Verificação dos domínios iniciada manualmente",
     QuoteHeld: "Orçamento suspenso",
     QuoteWithdrawn: "Orçamento retirado",
     TicketJudged: "Atendimento avaliado",

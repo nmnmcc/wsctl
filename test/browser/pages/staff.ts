@@ -15,10 +15,15 @@ import { Installation } from "../installation.ts";
 import { asked, browsers, signIn, visitor } from "../person.ts";
 import { at, firstOf, walk } from "../walk.ts";
 
-/** What somebody needs to see a page says what the page is about. */
+/**
+ * What somebody needs to see a page says what the page is about. Every walk passes through the pages of all others too,
+ * which takes most of its time, so that one with half of the pages takes much more than half as long.
+ */
 const parts = {
-  customers: ["customers", "services", "orders"],
-  money: ["billing", "catalog", "reports"],
+  customers: ["customers"],
+  sales: ["services", "orders"],
+  money: ["billing"],
+  catalog: ["catalog", "reports"],
   desk: ["support", "projects"],
   work: ["any", "self", "content", "logs"],
   setup: ["settings", "admins", "all"],

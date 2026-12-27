@@ -1,6 +1,6 @@
 /** The domains of all customers, as staff look for them: whose they are, when they expire, and what is wrong with them. */
-import { and, desc, eq, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Struct } from "effect";
+import { and, asc, desc, eq, inArray, lt, lte, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
@@ -8,10 +8,12 @@ import {
   type DomainCountsFilter,
   DomainSequence,
   type DomainStanding,
+  ListedName,
   soonDays,
   type StaffDomainFilter,
 } from "#domain/Domains";
 import { LateStage } from "#domain/Extensions";
+import type { DomainId, ServiceId } from "#domain/Ids";
 import { size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
@@ -19,10 +21,13 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import * as Hosted from "./Hosted.ts";
 import { dayNumber } from "./InvoiceList.ts";
 import { Office } from "./Operation.ts";
 
-const { customers, domainFindings, domains } = tables;
+const { customers, domainFindings, domains, services } = tables;
+
+const nothing = sql`false`;
 
 /** What is true of the domains that stand so. */
 const standing = (now: DomainStanding, today: CalendarDate.CalendarDate): SQL | undefined => {
@@ -34,7 +39,17 @@ const standing = (now: DomainStanding, today: CalendarDate.CalendarDate): SQL | 
     return sql`exists (select from ${domainFindings}
       where ${domainFindings.domainId} = ${domains.id} and not ${domainFindings.isTaken})`;
   }
+  if (now === "elsewhere") return Hosted.isElsewhere.domain;
+  if (now === "unsafe") return Hosted.isUnsafe.domain;
+  if (now === "external") return nothing;
   return eq(domains.status, now);
+};
+
+/** What is true of the names from elsewhere that stand so. Nobody knows when they expire, or anything else of them. */
+const standingOutside = (now: DomainStanding): SQL => {
+  if (now === "elsewhere") return Hosted.isElsewhere.service;
+  if (now === "unsafe") return Hosted.isUnsafe.service;
+  return now === "external" ? sql`true` : nothing;
 };
 
 type DomainSelection = Omit<StaffDomainFilter, "before" | "order">;
@@ -43,12 +58,13 @@ type DomainSelection = Omit<StaffDomainFilter, "before" | "order">;
 const meant = Effect.fnUntraced(function* (filter: DomainSelection) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { customerId, endsBefore, orderId, registrar, renewal, search, status } = filter;
+  const { customerId, endsBefore, extension, orderId, registrar, renewal, search, status } = filter;
   const theirs = matching(search, searchable.customer(customers));
   return and(
     customerId === undefined ? undefined : eq(domains.customerId, customerId),
     orderId === undefined ? undefined : eq(domains.orderId, orderId),
     registrar === undefined ? undefined : eq(domains.registrar, registrar),
+    extension === undefined ? undefined : eq(domains.extension, extension),
     renewal === undefined ? undefined : eq(domains.autoRenew, renewal === "automatic"),
     status === undefined ? undefined : standing(status, today),
     endsBefore === undefined
@@ -62,6 +78,29 @@ const meant = Effect.fnUntraced(function* (filter: DomainSelection) {
       : or(
           matching(search, searchable.domain(domains)),
           inArray(domains.customerId, read.select({ id: customers.id }).from(customers).where(theirs)),
+        ),
+  );
+});
+
+/** What a filter asks of the names from elsewhere, that is of their services. */
+const meantOutside = Effect.fnUntraced(function* (filter: DomainSelection) {
+  const { read } = yield* Database;
+  const { customerId, endsBefore, extension, orderId, registrar, renewal, search, status } = filter;
+  const theirs = matching(search, searchable.customer(customers));
+  return and(
+    Hosted.isExternal,
+    // Of these nothing is known here, so none of them is what was asked for.
+    Array.every([endsBefore, orderId, registrar, renewal], Predicate.isUndefined) ? undefined : nothing,
+    customerId === undefined ? undefined : eq(services.customerId, customerId),
+    extension === undefined
+      ? undefined
+      : sql`substring(${services.domain} from position('.' in ${services.domain})) = ${extension}`,
+    status === undefined ? undefined : standingOutside(status),
+    theirs === undefined
+      ? undefined
+      : or(
+          matching(search, searchable.domain({ name: services.domain })),
+          inArray(services.customerId, read.select({ id: customers.id }).from(customers).where(theirs)),
         ),
   );
 });
@@ -81,7 +120,7 @@ export const idsOf = Effect.fn("DomainList.idsOf")(function* (filter: DomainSele
   return yield* found.orderBy(desc(domains.id)).limit(most);
 });
 
-/** How many domains match in each part of the list. */
+/** How many names match in each part of the list, and which extensions there are to choose from. */
 export const counts = Effect.fn("DomainList.counts")(function* (filter: DomainCountsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
@@ -94,11 +133,38 @@ export const counts = Effect.fn("DomainList.counts")(function* (filter: DomainCo
       expiring: inPart("expiring"),
       late: inPart("late"),
       differing: inPart("differing"),
+      elsewhere: inPart("elsewhere"),
     })
     .from(domains)
     .where(yield* meant(filter));
-  return found ?? ({ all: 0, active: 0, expiring: 0, late: 0, differing: 0 } satisfies DomainCounts);
+  const there = yield* read
+    .selectDistinct({ extension: domains.extension })
+    .from(domains)
+    .where(yield* meant(Struct.omit(filter, ["extension"])))
+    .orderBy(asc(domains.extension));
+  const outside = (part: DomainStanding) =>
+    Effect.flatMap(meantOutside({ ...filter, status: part }), (condition) => read.$count(services, condition));
+  const { active, all, differing, elsewhere, expiring, late } = found ?? {
+    all: 0,
+    active: 0,
+    expiring: 0,
+    late: 0,
+    differing: 0,
+    elsewhere: 0,
+  };
+  return {
+    all: all + (yield* outside("external")),
+    active,
+    expiring,
+    late,
+    differing,
+    elsewhere: elsewhere + (yield* outside("elsewhere")),
+    extensions: Array.map(there, Struct.get("extension")),
+  } satisfies DomainCounts;
 });
+
+/** What has no day comes after all others. */
+const lastWithout = (day: SQLWrapper) => sql`coalesce(${dayNumber(day)}, 1e6)`;
 
 /** The domains that match, in the order that staff ask for. */
 export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainFilter) {
@@ -107,8 +173,7 @@ export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainF
     added: null,
     name: domains.name,
     customer: customers.name,
-    // What has no day yet comes after all others.
-    expiresOn: sql`coalesce(${dayNumber(domains.expiresOn)}, 1e6)`,
+    expiresOn: lastWithout(domains.expiresOn),
   });
   const found = yield* read
     .select({ id: domains.id, place: sequence.place })
@@ -123,4 +188,63 @@ export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainF
     entries: Array.flatMap(entries, ({ id }) => Array.filter(those, (domain) => domain.id === id)),
     next,
   };
+});
+
+/** Some domains with what somebody may have to do something about. */
+const listed = Effect.fnUntraced(function* (ids: ReadonlyArray<DomainId>) {
+  const { read } = yield* Database;
+  const those = yield* Domains.staffThose(ids);
+  const sights = yield* Hosted.sightsOf(ids);
+  const differing = yield* read.query.domainFindings.findMany({
+    where: { domainId: { in: [...ids] }, isTaken: false },
+    columns: { domainId: true },
+  });
+  return Array.map(those, (domain) =>
+    ListedName.cases.Domain.make({
+      ...domain,
+      isDiffering: Array.some(differing, ({ domainId }) => domainId === domain.id),
+      sight: pipe(
+        Array.findFirst(sights, ({ id }) => id === domain.id),
+        Option.map(Struct.get("sight")),
+        Option.getOrNull,
+      ),
+    }),
+  );
+});
+
+/** The domains that match and the names from elsewhere, in the order that staff ask for. */
+export const names = Effect.fn("DomainList.names")(function* (filter: StaffDomainFilter) {
+  const { read } = yield* Database;
+  const from = sql`(
+    select ${domains.id} as id, ${domains.id} as domain_id, null as service_id, ${domains.name} as name,
+      ${domains.customerId} as customer_id, ${domains.expiresOn} as expires_on
+    from ${domains} where ${(yield* meant(filter)) ?? sql`true`}
+    union all
+    select ${services.id}, null, ${services.id}, ${services.domain}, ${services.customerId}, null
+    from ${services} where ${(yield* meantOutside(filter)) ?? sql`true`}
+  ) as names`;
+  const sequence = ordered(DomainSequence, filter, sql`names.id`, {
+    added: null,
+    name: sql`names.name`,
+    customer: customers.name,
+    expiresOn: lastWithout(sql`names.expires_on`),
+  });
+  const found = yield* read
+    .select({
+      id: sql<string>`names.id`,
+      domainId: sql<DomainId | null>`names.domain_id`,
+      serviceId: sql<ServiceId | null>`names.service_id`,
+      place: sequence.place,
+    })
+    .from(from)
+    .innerJoin(customers, eq(customers.id, sql`names.customer_id`))
+    .where(sequence.where)
+    .orderBy(...sequence.orderBy)
+    .limit(size + 1);
+  const { entries, next } = sequence.partOf(found);
+  const told: ReadonlyArray<ListedName> = [
+    ...(yield* listed(Array.flatMap(entries, ({ domainId }) => Array.fromNullishOr(domainId)))),
+    ...(yield* Hosted.externals(Array.flatMap(entries, ({ serviceId }) => Array.fromNullishOr(serviceId)))),
+  ];
+  return { entries: Array.flatMap(entries, ({ id }) => Array.filter(told, (name) => name.id === id)), next };
 });

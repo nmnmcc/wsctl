@@ -1103,8 +1103,8 @@ export const siteLeads = snakeCase.table(
 export const looks = snakeCase.table("looks", {
   name: text().$type<HostName>().primaryKey(),
   checkedAt: instant().notNull(),
-  addresses: json(Schema.Array(Schema.String)).notNull(),
-  /** Nothing if nobody could tell. */
+  /** Nothing if nobody could tell. The same goes for its name servers. */
+  addresses: json(Schema.Array(Schema.String)),
   nameservers: json(Schema.Array(HostName)),
   certificate: json(Certificate).notNull(),
   certificateState: certificateState().notNull(),
