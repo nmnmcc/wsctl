@@ -2,6 +2,7 @@
 import { Array, Option, pipe, Result, String, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { CalledByHeading } from "#components/Called";
 import { BareCheck, Check } from "#components/Control";
 import type { Fields } from "#components/Fields";
 import type { Cell } from "#components/Form";
@@ -201,35 +202,38 @@ const RightsTable = <M, Whole extends object>(
       : boxes;
   };
 
-  return h.table.class("rights").children(
-    h.thead(
-      h.tr(
-        h.th.attr("scope", "col").children(own.name),
-        ...Array.map(steps, (step) => h.th.key(step).attr("scope", "col").children(verbs[step])),
-        h.th.attr("scope", "col").children(own.single),
+  return h.table
+    .class("rights")
+    .onMount(CalledByHeading())
+    .children(
+      h.thead(
+        h.tr(
+          h.th.attr("scope", "col").children(own.name),
+          ...Array.map(steps, (step) => h.th.key(step).attr("scope", "col").children(verbs[step])),
+          h.th.attr("scope", "col").children(own.single),
+        ),
       ),
-    ),
-    h.tbody(
-      ...Array.map(areasOf(offered), (rights) => {
-        const { area, single } = rights;
-        return h.tr.key(area).children(
-          h.th
-            .attr("scope", "row")
-            .children(areas[area], Array.contains(changed, area) && h.span.class("tag").children(own.changed)),
-          ...Array.map(steps, (step) =>
-            h.td
-              .key(step)
-              .attr("data-name", verbs[step])
-              .children(
-                Array.isReadonlyArrayNonEmpty(rights[step]) &&
-                  box(`${area}.${step}`, rights[step], granted(areas[area], verbs[step]), true),
-              ),
-          ),
-          h.td.children(Array.isReadonlyArrayNonEmpty(single) && singles(rights)),
-        );
-      }),
-    ),
-  );
+      h.tbody(
+        ...Array.map(areasOf(offered), (rights) => {
+          const { area, single } = rights;
+          return h.tr.key(area).children(
+            h.th
+              .attr("scope", "row")
+              .children(areas[area], Array.contains(changed, area) && h.span.class("tag").children(own.changed)),
+            ...Array.map(steps, (step) =>
+              h.td
+                .key(step)
+                .attr("data-name", verbs[step])
+                .children(
+                  Array.isReadonlyArrayNonEmpty(rights[step]) &&
+                    box(`${area}.${step}`, rights[step], granted(areas[area], verbs[step]), true),
+                ),
+            ),
+            h.td.children(Array.isReadonlyArrayNonEmpty(single) && singles(rights)),
+          );
+        }),
+      ),
+    );
 };
 
 /** Fields for some of those permissions that whoever chooses `may` give away. */

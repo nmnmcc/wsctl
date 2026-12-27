@@ -31,7 +31,7 @@ layer(Layer.provideMerge(SftpServer.layer, services), { timeout: "2 minutes", ex
         yield* server.authorize(line);
         yield* fill("Server", "127.0.0.1");
         yield* fill("Port", `${server.port}`);
-        yield* fill("User", user);
+        yield* fill("Username", user);
         yield* fill("Folder", "backups");
         yield* fill("Fingerprint of the server", server.hostKey);
         yield* fill("Days to keep", "7");

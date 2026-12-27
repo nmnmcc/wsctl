@@ -49,8 +49,8 @@ one and leaves every other setting as it is:
 3. Delete the old key at the provider.
 
 A provider that signs its notifications may have sent some with the old secret just before. For those, choose how long the
-**Former value** stays valid: not at all, for an hour, or for a day. Until then, wsctl takes notifications that were signed with either of
-them, and nothing else uses the old one. If somebody else knows it, choose **Invalid at once**. After that time
+**Previous value** stays valid: not at all, for an hour, or for a day. Until then, wsctl takes notifications that were signed with either of
+them, and nothing else uses the old one. If somebody else knows it, choose **Invalid immediately**. After that time
 wsctl deletes it. Replacing a secret again ends the former one at once.
 
 ### A key that ends
@@ -77,7 +77,7 @@ What happens then depends on the answer:
 What was given up is in **Operations → Status → Health**, and the staff get a mail about it. Once the cause is
 gone, press **Try again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Operations → Records → Module calls**, without passwords and keys, for as many days as
+Each call and its answer is in **Operations → Logs → Module calls**, without passwords and keys, for as many days as
 **Settings → Data retention** says for the calls of other systems. A customer is only told that something did not work, and there you see why. Below a call
 stands how the same went before and after it, so you see at once whether it works again. The
 searches for free names and the daily look at what services use are not in there, as they would hide the rest: what goes
@@ -92,14 +92,14 @@ its last day, what its services bring in, those that fill their storage most, an
 Servers on which that is off take nothing new, nor do those that are full, and what they have already stays as it is. Of
 the others, each group takes, as **Operations → Servers** says below the list of servers:
 
-- **Emptiest first**: the server with the smallest share of its limit if all servers of the group have a limit, and else
+- **Least full first**: the server with the smallest share of its limit if all servers of the group have a limit, and else
   the one with the fewest services. Groups fill so unless they are told otherwise, and so do products without a group.
-- **In turn**: each server in turn, in the order in which they were added, after the one that took the latest service.
+- **Round robin**: each server in turn, in the order in which they were added, after the one that took the latest service.
 
 If none has room, the work fails with a message that says so.
 
 wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters with signs such
-as `!` or `%`. Both are in the welcome mail. In **Settings → Orders and services**, under **New accounts at panels**,
+as `!` or `%`. Both are in the welcome mail. In **Settings → Orders and services**, under **New panel accounts**,
 names can be eight random characters instead, and passwords longer, or without signs for panels and programs that handle
 them badly. A suspension that staff give no reason for says that it is a decision of the staff.
 
@@ -170,7 +170,7 @@ the rest.
 
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer,
 and the rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after
-a payment, a debt or a wish of the customer, it opens a ticket in the **Department for work by hand** of **Settings →
+a payment, a debt or a wish of the customer, it opens a ticket in the **Department for manual work** of **Settings →
 Orders and services**, if one is chosen. The ticket belongs to the customer and names the service. Its message is a note
 for staff, so the customer hears of it only when staff answer.
 
@@ -219,7 +219,7 @@ the usual name in the language of the owner of the account, unless you give it a
 save, wsctl puts them into every account that runs, and into each new one when it is set up.
 
 Each link has a token of its own, which changes whenever the links are put into the account again. When somebody follows
-one, cPanel asks wsctl with the token at `/panel/entrance` where to send them. If **Links that sign customers in** is
+one, cPanel asks wsctl with the token at `/panel/entrance` where to send them. If **Sign-in links for customers** is
 switched on and the customer has not refused them, they come in as the owner of the account, without a password and
 without a second step, and the log has an entry for that. Otherwise they come to the page and sign in themselves. So
 whoever can sign in to the account at cPanel can then do in wsctl what its owner can: switch those links on only if that
@@ -295,7 +295,7 @@ wsctl cannot sign the customer in to HestiaCP: it has no documented way.
 ### InterWorx
 
 wsctl speaks to NodeWorx, where administrators and resellers work. It signs in with the e-mail address and the password
-of a NodeWorx user, or with an API key from **NodeWorx › API Key**: leave the **E-mail address** empty and paste the key
+of a NodeWorx user, or with an API key from **NodeWorx › API Key**: leave the **Email address** empty and paste the key
 with its first and its last line. The key of a reseller lets wsctl do what that reseller may do.
 
 Each service is a SiteWorx account with the domain of the service as its master domain and the user name from wsctl as
@@ -316,7 +316,7 @@ wsctl cannot sign the customer in to SiteWorx: what InterWorx answers to that is
 ### Plesk
 
 wsctl signs in with a user and a password, or with a secret key. For a key, run `plesk bin secret_key --create` on the
-server and leave the **User name** empty. With `-ip-address` and the address of wsctl's server after it, Plesk refuses
+server and leave the **Username** empty. With `-ip-address` and the address of wsctl's server after it, Plesk refuses
 the key from anywhere else.
 
 Each service becomes a customer of its own in Plesk, with one subscription to the **Service plan**. When the service is
@@ -520,7 +520,7 @@ variables stay those that the server was made with.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows staff what it uses now and the most of the last 30 days, and its customer each of the last twelve months. The
-report **Fullest accounts** in **Reports** has every service that
+report **Highest usage** in **Reports** has every service that
 answered in the last week, those nearest to their limits first. Without **Check servers every minute** in
 **Settings → Automation**, only what follows is asked for.
 
@@ -822,8 +822,8 @@ and **Use the standard ones** fills in those of the server where the domain has 
 servers** of **Settings → Domains**.
 
 If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
-elsewhere or moved it away, the record follows, with **Take over data from registrars**. Without it the differences wait
-for staff in **Sales → Domains → Differences at registrars**, and **Take over** there brings the record in line. Either
+elsewhere or moved it away, the record follows, with **Apply changes found at registrars**. Without it the differences wait
+for staff in **Sales → Domains → Differences at registrars**, and **Apply** there brings the record in line. Either
 way the list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once
 a day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
 
@@ -896,15 +896,14 @@ expiry, also if the domain is renewed automatically. So wsctl sends one 30 and o
 and says whether they are what ICANN demands. When nobody can renew a domain any more, wsctl says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody
-else. Each is written down with who got it and when: at the domain, and for all domains in the report **Notices of
-expiry** in **Reports**, which you can download as a file if a registry asks for proof. There is no exception for
-domains that cost nothing, as the duty has none. If you switch off one of the messages in **Settings → Mail templates**,
+else. Each is written down with who got it and when: at the domain, and for all domains in the report **Expiry notices** in **Reports**, which you can download as a file if a registry asks for proof. There is no exception for
+domains that cost nothing, as the duty has none. If you switch off one of the messages in **Settings → Email templates**,
 it is not sent and not written down.
 
 ### DNS records and e-mail forwarding
 
 A domain that is not hosted with you needs somewhere that says where it leads. With the extra **DNS records**, customers keep
-the records of their domain at your registrar, and with **E-mail forwarding** they have the mail for `info@` and other names
+the records of their domain at your registrar, and with **Email forwarding** they have the mail for `info@` and other names
 sent on. Both are on pages of their own at the domain, for staff as well.
 
 They only have an effect while the domain uses the name servers of the registrar. If it uses others, the pages say so and
@@ -979,8 +978,8 @@ Other names are proposed for such an extension too, as long as its registry tell
 wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
 an address that a server redirects to there.
 
-When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Domain
-work to do by hand** in their profile gets a mail. Register the domain, then press **Registered** on the page of the to-do or of the
+When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Manual
+domain work** in their profile gets a mail. Register the domain, then press **Registered** on the page of the to-do or of the
 domain, and enter the day on which it expires, as the registrar states it. The domain is active then, its customer gets the usual
 mail, and the to-do is done. For a transfer the button is **Transferred**, and for a renewal **Renewed**. Such a to-do can neither be
 ticked nor deleted before, since the customer has paid for it. If the domain cannot be had, cancel it, and the to-do ends too.
@@ -1178,7 +1177,7 @@ the profile when it is removed in wsctl, and removed from wsctl when it is delet
 A card payment is paid back from wsctl once Authorize.net has settled it, which it does once a day. Until then it can
 only be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and
 booked when Authorize.net tells. Its API tells nothing of chargebacks, nor of bank payments that come back: book those
-out with **Take out of the books** on the page of the payment, as described under [refunds](billing.md#refunds). It
+out with **Reverse payment** on the page of the payment, as described under [refunds](billing.md#refunds). It
 tells no balances either, so **Billing → Credit and corrections → Payment providers** does not show them.
 
 The numbers of cards and bank accounts are typed into the pages of Authorize.net alone. Authorize.net documents both, the
@@ -1326,11 +1325,11 @@ Search API.
 
 ### If notifications do not arrive
 
-Each notification that arrives is written into **Operations → Records → Module calls** with the payment and what wsctl has done: `Booked.`,
+Each notification that arrives is written into **Operations → Logs → Module calls** with the payment and what wsctl has done: `Booked.`,
 `Known already.` for one that the provider repeats, `Noted.` for what moves no money, and `Not booked.`, which has an entry of
 its own with the reason. One that is about nothing in wsctl is written at most once an hour.
 
-A notification that wsctl turns away, mostly because a secret is wrong, is written into **Operations → Records → Module calls** as
+A notification that wsctl turns away, mostly because a secret is wrong, is written into **Operations → Logs → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
 

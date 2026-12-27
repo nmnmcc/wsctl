@@ -112,7 +112,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The credit
       yield* asked(() => front.getByRole("radio", { name: "Deduct" }).check());
       assert.strictEqual(yield* asked(() => front.getByLabel("Category").count()), 0);
       yield* asked(() => front.getByLabel("Amount").fill("5.01"));
-      yield* asked(() => front.getByText("Credit of the account too low").waitFor());
+      yield* asked(() => front.getByText("Not enough credit in the account").waitFor());
       yield* asked(() => front.getByRole("radio", { name: "Invoice" }).check());
       yield* asked(() => front.getByLabel("Amount").fill("50"));
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());

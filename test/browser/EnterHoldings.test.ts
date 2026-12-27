@@ -26,14 +26,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       const main = page.locator("main");
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/services"), { waitUntil: "networkidle" }));
-      yield* asked(() => main.getByRole("link", { name: "Enter services and domains" }).click());
-      yield* asked(() => main.getByRole("heading", { level: 1, name: "Enter services and domains" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Add services and domains" }).click());
+      yield* asked(() => main.getByRole("heading", { level: 1, name: "Add services and domains" }).waitFor());
       yield* settled(page);
       const { found } = yield* staff.unentered.find();
       assert.isNotEmpty(found);
 
       const form = main.locator("form");
-      const enter = form.getByRole("button", { name: /^Enter \d/ });
+      const enter = form.getByRole("button", { name: /^Add \d/ });
       const last = form.locator("tbody tr").last();
       /** Says of the last row whose it is, what it is and what it costs. */
       const say = Effect.gen(function* () {
@@ -57,7 +57,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => form.getByRole("switch", { name: "Hide the others" }).check());
       yield* asked(() => enter.click());
-      yield* asked(() => page.getByText("1 item entered").waitFor());
+      yield* asked(() => page.getByText("1 item added").waitFor());
       yield* asked(() => main.getByRole("heading", { level: 2, name: "Hidden" }).waitFor());
       assert.isEmpty((yield* staff.unentered.find()).found);
 

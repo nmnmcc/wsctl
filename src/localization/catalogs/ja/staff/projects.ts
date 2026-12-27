@@ -77,7 +77,7 @@ export const projects: StaffTexts["projects"] = {
     duration: "作業時間",
     fromUntil: "開始と終了",
     ended: "終了",
-    since: (time: string): string => `${time}から`,
+    since: (time: string): string => `${time} から`,
     day: "日付",
     clock: "時刻",
     unit: "時間:分",

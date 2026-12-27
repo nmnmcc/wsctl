@@ -265,7 +265,11 @@ export const Checkout = Html.component({
           changing(
             Change.Replaced({
               name: domain.name,
-              by: { ...domain, name: by, language: languageFor(domain.kind, by, domain.language) },
+              by: {
+                ...domain,
+                name: by,
+                language: languageFor(domain.kind, by, domain.language, $.reads.words.language),
+              },
             }),
           ),
         ),

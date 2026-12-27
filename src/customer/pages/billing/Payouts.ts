@@ -213,7 +213,7 @@ export const WaitingPayouts = Html.component({
             own.waiting,
             Array.map(waiting, ({ account, amount, createdAt, id }) => ({
               key: id,
-              name: `${format.money(amount)}, ${own.kept(account.ending)}`,
+              name: `${format.money(amount)} · ${own.kept(account.ending)}`,
               about: own.requested(format.day(format.dayOf(createdAt))),
               end: Withdraw(h, { key: id, props: { subject: id, label: own.withdraw, look: "text" } }),
             })),

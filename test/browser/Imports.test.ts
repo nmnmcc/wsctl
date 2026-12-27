@@ -49,7 +49,7 @@ layer(services, {
       const source = page.getByLabel("Source");
       assert.strictEqual(yield* asked(() => source.inputValue()), "old-panel");
 
-      yield* tried("Some refused");
+      yield* tried("Some rejected");
       yield* choose("Balance", "credit");
       yield* choose("Germania", "Germany");
       // Somebody has ordered here before the move is over.
@@ -57,10 +57,10 @@ layer(services, {
       // With all of its parts, which the walk through the pages never sees.
       const wrong = [...(yield* strays(page)), ...(yield* obstacles(page)), ...(yield* cutOff(page))];
       assert.deepStrictEqual(wrong, []);
-      yield* tried("Some refused");
+      yield* tried("Some rejected");
       // The product is only looked at once its customer comes.
       yield* choose("Basic 5 GB", "Starter");
-      yield* tried("Nothing refused");
+      yield* tried("Nothing rejected");
 
       yield* asked(() => main.getByRole("button", { name: "Import", exact: true }).click());
       const doubt = page.getByRole("alertdialog", { name: "Import 3 records" });

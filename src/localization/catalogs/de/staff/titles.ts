@@ -157,7 +157,7 @@ export const titles: StaffTexts["titles"] = {
   Connections: "Alle Verbindungen",
   NewConnection: "Neue Verbindung",
   Connection: "Verbindung",
-  Ways: "Zahlungsarten",
+  Ways: "Zahlungsmittel",
   NewIdentityProvider: "Neuer Anmeldedienst",
   IdentityProvider: "Anmeldedienst",
   Currencies: "Währungen",

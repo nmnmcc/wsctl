@@ -120,7 +120,7 @@ export const billing: CustomerTexts["billing"] = {
     open: "Offene Zahlungslinks",
     anyone: "Alle mit dem Link",
     withdraw: "Zurückziehen",
-    customer: "Kunde",
+    customer: "Kundenkonto",
     payee: "Zahlungsempfänger",
     receiptTo: "E-Mail-Adresse für die Zahlungsbestätigung",
     over: "Link nicht mehr gültig",
@@ -246,7 +246,7 @@ export const billing: CustomerTexts["billing"] = {
     payable: "Auszahlbar",
     maturing: "Nicht bestätigt",
     paidOut: "Ausgezahlt",
-    customers: "Kundschaft",
+    customers: "Kundenkonten",
     visits: "Besuche",
     lately: (visits: string, orders: string, takenBack: string) =>
       `Besuche: ${visits}, Bestellungen: ${orders}, zurückgenommen: ${takenBack}`,

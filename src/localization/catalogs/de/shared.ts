@@ -63,7 +63,7 @@ export const shared: SharedMessages = {
     twoStep: "Anmeldung in zwei Schritten",
     on: "Ein",
     off: "Aus",
-    owner: "Inhaberschaft",
+    owner: "Kontoinhaber/-in",
     inArea: (area, permissions) => `${area}: ${permissions}`,
   },
   rule,

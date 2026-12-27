@@ -3,9 +3,9 @@ export const frame = {
   consequences: {
     tickets: "Tickets",
     messages: "Messages",
-    copies: "Copies of mails",
+    copies: "Copies of emails",
     files: "Attachments",
-    mails: "Mails",
+    mails: "Emails",
     suspension: (service: string) => `Suspension of ${service}`,
     never: "Not suspended",
     withdrawn: (number: string) => `Invoice ${number} withdrawn`,

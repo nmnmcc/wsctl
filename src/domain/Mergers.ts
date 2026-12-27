@@ -14,6 +14,7 @@ export type MergerSide = typeof MergerSide.Type;
 const chosen = Schema.optionalKey(MergerSide);
 const facts = {
   name: chosen,
+  reading: chosen,
   company: chosen,
   address: chosen,
   phone: chosen,

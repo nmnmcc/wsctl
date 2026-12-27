@@ -185,7 +185,7 @@ export const store: CustomerTexts["store"] = {
         register: (number: string) => `Enregistrement ${number}`,
         transfer: (number: string) => `Transfert ${number}`,
       },
-      others: (list: string) => `Ne sont pas des noms de domaine : ${list}`,
+      others: (list: string) => `Ne sont pas des noms de domaine : ${list}`,
     },
     extension: "Extension",
     register: "Enregistrement",
@@ -227,7 +227,7 @@ export const store: CustomerTexts["store"] = {
     years: "Durée",
     yearsOf: (name: string): string => `Durée de ${name}`,
     nameservers: "Serveurs de noms",
-    nameserversHint: "Un par ligne, deux au moins ; vide pour ceux par défaut",
+    nameserversHint: "Un par ligne, deux au moins ; vide pour ceux par défaut",
     category: "Catégorie",
   },
   cart: {

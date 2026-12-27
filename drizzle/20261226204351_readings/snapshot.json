@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f4d18b2b-53d1-4889-b442-ab40689353d5",
+  "prevIds": [
+    "0470be24-0432-4c20-b22d-ca51c1ddeea9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "reading"
+      ],
+      "writes": [
+        "s|col|public.customers.reading",
+        "n|col|public.customers.reading",
+        "e|col|public.customers.reading"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customers",
+        "customers_searchable"
+      ],
+      "writes": [
+        "s|idx|public.customers_searchable",
+        "n|idx|public.customers_searchable",
+        "e|idx|public.customers_searchable",
+        "n|rel|public.customers_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "b117ae74c4f7a508"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "reading",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"customers_searchable\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "folded(coalesce(\"name\", '') || ' ' || coalesce(\"reading\", '') || ' ' || coalesce(\"company\", '') || ' ' || coalesce(\"email\", '') || ' ' || coalesce(\"phone\", '') || ' ' || coalesce(\"tax_id\", '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

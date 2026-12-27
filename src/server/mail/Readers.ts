@@ -289,7 +289,7 @@ const ofAddresses = Effect.fnUntraced(function* (
   );
   const reads: Reads =
     account === undefined
-      ? { language: language ?? settings.language, region: null, timeZone: null }
+      ? { language: language ?? settings.language, region: companyCountry(settings), timeZone: null }
       : customerReads(account);
   const guest = ticket?.guest;
   return Array.map(to, (one) =>

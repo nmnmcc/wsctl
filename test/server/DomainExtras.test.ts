@@ -164,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
       yield* World.liveThrough("2026-01-02");
       const [renewal] = yield* World.unpaid(domain.customerId);
       assert(renewal !== undefined);
-      const forwards = Array.filter(renewal.items, ({ description }) => String.startsWith("E-mail")(description));
+      const forwards = Array.filter(renewal.items, ({ description }) => String.startsWith("Email")(description));
       yield* World.onAccount(
         domain.customerId,
         Billing.credit(renewal.id, {

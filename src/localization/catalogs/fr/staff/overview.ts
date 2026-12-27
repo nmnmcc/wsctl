@@ -24,7 +24,7 @@ export const overview: StaffTexts["overview"] = {
     permissions: "Demandes de droits",
     assign: "Attribuer",
     plan: "Modifier l’échéance",
-    planHint: "Sans date : échéance propre à chaque élément",
+    planHint: "Sans date : échéance propre à chaque élément",
     finish: "Marquer comme fait",
     finished: "Fait",
     look: { label: "Affichage", list: "Liste", beside: "Liste avec aperçu" },
@@ -42,7 +42,7 @@ export const overview: StaffTexts["overview"] = {
     system: "Système",
     unread: "Non lue",
     numbered: (kind, number) => `${kind} ${number}`,
-    said: (who, what) => `${who} : ${what}`,
+    said: (who, what) => `${who} : ${what}`,
     dailyWork: (day) => `Tâches quotidiennes, ${day}`,
     settings: "Paramètres des notifications",
     watch: "Suivre",
@@ -56,7 +56,7 @@ export const overview: StaffTexts["overview"] = {
   },
   newRelease: {
     title: (version: string) => `wsctl ${version} disponible`,
-    about: (running: string, day: string) => `Publié le ${day} ; installé : ${running}`,
+    about: (running: string, day: string) => `Publié le ${day} ; installé : ${running}`,
     whatIsNew: "Nouveautés",
   },
 };

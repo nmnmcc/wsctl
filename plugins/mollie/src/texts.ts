@@ -41,7 +41,7 @@ export const texts = Plugin.texts({
     pay: "線上付款",
     settings: {
       keepMethods: {
-        label: "儲存付款方式以供續約",
+        label: "儲存付款方式以供續費",
       },
       apiKey: {
         label: "API 金鑰",
@@ -63,7 +63,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Mollie",
-    about: "Karten und weitere Zahlungsarten, Verlängerungen über die gespeicherte Zahlungsart",
+    about: "Karten und weitere Zahlungsmittel, Verlängerungen über das gespeicherte Zahlungsmittel",
     pay: "Online bezahlen",
     settings: {
       keepMethods: {

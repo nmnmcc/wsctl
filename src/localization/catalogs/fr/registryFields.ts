@@ -36,7 +36,7 @@ export const registryFields: RegistryFieldWords = {
   eu_delete_policy: {
     name: "Accepte les conditions de renouvellement et de suppression",
     description:
-      "Sans renouvellement automatique : renouvellement avant l’expiration et avant le 20 du même mois, sinon suppression par le bureau d’enregistrement",
+      "Sans renouvellement automatique : renouvellement avant l’expiration et avant le 20 du même mois, sinon suppression par le bureau d’enregistrement",
   },
   eu_language: {
     name: "Langue des litiges",
@@ -69,16 +69,16 @@ export const registryFields: RegistryFieldWords = {
   ca_whois_display: {
     name: "Titulaire dans le WHOIS",
     description:
-      "Coordonnées masquées pour les personnes physiques seulement ; affichées en entier pour tous les autres",
+      "Coordonnées masquées pour les personnes physiques seulement ; affichées en entier pour tous les autres",
     choices: { Full: "Affiché en entier", Private: "Masqué" },
   },
   ca_agreement: {
     name: "Accepte la convention d’enregistrement du titulaire de CIRA",
-    description: "Version 2.0 ; exigé par CIRA pour chaque nom",
+    description: "Version 2.0 ; exigé par CIRA pour chaque nom",
   },
   ca_language: {
     name: "Langue du titulaire",
-    description: "Pour les messages de CIRA ; anglais par défaut",
+    description: "Pour les messages de CIRA ; anglais par défaut",
   },
   uk_legal_type: {
     name: "Statut juridique du titulaire",
@@ -254,7 +254,7 @@ export const registryFields: RegistryFieldWords = {
   fr_birth_place: { name: "Lieu de naissance", description: "Pour une personne physique" },
   fr_legal_id: {
     name: "Numéro SIREN ou SIRET",
-    description: "Pour une entreprise française : 9 ou 14 chiffres",
+    description: "Pour une entreprise française : 9 ou 14 chiffres",
   },
   fr_trademark: {
     name: "Numéro de marque de l’Union européenne",
@@ -270,11 +270,11 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_jo_declared: {
     name: "Date de déclaration",
-    description: "Pour une association publiée au Journal officiel : le jour de sa déclaration, au format YYYY-MM-DD",
+    description: "Pour une association publiée au Journal officiel : le jour de sa déclaration, au format YYYY-MM-DD",
   },
   fr_jo_published: {
     name: "Date de publication",
-    description: "Pour une association : le jour où le Journal officiel l’a publiée, au format YYYY-MM-DD",
+    description: "Pour une association : le jour où le Journal officiel l’a publiée, au format YYYY-MM-DD",
   },
   fr_jo_number: {
     name: "Numéro de parution au Journal officiel",
@@ -282,7 +282,7 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_jo_page: {
     name: "Page au Journal officiel",
-    description: "Pour une association : la page de l’annonce",
+    description: "Pour une association : la page de l’annonce",
   },
   nu_id: {
     name: "Numéro d’identification suédois",

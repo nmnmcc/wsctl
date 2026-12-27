@@ -93,7 +93,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `移除標籤「${tag}」`,
     describe: "編輯主旨",
     about: "詳細資訊",
-    ofMessage: (name: string): string => `${name}的訊息`,
+    ofMessage: (name: string, number: string): string => `${name}的第 ${number} 則訊息`,
     give: {
       question: "轉交工單",
       consequence: "之後無法再檢視此工單；未傳送的內容會遺失",

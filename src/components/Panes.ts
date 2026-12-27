@@ -9,7 +9,7 @@ import { PatchAddress } from "./Searching.ts";
 import { Empty } from "./Show.ts";
 
 /** Where there is room for a list and one of its entries. */
-export const beside = "(width >= 840px)";
+export const beside = "(width >= 52.5rem)";
 
 /** Shows another entry beside the list. The way back leads out of the list, and not through all that was looked at. */
 export const opening = (id: string) => PatchAddress.make({ patch: { open: id }, isStep: false }).pipe(Command.asNoop);

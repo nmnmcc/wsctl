@@ -20,7 +20,7 @@ are responsible for, that they have a task of, or that they watch, and who may s
 files, takes a permission to change projects. Starting projects, editing them, deleting them and billing their time are
 permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
 their own. The mails about
-a project in **Operations → Records** and at its customer are for the same people.
+a project in **Operations → Logs** and at its customer are for the same people.
 
 **New project** asks for all of it at once: what it is, what it costs, and its tasks. One that comes from a ticket starts
 from **New project** under **Related** on the page of the ticket. It is linked to the ticket, and its customer and its
@@ -74,7 +74,7 @@ Under **Settings → Task lists** you write such lists yourself. Besides its tas
 
 - **Billing**: how the projects are billed that begin with it. The fixed price is that of the linked product, if that
   costs something once. Without one you write a price into each project. All of it can be changed in the project.
-- **Responsible**: somebody, or whoever has the fewest open projects. If several have as few, it is
+- **Assigned to**: somebody, or whoever has the fewest open projects. If several have as few, it is
   whoever has waited longest for one.
 - Who does each task. As long as nobody is named, it is whoever is responsible for the project.
 - **Linked product**: whoever orders this product, for example the move of a website, gets a project.
@@ -151,7 +151,7 @@ rate are added, as long as the project is open. Hours at another rate become a p
 A **note** is for staff alone. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail and watches the
 project from then on. What you write is a note, unless you choose **To the customer** above it. If you show them messages,
 they get such a message by mail, find it on the page of the project, and can answer there. Files can come with both, and
-customers never see those of a note. **Write mail**, in the menu of a project, writes a mail from
+customers never see those of a note. **Write email**, in the menu of a project, writes a mail from
 your [templates](mail.md), with the title, the status and the due day of the project at hand.
 
 Files are kept like the files of tickets, with the same limits of size and type, under **Settings → Support**.

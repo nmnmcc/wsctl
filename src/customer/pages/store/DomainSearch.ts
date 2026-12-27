@@ -5,7 +5,7 @@ import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button, LinkButton } from "#components/Button";
-import { nameLanguages } from "#components/domain/NameLanguages";
+import { nameLanguageOf, nameLanguages } from "#components/domain/NameLanguages";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
@@ -155,7 +155,7 @@ export const DomainSearch = Html.component({
       const { route } = h.props;
       const { search } = route;
       if (search.names !== undefined) return BulkSearch(h, { props: { route } });
-      const { category, extension: ending, form: front, language, longest, name = "", state, transfer } = search;
+      const { category, extension: ending, form: front, longest, name = "", nameLanguage, state, transfer } = search;
 
       const read = decode(name);
       /** What is wrong with what was typed, if it cannot be a name. */
@@ -181,8 +181,8 @@ export const DomainSearch = Html.component({
           return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);
         if (canOrder(found)) {
           const wanted = {
-            ...usualDomain(host, "register"),
-            language: languageFor("register", host, language ?? null),
+            ...usualDomain(host, "register", words.language),
+            language: languageFor("register", host, nameLanguage ?? null, words.language),
           };
           return Button(h, { label: domain.add, onPress: Message.Chosen({ domain: wanted }) }).attr(
             "aria-label",
@@ -250,14 +250,16 @@ export const DomainSearch = Html.component({
             }),
           );
         }
-        const likely = Option.getOrNull(Option.flatMapNullishOr(nameFor(wanted), likelyLanguage));
+        const likely = Option.getOrNull(
+          Option.flatMapNullishOr(nameFor(wanted), (host) => likelyLanguage(host, words.language)),
+        );
         return Filter(
           h,
           FilterChoice({
             label: messages.registry.nameLanguage,
-            name: "language",
-            value: language,
-            none: likely === null ? domain.noLanguage : format.language(likely),
+            name: "nameLanguage",
+            value: nameLanguage,
+            none: likely === null ? domain.noLanguage : nameLanguageOf(words, likely),
             options: Array.filter(nameLanguages(words), ({ value }) => value !== likely),
           }),
           byExtension,

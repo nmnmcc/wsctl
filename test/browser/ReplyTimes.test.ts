@@ -41,16 +41,16 @@ layer(services, {
       yield* fill("Sunday, until", "12:30");
       yield* asked(() => page.getByText("2 hours and 30 minutes").waitFor());
 
-      yield* press("New rest day");
+      yield* press("New holiday");
       yield* asked(() => page.getByLabel("Day", { exact: true }).fill("2031-12-24"));
       yield* asked(() => page.getByLabel("Name", { exact: true }).fill("Christmas Eve"));
-      yield* asked(() => page.getByLabel("Open for some hours").check());
+      yield* asked(() => page.getByLabel("Open for a number of hours").check());
       yield* press("New reminder");
       yield* asked(() => page.getByLabel("Working hours", { exact: true }).last().fill("1"));
       yield* press("New reminder");
       yield* asked(() => page.getByLabel("Working hours", { exact: true }).last().fill("8"));
       yield* asked(() =>
-        page.getByLabel("Moment", { exact: true }).last().selectOption({ label: "After the due time" }),
+        page.getByLabel("Timing", { exact: true }).last().selectOption({ label: "After the due time" }),
       );
       yield* asked(() =>
         page.getByLabel("Recipient", { exact: true }).last().selectOption({ label: "Whole department" }),

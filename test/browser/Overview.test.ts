@@ -443,13 +443,13 @@ layer(services, {
       const customer = page.locator("main").getByText("Lena Schmidt").first();
       // Whoever is on no page of a customer is asked for whom it is.
       yield* asked(() => making.getByRole("button", { name: "New" }).click());
-      yield* asked(() => making.getByRole("link", { name: "Enter service" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Add service" }).click());
       yield* asked(() => inFront.getByRole("combobox", { name: "Customer" }).waitFor());
       yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
       yield* asked(() => making.getByRole("button", { name: "New" }).click());
-      yield* asked(() => making.getByRole("link", { name: "Enter service" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Add service" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+\/new-service$/u));
       yield* asked(() => customer.waitFor());
 
@@ -772,7 +772,7 @@ layer(services, {
       yield* forProspect;
       assert.isTrue(yield* asked(() => taxed.isChecked()));
       yield* asked(() => page.goto(at("/admin/tax-rules")));
-      yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
+      yield* asked(() => page.getByLabel("Tax manually added lines").uncheck());
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
       // It holds once it is published, and the others that wait in the sample do not matter here.
       yield* asked(() => page.getByRole("link", { name: /^Publish \d+ changes$/ }).click());
@@ -797,14 +797,14 @@ layer(services, {
       yield* asked(() => page.getByLabel("Purpose").fill("Website"));
       const template = page.getByLabel("Template");
       const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
-      assert.isFalse(yield* asked(() => box("Billing: See").isChecked()));
+      assert.isFalse(yield* asked(() => box("Billing: View").isChecked()));
       yield* asked(() => box("Refunds").check());
       // Whoever pays something back has to see it.
-      assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
-      yield* asked(() => box("Billing: See").uncheck());
+      assert.isTrue(yield* asked(() => box("Billing: View").isChecked()));
+      yield* asked(() => box("Billing: View").uncheck());
       assert.isFalse(yield* asked(() => box("Refunds").isChecked()));
       yield* asked(() => template.selectOption({ label: "Accounting export" }));
-      assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
+      assert.isTrue(yield* asked(() => box("Billing: View").isChecked()));
       yield* asked(() => box("Billing: Change").check());
       const chosen = asked(() => template.evaluate((select: HTMLSelectElement) => select.selectedOptions[0]?.label));
       assert.strictEqual(yield* chosen, "Own selection");

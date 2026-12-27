@@ -89,7 +89,7 @@ export const document: Messages["document"] = {
   ticket: "Demande",
   openedAt: "Ouverte",
   closedAt: "Fermée",
-  files: (names) => `Pièces jointes : ${names}`,
+  files: (names) => `Pièces jointes : ${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
   ordered: {
     title: "Détails de la commande",

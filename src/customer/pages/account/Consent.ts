@@ -119,7 +119,7 @@ export const Consent = Html.component({
                       Facts(h, [
                         [own.id, h.code(claims.sub)],
                         [profile.name, claims.name ?? null],
-                        [profile.language, claims.locale === undefined ? null : endonyms[claims.locale]],
+                        [words.messages.common.language, claims.locale === undefined ? null : endonyms[claims.locale]],
                         [messages.entrance.signIn.email, claims.email ?? null],
                       ]),
                     ),

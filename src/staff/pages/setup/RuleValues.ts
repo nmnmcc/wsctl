@@ -77,6 +77,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     companyName: text,
     companyEmail: text,
     companyAddress: (at) => (at === null ? [] : [{ address: at, names: [] }]),
+    companyAddressAbroad: (at) => (at === null ? [] : [{ address: at, names: [] }]),
     companyTaxId: text,
     language: named(endonyms),
     timeZone: (zone) => line(zone.id),

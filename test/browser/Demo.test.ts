@@ -243,7 +243,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const back = { name: "Use name servers of the registrar" };
       yield* asked(() => shop.getByRole("button", back).click());
       yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
-      yield* asked(() => shop.getByText("Without effect").waitFor({ state: "detached" }));
+      yield* asked(() => shop.getByText("No effect").waitFor({ state: "detached" }));
       const main = shop.locator("main");
       const inFront = shop.locator("dialog[open]");
       const closed = asked(() => inFront.waitFor({ state: "detached" }));
@@ -252,10 +252,10 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => main.getByRole("link", { name: "New", exact: true }).click());
       yield* asked(() => inFront.getByRole("combobox", { name: "Type" }).selectOption("CNAME"));
-      yield* asked(() => inFront.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
+      yield* asked(() => inFront.getByRole("textbox", { name: "Canonical name" }).fill("host.example.org"));
       const called = inFront.getByRole("textbox", { name: "Name", exact: true });
       yield* asked(() => called.fill("www"));
-      yield* asked(() => inFront.getByText("Cannot stand beside CNAME www toechter.de").waitFor());
+      yield* asked(() => inFront.getByText("Conflicts with CNAME www toechter.de").waitFor());
       yield* asked(() => called.fill("docs"));
       yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
       yield* closed;
@@ -266,7 +266,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => inFront.getByRole("textbox", { name: "Mail server" }).fill("mail.example.net"));
       yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
       yield* asked(() => inFront.getByText("Confirmation required").waitFor());
-      yield* asked(() => inFront.locator("label", { hasText: "Mail may no longer arrive" }).click());
+      yield* asked(() => inFront.locator("label", { hasText: "Email may no longer arrive" }).click());
       yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
       yield* closed;
       yield* asked(() => row("mail.example.net").waitFor());
@@ -284,7 +284,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* closed;
       yield* asked(() => row("203.0.113.12").waitFor());
 
-      yield* asked(() => main.getByRole("link", { name: "Edit: Own name servers" }).click());
+      yield* asked(() => main.getByRole("link", { name: "Edit: Private name servers" }).click());
       yield* asked(() => main.getByRole("textbox", { name: "Name", exact: true }).fill("ns1"));
       yield* asked(() => main.getByRole("textbox", { name: /^IP address/u }).fill("203.0.113.53"));
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
@@ -304,8 +304,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.getByRole("status").getByText("*@toechter.de").waitFor());
 
       yield* asked(() => link("Contacts").click());
-      yield* asked(() => main.getByRole("textbox", { name: "E-mail address" }).fill("office@example.com"));
-      yield* asked(() => main.getByText("Consent, if asked for").nth(1).waitFor());
+      yield* asked(() => main.getByRole("textbox", { name: "Email address" }).fill("office@example.com"));
+      yield* asked(() => main.getByText("Consent, if requested").nth(1).waitFor());
       yield* asked(() => main.locator("label", { hasText: "schmidt-und-toechter.org" }).click());
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => shop.getByText("Contacts saved").waitFor());
@@ -343,7 +343,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => order.waitFor());
       assert.isTrue(yield* asked(() => radio("Registration").isChecked()));
       assert.isTrue(yield* asked(() => radio("Transfer").isDisabled()));
-      yield* asked(() => sum.getByText("E-mail forwarding").waitFor());
+      yield* asked(() => sum.getByText("Email forwarding").waitFor());
       yield* asked(() => main.locator("label", { hasText: "Auto-renewal" }).click());
       yield* asked(() => sum.getByText("Renewals").waitFor({ state: "detached" }));
       assert.deepStrictEqual(yield* obstacles(page), []);

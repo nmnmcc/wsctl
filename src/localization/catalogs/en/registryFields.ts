@@ -10,35 +10,35 @@ export const registryFields = {
     choices: {
       C11: "Citizen of the United States",
       C12: "Permanent resident of the United States",
-      C21: "Organization formed in the United States",
-      C31: "Foreign organization that regularly does business in the United States",
-      C32: "Foreign organization with an office or other facility in the United States",
+      C21: "Organisation formed in the United States",
+      C31: "Foreign organisation that regularly does business in the United States",
+      C32: "Foreign organisation with an office or other facility in the United States",
     },
   },
   us_nexus_country: {
-    name: "Country of the organization",
-    description: "Where a foreign organization comes from",
+    name: "Country of the organisation",
+    description: "Where a foreign organisation comes from",
   },
   us_purpose: {
     name: "Intended use",
     description: "What the domain is for",
     choices: {
       P1: "Business for profit",
-      P2: "Non-profit organization, club, association or religious organization",
+      P2: "Non-profit organisation, club, association or religious organisation",
       P3: "Personal use",
       P4: "Education",
       P5: "Government",
     },
   },
   eu_whois_policy: {
-    name: "Agrees that the registry passes on data as its policy says",
+    name: "Agrees to data disclosure under the registry’s policy",
     description:
-      "The registry of .eu may pass on the data of the registrant when a public authority orders it, when a provider of dispute resolution asks for it, and as its WHOIS policy says",
+      "The registry of .eu may disclose the data of the registrant when a public authority orders it, when a dispute resolution provider requests it, and as set out in its WHOIS policy",
   },
   eu_delete_policy: {
     name: "Agrees to the terms of renewal and deletion",
     description:
-      "Without automatic renewal: renewal before the expiry and before the 20th of its month, or deletion by the registrar",
+      "Without auto-renewal: renewal before the expiry and before the 20th of its month, or deletion by the registrar",
   },
   eu_language: {
     name: "Language of disputes",
@@ -79,7 +79,7 @@ export const registryFields = {
   },
   ca_language: {
     name: "Language of the registrant",
-    description: "For messages from CIRA; English if none is chosen",
+    description: "For messages from CIRA; English if none is selected",
   },
   uk_legal_type: {
     name: "Legal type of the registrant",
@@ -96,11 +96,11 @@ export const registryFields = {
       SCH: "School in the United Kingdom",
       RCHAR: "Registered charity in the United Kingdom",
       GOV: "Government body in the United Kingdom",
-      OTHER: "Other organization in the United Kingdom",
+      OTHER: "Other organisation in the United Kingdom",
       CRC: "Corporation by Royal Charter",
       FCORP: "Foreign company",
       STAT: "Statutory body in the United Kingdom",
-      FOTHER: "Other foreign organization",
+      FOTHER: "Other foreign organisation",
     },
   },
   uk_company_number: {
@@ -112,7 +112,7 @@ export const registryFields = {
     description: "The company or the person that the domain is for",
   },
   au_id_type: {
-    name: "Kind of eligibility ID",
+    name: "Type of eligibility ID",
     description: "The number that shows that the registrant may have the name",
     choices: {
       ABN: "Australian Business Number (ABN)",
@@ -133,7 +133,7 @@ export const registryFields = {
   },
   au_id: {
     name: "Eligibility ID",
-    description: "The number of the kind chosen above",
+    description: "The number of the type selected above",
   },
   au_policy_reason: {
     name: "How the name belongs to the registrant",
@@ -146,11 +146,11 @@ export const registryFields = {
   au_warranty: {
     name: "Confirms that the registrant may have the name",
     description:
-      "The registrant warrants that they meet the rules of auDA, the registry of .au, for this name, and that what they have told is true and complete",
+      "The registrant warrants that they meet the rules of auDA, the registry of .au, for this name, and that the information given is true and complete",
   },
   au_eligibility_type: {
-    name: "Kind of eligibility",
-    description: "For a trademark, or for an ID of another kind",
+    name: "Type of eligibility",
+    description: "For a trademark, or for another type of ID",
     choices: {
       "Trademark Owner": "Owner of the trademark",
       "Pending TM Owner": "Applicant for the trademark",
@@ -166,7 +166,7 @@ export const registryFields = {
     description: "The individual who owns the business or the trademark",
   },
   es_id_type: {
-    name: "Kind of ID of the registrant",
+    name: "Type of ID of the registrant",
     description: "",
     choices: {
       VATID: "Tax identification number (NIF)",
@@ -176,7 +176,7 @@ export const registryFields = {
   },
   es_id: {
     name: "ID of the registrant",
-    description: "The number of the document chosen above",
+    description: "The number of the document selected above",
   },
   es_legal_form: {
     name: "Legal form of the registrant",
@@ -222,7 +222,7 @@ export const registryFields = {
     },
   },
   es_admin_id_type: {
-    name: "Kind of ID of the administrative contact",
+    name: "Type of ID of the administrative contact",
     description: "",
     choices: {
       NATIONALIDENTITY: "Spanish identity card (DNI)",
@@ -232,7 +232,7 @@ export const registryFields = {
   },
   es_admin_id: {
     name: "ID of the administrative contact",
-    description: "The number of the document chosen above",
+    description: "The number of the document selected above",
   },
   es_agreement: {
     name: "Agrees to the terms of the registry of .es",
@@ -249,7 +249,7 @@ export const registryFields = {
   fr_legal_type: {
     name: "Legal type of the registrant",
     description: "",
-    choices: { Individual: "Individual", Company: "Company or organization" },
+    choices: { Individual: "Individual", Company: "Company or organisation" },
   },
   fr_birth_date: { name: "Date of birth", description: "Of an individual" },
   fr_birth_place: { name: "Place of birth", description: "Of an individual" },
@@ -263,7 +263,7 @@ export const registryFields = {
   },
   fr_duns: {
     name: "DUNS number",
-    description: "Of a company with its head office in the European Union, as Dun & Bradstreet gives it",
+    description: "Of a company with its head office in the European Union, as issued by Dun & Bradstreet",
   },
   fr_local_id: {
     name: "Local company number",
@@ -288,11 +288,11 @@ export const registryFields = {
   nu_id: {
     name: "Swedish ID number",
     description:
-      "The personal identity number of someone who lives in Sweden, or the organization number of a company registered there",
+      "The personal identity number of someone who lives in Sweden, or the organisation number of a company registered there",
   },
   nu_vat: {
     name: "VAT number",
-    description: "Of a Swedish organization, if it wants to give it",
+    description: "Of a Swedish organisation, optional",
   },
 };
 

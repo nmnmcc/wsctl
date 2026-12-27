@@ -7,10 +7,10 @@ export const progress = {
   payment: (amount: string) => `Payment of ${amount}`,
   review: (order: string) => `Review of order ${order}`,
   domain: (target: string) => `Pointing the domain to ${target}`,
-  waiting: "Not begun",
+  waiting: "Not started",
   /** What the customer still has to say. */
   missing: "Missing",
-  underWay: "Under way",
+  underWay: "In progress",
   /** Who does it has failed at it, and knows that. */
   delayed: "Delayed",
   delayedBy: (company: string) => `Delayed; ${company} has been told and is looking into it`,

@@ -5,23 +5,23 @@ const plural = pluralOf("en");
 
 export const health = {
   health: {
-    well: "Everything in order",
-    fine: "In order",
+    well: "Everything OK",
+    fine: "OK",
     check: {
       SecretsLost: "Key of the stored secrets",
       ServerSilent: "Servers",
       DailyWorkLate: "Daily work",
-      JobsWaiting: "Waiting time of jobs",
+      JobsWaiting: "Job queue",
       MailsOnlyLogged: "Mail server",
-      MailsNotSent: "Sending of mails",
-      MailsReturned: "Delivery of mails",
-      WorkFailed: "Completion of jobs",
+      MailsNotSent: "Email sending",
+      MailsReturned: "Email delivery",
+      WorkFailed: "Job completion",
       SystemSilent: "Connected systems",
-      UseUnknown: "Use of services",
-      FilesUnavailable: "Files to download",
+      UseUnknown: "Service usage",
+      FilesUnavailable: "Downloads",
       HookFailing: "Notifications",
       KeyEnding: "API keys",
-      SecretEnding: "Credentials of connections",
+      SecretEnding: "Connection credentials",
       TestMode: "Payment providers and registrars",
       BackupLate: "Backups",
       DiskFull: "Disk space",
@@ -30,7 +30,7 @@ export const health = {
       ProxyUnknown: "Web server in front of wsctl",
       ClocksApart: "Clocks",
       OneStepOnly: "Two-step sign-in with full access",
-      TaskHeldBack: "Limits of the daily tasks",
+      TaskHeldBack: "Limits of the daily work",
     },
     SecretsLost: {
       text: (what: string) =>
@@ -47,35 +47,35 @@ export const health = {
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Server ${name} not available since ${moment}: ${checks}`,
     DailyWorkLate: {
-      never: "Daily work never done; no invoices, reminders or suspensions until then",
-      since: (moment: string) => `Daily work last done on ${moment}; no invoices, reminders or suspensions since`,
+      never: "Daily work has never run; no invoices, reminders or suspensions until then",
+      since: (moment: string) => `Daily work last run on ${moment}; no invoices, reminders or suspensions since`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, {
         one: `${jobs.text} job waiting since ${moment}`,
         other: `${jobs.text} jobs waiting, the oldest since ${moment}`,
       }),
-    MailsOnlyLogged: "No mail server; mails only in the log of the program",
+    MailsOnlyLogged: "No mail server; emails are only written to the server log",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
-        one: `${mails.text} mail of the last 7 days not sent`,
-        other: `${mails.text} mails of the last 7 days not sent`,
+        one: `${mails.text} email not sent in the last 7 days`,
+        other: `${mails.text} emails not sent in the last 7 days`,
       }),
     MailsReturned: (mails: Count) =>
       plural(mails, {
-        one: `${mails.text} mail of the last 7 days came back`,
-        other: `${mails.text} mails of the last 7 days came back`,
+        one: `${mails.text} email bounced in the last 7 days`,
+        other: `${mails.text} emails bounced in the last 7 days`,
       }),
     WorkFailed: (jobs: Count) => plural(jobs, { one: `${jobs.text} failed job`, other: `${jobs.text} failed jobs` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, {
-        one: `${name} without an answer; ${calls.text} failed call within a day`,
-        other: `${name} without an answer; ${calls.text} failed calls within a day`,
+        one: `No response from ${name}; ${calls.text} failed call within a day`,
+        other: `No response from ${name}; ${calls.text} failed calls within a day`,
       }),
     UseUnknown: (services: Count) =>
       plural(services, {
-        one: `Use of ${services.text} service unknown for two days, not invoiced until its server reports it`,
-        other: `Use of ${services.text} services unknown for two days, not invoiced until their servers report it`,
+        one: `Usage of ${services.text} service unknown for two days, not invoiced until its server reports it`,
+        other: `Usage of ${services.text} services unknown for two days, not invoiced until their servers report it`,
       }),
     FilesUnavailable: (files: Count) =>
       plural(files, {
@@ -94,8 +94,8 @@ export const health = {
     TestMode: (name: string) => `${name} in test mode`,
     BackupLate: {
       none: "No backup is set up; all invoices and customers are on one disk",
-      never: "No backup yet; one planned every day",
-      since: (moment: string) => `Last backup on ${moment}; one planned every day`,
+      never: "No backup yet; one scheduled every day",
+      since: (moment: string) => `Last backup on ${moment}; one scheduled every day`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}: ${count} entries, limit ${limit}; waiting for approval`,
@@ -121,10 +121,11 @@ export const health = {
     part: "Component",
     unasked: "Not checked yet",
     day: "Last 24 hours",
+    steady: "Every check answered in the last 24 hours",
     silent: (slots: Count) =>
       plural(slots, {
-        one: `No answer in ${slots.text} half hour of the last 24 hours`,
-        other: `No answer in ${slots.text} half hours of the last 24 hours`,
+        one: `No response in ${slots.text} half hour of the last 24 hours`,
+        other: `No response in ${slots.text} half hours of the last 24 hours`,
       }),
     response: "Response time",
     checkedAt: "Last check",
@@ -167,7 +168,7 @@ export const health = {
     step: {
       company: "Company",
       security: "Two-step sign-in",
-      mail: "Mails",
+      mail: "Emails",
       taxes: "Taxes",
       currencies: "More currencies",
       payment: "Payment methods",

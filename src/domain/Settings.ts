@@ -279,6 +279,8 @@ const usual = {
   companyEmail: setting(Schema.NullOr(Email), null),
   /** Where the company is. Addresses in its country are written without its name, and it has the taxes of home. */
   companyAddress: setting(Schema.NullOr(Address), null),
+  /** The same place in Latin letters, for whoever reads another language than people there. */
+  companyAddressAbroad: setting(Schema.NullOr(Address), null),
   companyTaxId: setting(OwnTaxId, ""),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
@@ -698,6 +700,7 @@ export const sectionOf: Readonly<
   companyName: "company",
   companyEmail: "company",
   companyAddress: "company",
+  companyAddressAbroad: "company",
   companyTaxId: "company",
   language: "company",
   timeZone: "company",

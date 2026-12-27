@@ -205,7 +205,7 @@ layer(Post.layer, { buildPerTest: true })("What goes out regularly", (test) => {
       yield* add(ada, { exports: [yield* anExport] });
       yield* TestClock.adjust("1 hour");
       const [letter] = yield* sent;
-      assert.include(letter?.text, "No file, as it would be too large for a mail");
+      assert.include(letter?.text, "File too large to send by email");
       assert.deepStrictEqual(
         Array.map(letter?.enclosures ?? [], ({ name }) => name),
         ["income-2025-01-15.csv"],

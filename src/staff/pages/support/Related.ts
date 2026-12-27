@@ -109,7 +109,7 @@ export const Related = Html.component({
           more:
             Array.isReadonlyArrayNonEmpty(offered) &&
             Menu(h, {
-              props: { id: menu, label: words.messages.common.new, look: "text" },
+              props: { id: menu, label: words.messages.common.add, look: "text" },
               slots: { button: null, entries: h.div.children(...Array.map(offered, (way) => MenuLink(h, way))) },
             }),
         },

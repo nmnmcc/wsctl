@@ -111,7 +111,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Schlagwort ${tag} entfernen`,
     describe: "Betreff bearbeiten",
     about: "Details",
-    ofMessage: (name: string): string => `Nachricht von ${name}`,
+    ofMessage: (name: string, number: string): string => `Nachricht ${number} von ${name}`,
     give: {
       question: "Anfrage übergeben",
       consequence: "Danach kein Zugriff auf die Anfrage; nicht gesendeter Text geht verloren",
@@ -244,7 +244,7 @@ export const support: StaffTexts["support"] = {
     taxAdded: (rates) => `${rates}, zusätzlich`,
     taxFree: "0 % für dieses Kundenkonto",
     untaxed: "Keine",
-    asks: "Erst nach Annahme durch den Kunden abrechnen",
+    asks: "Erst nach Annahme durch die Kundschaft abrechnen",
     until: (day) => `Annahme bis ${day} möglich`,
     proposal: (amount) => `Vorschlag über ${amount}`,
     upTo: (amount) => `Bis zu ${amount}`,

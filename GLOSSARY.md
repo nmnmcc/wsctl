@@ -18,46 +18,50 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 
 ## What customers have
 
-| en                                   | de                          | fr                             | pt-BR                   | ja               | zh-Hans     | zh-Hant       |
-| ------------------------------------ | --------------------------- | ------------------------------ | ----------------------- | ---------------- | ----------- | ------------- |
-| account                              | Konto                       | compte                         | conta                   | アカウント       | 账户        | 帳戶          |
-| contact                              | Kontakt                     | contact                        | contato                 | 担当者           | 联系人      | 聯絡人        |
-| person (who signs in)                | Person                      | personne                       | pessoa                  | ユーザー         | 用户        | 使用者        |
-| owner (of an account)                | Person, der es gehört       | titulaire                      | titular                 | 所有者           | 所有者      | 擁有者        |
-| service                              | Dienst                      | service                        | serviço                 | サービス         | 服务        | 服務          |
-| domain                               | Domain                      | nom de domaine                 | domínio                 | ドメイン         | 域名        | 網域          |
-| order                                | Bestellung                  | commande                       | pedido                  | 注文             | 订单        | 訂單          |
-| invoice                              | Rechnung                    | facture                        | fatura                  | 請求書           | 账单        | 帳單          |
-| pro forma invoice                    | Proformarechnung            | facture pro forma              | fatura pro forma        | 仮請求書         | 形式账单    | 形式帳單      |
-| credit note                          | Rechnungskorrektur          | avoir                          | nota de crédito         | 返還請求書       | 贷项通知单  | 貸項通知單    |
-| debit note                           | Nachbelastung               | note de débit                  | nota de débito          | 追加請求書       | 借项通知单  | 借項通知單    |
-| e-invoice                            | E-Rechnung                  | facture électronique           | fatura eletrônica       | 電子請求書       | 电子账单    | 電子帳單      |
-| Peppol ID                            | Peppol-ID                   | identifiant Peppol             | identificador Peppol    | Peppol ID        | Peppol 标识 | Peppol 識別碼 |
-| access point                         | Zugangspunkt                | point d’accès                  | ponto de acesso         | アクセスポイント | 接入点      | 存取點        |
-| Leitweg-ID                           | Leitweg-ID                  | Leitweg-ID                     | Leitweg-ID              | Leitweg-ID       | Leitweg-ID  | Leitweg-ID    |
-| quote                                | Angebot                     | devis                          | orçamento               | 見積書           | 报价单      | 報價單        |
-| credit (money that an account holds) | Guthaben                    | crédit                         | crédito                 | 残高             | 余额        | 餘額          |
-| refund                               | Erstattung                  | remboursement                  | reembolso               | 返金             | 退款        | 退款          |
-| payment method                       | Zahlungsmittel              | moyen de paiement              | forma de pagamento      | お支払い方法     | 付款方式    | 付款方式      |
-| currency                             | Währung                     | devise                         | moeda                   | 通貨             | 货币        | 貨幣          |
-| terms of service                     | Geschäftsbedingungen        | conditions générales           | termos de serviço       | 利用規約         | 服务条款    | 服務條款      |
-| two-step sign-in                     | Anmeldung in zwei Schritten | connexion en deux étapes       | acesso em duas etapas   | 2 段階認証       | 两步验证    | 兩步驟驗證    |
-| authenticator (an app)               | Authenticator-App           | application d’authentification | aplicativo autenticador | 認証アプリ       | 身份验证器  | 驗證器        |
-| passkey                              | Passkey                     | clé d’accès                    | chave de acesso         | パスキー         | 通行密钥    | 通行金鑰      |
-| recovery code                        | Wiederherstellungscode      | code de récupération           | código de recuperação   | リカバリーコード | 恢复码      | 復原碼        |
-| due                                  | fällig                      | à payer                        | com vencimento          | お支払い期限     | 到期付款    | 到期付款      |
-| use (of what is paid for by it)      | Verbrauch                   | consommation                   | uso                     | 使用量           | 用量        | 用量          |
-| included amount                      | enthaltene Menge            | quantité incluse               | quantidade incluída     | 無料分           | 包含用量    | 包含用量      |
-| limit (of use)                       | Verbrauchsgrenze            | limite de consommation         | limite de uso           | 使用料金の上限   | 用量上限    | 用量上限      |
-| step (of a price)                    | Stufe                       | palier                         | faixa                   | 段階             | 阶梯        | 階梯          |
-| disk space                           | Speicherplatz               | espace disque                  | espaço em disco         | ディスク容量     | 磁盘空间    | 磁碟空間      |
-| traffic                              | Datenverkehr                | trafic                         | tráfego                 | データ転送量     | 流量        | 流量          |
-| late fee                             | Mahngebühr                  | frais de retard                | multa por atraso        | 延滞料           | 逾期费用    | 逾期費用      |
-| collection (by somebody else)        | Inkasso                     | recouvrement                   | cobrança externa        | 回収委託         | 委托催收    | 委託催收      |
-| payment under way                    | Zahlung unterwegs           | paiement en cours              | pagamento em andamento  | 入金待ち         | 付款处理中  | 付款處理中    |
-| deposit (part of a quote due first)  | Anzahlung                   | acompte                        | entrada                 | 前払い金         | 预付款      | 預付款        |
-| ticket                               | Anfrage                     | demande                        | chamado                 | お問い合わせ     | 工单        | 工單          |
-| affiliate programme                  | Partnerprogramm             | programme d’affiliation        | programa de afiliados   | アフィリエイト   | 推广计划    | 推廣計畫      |
+| en                                   | de                                      | fr                             | pt-BR                   | ja                 | zh-Hans     | zh-Hant       |
+| ------------------------------------ | --------------------------------------- | ------------------------------ | ----------------------- | ------------------ | ----------- | ------------- |
+| account                              | Konto                                   | compte                         | conta                   | アカウント         | 账户        | 帳戶          |
+| contact                              | Kontakt                                 | contact                        | contato                 | 担当者             | 联系人      | 聯絡人        |
+| person (who signs in)                | Person                                  | personne                       | pessoa                  | ユーザー           | 用户        | 使用者        |
+| owner (of an account)                | Kontoinhaber/-in                        | titulaire                      | titular                 | 所有者             | 所有者      | 擁有者        |
+| service                              | Dienst                                  | service                        | serviço                 | サービス           | 服务        | 服務          |
+| domain                               | Domain                                  | nom de domaine                 | domínio                 | ドメイン           | 域名        | 網域          |
+| order                                | Bestellung                              | commande                       | pedido                  | 注文               | 订单        | 訂單          |
+| invoice                              | Rechnung                                | facture                        | fatura                  | 請求書             | 账单        | 帳單          |
+| pro forma invoice                    | Proformarechnung                        | facture pro forma              | fatura pro forma        | 仮請求書           | 形式账单    | 形式帳單      |
+| credit note                          | Rechnungskorrektur                      | avoir                          | nota de crédito         | 返還請求書         | 贷项通知单  | 貸項通知單    |
+| debit note                           | Nachbelastung                           | note de débit                  | nota de débito          | 追加請求書         | 借项通知单  | 借項通知單    |
+| e-invoice                            | E-Rechnung                              | facture électronique           | fatura eletrônica       | 電子請求書         | 电子账单    | 電子帳單      |
+| Peppol ID                            | Peppol-ID                               | identifiant Peppol             | identificador Peppol    | Peppol ID          | Peppol 标识 | Peppol 識別碼 |
+| access point                         | Zugangspunkt                            | point d’accès                  | ponto de acesso         | アクセスポイント   | 接入点      | 存取點        |
+| Leitweg-ID                           | Leitweg-ID                              | Leitweg-ID                     | Leitweg-ID              | Leitweg-ID         | Leitweg-ID  | Leitweg-ID    |
+| quote                                | Angebot                                 | devis                          | orçamento               | 見積書             | 报价单      | 報價單        |
+| credit (money that an account holds) | Guthaben                                | crédit                         | crédito                 | 残高               | 余额        | 餘額          |
+| refund                               | Erstattung                              | remboursement                  | reembolso               | 返金               | 退款        | 退款          |
+| payment method                       | Zahlungsmittel                          | moyen de paiement              | forma de pagamento      | お支払い方法       | 付款方式    | 付款方式      |
+| currency                             | Währung                                 | devise                         | moeda                   | 通貨               | 货币        | 貨幣          |
+| terms of service                     | Geschäftsbedingungen                    | conditions générales           | termos de serviço       | 利用規約           | 服务条款    | 服務條款      |
+| two-step sign-in                     | Anmeldung in zwei Schritten             | connexion en deux étapes       | acesso em duas etapas   | 2 段階認証         | 两步验证    | 兩步驟驗證    |
+| authenticator (an app)               | Authenticator-App                       | application d’authentification | aplicativo autenticador | 認証アプリ         | 身份验证器  | 驗證器        |
+| passkey                              | Passkey                                 | clé d’accès                    | chave de acesso         | パスキー           | 通行密钥    | 通行金鑰      |
+| recovery code                        | Wiederherstellungscode                  | code de récupération           | código de recuperação   | リカバリーコード   | 恢复码      | 復原碼        |
+| due                                  | fällig                                  | à payer                        | com vencimento          | お支払い期限       | 到期付款    | 到期付款      |
+| usage (of what is paid for by it)    | Verbrauch                               | consommation                   | uso                     | 使用量             | 用量        | 用量          |
+| included amount                      | enthaltene Menge                        | quantité incluse               | quantidade incluída     | 無料分             | 包含用量    | 包含用量      |
+| usage limit                          | Verbrauchsgrenze                        | limite de consommation         | limite de uso           | 使用料金の上限     | 用量上限    | 用量上限      |
+| step (of a price)                    | Stufe                                   | palier                         | faixa                   | 段階               | 阶梯        | 階梯          |
+| disk space                           | Speicherplatz                           | espace disque                  | espaço em disco         | ディスク容量       | 磁盘空间    | 磁碟空間      |
+| traffic                              | Datenverkehr                            | trafic                         | tráfego                 | データ転送量       | 流量        | 流量          |
+| plan (of a service)                  | Tarif                                   | formule                        | plano                   | プラン             | 方案        | 方案          |
+| control panel (of a service)         | Verwaltungsoberfläche (to staff: Panel) | panneau de contrôle            | painel de controle      | コントロールパネル | 控制面板    | 控制面板      |
+| website                              | Website                                 | site web                       | site                    | ウェブサイト       | 网站        | 網站          |
+| device                               | Gerät                                   | appareil                       | dispositivo             | 端末               | 设备        | 裝置          |
+| late fee                             | Mahngebühr                              | frais de retard                | multa por atraso        | 延滞料             | 逾期费用    | 逾期費用      |
+| collection (by somebody else)        | Inkasso                                 | recouvrement                   | cobrança externa        | 回収委託           | 委托催收    | 委託催收      |
+| payment under way                    | Zahlung unterwegs                       | paiement en cours              | pagamento em andamento  | 入金待ち           | 付款处理中  | 付款處理中    |
+| deposit (part of a quote due first)  | Anzahlung                               | acompte                        | entrada                 | 前払い金           | 预付款      | 預付款        |
+| ticket                               | Anfrage                                 | demande                        | chamado                 | お問い合わせ       | 工单        | 工單          |
+| affiliate programme                  | Partnerprogramm                         | programme d’affiliation        | programa de afiliados   | アフィリエイト     | 推广计划    | 推廣計畫      |
 
 ## What providers have
 
@@ -87,7 +91,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | grace period                                     | Nachfrist                  | délai de grâce                      | período de carência        | 猶予期間                    | 宽限期                  | 寬限期                  |
 | redemption                                       | Wiederherstellungsfrist    | période de rédemption               | período de resgate         | 請戻期間                    | 赎回期                  | 贖回期                  |
 | ID protection                                    | Inhaberschutz              | protection des données du titulaire | proteção de identidade     | 登録者情報の非公開          | 注册信息保护            | 註冊資訊保護            |
-| e-mail forwarding                                | E-Mail-Weiterleitung       | redirection d’e-mails               | encaminhamento de e-mails  | メール転送                  | 邮件转发                | 郵件轉寄                |
+| email forwarding                                 | E-Mail-Weiterleitung       | redirection d’e-mails               | encaminhamento de e-mails  | メール転送                  | 邮件转发                | 郵件轉寄                |
 | server                                           | Server                     | serveur                             | servidor                   | サーバー                    | 服务器                  | 伺服器                  |
 | payment provider                                 | Zahlungsanbieter           | prestataire de paiement             | provedor de pagamento      | 決済サービス                | 支付平台                | 付款平台                |
 | bank statement                                   | Kontoauszug der Bank       | relevé bancaire                     | extrato bancário           | 銀行明細                    | 银行对账单              | 銀行對帳單              |
@@ -99,13 +103,14 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | VAT number                                       | USt-IdNr.                  | numéro de TVA                       | número de IVA              | VAT 番号                    | 增值税号                | 增值稅號                |
 | custom field                                     | Zusatzfeld                 | champ personnalisé                  | campo personalizado        | カスタム項目                | 自定义字段              | 自訂欄位                |
 | canned reply                                     | Textbaustein               | réponse type                        | resposta pronta            | 定型文                      | 预设回复                | 預設回覆                |
+| category                                         | Kategorie                  | catégorie                           | categoria                  | カテゴリー                  | 分类                    | 分類                    |
 | department                                       | Abteilung                  | service d’assistance                | departamento               | 部署                        | 部门                    | 部門                    |
 | close (an account)                               | schließen                  | fermer                              | encerrar                   | 閉鎖                        | 关闭                    | 關閉                    |
 | erase (a customer, for good)                     | löschen                    | effacer                             | eliminar                   | 消去                        | 清除                    | 清除                    |
 | duplicate (account)                              | Dublette                   | doublon                             | duplicata                  | 重複                        | 重复                    | 重複                    |
 | merge (two accounts)                             | zusammenführen             | fusionner                           | unir                       | 統合                        | 合并                    | 合併                    |
 | split (two accounts that were merged)            | trennen                    | séparer                             | separar                    | 統合を解除                  | 拆分                    | 拆分                    |
-| mail account                                     | E-Mail-Konto               | compte de messagerie                | conta de e-mail            | メールアカウント            | 邮件账户                | 郵件帳戶                |
+| email account                                    | E-Mail-Konto               | compte de messagerie                | conta de e-mail            | メールアカウント            | 邮件账户                | 郵件帳戶                |
 | delete (what then is gone)                       | löschen                    | supprimer                           | excluir                    | 削除                        | 删除                    | 刪除                    |
 | remove (from a list, a cart, a form)             | entfernen                  | retirer                             | remover                    | 外す                        | 移除                    | 移除                    |
 | status (of a ticket)                             | Status                     | statut                              | status                     | ステータス                  | 状态                    | 狀態                    |
@@ -123,9 +128,9 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | black out (words in a ticket)                    | schwärzen                  | caviarder                           | tarjar                     | 黒塗り                      | 抹去                    | 抹去                    |
 | view (of a list, saved under a name)             | Ansicht                    | vue                                 | visualização               | ビュー                      | 视图                    | 檢視                    |
 | campaign                                         | Kampagne                   | campagne                            | campanha                   | キャンペーン                | 邮件活动                | 郵件活動                |
-| follow-up (a mail)                               | Folgemail                  | message de suivi                    | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
-| take over (records of another system)            | übernehmen                 | reprendre                           | trazer                     | 引き継ぐ                    | 导入                    | 匯入                    |
-| import (of such records)                         | Datenübernahme             | reprise de données                  | importação                 | データの引き継ぎ            | 导入                    | 匯入                    |
+| follow-up (an email)                             | Folgemail                  | message de suivi                    | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
+| import (records of another system)               | übernehmen                 | reprendre                           | trazer                     | 引き継ぐ                    | 导入                    | 匯入                    |
+| import (as a whole)                              | Datenübernahme             | reprise de données                  | importação                 | データの引き継ぎ            | 导入                    | 匯入                    |
 | earlier system                                   | früheres System            | ancien système                      | sistema anterior           | 以前のシステム              | 原有系统                | 原有系統                |
 
 ## What happens to a service
@@ -141,53 +146,119 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 
 ## How we speak to people
 
-|                      |                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| German               | "Sie". Nobody is addressed by a gender: "Kundschaft" or "Kundenkonto", not "Kunde"        |
-| French               | « vous ». Words that fit everyone come before doubled forms: « Comptes d’administration » |
-| Brazilian Portuguese | "você", with the verb in its form: "Escolha uma senha"                                    |
-| Japanese             | です・ます. Buttons are nouns or plain verbs: 「保存」                                    |
-| Chinese              | 您. Full-width punctuation, and a space between Chinese and Latin letters or digits       |
+|                      |                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| German               | "Sie". Nobody is addressed by a gender: "Kundschaft" or "Kundenkonto", not "Kunde", and "Kontoinhaber/-in" as a label |
+| French               | « vous ». Words that fit everyone come before doubled forms: « Comptes d’administration »                             |
+| Brazilian Portuguese | "você", with the verb in its form: "Escolha uma senha"                                                                |
+| Japanese             | です・ます. Buttons are nouns or plain verbs: 「保存」                                                                |
+| Chinese              | 您. Full-width punctuation, and a space between Chinese and Latin letters or digits                                   |
 
 ## Words that we do not use
 
-A test looks for them in the catalogs, so that one thing does not get two names.
+A test looks for them in the catalogs, so that one thing does not get two names. Each is a regular expression.
 
-| Where          | Not                     | But                     |
-| -------------- | ----------------------- | ----------------------- |
-| `ja/staff`     | お客様                  | 顧客                    |
-| `ja/report.ts` | お客様                  | 顧客                    |
-| `zh-Hans`      | 滞纳金                  | 逾期费用                |
-| `zh-Hans`      | 工作人员                | 员工                    |
-| `zh-Hans`      | 促销                    | 优惠活动                |
-| `zh-Hans`      | 初装费                  | 开通费                  |
-| `zh-Hans`      | 币种                    | 货币                    |
-| `zh-Hans`      | 邮箱地址                | 电子邮箱                |
-| `zh-Hant`      | 工作人員                | 員工                    |
-| `zh-Hant`      | 促銷                    | 優惠活動                |
-| `zh-Hant`      | 設定費                  | 開通費                  |
-| `zh-Hant`      | 幣別                    | 貨幣                    |
-| `de`           | Nutzungsbedingungen     | Geschäftsbedingungen    |
-| `fr`           | onditions d’utilisation | conditions générales    |
-| `ja`           | 2段階                   | 2 段階認証              |
-| `pt-BR`        | Login em duas           | acesso em duas etapas   |
-| `zh-Hans`      | 域名名称                | 域名                    |
-| `zh-Hant`      | 網域名稱                | 網域                    |
-| `zh-Hant`      | 域名                    | 網域                    |
-| `zh-Hant`      | 金流                    | 付款                    |
-| `zh-Hant`      | 滯納金                  | 逾期費用                |
-| `zh-Hant`      | 閘道                    | 付款平台                |
-| `zh-Hans`      | 网关                    | 支付平台                |
-| `en`           | gateway                 | payment provider        |
-| `en`           | processor               | payment provider        |
-| `de`           | Zahlungsdienst          | Zahlungsanbieter        |
-| `pt-BR`        | processador             | provedor de pagamento   |
-| `ja`           | 決済会社                | 決済サービス            |
-| `ja`           | 決済代行                | 決済サービス            |
-| `fr`           | Réglages                | Paramètres              |
-| `de`           | Kunden und Kundinnen    | Kundschaft              |
-| `de`           | Ticket                  | Anfrage                 |
-| `pt-BR`        | tíquete                 | chamado                 |
-| `de`           | Administratorkont       | Administrationskonto    |
-| `fr`           | administrateur          | compte d’administration |
-| `ja`           | レジストラー            | レジストラ              |
+| Where          | Not                               | But                              |
+| -------------- | --------------------------------- | -------------------------------- |
+| `ja/staff`     | お客様                            | 顧客                             |
+| `ja/report.ts` | お客様                            | 顧客                             |
+| `zh-Hans`      | 滞纳金                            | 逾期费用                         |
+| `zh-Hans`      | 工作人员                          | 员工                             |
+| `zh-Hans`      | 促销                              | 优惠活动                         |
+| `zh-Hans`      | 初装费                            | 开通费                           |
+| `zh-Hans`      | 币种                              | 货币                             |
+| `zh-Hans`      | 邮箱地址                          | 电子邮箱                         |
+| `zh-Hant`      | 工作人員                          | 員工                             |
+| `zh-Hant`      | 促銷                              | 優惠活動                         |
+| `zh-Hant`      | 設定費                            | 開通費                           |
+| `zh-Hant`      | 幣別                              | 貨幣                             |
+| `de`           | Nutzungsbedingungen               | Geschäftsbedingungen             |
+| `fr`           | onditions d’utilisation           | conditions générales             |
+| `ja`           | 2段階                             | 2 段階認証                       |
+| `pt-BR`        | Login em duas                     | acesso em duas etapas            |
+| `zh-Hans`      | 域名名称                          | 域名                             |
+| `zh-Hant`      | 網域名稱                          | 網域                             |
+| `zh-Hant`      | 域名                              | 網域                             |
+| `zh-Hant`      | 金流                              | 付款                             |
+| `zh-Hant`      | 滯納金                            | 逾期費用                         |
+| `zh-Hant`      | 閘道                              | 付款平台                         |
+| `zh-Hans`      | 网关                              | 支付平台                         |
+| `en`           | gateway(?!\.)                     | payment provider                 |
+| `en`           | processor                         | payment provider                 |
+| `de`           | Zahlungsdienst                    | Zahlungsanbieter                 |
+| `pt-BR`        | processador                       | provedor de pagamento            |
+| `ja`           | 決済会社                          | 決済サービス                     |
+| `ja`           | 決済代行                          | 決済サービス                     |
+| `fr`           | Réglages                          | Paramètres                       |
+| `de`           | Kunden und Kundinnen              | Kundschaft                       |
+| `de`           | Ticket                            | Anfrage                          |
+| `pt-BR`        | tíquete                           | chamado                          |
+| `de`           | Administratorkont                 | Administrationskonto             |
+| `fr`           | administrateur                    | compte d’administration          |
+| `ja`           | レジストラー                      | レジストラ                       |
+| `de`           | Zahlungsart                       | Zahlungsmittel                   |
+| `de/customer`  | \bPanel                           | Verwaltungsoberfläche            |
+| `fr`           | panneau de gestion                | panneau de contrôle              |
+| `fr`           | travail payant                    | prestation payante               |
+| `ja`           | ^"更新"$                          | 契約の更新、更新料金、最終更新日 |
+| `ja`           | カテゴリ(?!ー)                    | カテゴリー                       |
+| `ja`           | Web ?サイト                       | ウェブサイト                     |
+| `ja`           | デバイス                          | 端末                             |
+| `ja`           | 有料の作業                        | 有償作業                         |
+| `zh-Hans`      | 套餐                              | 方案                             |
+| `zh-Hant`      | 計劃                              | 計畫                             |
+| `zh-Hant`      | 續約                              | 續費                             |
+| `de`           | \bKunde\b                         | Kundenkonto, Kundschaft          |
+| `de`           | \b[dv][eo][smn] Kunden\b          | der Kundschaft                   |
+| `de`           | \beine[smn] (?:anderen )?Kunden\b | eines Kundenkontos               |
+| `de`           | Inhaberschaft(?! einer)           | Kontoinhaber/-in                 |
+| `en`           | [Ee]-mail                         | email                            |
+| `en`           | (?<!["/])\bmails?\b(?! server)    | email                            |
+| `en`           | \bMails?\b(?! server)(?! app)     | Email                            |
+| `en`           | \b[Mm]ailed\b                     | emailed                          |
+| `en`           | [Cc]odes by email                 | email codes                      |
+| `en`           | [Uu]ser name                      | username                         |
+| `en`           | [Tt]elephone                      | phone                            |
+| `en`           | \b[Bb]y hand\b                    | manually, manual                 |
+| `en`           | \b[Cc][ao]me back\b               | bounced                          |
+| `en`           | out of the books                  | reversed                         |
+| `en`           | \b[Tt]aken? back\b                | withdraw, reverse, restore       |
+| `en`           | \b[Ll]et in\b                     | approve                          |
+| `en`           | \b[Tt]aken over\b                 | imported, applied                |
+| `en`           | \b[Tt]ook over\b                  | imported                         |
+| `en`           | \b[Ss]witch(?:ed)? o[nf]          | turn on, turn off                |
+| `en`           | \b[Ss]ign-up\b                    | registration                     |
+| `en`           | \b[Ss]et-up\b                     | setup                            |
+| `en`           | \b[Bb]egun\b                      | started                          |
+| `en`           | ^"Under way"$                     | In progress                      |
+| `en`           | ^"Reads"$                         | Views                            |
+| `en`           | [Oo]rganization                   | organisation                     |
+| `en`           | [Aa]utomatic renewal              | auto-renewal                     |
+| `en`           | [Nn]otices? of expiry             | expiry notice                    |
+| `en`           | [Ll]imit of use                   | usage limit                      |
+| `en`           | \b[Ff]ailed work\b                | failed job                       |
+| `en`           | \b[Ff]ailed tasks?\b              | failed job                       |
+| `en`           | \b[Kk]ept payment method          | saved payment method             |
+| `en`           | \b[Ff]ormer(?! colleague)\b       | previous                         |
+| `en`           | \b[Oo]pinion                      | rating                           |
+| `en`           | (?<!Connection )\b[Rr]efuse       | reject                           |
+| `en`           | \b[Cc]hosen\b                     | selected                         |
+| `en`           | "Blank:                           | Empty:                           |
+| `en`           | [Rr]eturn address                 | redirect URL                     |
+| `en`           | log of the program                | server log                       |
+| `en`           | [Ff]iles to download              | downloads                        |
+| `en`           | ^"Only staff"$                    | Staff only                       |
+| `en`           | ^"At once                         | immediately                      |
+| `en`           | \bRest\b                          | remainder                        |
+| `en`           | \b[Pp]ortion                      | batch                            |
+| `en`           | into credit                       | converted to credit              |
+| `en`           | ffiliate program(?!me)            | affiliate programme              |
+| `en`           | wrong tries                       | failed attempts                  |
+| `en`           | \b[Uu]seful\b                     | helpful                          |
+| `en`           | \b[Ss]tandard\b                   | default                          |
+| `en`           | ^"Kind"$                          | Type                             |
+| `en`           | \b[Kk]inds? of\b                  | type of                          |
+| `en`           | ^"Planned"$                       | Scheduled                        |
+| `en`           | ^"Not planned"$                   | Not scheduled                    |
+| `en/staff`     | ^"State"$                         | Status                           |
+| `en/customer`  | ^"State"$                         | Status                           |

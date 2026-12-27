@@ -38,7 +38,7 @@ export const permissions: StaffTexts["permissions"] = {
   special: {
     "customers.close": "Konten schließen",
     "customers.access": "Anmeldung und Kontakte",
-    "customers.act": "Als Kunde handeln",
+    "customers.act": "Im Namen der Kundschaft handeln",
     "billing.refunds": "Erstattungen",
     "billing.disputes": "Streitfälle sehen",
     "billing.disputes.answer": "Streitfälle beantworten",

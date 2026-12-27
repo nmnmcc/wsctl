@@ -37,6 +37,7 @@ const number = Phone.make("+81312345678");
 /** Somebody in Japan, with all that any form asks of a person. */
 const hanako = {
   name: "山田花子",
+  reading: "ヤマダハナコ",
   givenName: "花子",
   familyName: "山田",
   company: "",

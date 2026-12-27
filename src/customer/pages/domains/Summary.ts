@@ -168,7 +168,7 @@ export const Summary = Html.component({
             { name: own.stage, cell: ({ stage }) => own.stages[stage] },
             { name: messages.common.spans.from, cell: ({ from }) => format.day(from) },
             { name: messages.common.spans.until, cell: ({ until }) => format.day(until) },
-            { name: texts.home.renewal, cell: ({ renewal }) => format.money(renewal), isNumber: true },
+            { name: texts.store.domain.renew, cell: ({ renewal }) => format.money(renewal), isNumber: true },
             { name: own.fee, cell: ({ fee }) => format.money(fee), isNumber: true },
             { name: texts.renewals.total, cell: ({ total }) => format.money(total), isNumber: true },
           ],

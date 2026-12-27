@@ -437,7 +437,7 @@ const Coming = <M>(
 ) => {
   const { value: written } = form.whole;
   const { domain } = written;
-  const priced = (one: Written) => Option.getOrNull(pricedOf(one, { productId: product.id, waitId }));
+  const priced = (one: Written) => Option.getOrNull(pricedOf(one, { productId: product.id, waitId, look }));
   return Price(h, {
     props: { cart: priced(written), look },
     view: (quoted) => {

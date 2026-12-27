@@ -37,7 +37,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => main.getByRole("heading", { level: 1, name: "Archive tidied up" }).waitFor());
-      yield* asked(() => main.getByText("Not planned", { exact: true }).first().waitFor());
+      yield* asked(() => main.getByText("Not scheduled", { exact: true }).first().waitFor());
 
       yield* staff.staffBilling.addBillable({
         params: { id },
@@ -50,7 +50,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       });
       yield* asked(() => page.goto(at(`/admin/billables?customerId=${id}&state=open`), { waitUntil: "networkidle" }));
       yield* settled(page);
-      yield* asked(() => main.getByRole("link", { name: "Not planned 2" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Not scheduled 2" }).waitFor());
       yield* asked(() => main.getByText("€100.00").waitFor());
       yield* asked(() => main.getByText("1.5 hours").waitFor());
       const bar = page.getByRole("group", { name: "Selection" });
@@ -58,11 +58,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       yield* asked(() => bar.getByText("2 selected", { exact: true }).waitFor());
       yield* asked(() => bar.getByRole("link", { name: "On a day" }).click());
       yield* asked(() => front.getByLabel("Payment term").fill("30"));
-      yield* asked(() => front.getByLabel("Notify the customer by mail").uncheck());
+      yield* asked(() => front.getByLabel("Notify the customer by email").uncheck());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => main.getByRole("link", { name: "Planned 2" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Scheduled 2" }).waitFor());
       const { entries } = yield* staff.staffBilling.billables({ query: { customerId: id } });
       assert.deepStrictEqual(
         Array.map(entries, ({ plan }) => (plan?._tag === "On" ? [plan.daysToPay, plan.notify] : null)),
@@ -112,7 +112,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       assert.strictEqual(yield* asked(() => main.getByRole("button", { name: "Delete" }).count()), 0);
 
       yield* asked(() => main.getByRole("link", { name: "Edit", exact: true }).click());
-      yield* asked(() => front.getByLabel("Send mail to elif@example.com").waitFor());
+      yield* asked(() => front.getByLabel("Send email to elif@example.com").waitFor());
       yield* asked(() => front.getByRole("textbox", { name: "Amount" }).fill("35"));
       yield* asked(() => front.getByText("Previously 30.00").waitFor());
       yield* asked(() => front.getByRole("textbox", { name: "Remaining times" }).fill("2"));

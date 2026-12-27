@@ -17,7 +17,7 @@ import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
 import type { DailyTask } from "#domain/DailyWork";
-import type { DisputeOutcome, DisputeState } from "#domain/Disputes";
+import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
@@ -397,6 +397,7 @@ export interface Vocabulary {
   readonly fileStanding: Names<FileStanding>;
   readonly newsChoice: Names<NewsChoice>;
   readonly disputeState: Names<DisputeState>;
+  readonly disputeCause: Names<DisputeCause>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;

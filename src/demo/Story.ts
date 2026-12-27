@@ -353,6 +353,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   const { domain, origin, pays, place, product, ...person } = newcomer;
   const [country, postcode, locality, line, area = "", district = ""] = place;
   const { customer } = yield* signUp(address.href, {
+    reading: "",
     company: "",
     taxId: "",
     ...person,

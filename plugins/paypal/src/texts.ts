@@ -53,7 +53,7 @@ export const texts = Plugin.texts({
       webhookId: { label: "Webhook ID" },
       sandbox: { label: "測試環境" },
       keepMethods: {
-        label: "儲存付款方式以供續約",
+        label: "儲存付款方式以供續費",
         hint: "需要在 PayPal 開通 Vault",
       },
       secret: { label: "密鑰" },

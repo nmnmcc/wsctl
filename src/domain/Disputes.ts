@@ -26,6 +26,23 @@ export type DisputeState = typeof DisputeState.Type;
 export const DisputeOutcome = Schema.Literals(["won", "takenBack", "refunded", "left"]);
 export type DisputeOutcome = typeof DisputeOutcome.Type;
 
+/** Why a payment is disputed, as every provider that says so means it. */
+export const DisputeCause = Schema.Literals([
+  /** Whoever has paid says that it was not them. */
+  "unauthorized",
+  "unrecognized",
+  "not_received",
+  "not_as_described",
+  "duplicate",
+  "wrong_amount",
+  /** They wait for a refund. */
+  "not_refunded",
+  "cancelled",
+  /** The bank has given a debit back, such as for lack of money. */
+  "debit_returned",
+]);
+export type DisputeCause = typeof DisputeCause.Type;
+
 const text = (most: number) => Notes.check(Schema.isMaxLength(most));
 
 /** What the operator shows the bank. Each is text that the provider passes on as it is. */
@@ -60,6 +77,8 @@ export const DisputeEntry = Schema.Struct({
   amount: Money,
   /** Why the customer disputes it, in the words of the provider. */
   reason: Schema.String,
+  /** The same in ours, if they say one of these. */
+  cause: Schema.NullOr(DisputeCause),
   state: DisputeState,
   /** Until when it can be answered, if it can. */
   dueBy: Schema.NullOr(Schema.DateTimeUtc),
