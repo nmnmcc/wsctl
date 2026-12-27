@@ -246,6 +246,48 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("does what its keys do, alone, with another one or after it", () =>
+    Effect.gen(function* () {
+      const context = yield* coming();
+      const known = yield* signedIn(context, "/admin/login", staffEmail);
+      yield* asked(() => known.goto(`${path}/admin/tickets?status=pending`));
+      const ticket = known.locator(`main a[href^="${path}/admin/tickets/0"]`).first();
+      const address = (yield* asked(() => ticket.getAttribute("href"))) ?? "";
+      /** Opens the ticket and presses keys once it can be read, which is before its scripts are there. */
+      const pressing = Effect.fnUntraced(function* (...keys: ReadonlyArray<string>) {
+        const { page, release } = yield* openingIn(context, address);
+        yield* asked(() => page.waitForFunction(() => document.readyState !== "loading"));
+        yield* Effect.forEach(keys, (key) => asked(() => page.keyboard.press(key)));
+        return { page, release, said: page.locator("#early").getByText(notice) };
+      });
+
+      const answering = yield* pressing("r");
+      yield* asked(() => answering.said.waitFor());
+      answering.release();
+      yield* asked(() => answering.page.locator("main .composer textarea:focus").waitFor());
+      yield* asked(() => context.unroute(scripts));
+
+      // Whoever writes means the letter.
+      const writing = yield* pressing("r", "Tab");
+      yield* asked(() => writing.page.locator("main .composer textarea").focus());
+      yield* asked(() => writing.page.keyboard.type("r"));
+      yield* asked(() => writing.said.waitFor({ state: "hidden" }));
+      // The browser would use this one by itself.
+      yield* asked(() => writing.page.keyboard.press("Control+k"));
+      yield* asked(() => writing.said.waitFor());
+      writing.release();
+      yield* asked(() => writing.page.locator("dialog.palette[open]").waitFor());
+      assert.strictEqual(yield* asked(() => writing.page.locator("main .composer textarea").inputValue()), "r");
+      yield* asked(() => context.unroute(scripts));
+
+      // Nothing is promised of a key that the page may not know.
+      const leading = yield* pressing("x", "g", "t");
+      assert.isTrue(yield* asked(() => leading.said.isHidden()));
+      leading.release();
+      yield* asked(() => leading.page.waitForURL(`**${path}/admin/tickets`));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("says so if they never come, and loses nothing even then", () =>
     Effect.gen(function* () {
       const context = yield* coming();

@@ -1,7 +1,7 @@
 /**
  * Runs before a page shows anything, and stands in for the scripts that take the page over (`Start.ts`) until they have.
- * A page can be read and filled in at once, but nothing hears its buttons yet, and a browser would send a form by itself
- * and lose what is in it. So what somebody presses is kept, the page says so, and it is done once the page is ready.
+ * A page can be read and filled in at once, but nothing hears its buttons and keys yet, and a browser would send a form by
+ * itself and lose what is in it. So what somebody presses is kept, the page says so, and it is done once the page is ready.
  *
  * It holds the page up, as every script does that is no module, so it is small and imports nothing, Effect included. All
  * of it is in a function, as its names would otherwise be those of the scripts of other makers too.
@@ -117,11 +117,15 @@ export type UnsentMark = "data-unsent";
   };
   document.addEventListener("readystatechange", comeBack, { once: true });
 
+  /** What a key is for that nothing in the page names. It may lead somewhere with the next one, or do nothing at all. */
+  const whole = document.documentElement;
+  const isPromised = ({ to }: Deed) => to !== whole;
+
   const hold = (next: ReadonlyArray<Deed>) => {
     for (const { to } of held) to.removeAttribute("aria-busy");
-    for (const { to } of next) to.setAttribute("aria-busy", "true");
+    for (const { to } of next.filter(isPromised)) to.setAttribute("aria-busy", "true");
     held = next;
-    tell(next.length === 0 ? null : "held");
+    tell(next.some(isPromised) ? "held" : null);
   };
 
   /**
@@ -232,6 +236,10 @@ export type UnsentMark = "data-unsent";
   /** The browser can search by itself. A form that names no method is not made for that, though it would try. */
   const isLeftAlone = (form: HTMLFormElement | null) => form?.getAttribute("method") === "get";
 
+  /** How a page names a key in `aria-keyshortcuts`, alone or with the one for commands. */
+  const written = ({ ctrlKey, key, metaKey }: KeyboardEvent) =>
+    ctrlKey || metaKey ? `${ctrlKey ? "Control" : "Meta"}+${key.toUpperCase()}` : key;
+
   const listening = new AbortController();
   const early = { capture: true, signal: listening.signal };
   window.addEventListener(
@@ -244,10 +252,32 @@ export type UnsentMark = "data-unsent";
         // Whoever leaves is asked about what is filled in, and what was pressed before is done first.
         const isLeaving =
           !control.matches("[href^='#'], [target], [download]") && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-        if (!isLeaving || (!isBegun && held.length === 0)) return;
+        if (!isLeaving || (!isBegun && !held.some(isPromised))) return;
       }
       const isSearch = control instanceof HTMLButtonElement && control.type === "submit" && isLeftAlone(control.form);
       if (!isSearch) keep(event, control);
+    },
+    early,
+  );
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      const { altKey, key, repeat, target } = event;
+      // The others move in the page, or press what has the focus. The browser does that by itself.
+      if (altKey || repeat || key.length !== 1 || key === " ") return;
+      const isTyped =
+        target instanceof Element && target.closest("input, select, textarea, [contenteditable]") !== null;
+      const isAlone = !event.ctrlKey && !event.metaKey;
+      const named = document.querySelector<HTMLElement>(`[aria-keyshortcuts~="${CSS.escape(written(event))}"]`);
+      if (isAlone ? isTyped : named === null) return;
+      if (named !== null) event.preventDefault();
+      event.stopImmediatePropagation();
+      const press = deed(named ?? whole, () => {
+        (document.activeElement ?? whole).dispatchEvent(new KeyboardEvent("keydown", event));
+      });
+      // Some keys mean something only one after the other.
+      const before = held.filter((one) => !isPromised(one) || standing().includes(one));
+      hold([...before.filter(({ to }) => to !== named), press]);
     },
     early,
   );
