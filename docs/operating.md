@@ -193,6 +193,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - quotes about which a customer has written, as long as nobody has answered,
+- [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
 - invoices that are late, as one entry for each colleague who looks after several,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
@@ -363,7 +364,8 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
 shown is up to you, by the ticks beside it:
 
 - **Events** that the staff write down, and [planned work](content.md#network-status) at the servers.
-- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day. Invoices that are late are not
+- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day, and when each
+  [tax return](#tax-returns) is due that is not filed, although its period may still run. Invoices that are late are not
   there, as they are in the queue by customer.
 - **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
   told by what is known now, so it changes as customers pay and order.
@@ -692,6 +694,8 @@ of that day are kept with it. If they are others later, for example because a tr
 after it, the period says **Changed since filing** and shows both. File a correction, and mark the period again. **Undo
 filing** in its menu takes back a mark that was a mistake. As long as anything is filed, the period, the taxes and the first period of
 the return stay as they are, and it cannot be deleted; give it a **Last period** once you no longer file it.
+
+A return whose period is over is among [what waits](#what-waits), and the [calendar](#calendar) has the day on which each is due.
 
 Whoever may see billing sees all of this, and **Change** of billing is needed for the rest. The report on taxes shows the
 returns of its days as well.

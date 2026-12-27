@@ -308,6 +308,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Dispute: "爭議",
     Payout: "待匯款的提取",
     Quote: "報價單的訊息",
+    TaxReturn: "待辦稅務申報",
     Permission: "權限申請",
     Todo: "待辦事項",
     Failure: "失敗的工作",

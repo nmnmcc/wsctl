@@ -308,6 +308,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Dispute: "争议",
     Payout: "待汇款的提取",
     Quote: "报价单的消息",
+    TaxReturn: "待办税务申报",
     Permission: "权限申请",
     Todo: "待办事项",
     Failure: "失败的任务",

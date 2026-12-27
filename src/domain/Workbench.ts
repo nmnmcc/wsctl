@@ -14,6 +14,7 @@ import { Need, type Permission } from "./Permission.ts";
 import { InvoiceName } from "./Reference.ts";
 import { Hit } from "./Search.ts";
 import { Refusals, some } from "./Several.ts";
+import { Span } from "./Spans.ts";
 import { Colleague } from "./Support.ts";
 import { OptionalLine } from "./Text.ts";
 import { Trouble } from "./Trouble.ts";
@@ -53,6 +54,8 @@ export const Waiting = Schema.TaggedUnion({
   Payout: { source: PayoutSource, amount: Money },
   /** A customer has written about a quote, and nobody has answered. */
   Quote: { wish: Schema.NullOr(Schema.Literals(["Change", "Again"])) },
+  /** The oldest period of a tax return that is over and not filed yet. */
+  TaxReturn: { name: Schema.String, span: Span },
   /** A colleague asks for what their role does not let them do. */
   Permission: { asker: Colleague, needs: Schema.Array(Need) },
   Todo: { title: Schema.String },
@@ -86,6 +89,7 @@ export const needsOfWaiting: Readonly<Record<QueueKind, Permission | "any">> = {
   Dispute: "billing.disputes",
   Payout: "billing",
   Quote: "billing",
+  TaxReturn: "billing",
   Permission: "admins",
   Todo: "any",
   Failure: "logs",
@@ -102,6 +106,7 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Dispute: "billing.disputes.answer",
   Payout: "billing.change",
   Quote: "billing.change",
+  TaxReturn: "billing.change",
   Permission: "admins.change",
   Todo: "any",
   Failure: "settings.change",
@@ -122,6 +127,7 @@ export const ListedKind = QueueKind.pick([
   "Dispute",
   "Payout",
   "Quote",
+  "TaxReturn",
   "Permission",
   "Failure",
 ]);

@@ -97,6 +97,14 @@ export const dueOn = (
   { until }: Pick<Span, "until">,
 ): CalendarDate => addMonths(until, dueMonths, dueDay);
 
+/** A period that is to be filed, with the day by which that is due. */
+export interface Filing {
+  readonly id: TaxReturnId;
+  readonly name: string;
+  readonly span: Span;
+  readonly dueOn: CalendarDate;
+}
+
 /** What was charged in a country at a rate, in one currency. */
 export const TaxFigure = Schema.Struct({
   /** Of the buyers, if it is known. */

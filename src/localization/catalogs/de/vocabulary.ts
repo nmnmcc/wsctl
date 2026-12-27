@@ -325,6 +325,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Dispute: "Streitfall",
     Payout: "Auszahlung zu überweisen",
     Quote: "Nachricht zu einem Angebot",
+    TaxReturn: "Abzugebende Steuererklärung",
     Permission: "Anfrage von Rechten",
     Todo: "Aufgabe",
     Failure: "Fehlgeschlagene Aufgabe",

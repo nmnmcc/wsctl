@@ -47,6 +47,7 @@ import * as Several from "./Several.ts";
 import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as TaxReturns from "./TaxReturns.ts";
 import * as Todos from "./Todos.ts";
 
 const {
@@ -66,6 +67,7 @@ const {
   quoteMessages,
   quotes,
   services,
+  taxReturns,
   tickets,
   ticketStatuses,
   todos,
@@ -108,9 +110,15 @@ interface Sight {
   readonly todo: SQL | undefined;
 }
 
+/** The moment at which a day is over, where the operator is. */
+const endIn = (zone: DateTime.TimeZone) => (day: SQLWrapper) =>
+  sql`((${day} + 1)::timestamp at time zone ${DateTime.zoneToString(zone)})`;
+
 /** Where each kind of what waits is. */
 const sources = Effect.fnUntraced(function* (seen: Sight) {
   const { settings, today } = yield* Office;
+  const filings = yield* TaxReturns.waiting;
+  const endOf = endIn(settings.timeZone);
   return {
     Ticket: {
       id: tickets.id,
@@ -219,6 +227,23 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       said: sql`'wish', (select ${quoteMessages.wish} -> '_tag' from ${quoteMessages}
         where ${quoteMessages.quoteId} = ${quotes.id} order by ${quoteMessages.id} desc limit 1)`,
     },
+    TaxReturn: {
+      id: taxReturns.id,
+      from: sql`${taxReturns} join unnest(
+        ${sql.param(Array.map(filings, ({ id }) => id))}::uuid[],
+        ${sql.param(Array.map(filings, ({ span }) => span.from))}::date[],
+        ${sql.param(Array.map(filings, ({ span }) => span.until))}::date[],
+        ${sql.param(Array.map(filings, ({ dueOn }) => dueOn))}::date[]
+      ) as filings (id, begins_on, ends_on, due_on) on filings.id = ${taxReturns.id}`,
+      where: undefined,
+      about: nothing,
+      customerId: nothing,
+      text: folded(taxReturns.name),
+      since: endOf(sql`filings.ends_on`),
+      day: sql`filings.due_on`,
+      said: sql`'name', ${taxReturns.name},
+        'span', jsonb_build_object('from', filings.begins_on, 'until', filings.ends_on)`,
+    },
     Permission: {
       id: admins.id,
       from: sql`${admins}`,
@@ -285,7 +310,7 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, id: only,
     todo: (yield* Todos.seeing)(todos),
   });
   const zone = DateTime.zoneToString(settings.timeZone);
-  const endOf = (day: SQLWrapper) => sql`((${day} + 1)::timestamp at time zone ${zone})`;
+  const endOf = endIn(settings.timeZone);
   const rows = Array.map(kinds, (kind) => {
     const source = all[kind];
     const { assigneeId = assignments.assigneeId, at = nothing, day = nothing, id, said, worth = nothing } = source;
@@ -370,7 +395,7 @@ const entryOf = (besides: SQL) => sql`jsonb_build_object(
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "Permission"]);
+const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "Permission", "TaxReturn"]);
 
 const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
   const { stream } = yield* Database;
@@ -418,8 +443,11 @@ export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order
 const Dated = Schema.Struct({ ...fields, on: CalendarDate, count: Schema.Int });
 const decodeDated = Schema.decodeUnknownEffect(Schema.Struct({ entry: Dated }));
 
-/** Late invoices are as many as there are customers who forget them, and what ends is ended by the daily work. */
-const isPlanned = Predicate.not(Schema.is(QueueKind.pick(["Invoice", "Cancellation"])));
+/**
+ * Late invoices are as many as there are customers who forget them, and what ends is ended by the daily work. Tax returns
+ * are due although their period still runs, and nothing waits yet.
+ */
+const isPlanned = Predicate.not(Schema.is(QueueKind.pick(["Invoice", "Cancellation", "TaxReturn"])));
 
 /** What the one who asks has to have done by each of some days, that with the first moment first, and how much of it. */
 export const byDay = Effect.fn("Workbench.byDay")(function* ({
@@ -512,7 +540,7 @@ export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filt
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* waiting({ ...filter, kinds })}
-      select id, about, coalesce(what ->> 'title', what ->> 'subject', what #>> '{asker,name}') as title from waiting
+      select id, about, coalesce(what ->> 'title', what ->> 'subject', what ->> 'name', what #>> '{asker,name}') as title from waiting
       order by id desc limit ${most}`),
   );
   return yield* Effect.orDie(decodeMatches(rows));
@@ -532,7 +560,9 @@ const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
     ? what.subject
     : Waiting.guards.Permission(what)
       ? what.asker.name
-      : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
+      : Waiting.guards.TaxReturn(what)
+        ? what.name
+        : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
   return { assignee, work: { kind, about, subject } };
 });
 

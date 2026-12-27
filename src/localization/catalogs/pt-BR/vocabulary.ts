@@ -325,6 +325,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Dispute: "Disputa",
     Payout: "Pagamento a enviar",
     Quote: "Mensagem sobre um orçamento",
+    TaxReturn: "Declaração de impostos a entregar",
     Permission: "Pedido de permissões",
     Todo: "Tarefa",
     Failure: "Tarefa com falha",

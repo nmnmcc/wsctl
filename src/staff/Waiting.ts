@@ -30,6 +30,7 @@ const placeOf: Readonly<Partial<globalThis.Record<QueueKind, StaffRoute["_tag"]>
   Domain: "DomainFindings",
   Dispute: "Disputes",
   Quote: "Quotes",
+  TaxReturn: "TaxReturns",
 };
 
 /**

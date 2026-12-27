@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import { Day, Moment, Status } from "#components/Show";
 import { DisputeBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { DisputeId, FailureId, PayoutRequestId, TodoId } from "#domain/Ids";
+import { DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#domain/Ids";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { disputeReason } from "#localization/Disputed";
@@ -45,6 +45,10 @@ export const placeOf = (
       href: StaffRoute.PayoutRequest.href({ params: { id: PayoutRequestId.make(id) } }),
     }),
     Quote: () => found,
+    TaxReturn: ({ name, span: { from } }) => ({
+      name,
+      href: StaffRoute.TaxReturns.href({ search: { open: TaxReturnId.make(id), from } }),
+    }),
     Permission: ({ asker }) => ({ name: asker.name, href: StaffRoute.Admin.href({ params: { id: asker.id } }) }),
     Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
     Failure: ({ subject, task }) => ({
@@ -62,9 +66,11 @@ export const aboutOf = ({ texts, words }: Reads, { record, what }: QueueEntry): 
       ? disputeReason(words.messages, what)
       : Waiting.guards.Permission(what)
         ? neededNames(texts, words, what.needs)
-        : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
-          ? shown(words)(record).name
-          : "";
+        : Waiting.guards.TaxReturn(what)
+          ? words.format.span(what.span)
+          : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
+            ? shown(words)(record).name
+            : "";
 
 /** Whose it is. */
 export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string | null =>
@@ -89,6 +95,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Dispute: () => DisputeBadge(h, words, "answer"),
     Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
     Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
+    TaxReturn: () => null,
     Permission: () => null,
     Todo: () => texts.planning.todos.open,
     Failure: () => Status(h, "bad", words.messages.vocabulary.queueKind.Failure),
