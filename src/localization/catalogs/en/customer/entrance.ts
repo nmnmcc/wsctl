@@ -8,6 +8,7 @@ export const entrance = {
     create: "Create account",
     elsewhere: (provider: string) => `Sign-in with ${provider}`,
     emailHint: "A different address must be confirmed",
+    accountHint: "An account is created with it; sign-in with a code sent there, without a password",
     confirmed: "Confirmed",
     details: "Details",
     company: "Company",

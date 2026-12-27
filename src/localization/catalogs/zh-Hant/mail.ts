@@ -110,6 +110,8 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "已取消兩步驟驗證",
     let_in: "其他裝置放行了瀏覽器，未經第二步驗證",
   },
+  onceArrived: "入帳後即為您開通。",
+  withoutPassword: "該帳戶沒有密碼。登入時，可讓系統向此地址傳送驗證碼。",
   disputeOutcome: {
     won: "爭議已勝訴，款項歸您所有。",
     takenBack: "爭議已敗訴。付款已從帳簿中移除，它所支付的帳單需要重新付款。",

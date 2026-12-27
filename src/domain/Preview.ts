@@ -21,6 +21,8 @@ export const Preview = Schema.Struct({
   brandColor: Schema.optionalKey(Color),
   brandPalette: Schema.optionalKey(Palette),
   brandCorners: Schema.optionalKey(Corners),
+  /** Every text of wsctl has its key behind it, for whoever chooses one there. */
+  texts: Schema.optionalKey(Schema.Literal("marked")),
 });
 export type Preview = typeof Preview.Type;
 
@@ -30,8 +32,16 @@ export const previewPath = "/admin/preview";
  * Where a preview is, below the address of the installation. Its parts always
  * have the same order, as a frame loads whatever has another address anew.
  */
-export const previewOf = ({ brandColor, brandCorners, brandPalette, language, mode, page }: Preview): `/${string}` =>
-  `${previewPath}?${UrlParams.toString({ page, language, mode, brandColor, brandPalette, brandCorners })}`;
+export const previewOf = ({
+  brandColor,
+  brandCorners,
+  brandPalette,
+  language,
+  mode,
+  page,
+  texts,
+}: Preview): `/${string}` =>
+  `${previewPath}?${UrlParams.toString({ page, language, mode, brandColor, brandPalette, brandCorners, texts })}`;
 
 /** The rules for how documents are printed. */
 const DocumentRules = Schema.Struct(

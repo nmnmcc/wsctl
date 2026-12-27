@@ -121,18 +121,21 @@ the first one on, everything goes by itself, in all accounts of that person.
 
 If the account has credit and [new invoices take it](#credit), the checkout says how much of the order that pays, and asks only for
 the rest. That is paid at once in the way that the customer chose: with a kept payment method, or on the page of the payment
-provider. Then they are on the page of their order, which shows what is left to do:
+provider. Then they are on the page of their order, which says that it was received, how far it is, from the payment to the
+setup, and what is left to do:
 
 - **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. Above
-  that stands what happens next: the order is carried out as soon as the money is there, and until which day wsctl waits for
-  it, as if the customer had announced the transfer. They can still change the payment method or cancel the order.
+  that stands what happens next: the order is carried out as soon as the money is there. wsctl waits for the transfer as if the
+  customer had announced it, and the page names the last day for that and, if you
+  [cancel unpaid orders](#what-staff-do-with-an-order), the day on which the order is cancelled. They can still change the
+  payment method, or cancel the order in its menu.
 - **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
   "Insufficient funds or no credit left". What the provider said exactly stands in the history that staff see.
-- **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
+- **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next. An order
+  is in progress until everything in it is set up and registered, and completed after that.
 
-Somebody new, who has neither a password nor a passkey yet, finds there how to get one. Until then a code by e-mail lets them
-in, which the page for signing in says as well. They get a mail that asks them to confirm their address, and **Account created**
-once they have.
+Somebody new, who has neither a password nor a passkey yet, finds there how to get one. Until then a code by email lets them
+in, which the page for signing in says as well.
 
 As long as a service is not set up, its own page has what is left to do as well: to pay, to review the order and to set it
 up, each with who does it. If wsctl has failed at it, the page says that it takes longer and that you know of it, and nothing of
@@ -146,7 +149,12 @@ then due on the last day of the link, so what they pay stays as it was ordered u
 on themselves. If they have chosen a transfer, they press **Change payment method** there first. If somebody has to decide
 first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
 
-**Email the first invoice** says whether the invoice of an order also comes by mail.
+By email they get one confirmation of the order. It says what was ordered, what is left to pay until when and what comes next, and
+for a transfer the bank account and the reference. With **Email the first invoice** the invoice goes along as a file. Members of the
+account who get the emails about invoices but not those about products get the invoice by itself.
+
+Somebody new gets one email besides, which says that there is an account now and asks them to confirm the address. If they have
+chosen no password, it also says how they sign in: with a code that comes by email.
 
 ### What costs nothing
 
@@ -560,8 +568,9 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company. For visitors with something in their cart, wsctl begins with the country that
-their browser tells, and at the checkout goes by what they enter there.
+as someone at the address of your company. Visitors see the taxes of the country that their browser tells, from the first
+page to the checkout, where what they enter counts. The prices name that country, and beside the list of products, a
+product and a search for domains they can choose another one. If their browser tells none, it is that of your company.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -583,6 +592,10 @@ their browser tells, and at the checkout goes by what they enter there.
 
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
 counts for the invoices that follow.
+
+In their account, customers read what they pay in the end, with their taxes: for each service and domain, for a plan that they can
+change to, and for a renewal. The prices say so, wherever you charge taxes. In the store it is as you enter your prices, with a line below them that names
+the taxes. Staff read what was agreed.
 
 Customers read in **Profile** which taxes they pay. Before they save another country, area or tax ID there, they see the
 taxes and what they pay each month with them, as it is and as it will be, and on which day the first invoice says so.
@@ -754,7 +767,8 @@ promotion has sold.
 
 The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
 and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
-invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
+invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order),
+the page also says on which day that happens, which is never before the last day on which a transfer is waited for.
 What the customer wrote can be changed until the order is accepted.
 
 What happened names those who sign in to the account. Of your staff it says only that it was staff. Contacts read about
@@ -1239,8 +1253,8 @@ with each extension, and below it names that come near to it. All of them are th
 as soon as its registry has answered. Customers narrow them down by extension, status and length.
 
 For a name in other letters than a to z, such as `töchter`, the search has the code by which registries know it, and below it
-the same name in the letters a to z. What somebody adds is summed up beside the search, and goes to the checkout or into the
-cart from there.
+the same name in the letters a to z. What somebody adds is in the cart at once. Beside the search is what all of it comes to, and
+the way to the checkout or to the plans for a website, where the domain is filled in.
 
 **Bulk search** looks up as many as 200 names at once, such as those of a company that comes to you. There is one in each line, and
 a name without an extension gets the one that is chosen beside the list. What is available is selected for a registration, and what
@@ -1662,7 +1676,7 @@ company has a **Peppol ID**.
 What an account gives there goes into each of its documents:
 
 - The **Leitweg-ID** is how a public buyer in Germany is reached, and only they give it out. Only customers in Germany are
-  asked for it. wsctl checks its check
+  asked for it. In the profile all of this is only there for accounts with a company. wsctl checks its check
   digits, and XRechnung and Peppol documents name it as the reference of the buyer.
 - The **Buyer reference** is what any other buyer wants a document to name, such as an order number. Peppol and
   XRechnung need one of the two.
@@ -1729,7 +1743,8 @@ takes its time away, as you have not seen what it says now.
 | **Discontinued** | cannot be ordered by anybody; the services that exist go on and are renewed            |
 
 To end the sale, choose **Discontinue** in the menu of its page. **Discontinued from** is the first day on which nobody can
-order it, today or later. Until that day its page says so, and **Keep on sale** takes it back. With a **Replacement**, the
+order it, today or later. The form says how many services continue, how many orders wait to be accepted, and how many
+promotions name the product: all of them stay as they are. Until that day its page says so, and **Keep on sale** takes it back. With a **Replacement**, the
 address of the product in the store leads to that one from then on, so that links and search results go on working. **Put
 on sale** brings a discontinued product back.
 
@@ -1804,7 +1819,8 @@ there waits to be published, like any other change of the product.
 
 ## Changing a plan
 
-On the page **Plan** of a service, customers can switch to other products, to another cycle, and to other options. Which
+On the page **Plan** of a service, customers can switch to other products, to another cycle, and to other options. The plans stand
+beside each other with [what the store compares them by](customizing.md#plans-side-by-side). Which
 products these are stands under **Extras and changes** of the product that they have, in **Possible changes**, with what
 each costs more or less, and how often services were changed to it this year. **Changed by** says for each whether
 customers can do that by themselves, or only staff for them. It shows what is due for that now, and what each period costs from then on. Whoever chooses a

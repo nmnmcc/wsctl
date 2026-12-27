@@ -37,6 +37,7 @@ import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
 import { refusalOf, wholePrice } from "./Quoted.ts";
 import { priceOf, type StoreTexts } from "./Shelf.ts";
+import { TaxPlace } from "./TaxPlace.ts";
 import { isStuck, RegistryRecord, TransferChecks } from "./TransferChecks.ts";
 
 /** What every part of a configuration is made from. */
@@ -471,6 +472,7 @@ const Coming = <M>(
               );
           },
         }),
+        TaxPlace(h, {}),
         Front(h, {
           props: { title: year.isOpen && quote !== null ? texts.year.title : null, name: "price" },
           slots: {

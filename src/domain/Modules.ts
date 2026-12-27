@@ -122,6 +122,8 @@ export const Ability = Schema.Literals([
   "inventory",
   /** Tells what the operator pays. */
   "prices",
+  /** Tells what is left of what the operator has paid in there. */
+  "balance",
   /** Sells names for which the registry wants more, and tells how much. */
   "premium",
   /** Proposes names. */

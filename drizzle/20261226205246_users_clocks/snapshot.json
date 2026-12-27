@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a17d359a-aca4-498f-89af-f85e1602443e",
+  "prevIds": [
+    "06064152-e3e3-479c-ba43-78e1edb94d36",
+    "0d78e8a2-f24d-488b-8224-a7c049b0a836"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "time_zone"
+      ],
+      "writes": [
+        "s|col|public.users.time_zone",
+        "n|col|public.users.time_zone",
+        "e|col|public.users.time_zone"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

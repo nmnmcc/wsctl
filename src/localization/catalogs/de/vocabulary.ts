@@ -425,7 +425,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Fehlgeschlagen",
   },
   closers: { requester: "Anfragende Person und Team", staff: "Nur das Team" },
-  ticketTurn: { yours: "Antwort nötig", open: "In Bearbeitung", closed: "Geschlossen" },
+  ticketTurn: { yours: "Beantwortet", open: "Antwort ausstehend", closed: "Geschlossen" },
   rating: { 1: "Sehr schlecht", 2: "Schlecht", 3: "Mittel", 4: "Gut", 5: "Sehr gut" },
   serviceField: {
     product: "Produkt",
@@ -675,6 +675,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "Konto eines Einrichtungstests löschen",
     publish: "Änderungen eines Produkts veröffentlichen",
     handOver: "Arbeit eines Teammitglieds übergeben",
+    compensate: "Guthaben nach einer Netzwerkmeldung geben",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",

@@ -279,6 +279,7 @@ export const letters: LetterWords = {
     work: "工作内容",
   },
   said: {
+    account_made: "已使用此电子邮箱创建账户。",
     apart: "另发邮件，仅显示一次",
     ask_code: "验证码仅在申请它的浏览器中有效。{{company}} 的任何人都不会索要验证码，请勿告诉他人。",
     beyond: "超出包含用量的部分按方案价格计费。",
@@ -311,6 +312,7 @@ export const letters: LetterWords = {
     now_billed: "今后的费用计入此账户。",
     old_address: "原邮箱已无法用于登录。",
     open_ways: "可以使用密码、通行密钥或已关联的服务登录。如果都没有，请联系 {{company}}。",
+    order_received: "感谢您的订购。",
     password_stays: "在通过此链接设置新密码之前，原密码保持不变。",
     phone_code:
       "该验证码用于在电话中向 {{company}} 证明是您本人。如果您没有拨打电话，无论谁索要都不要透露，并请告知 {{company}}。",

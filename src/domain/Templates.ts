@@ -192,13 +192,15 @@ const ofService = [
 const ofDomain = ["domain", "expiresOn", "link"] as const;
 const ofInvoice = ["invoice", "items", "lines", "total", "balance", "dueOn", "link"] as const;
 
+/** Where the money goes if whoever pays sends it from their bank. Without that, all of it is empty. */
+
 /**
  * What the template of each message can say besides. What a message may lack,
  * such as the domain of a service, is empty then.
  */
 const ofMessages = {
   Welcome: ["email", "link"],
-  VerifyEmail: ["email", "until", "link"],
+  VerifyEmail: ["customer", "email", "until", "event", "link"],
   ResetPassword: ["email", "until", "device", "origin", "link"],
   SignInCode: ["code", "until", "device", "origin"],
   AccountCode: ["code", "email", "until", "device", "origin"],
@@ -228,7 +230,7 @@ const ofMessages = {
   AccountCloses: ["customer", "day", "until", "link"],
   AccountClosed: ["customer", "until"],
   SignatureWanted: ["file", "dueOn", "link"],
-  OrderConfirmation: ["order", "items", "lines", "total", "link"],
+  OrderConfirmation: ["order", "items", "lines", "total", "balance", "dueOn", "transfer", "event", "link"],
   OrderCancelled: ["order", "message", "link"],
   InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod", "transfer"],
   InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", "transfer", "link"],
@@ -413,7 +415,7 @@ const actions = {
   PermissionsGranted: "see_account",
   AccountOffered: "see_accounts",
   AccountCloses: "see_account",
-  OrderConfirmation: "see_invoice",
+  OrderConfirmation: "see_order",
   OrderCancelled: "see_order",
   InvoiceCreated: "see_invoice",
   InvoiceReminder: "pay",

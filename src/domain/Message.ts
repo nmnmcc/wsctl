@@ -115,7 +115,12 @@ export const GivenService = Schema.Struct({
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
-  VerifyEmail: { link: Link, until: Schema.DateTimeUtc },
+  VerifyEmail: {
+    link: Link,
+    until: Schema.DateTimeUtc,
+    /** The account that was made with the address just now, and whether a password was chosen for it. */
+    opened: Schema.optionalKey(Schema.Struct({ account: Schema.String, hasPassword: Schema.Boolean })),
+  },
   /** Somebody asked for it on the page for that, or staff did it for them. */
   ResetPassword: {
     link: Link,
@@ -190,7 +195,11 @@ export const Message = Schema.TaggedUnion({
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
-  InvoiceCreated: { invoiceId: InvoiceId },
+  InvoiceCreated: {
+    invoiceId: InvoiceId,
+    /** The order that a mail confirms with the same. Whoever gets that one needs no other. */
+    confirmed: Schema.optionalKey(OrderId),
+  },
   InvoiceReminder: { invoiceId: InvoiceId },
   /** How many of these there are about the invoice, with this one. */
   InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },

@@ -4,7 +4,7 @@
  * before anything is brought back.
  */
 import { and, eq, isNotNull, lte } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Order, Predicate, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Order, Predicate, Result, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -19,15 +19,17 @@ import {
   type SiteBackup,
   type SiteBackups,
 } from "#domain/SiteBackups";
+import { isLiveService } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { siteBackupRuns } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Machines from "./Machines.ts";
 import { logged } from "./Modules.ts";
 import { auditAccount, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
-import { about, heldOf, running, type Subject } from "./Provisioning.ts";
+import { about, type Anew, heldOf, mayDo, panelOf, running, type Subject } from "./Provisioning.ts";
 import * as Services from "./Services.ts";
 
 type Run = typeof siteBackupRuns.$inferSelect;
@@ -63,13 +65,22 @@ export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
   const run = yield* inquiry(
     Database.use(({ read }) =>
       read.query.siteBackupRuns.findFirst({
-        columns: { step: true, restores: true, startedAt: true, endedAt: true },
+        columns: { step: true, restores: true, reinstalls: true, startedAt: true, endedAt: true },
         where: { serviceId: subject.id },
       }),
     ),
   );
-  const { always, make, passwords } = place.backups;
-  return { backups, most, makes: make !== undefined, always, passwords, run: run ?? null } satisfies SiteBackups;
+  const { always, make, passwords, snapshots } = place.backups;
+  const { settings } = yield* inquiry(Office);
+  return {
+    backups,
+    most,
+    makes: make !== undefined,
+    always,
+    passwords,
+    keptFor: snapshots === undefined ? null : settings.keepSnapshotsFor,
+    run: run === undefined ? null : { ...run, reinstalls: run.reinstalls !== null },
+  } satisfies SiteBackups;
 });
 
 /** Writes into the log of the account what is done at the backups of a service, and what became of it. */
@@ -88,14 +99,17 @@ const note = Effect.fnUntraced(function* (
 type Restored = "SiteRestoreFailed" | "SiteRestoreOrdered" | "SiteRestored";
 
 /** Writes down what is ordered, unless something goes on there. */
-const begin = ({ customerId, id }: Subject, ordered: Pick<Run, "known" | "restores" | "step">) =>
+const begin = (
+  { customerId, id }: Subject,
+  { reinstalls = null, ...ordered }: Pick<Run, "known" | "restores" | "step"> & { readonly reinstalls?: Anew | null },
+) =>
   operation(
     withAccount(customerId)(
       Effect.gen(function* () {
         const writer = yield* Writer;
         const { now } = yield* Office;
         const service = yield* Services.serviceOf(id);
-        const run = { ...ordered, startedAt: now, askedAt: null, nextAt: now, endedAt: null };
+        const run = { ...ordered, reinstalls, startedAt: now, askedAt: null, nextAt: now, endedAt: null };
         const begun = yield* first(
           writer
             .insert(siteBackupRuns)
@@ -123,6 +137,36 @@ export const make = Effect.fn("SiteBackups.make")(function* (subject: Subject) {
   yield* Limits.allow(["site backup", subject.id], often);
   const { backups } = yield* listed(place);
   return yield* begin(subject, { step: "making", restores: null, known: Array.map(backups, Struct.get("id")) });
+});
+
+/** So many snapshots of a machine are kept at most, as the operator pays for each. */
+const mostSnapshots = 3;
+
+/** For how many days a snapshot of a machine would be kept, if one can be made of it now. */
+export const snapshotsFor = Effect.fn("SiteBackups.snapshotsFor")(
+  function* (service: Services.Service) {
+    const { keepSnapshotsFor } = (yield* Office).settings;
+    if (keepSnapshotsFor === null) return null;
+    const { place } = yield* panelOf(service);
+    return place?.panel.backups?.snapshots === undefined ? null : keepSnapshotsFor;
+  },
+  Effect.catchTag("ModuleError", () => Effect.succeed(null)),
+);
+
+/** Has a machine kept as it is now, and makes it anew once that is done. */
+export const reinstall = Effect.fn("SiteBackups.reinstall")(function* (subject: Subject, anew: Anew) {
+  const place = yield* backupsOf(subject);
+  if (place.backups.snapshots === undefined) return yield* refuse("module_unavailable");
+  if (!(yield* mayDo("reinstall"))) return yield* refuse("action_not_offered");
+  yield* Limits.allow(["site backup", subject.id], often);
+  const { backups } = yield* listed(place);
+  if (backups.length >= mostSnapshots) return yield* refuse("snapshots_full");
+  return yield* begin(subject, {
+    step: "making",
+    restores: null,
+    reinstalls: anew,
+    known: Array.map(backups, Struct.get("id")),
+  });
 });
 
 /** Has parts of a service brought back as a backup has them. */
@@ -161,11 +205,22 @@ const pause = Duration.seconds(30);
 const patience = Duration.hours(24);
 /** Whoever takes up a run has it for as long. If the program ends in between, another one goes on after that. */
 const term = Duration.minutes(5);
+/** It takes longer until a machine is made anew, which is waited for. */
+const longTerm = Duration.minutes(20);
 
 type Next = Pick<Run, "askedAt" | "step">;
 
 /** What comes next, once the panel was asked. */
-const advance = Effect.fnUntraced(function* (subject: Subject, { askedAt, known: before, restores, step }: Run) {
+const advance = Effect.fnUntraced(function* (
+  subject: Subject,
+  { askedAt, known: before, reinstalls, restores, step }: Run,
+) {
+  // The machine takes some minutes for it. If the program has ended in between, nobody knows what became of it.
+  if (step === "reinstalling") {
+    if (askedAt !== null || reinstalls === null) return { askedAt, step: "failed" } satisfies Next;
+    yield* Machines.act(subject, "reinstall", () => reinstalls);
+    return { askedAt, step: "done" } satisfies Next;
+  }
   const place = yield* backupsOf(subject);
   const { backups, held, keeping } = place;
   const now = yield* DateTime.now;
@@ -173,12 +228,14 @@ const advance = Effect.fnUntraced(function* (subject: Subject, { askedAt, known:
   const asked: Next = { askedAt: now, step };
   if (step === "making") {
     if (askedAt === null) {
-      if (backups.make === undefined) return yield* refuse("module_unavailable");
-      return yield* backups.make(held).pipe(keeping("makeBackup"), Effect.as(asked));
+      const makes = reinstalls === null ? backups.make : backups.snapshots?.make;
+      if (makes === undefined) return yield* refuse("module_unavailable");
+      return yield* makes(held).pipe(keeping("makeBackup"), Effect.as(asked));
     }
     const { backups: all } = yield* listed(place);
     if (Array.every(all, ({ id }) => Array.contains(before, id))) return same;
-    return { askedAt: null, step: restores === null ? "done" : "restoring" } satisfies Next;
+    const next = restores !== null ? "restoring" : reinstalls !== null ? "reinstalling" : "done";
+    return { askedAt: null, step: next } satisfies Next;
   }
   // Only what is made has nothing to bring back.
   if (restores === null) return { askedAt, step: "done" } satisfies Next;
@@ -210,7 +267,10 @@ const take = (serviceId: ServiceId) =>
       if (run === undefined) return undefined;
       yield* writer
         .update(siteBackupRuns)
-        .set({ askedAt: run.askedAt ?? now, nextAt: DateTime.addDuration(now, term) })
+        .set({
+          askedAt: run.askedAt ?? now,
+          nextAt: DateTime.addDuration(now, run.step === "reinstalling" ? longTerm : term),
+        })
         .where(eq(siteBackupRuns.serviceId, serviceId));
       const { customerId } = yield* known(
         writer.query.services.findFirst({ columns: { customerId: true }, where: { id: serviceId } }),
@@ -219,13 +279,18 @@ const take = (serviceId: ServiceId) =>
     }),
   );
 
-const settle = ({ customerId, id }: Subject, { restores, step: before }: Run, { askedAt, step }: Next) =>
+const settle = (
+  { customerId, id }: Subject,
+  { expiresAt, reinstalls, restores, step: before }: Run,
+  { askedAt, step }: Next,
+) =>
   operation(
     withAccount(customerId)(
       Effect.gen(function* () {
         const writer = yield* Writer;
-        const { now } = yield* Office;
+        const { now, settings } = yield* Office;
         const isEnded = isOver(step);
+        const isKept = reinstalls !== null && before === "making" && step === "reinstalling";
         yield* writer
           .update(siteBackupRuns)
           .set({
@@ -234,10 +299,12 @@ const settle = ({ customerId, id }: Subject, { restores, step: before }: Run, { 
             // The next step begins at once.
             nextAt: isEnded ? null : step === before ? DateTime.addDuration(now, pause) : now,
             endedAt: isEnded ? now : null,
+            expiresAt: isKept ? (expiresAt ?? DateTime.add(now, { days: settings.keepSnapshotsFor ?? 0 })) : expiresAt,
           })
           .where(eq(siteBackupRuns.serviceId, id));
-        // One that was made is among the others.
+        // One that was made is among the others, and what is done to a machine is in the log already.
         if (!isEnded || (step === "done" && restores === null)) return;
+        if (before === "reinstalling") return;
         const service = yield* Services.serviceOf(id);
         const restored = step === "done" ? "SiteRestored" : "SiteRestoreFailed";
         yield* note(service, restores, { made: "SiteBackupFailed", restored });
@@ -265,6 +332,43 @@ const goOn = Effect.fn("SiteBackups.goOn")(function* (serviceId: ServiceId) {
   yield* settle(subject, run, next);
 });
 
+/** Says when the first snapshot of a service is to be deleted that is still there. */
+const expireAt = (serviceId: ServiceId, expiresAt: DateTime.Utc | null) =>
+  operation(
+    Writer.use((writer) =>
+      writer.update(siteBackupRuns).set({ expiresAt }).where(eq(siteBackupRuns.serviceId, serviceId)),
+    ),
+  );
+
+/** Deletes the snapshots of a service whose days are over. Those of a machine that is gone went with it. */
+const expire = Effect.fn("SiteBackups.expire")(function* (id: ServiceId) {
+  const now = yield* DateTime.now;
+  const later = DateTime.add(now, { days: 1 });
+  // Another program that looks meanwhile finds nothing to do.
+  yield* expireAt(id, later);
+  const { service, settings } = yield* inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const found = read.query.services.findFirst({ columns: { customerId: true, status: true }, where: { id } });
+      return { service: yield* known(found), settings: (yield* Office).settings };
+    }),
+  );
+  if (!isLiveService(service.status)) return yield* expireAt(id, null);
+  const place = yield* backupsOf({ customerId: service.customerId, id });
+  const { snapshots } = place.backups;
+  if (snapshots === undefined) return yield* expireAt(id, null);
+  const { backups } = yield* listed(place);
+  const endOf = ({ madeAt }: SiteBackup) => DateTime.add(instantOf(madeAt), { days: settings.keepSnapshotsFor ?? 0 });
+  const [over, kept] = Array.partition(backups, (one) =>
+    DateTime.isGreaterThan(endOf(one), now) ? Result.fail(one) : Result.succeed(one),
+  );
+  yield* Effect.forEach(over, (one) => snapshots.remove(place.held, one.id).pipe(place.keeping("removeSnapshot")), {
+    discard: true,
+  });
+  const next = Array.last(kept);
+  return yield* expireAt(id, Option.getOrNull(Option.map(next, endOf)));
+});
+
 /** Goes on with all that was ordered, as far as its time has come. */
 export const run = Effect.gen(function* () {
   const due = yield* inquiry(
@@ -282,4 +386,21 @@ export const run = Effect.gen(function* () {
     concurrency: 5,
     discard: true,
   });
+  const over = yield* inquiry(
+    Effect.gen(function* () {
+      const { now } = yield* Office;
+      const { read } = yield* Database;
+      return yield* read.query.siteBackupRuns.findMany({
+        columns: { serviceId: true },
+        where: { expiresAt: { lte: now }, nextAt: { isNull: true } },
+      });
+    }),
+  );
+  yield* Effect.forEach(
+    over,
+    ({ serviceId }) => onItsOwn(expire(serviceId), "Snapshots of a machine were not deleted"),
+    {
+      discard: true,
+    },
+  );
 }).pipe(Effect.provideService(Actor, system), Effect.withSpan("SiteBackups.run"));

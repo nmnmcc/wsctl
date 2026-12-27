@@ -203,6 +203,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     chooseMails: onOff,
     cancellation: onOff,
     keepEndedFor: days,
+    keepSnapshotsFor: days,
     panelLinks: Array.map(({ name, page }) => ({ about: vocabulary.panelPage[page], text: translate(name) })),
 
     affiliates: onOff,
@@ -351,7 +352,8 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     indexed: onOff,
     statistics: perhaps(({ _tag }) => nameOfStatistics[_tag]),
     statisticsAsks: onOff,
-    ownScript: perhaps(({ name }) => name),
+    statisticsOrders: onOff,
+    ownScripts: each(({ isOn, name }) => (isOn ? name : `${name} · ${texts.connections.states.off}`)),
     websites: each(({ href }) => href),
 
     deleteActivitiesAfter: days,

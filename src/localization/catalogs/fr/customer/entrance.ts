@@ -10,6 +10,7 @@ export const entrance: CustomerTexts["entrance"] = {
     create: "Créer un compte",
     elsewhere: (provider: string) => `Connexion avec ${provider}`,
     emailHint: "Une autre adresse doit être confirmée",
+    accountHint: "Un compte est créé avec elle ; connexion avec un code envoyé à cette adresse, sans mot de passe",
     confirmed: "Confirmée",
     details: "Informations",
     company: "Entreprise",

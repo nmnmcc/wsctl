@@ -60,7 +60,8 @@ export const settings: Messages["settings"] = {
     indexed: { label: "搜索引擎收录" },
     statistics: { label: "访问统计" },
     statisticsAsks: { label: "先征得访客同意" },
-    ownScript: { label: "第三方脚本" },
+    statisticsOrders: { label: "发送已付款的订单", help: "订单编号、金额和产品，不含姓名" },
+    ownScripts: { label: "第三方脚本" },
     websites: { label: "自有网站", help: "每行一个，例如 https://example.com" },
     documentPaper: { label: "纸张" },
     documentLogoWidth: { label: "徽标宽度", help: "10–120 mm" },
@@ -167,6 +168,7 @@ export const settings: Messages["settings"] = {
     },
     cancellation: { label: "客户取消服务" },
     keepEndedFor: { label: "保留已终止网站的数据" },
+    keepSnapshotsFor: { label: "重装前的快照保留天数" },
     panelLinks: { label: "cPanel 中的链接" },
 
     taxes: { label: "收取税费" },

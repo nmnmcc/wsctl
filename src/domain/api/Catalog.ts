@@ -48,6 +48,7 @@ import {
   ProductVersion,
   ProductView,
   Retirement,
+  RetirementOutlook,
   Supply,
 } from "../Products.ts";
 import {
@@ -155,6 +156,12 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       payload: Schema.Struct({ status: SoldProductStatus }),
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What else there is of a product before its sale ends: orders that wait and promotions that name it. */
+    HttpApiEndpoint.get("retirementOutlook", "/products/:id/retirement", {
+      params: product,
+      success: RetirementOutlook,
+      error,
+    }),
     /** Ends the sale of a product, at once or on a later day. Who has it keeps it, and orders that wait stay as they are. */
     HttpApiEndpoint.put("retireProduct", "/products/:id/retirement", {
       params: product,

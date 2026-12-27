@@ -90,9 +90,11 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "供银行应用扫描的二维码",
-      announce: "登记转账",
+      announce: "已转账",
+      onceAnnounced: (button: string): string => `点击“${button}”后`,
+      spared: "此日期前不催款、不扣款、不暂停",
       withdraw: "撤销登记",
-      until: "等待到账截止",
+      until: "付款截止",
       details: "转账资料",
       otherWays: "其他付款方式",
     },

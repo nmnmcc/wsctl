@@ -19,6 +19,7 @@ import {
 import { Schema } from "effect";
 
 import { ActorKind } from "#domain/Actor";
+import type { Amount } from "#domain/Amount";
 import { ArticleSource, ArticleText } from "#domain/ArticleTexts";
 import { FieldSetting } from "#domain/Automation";
 import type { NewsReaders } from "#domain/Content";
@@ -58,6 +59,7 @@ import type {
 import type { Language } from "#domain/Language";
 import { Measure } from "#domain/NetworkIssues";
 import type { PictureType } from "#domain/Pictures";
+import type { Rate } from "#domain/Rate";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { CopyRecord, type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
@@ -1082,6 +1084,47 @@ export const issueUpdates = snakeCase.table(
     mailed: integer().notNull().default(0),
   },
   (t) => [index().on(t.issueId), index().on(t.adminId)],
+);
+
+/** Credit for those whom an issue has hit: a share of what their services on its server cost in a month. */
+export const issueCompensations = snakeCase.table(
+  "issue_compensations",
+  {
+    issueId: uuid()
+      .$type<NetworkIssueId>()
+      .primaryKey()
+      .references(() => networkIssues.id, { onDelete: "cascade" }),
+    share: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    note: text().notNull(),
+    isMailed: boolean().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    createdAt: instant().notNull(),
+  },
+  (t) => [index().on(t.adminId), check("issue_compensations_share", sql`${t.share} between 1 and 100000`)],
+);
+
+/** What each of them gets of it, and when they got it. */
+export const issueCredits = snakeCase.table(
+  "issue_credits",
+  {
+    issueId: uuid()
+      .$type<NetworkIssueId>()
+      .notNull()
+      .references(() => issueCompensations.issueId, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    amount: bigint({ mode: "number" }).$type<Amount>().notNull(),
+    givenAt: instant(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.issueId, t.customerId] }),
+    index().on(t.customerId),
+    check("issue_credits_amount", sql`${t.amount} > 0`),
+  ],
 );
 
 /** Where a customer follows a server without a service on it, or does not follow one with a service. */

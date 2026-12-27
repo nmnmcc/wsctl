@@ -136,7 +136,9 @@ export const CloseAccount = Html.component({
                 }),
               ),
             )
-          : h.div.class("stack").children(h.p(own.open), Lines(h, own.open, obstacles(words, texts, closing))),
+          : h.div
+              .class("stack")
+              .children(h.p(own.first), h.h3(own.open), Lines(h, own.open, obstacles(words, texts, closing))),
       );
     },
   })

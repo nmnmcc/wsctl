@@ -143,6 +143,7 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "Codes de récupération",
+      about: "Pour se connecter en cas de perte du téléphone ou de la clé d’accès ; chaque code sert une seule fois",
       left: (codes, all) => `Il en reste ${codes} sur ${all}`,
       renew: "Nouveaux codes",
       made: "Création",

@@ -176,6 +176,7 @@ export const Numbers = Html.component({
                     {
                       name: own.next,
                       isNumber: true,
+                      room: 10,
                       cell: ({ day, document, isOwn, next, series }) =>
                         isOwn
                           ? h.strong(write(series, next, day))

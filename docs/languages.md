@@ -37,7 +37,8 @@ one way for a customer in India and in another for one in Ireland. The region is
 browser names.
 
 A moment, such as the time of a message, is shown in the time zone of the reader: that of their account, or else of their
-browser, or else yours. Days, such as the one when an invoice is due, are days in your **Time zone** for everyone.
+browser, or else yours. Mails go by the browser with which somebody has signed in last, and name the zone. One in which they have
+never signed in before does not count, so that a mail about it tells the time by the clocks that they know. Days, such as the one when an invoice is due, are days in your **Time zone** for everyone.
 
 A visitor sees prices in your default currency and can choose another one that you have. `?currency=USD` in a link does that
 too. With an account, the currency is that of the account.

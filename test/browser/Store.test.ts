@@ -8,7 +8,20 @@ import { lena, staffEmail } from "#demo/Sample";
 
 import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, brokenWords, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
+import {
+  asked,
+  brokenWords,
+  browsers,
+  cutOff,
+  isInSight,
+  listenTo,
+  obstacles,
+  opened,
+  settled,
+  signIn,
+  visitor,
+  wide,
+} from "./person.ts";
 import { at, affiliateOf, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
 /** What a domain says and has to say that somebody has elsewhere. The installation has none, so it is played. */
@@ -381,6 +394,11 @@ layer(services, {
       yield* asked(() => sheet.locator('[name="address.country"]').selectOption("DE"));
       yield* asked(() => sheet.locator("textarea").first().fill("Marktplatz 9"));
       yield* asked(() => sheet.locator("button[type=submit]").click());
+      // A registry wants the whole address.
+      yield* asked(() => sheet.getByText("Required", { exact: true }).first().waitFor());
+      yield* asked(() => sheet.locator('[name="address.locality"]').fill("Hamburg"));
+      yield* asked(() => sheet.locator('[name="address.postcode"]').fill("20095"));
+      yield* asked(() => sheet.locator("button[type=submit]").click());
       yield* asked(() => sheet.waitFor({ state: "detached" }));
 
       const field = (name: string) => page.locator(`main form [name="${name}"]`);
@@ -563,7 +581,7 @@ layer(services, {
         Effect.gen(function* () {
           const page = yield* opened(yield* visitor(browser, { baseURL: url, locale, viewport: wide }));
           yield* asked(() => page.goto(at("/")));
-          const list = page.locator("main .scroll-broad");
+          const list = page.locator("main .scroll").first();
           yield* Effect.forEach([1024, 820, 700, 620], (width) =>
             Effect.gen(function* () {
               yield* asked(() => page.setViewportSize({ width, height: 900 }));
@@ -638,7 +656,7 @@ layer(services, {
         "Business €144.00 €120.00",
         "camille-cuisine.com €10.00 €10.00",
         "ID protection €3.00 €3.00",
-        "Consumption tax 10% €15.70 €13.30",
+        "Consumption tax 10%, Japan €15.70 €13.30",
         "Total €172.70 €146.30",
       ]);
       yield* asked(() => page.keyboard.press("Escape"));
@@ -750,24 +768,49 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("propose the country of a visitor only if its prices are those of the store, and that one first", () =>
+  it.effect(
+    "begin at the checkout with the country whose prices they have shown, and offer that of the operator first",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const browser = yield* browsers;
+        const proposed = Effect.fnUntraced(function* (locale: string) {
+          const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
+          yield* asked(() => page.goto(at("/store")));
+          yield* fillCart(page);
+          yield* checkOut(page);
+          const country = page.getByRole("combobox", { name: "Land" });
+          // Nothing is chosen before the list has come.
+          const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
+          return { first, chosen: yield* asked(() => country.inputValue()) };
+        });
+        assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
+        // The store has shown the prices of Austria already.
+        assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "AT" });
+        assert.deepStrictEqual(yield* proposed("de-JP"), { first: "Japan", chosen: "JP" });
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("tell a visitor the taxes of where their browser is from the first page to the checkout", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
-      const browser = yield* browsers;
-      const proposed = Effect.fnUntraced(function* (locale: string) {
-        const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
-        yield* asked(() => page.goto(at("/store")));
-        yield* fillCart(page);
-        yield* checkOut(page);
-        const country = page.getByRole("combobox", { name: "Land" });
-        // Nothing is chosen before the list has come.
-        const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
-        return { first, chosen: yield* asked(() => country.inputValue()) };
-      });
-      assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
-      // The store has shown the prices of Japan, so whoever is elsewhere says that, and sees what changes.
-      assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "" });
-      assert.deepStrictEqual(yield* proposed("de-JP"), { first: "Japan", chosen: "JP" });
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "de-DE", viewport: wide }));
+      const said = page.getByText("USt. 19 %, Deutschland", { exact: false }).first();
+      yield* asked(() => page.goto(at("/")));
+      yield* asked(() => said.waitFor());
+      yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
+      yield* asked(() => said.waitFor());
+      const land = page.getByRole("combobox", { name: "Land oder Region" });
+      assert.strictEqual(yield* asked(() => land.inputValue()), "DE");
+      const due = asked(() => page.locator("main .order-due strong").innerText());
+      const before = yield* due;
+      yield* asked(() => land.selectOption("JP"));
+      yield* asked(() => page.getByText("Japan", { exact: false }).first().waitFor());
+      yield* asked(() => said.waitFor({ state: "detached" }));
+      assert.notStrictEqual(yield* due, before);
+      // Domains are taxed as well, and for the country that was chosen.
+      yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
     }).pipe(Effect.scoped),
   );
 
@@ -782,11 +825,28 @@ layer(services, {
       const name = String.replace("Add ", "")(chosen ?? "");
 
       yield* asked(() => add.first().click());
-      yield* asked(() => page.getByRole("button", { name: "Added", exact: true }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "In the cart", exact: true }).waitFor());
       yield* asked(() => order.getByText(name, { exact: true }).waitFor());
       yield* asked(() => order.getByRole("button", { name: `Remove ${name}` }).click());
       yield* asked(() => page.getByRole("button", { name: `Add ${name}` }).click());
-      yield* asked(() => order.getByRole("button", { name: "Checkout" }).click());
+      // It is in the cart at once, and stays there on the way to the plans.
+      yield* asked(() => order.getByRole("link", { name: "Add hosting" }).click());
+      yield* asked(() => page.waitForURL("**/store"));
+      yield* asked(() => page.getByRole("link", { name: "Cart, 1 item" }).waitFor());
+      // A plan is for the domain that has none yet, without asking for it again.
+      yield* asked(() => page.locator("main a[href$='/web-hosting/business']").first().click());
+      const domain = page.locator('[name="domain.name"]');
+      yield* asked(() => domain.waitFor());
+      assert.strictEqual(yield* asked(() => domain.inputValue()), name);
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.waitForURL("**/store"));
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.setViewportSize({ width: 390, height: 844 }));
+      const below = page.locator("main .chosen-cart");
+      yield* asked(() => below.getByText("Cart, 1 item").waitFor());
+      assert.deepStrictEqual([...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+      yield* asked(() => page.setViewportSize({ width: 390, height: 844 }));
+      yield* asked(() => below.getByRole("link", { name: "Checkout" }).click());
       yield* asked(() => page.waitForURL("**/checkout"));
       yield* asked(() => page.getByRole("region", { name: "Order" }).getByText(name, { exact: true }).waitFor());
     }).pipe(Effect.scoped),

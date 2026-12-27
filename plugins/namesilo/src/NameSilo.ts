@@ -117,6 +117,7 @@ const several =
     );
 
 const Outcome = Schema.Struct({ code: Schema.String, detail: Schema.String });
+const Balance = Schema.Struct({ balance: Schema.String });
 const Available = Schema.Struct({
   text: Domain.HostName,
   price: Schema.optionalKey(Schema.String),
@@ -612,6 +613,7 @@ export const namesilo = Registrar.make({
     "restore",
     "inventory",
     "prices",
+    "balance",
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT"],
   fields: Registrar.Attributes.askedIn(attributes),
@@ -842,6 +844,11 @@ export const namesilo = Registrar.make({
             };
           }),
         ),
+        balance: Effect.flatMap(Effect.flatMap(run("getAccountBalance", {}), only(Balance)), ({ balance }) => {
+          // Thousands may stand there with a comma between them.
+          const funds = costOf(String.replaceAll(",", "")(balance));
+          return funds === null ? Failure.unreachable("NameSilo does not tell the balance.") : Effect.succeed(funds);
+        }),
         prices: Effect.map(Effect.flatMap(run("getPrices", {}), several(Price, ["*"])), (prices) =>
           pipe(
             Array.map(prices, ({ name, registration, renew, transfer }) => ({

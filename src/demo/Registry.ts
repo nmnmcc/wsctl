@@ -54,6 +54,8 @@ interface Play {
   readonly isTaken: (name: HostName) => boolean;
   /** What it asks of the operator for each extension. */
   readonly costs: Effect.Effect<ReadonlyArray<Registrar.ExtensionCosts>>;
+  /** What the operator has left there. */
+  readonly balance: Effect.Effect<Cost>;
 }
 
 /** The name servers that answer with the records that the registrar keeps. */
@@ -101,7 +103,7 @@ const charged = (name: HostName, kind: keyof Registrar.Premium, accepted: Cost |
 
 export const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
 
-export const play = ({ costs, get, heard, isTaken, journey, held, put }: Play) => {
+export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }: Play) => {
   const find = (name: HostName) =>
     Effect.flatMap(
       get(name),
@@ -232,6 +234,7 @@ export const play = ({ costs, get, heard, isTaken, journey, held, put }: Play) =
       ),
     ),
     prices: costs,
+    balance,
     suggestions: (words: string, extensions: ReadonlyArray<Extension>, most: number) =>
       Effect.succeed(
         pipe(
@@ -251,7 +254,7 @@ export const registrarsOf = (all: ReturnType<typeof play>) =>
   ({
     namecheap: Struct.omit(all, ["authCode", "release", "removal", "suggestions", "verification"]),
     namesilo: Struct.omit(all, ["release", "removal", "suggestions"]),
-    resellerclub: Struct.omit(all, ["forwards"]),
+    resellerclub: Struct.omit(all, ["balance", "forwards"]),
   }) satisfies Record<string, Registrar.Registrar>;
 
 /** A domain as an RDAP server describes it (RFC 9083). */

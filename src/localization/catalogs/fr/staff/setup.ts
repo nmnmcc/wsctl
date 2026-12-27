@@ -120,6 +120,13 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "Fenêtre de consentement",
+      mapped: (count) =>
+        plural(count, {
+          one: `${count.text} page dans le plan du site`,
+          many: `${count.text} de pages dans le plan du site`,
+          other: `${count.text} pages dans le plan du site`,
+        }),
+      addScript: "Ajouter un script",
       none: "Aucune",
       measurementId: "ID de mesure",
       url: "Adresse du service",
@@ -193,7 +200,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "Couleurs",
       sheet: "Feuille de style",
       found: "Moteurs de recherche",
-      others: "Statistiques et scripts externes",
+      others: "Statistiques",
+      scripts: "Scripts",
       paper: "Papier et logo",
       documentTexts: "Textes des documents",
       published: "Informations publiées",
@@ -342,6 +350,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "Ordinateur", narrow: "Téléphone" },
   },
   front: {
+    everyPart: "Parties de page",
     everywhere: "Toutes les pages",
     start: "Page d’accueil",
     parts: {
@@ -430,6 +439,15 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Rechercher un texte",
     edit: "Modifier le texte",
+    inPreview: "Dans l’aperçu",
+    unchosen: "Aucun texte sélectionné",
+    onPage: "Sur cette page",
+    others: (count) =>
+      plural(count, {
+        one: `${count.text} autre langue`,
+        many: `${count.text} d’autres langues`,
+        other: `${count.text} autres langues`,
+      }),
     textHint: "Avec {{1}} ; vide : texte par défaut",
     more: (count) => `Autres résultats : ${count}`,
     views: {
@@ -815,14 +833,10 @@ export const setup: StaffTexts["setup"] = {
   files: {
     homes: "Emplacements",
     here: "Ce serveur",
-    held: (count: Count) =>
-      plural(count, {
-        one: `${count.text} fichier`,
-        many: `${count.text} de fichiers`,
-        other: `${count.text} fichiers`,
-      }),
-    moving: (count: Count, moving: Count) =>
-      `${plural(count, { one: `${count.text} fichier`, many: `${count.text} de fichiers`, other: `${count.text} fichiers` })}, encore à déplacer : ${moving.text}`,
+    kind: "Type",
+    size: "Taille",
+    location: "Emplacement",
+    toMove: "À déplacer",
     saved: "Enregistré ; fichiers existants en cours de déplacement",
     moveAgain: "Déplacer à nouveau",
     movingAgain: "Déplacement des fichiers en cours",

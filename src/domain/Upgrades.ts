@@ -53,22 +53,29 @@ export const PlanOffer = Schema.Struct({
 });
 export type PlanOffer = typeof PlanOffer.Type;
 
+/** What plans are compared by in the store. */
+const PlanTraits = Schema.Array(Schema.Struct({ id: TraitId, name: TranslatedLine }));
+
+/** A plan with how much it has of that. With an empty text it simply has it, and what is missing it has not. */
+const ComparedPlan = Schema.Struct({ ...PlanOffer.fields, traits: Schema.Record(TraitId, MaybeLine) });
+
+/** The plans that a customer can change a service to, and its own first. */
+export const OwnPlans = Schema.Struct({ traits: PlanTraits, plans: Schema.Array(ComparedPlan) });
+export type OwnPlans = typeof OwnPlans.Type;
+
 /** What staff can have a service changed to, beside what it is now. */
 export const StaffPlans = Schema.Struct({
   /** The first day that is not billed yet, from which on a change holds that comes with the renewal. */
   renewal: Schema.NullOr(CalendarDate),
   /** Whether taxes come on top of the prices of the plans. They are in what is due. */
   areTaxesAdded: Schema.Boolean,
-  /** What the plans are compared by in the store. */
-  traits: Schema.Array(Schema.Struct({ id: TraitId, name: TranslatedLine })),
+  traits: PlanTraits,
   /** Its own plan first. */
   plans: Schema.Array(
     Schema.Struct({
-      ...PlanOffer.fields,
+      ...ComparedPlan.fields,
       /** What is to be paid if it is changed as soon as that is paid. Nothing if it can only come with a renewal. */
       due: Schema.NullOr(Money),
-      /** How much it has of what is compared. With an empty text it simply has it, and what is missing it has not. */
-      traits: Schema.Record(TraitId, MaybeLine),
     }),
   ),
 });

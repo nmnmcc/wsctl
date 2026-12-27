@@ -21,7 +21,8 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
     HttpApiEndpoint.get("list", "/connections", { success: Schema.Array(ConnectionView), error }),
     /**
      * An account at a payment provider, a registrar, a tax authority or an access point: what it has to be told, what
-     * is stored, and how it went in the last days. Its secrets are only named, with who has entered them and when.
+     * is stored, and how it went in the last days. Its secrets are only named, with who has entered them and when. Of a
+     * registrar it also tells what is left there, as it was at the last test, and what is to be paid from it soon.
      */
     HttpApiEndpoint.get("account", "/connections/:kind/:name", {
       params: account,

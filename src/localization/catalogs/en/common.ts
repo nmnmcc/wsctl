@@ -287,7 +287,7 @@ export const common = {
   /** Where the city is part of it. */
   address: "Address",
   /** Beside a part of an address that is still empty. Nobody can know that every address has it. */
-  usualPart: "Usual in this country",
+  usualPart: "Empty only if the address has none",
   phoneHint: "National, or with + and country code",
   /** How a number without a calling code was understood. */
   phoneRead: (number: string) => `Saved as ${number}`,

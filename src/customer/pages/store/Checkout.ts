@@ -3,6 +3,7 @@
  * that what it comes to with the button that places it. Somebody new says who they are in place of signing in.
  */
 import { Array, Effect, Match, Option, Result, Schema, String, Struct } from "effect";
+import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -17,6 +18,7 @@ import { Leave } from "#components/Leave";
 import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { RegistrantFields, registrantOf } from "#components/Registrant";
+import { SharedClient } from "#components/SharedClient";
 import { Facts } from "#components/Show";
 import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
 import { told } from "#components/Toasts";
@@ -25,10 +27,11 @@ import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
 import { KeptDomain, languageFor } from "#domain/Cart";
-import { Reason } from "#domain/Errors";
+import { Reason, Refused } from "#domain/Errors";
 import type { Newcomer } from "#domain/Identities";
 import { QuoteId } from "#domain/Ids";
 import { Placed } from "#domain/Orders";
+import { hasUsualParts } from "#domain/Places";
 import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
 import { dueOf } from "#domain/Store";
 import { HostName } from "#domain/Text";
@@ -64,12 +67,24 @@ import { cartOf } from "./Quoted.ts";
 import { Replacement } from "./Replacement.ts";
 import { Trial } from "./Trial.ts";
 
-/** Whoever the domains are for is told to the server with the order, and not before. */
+/** Whoever the domains are for is told to the server with the order. That a registry would refuse them is known before. */
 class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameRegistrant", {
   args: { registrant: Registrant },
   error: Failure,
 }) {
-  static readonly layer = this.toLayer(() => Effect.void);
+  static readonly layer = this.toLayer(
+    Effect.map(
+      SharedClient,
+      ({ places }) =>
+        ({ registrant: { address } }) =>
+          places.get({ params: { country: address.country } }).pipe(
+            Effect.flatMap((place) =>
+              hasUsualParts(address, place) ? Effect.void : new Refused({ rule: "address_part_missing" }),
+            ),
+            HttpApiClientError.wrap,
+          ),
+    ),
+  );
 }
 
 const OrderForm = Form.about(

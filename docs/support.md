@@ -86,12 +86,13 @@ department that you do not see. Under **Participants** in the same menu you say 
 ## What customers do in a ticket
 
 Whoever writes chooses the department among all that there are, each with its description. **Contact support** at the end of
-the page of a service or of an invoice leads to a ticket that says already what it is about. Beside each priority stands until
+the page of a service or of an invoice leads to a ticket that says already what it is about. While somebody writes the subject,
+the form shows up to three articles of the help that have what they ask. Beside it are the [hours in which you answer](#when-an-answer-is-due), if you have set any. Beside each priority stands until
 when the first answer comes, if [customers see that](#when-an-answer-is-due). Visitors are not asked how urgent it is: their
 tickets have the priority **Medium** until your staff change it.
 
-Whatever your [statuses](#statuses) are called, a ticket is one of three things to whoever asked: **Reply needed**, **In
-progress** or **Closed**. In their list, the tickets that wait for the customer come first. Customers can look at those of each
+Whatever your [statuses](#statuses) are called, a ticket is one of three things to whoever asked: **Answered**, **Answer
+pending** or **Closed**. In their list, the tickets that were answered come first. Customers can look at those of each
 kind, of a department, about a service or of a year, and search for a number or for words from the subjects and the messages. What
 only staff see is not searched, such as notes and [mails from others](#mails-from-others).
 

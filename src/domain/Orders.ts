@@ -8,6 +8,7 @@ import { Cart, isOrderable } from "./Cart.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { Doer } from "./History.ts";
+import { MoneyOnItsWay } from "./Hold.ts";
 import { Leading } from "./Hosted.ts";
 import { CustomerId, DomainId, OrderId, OrderLabelId, PromotionId, ServerId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -202,6 +203,9 @@ const order = {
   invoice: Schema.NullOr(InvoiceName),
 };
 
+/** With the money that is waited for already, so that nobody pays twice. */
+const OwnInvoiceOfOrder = Schema.Struct({ ...InvoiceName.fields, awaits: Schema.NullOr(MoneyOnItsWay) });
+
 /** A service as it was ordered, which stays so in its order whatever becomes of it. */
 export const OrderedAs = Schema.Struct({ ...Named.fields, cycle: Cycle });
 export type OrderedAs = typeof OrderedAs.Type;
@@ -230,7 +234,10 @@ const contained = {
 /** A line in the list of a customer's orders. */
 export const OrderEntry = Schema.Struct({
   ...order,
+  invoice: Schema.NullOr(OwnInvoiceOfOrder),
   status: OwnOrderStatus,
+  /** Whether it was accepted, but something in it is still to be set up or registered. */
+  isUnderWay: Schema.Boolean,
   ...contained,
 });
 export type OrderEntry = typeof OrderEntry.Type;
@@ -238,13 +245,6 @@ export type OrderEntry = typeof OrderEntry.Type;
 /** The parts of the list: what still waits for something, what was done, and what came to nothing. */
 export const OrderPart = Schema.Literals(["open", "done", "withdrawn"]);
 export type OrderPart = typeof OrderPart.Type;
-
-/** The orders that a part of the list has. */
-export const statusesIn = {
-  open: ["pending"],
-  done: ["active"],
-  withdrawn: ["cancelled", "fraud"],
-} as const satisfies Record<OrderPart, ReadonlyArray<OrderStatus>>;
 
 /** How many orders there are in each part of the list, and what they can be for. */
 export const OrderSummary = Schema.Struct({
@@ -320,7 +320,10 @@ const ChangedService = Schema.Struct({
 /** An order as its customer sees it, with what came of it. */
 export const OrderView = Schema.Struct({
   ...order,
+  invoice: Schema.NullOr(OwnInvoiceOfOrder),
   status: OwnOrderStatus,
+  /** Whether it was accepted, but something in it is still to be set up or registered. */
+  isUnderWay: Schema.Boolean,
   placedAt: Schema.DateTimeUtc,
   /** Nobody, if whoever it was is not known any more. */
   placedBy: Schema.NullOr(Doer),
@@ -439,7 +442,15 @@ const renewing = { recurring: Schema.NullOr(Money) };
 
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
-  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "next", "status", "services", "domains"]),
+  ...Struct.omit(OrderView.fields, [
+    "isCancellable",
+    "isUnderWay",
+    "givenUpOn",
+    "next",
+    "status",
+    "services",
+    "domains",
+  ]),
   ...forStaff,
   /** Its status, or what is missing although it was accepted. */
   state: OrderState,

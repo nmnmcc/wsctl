@@ -60,7 +60,8 @@ export const settings: Messages["settings"] = {
     indexed: { label: "検索エンジンへの掲載" },
     statistics: { label: "アクセス解析" },
     statisticsAsks: { label: "先に訪問者の同意を得る" },
-    ownScript: { label: "外部サービスのスクリプト" },
+    statisticsOrders: { label: "支払い済みの注文を送信", help: "番号・金額・商品（氏名なし）" },
+    ownScripts: { label: "外部サービスのスクリプト" },
     websites: { label: "自社のウェブサイト", help: "1 行に 1 件（例：https://example.com）" },
     documentPaper: { label: "用紙" },
     documentLogoWidth: { label: "ロゴの幅", help: "10–120 mm" },
@@ -167,6 +168,7 @@ export const settings: Messages["settings"] = {
     },
     cancellation: { label: "顧客による解約" },
     keepEndedFor: { label: "終了したサイトのデータを保管する" },
+    keepSnapshotsFor: { label: "再インストール前のスナップショットの保管日数" },
     panelLinks: { label: "cPanel に表示するリンク" },
 
     taxes: { label: "税金を請求する" },

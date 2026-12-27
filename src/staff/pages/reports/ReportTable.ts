@@ -116,6 +116,8 @@ export const ReportTable = <M>(
     rows: lines,
     key: ({ index }) => `${index}`,
     empty: { text: own.empty, add: null },
+    // So many figures are compared side by side, also where there is no room for all of them at once.
+    ...(names.length > 7 ? { moved: report.report[name].title } : {}),
     columns: pipe(
       Array.zip(names, Record.values<string, string>(columns)),
       Array.map(([column, kind], index) => ({ column, kind, index })),

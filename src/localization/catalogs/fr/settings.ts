@@ -60,7 +60,8 @@ export const settings: Messages["settings"] = {
     indexed: { label: "Référencement par les moteurs de recherche" },
     statistics: { label: "Statistiques" },
     statisticsAsks: { label: "Demander d’abord aux visiteurs" },
-    ownScript: { label: "Script d’un autre éditeur" },
+    statisticsOrders: { label: "Transmettre les commandes payées", help: "Numéro, montant et produits, sans nom" },
+    ownScripts: { label: "Scripts d’autres éditeurs" },
     websites: { label: "Sites web de l’entreprise", help: "Un par ligne, par exemple https://example.com" },
     documentPaper: { label: "Papier" },
     documentLogoWidth: { label: "Largeur du logo", help: "10–120 mm" },
@@ -170,6 +171,7 @@ export const settings: Messages["settings"] = {
     },
     cancellation: { label: "Résiliation par les clients" },
     keepEndedFor: { label: "Conserver les données des sites arrêtés" },
+    keepSnapshotsFor: { label: "Conserver un instantané avant la réinstallation" },
     panelLinks: { label: "Liens dans cPanel" },
 
     taxes: { label: "Appliquer les taxes" },

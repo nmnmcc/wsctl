@@ -247,6 +247,7 @@ export const BulkSearch = Html.component({
       const found = Option.getOrNull(AsyncResult.value(h.queries.found));
       const rows = found === null ? [] : rowsOf(found, search, basket.contents);
       const ordered = domainsOf(chosenFrom(rows, left), words.language);
+      const taken = (leadsTo: "cart" | "checkout") => Message.Taken({ domains: ordered, leadsTo });
 
       const StateIn = ({ found: one, isAwaited, wanted }: Row) =>
         wanted?.kind === "transfer" ? Status(h, "info", many.transferable) : StateCell(h, words, store, one, isAwaited);
@@ -424,11 +425,14 @@ export const BulkSearch = Html.component({
                       ),
                     OrderCard(h, words, store, {
                       currency: offered.currency,
-                      domains: ordered,
+                      contents: { ...empty, domains: ordered },
                       isAwaited: found !== null && Array.isReadonlyArrayNonEmpty(found.awaited),
                       linesOf: (priced) => linesFor(words, store, ordered, priced),
-                      onTaken: (leadsTo) => Message.Taken({ domains: ordered, leadsTo }),
                       priced: h.queries.priced,
+                      waysOn: (isOff) => [
+                        Button(h, { label: store.cart.checkOut, look: "main", isOff, onPress: taken("checkout") }),
+                        Button(h, { label: store.put, isOff, onPress: taken("cart") }),
+                      ],
                     }),
                   );
                 },

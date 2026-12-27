@@ -39,6 +39,7 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     product: ({ params }) => inquiry(Products.view(params.id)),
     editProduct: ({ params, payload }) => operation(Products.edit(params.id, payload)),
     setProductStatus: ({ params, payload }) => operation(Products.setStatus(params.id, payload.status)),
+    retirementOutlook: ({ params }) => inquiry(Products.outlook(params.id)),
     retireProduct: ({ params, payload }) => operation(Products.retire(params.id, payload)),
     keepProduct: ({ params }) => operation(Products.keep(params.id)),
     setProductStock: ({ params, payload }) => operation(Products.setStock(params.id, payload)),

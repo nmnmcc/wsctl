@@ -39,6 +39,7 @@ const session: CustomerSession = {
   timeZone: null,
   gateway: null,
   hasProjects: false,
+  hasPayMethods: false,
 };
 
 const missing: CustomerRoute = {
@@ -96,6 +97,14 @@ describe("The menu of a member", () => {
     assert.isNull(lacking(member, { _tag: "Quotes", params: {}, search: {} }));
     assert.isNull(lacking(session, invoices), "the owner lacks nothing");
     assert.isNull(lacking(null, invoices), "a stranger signs in first");
+  });
+
+  it("leads to the payment methods that are kept, also once no way to pay keeps any more", () => {
+    const site = { ...reader.site, keepsPayMethods: false };
+    const pages = (who: CustomerSession) =>
+      Array.flatMap(placesFor(who, site, invoices), (place) => Array.map(place.pages, ({ tag }) => tag));
+    assert.notInclude(pages(session), "PayMethods");
+    assert.include(pages({ ...session, hasPayMethods: true }), "PayMethods");
   });
 
   it("has nothing about the whole account if they get to one website only, as nobody can let them", () => {

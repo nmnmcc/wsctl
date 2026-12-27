@@ -104,6 +104,8 @@ export const domains: CustomerTexts["domains"] = {
     codeSaved: "Código de transferência salvo",
   },
   dns: {
+    keptAt: (servers: string) => `Registros mantidos em ${servers}`,
+    keptElsewhere: "Os registros ficam onde estão os servidores de nomes, não aqui",
     kind: "Tipo",
     name: "Nome",
     value: "Valor",

@@ -17,6 +17,8 @@ export const orders: CustomerTexts["orders"] = {
   invoice: "請求書",
   empty: "ご注文はありません",
   title: (number: string) => `ご注文 ${number}`,
+  onceArrived: "入金を確認してからの設定",
+  setup: "設定",
   review: "確認",
   checking: "確認待ち",
   notes: "備考",

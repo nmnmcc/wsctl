@@ -752,7 +752,7 @@ export const StaffRoute = Route.union({
   /** With what staff do with it in front of it. */
   NetworkIssue: Route.make("/admin/network-issues/:id", {
     params: { id: NetworkIssueId },
-    search: { do: Schema.optionalKey(Schema.Literals(["close", "edit", "summary", "tell"])) },
+    search: { do: Schema.optionalKey(Schema.Literals(["close", "credit", "edit", "summary", "tell"])) },
   }),
 
   Products: Route.make("/admin/products", {
@@ -1040,7 +1040,15 @@ export const StaffRoute = Route.union({
     },
   }),
   /** What is on the pages for customers, with the part that is worked on. */
-  SitePages: Route.make("/admin/setup/pages", { search: { part: Schema.optionalKey(PagePart) } }),
+  SitePages: Route.make("/admin/setup/pages", {
+    search: {
+      part: Schema.optionalKey(PagePart),
+      /** Whether a text of wsctl is chosen in the preview, which one is, and the language of the preview then. */
+      edit: Schema.optionalKey(Schema.Literal("text")),
+      text: Schema.optionalKey(Schema.String),
+      language: Schema.optionalKey(Language),
+    },
+  }),
   SettingsDraft: Route.make("/admin/setup/draft", {
     search: { view: Schema.optionalKey(Schema.Literals(["errors", "reserved", "valid"])) },
   }),

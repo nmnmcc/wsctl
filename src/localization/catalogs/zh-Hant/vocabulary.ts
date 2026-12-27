@@ -403,7 +403,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "失敗",
   },
   closers: { requester: "提出者和員工", staff: "僅員工" },
-  ticketTurn: { yours: "待回覆", open: "處理中", closed: "已關閉" },
+  ticketTurn: { yours: "已回覆", open: "等待回覆", closed: "已關閉" },
   rating: { 1: "很差", 2: "差", 3: "一般", 4: "好", 5: "很好" },
   serviceField: {
     product: "產品",
@@ -653,6 +653,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "刪除試開通的帳戶",
     publish: "發布產品的變更",
     handOver: "移交員工的工作",
+    compensate: "網路事件後補償餘額",
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",

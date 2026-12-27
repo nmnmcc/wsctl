@@ -88,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意視窗",
+      mapped: (count) => plural(count, { other: `網站地圖中 ${count.text} 個頁面` }),
+      addScript: "新增指令碼",
       none: "無",
       measurementId: "評估 ID",
       url: "服務位址",
@@ -161,7 +163,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "顏色",
       sheet: "樣式表",
       found: "搜尋引擎",
-      others: "流量統計和外部指令碼",
+      others: "流量統計",
+      scripts: "指令碼",
       paper: "紙張和標誌",
       documentTexts: "單據文字",
       published: "公開的資訊",
@@ -297,6 +300,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "桌面", narrow: "手機" },
   },
   front: {
+    everyPart: "頁面結構",
     everywhere: "所有頁面",
     start: "首頁",
     parts: {
@@ -367,6 +371,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "搜尋文字",
     edit: "編輯文字",
+    inPreview: "在預覽中編輯",
+    unchosen: "未選取文字",
+    onPage: "本頁",
+    others: (count) => plural(count, { other: `其他 ${count.text} 種語言` }),
     textHint: "保留 {{1}}；留空：預設文字",
     more: (count) => `另有 ${count} 則`,
     views: {
@@ -751,8 +759,10 @@ export const setup: StaffTexts["setup"] = {
   files: {
     homes: "存放位置",
     here: "本伺服器",
-    held: (count: Count) => plural(count, { other: `${count.text} 個檔案` }),
-    moving: (count: Count, moving: Count) => `${count.text} 個檔案（待移轉：${moving.text} 個）`,
+    kind: "類別",
+    size: "大小",
+    location: "位置",
+    toMove: "待移轉",
     saved: "已儲存；正在移轉既有檔案",
     moveAgain: "重新移轉",
     movingAgain: "正在移轉檔案",

@@ -12,10 +12,10 @@ import { Language } from "#domain/Language";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { draftLayers } from "../setup/Drafts.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { ChangeFollowUp, EditForm, filled, FollowUpInputs, GetFollowUp } from "./FollowUpForm.ts";
 import { LookAhead } from "./FollowUpOutlook.ts";
+import { writingLayers } from "./FromTemplate.ts";
 import { Opened } from "./Writing.ts";
 
 const { FollowUp: address } = Router.navigable(StaffRoute);
@@ -66,5 +66,5 @@ export const EditFollowUp = Html.component({
     },
   })
   .pipe(
-    Component.provide([GetFollowUp.layer, ChangeFollowUp.layer, LookAhead.layer, ...conditionLayers, ...draftLayers]),
+    Component.provide([GetFollowUp.layer, ChangeFollowUp.layer, LookAhead.layer, ...conditionLayers, ...writingLayers]),
   );

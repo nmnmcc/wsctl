@@ -10,6 +10,7 @@ export const services: CustomerTexts["services"] = {
     status: "État",
     nextPayment: "Prochain paiement",
     price: "Prix",
+    priceWithTaxes: "Prix TTC",
     order: "Commander",
   },
   parts: {
@@ -170,11 +171,20 @@ export const services: CustomerTexts["services"] = {
     /** What tells SSH keys apart. */
     key: { name: "Nom", type: "Type", fingerprint: "Empreinte" },
     /** What is asked when a machine is made anew, and what becomes of it. */
-    reinstall: { otherKey: "Autre clé", confirm: "Nom d’hôte pour confirmer", erased: "Contenu du disque supprimé" },
+    reinstall: {
+      snapshot: (days: string) => `Instantané, conservé ${days}`,
+      snapshotUntil: (day: string) => `Instantané jusqu’au ${day}`,
+      otherKey: "Autre clé",
+      confirm: "Nom d’hôte pour confirmer",
+      erased: "Contenu du disque supprimé",
+    },
     /** That a name need not be given for an address. */
     usualName: "Vide : nom par défaut",
   },
   backups: {
+    reinstalling: "Réinstallation de la machine en cours",
+    notReinstalled: "Machine non réinstallée",
+    keptUntil: "Conservée jusqu’au",
     make: "Sauvegarder maintenant",
     ordered: "Sauvegarde demandée",
     none: "Aucune sauvegarde",
@@ -268,6 +278,7 @@ export const services: CustomerTexts["services"] = {
     withdrawsInvoice: (number: string) => `Facture ${number} annulée`,
     reducesInvoice: (number: string) => `Facture ${number} sans ce service`,
     stays: "Les données restent, un autre service les utilise",
+    keepsDomain: (domain: string, price: string) => `${domain} reste, renouvellement à ${price}`,
   },
   plan: {
     difference: "Différence",

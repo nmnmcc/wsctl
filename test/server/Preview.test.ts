@@ -6,6 +6,7 @@ import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "e
 import { staffCookie } from "#domain/api/Access";
 import type { AdminId } from "#domain/Ids";
 import type { Color } from "#domain/Look";
+import { marked, marksIn } from "#domain/OwnWords";
 import { type Preview, previewOf } from "#domain/Preview";
 import { Slug } from "#domain/Text";
 import { widgetPreviewOf } from "#domain/Widgets";
@@ -14,6 +15,7 @@ import * as Answers from "#server/http/Answers";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import { operation } from "#server/Operation";
+import * as OwnWords from "#server/OwnWords";
 import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
 import * as SiteClosings from "#server/SiteClosings";
@@ -68,6 +70,21 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
       }
       // What was already made for visitors is not taken for the draft either.
       assert.include((yield* open(asked(), root)).text, "Hosting in Vienna");
+    }),
+  );
+
+  test.effect("says for whoever chooses a text there which one it is, also where the operator says it", () =>
+    Effect.gen(function* () {
+      const root = yield* addAdmin("Root");
+      const open = yield* browser;
+      const [plain, chosen] = [asked({ page: "signIn" }), asked({ page: "signIn", texts: "marked" })];
+      const [id = "", ...others] = marksIn((yield* open(chosen, root)).text);
+      assert.isAbove(others.length, 10);
+      yield* operation(OwnWords.save({ id, words: { en: "Come in" } })).pipe(asAdmin(root));
+      assert.include((yield* open(chosen, root)).text, marked(id, "Come in"));
+      // Everyone else reads the words alone.
+      assert.isEmpty(marksIn((yield* open(plain, root)).text));
+      assert.isEmpty(marksIn((yield* open("/login")).text));
     }),
   );
 

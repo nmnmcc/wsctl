@@ -56,6 +56,8 @@ export const ReinstallOffer = Schema.Struct({
   ),
   /** The keys of the machines of the customer, that of this one first. Nothing if its panel takes no key. */
   keys: Schema.NullOr(Schema.Array(NamedKey)),
+  /** For how many days a snapshot of the machine as it is now would be kept. Nothing if none can be made. */
+  snapshotFor: Schema.NullOr(Schema.Int),
 });
 export type ReinstallOffer = typeof ReinstallOffer.Type;
 
@@ -65,6 +67,8 @@ export const Reinstallation = Schema.Struct({
   system: Schema.NullOr(OptionValueId),
   /** The key that gets in from then on. With `null`, only the password does. */
   sshKey: Schema.NullOr(SshKey),
+  /** Whether a snapshot is made before, to which the machine can go back. It is made anew once that is there. */
+  snapshot: Schema.Boolean,
 });
 export type Reinstallation = typeof Reinstallation.Type;
 

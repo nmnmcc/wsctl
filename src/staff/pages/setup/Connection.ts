@@ -40,6 +40,7 @@ import { AccountForm } from "./AccountForm.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
 import { Credentials } from "./Credentials.ts";
+import { FundsParts, fundsFigures } from "./FundsParts.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetAccount", {
   ...queries,
@@ -125,9 +126,10 @@ export const Connection = Html.component({
           onEmit: { Saved: () => Message.Saved() },
         });
 
-      const figures = ({ isTest }: AccountView, { succeededAt, today, took: average }: AccountStanding) =>
+      const figures = ({ isTest }: AccountView, { funds, succeededAt, today, took: average }: AccountStanding) =>
         Figures(h, [
           [own.succeededAt, succeededAt === null ? "–" : Moment(h, words, succeededAt)],
+          ...(funds === null ? [] : fundsFigures(h, words, texts, funds)),
           [own.callsToday, format.number(today.calls)],
           [own.unanswered, format.number(today.unanswered)],
           [own.averageTime, average === null ? "–" : took(average)],
@@ -283,6 +285,7 @@ export const Connection = Html.component({
                       .class("columns columns-l")
                       .children(LastTest(h, words, texts, standing.test), configuration(account)),
                     credentials(account, standing),
+                    standing.funds !== null && FundsParts(h, words, texts, standing.funds, name),
                     visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },

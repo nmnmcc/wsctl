@@ -1462,52 +1462,48 @@ fieldset:has([value="sharp"]) > .radios {
     }
   }
 }
-/* The prices of all extensions stay beside each other on a narrow screen, with their terms in a line below. */
+/*
+ * The prices of all extensions stay beside each other on a narrow screen, in columns that are as wide as the words of their heads,
+ * with the terms in lines below.
+ */
 @container list (width < 40em) {
   .extension-list .list {
-    &,
-    & :is(thead, tbody) {
-      display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+
+    & :is(thead, tbody, tr) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
     }
     & tr {
-      display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
-      gap: 0.25rem 0;
+      gap: 0.25rem 0.5rem;
       padding: 0.75rem 1rem;
     }
     & :is(th, td) {
-      flex: 0 0 19%;
       min-inline-size: 0;
       padding: 0;
       font-size: 0.875rem;
       white-space: normal;
     }
-    & :is(th, td):first-child {
-      flex-basis: 24%;
-    }
-    & :is(th, td):nth-child(n + 6) {
-      flex: none;
-      padding-inline-end: 1rem;
+    /* Terms say themselves what they are, and two of them share a line. */
+    & td:nth-child(n + 5) {
+      grid-column: span 2;
       color: var(--dim);
+      text-align: start;
     }
     & thead tr {
       align-items: end;
     }
     & thead th {
-      padding-inline-start: 0.375rem;
       font: 700 var(--size-12) var(--face);
       background: none;
-      hyphens: auto;
-      overflow-wrap: anywhere;
     }
-    & thead th:first-child {
-      padding-inline-start: 0;
-    }
-    & thead th:nth-child(n + 6) {
+    & thead th:nth-child(n + 5) {
       display: none;
     }
-    & td:is(:nth-child(6), :nth-child(8))::before {
+    & td:is(:nth-child(5), :nth-child(6), :nth-child(8))::before {
       content: attr(data-name) " ";
     }
   }

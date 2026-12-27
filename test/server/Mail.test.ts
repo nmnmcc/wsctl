@@ -130,6 +130,40 @@ const converse = Effect.fnUntraced(function* (
 const guest = { guestName: "Bo", guestEmail: email("bo@example.net") };
 
 layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
+  test.effect("greet each reader, and tell times by the clocks of the browser with which they sign in", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ timeZone: "Asia/Tokyo" });
+      const { email: owner, id, ownerId } = yield* World.addCustomer("Asha Rao");
+      const until = DateTime.makeUnsafe("2025-01-15T21:30:00Z");
+      const text = Effect.gen(function* () {
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), {
+          _tag: "PermissionsGranted",
+          customerId: id,
+          permissions: ["services"],
+          until,
+        });
+        return (yield* Post.letterTo(owner)).text;
+      });
+      const at = yield* text;
+      assert.include(at, "\n\nHello Asha Rao,\n\n");
+      assert.include(at, "16 January 2025 at 6:30 am GMT+9");
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.users).set({ timeZone: "Europe/Berlin" }).where(eq(tables.users.id, ownerId)),
+        ),
+      );
+      assert.include(yield* text, "15 January 2025 at 10:30 pm GMT+1");
+      // What they have chosen for the account counts before that.
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.customers).set({ timeZone: "America/Sao_Paulo" }).where(eq(tables.customers.id, id)),
+        ),
+      );
+      assert.include(yield* text, "15 January 2025 at 6:30 pm GMT-3");
+    }),
+  );
+
   test.effect("are written in the language and by the conventions of each reader", () =>
     Effect.gen(function* () {
       const { email: owner, id } = yield* World.addCustomer("Asha Rao", { address: pune });

@@ -21,7 +21,7 @@ import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
-import { OwnScript, Statistics } from "./Others.ts";
+import { OwnScripts, Statistics } from "./Others.ts";
 import { OwnAmount, PositiveOwnAmount } from "./OwnAmount.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { PanelLinks } from "./PanelLinks.ts";
@@ -247,11 +247,15 @@ const safeguards = {
 
   /** Whether search engines may list the pages that everyone can read. */
   indexed: setting(Schema.Boolean, true),
-  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
+  /**
+   * The service that counts visits on the pages for customers, whether visitors are asked first, and whether it learns of
+   * paid orders: their numbers, their amounts and what was bought.
+   */
   statistics: setting(Schema.NullOr(Statistics), null),
   statisticsAsks: setting(Schema.Boolean, true),
-  /** A script of another maker on the pages for customers, such as that of a chat. */
-  ownScript: setting(Schema.NullOr(OwnScript), null),
+  statisticsOrders: setting(Schema.Boolean, true),
+  /** Scripts of other makers on the pages for customers, such as that of a chat. */
+  ownScripts: setting(OwnScripts, []),
   /** The own websites of the operator, whose pages may ask the store for prices. */
   websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
 
@@ -472,6 +476,8 @@ const usual = {
   cancellation: setting(Schema.Boolean, true),
   /** For how many days the account of a website stays at its panel, stopped, once the website has ended. */
   keepEndedFor: setting(Schema.NullOr(KeptDays), null),
+  /** For how many days a machine is kept as it was before it was made anew. */
+  keepSnapshotsFor: setting(Schema.NullOr(KeptDays), 7),
   /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
   panelLinks: setting(PanelLinks, []),
 
@@ -733,7 +739,8 @@ export const sectionOf: Readonly<
   indexed: "web",
   statistics: "web",
   statisticsAsks: "web",
-  ownScript: "web",
+  statisticsOrders: "web",
+  ownScripts: "web",
   websites: "website",
   documentPaper: "documents",
   documentLogoWidth: "documents",
@@ -793,6 +800,7 @@ export const sectionOf: Readonly<
   priceNoticeDays: "services",
   cancellation: "services",
   keepEndedFor: "services",
+  keepSnapshotsFor: "services",
   panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",

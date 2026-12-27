@@ -184,9 +184,10 @@ today, passage by passage. Tick what you want back and save. **Compare with defa
 that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
 default text**. Look at them there and take over what you like. **Keep custom text** says that you have seen them.
 
-The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Then come the
-values, each with its name, and at the end a button to the page where the reader goes on. Nobody is greeted or thanked. A
-sentence is only there where a value is not enough, such as when the reader may have to act because somebody else has signed in.
+The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Customers are
+greeted with their name, as it is usual in their language. Then come the values, each with its name, and at the end a button
+to the page where the reader goes on. A sentence is only there where a value is not enough, such as when the reader may have to
+act because somebody else has signed in. Mails to staff have no greeting, as they get many of them.
 
 That is also how you change them:
 
@@ -382,7 +383,8 @@ begun names it.
 **Customers → Mailings** has all mails to many in one list: first what is on its way or planned, then the follow-ups, then the
 drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
 
-A campaign is a draft until you send it, and until then you can change everything on its page. Its figures say how many customers
+A campaign is a draft until you send it, and until then you can change everything on its page. **Begin with a template** puts the
+words of one of your templates, or of a message of wsctl, in the place of the text. Its figures say how many customers
 the conditions match, and how many of them get no mail:
 
 - **Skipped** are those who want no news, or have had their one of this quarter, if the mail is one, and those whose last mail [came back](#mails-that-come-back).

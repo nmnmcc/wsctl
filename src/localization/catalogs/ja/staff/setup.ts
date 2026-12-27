@@ -88,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意の確認画面",
+      mapped: (count) => plural(count, { other: `サイトマップ ${count.text} ページ` }),
+      addScript: "スクリプトを追加",
       none: "なし",
       measurementId: "測定 ID",
       url: "サービスのアドレス",
@@ -161,7 +163,8 @@ export const setup: StaffTexts["setup"] = {
       colors: "色",
       sheet: "スタイルシート",
       found: "検索エンジン",
-      others: "アクセス解析と外部スクリプト",
+      others: "アクセス解析",
+      scripts: "スクリプト",
       paper: "用紙とロゴ",
       documentTexts: "書類の文面",
       published: "公開する内容",
@@ -297,6 +300,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "パソコン", narrow: "スマートフォン" },
   },
   front: {
+    everyPart: "ページの構成",
     everywhere: "全ページ",
     start: "トップページ",
     parts: {
@@ -367,6 +371,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "文言を検索",
     edit: "文言を編集",
+    inPreview: "プレビューで編集",
+    unchosen: "テキスト未選択",
+    onPage: "このページ",
+    others: (count) => plural(count, { other: `その他 ${count.text} 言語` }),
     textHint: "必須：{{1}} など、空欄：標準の文言",
     more: (count) => `ほか ${count} 件`,
     views: {
@@ -751,8 +759,10 @@ export const setup: StaffTexts["setup"] = {
   files: {
     homes: "保存先",
     here: "このサーバー",
-    held: (count: Count) => plural(count, { other: `${count.text} 件のファイル` }),
-    moving: (count: Count, moving: Count) => `${count.text} 件のファイル（未移動：${moving.text} 件）`,
+    kind: "種類",
+    size: "サイズ",
+    location: "保存先",
+    toMove: "未移動",
     saved: "保存しました（既存のファイルは移動中）",
     moveAgain: "再度移動",
     movingAgain: "ファイルを移動中",

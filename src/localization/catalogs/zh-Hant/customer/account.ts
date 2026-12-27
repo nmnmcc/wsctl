@@ -102,6 +102,7 @@ export const account: CustomerTexts["account"] = {
     title: "關閉帳戶",
     close: "關閉",
     open: "未結",
+    first: "以下各項全部終止或結清後即可關閉；關閉網域的自動續費後，網域到期終止",
     endless: "未設定終止日期",
     draft: "準備中的帳單",
     payout: "待轉出款項",

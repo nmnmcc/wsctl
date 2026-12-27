@@ -2,6 +2,7 @@
 import { Component, UiHttpApi } from "effect/ui";
 
 import * as Action from "#components/Action";
+import * as More from "#components/More";
 import { OrderId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
@@ -20,4 +21,9 @@ class CancelOrder extends UiHttpApi.CommandService<CancelOrder>()("customer/Canc
 export const CancelButton = Action.make("CancelOrder", OrderId, {
   command: CancelOrder,
   args: (id) => ({ params: { id } }),
+}).pipe(Component.provide(CancelOrder.layer));
+
+/** What is not needed every day. */
+export const OrderMenu = More.make("OrderMenu", OrderId, {
+  cancel: More.doing({ command: CancelOrder, args: (id: OrderId) => ({ params: { id } }) }),
 }).pipe(Component.provide(CancelOrder.layer));

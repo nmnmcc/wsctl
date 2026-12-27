@@ -61,7 +61,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} genau einmal; daneben nur {YEAR}, {MONTH} und {DAY}",
   number_formats: "Gleiches Format wie eine andere Dokumentart",
   number_period: "{YEAR} erforderlich bei jährlichem Neubeginn, bei monatlichem auch {MONTH}",
-  phone: "Nummer im Land der Adresse oder mit Landesvorwahl: +81 3 1234 5678",
+  phone: "Nummer im Land der Adresse oder beginnend mit + und der Landesvorwahl",
   promotion_code: "Nur Buchstaben, Ziffern, Binde- und Unterstriche",
   readable: "Unlesbare Zeichen",
   return_address: "https://… oder http://localhost…, ohne #",
@@ -267,7 +267,7 @@ export const common: Common = {
   country: "Land oder Region",
   street: "Straße und Hausnummer",
   address: "Adresse",
-  usualPart: "Üblich in diesem Land",
+  usualPart: "Nur leer, wenn die Adresse keine Angabe dazu hat",
   phoneHint: "National oder mit + und Landesvorwahl",
   phoneRead: (number) => `Wird als ${number} gespeichert`,
   place: {

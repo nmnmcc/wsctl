@@ -108,6 +108,20 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
       }),
     );
 
+    effect("moves its parts by their grips", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(SheetPage, { body: "Product: {{product}}\n\n{{link}}" });
+        yield* play.click(HtmlLocator.role("button", { name: "Text at the top" }));
+        yield* play.type(inPart(3), "It is ready.");
+        yield* play.expect(said).toHaveText("It is ready. Product: {{product}} {{link}}");
+        const grip = HtmlLocator.role("button", { name: "Text verschieben" });
+        yield* play.click(grip);
+        yield* play.keydown(grip, "ArrowDown");
+        yield* play.click(grip);
+        yield* play.expect(said).toHaveText("Product: {{product}} It is ready. {{link}}");
+      }),
+    );
+
     effect("follows the text if that changes elsewhere, and keeps a row that has only a name while it is written", () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(SheetPage, { body: "Product: {{product}}" });

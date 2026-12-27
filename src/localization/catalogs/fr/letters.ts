@@ -279,6 +279,7 @@ export const letters: LetterWords = {
     work: "Travail",
   },
   said: {
+    account_made: "Un compte a été créé avec cette adresse.",
     apart: "dans un e-mail à part, affiché une seule fois",
     ask_code:
       "Le code ne fonctionne que dans le navigateur où il a été demandé. Personne chez {{company}} ne le demande : ne le communiquez à personne.",
@@ -323,6 +324,7 @@ export const letters: LetterWords = {
     old_address: "L’ancienne adresse ne permet plus de se connecter.",
     open_ways:
       "La connexion fonctionne avec le mot de passe, une clé d’accès ou un service associé. Si vous n’en avez aucun, contactez {{company}}.",
+    order_received: "Merci pour votre commande.",
     password_stays: "Le mot de passe reste le même tant qu’un nouveau n’est pas choisi avec ce lien.",
     phone_code:
       "Le code montre à {{company}}, au téléphone, que c’est bien vous. Si vous n’avez pas appelé, ne le communiquez à personne, peu importe qui le demande, et prévenez {{company}}.",

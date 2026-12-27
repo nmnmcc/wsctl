@@ -873,7 +873,9 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   );
   const { customer: payer, firstAmount, addons, cancelRequests, parent, upgrades, ...rest } = service;
   const { settings } = yield* Office;
-  const { customer, money, ...paying } = payerFrom(payer, yield* Taxes.now);
+  const { customer, due, money, whole } = payerFrom(payer, yield* Taxes.now);
+  // Customers read what they pay in the end, and staff what was agreed.
+  const paying = { due: customerId === undefined ? due : whole };
   const [ending] = cancelRequests;
   const [change] = upgrades;
   const own: ServiceView = {

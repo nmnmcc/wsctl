@@ -50,4 +50,24 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("begins with the words of a template, if somebody wants that", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/mailing/new"), { waitUntil: "networkidle" }));
+      const subject = page.getByLabel("Subject", { exact: true });
+      yield* asked(() => page.getByText("Begin with a template", { exact: true }).click());
+      yield* asked(() =>
+        page
+          .getByRole("button", { name: /\(wsctl\)$/u })
+          .first()
+          .click(),
+      );
+      assert.notStrictEqual(yield* asked(() => subject.inputValue()), "");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

@@ -498,6 +498,7 @@ export const customers = {
     template: "Template",
     noTemplate: "None",
     templateHint: "Replaces the text below",
+    fromTemplate: "Begin with a template",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Recipients in the account",
     outsider: "Cannot see in the account what this email is about",

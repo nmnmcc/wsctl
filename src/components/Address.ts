@@ -162,6 +162,8 @@ export const PartFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   address: Form.Cell<Written, Whole>,
+  /** Whether it is refused if it lacks something that addresses there have. */
+  isWanted = false,
 ) => {
   const { common } = words.messages;
   return PlaceForm(h, {
@@ -188,7 +190,8 @@ export const PartFields = <M, Whole extends object>(
               const options = {
                 label: common.place[each.name],
                 autocomplete: autocomplete[each.part],
-                hint: each.isUsual && cell.value === "" ? common.usualPart : undefined,
+                hint: !isWanted && each.isUsual && cell.value === "" ? common.usualPart : undefined,
+                isDemanded: isWanted && each.isUsual,
               };
               return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
                 ? fields.select(cell, {
@@ -207,6 +210,7 @@ export const AddressFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   address: Form.Cell<Written, Whole>,
+  isWanted = false,
 ) =>
   h.div.class("stack").children(
     CountryField(h, words, fields, {
@@ -214,7 +218,7 @@ export const AddressFields = <M, Whole extends object>(
       // The areas of another country have other codes.
       set: (country) => address.set({ ...address.value, country, area: "" }),
     }),
-    PartFields(h, words, fields, address),
+    PartFields(h, words, fields, address, isWanted),
   );
 
 /** The whole address of which a form may hold only the country so far. */
@@ -254,7 +258,7 @@ export const WhereFields = <M, Whole extends object>(
         },
         { label },
       ),
-    (isDemanded || isWhole) && PartFields(h, words, fields, where),
+    (isDemanded || isWhole) && PartFields(h, words, fields, where, isDemanded),
   );
 };
 

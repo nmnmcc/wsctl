@@ -90,9 +90,11 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "供銀行應用程式掃描的 QR 碼",
-      announce: "登記轉帳",
+      announce: "已轉帳",
+      onceAnnounced: (button: string): string => `按下「${button}」後`,
+      spared: "此日期前不催款、不扣款、不暫停",
       withdraw: "撤銷登記",
-      until: "等待入帳期限",
+      until: "付款截止",
       details: "轉帳資料",
       otherWays: "其他付款方式",
     },

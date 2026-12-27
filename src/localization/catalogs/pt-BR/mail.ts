@@ -111,6 +111,8 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "acesso em duas etapas removido",
     let_in: "navegador autorizado por outro dispositivo, sem a segunda etapa",
   },
+  onceArrived: "A ativação segue assim que o pagamento chegar.",
+  withoutPassword: "A conta não tem senha. Para entrar, peça que um código seja enviado a este endereço.",
   disputeOutcome: {
     won: "A disputa foi ganha. O dinheiro fica com você.",
     takenBack:

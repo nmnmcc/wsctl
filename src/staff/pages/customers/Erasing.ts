@@ -92,7 +92,6 @@ export const Erasing = Html.component({
                   stays(titles.Transactions, kept.payments),
                 ],
                 key: ({ what }) => what,
-                isNarrow: true,
                 columns: [
                   { name: own.what, cell: ({ what }) => what },
                   { name: words.messages.document.quantity, cell: ({ many }) => many, isNumber: true },

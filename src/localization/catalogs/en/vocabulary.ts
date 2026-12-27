@@ -420,7 +420,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Failed",
   },
   closers: { requester: "Requester and staff", staff: "Staff only" },
-  ticketTurn: { yours: "Reply needed", open: "In progress", closed: "Closed" },
+  ticketTurn: { yours: "Answered", open: "Reply pending", closed: "Closed" },
   rating: { 1: "Very poor", 2: "Poor", 3: "Fair", 4: "Good", 5: "Very good" },
   serviceField: {
     product: "Product",
@@ -671,6 +671,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "Delete the account of a setup test",
     publish: "Publish changes of a product",
     handOver: "Hand over the work of a colleague",
+    compensate: "Give a customer credit after a network issue",
     daily: "Daily work",
     move: "Move files",
     backup: "Back up",

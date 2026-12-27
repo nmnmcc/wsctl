@@ -160,7 +160,7 @@ export const AccountParts = <M, Whole extends object>(
       h.div.class("order-fields").children(
         fields.text(email, {
           label: entrance.signIn.email,
-          hint: newcomer === null ? undefined : register.emailHint,
+          hint: newcomer === null ? register.accountHint : register.emailHint,
           type: "email",
           autocomplete: "email",
         }),

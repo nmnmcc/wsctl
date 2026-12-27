@@ -287,9 +287,16 @@ export const prove = Effect.fn("Credentials.prove")(function* (
 });
 
 /** Asks someone to show that an address is theirs: that with which they sign in, or another with which they want to. */
-export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (person: Person, address: Email) {
+export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (
+  person: Person,
+  address: Email,
+  opened?: Extract<Message, { readonly _tag: "VerifyEmail" }>["opened"],
+) {
   const sent = yield* makeLink(person, "verify", Duration.hours(24), address);
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "VerifyEmail", ...sent });
+  yield* mail(
+    { _tag: "PersonAt", person, address },
+    { _tag: "VerifyEmail", ...sent, ...(opened === undefined ? {} : { opened }) },
+  );
 });
 
 /** Whether someone has shown that the address is theirs with which they sign in. */

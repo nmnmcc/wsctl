@@ -38,7 +38,8 @@ knows of it.
 
 The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
-the account is one for tests where the provider tells, the last test, the settings, and the last calls.
+the account is one for tests where the provider tells, the last test, the settings, and the last calls. That of a registrar
+also says [what is left there](#what-is-left-at-a-registrar).
 
 ### Replace a key
 
@@ -486,6 +487,12 @@ as `nbg1`.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
 - To shut down asks the system of the machine to end, and so does a restart. To reinstall makes the machine anew from the
   image of the product; what was on its disk is lost.
+- Before that, customers can have a **snapshot** made, which is chosen at first. The machine is made anew once the snapshot is
+  there, and nothing is lost if none can be made. It stands on the page **Backups** of the machine, from where the customer goes
+  back to it. wsctl deletes it after as many days as **Snapshot before reinstalling, kept for** in **Settings → Orders and services**
+  says, seven at first, and all of them with the machine. Hetzner bills you for each by its size, so a machine has no more than
+  three. Without a number none are made. To go back to one, wsctl gives Hetzner no new user data, and the passwords of that day
+  count again.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 
@@ -691,7 +698,8 @@ the cores, the memory and, for containers, the disk can change with it. Proxmox 
 ### Add-ons that change an account
 
 An add-on with **Change to the account of the service** does what an option does, with the same names: a **Setting at
-the panel**, and the **Value** that it has as long as the customer has the add-on. So what used to be in a plan can be
+the panel**, chosen among those that your panels know or entered under **Other setting**, and the **Value** that it has as
+long as the customer has the add-on. So what used to be in a plan can be
 sold apart from it. Left empty, the panel is told the quantity, and the sum if the customer has several add-ons for one
 name.
 
@@ -778,6 +786,7 @@ Domain extensions**.
 | Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                      | yes, without their locks            | yes                                               |
 | Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
 | What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
+| [What is left there](#what-is-left-at-a-registrar)                             | yes                                           | yes, as US dollars                  | no                                                |
 | Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |
 | Test environment                                                               | an account of its own                         | a key of its own                    | a demo account                                    |
 
@@ -803,6 +812,17 @@ the **Reseller ID** stands in your profile there.
   postcode, the city for a missing province, the only name for a missing family name.
 - Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
   ResellerClub. NameSilo has no way to order them.
+
+### What is left at a registrar
+
+Registrations and renewals are paid from what you have paid in there. Its page below **Settings → All connections** says how
+much of that is left, as Namecheap and NameSilo tell it whenever the connection is tested, which happens every day. Beside it
+stands what the renewals of the next 30 days cost: those of active domains that are renewed by themselves, for as many years
+as each is renewed for. If that is more than what is left, **Operations → Status → Health** says so.
+
+Below are the domains that expire in these days with what each costs, and the extensions that go to this registrar with its
+price of a year. Domains are only named to staff who may see them, and prices of extensions to staff who may see the
+catalogue. Both prices are those that the registrar [told last](billing.md#prices-from-a-registrar).
 
 ### The pages of a domain
 

@@ -18,6 +18,7 @@ import * as Backups from "./Backups.ts";
 import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Comparison from "./Comparison.ts";
+import * as Compensations from "./Compensations.ts";
 import * as Credentials from "./Credentials.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
@@ -126,6 +127,7 @@ const perform = Job.match({
   EndTrial: ({ trialId }) => Trials.end(trialId),
   Publish: Products.publishDue,
   HandOver: Departures.handOver,
+  Compensate: Compensations.pay,
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -208,6 +210,7 @@ const subjectOf = Job.match({
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
   HandOver: ({ leaverId }) => Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name),
+  Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   WatchedNames: ({ names }) => Effect.succeed(Array.join(names, " ")),

@@ -1,0 +1,145 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f6cc4466-5725-4496-80ea-cfd45b8e0bcf",
+  "prevIds": [
+    "4f5a38c7-79a2-4fec-ba04-caba880b7f4d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "registrar_balances"
+      ],
+      "writes": [
+        "s|tbl|public.registrar_balances",
+        "n|tbl|public.registrar_balances",
+        "e|tbl|public.registrar_balances",
+        "n|rel|public.registrar_balances",
+        "n|type|public.registrar_balances",
+        "n|rel|public.registrar_balances_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "registrar_balances"
+      ],
+      "writes": [
+        "s|fk|public.registrar_balances.registrar_balances_registrar_registrars_name_fkey",
+        "n|fk|public.registrar_balances.registrar_balances_registrar_registrars_name_fkey",
+        "e|fk|public.registrar_balances.registrar_balances_registrar_registrars_name_fkey",
+        "n|con|public.registrar_balances.registrar_balances_registrar_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.registrar_balances",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.registrar_balances.registrar",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "registrar_balances",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_balances",
+        "name": "registrar",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_balances",
+        "name": "balance",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_balances",
+        "name": "read_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_balances",
+        "name": "registrar_balances_registrar_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "registrar"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_balances",
+        "name": "registrar_balances_pkey",
+        "columns": [
+          "registrar"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
