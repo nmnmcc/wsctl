@@ -125,7 +125,7 @@ interface Shopper {
 export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
 
 /** A visitor pays in the currency that they have chosen, if it is on offer, and a customer in that of the account. */
-const shopperOf = Effect.fn("Store.shopperOf")(function* ({
+export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
   customerId,
   language,
   currency: wanted,

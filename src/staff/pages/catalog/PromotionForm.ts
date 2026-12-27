@@ -250,11 +250,11 @@ export const PromotionInputs = <M, Whole extends object>(
         isForDomains: domains !== null,
         maxUses,
         currencies,
-        products: Array.flatMap(shelves.products, ({ id, name, prices, status }) => {
+        products: Array.flatMap(shelves.products, ({ id, name, parents, prices, status }) => {
           const cycles = Array.map(prices, Struct.get("cycle"));
           return status === "retired" || Array.isReadonlyArrayEmpty(cycles)
             ? []
-            : [{ id, name: words.translate(name), cycles }];
+            : [{ id, name: words.translate(name), cycles, parents }];
         }),
       },
     }),

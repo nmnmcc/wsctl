@@ -299,6 +299,7 @@ export const hooks: StaffTexts["hooks"] = {
     TaskPostponed: "Tâche automatique reportée",
     DailyWorkOrdered: "Travaux quotidiens lancés à la main",
     ReportsSent: "Rapports envoyés",
+    ExportDownloaded: "Export téléchargé",
     BooksHandedOver: "Comptabilité remise",
     BooksTakenBack: "Remise de la comptabilité annulée",
     TaxReturnFiled: "Déclaration de taxes déposée",

@@ -90,7 +90,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       NeedsOfStaff,
       "reports",
     ),
-    /** All rows of an export, in the language of whoever asks. */
+    /** All rows of an export, in the language of whoever asks. The log and the export say who took them. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
     /**
      * What goes out by itself: reports and exports as a mail, how often and to whom. Only those are in it of which the

@@ -773,6 +773,11 @@ export const exports = snakeCase.table("exports", {
   kind: text().$type<ExportKind>().notNull(),
   columns: json(Schema.Array(ExportColumn)).notNull(),
   filters: json(Schema.Array(Filter)).notNull(),
+  /** When somebody took its file last, and who that was. */
+  downloadedAt: instant(),
+  downloadedBy: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
 });
 
 /** Reports and exports that go out by themselves as one mail again and again. */

@@ -336,8 +336,9 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       error,
     }).annotate(NeedsOfStaff, "reports.promotions"),
     /**
-     * Tells what a promotion would do to the price of one product or domain, before it is there. Whether somebody may use
-     * it, by its days or as a customer, is not looked at.
+     * Tells what a promotion would do to an order, before it is there: what each thing costs first, with the taxes, and
+     * what the renewals cost. The order is one that somebody might place on a day, a customer or somebody new. If they
+     * could not use it, the answer says why, with the prices without it.
      */
     HttpApiEndpoint.post("tryPromotion", "/promotion-trials", {
       payload: PromotionTrial,

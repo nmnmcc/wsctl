@@ -134,6 +134,8 @@ export const reports: StaffTexts["reports"] = {
   exports: {
     empty: "Keine Exporte",
     kind: "Inhalt",
+    lastDownload: "Letzter Abruf",
+    sent: { regularly: "Regelmäßig versendet", never: "Nicht regelmäßig versendet" },
     kinds: {
       customers: "Kundenkonten",
       domains: "Domains",

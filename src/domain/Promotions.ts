@@ -3,13 +3,13 @@ import { Array, Effect, Predicate, Schema, SchemaTransformation, String, Struct 
 
 import { Amount, sum, times, zero } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
-import { Cycle } from "./Cycle.ts";
+import { Cycle, Recurring } from "./Cycle.ts";
 import { Discount, DiscountKind } from "./Discount.ts";
 import { Rule } from "./Errors.ts";
-import { CustomerGroupId, ProductId, PromotionId } from "./Ids.ts";
+import { CustomerGroupId, CustomerId, ProductId, PromotionId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
-import { CurrencyCode, Extension, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, CurrencyCode, Extension, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { normalized } from "./Unicode.ts";
 import { DomainKind } from "./Vocabulary.ts";
@@ -208,16 +208,39 @@ export type PromotionUse = typeof PromotionUse.Type;
 export const PromotionStop = Schema.Struct({ isStopped: Schema.Boolean });
 export type PromotionStop = typeof PromotionStop.Type;
 
-/** What a promotion would do to one thing that somebody orders, before anybody can use it. */
+/** So much can be in a cart that is only tried. */
+const tried = Schema.isMaxLength(10);
+
+/** An order that somebody might place, and a promotion that nobody can use yet. */
 export const PromotionTrial = Schema.Struct({
+  /** What it takes off, and who can use it when. How often it was used already does not count. */
   promotion: Schema.Struct(
-    Struct.pick(PromotionInput.fields, ["cycles", "discount", "domains", "products", "recurring", "renewals"]),
+    Struct.pick(PromotionInput.fields, [
+      "cycles",
+      "discount",
+      "domains",
+      "endsOn",
+      "groups",
+      "newCustomersOnly",
+      "presentCustomersOnly",
+      "products",
+      "recurring",
+      "renewals",
+      "startsOn",
+    ]),
   ),
-  item: Schema.TaggedUnion({
-    Product: { product: ProductId, cycle: Cycle },
-    Domain: { extension: Extension, kind: DomainKind, years: Schema.Int },
+  /** Who orders: one of the customers, or somebody new. */
+  buyer: Schema.TaggedUnion({
+    Customer: { customerId: CustomerId },
+    /** Without a country, they pay the taxes that people in the country of the operator do. */
+    Newcomer: { country: Schema.NullOr(CountryCode), currency: CurrencyCode },
   }),
-  currency: CurrencyCode,
+  /** The day on which they order. */
+  on: CalendarDate,
+  products: Schema.Array(Schema.Struct({ productId: ProductId, cycle: Cycle, addons: Schema.Array(ProductId) })).check(
+    tried,
+  ),
+  domains: Schema.Array(Schema.Struct({ extension: Extension, kind: DomainKind, years: Schema.Int })).check(tried),
 });
 export type PromotionTrial = typeof PromotionTrial.Type;
 
@@ -227,19 +250,43 @@ export const PromotionTrialResult = Schema.Struct({
   currency: Currency,
   /** Why it takes nothing off, if so. */
   rule: Schema.NullOr(Rule),
-  /** The price of the first period, with a period of full length. */
-  first: Schema.Struct(Lowered),
-  /** The setup fee, if there is one. */
-  setup: Schema.NullOr(Schema.Struct(Lowered)),
-  /** What the renewals cost, counted from 1. Nothing for what is paid once. */
-  renewals: Schema.Array(Schema.Struct({ from: Schema.Int, until: Schema.NullOr(Schema.Int), ...Lowered })),
+  /** What is paid first for each thing in the cart, an add-on after its product. */
+  items: Schema.Array(
+    Schema.Struct({
+      what: Schema.TaggedUnion({
+        Product: { name: TranslatedLine, cycle: Cycle },
+        Domain: { extension: Extension, kind: DomainKind, years: Schema.Int },
+      }),
+      ...Lowered,
+      /** How much of the list price is a setup fee. */
+      setup: Amount,
+    }),
+  ),
+  /** The taxes on all of that, and whether the prices include them. */
+  taxes: Schema.Array(Schema.Struct({ name: Schema.String, amount: Amount })),
+  taxInclusive: Schema.Boolean,
+  total: Amount,
+  /** What the renewals of all services with the same cycle cost, the first ones first. Domains are not among them. */
+  renewals: Schema.Array(
+    Schema.Struct({
+      cycle: Recurring,
+      /** How many of them cost that, or nothing if all others do. */
+      times: Schema.NullOr(Schema.Int),
+      /** When the first of them is due, and the last one. */
+      from: CalendarDate,
+      until: Schema.NullOr(CalendarDate),
+      ...Lowered,
+    }),
+  ),
 });
 export type PromotionTrialResult = typeof PromotionTrialResult.Type;
 
 /** The most that a promotion takes off one such order and all its renewals. Nothing, if that has no end. */
-export const mostOff = ({ first, renewals, setup }: PromotionTrialResult): Amount | null =>
-  Array.some(renewals, ({ off, until }) => until === null && off > 0)
+export const mostOff = ({ items, renewals }: PromotionTrialResult): Amount | null =>
+  Array.some(renewals, ({ off, times: count }) => count === null && off > 0)
     ? null
-    : Array.reduce(renewals, sum(first.off, setup?.off ?? zero), (total, { from, off, until }) =>
-        until === null ? total : sum(total, times(off, until - from + 1)),
+    : Array.reduce(
+        renewals,
+        Array.reduce(items, zero, (total, { off }) => sum(total, off)),
+        (total, { off, times: count }) => (count === null ? total : sum(total, times(off, count))),
       );
