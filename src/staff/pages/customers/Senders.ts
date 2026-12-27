@@ -25,8 +25,8 @@ type Written = typeof Sender.Encoded;
 const asWritten = ({ address, name }: Written): string =>
   address === null ? (name ?? "") : name === null ? address : `${name} <${address}>`;
 
-/** What stands for it while one chooses. */
-const keyOf = ({ address, name }: Written): string => Array.join([name ?? "", address ?? ""], "\n");
+/** What stands for it while one chooses. That of the usual one is not empty either, as an empty choice is none. */
+const keyOf = ({ address, name }: Written): string => `${name ?? ""} <${address ?? ""}>`;
 
 const Offered = Html.component({
   name: "OfferedSenders",
