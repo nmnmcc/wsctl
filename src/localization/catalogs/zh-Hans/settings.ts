@@ -307,6 +307,7 @@ export const settings: Messages["settings"] = {
     suggestedExtensions: { label: "用于推荐的后缀", help: "每行一个，最多 20 个" },
     keepIncomingMails: { label: "保留收到的邮件" },
     askForReleases: { label: "向 GitHub 查询新版本" },
+    askForPlugins: { label: "向 npm 查询插件新版本" },
     watchServers: { label: "每分钟检查服务器" },
     lookAtDomains: { label: "每天检查域名" },
     bookAccounts: { label: "账簿科目" },

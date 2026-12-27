@@ -967,12 +967,15 @@ export const setup: StaffTexts["setup"] = {
     type: "Type",
     from: "Origine",
     version: "Version",
+    updates: "À mettre à jour",
+    updateTo: (version: string): string => `Passer à ${version}`,
+    unfit: "Demande une autre version de wsctl",
     packed: "Paquet",
     brings: "Contenu",
     hears: "Événements",
     failedAt: "Dernier échec",
     failures: "Échecs en 30 jours",
-    source: { bundled: "Fournie", npm: "npm", directory: "Répertoire" },
+    source: { bundled: "Fournie", npm: "npm", archive: "Archive", directory: "Répertoire" },
     on: "Activée",
     failing: (count: Count) =>
       plural(count, {

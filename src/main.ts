@@ -36,6 +36,7 @@ import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
+import { PluginReleases } from "#server/PluginReleases";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import * as Scaffold from "#server/plugins/Scaffold";
@@ -83,6 +84,7 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
       Thread.layer,
       Layer.provideMerge(Internet.layer, NodeDns.layer),
       Releases.layer,
+      PluginReleases.layer,
     ),
   ),
   Layer.provideMerge(core),

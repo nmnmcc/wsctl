@@ -78,7 +78,14 @@ export const TaskTable = <M>(
 const hostOf = (address: string): string => new URL(address).host;
 
 /** The rules that let wsctl ask others, in the order in which it does so most often. */
-const requests = ["watchServers", "lookAtDomains", "askForReleases", "ratesDaily", "askForLeaks"] as const;
+const requests = [
+  "watchServers",
+  "lookAtDomains",
+  "askForReleases",
+  "askForPlugins",
+  "ratesDaily",
+  "askForLeaks",
+] as const;
 type Request = (typeof requests)[number];
 
 /** Whom one of them asks, how often, and when that was last. */
@@ -95,7 +102,7 @@ export const RequestTable = <M>(
   { settings: { setting }, setup }: StaffTexts,
   fields: Fields.Fields<M, Values>,
   values: Pick<Values, Request>,
-  { domains, rates, releases, servers }: Outgoing.OutgoingRequests,
+  { domains, plugins, rates, releases, servers }: Outgoing.OutgoingRequests,
 ) => {
   const { requests: own } = setup;
   const { format } = words;
@@ -108,6 +115,7 @@ export const RequestTable = <M>(
     },
     lookAtDomains: { whom: own.names(format.count(domains.names)), every: everyDay, last: domains.askedAt },
     askForReleases: { whom: hostOf(Outgoing.releases), every: everyDay, last: releases.askedAt },
+    askForPlugins: { whom: hostOf(Outgoing.plugins), every: everyDay, last: plugins.askedAt },
     ratesDaily: {
       whom: hostOf(Outgoing.exchangeRates),
       every: everyDay,

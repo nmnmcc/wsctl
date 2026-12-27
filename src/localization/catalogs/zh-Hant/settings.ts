@@ -304,6 +304,7 @@ export const settings: Messages["settings"] = {
     suggestedExtensions: { label: "用於推薦的網域後綴", help: "每行一個，最多 20 個" },
     keepIncomingMails: { label: "保留收到的郵件" },
     askForReleases: { label: "向 GitHub 查詢新版本" },
+    askForPlugins: { label: "向 npm 查詢外掛程式新版本" },
     watchServers: { label: "每分鐘檢查伺服器" },
     lookAtDomains: { label: "每天檢查網域" },
     bookAccounts: { label: "帳簿科目" },

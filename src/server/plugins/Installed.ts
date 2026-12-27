@@ -6,26 +6,12 @@
 import { findPackageJSON, registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import {
-  Array,
-  Config,
-  Data,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Predicate,
-  Result,
-  Schema,
-  SemVer,
-  SemVerRange,
-  String,
-} from "effect";
+import { Array, Config, Data, Effect, FileSystem, Option, Path, Predicate, Result, Schema, String } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import packageJson from "../../../package.json" with { type: "json" };
 import * as Variables from "../Variables.ts";
 import { bundled } from "./Bundled.ts";
+import { Peers, unfit } from "./Fit.ts";
 import * as Loader from "./Loader.ts";
 
 /** A plugin as `WSCTL_PLUGINS` names it: a package with a version or range, or the absolute path of a directory. */
@@ -45,6 +31,9 @@ const parse = (entry: string): Named =>
         },
       );
 
+/** Whether npm has the package under its name. One that is named by where it lies, such as `file:/srv/pay.tgz`, may be another one there. */
+const isPublished = ({ wanted }: Extract<Named, { readonly _tag: "Package" }>): boolean => !/[:/]/u.test(wanted);
+
 /** What the operator names, in that order. */
 export const named = Config.map(Variables.plugins.config, Array.map(parse));
 
@@ -57,7 +46,7 @@ const Manifest = Schema.Struct({
   version: Schema.String,
   main: Schema.optionalKey(Schema.String),
   exports: Schema.optionalKey(Schema.Unknown),
-  peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  ...Peers.fields,
 });
 type Manifest = typeof Manifest.Type;
 
@@ -70,20 +59,6 @@ const entryOf = ({ exports, main }: Manifest): string => {
     if (Predicate.isString(chosen)) return chosen;
   }
   return main ?? "index.js";
-};
-
-/** Why the plugin does not fit this version of wsctl, if it does not. */
-const unfit = ({ peerDependencies }: Manifest): Option.Option<string> => {
-  const range = peerDependencies?.["@nmnmcc/wsctl"];
-  if (range === undefined) return Option.some("It does not name @nmnmcc/wsctl among its peer dependencies.");
-  return Result.match(SemVerRange.parse(range), {
-    onFailure: ({ message }) =>
-      Option.some(`It names the versions of @nmnmcc/wsctl that it works with wrong: ${message}`),
-    onSuccess: (wanted) =>
-      SemVerRange.matches(wanted, SemVer.parseUnsafe(packageJson.version))
-        ? Option.none()
-        : Option.some(`It wants @nmnmcc/wsctl ${range}, and this is ${packageJson.version}.`),
-  });
 };
 
 /** Whether a specifier names a package or something of it. */
@@ -110,7 +85,7 @@ const read = (origin: string, root: string, source: Loader.Candidate["source"]) 
     const manifest = yield* files.readFileString(path.join(root, "package.json")).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest))),
       Effect.mapError(() =>
-        source === "npm"
+        source !== "directory"
           ? `It is not installed at ${root}. Run wsctl plugins install.`
           : `There is no package.json that can be read at ${root}.`,
       ),
@@ -157,7 +132,7 @@ export const installed = Effect.gen(function* () {
   return yield* Effect.forEach(wanted, (plugin) =>
     plugin._tag === "Directory"
       ? read(plugin.path, plugin.path, "directory")
-      : read(plugin.name, path.join(into, "node_modules", plugin.name), "npm"),
+      : read(plugin.name, path.join(into, "node_modules", plugin.name), isPublished(plugin) ? "npm" : "archive"),
   );
 });
 
