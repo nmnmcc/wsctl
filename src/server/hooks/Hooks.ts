@@ -34,7 +34,7 @@ import { refuse } from "../Ledger.ts";
 import { secretPrefix } from "../modules/Channels.ts";
 import { asked, audit, first, known } from "../Operation.ts";
 import * as Secrets from "../Secrets.ts";
-import { Reach } from "../security/Reach.ts";
+import { isBarred, Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
 import { requireOwn } from "../Staff.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
@@ -52,16 +52,25 @@ export const destinationOf = ({ destination }: Pick<typeof hooks.$inferSelect, "
     Effect.flatMap((text) => Effect.orDie(decode(Redacted.value(text)))),
   );
 
-const isEncrypted = (destination: Destination): boolean => {
-  if (!("url" in destination)) return true;
+/** The address that somebody has typed in, if it is one of those. */
+const addressOf = (destination: Destination): URL | null => {
+  if (!("url" in destination)) return null;
   const { url } = destination;
-  return URL.parse(Redacted.isRedacted(url) ? Redacted.value(url) : url)?.protocol === "https:";
+  return URL.parse(Redacted.isRedacted(url) ? Redacted.value(url) : url);
 };
 
-/** An address without encryption is only for the network of the operator, if hooks may lead there at all. */
+/**
+ * An address without encryption is only for the network of the operator, if hooks may lead there at all. Whoever enters one to
+ * which nothing would ever go learns it now, and not from the first event.
+ */
 const seal = Effect.fnUntraced(function* (destination: Destination) {
-  const { isWider } = yield* Reach;
-  if (!isWider && !isEncrypted(destination)) return yield* refuse("hook_not_encrypted");
+  const { admits, isWider } = yield* Reach;
+  const address = addressOf(destination);
+  if (address !== null) {
+    const isEncrypted = address.protocol === "https:";
+    if (!isWider && !isEncrypted) return yield* refuse("hook_not_encrypted");
+    if (isBarred(admits, address.hostname, isEncrypted)) return yield* refuse("hook_out_of_reach");
+  }
   const text = yield* Effect.orDie(encode(destination));
   return yield* Vault.use((vault) => vault.seal("hook", Redacted.make(text)));
 });

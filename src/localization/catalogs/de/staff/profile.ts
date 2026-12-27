@@ -36,7 +36,8 @@ export const profile: StaffTexts["profile"] = {
     },
   },
   keys: {
-    manual: "API-Referenz (OpenAPI)",
+    manual: "API-Referenz",
+    openapi: "OpenAPI-Dokument",
     add: "Neuer Schlüssel",
     description: "Zweck",
     days: "Gültigkeit",

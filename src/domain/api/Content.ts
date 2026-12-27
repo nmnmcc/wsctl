@@ -94,8 +94,16 @@ export class ContentApi extends HttpApiGroup.make("content")
       success: Download,
       error: guarded,
     }),
-    /** A picture that stands in an announcement or an article. */
-    HttpApiEndpoint.get("picture", "/pictures/:id", { params: { id: PictureId }, success: Download, error }),
+    /**
+     * A picture that stands in an announcement or an article. Another one can take its place at the same address. `since`
+     * changes nothing in the answer: with the moment from which on this one is there, a browser does not show the former one.
+     */
+    HttpApiEndpoint.get("picture", "/pictures/:id", {
+      params: { id: PictureId },
+      query: { since: Schema.optionalKey(Schema.DateTimeUtcFromString) },
+      success: Download,
+      error,
+    }),
     /** What disturbs the operation, and what will. What begins first comes first. */
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
       query,

@@ -211,7 +211,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Only one invoice per payment",
   nothing_to_invoice: "Nothing to invoice",
   link_expired: "Link expired or already used",
-  entry_links_off: "Sign-in links turned off for this account",
+  entry_links_off: "Sign-in links turned off for all customers (Settings → Sign-in and security)",
+  entry_links_refused: "Sign-in links not allowed by the customer for this account",
   sign_in_expired: "Sign-in expired or started in another browser",
   not_let_in: "Not approved yet, or too late",
   elsewhere_failed: "Identity not confirmed by the service",
@@ -219,12 +220,13 @@ export const rule: Messages["rule"] = {
   application_unknown: "Application not set up here, or redirect URL not registered",
   phone_pin_off: "Phone PINs turned off",
   phone_pin_wrong: "Wrong phone PIN",
-  module_refused: "Rejected by the panel, registrar, payment provider, mail server or storage",
+  module_refused: "Rejected by the panel, registrar, payment provider, mail server, storage or other system",
   module_settings_incomplete: "Setting or secret missing",
   module_unavailable: "Not supported by the panel, registrar, mail server or storage",
-  module_unreachable: "Panel, registrar, payment provider, mail server or storage not reachable",
+  module_unreachable: "Panel, registrar, payment provider, mail server, storage or other system not reachable",
   plugin_refused: "Rejected by a plugin; nothing changed",
   hook_not_encrypted: "Address without https://",
+  hook_out_of_reach: "Address outside the internet, not in WSCTL_REACHABLE_NETWORKS",
   only_staff: "Only possible for staff",
   number_given: "Number not above the last one issued",
   numbers_alike: "Same number format for two types of document",
@@ -255,7 +257,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "Payment declined",
   payment_by_processor: "Payment reported by the payment provider; only the note can change",
   payment_handed_over: "Payment already handed over to the accountant; only the note can change",
-  payment_in_future: "Payment date in the future",
+  payment_in_future: "Payment date later than today",
   payment_refunded: "Part of the payment was refunded; its amount is final",
   payment_without_reference: "Reference of the bank or payment provider missing",
   payment_under_way: "Payment for this invoice already under way",
@@ -382,7 +384,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "No longer exists",
+  missing: "Does not exist",
   reused: "Idempotency-Key already used for another request",
   unauthorized: {
     unknown: "Not signed in",

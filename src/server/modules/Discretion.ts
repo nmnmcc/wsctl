@@ -35,12 +35,20 @@ export const without = (known: unknown, text: string): string =>
 /** A driver fails with nothing else, as the types of all drivers say. */
 const isCall = (value: unknown): value is Effect.Effect<unknown, ModuleError> => Effect.isEffect(value);
 
+const isOfModule = Schema.is(ModuleError);
+
+/** What wsctl itself refuses repeats nothing that a driver was told. */
 const discreetly = (call: Effect.Effect<unknown, ModuleError>, known: unknown) =>
-  Effect.mapError(
-    call,
-    ({ certificate, detail, reason }) =>
-      new ModuleError({ reason, detail: without(known, detail), ...(certificate !== undefined && { certificate }) }),
-  );
+  Effect.mapError(call, (error) => {
+    if (!isOfModule(error)) return error;
+    const { cause, certificate, detail, reason } = error;
+    return new ModuleError({
+      reason,
+      detail: without(known, detail),
+      ...(cause !== undefined && { cause }),
+      ...(certificate !== undefined && { certificate }),
+    });
+  });
 
 /** The same driver, with each of its calls as `around` makes it, which learns what the call was given. */
 export const surrounded = <Driver extends object>(

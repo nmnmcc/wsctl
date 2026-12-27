@@ -4,7 +4,7 @@
  * begin with the newest entry. One that people put in order themselves says by
  * what, and then the place where a part begins names that order too.
  */
-import { Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Schema, SchemaTransformation, Struct } from "effect";
 
 /** How many entries a part has. */
 export const size = 50;
@@ -63,8 +63,14 @@ export const ordering = <const Traits extends { readonly [Name in keyof Traits]:
   /** The order that nobody has asked for. */
   readonly usual: { readonly by: keyof Traits & string; readonly isDescending: boolean };
 }) => {
-  const By = Schema.Literals(Struct.keys(traits));
-  const Order = Schema.TemplateLiteralParser([Schema.Literals(["", "-"]), By]).pipe(
+  const names = Struct.keys(traits);
+  const By = Schema.Literals(names);
+  // Whoever asks for an order that there is not is told all that there are.
+  const Order = Schema.Literals(Array.flatMap(names, (by) => [by, `-${by}` as const])).pipe(
+    Schema.decodeTo(
+      Schema.TemplateLiteralParser([Schema.Literals(["", "-"]), By]),
+      SchemaTransformation.passthrough({ strict: false }),
+    ),
     Schema.decodeTo(
       Schema.Struct({ by: By, isDescending: Schema.Boolean }),
       SchemaTransformation.transform({
@@ -73,7 +79,13 @@ export const ordering = <const Traits extends { readonly [Name in keyof Traits]:
       }),
     ),
   );
-  const Place = Schema.TemplateLiteralParser([Order, "~", Schema.String, "~", EntryId]).pipe(
+  const Place = Schema.String.check(
+    Schema.isPattern(/^[^~]+~[^]*~[\da-f-]{36}$/, { expected: "what next says in the part of the list before" }),
+  ).pipe(
+    Schema.decodeTo(
+      Schema.TemplateLiteralParser([Order, "~", Schema.String, "~", EntryId]),
+      SchemaTransformation.passthrough({ strict: false }),
+    ),
     Schema.decodeTo(
       Schema.Struct({ order: Schema.toType(Order), value: Schema.String, id: EntryId }).check(
         Schema.makeFilter(({ order, value }) => isWritten(traits[order.by], value), {

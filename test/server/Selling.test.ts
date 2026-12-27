@@ -4,7 +4,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 import type { Recurring } from "#domain/Cycle";
 import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { Assortment, Choosable, type Sale, SoldCart } from "#domain/Selling";
+import { Assortment, Choosable, type Sale, SoldCart, type SoldProduct } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
@@ -48,11 +48,12 @@ const sell = (id: CustomerId, wanted: Wanted, values: Partial<Sale> = {}) =>
     );
   });
 
-const sold = (
-  productId: ProductId,
-  cycle?: Recurring,
-  values: Partial<(typeof SoldCart.Encoded)["products"][number]> = {},
-) => ({ ...World.cartProduct(productId, cycle), addons: [], fees: null, ...values });
+const sold = (productId: ProductId, cycle?: Recurring, values: Partial<typeof SoldProduct.Encoded> = {}) => ({
+  ...World.cartProduct(productId, cycle),
+  addons: [],
+  fees: null,
+  ...values,
+});
 
 const servicesOf = (customerId: CustomerId) =>
   Effect.map(inquiry(ServiceList.list({ customerId })), Struct.get("entries"));

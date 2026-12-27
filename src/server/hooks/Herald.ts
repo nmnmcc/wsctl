@@ -25,6 +25,7 @@ import { hear, type Jobs, tell } from "../Jobs.ts";
 import { balanceOf } from "../Ledger.ts";
 import { Herald, known, type News, Office, officeWording } from "../Operation.ts";
 import { Listeners } from "../plugins/Loader.ts";
+import { Registry } from "../plugins/Registry.ts";
 import { itemName } from "../Reference.ts";
 import { type Site, staffFailurePage, staffFindingsPage, staffPage } from "../Site.ts";
 
@@ -264,10 +265,16 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const services = yield* Effect.context<Database | Jobs | Site>();
     const listeners = yield* Listeners;
+    const { connector: connectors } = yield* Registry;
+    /** What each plugin listens for by itself, and what each connector does. No two of them have the same name. */
+    const ears = [
+      ...Array.map([...listeners], ([name, { hears }]) => ({ name, hears })),
+      ...Array.map([...connectors.values()], ({ name, nature: { hears } }) => ({ name, hears })),
+    ];
     const toPlugins = ({ activity, customerId, id }: News) =>
       Effect.forEach(
-        Array.filter([...listeners], ([, { hears }]) => Array.some(hears, (name) => name === activity._tag)),
-        ([plugin]) => hear(plugin, id, customerId),
+        Array.filter(ears, ({ hears }) => Array.some(hears, (name) => name === activity._tag)),
+        ({ name }) => hear(name, id, customerId),
         { discard: true },
       );
     const toHooks = Effect.fnUntraced(function* (news: News) {

@@ -64,6 +64,7 @@ export const account = {
     consequence: "The next sign-in there asks again",
   },
   consent: {
+    asks: (name: string, host: string) => `Sign-in to ${name} (${host}) with this account`,
     sent: "Data sent",
     id: "ID",
     allow: "Allow",

@@ -58,6 +58,15 @@ export class FollowingApi extends HttpApiGroup.make("following")
 
 const token = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(600))) };
 
+const OneClick = Schema.Struct({ "List-Unsubscribe": Schema.Literal("One-Click") });
+
+/** What a mail program sends to end mails, in either of the formats that RFC 8058 has for it. A page has nothing to say. */
+const ending = [
+  Schema.Null,
+  OneClick.pipe(HttpApiSchema.asFormUrlEncoded()),
+  OneClick.pipe(HttpApiSchema.asMultipart({ maxParts: 1, maxFieldSize: "1 KiB", maxTotalSize: "4 KiB" })),
+] as const;
+
 /**
  * Begins and ends the mails that somebody gets without signing in. Programs that read mail end them when their user says
  * so (RFC 8058). Those that only know how to open a link are led to the page where the reader does it.
@@ -67,7 +76,7 @@ export class NewsApi extends HttpApiGroup.make("news")
     /** Leads to the page on which somebody unsubscribes, as mail programs open the link of a mail. */
     HttpApiEndpoint.get("showUnsubscribe", "/unsubscribe/:token", { params: token, success: HttpApiSchema.Empty(302) }),
     /** Sends somebody no more news and offers, or no more mails about the network. The link of a mail is enough for that. */
-    HttpApiEndpoint.post("unsubscribe", "/unsubscribe/:token", { params: token, error }),
+    HttpApiEndpoint.post("unsubscribe", "/unsubscribe/:token", { params: token, payload: ending, error }),
     /** What the reader of a mail gets at their address, and may end or choose anew with the link in it. `null` for a wrong link. */
     HttpApiEndpoint.get("subscription", "/subscriptions/:token", {
       params: token,

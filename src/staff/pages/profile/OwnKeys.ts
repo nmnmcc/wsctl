@@ -7,14 +7,12 @@ import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
-import { openapiPath } from "#domain/api/StaffSide";
-import { addressIn } from "#domain/Site";
 
 import { KeyList } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListOwnKeys } from "./Keys.ts";
+import { ListOwnKeys, Manuals } from "./Keys.ts";
 
 export const OwnKeys = Html.component({
   name: "OwnKeys",
@@ -36,7 +34,7 @@ export const OwnKeys = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.NewKey.href() }),
-            h.p(h.a.attrs({ href: addressIn(visit.site, openapiPath), rel: "external" }).children(own.manual)),
+            Manuals(h, texts, visit.site),
             Loaded(h, words, h.queries.keys, (keys) =>
               KeyList(h, words, texts, keys, {
                 label: titles.OwnKeys,

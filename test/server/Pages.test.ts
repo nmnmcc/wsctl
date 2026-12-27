@@ -18,6 +18,7 @@ import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerRespon
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
+import { CustomerRoute } from "#customer/routes";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { BackupStep, nameOf } from "#domain/Backups";
 import { FieldKey } from "#domain/CustomFields";
@@ -62,7 +63,38 @@ const shownTo = Effect.fnUntraced(function* (admin: AdminId, path: string) {
   return yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
 });
 
+/** Where a page sends whoever has a session, if it sends them anywhere. */
+const ledTo = Effect.fnUntraced(function* (token: Redacted.Redacted, path: string) {
+  const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+  const response = yield* Effect.provideService(
+    answer,
+    HttpServerRequest.HttpServerRequest,
+    HttpServerRequest.fromWeb(
+      new Request(new URL(path, "https://my.example.com"), {
+        headers: { "accept-language": "en", cookie: `${customerCookie.key}=${Redacted.value(token)}` },
+      }),
+    ),
+  );
+  return HttpServerResponse.toWeb(response).headers.get("location");
+});
+
 layer(services)("A page", (test) => {
+  test.effect("has whoever came in by a link show who they are before it speaks of them to another program", () =>
+    Effect.gen(function* () {
+      const { id, ownerId } = yield* World.addCustomer();
+      const consent = "/consent?request=sealed";
+      const signIn = CustomerRoute.SignIn.href({ search: { next: consent } });
+      const byLink = yield* operation(Sessions.beginByLink(ownerId, id));
+      assert.strictEqual(yield* ledTo(byLink, consent), signIn);
+      assert.isNull(yield* ledTo(byLink, signIn));
+      // They are signed in all the same, and have nothing else to look for there.
+      assert.strictEqual(yield* ledTo(byLink, CustomerRoute.SignIn.href()), "/");
+      const themselves = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"]));
+      assert.isNull(yield* ledTo(themselves, consent));
+      assert.strictEqual(yield* ledTo(themselves, signIn), "/");
+    }),
+  );
+
   test.effect("is whole, however long the database takes", () =>
     Effect.gen(function* () {
       yield* World.addProduct({ prices: { monthly: 500 }, values: { name: { en: "Slow but sure" } } });

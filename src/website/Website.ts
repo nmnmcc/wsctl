@@ -2,7 +2,7 @@
 import { Array, Effect, Fiber, FileSystem, Path, Schema } from "effect";
 
 import * as Demo from "#demo/Demo";
-import { contract } from "#server/http/Contract";
+import { contract, sideOf } from "#server/http/Contract";
 import { sheetOf, usual } from "#style/Colors";
 
 import * as Colours from "./Colours.ts";
@@ -71,8 +71,11 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   yield* style(directory, classesOf(Array.map(files, ({ html }) => html)));
   yield* write("colors.css", sheetOf(usual));
   yield* write("sitemap.xml", sitemap(sheets));
-  yield* write("docs/api/openapi.json", yield* encode(yield* contract));
-  yield* index(directory);
+  const whole = yield* contract({ url: "https://my.example.com", description: "Yours, as WSCTL_URL names it" });
+  yield* write("docs/api/openapi.json", yield* encode(whole));
+  yield* write("docs/api/openapi/staff.json", yield* encode(sideOf("staff", whole)));
+  yield* write("docs/api/openapi/customers.json", yield* encode(sideOf("customers", whole)));
+  yield* index(directory, own);
   yield* Fiber.join(trial);
 });
 

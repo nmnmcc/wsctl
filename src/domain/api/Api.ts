@@ -2,6 +2,7 @@
 import { HttpApi } from "effect/http-api";
 
 import { CustomerSide } from "./CustomerSide.ts";
+import { exactly } from "./Protocol.ts";
 import type { GroupsOf } from "./Side.ts";
 import { StaffSide } from "./StaffSide.ts";
 
@@ -10,6 +11,7 @@ const all: HttpApi.HttpApi<"wsctl", GroupsOf<typeof CustomerSide> | GroupsOf<typ
   .addHttpApi(StaffSide)
   // What stands in an address is short, so that all that is wrong with it is found at once.
   .annotate(HttpApi.ParamsParseOptions, { errors: "all" })
-  .annotate(HttpApi.QueryParseOptions, { errors: "all" });
+  .annotate(HttpApi.QueryParseOptions, { ...exactly, errors: "all" })
+  .annotate(HttpApi.PayloadParseOptions, exactly);
 
 export class Api extends all {}

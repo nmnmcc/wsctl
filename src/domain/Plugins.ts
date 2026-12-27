@@ -15,6 +15,13 @@ export const schemaOf = (plugin: string): string => String.replaceAll(plugin, "-
 export const PluginSource = Schema.Literals(["bundled", "npm", "directory"]);
 export type PluginSource = typeof PluginSource.Type;
 
+const Failures = {
+  /** When a call of it failed last, which the log of calls tells about. */
+  failedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How many calls of it have failed within the last 30 days, each time that they were tried again included. */
+  failures: Schema.Int,
+};
+
 /** A plugin that is loaded. */
 export const PluginView = Schema.Struct({
   name: ModuleName,
@@ -28,14 +35,13 @@ export const PluginView = Schema.Struct({
       name: ModuleName,
       kind: ModuleKind,
       label: Words,
-      /** When a call of it failed last, which the log of calls tells about. */
-      failedAt: Schema.NullOr(Schema.DateTimeUtc),
-      /** How many calls of it have failed within the last 30 days. */
-      failures: Schema.Int,
+      ...Failures,
     }),
   ),
-  /** What it is told of when it has happened. */
+  /** What it is told of when it has happened, besides what its connectors are told of. */
   hears: Schema.Array(EventName),
+  /** How it has dealt with that. */
+  hearing: Schema.Struct(Failures),
   /** Whether it is asked for anything. One that is off keeps its settings and tables. */
   enabled: Schema.Boolean,
 });
