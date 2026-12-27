@@ -211,6 +211,8 @@ export const setup: StaffTexts["setup"] = {
       revenue: "Erlöse nach Steuersatz",
       rate: "Steuersatz",
       account: "Konto",
+      taxAccount: "Steuerkonto",
+      taxAccountHint: "Leer: das für alle Steuern",
       addRate: "Steuersatz hinzufügen",
       untaxed: "Steuerfreie Erlöse",
       reverseCharge: "Reverse-Charge",

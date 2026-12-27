@@ -116,6 +116,12 @@ const countryOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): For
   return { path, value, set: (next) => set(next ?? undefined) };
 };
 
+/** The account for the tax on it. One that is left empty is that for all tax. */
+const taxOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string, Values> => {
+  const { path, set, value = "" } = Form.at(revenue, "tax");
+  return { path, value, set: (next) => set(next === "" ? undefined : next) };
+};
+
 /** Accounts that nobody has entered yet. */
 const blankAccounts: Accounts = {
   receivable: "",
@@ -810,6 +816,10 @@ export const Settings = Html.component({
                             none: setup.taxRules.everywhere,
                           }),
                           fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
+                          fields.text(taxOf(revenue), {
+                            label: ownBooks.taxAccount,
+                            hint: ownBooks.taxAccountHint,
+                          }),
                         ),
                     }),
                     account(accounts, "untaxed"),

@@ -15,7 +15,7 @@ export const bookCharts = {
     grants: "8700",
     revenue: [
       { rate: 19_000, account: "8400" },
-      { rate: 7000, account: "8300" },
+      { rate: 7000, account: "8300", tax: "1771" },
     ],
     untaxed: "8200",
     reverseCharge: "8336",
@@ -32,7 +32,7 @@ export const bookCharts = {
     grants: "4700",
     revenue: [
       { rate: 19_000, account: "4400" },
-      { rate: 7000, account: "4300" },
+      { rate: 7000, account: "4300", tax: "3801" },
     ],
     untaxed: "4200",
     reverseCharge: "4336",

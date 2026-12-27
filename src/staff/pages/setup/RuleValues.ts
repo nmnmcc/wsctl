@@ -296,12 +296,12 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
         : [
             { about: own.books.receivable, text: accounts.receivable },
             { about: own.books.credit, text: accounts.credit },
-            ...Array.map(accounts.revenue, ({ account, country, rate }) => ({
+            ...Array.map(accounts.revenue, ({ account, country, rate, tax }) => ({
               about: Array.join(
                 Array.filter([format.rate(rate), country && format.country(country)], Predicate.isNotUndefined),
                 " · ",
               ),
-              text: account,
+              text: tax === undefined ? account : `${account} · ${tax}`,
             })),
             { about: own.books.untaxed, text: accounts.untaxed },
             { about: own.books.reverseCharge, text: accounts.reverseCharge },

@@ -100,10 +100,17 @@ export const BookAccounts = Schema.Struct({
    * rate, and comes before one without.
    */
   revenue: Schema.Array(
-    Schema.Struct({ rate: Rate.Rate, country: Schema.optionalKey(CountryCode), account: AccountNumber }),
+    Schema.Struct({
+      rate: Rate.Rate,
+      country: Schema.optionalKey(CountryCode),
+      account: AccountNumber,
+      /** Where the tax on it goes, if not where all other tax does. */
+      tax: Schema.optionalKey(AccountNumber),
+    }),
   ).check(Schema.isMaxLength(200)),
   untaxed: AccountNumber,
   reverseCharge: AccountNumber,
+  /** Tax that has no account by its rate. */
   tax: AccountNumber,
   /** Where the money of a way to pay arrives. That of a way without an account of its own arrives as from elsewhere. */
   money: Schema.Record(GatewayName, AccountNumber),
@@ -121,7 +128,7 @@ export const BookAccounts = Schema.Struct({
       [
         ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
         ...Record.values(accounts.money),
-        ...Array.map(accounts.revenue, Struct.get("account")),
+        ...Array.flatMap(accounts.revenue, ({ account, tax = account }) => [account, tax]),
       ],
       ({ length }) => length === accounts.receivable.length,
     ),
