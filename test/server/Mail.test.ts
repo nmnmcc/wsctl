@@ -149,20 +149,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const at = yield* text;
       assert.include(at, "\n\nHello Asha Rao,\n\n");
-      assert.include(at, "16 January 2025 at 6:30 am GMT+9");
+      assert.include(at, "16 Jan 2025, 6:30 am GMT+9");
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.users).set({ timeZone: "Europe/Berlin" }).where(eq(tables.users.id, ownerId)),
         ),
       );
-      assert.include(yield* text, "15 January 2025 at 10:30 pm GMT+1");
+      assert.include(yield* text, "15 Jan 2025, 10:30 pm GMT+1");
       // What they have chosen for the account counts before that.
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.customers).set({ timeZone: "America/Sao_Paulo" }).where(eq(tables.customers.id, id)),
         ),
       );
-      assert.include(yield* text, "15 January 2025 at 6:30 pm GMT-3");
+      assert.include(yield* text, "15 Jan 2025, 6:30 pm GMT-3");
     }),
   );
 
@@ -610,7 +610,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         name: "Grace Hopper",
         company: "",
         email: email("grace@example.org"),
-        address: { ...pune, country: CountryCode.make("DE") },
+        address: { ...pune, country: CountryCode.make("DE"), postcode: "10115" },
         taxId: "",
         language: "de",
       } as const;

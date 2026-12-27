@@ -17,7 +17,7 @@ import * as Modules from "./Modules.ts";
 import { refused } from "./modules/ModuleError.ts";
 import { StandardRates } from "./modules/StandardRates.ts";
 import { asked, audit, first, inquiry, known, office, operation } from "./Operation.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyPlace } from "./Places.ts";
 
 /** Where a rule has its rate from. */
 const sourceOf = ({ follows, rate }: Pick<typeof taxRules.$inferSelect, "follows" | "rate">): RateSource =>
@@ -73,7 +73,7 @@ const placed = Effect.fnUntraced(function* ({ source, ...input }: TaxRuleInput) 
   const kept = { ...input, follows: source._tag === "Fixed" ? null : source.country };
   // A rule for everywhere has no area either.
   if (input.country === null) return { ...kept, country: null, area: null };
-  const { area, country } = yield* verifyArea({ country: input.country, area: input.area ?? "" });
+  const { area, country } = yield* verifyPlace({ country: input.country, area: input.area ?? "" });
   return { ...kept, country, area: input.area === null ? null : area };
 });
 
@@ -162,8 +162,8 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* ({ name, rateOf
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { areas, countries } = yield* missing;
-      const states = yield* Effect.forEach(countries, (country) => verifyArea({ country, area: "" }));
-      const untaxed = yield* Effect.forEach(areas, (place) => verifyArea(place));
+      const states = yield* Effect.forEach(countries, (country) => verifyPlace({ country, area: "" }));
+      const untaxed = yield* Effect.forEach(areas, (place) => verifyPlace(place));
       const rules = [
         ...Array.getSomes(
           Array.map(states, ({ country }) => {

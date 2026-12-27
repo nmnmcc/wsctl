@@ -95,7 +95,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyPlace } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as PaymentTokens from "./security/PaymentTokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -1652,7 +1652,7 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   const opened = yield* Modules.gateway(gateway);
   if (opened.keep === undefined || !Array.contains(gateways, gateway)) return yield* Ledger.refuse("gateway_disabled");
   // Nobody is sent to a processor with an address that would be refused afterwards.
-  const wanted = wishes === null ? null : { ...wishes, address: yield* verifyArea(wishes.address) };
+  const wanted = wishes === null ? null : { ...wishes, address: yield* verifyPlace(wishes.address) };
   const keeping = yield* keepingOf(gateway, origin).pipe(ofAccount(customerId), inquiry);
   const { held = null, ...way } = yield* opened
     .keep(keeping)
@@ -1770,7 +1770,7 @@ export const edit = Effect.fn("Payments.edit")(function* (
   // A bank account has no end, and a card never loses its end.
   const changed = {
     ...change,
-    address: yield* verifyArea(change.address),
+    address: yield* verifyPlace(change.address),
     expires: method.expires === null ? null : (change.expires ?? method.expires),
   };
   const told = method.expires === changed.expires && sameAddress(method.address, changed.address);

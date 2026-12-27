@@ -42,7 +42,7 @@ import * as Quotes from "#server/Quotes";
 import * as Transactions from "#server/Transactions";
 
 import * as Desk from "../support/desk.ts";
-import { addressIn } from "../support/places.ts";
+import { addressIn, postcodeIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const address = (code: string) => ({
@@ -50,7 +50,7 @@ const address = (code: string) => ({
   area: "",
   locality: "Town",
   district: "",
-  postcode: "12345",
+  postcode: postcodeIn(code),
   sortingCode: "",
   lines: ["1 Street"],
 });
@@ -212,7 +212,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(sheet, { language: "de", paper: "A4", title: "Rechnung", number: invoice.number });
       assert.deepStrictEqual(sheet.buyer, {
         name: "Analytical Engines",
-        lines: ["Ada Lovelace", "1 Street", "12345 Town"],
+        lines: ["Ada Lovelace", "1 Street", "10115 Town"],
       });
       World.isWith(factsOf(sheet), { "USt-IdNr.": "DE 987654321", Währung: "USD" });
       assert.deepStrictEqual(sheet.foot, ["Beispiel GmbH\nWeg 1\n10115 Berlin", "USt-IdNr.: DE123456789"]);
@@ -370,7 +370,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
       const sheet = yield* sheetOf(invoicePdf(invoice.id));
-      assert.deepStrictEqual(sheet.buyer.lines, ["1 Street", "12345 Town", "Deutschland"]);
+      assert.deepStrictEqual(sheet.buyer.lines, ["1 Street", "10115 Town", "Deutschland"]);
       World.isWith(factsOf(sheet), {
         Kostenstelle: "4711",
         Rechtsform: "GmbH",

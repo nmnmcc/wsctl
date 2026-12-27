@@ -37,7 +37,7 @@ import {
   storedSettings,
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
-import { verifyOwn, verifyRegistrant } from "./Places.ts";
+import { verifyPlace, verifyRegistrant } from "./Places.ts";
 import * as Sessions from "./Sessions.ts";
 
 const encode = Schema.encodeEffect(KeptSettings);
@@ -160,8 +160,8 @@ const placed = Effect.fnUntraced(function* ({
   return {
     ...given,
     ...(yield* Look.named(given)),
-    ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyOwn(companyAddress) }),
-    ...(companyAddressAbroad === undefined ? {} : { companyAddressAbroad: yield* verifyOwn(companyAddressAbroad) }),
+    ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyPlace(companyAddress) }),
+    ...(companyAddressAbroad === undefined ? {} : { companyAddressAbroad: yield* verifyPlace(companyAddressAbroad) }),
     ...(domainContact === undefined
       ? {}
       : { domainContact: domainContact === null ? null : yield* verifyRegistrant(domainContact) }),
