@@ -143,7 +143,7 @@ export const health = {
     dailyWork: "Last daily work",
     noDailyWork: "Never",
     database: "Size of the database",
-    attachments: "Attachments",
+    allFiles: "Files",
     files: (files: Count, size: string) =>
       plural(files, { one: `${files.text} file, ${size}`, other: `${files.text} files, ${size}` }),
     jobs: "Waiting jobs",

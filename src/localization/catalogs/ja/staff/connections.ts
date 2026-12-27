@@ -19,6 +19,7 @@ export const connections: StaffTexts["connections"] = {
   states: {
     good: "正常",
     unused: "未使用",
+    on: "有効",
     failing: "接続失敗中",
     ending: "まもなく期限切れ",
     waits: "許可待ち",

@@ -8,7 +8,7 @@
  * is the old copy removed. A move that breaks off leaves at most a copy that
  * nothing refers to, which the daily sweep removes.
  */
-import { and, count, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, notInArray, sql, sum } from "drizzle-orm";
 import {
   Array,
   DateTime,
@@ -186,18 +186,22 @@ interface Counted {
   readonly kind: FileKind;
   readonly storeId: StoreId | null;
   readonly files: number;
+  readonly bytes: number;
 }
 
-/** How many files of each kind lie in each store, the machine itself as `null`. */
+/** How many files of each kind lie in each store, and how large they are together, the machine itself as `null`. */
 const counted = Effect.gen(function* () {
   const { read } = yield* Database;
   const ofTable = (kind: FileKind, table: Table) =>
     read
-      .select({ storeId: table.storeId, files: count() })
+      .select({ storeId: table.storeId, files: count(), bytes: sum(table.size).mapWith(globalThis.Number) })
       .from(table)
       .where(isNotNull(table.storedAs))
       .groupBy(table.storeId)
-      .pipe(Effect.orDie, Effect.map(Array.map(({ files, storeId }): Counted => ({ kind, storeId, files }))));
+      .pipe(
+        Effect.orDie,
+        Effect.map(Array.map(({ bytes, files, storeId }): Counted => ({ kind, storeId, files, bytes: bytes ?? 0 }))),
+      );
 
   const rows = yield* Effect.all(
     Array.flatMap(FileKind.literals, (kind) => Array.map(records[kind], (table) => ofTable(kind, table))),
@@ -206,8 +210,13 @@ const counted = Effect.gen(function* () {
   return Array.flatten(rows);
 });
 
-/** How many files there are of all kinds. */
-export const total = Effect.map(counted, (rows) => Number.sumAll(Array.map(rows, Struct.get("files"))));
+const filesIn = (rows: ReadonlyArray<Counted>) => Number.sumAll(Array.map(rows, Struct.get("files")));
+
+/** How many files there are of all kinds, and how large they are together. */
+export const total = Effect.map(counted, (rows) => ({
+  files: filesIn(rows),
+  bytes: Number.sumAll(Array.map(rows, Struct.get("bytes"))),
+}));
 
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -237,7 +246,7 @@ export const view = Effect.gen(function* () {
   return {
     stores: Array.map(found, (store): StoreView => ({
       ...store,
-      files: Array.reduce(files, 0, (sum, row) => (row.storeId === store.id ? sum + row.files : sum)),
+      files: filesIn(Array.filter(files, ({ storeId }) => storeId === store.id)),
     })),
     kinds: Array.map(FileKind.literals, (kind) => {
       const home = homeOfKind(kind);
@@ -245,8 +254,8 @@ export const view = Effect.gen(function* () {
       return {
         kind,
         home,
-        files: Array.reduce(ofKind, 0, (sum, row) => sum + row.files),
-        elsewhere: Array.reduce(ofKind, 0, (sum, row) => (row.storeId === home ? sum : sum + row.files)),
+        files: filesIn(ofKind),
+        elsewhere: filesIn(Array.filter(ofKind, ({ storeId }) => storeId !== home)),
       };
     }),
   } satisfies FilesView;
@@ -497,7 +506,7 @@ const throughUnused = Effect.fnUntraced(function* (
       return yield* Stream.runFoldEffect(
         unusedIn(place),
         () => 0,
-        (sum, names) => Effect.as(does(place, names), sum + names.length),
+        (before, names) => Effect.as(does(place, names), before + names.length),
       );
     }).pipe(Effect.result),
   );

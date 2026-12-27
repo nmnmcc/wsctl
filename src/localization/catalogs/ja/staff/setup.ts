@@ -1339,6 +1339,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `下書き ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "下書きとして保存（未適用）",
+    atOnce: "保存して公開",
+    holds: "保存済み（適用中）",
     unused: (count: Count): string => plural(count, { other: `下書きに未適用の設定 ${count.text} 件` }),
     /** Beside what is worked out by the rules in the draft. */
     byDraft: "下書きの設定による",

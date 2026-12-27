@@ -12,7 +12,7 @@ import type { RuleName } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
-import { DraftSettings, saying, type Values } from "./SectionForm.ts";
+import { DraftSettings, SaveSettings, saying, type Values } from "./SectionForm.ts";
 
 type Link = Values["footerLinks"][number];
 
@@ -35,6 +35,7 @@ export const isWritten = Schema.is(Written);
 export const PartForm = Form.about("PartForm", Schema.Struct({ part: Written }), {
   input: SettingsForm,
   command: DraftSettings,
+  otherwise: SaveSettings,
   args: (rules, { part }) => ({ payload: Struct.pick(rules, rulesOf[part]) }),
   // Another part has another form in the place of this one.
   loses: () => "front",

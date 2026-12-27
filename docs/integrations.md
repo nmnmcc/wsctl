@@ -31,7 +31,8 @@ something goes well again. A card that is declined and a domain name that is tak
 
 wsctl tests every connection that is on once a day, and whenever you save its settings. **Test all** does it at once.
 Neither sends a mail or a message to anybody. So notifications are not among them: whether they arrive is seen by those
-that were sent. Bank transfer has nothing that could be tested.
+that were sent. Bank transfer has nothing that could be tested: it is **On**, and that is all that wsctl
+knows of it.
 
 **New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
 

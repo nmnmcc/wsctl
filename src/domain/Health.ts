@@ -109,8 +109,9 @@ export const Vitals = Schema.Struct({
   databaseBytes: Schema.Int,
   /** The disk that has the directory of data. In bytes. */
   disk: Schema.NullOr(Schema.Struct({ free: Schema.Finite, size: Schema.Finite })),
-  attachments: Schema.Int,
-  attachmentBytes: Schema.Int,
+  /** Files of every kind, wherever they lie: at tickets and projects, to download, of accounts, the logo and others. */
+  files: Schema.Int,
+  fileBytes: Schema.Int,
   /** Jobs that are to be done now or later. */
   jobs: Schema.Int,
   /** When the daily work ended the last time. */

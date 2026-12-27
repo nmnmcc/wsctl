@@ -38,7 +38,7 @@ import {
   ListConnections,
   ListTaxRules,
 } from "./Parts.ts";
-import { DraftSettings, filled as filledRules, saying, SectionForm } from "./SectionForm.ts";
+import { DraftSettings, filled as filledRules, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { AddForm, blank, EditForm, filled, layers, ruleFields, unionFields, UnionForm } from "./TaxRuleForms.ts";
 import { TaxTrial } from "./TaxTrial.ts";
@@ -218,7 +218,12 @@ export const TaxRules = Html.component({
 
       const calculation = (now: Rules) =>
         SectionForm(h, {
-          props: { subject: { section: "taxes" }, initial: filledRules(now), success: texts.setup.versions.waits },
+          props: {
+            subject: { section: "taxes" },
+            initial: filledRules(now),
+            success: texts.setup.versions.waits,
+            successOtherwise: texts.setup.versions.holds,
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form, "rows");
             const { cell } = fields;
@@ -249,7 +254,7 @@ export const TaxRules = Html.component({
                   box("taxLateFees"),
                   box("taxWrittenLines"),
                 ),
-              fields.save(),
+              fields.save("main", texts.setup.versions.atOnce),
             );
           },
         });
@@ -419,6 +424,7 @@ export const TaxRules = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       DraftSettings.layer,
+      SaveSettings.layer,
       GetUnionRules.layer,
       ListAuthorities.layer,
       ListConnections.layer,

@@ -528,24 +528,15 @@ mailbox.
 ### From the mail server
 
 1. Give the department its address in **Settings → Departments**, and further ones if it has several.
-2. Let your mail server pass the messages for these addresses to `wsctl receive` on standard input. It needs the same
-   variables as `wsctl serve`, and should run as the same user, as it stores attachments.
+2. Let your mail server pass the messages for these addresses to `wsctl receive` on standard input. It should run as the user
+   of `wsctl serve`, as it needs the same variables and stores attachments.
 
-A script, such as `/usr/local/bin/wsctl-receive`:
-
-```bash
-#!/bin/sh
-set -a
-. /etc/wsctl/wsctl.env
-exec /usr/bin/node /opt/wsctl/src/main.ts receive
-```
-
-With Postfix, a transport of its own runs the script as the user `wsctl`:
+With Postfix, a transport of its own runs [the program](installation.md#the-program) as the user `wsctl`:
 
 ```ini
 # /etc/postfix/master.cf
 wsctl unix - n n - 4 pipe
-  flags=DRhu user=wsctl argv=/usr/local/bin/wsctl-receive
+  flags=DRhu user=wsctl argv=/opt/wsctl/bin/wsctl receive
 
 # /etc/postfix/main.cf
 transport_maps = hash:/etc/postfix/transport
@@ -556,7 +547,7 @@ support@example.com wsctl:
 ```
 
 Run `postmap /etc/postfix/transport` after that and reload Postfix. The address has to be one that Postfix takes mail for. If
-a script in `/etc/aliases` starts the command instead, Postfix runs it as `nobody`, who can read neither the file with the
+a line in `/etc/aliases` starts the command instead, Postfix runs it as `nobody`, who can read neither the file with the
 variables nor store anything.
 
 wsctl also tells the address of the department about a new message. If everything for it goes into wsctl, that mail
