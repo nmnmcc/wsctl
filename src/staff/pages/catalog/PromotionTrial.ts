@@ -200,6 +200,7 @@ export const TriedPromotion = Html.component({
       const extensions = Option.getOrElse(AsyncResult.value(h.queries.extensions), Array.empty<ExtensionEntry>);
       const product = productIn(model, h.props);
       const domain = domainIn(model, h.props, extensions);
+      const on = model.on ?? words.today;
 
       const about = (name: string, label: string) => ({ id: h.id(name), name: h.id(name), label, isRequired: true });
       const kinds = {
@@ -394,8 +395,12 @@ export const TriedPromotion = Html.component({
                 TextField(h, words, {
                   ...about("on", own.on),
                   type: "date",
-                  value: model.on ?? words.today,
-                  onUpdate: (on) => Message.DayTyped({ on }),
+                  value: on,
+                  // Without a day there is nothing to reckon with.
+                  problem: Option.isNone(read(on))
+                    ? messages.common.problem(format).Missing({ _tag: "Missing" })
+                    : undefined,
+                  onUpdate: (typed) => Message.DayTyped({ on: typed }),
                 }),
                 ...cart,
               ),

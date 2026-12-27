@@ -137,7 +137,7 @@ export const Exports = Html.component({
                     name: texts.setup.name,
                     cell: ({ id, name }) => h.a.attr("href", StaffRoute.Export.href({ params: { id } })).children(name),
                   },
-                  { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
+                  { name: own.kind, isShort: true, cell: ({ kind }) => own.kinds[kind] },
                   {
                     name: own.filters,
                     cell: ({ filters, kind }) =>
