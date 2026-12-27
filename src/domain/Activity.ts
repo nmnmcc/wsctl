@@ -169,6 +169,7 @@ export const RecordKind = Schema.Literals([
   "store",
   "taskList",
   "taxRule",
+  "taxReturn",
   "template",
   "ticketRule",
   "ticketStatus",
@@ -780,6 +781,9 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have given what was booked in a month to their accountant, or have said that they did not. The day is the first of it. */
   BooksHandedOver: { handoverId: BooksHandoverId, month: CalendarDate, entries: Schema.Int },
   BooksTakenBack: { month: CalendarDate },
+  /** Staff have noted that a tax return was filed, or have said that it was not. */
+  TaxReturnFiled: { name: Text, span: Span },
+  TaxFilingTakenBack: { name: Text, span: Span },
   /** Staff have said until when the daily work leaves something alone, or that it leaves it out once if there is no day. */
   TaskPostponed: {
     matters: Schema.Array(Related),

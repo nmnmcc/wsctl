@@ -676,6 +676,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publish: "Änderungen eines Produkts veröffentlichen",
     publishRules: "Einstellungen veröffentlichen",
     leave: "Konto eines Teammitglieds sperren",
+    endSecondSteps: "Anmeldung in zwei Schritten entfernen",
     handOver: "Arbeit eines Teammitglieds übergeben",
     compensate: "Guthaben nach einer Netzwerkmeldung geben",
     daily: "Tägliche Arbeiten",

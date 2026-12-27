@@ -22,6 +22,7 @@ import {
   ServiceId,
   SettingsPlanId,
   TrialId,
+  UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
@@ -184,6 +185,13 @@ export const Job = Schema.TaggedUnion({
     /** Whether that word counts no more, as whoever gave it was signed out everywhere since. Staff see then that nothing came of it. */
     isTakenBack: Schema.Boolean,
   },
+  /** Takes the second steps of somebody away who has lost them, a day after one of the staff has seen to that. */
+  EndSecondSteps: {
+    userId: UserId,
+    byId: Schema.NullOr(AdminId),
+    /** The same as of a colleague who is to leave. */
+    isTakenBack: Schema.Boolean,
+  },
   /** Gives the work of a colleague who has left to others, by the word of another. */
   HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
   /** Gives a customer the credit that is theirs for trouble with a server. */
@@ -225,6 +233,7 @@ export const Task = Schema.Literals([
   "publish",
   "publishRules",
   "leave",
+  "endSecondSteps",
   "handOver",
   "compensate",
   "daily",
@@ -261,6 +270,7 @@ export const taskOf = Job.match({
   Publish: (): Task => "publish",
   PublishRules: (): Task => "publishRules",
   Leave: (): Task => "leave",
+  EndSecondSteps: (): Task => "endSecondSteps",
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
   Daily: (): Task => "daily",
@@ -299,6 +309,7 @@ export const matterOf = Job.match({
   Publish: () => null,
   PublishRules: () => null,
   Leave: () => null,
+  EndSecondSteps: () => null,
   HandOver: () => null,
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   Daily: () => null,

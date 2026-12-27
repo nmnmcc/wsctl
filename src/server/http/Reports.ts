@@ -16,6 +16,7 @@ import * as Exports from "../Exports.ts";
 import * as Journal from "../Journal.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
+import * as TaxReturns from "../TaxReturns.ts";
 import { permitted } from "./Access.ts";
 
 /** Answers with a file for a spreadsheet. */
@@ -94,6 +95,12 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
       Effect.flatMap(CurrentStaff, ({ session }) => inquiry(BooksByMonth.entries(params.month, query, session))),
     handOverBooks: ({ params }) => operation(BooksByMonth.handOver(params.month)),
     takeBooksBack: ({ params }) => operation(BooksByMonth.takeBack(params.id)),
+    taxReturns: () => inquiry(TaxReturns.list),
+    addTaxReturn: ({ payload }) => operation(TaxReturns.add(payload)),
+    editTaxReturn: ({ params, payload }) => operation(TaxReturns.edit(params.id, payload)),
+    removeTaxReturn: ({ params }) => operation(TaxReturns.remove(params.id)),
+    fileTaxReturn: ({ params, payload }) => operation(TaxReturns.file(params.id, params.from, payload)),
+    takeTaxFilingBack: ({ params }) => operation(TaxReturns.takeBack(params.id, params.from)),
     journal: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Journal.journal(query, session)), send)),
     datev: ({ query }) => Effect.map(inquiry(Journal.datev(query)), send),

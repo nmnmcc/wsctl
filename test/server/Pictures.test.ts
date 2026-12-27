@@ -202,8 +202,8 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
       fields.description incoming_mails.message invoice_items.description issue_compensations.note kept_calls.answer
       mail_filters.value mail_templates.message option_groups.description payment_links.note payout_requests.note
       product_traits.value product_versions.value project_messages.answer projects.draft quote_items.description
-      quote_items.details setting_plans.note setting_versions.note setting_versions.value template_versions.draft
-      ticket_fees.description time_entries.note todos.text transactions.note`,
+      quote_items.details setting_plans.note setting_versions.note setting_versions.value tax_filings.note
+      template_versions.draft ticket_fees.description time_entries.note todos.text transactions.note`,
       /\s+/,
     );
     /** What such texts are called in the database. */

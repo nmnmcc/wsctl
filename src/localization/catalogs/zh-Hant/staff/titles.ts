@@ -195,6 +195,7 @@ export const titles: StaffTexts["titles"] = {
   NewExport: "新增匯出",
   Export: "匯出",
   Books: "分錄",
+  TaxReturns: "稅務申報",
   Log: "紀錄",
   LogEntry: "紀錄詳情",
   DomainFindings: "與註冊商的差異",

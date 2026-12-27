@@ -145,6 +145,8 @@ export const rule: Messages["rule"] = {
   campaign_not_in_state: "Impossible dans l’état de la campagne",
   block_own_address: "Adresse actuelle comprise dans ce réseau",
   books_month_running: "Mois pas encore terminé",
+  tax_period_running: "La période est encore en cours",
+  tax_return_filed: "Déjà déposée ; périodes, taxes et début ne changent plus",
   books_not_set_up: "Comptes de la comptabilité non définis",
   books_nothing_open: "Plus rien à remettre",
   books_rate_without_account: "Taux de taxe d’une facture de cette période sans compte de produits",

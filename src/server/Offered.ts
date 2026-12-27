@@ -3,7 +3,7 @@
  * whole account, and domains. The same goes for whom they have let into the panel of a website for a while, and for what
  * a colleague has planned to be published in their name.
  */
-import { and, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
@@ -17,7 +17,7 @@ import * as Logins from "./Logins.ts";
 import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { admins, customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans } = tables;
+const { admins, customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans, users } = tables;
 
 /**
  * Voids what lets those join whom a colleague has invited, and has what they have planned wait without a time. Others can
@@ -47,6 +47,15 @@ const ofColleague = Effect.fnUntraced(function* (madeById: AdminId) {
     }),
     { discard: true },
   );
+  // So do the second steps that they wanted to take away, and whoever has lost them still waits for help.
+  const losing = yield* writer
+    .update(users)
+    .set({ secondStepsEndAt: null, secondStepsEndById: null })
+    .where(and(eq(users.secondStepsEndById, madeById), isNotNull(users.secondStepsEndAt)))
+    .returning({ userId: users.id });
+  yield* Effect.forEach(losing, ({ userId }) => Jobs.endSecondSteps({ userId, byId: madeById, isTakenBack: true }), {
+    discard: true,
+  });
   const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
   yield* Effect.forEach(
     made,

@@ -177,6 +177,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "设置",
   taskList: "任务清单",
   taxRule: "税务规则",
+  taxReturn: "税务申报",
   template: "邮件模板",
   ticketRule: "工单规则",
   ticketStatus: "工单状态",
@@ -672,6 +673,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ReportsSent: ({ reports }) => `已发送报表：${reports}`,
   BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的账簿：${format.number(entries)} 条分录`,
   BooksTakenBack: ({ month }) => `已撤销交出${format.month(month)}的账簿`,
+  TaxReturnFiled: ({ name, span }) => `已标记为已申报：${name}，${format.span(span)}`,
+  TaxFilingTakenBack: ({ name, span }) => `已取消申报标记：${name}，${format.span(span)}`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null) return failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`;
     return failures === 0

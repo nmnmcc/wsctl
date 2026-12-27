@@ -665,6 +665,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BooksHandedOver: ({ entries, month }) =>
     `Handed over the books of ${format.month(month)}: ${plural(format.count(entries), { one: `${format.number(entries)} entry`, other: `${format.number(entries)} entries` })}`,
   BooksTakenBack: ({ month }) => `Undid a handover of the books of ${format.month(month)}`,
+  TaxReturnFiled: ({ name, span }) => `Marked as filed: ${name}, ${format.span(span)}`,
+  TaxFilingTakenBack: ({ name, span }) => `No longer marked as filed: ${name}, ${format.span(span)}`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} failure`,
@@ -797,6 +799,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "settings",
   taskList: "task list",
   taxRule: "tax rule",
+  taxReturn: "tax return",
   template: "email template",
   ticketRule: "ticket rule",
   ticketStatus: "ticket status",

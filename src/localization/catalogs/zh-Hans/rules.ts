@@ -143,6 +143,8 @@ export const rule: Messages["rule"] = {
   campaign_not_in_state: "活动当前状态不允许此操作",
   block_own_address: "当前使用的地址在此网络中",
   books_month_running: "该月尚未结束",
+  tax_period_running: "期间尚未结束",
+  tax_return_filed: "已有申报；期间、税款范围和起始日不可更改",
   books_not_set_up: "未设置账簿的会计科目",
   books_nothing_open: "没有可交出的分录",
   books_rate_without_account: "此期间有账单的税率没有收入科目",

@@ -12,14 +12,15 @@ import {
   BooksYear,
   BooksYearFilter,
 } from "../Books.ts";
-import { Month } from "../CalendarDate.ts";
+import { CalendarDate, Month } from "../CalendarDate.ts";
 import { DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
-import { BooksHandoverId, DispatchId, ExportId } from "../Ids.ts";
+import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { ReportFigure, ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
+import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 /** Each report has a permission of its own. Without it the answer is `Forbidden`. */
@@ -28,6 +29,9 @@ const params = { name: ReportName };
 const anExport = { id: ExportId };
 const dispatch = { id: DispatchId };
 const month = { month: Month };
+const taxReturn = { id: TaxReturnId };
+/** A return with the first day of one of its periods. */
+const taxPeriod = { ...taxReturn, from: CalendarDate };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
@@ -158,6 +162,45 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     /** Takes such a note back. What it was about counts as not handed over again. */
     HttpApiEndpoint.delete("takeBooksBack", "/books/handovers/:id", {
       params: { id: BooksHandoverId },
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * The tax returns that you file, each with its periods until today: what was charged in them, by when the return is
+     * due, and whether it was filed. The figures are those of the report on taxes.
+     */
+    HttpApiEndpoint.get("taxReturns", "/tax-returns", { success: TaxReturnList, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
+    /** Adds a return that you file again and again. Its periods until today are there at once. */
+    HttpApiEndpoint.post("addTaxReturn", "/tax-returns", {
+      payload: TaxReturnInput,
+      success: TaxReturnId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Changes a return. Once one of its periods was filed, its periods, its taxes and its beginning stay as they are. */
+    HttpApiEndpoint.put("editTaxReturn", "/tax-returns/:id", {
+      params: taxReturn,
+      payload: TaxReturnInput,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Deletes a return of which nothing was filed. One that was can be given an end. */
+    HttpApiEndpoint.delete("removeTaxReturn", "/tax-returns/:id", { params: taxReturn, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /**
+     * Notes that the return about the period that begins on a day was filed, with its figures of now. The period has to be
+     * over. wsctl itself files nothing.
+     */
+    HttpApiEndpoint.put("fileTaxReturn", "/tax-returns/:id/filings/:from", {
+      params: taxPeriod,
+      payload: TaxFilingInput,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Takes such a note back. */
+    HttpApiEndpoint.delete("takeTaxFilingBack", "/tax-returns/:id/filings/:from", {
+      params: taxPeriod,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** The postings of some days, in the language of whoever asks. */

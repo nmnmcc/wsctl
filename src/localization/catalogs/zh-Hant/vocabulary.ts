@@ -654,6 +654,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publish: "發布產品的變更",
     publishRules: "發布設定",
     leave: "鎖定員工的帳戶",
+    endSecondSteps: "取消客戶的兩步驟驗證",
     handOver: "移交員工的工作",
     compensate: "網路事件後補償餘額",
     daily: "每日工作",

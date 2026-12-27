@@ -320,7 +320,11 @@ const all: ReadonlyArray<Section> = [
   {
     area: "reports",
     icon: "report",
-    pages: [page("Reports", StaffRoute.Reports), page("Books", StaffRoute.Books), page("Exports", StaffRoute.Exports)],
+    pages: [
+      page("Reports", StaffRoute.Reports),
+      pages(null, entry("Books", StaffRoute.Books), entry("TaxReturns", StaffRoute.TaxReturns)),
+      page("Exports", StaffRoute.Exports),
+    ],
   },
   {
     area: "setup",

@@ -669,6 +669,33 @@ Each month has two files:
 
 No other format is written.
 
+## Tax returns
+
+**Reports → Books → Tax returns** has the returns that you file, each with its periods until today: what is due when, what was
+charged, and which of them you have filed. wsctl knows the law of no country and files nothing itself. **New tax return**
+takes what yours tells you:
+
+- the period: a month, a quarter or a year, and the first one that you file here;
+- the taxes: those charged to buyers in some countries, those charged to all others, or what was sold under
+  [reverse charge](billing.md#reverse-charge);
+- when it is due: so many months after the month in which the period ends, and on which day of that month. A month that is
+  shorter has it on its last day.
+
+A company in Germany that also files at the one-stop shop of the European Union would have one return with the taxes
+charged in Germany, one with those charged in all countries except Germany, and one with what it sold under reverse charge.
+
+The figures are those of the report **Taxes**: by country, tax and rate, with how many documents are behind them, on the day on
+which an invoice was paid. A return that wants the day of the invoice instead needs the figures of your accountant.
+
+Once a period is over, file the return with your authority, and press **Mark as filed**, with a note such as its reference. The figures
+of that day are kept with it. If they are others later, for example because a transfer of the last day of the period was entered
+after it, the period says **Changed since filing** and shows both. File a correction, and mark the period again. **Undo
+filing** in its menu takes back a mark that was a mistake. As long as anything is filed, the period, the taxes and the first period of
+the return stay as they are, and it cannot be deleted; give it a **Last period** once you no longer file it.
+
+Whoever may see billing sees all of this, and **Change** of billing is needed for the rest. The report on taxes shows the
+returns of its days as well.
+
 ## Where files are kept
 
 Files of tickets and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of

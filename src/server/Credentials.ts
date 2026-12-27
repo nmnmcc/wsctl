@@ -8,18 +8,21 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "
 import type { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
+import type { Job } from "#domain/Job";
 import type { SecondStepsRemoval } from "#domain/LettingIn";
 import type { Message } from "#domain/Message";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import { SignInNotice } from "#domain/Vocabulary";
 
-import { Actor, system } from "./Actor.ts";
+import { actingAdmin, Actor, system } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
+import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Login } from "./Logins.ts";
@@ -502,7 +505,10 @@ const endSecondSteps = Effect.fnUntraced(function* (person: UserPerson) {
   const writer = yield* Writer;
   const { email: address } = yield* Logins.byPerson(person);
   const sent = yield* makeLink(person, "keep", grace, null);
-  yield* writer.update(users).set({ secondStepsEndAt: sent.until }).where(eq(users.id, person.id));
+  yield* writer
+    .update(users)
+    .set({ secondStepsEndAt: sent.until, secondStepsEndById: yield* actingAdmin })
+    .where(eq(users.id, person.id));
   yield* mail({ _tag: "PersonAt", person, address }, { _tag: "SecondStepsEnding", ...sent });
 });
 
@@ -512,32 +518,39 @@ const dropSecondSteps = Effect.fnUntraced(function* (person: UserPerson) {
   yield* Sessions.endAll(person);
 });
 
-const isDue = (now: DateTime.Utc) => lte(users.secondStepsEndAt, now);
-
-/** Takes the second steps away of all whose day is over. */
-export const endDue = Effect.gen(function* () {
-  const due = yield* inquiry(
-    Effect.gen(function* () {
-      const { read } = yield* Database;
-      const { now } = yield* Office;
-      return yield* read.select({ id: users.id }).from(users).where(isDue(now));
-    }),
-  );
-  const end = Effect.fnUntraced(function* (id: UserId) {
+/** Orders that the second steps of all go whose day is over. */
+export const endDue = operation(
+  Effect.gen(function* () {
     const writer = yield* Writer;
     const { now } = yield* Office;
-    const taken = yield* first(
-      writer
-        .update(users)
-        .set({ secondStepsEndAt: null })
-        .where(and(eq(users.id, id), isDue(now)))
-        .returning({ id: users.id }),
+    const due = yield* writer
+      .select({ userId: users.id, byId: users.secondStepsEndById })
+      .from(users)
+      .where(lte(users.secondStepsEndAt, now))
+      .for("update");
+    yield* Effect.forEach(
+      due,
+      Effect.fnUntraced(function* ({ byId, userId }) {
+        yield* writer
+          .update(users)
+          .set({ secondStepsEndAt: null, secondStepsEndById: null })
+          .where(eq(users.id, userId));
+        yield* Jobs.endSecondSteps({ userId, byId, isTakenBack: false });
+      }),
+      { discard: true },
     );
-    // They may have kept them in the meantime.
-    if (taken !== undefined) yield* dropSecondSteps({ _tag: "User", id });
-  });
-  yield* Effect.forEach(due, ({ id }) => operation(end(id)), { discard: true });
-}).pipe(Effect.provideService(Actor, system), Effect.withSpan("Credentials.endDue"));
+  }),
+).pipe(Effect.provideService(Actor, system), Effect.withSpan("Credentials.endDue"));
+
+/** Takes the second steps of somebody away whose day is over, unless whoever of the staff has seen to that may not any more. */
+export const takeSecondSteps = ({ byId, isTakenBack, userId: id }: Extract<Job, { _tag: "EndSecondSteps" }>) =>
+  operation(
+    Effect.gen(function* () {
+      if (isTakenBack) return yield* refuse("planner_signed_out");
+      if (byId !== null) yield* Colleagues.requireStill(byId, "customers.access");
+      return yield* dropSecondSteps({ _tag: "User", id });
+    }),
+  ).pipe(Effect.provideService(Actor, system), Effect.withSpan("Credentials.takeSecondSteps"));
 
 /** Whose second steps the link from a mail keeps, if they still can be kept. */
 export const keepLink = Effect.fn("Credentials.keepLink")((token: Redacted.Redacted) =>

@@ -290,6 +290,8 @@ export const hooks = {
     ReportsSent: "Reports sent",
     BooksHandedOver: "Books handed over",
     BooksTakenBack: "Handover of books undone",
+    TaxReturnFiled: "Tax return filed",
+    TaxFilingTakenBack: "Filing of a tax return undone",
     DailyWorkDone: "Daily work finished",
     InvoiceDeferred: "Due date of an invoice extended",
     InvoiceResent: "Invoice sent again",

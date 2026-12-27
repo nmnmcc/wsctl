@@ -143,6 +143,8 @@ export const rule: Messages["rule"] = {
   campaign_not_in_state: "活動目前狀態不允許此操作",
   block_own_address: "目前使用的位址在此網路中",
   books_month_running: "該月尚未結束",
+  tax_period_running: "期間尚未結束",
+  tax_return_filed: "已有申報；期間、稅款範圍和起始日不可更改",
   books_not_set_up: "未設定帳簿的會計科目",
   books_nothing_open: "沒有可交出的分錄",
   books_rate_without_account: "此期間有帳單的稅率沒有收入科目",
