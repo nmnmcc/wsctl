@@ -11,6 +11,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { StaffCorrectionSelection } from "#domain/Corrections";
 import type { DomainsInFile } from "#domain/Domains";
 import {
+  type ExportView,
   columnOf,
   columnsOf,
   type ExportColumn,
@@ -31,6 +32,7 @@ import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
 
 import * as Accounts from "./Accounts.ts";
+import { actingAdmin } from "./Actor.ts";
 import * as Billables from "./Billables.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { encode } from "./Csv.ts";
@@ -389,15 +391,25 @@ const countOf = Effect.fnUntraced(function* (wanted: Pick<ExportContents, "filte
   });
 });
 
+const withDownload = { with: { downloader: { columns: { name: true } } } } as const;
+const find = Effect.fnUntraced(function* (id: ExportId) {
+  const { read } = yield* Database;
+  return yield* asked(read.query.exports.findFirst({ ...withDownload, where: { id } }));
+});
+const viewOf = ({ downloadedAt, downloader, ...kept }: Effect.Success<ReturnType<typeof find>>): ExportView => ({
+  ...Struct.omit(kept, ["downloadedBy"]),
+  downloaded: downloadedAt === null ? null : { at: downloadedAt, by: downloader?.name ?? null },
+});
+
 /** The exports of which whoever asks may see all that they tell. */
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const may = yield* permitted;
-  const found = yield* read.query.exports.findMany({ orderBy: { name: "asc", id: "asc" } });
-  return Array.filter(found, (kept) => Array.every(needsOfExport(kept), may));
+  const found = yield* read.query.exports.findMany({ ...withDownload, orderBy: { name: "asc", id: "asc" } });
+  return Array.filter(Array.map(found, viewOf), (kept) => Array.every(needsOfExport(kept), may));
 }).pipe(Effect.withSpan("Exports.list"));
 
-export const get = (id: ExportId) => asked(Database.use(({ read }) => read.query.exports.findFirst({ where: { id } })));
+export const get = (id: ExportId) => Effect.map(find(id), viewOf);
 
 const saved = (name: string) => audit({ _tag: "RecordSaved", record: "export", name });
 
@@ -457,6 +469,22 @@ const written = Effect.fnUntraced(function* (
       yield* Modules.named,
     ),
   };
+});
+
+/** Notes that somebody takes the file of an export now. */
+export const noteDownload = Effect.fn("Exports.noteDownload")(function* (id: ExportId) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { name } = yield* asked(
+    first(
+      writer
+        .update(exports)
+        .set({ downloadedAt: now, downloadedBy: yield* actingAdmin })
+        .where(eq(exports.id, id))
+        .returning({ name: exports.name }),
+    ),
+  );
+  yield* audit({ _tag: "ExportDownloaded", name });
 });
 
 export const file = Effect.fn("Exports.file")(function* (id: ExportId, reader: Omit<Reads, "region">) {

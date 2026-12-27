@@ -289,6 +289,7 @@ export const hooks = {
     TaskPostponed: "Automatic task postponed",
     DailyWorkOrdered: "Daily work started manually",
     ReportsSent: "Reports sent",
+    ExportDownloaded: "Export downloaded",
     BooksHandedOver: "Books handed over",
     BooksTakenBack: "Handover of books undone",
     TaxReturnFiled: "Tax return filed",

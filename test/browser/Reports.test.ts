@@ -106,6 +106,13 @@ layer(Layer.provideMerge(SftpServer.layer, services), {
       yield* asked(() => page.goto(at("/admin/exports"), { waitUntil: "networkidle" }));
       const row = page.locator("main tr", { hasText: "Who pays in euros" });
       yield* asked(() => row.getByText("Customer contains Lena").waitFor());
+      // Who takes its file stands beside it from then on, and what goes out by itself can be told from it.
+      const download = row.getByRole("link", { name: "Download (CSV)" });
+      yield* asked(() => Promise.all([page.waitForEvent("download"), download.click()]));
+      yield* asked(() => page.goto(at("/admin/exports?search=euros"), { waitUntil: "networkidle" }));
+      yield* asked(() => row.getByText(/^Ada\b/u).waitFor());
+      yield* asked(() => page.getByLabel("Regular reports").selectOption({ label: "Sent regularly" }));
+      yield* asked(() => row.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

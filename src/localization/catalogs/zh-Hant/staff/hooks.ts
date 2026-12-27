@@ -282,6 +282,7 @@ export const hooks: StaffTexts["hooks"] = {
     TaskPostponed: "延後自動任務",
     DailyWorkOrdered: "已手動啟動每日工作",
     ReportsSent: "已寄送報表",
+    ExportDownloaded: "已下載匯出",
     BooksHandedOver: "帳簿已交出",
     BooksTakenBack: "已撤銷帳簿交出",
     TaxReturnFiled: "稅務已申報",

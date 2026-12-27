@@ -782,6 +782,8 @@ export const Activity = Schema.TaggedUnion({
   HookTested: { hook: Text },
   /** Reports have gone out, by themselves or because somebody wanted them at once. */
   ReportsSent: { reports: Text },
+  /** Somebody took the file of an export. */
+  ExportDownloaded: { name: Text },
   /** Staff have given what was booked in a month to their accountant, or have said that they did not. The day is the first of it. */
   BooksHandedOver: { handoverId: BooksHandoverId, month: CalendarDate, entries: Schema.Int },
   BooksTakenBack: { month: CalendarDate },

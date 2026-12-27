@@ -675,6 +675,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
+  ExportDownloaded: ({ name }) => `下載匯出「${name}」`,
   ReportsSent: ({ reports }) => `已寄送報表：${reports}`,
   BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的帳簿：${format.number(entries)} 筆分錄`,
   BooksTakenBack: ({ month }) => `已撤銷交出${format.month(month)}的帳簿`,

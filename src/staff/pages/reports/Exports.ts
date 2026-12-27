@@ -1,18 +1,21 @@
 /** The exports that staff have put together, each to be downloaded again with what is there today. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, DateTime, Option, Order, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
+import { finding } from "#components/Directory";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { kindsFor } from "#domain/Exports";
+import { ExportKind, type ExportView, kindsFor } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
@@ -52,7 +55,30 @@ export const Exports = Html.component({
       const { titles } = texts;
       const own = texts.reports.exports;
       const { sending } = texts.reports;
-      const { do: doing } = h.props.route.search;
+      const { do: doing, kind: shown, search, sent: isSent } = h.props.route.search;
+      const isNamed = finding(search ?? "");
+      const sentWith = (id: ExportId) =>
+        Array.filter(dispatches, ({ exports: all }) => Array.some(all, (one) => one.id === id));
+      const found = (all: ReadonlyArray<ExportView>) =>
+        Array.filter(
+          all,
+          ({ id, kind, name }) =>
+            isNamed(name) &&
+            (shown === undefined || shown === kind) &&
+            (isSent === undefined || (isSent === "regularly") === Array.isReadonlyArrayNonEmpty(sentWith(id))),
+        );
+      /** When its file was taken last, by somebody or because it goes out by itself. */
+      const lastTaken = ({ downloaded, id }: ExportView) =>
+        pipe(
+          [
+            ...(downloaded === null ? [] : [{ at: downloaded.at, by: downloaded.by }]),
+            ...Array.flatMap(sentWith(id), ({ sentAt }) =>
+              sentAt === null ? [] : [{ at: sentAt, by: sending.title }],
+            ),
+          ],
+          Array.sortWith(({ at }) => at, Order.flip(DateTime.Order)),
+          Array.head,
+        );
       const dispatches = Option.getOrElse(AsyncResult.value(h.queries.dispatches), () => []);
       const countOf = (id: ExportId) =>
         pipe(
@@ -80,11 +106,32 @@ export const Exports = Html.component({
                   }),
               ],
             }),
+            Filter(
+              h,
+              FilterText({ label: texts.setup.name, name: "search", value: search }),
+              FilterChoice({
+                label: own.kind,
+                name: "kind",
+                value: shown,
+                options: Array.map(ExportKind.literals, (value) => ({ value, label: own.kinds[value] })),
+              }),
+              FilterChoice({
+                label: sending.title,
+                name: "sent",
+                value: isSent,
+                options: [
+                  { value: "regularly", label: own.sent.regularly },
+                  { value: "never", label: own.sent.never },
+                ],
+              }),
+            ),
             Loaded(h, words, h.queries.exports, (exports) =>
               Table(h, words, {
-                rows: exports,
+                rows: found(exports),
                 key: ({ id }) => id,
-                empty: { text: own.empty, add: mayAdd ? add : null },
+                empty: Array.isReadonlyArrayEmpty(exports)
+                  ? { text: own.empty, add: mayAdd ? add : null }
+                  : { text: words.messages.common.notFound, add: null },
                 columns: [
                   {
                     name: texts.setup.name,
@@ -105,11 +152,18 @@ export const Exports = Html.component({
                   },
                   { name: own.rows, isNumber: true, cell: ({ id }) => countOf(id) },
                   {
+                    name: own.lastDownload,
+                    cell: (one) =>
+                      Option.match(lastTaken(one), {
+                        onNone: () => null,
+                        onSome: ({ at, by }) =>
+                          h.div.children(Moment(h, words, at), by !== null && h.div.class("faint small").children(by)),
+                      }),
+                  },
+                  {
                     name: sending.title,
                     cell: ({ id }) => {
-                      const sent = Array.filter(dispatches, ({ exports: all }) =>
-                        Array.some(all, (one) => one.id === id),
-                      );
+                      const sent = sentWith(id);
                       return (
                         Array.isReadonlyArrayNonEmpty(sent) &&
                         h.ul
