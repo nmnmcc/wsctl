@@ -28,6 +28,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { EndingSteps } from "./EndingSteps.ts";
+import { resetting, SendReset } from "./Reset.ts";
 
 const group = "users";
 
@@ -46,11 +47,6 @@ class EditUser extends UiHttpApi.CommandService<EditUser>()("staff/EditUser", {
   ...commands,
   group,
   endpoint: "edit",
-}) {}
-class SendReset extends UiHttpApi.CommandService<SendReset>()("staff/SendUserReset", {
-  ...commands,
-  group,
-  endpoint: "sendReset",
 }) {}
 class EndSession extends UiHttpApi.CommandService<EndSession>()("staff/EndUserSession", {
   ...commands,
@@ -72,7 +68,7 @@ class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUse
 
 const args = (id: UserId) => ({ params: { id } });
 const needs = "customers.access";
-const ResetButton = Action.make("ResetButton", UserId, { command: SendReset, needs, args });
+const ResetButton = Action.make("ResetButton", UserId, resetting);
 const SignOutEverywhere = Action.make("SignOutEverywhere", UserId, { command: EndSessions, needs, args });
 const SignOut = Action.make("SignOutUser", Schema.Struct({ id: UserId, sessionId: SessionId }), {
   command: EndSession,

@@ -57,6 +57,8 @@ export type PlanOffer = typeof PlanOffer.Type;
 export const StaffPlans = Schema.Struct({
   /** The first day that is not billed yet, from which on a change holds that comes with the renewal. */
   renewal: Schema.NullOr(CalendarDate),
+  /** Whether taxes come on top of the prices of the plans. They are in what is due. */
+  areTaxesAdded: Schema.Boolean,
   /** What the plans are compared by in the store. */
   traits: Schema.Array(Schema.Struct({ id: TraitId, name: TranslatedLine })),
   /** Its own plan first. */

@@ -25,6 +25,8 @@ const lastOf = (customerId: CustomerId) =>
     ),
   );
 
+const cost = (cents: number) => ({ _tag: "Money", money: World.dollars(cents) }) as const;
+
 layer(World.layer, { buildPerTest: true })("The log of a change", (test) => {
   test.effect("says of a service what it cost before and costs now, and of a secret only that it is another one", () =>
     Effect.gen(function* () {
@@ -52,8 +54,8 @@ layer(World.layer, { buildPerTest: true })("The log of a change", (test) => {
       World.isWith(yield* lastOf(customerId), {
         _tag: "ServiceEdited",
         changes: [
-          { field: "price", from: "US$10.00", to: "US$12.00" },
-          { field: "nextDue", from: "15 Feb 2025", to: "1 Mar 2025" },
+          { field: "price", from: cost(1000), to: cost(1200) },
+          { field: "nextDue", from: { _tag: "Day", day: "2025-02-15" }, to: { _tag: "Day", day: "2025-03-01" } },
           { field: "password", from: null, to: null },
           { field: "notes", from: null, to: null },
         ],
@@ -83,7 +85,7 @@ layer(World.layer, { buildPerTest: true })("The log of a change", (test) => {
       yield* World.onAccount(customer.id, Domains.edit(domain.id, { ...values, agreed: agree(Amount.make(1500)) }));
       World.isWith(yield* lastOf(customer.id), {
         _tag: "DomainEdited",
-        changes: [{ field: "price", from: "US$12.00", to: "US$15.00" }],
+        changes: [{ field: "price", from: cost(1200), to: cost(1500) }],
       });
     }),
   );
@@ -95,8 +97,8 @@ layer(World.layer, { buildPerTest: true })("The log of a change", (test) => {
       const last = yield* lastOf(id);
       assert(last?._tag === "ProfileChanged");
       assert.sameDeepMembers(Array.fromIterable(last.changes ?? []), [
-        { field: "phone", from: "+49 30 901820", to: "+49 30 901821" },
-        { field: "company", from: null, to: "Schmidt & Co." },
+        { field: "phone", from: World.written("+49 30 901820"), to: World.written("+49 30 901821") },
+        { field: "company", from: null, to: World.written("Schmidt & Co.") },
       ]);
     }),
   );

@@ -279,7 +279,7 @@ export const InvoiceForms = Html.component({
 
       const payingBack = ({ gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
-          props: { id: payment, gateway, refundable, currency, invoiceId: id, back },
+          props: { id: payment, gateway, refundable, currency, invoiceId: id, isPaid: invoice.status === "paid", back },
           onEmit: { Sent: ({ outcome }) => Message.Refunded({ outcome }) },
         });
 

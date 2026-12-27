@@ -58,7 +58,7 @@ export const History = Html.component({
                   key: entry.id,
                   when: words.format.instant(entry.createdAt),
                   // Of a mail it is of more use to know who has it. One that went to several people is there for each.
-                  who: entry._tag === "Mail" ? entry.recipient : actorOf(h.reads, entry),
+                  who: entry._tag === "Mail" ? common.writing.told(entry.recipient) : actorOf(h.reads, entry),
                   what: h.span
                     .class("row")
                     .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),

@@ -15,6 +15,8 @@ export interface RecordLine<M> {
   /** What is there. Nothing if nobody says, or nobody was asked. */
   readonly there?: string;
   readonly isSame?: boolean;
+  /** Why they fit though they do not say the same, if they do. */
+  readonly fitting?: string | undefined;
   /** Makes the record say the same, where it can. */
   readonly adopting?: Form.Drawn<M> | false;
 }
@@ -38,21 +40,23 @@ export const RecordTable = <M>(
       { name: own.here, cell: ({ field }) => h.div.class("cell-field cell-wide").children(field) },
       {
         name: there,
-        cell: ({ isSame = false, there: said }) =>
-          said === undefined ? "–" : isSame ? said : h.span.class("late").children(said),
+        cell: ({ fitting, isSame = false, there: said }) =>
+          said === undefined ? "–" : isSame || fitting !== undefined ? said : h.span.class("late").children(said),
       },
       {
         name: own.result,
         isShort: true,
         isNumber: true,
-        cell: ({ adopting = false, isSame = false, there: said }) =>
+        cell: ({ adopting = false, fitting, isSame = false, there: said }) =>
           said === undefined
             ? "–"
-            : isSame
-              ? Status(h, "good", own.same)
-              : adopting === false
-                ? Status(h, "bad", own.differs)
-                : adopting,
+            : fitting !== undefined
+              ? Status(h, "good", fitting)
+              : isSame
+                ? Status(h, "good", own.same)
+                : adopting === false
+                  ? Status(h, "bad", own.differs)
+                  : adopting,
       },
     ],
   });

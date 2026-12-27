@@ -1,7 +1,7 @@
 /** The field for a text with Markdown: buttons for its marks and for texts that are ready, and how it will look. */
 import { Array, Option, pipe, Schema, String } from "effect";
 import { Component, UiSchema, type View } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 
 import { mentionedIn, strangersIn } from "#domain/Mentions";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
@@ -39,6 +39,8 @@ const Message = UiSchema.TaggedEnum({
   Turned: { to: Schema.Int },
   /** No name is wanted here. */
   Shut: {},
+  /** Somebody has pressed the key that leads here. */
+  Wanted: {},
 });
 
 const Text = Html.ref("Text", "textarea");
@@ -60,6 +62,8 @@ const Pen = Html.component({
   props: Schema.Struct({
     /** Whether somebody has just asked for the field, and writes in it at once. */
     isAwaited: Schema.Boolean,
+    /** The key that leads to the field from anywhere on the page. */
+    shortcut: Schema.optional(Schema.String),
   }),
   model: Schema.Struct({
     ...Place.fields,
@@ -94,7 +98,11 @@ const Pen = Html.component({
     Looked: ($) => ({ ...$.model, isShown: !$.model.isShown }),
     Turned: ($, { to }) => ({ ...$.model, at: to }),
     Shut: ($) => ({ ...$.model, isShut: true }),
+    Wanted: ($) => $.run(HtmlCommand.focus(Text, () => Message.Placed())),
   },
+  subscriptions: ({ props: { shortcut } }) => [
+    shortcut !== undefined && HtmlSubscription.shortcuts([{ key: shortcut, message: Message.Wanted() }]),
+  ],
   parts: (p, { at, isShown, isShut, open, selection, sought }) => ({
     at,
     isShown,
@@ -233,6 +241,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
     isOwn,
     lang,
     ready,
+    shortcut,
     tools,
   }: {
     /** Whether somebody has just asked for the field, and writes in it at once. */
@@ -243,6 +252,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
     readonly isOwn: boolean;
     readonly lang: string | undefined;
     readonly ready: ReadonlyArray<Ready>;
+    readonly shortcut?: string | undefined;
     /** The tools of a message, which stand below it and leave its name to what is above. Without them, all is above. */
     readonly tools?: ((tools: Tools<M>) => ReadonlyArray<T | null>) | undefined;
     /** What stands between the text and its tools. */
@@ -255,7 +265,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
   return Pen(h, {
     // A form can have several, such as one in each language.
     key: cell.path,
-    props: { isAwaited },
+    props: { isAwaited, shortcut },
     view: ({ at, changes, isShown, isShut, looks, names, open, opens, seeks, selection, sought, stays, text }) => {
       const mark = (sign: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);
@@ -316,7 +326,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
       const taken = Math.min(at, offers.length - 1);
       const whole = (name: string) => inserted(value, name, { start: begun?.start ?? 0, end: selection?.end ?? 0 });
       const offerId = (id: string) => form.id(`${cell.path}-${id}`);
-      const control = text(h.textarea.attr("lang", lang));
+      const control = text(h.textarea.attrs({ lang, "aria-keyshortcuts": shortcut }));
       const chosen = offers[taken];
       const box =
         chosen === undefined

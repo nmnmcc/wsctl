@@ -424,6 +424,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert(storage !== undefined && certificate !== undefined);
       const found = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
       assert.isTrue(Schema.is(StaffPlans)(found), "what the API may answer");
+      assert.isFalse(found.areTaxesAdded, "nobody has set any taxes");
       assert.deepStrictEqual(
         Array.map(found.traits, ({ name }) => name.en),
         ["Storage", "Certificate"],

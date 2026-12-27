@@ -9,7 +9,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Number, Option, Order, Predicate, Record, Result, String, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
-import type { Activity, ProjectChange } from "#domain/Activity";
+import type { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { costOf, Plan, type Worth } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -28,6 +28,7 @@ import type {
   TicketId,
   InvoiceId,
 } from "#domain/Ids";
+import { LoggedValue } from "#domain/Logged";
 import { convert, type Quoted } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { grants, type Permission } from "#domain/Permission";
@@ -60,8 +61,6 @@ import {
 } from "#domain/Projects";
 import { ProjectField, ProjectPart } from "#domain/Vocabulary";
 import { workdaysUntil } from "#domain/WorkTime";
-import { purchaseName } from "#localization/Purchases";
-import { projectStatusName } from "#localization/Statuses";
 
 import { Actor, actingAdmin, contactId } from "./Actor.ts";
 import { type StoredFile, sending } from "./Attachments.ts";
@@ -70,6 +69,7 @@ import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, naming } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import { mailAdmin, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
@@ -277,7 +277,6 @@ const serviceOf = Effect.fnUntraced(function* (customerId: CustomerId | null, id
   return called(yield* asked(read.query.services.findFirst({ ...ofCounted, where: { id, customerId } })));
 });
 
-/** What the fields of a project say, in the operator's words, for the log. */
 /** What the customer of a project sees of it, if the operator shows customers their projects at all. */
 const shownOf = Effect.fnUntraced(function* ({ shown }: Pick<Project, "shown">) {
   const { settings } = yield* Office;
@@ -292,44 +291,41 @@ const isShown = (project: Pick<Project, "shown">, part: ProjectPart) =>
   Effect.map(shownOf(project), Option.exists(Array.contains(part)));
 
 const described = Effect.fnUntraced(function* (project: Project) {
-  const wording = yield* officeWording;
   const [customer, service, status, assignee] = yield* Effect.all([
     customerOf(project.customerId),
     serviceOf(project.customerId, project.serviceId),
     statusOf(project.status),
     worker(project.assigneeId).pipe(Effect.orElseSucceed(() => null)),
   ]);
-  const { terms } = project;
-  const { vocabulary } = wording.messages;
+  const { hours, terms } = project;
+  const { Invoicing, Money, Number: Counted, Parts, ProjectStatus, Service, Terms } = LoggedValue.cases;
   const money = (amount: Amount.Amount | null) =>
-    amount === null || customer === null ? null : wording.format.money({ amount, currency: customer.money });
+    amount === null || customer === null ? null : Money.make({ money: { amount, currency: customer.money } });
   return {
-    title: project.title,
-    customer: customer?.name ?? null,
-    status: projectStatusName(wording, status),
-    assignee: assignee?.name ?? null,
-    startsOn: wording.format.day(project.startsOn),
-    dueOn: project.dueOn === null ? null : wording.format.day(project.dueOn),
-    service: service === null ? null : purchaseName(wording, { _tag: "Service", ...service }),
-    draft: project.draft,
-    terms: vocabulary.projectTerms[terms._tag],
+    title: Described.text(project.title),
+    customer: Described.text(customer?.name ?? null),
+    status: ProjectStatus.make({ status: status.id, name: status.name }),
+    assignee: Described.text(assignee?.name ?? null),
+    startsOn: Described.day(project.startsOn),
+    dueOn: Described.day(project.dueOn),
+    service: service === null ? null : Service.make(Struct.pick(service, ["product", "quantity", "domain"])),
+    draft: Described.text(project.draft),
+    terms: Terms.make({ terms: terms._tag }),
     price: money(terms._tag === "Fixed" ? terms.amount : null),
     rate: money(terms._tag === "Hours" ? terms.rate : null),
-    invoicing: terms._tag === "Fixed" ? vocabulary.invoicing[terms.invoicing] : null,
-    hours: project.hours === null ? null : wording.format.decimal(project.hours),
+    invoicing: terms._tag === "Fixed" ? Invoicing.make({ invoicing: terms.invoicing }) : null,
+    hours: hours === null ? null : Counted.make({ number: hours }),
     shown: Option.match(yield* shownOf(project), {
       onNone: () => null,
-      onSome: (parts) => wording.format.list(Array.map(parts, (part) => vocabulary.projectPart[part])),
+      onSome: (parts) => Parts.make({ parts }),
     }),
-  } satisfies Record<ProjectField, string | null>;
+  } satisfies Described.Said<ProjectField>;
 });
 
 /** Writes into the log what has become of a project, field by field, if anything has. */
 const recordChanges = Effect.fnUntraced(function* (before: Project, now: Project) {
   const [from, to] = yield* Effect.all([described(before), described(now)]);
-  const changes = Array.flatMap(ProjectField.literals, (field): ReadonlyArray<ProjectChange> =>
-    from[field] === to[field] ? [] : [{ field, from: from[field], to: to[field] }],
-  );
+  const changes = Described.differing(ProjectField.literals, from, to);
   if (Array.isReadonlyArrayNonEmpty(changes)) yield* record(now, { _tag: "ProjectEdited", ...named(now), changes });
 });
 

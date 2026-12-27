@@ -230,7 +230,9 @@ export const Invoices = Html.component({
                   balance: document.balance,
                 }),
             ),
-            Selection(h, texts, [filter.customerId, filter.serviceId], StaffRoute.Invoices.href()),
+            Selection(h, {
+              props: { customerId: filter.customerId, by: [filter.serviceId], whole: StaffRoute.Invoices.href() },
+            }),
             isGrouped(filter) &&
               Debtors(h, {
                 props: { route: h.props.route, worth: Option.getOrNull(Option.map(sums, Struct.get("worth"))) },
@@ -260,6 +262,7 @@ export const Invoices = Html.component({
                         : common.notFound,
                       first: { name: titles.Invoice, by: "number" },
                       total: Option.match(sums, { onNone: () => [], onSome: Struct.get("owed") }),
+                      totalName: document.balance,
                       about: (row, { isProforma }) => [
                         isProforma ? Status(row, "quiet", vocabulary.documentKind.proforma) : null,
                       ],

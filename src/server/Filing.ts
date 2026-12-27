@@ -4,11 +4,12 @@
  */
 import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import { LoggedValue } from "#domain/Logged";
 import { type Redaction, redacted } from "#domain/Redaction";
 import type {
   CopiesInput,
@@ -27,15 +28,15 @@ import type {
 } from "#domain/Support";
 import { withTags } from "#domain/Text";
 import { TicketField } from "#domain/Vocabulary";
-import { statusName } from "#localization/Statuses";
 
 import * as Colleagues from "./Colleagues.ts";
 import { counting, foreseen } from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Described from "./Described.ts";
 import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, inquiry, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, ofAccount, Office, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as Sendings from "./Sendings.ts";
 import {
@@ -84,14 +85,9 @@ const {
   ticketWatchers,
 } = tables;
 
-type Described = Readonly<Record<TicketField, string | null>>;
-
-/** What each part of a ticket says, in the words of the operator. */
+/** What each part of a ticket says. */
 const described = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
-  const wording = yield* officeWording;
-  const { format, messages, translate } = wording;
-  const { report, vocabulary } = messages;
   const named = { columns: { name: true } } as const;
   const {
     assignee,
@@ -120,21 +116,23 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
       },
     }),
   );
-  const product = Predicate.isNull(service) ? null : translate(itemName(service));
-  const domain = service?.domain ?? null;
+  const { Answer, Closers, Name, Priority, Service, TicketStatus } = LoggedValue.cases;
   return {
-    requester: contact?.name ?? contact?.email ?? customer?.name ?? guestName,
-    subject,
-    department: translate(department.name),
-    status: statusName(wording, state),
-    priority: vocabulary.priority[priority],
-    assignee: assignee?.name ?? null,
-    service: product === null || domain === null ? product : messages.invoice.named(product, format.host(domain)),
-    copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(Array.map(copies, Struct.get("email"))) : null,
-    pinned: pinned ? report.answer.yes : null,
-    tags: Array.isReadonlyArrayNonEmpty(tags) ? format.list(tags) : null,
-    closedBy: Predicate.isNull(closedBy) ? null : vocabulary.closers[closedBy],
-  } satisfies Described;
+    requester: Described.text(contact?.name ?? contact?.email ?? customer?.name ?? guestName),
+    subject: Described.text(subject),
+    department: Name.make({ name: department.name }),
+    status: TicketStatus.make({ status: state.id, name: state.name }),
+    priority: Priority.make({ priority }),
+    assignee: Described.text(assignee?.name ?? null),
+    service:
+      service === undefined || service === null
+        ? null
+        : Service.make({ product: itemName(service), quantity: 1, domain: service.domain }),
+    copies: Described.texts(Array.map(copies, Struct.get("email"))),
+    pinned: pinned ? Answer.make({ isSo: true }) : null,
+    tags: Described.texts(tags),
+    closedBy: closedBy === null ? null : Closers.make({ closers: closedBy }),
+  } satisfies Described.Said<TicketField>;
 });
 
 /** Changes a ticket, and writes into the log what is different then. */
@@ -154,7 +152,7 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
   const changes = pipe(
     TicketField.literals,
     // That it is closed or open again stands in the log already.
-    Array.filter((field) => before[field] !== after[field] && !(field === "status" && isTurned)),
+    Array.filter((field) => !Equal.equals(before[field], after[field]) && !(field === "status" && isTurned)),
     // What a subject said before may be the very thing that has to go.
     Array.map((field): TicketChange => ({ field, from: field === "subject" ? null : before[field], to: after[field] })),
   );

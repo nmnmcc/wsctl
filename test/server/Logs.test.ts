@@ -8,16 +8,17 @@ import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
+import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
-import { auditAccount, inquiry, operation } from "#server/Operation";
+import { auditAccount, inquiry, known, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Sight from "#server/Sight";
 import { troubleOf } from "#server/Trouble";
 
-import { addAdmin, addClerk, addMember, as, asAdmin, ip } from "../support/desk.ts";
+import { addAdmin, addClerk, addDepartment, addMember, as, asAdmin, ip, open } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const actors = (filter: TimelineFilter) =>
@@ -53,6 +54,21 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       assert.deepStrictEqual(yield* actors({ actor: "admin" }), [byAdmin]);
       assert.deepStrictEqual(yield* actors({ actor: "customer", adminId: admin }), []);
       assert.deepStrictEqual(yield* actors({ about: grace.id }), [["system", null, "Grace Hopper"]]);
+    }),
+  );
+
+  test.effect("says whose ticket it is that staff have changed, which the account is not told", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt");
+      const admin = yield* addAdmin("Grete");
+      const ticket = yield* open(id, yield* addDepartment("Help"));
+      yield* operation(Filing.edit(ticket.id, { priority: "high" })).pipe(asAdmin(admin));
+      const { entries } = yield* inquiry(Logs.activities({ adminId: admin }));
+      const last = yield* known(Effect.succeed(entries[0]));
+      assert.strictEqual(last.activity._tag, "TicketEdited");
+      assert.strictEqual(last.customer?.name, "Lena Schmidt");
+      const { entry } = yield* inquiry(Logs.activityOf(last.id));
+      assert.strictEqual(entry.customer?.id, id);
     }),
   );
 

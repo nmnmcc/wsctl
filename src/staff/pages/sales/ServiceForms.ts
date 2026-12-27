@@ -157,7 +157,7 @@ export const ServiceForms = Html.component({
             return fields.form(
               Facts(h, [
                 [sales.username, service.username],
-                [titles.Server, service.server === null ? null : words.format.host(service.server.hostname)],
+                [titles.Server, service.serverName],
                 [next.changedAt, changedAt === null ? null : Moment(h, words, changedAt)],
               ]),
               // Where the panel chooses one itself, there is nothing to say about it.
