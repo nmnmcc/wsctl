@@ -5,7 +5,13 @@ import type { Html } from "effect/ui/html";
 import { Icon } from "#components/Icon";
 import { Status, type Mood } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { type CampaignProgress, type CampaignStatus, type CampaignView, ReceiptState } from "#domain/Campaigns";
+import {
+  type CampaignEntry,
+  type CampaignProgress,
+  type CampaignStatus,
+  type CampaignView,
+  ReceiptState,
+} from "#domain/Campaigns";
 import * as Rate from "#domain/Rate";
 import { Halt } from "#domain/Trouble";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -24,6 +30,13 @@ const campaignMoods: Readonly<Record<CampaignStatus, Mood>> = {
 
 export const CampaignBadge = <M>(h: Html.H<M>, { messages }: Wording, status: CampaignStatus) =>
   Status(h, campaignMoods[status], messages.vocabulary.campaignStatus[status]);
+
+/** One line about a mail to many: whether it goes out once or by itself, what kind it is, and who has written it. */
+export const aboutOf = (
+  { campaigns, customers }: StaffTexts,
+  type: keyof StaffTexts["campaigns"]["types"],
+  { by, kind }: Pick<CampaignEntry, "by" | "kind">,
+) => Array.join([campaigns.types[type], customers.mailing.kinds[kind], ...(by === null ? [] : [by])], " · ");
 
 const receiptMoods: Readonly<Record<ReceiptState, Mood>> = {
   waiting: "quiet",

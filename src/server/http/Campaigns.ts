@@ -42,7 +42,7 @@ export const CampaignsLive = HttpApiBuilder.group(Api, "campaigns", (handlers) =
 
 export const FollowUpsLive = HttpApiBuilder.group(Api, "followUps", (handlers) =>
   handlers.handleAll({
-    list: () => inquiry(FollowUps.list),
+    list: ({ query }) => inquiry(FollowUps.list(query)),
     get: ({ params }) => inquiry(FollowUps.find(params.id)),
     plan: ({ params }) => inquiry(FollowUps.plan(params.id)),
     mails: ({ params, query }) => inquiry(FollowUps.history(params.id, query)),

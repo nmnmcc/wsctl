@@ -16,7 +16,7 @@ import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { type Audience, type Belongings, Mailing, Meant, topicOf } from "#domain/Mailings";
-import { About } from "#domain/Message";
+import { About, needsConsent } from "#domain/Message";
 import { type Beginning, OwnTemplateInput, TemplateName } from "#domain/Templates";
 import { find } from "#domain/Translated";
 
@@ -28,6 +28,7 @@ import { Visit } from "../../Visit.ts";
 import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { Beginnings, ListBeginnings, ListOwnTemplates } from "../setup/TemplateParts.ts";
 import { Belonging, GetBelongings, keyOf, peopleIn } from "./Belongings.ts";
+import { KindInput } from "./Kinds.ts";
 import { countLayer, Reached } from "./Reached.ts";
 import { Writing } from "./Writing.ts";
 
@@ -140,7 +141,7 @@ export const WriteMail = Html.component({
         audience: about,
         draft: { [words.house]: blankDraft },
         templateId: null,
-        isMarketing: false,
+        kind: "notice",
         begun: null,
       };
       const writing = MailingForm(h, {
@@ -212,9 +213,9 @@ export const WriteMail = Html.component({
                   { label: own.to.Customer },
                 )
               : h.p(own.to[audience.value._tag]),
-            fields.checkbox(fields.cell("isMarketing"), { label: own.marketing, hint: own.marketingHint }),
-            // News go to those who want them, whom nobody chooses.
-            !values.isMarketing && ofAccount("people", people),
+            KindInput(texts, fields, fields.cell("kind")),
+            // News and offers go to those who want them, whom nobody chooses.
+            !needsConsent(values.kind) && ofAccount("people", people),
           ] as const;
 
           const beginning = Loaded(h, words, h.queries.templates, (all) => {
@@ -306,7 +307,7 @@ export const WriteMail = Html.component({
               own.sending,
               Reached(h, {
                 props: {
-                  meant: Schema.decodeOption(Meant)({ audience: values.audience, isMarketing: values.isMarketing }),
+                  meant: Schema.decodeOption(Meant)({ audience: values.audience, kind: values.kind }),
                 },
               }),
               Option.match(read(values), {

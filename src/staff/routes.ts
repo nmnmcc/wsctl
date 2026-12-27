@@ -9,7 +9,7 @@ import { BillableFilter, BillableShelf } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
-import { CampaignStage, MailState, ReaderKind } from "#domain/Campaigns";
+import { CampaignStage, MailingFilter, MailState, ReaderKind } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter, StaffAnnouncementFilter } from "#domain/Content";
@@ -363,8 +363,8 @@ export const StaffRoute = Route.union({
   /** The mails to many: campaigns, and those that go out by themselves. */
   Mailings: Route.make("/admin/mailing", {
     search: {
+      ...MailingFilter.fields,
       view: Schema.optionalKey(MailingView),
-      search: Schema.optionalKey(Schema.String),
       before: Schema.optionalKey(CampaignId),
     },
   }),

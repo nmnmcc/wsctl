@@ -33,7 +33,7 @@ import { PaceInputs } from "./CampaignForm.ts";
 import { CampaignMenu, Taken, TakeStep } from "./CampaignMenu.ts";
 import { GetReadership } from "./CampaignReaders.ts";
 import { CustomerFacts } from "./Conditions.ts";
-import { CampaignBadge, Crowd, Halted, limitText, ReceiptBadge } from "./Progress.ts";
+import { aboutOf, CampaignBadge, Crowd, Halted, limitText, ReceiptBadge } from "./Progress.ts";
 import { ListSenders, SenderFact } from "./Senders.ts";
 import { Written } from "./Writing.ts";
 
@@ -118,7 +118,7 @@ export const CampaignCourse = Html.component({
     update: { Resumed: ($) => $.run(Close.make({ name: "form" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { campaigns: own, customers } = texts;
+      const { campaigns: own } = texts;
       const { format } = words;
       const { campaign, choices, route } = h.props;
       const { before, only, state } = route.search;
@@ -296,7 +296,7 @@ export const CampaignCourse = Html.component({
             {
               title: page.title(h.h1),
               state: CampaignBadge(h, words, status),
-              about: campaign.by,
+              about: aboutOf(texts, "campaign", campaign),
               actions: [
                 isPaused &&
                   Opening(h, {
@@ -353,12 +353,7 @@ export const CampaignCourse = Html.component({
               timeline: portionsOf(h, words, texts, campaign),
               across: isPlanned ? null : recipients(),
               aside: [
-                Part(
-                  h,
-                  { title: own.conditions },
-                  CustomerFacts(h, words, texts, campaign.conditions, choices),
-                  campaign.isMarketing && h.p(customers.mailing.marketingHint),
-                ),
+                Part(h, { title: own.conditions }, CustomerFacts(h, words, texts, campaign, choices)),
                 Part(
                   h,
                   { title: own.portions },

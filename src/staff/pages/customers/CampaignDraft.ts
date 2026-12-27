@@ -23,7 +23,7 @@ import { CampaignReaders, GetReadership } from "./CampaignReaders.ts";
 import { CampaignSending } from "./CampaignSending.ts";
 import { conditionLayers, CustomerFacts } from "./Conditions.ts";
 import { writingLayers } from "./FromTemplate.ts";
-import { CampaignBadge, Halted } from "./Progress.ts";
+import { aboutOf, CampaignBadge, Halted } from "./Progress.ts";
 import { ListSenders, SenderFact } from "./Senders.ts";
 import { Opened, Written } from "./Writing.ts";
 
@@ -50,7 +50,7 @@ export const CampaignDraft = Html.component({
     update: { Chosen: (_, { language }) => language },
     view: (h, opened) => {
       const { texts, visit, words } = h.reads;
-      const { campaigns: own, customers } = texts;
+      const { campaigns: own } = texts;
       const { format } = words;
       const { campaign, choices, route } = h.props;
       const { form: shown, kind = "readers", ...looked } = route.search;
@@ -84,7 +84,7 @@ export const CampaignDraft = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 state: CampaignBadge(h, words, campaign.status),
-                about: campaign.by,
+                about: aboutOf(texts, "campaign", campaign),
                 actions: [
                   // What is not saved yet would not go out.
                   isReady &&
@@ -117,12 +117,7 @@ export const CampaignDraft = Html.component({
                 : h.div
                     .class("stack stack-l")
                     .children(
-                      Part(
-                        h,
-                        { title: own.conditions },
-                        CustomerFacts(h, words, texts, campaign.conditions, choices),
-                        campaign.isMarketing && h.p(customers.mailing.marketingHint),
-                      ),
+                      Part(h, { title: own.conditions }, CustomerFacts(h, words, texts, campaign, choices)),
                       Part(
                         h,
                         { title: own.mail },

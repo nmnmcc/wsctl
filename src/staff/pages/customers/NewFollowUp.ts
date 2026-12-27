@@ -55,7 +55,7 @@ export const NewFollowUp = Html.component({
                     conditions: { moment: { _tag: "Registered", days: 7 }, customers: anyCustomer },
                     draft: { [words.house]: blankDraft },
                     sender: usualSender,
-                    isMarketing: false,
+                    kind: "notice",
                   },
                 },
                 onEmit: { Sent: () => Message.Added() },

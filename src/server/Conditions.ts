@@ -13,7 +13,7 @@ import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
 import { self } from "./Staff.ts";
 
-const { customers, domains, fields, fieldValues, productAddons, services, tlds } = tables;
+const { campaigns, customers, domains, fields, fieldValues, followUps, productAddons, services, tlds } = tables;
 
 /** The services that belong to another one. */
 const addon = alias(services, "addon");
@@ -132,6 +132,16 @@ export const choices = Effect.gen(function* () {
       },
       orderBy: { id: "desc" },
       limit: mostPromotions,
+    }),
+    authors: yield* read.query.admins.findMany({
+      columns,
+      where: {
+        OR: [
+          { RAW: (admin) => inArray(admin.id, read.select({ id: campaigns.adminId }).from(campaigns)) },
+          { RAW: (admin) => inArray(admin.id, read.select({ id: followUps.adminId }).from(followUps)) },
+        ],
+      },
+      orderBy: { name: "asc" },
     }),
     addons: yield* read.query.products.findMany({
       columns,

@@ -1,0 +1,234 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "31fc99ba-1b68-4188-ad39-640d44615ab3",
+  "prevIds": [
+    "57e5dad9-d4ad-4a49-8012-fc0fc48a6596"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mailing_kind"
+      ],
+      "writes": [
+        "s|enum|public.mailing_kind",
+        "n|enum|public.mailing_kind",
+        "e|enum|public.mailing_kind",
+        "n|type|public.mailing_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.campaigns.kind",
+        "n|col|public.campaigns.kind",
+        "e|col|public.campaigns.kind"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public",
+        "n|enum|public.mailing_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_ups",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.follow_ups.kind",
+        "n|col|public.follow_ups.kind",
+        "e|col|public.follow_ups.kind"
+      ],
+      "reads": [
+        "n|tbl|public.follow_ups",
+        "n|sch|public",
+        "n|enum|public.mailing_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_ups",
+        "admin_id"
+      ],
+      "writes": [
+        "s|col|public.follow_ups.admin_id",
+        "n|col|public.follow_ups.admin_id",
+        "e|col|public.follow_ups.admin_id"
+      ],
+      "reads": [
+        "n|tbl|public.follow_ups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "is_marketing"
+      ],
+      "writes": [
+        "s|col|public.campaigns.is_marketing",
+        "n|col|public.campaigns.is_marketing",
+        "e|col|public.campaigns.is_marketing"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_ups",
+        "is_marketing"
+      ],
+      "writes": [
+        "s|col|public.follow_ups.is_marketing",
+        "n|col|public.follow_ups.is_marketing",
+        "e|col|public.follow_ups.is_marketing"
+      ],
+      "reads": [
+        "n|tbl|public.follow_ups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "follow_ups"
+      ],
+      "writes": [
+        "s|fk|public.follow_ups.follow_ups_admin_id_admins_id_fkey",
+        "n|fk|public.follow_ups.follow_ups_admin_id_admins_id_fkey",
+        "e|fk|public.follow_ups.follow_ups_admin_id_admins_id_fkey",
+        "n|con|public.follow_ups.follow_ups_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.follow_ups",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.follow_ups.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mailing_kind",
+        "values": [
+          "notice",
+          "news",
+          "offer"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "kind",
+        "type": "mailing_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_ups",
+        "name": "kind",
+        "type": "mailing_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_ups",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_ups",
+        "name": "follow_ups_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"campaigns\",\"is_marketing\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"follow_ups\",\"is_marketing\"]"
+    }
+  ]
+}

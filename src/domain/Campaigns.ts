@@ -2,9 +2,9 @@
 import { Duration, Effect, Schema } from "effect";
 
 import { CustomerConditions } from "./Conditions.ts";
-import { CampaignId, CustomerId, PromotionId } from "./Ids.ts";
+import { AdminId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Sender, TranslatedDraft } from "./Message.ts";
+import { MailingKind, Sender, TranslatedDraft } from "./Message.ts";
 import { Money } from "./Money.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Email, Line } from "./Text.ts";
@@ -39,8 +39,8 @@ export const CampaignInput = Schema.Struct({
    * of the operator, or else any that there is.
    */
   substitute: Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
-  /** News and offers, which only those get who want them. */
-  isMarketing: Schema.Boolean,
+  /** Whether it is news or an offer, which only those get who want them. */
+  kind: MailingKind,
   /** The promotion that it tells of, if there is one. What is ordered with its code after the mail counts as brought by it. */
   promotionId: Schema.NullOr(PromotionId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   ...pace,
@@ -111,11 +111,20 @@ export const stageOf: Readonly<Record<CampaignStage, ReadonlyArray<CampaignStatu
   over: ["sent", "cancelled"],
 };
 
+/** What somebody looks for among the mails to many, whether they go out once or by themselves. */
+export const MailingFilter = Schema.Struct({
+  /** Part of its name or of its text. */
+  search: Schema.optionalKey(Schema.String),
+  kind: Schema.optionalKey(MailingKind),
+  /** Who of the staff has written it. */
+  author: Schema.optionalKey(AdminId),
+});
+export type MailingFilter = typeof MailingFilter.Type;
+
 export const CampaignFilter = Schema.Struct({
+  ...MailingFilter.fields,
   before: Schema.optionalKey(CampaignId),
   stage: Schema.optionalKey(CampaignStage),
-  /** Part of its name or of a subject. */
-  search: Schema.optionalKey(Schema.String),
 });
 export type CampaignFilter = typeof CampaignFilter.Type;
 
@@ -124,7 +133,7 @@ export const CampaignEntry = Schema.Struct({
   name: Schema.String,
   status: CampaignStatus,
   conditions: CustomerConditions,
-  isMarketing: Schema.Boolean,
+  kind: MailingKind,
   /** Who of the staff has written it, as long as they are there. */
   by: Schema.NullOr(Schema.String),
   startsAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -176,7 +185,7 @@ export const OfferedSender = Schema.Struct({
 export type OfferedSender = typeof OfferedSender.Type;
 
 /** Whom conditions mean now. */
-export const Reach = Schema.Struct({ conditions: CustomerConditions, isMarketing: Schema.Boolean });
+export const Reach = Schema.Struct({ conditions: CustomerConditions, kind: MailingKind });
 
 /** How many customers some conditions mean. */
 export const Reached = Schema.Struct({

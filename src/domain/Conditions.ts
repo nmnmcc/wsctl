@@ -8,7 +8,7 @@ import { Array, Equal, Schema } from "effect";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { longest, Shape } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
-import { ConditionSetId, CustomerGroupId, FieldId, ProductId, PromotionId, ServerId } from "./Ids.ts";
+import { AdminId, ConditionSetId, CustomerGroupId, FieldId, ProductId, PromotionId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { fitting } from "./Problem.ts";
 import { CountryCode, Extension, Line } from "./Text.ts";
@@ -130,6 +130,8 @@ export const Choices = Schema.Struct({
   extensions: Schema.Array(Extension),
   /** The latest promotions that several orders can use and that are not over, for a mailing that tells of one. */
   promotions: Schema.Array(Schema.Struct({ id: PromotionId, code: Schema.String })),
+  /** Those of the staff who have written a mail to many. */
+  authors: Schema.Array(Schema.Struct({ id: AdminId, name: Schema.String })),
   /** The custom fields of customers but passwords. */
   fields: Schema.Array(Schema.Struct({ id: FieldId, name: TranslatedLine, shape: Shape })),
 });
