@@ -321,6 +321,8 @@ export const setup = {
     widths: { wide: "Desktop", narrow: "Phone" },
   },
   front: {
+    /** Back from the texts to what the pages are made of. */
+    everyPart: "Page sections",
     everywhere: "All pages",
     start: "Start page",
     parts: {
@@ -392,6 +394,14 @@ export const setup = {
   ownWords: {
     search: "Search texts",
     edit: "Edit text",
+    /** To the texts where they stand. */
+    inPreview: "In the preview",
+    unchosen: "No text selected",
+    /** How often the text is there. */
+    onPage: "On this page",
+    /** Those that do not stand open. */
+    others: (count: Count) =>
+      plural(count, { one: `${count.text} more language`, other: `${count.text} more languages` }),
     textHint: "Keep {{1}}; empty: default text",
     more: (count: string) => `More matches: ${count}`,
     views: {

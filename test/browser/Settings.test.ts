@@ -666,6 +666,42 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let a text be pressed where it stands, and said in other words beside it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/setup/pages"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Edit text", exact: true }).click());
+      yield* asked(() => page.getByText("No text selected", { exact: true }).waitFor());
+      const shown = page.frameLocator('iframe[title="Preview · Home · Light"]');
+      const buttons = shown.locator("main a, main button").filter({ hasText: /^(Order|Begin)\P{L}*$/u });
+      yield* asked(() => buttons.first().waitFor());
+      const box = yield* asked(() => buttons.first().boundingBox());
+      yield* asked(() => page.mouse.click((box?.x ?? 0) + 5, (box?.y ?? 0) + 5));
+      yield* asked(() => page.waitForURL(/text=pages\.store\.order/u));
+      const field = page.locator(".page-parts").getByLabel(/^English/u);
+      yield* asked(() => field.fill("Begin"));
+      yield* asked(() => page.locator(".page-parts").getByRole("button", { name: "Save", exact: true }).click());
+      // It holds at once, and the preview has it wherever it stands.
+      yield* asked(() => page.getByText("Saved, in use now", { exact: true }).waitFor());
+      yield* asked(() => shown.locator("[data-marked]").filter({ hasText: "Begin" }).first().waitFor());
+      const { url } = yield* Installation;
+      const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
+      yield* asked(() => stranger.locator("main").getByText("Begin", { exact: true }).first().waitFor());
+
+      yield* asked(() => page.locator(".toasts .toast").waitFor({ state: "detached" }));
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => field.fill(""));
+      yield* asked(() => page.locator(".page-parts").getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => shown.locator("[data-marked]").filter({ hasText: "Order" }).first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("of the pages are changed part by part beside a picture of them", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

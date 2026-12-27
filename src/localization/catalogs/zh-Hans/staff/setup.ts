@@ -297,6 +297,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "桌面", narrow: "手机" },
   },
   front: {
+    everyPart: "页面结构",
     everywhere: "所有页面",
     start: "首页",
     parts: {
@@ -367,6 +368,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "搜索文字",
     edit: "编辑文字",
+    inPreview: "在预览中编辑",
+    unchosen: "未选中文字",
+    onPage: "本页",
+    others: (count) => plural(count, { other: `其他 ${count.text} 种语言` }),
     textHint: "保留 {{1}}；留空：默认文字",
     more: (count) => `另有 ${count} 条`,
     views: {

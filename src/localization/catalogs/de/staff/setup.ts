@@ -301,6 +301,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "Desktop", narrow: "Telefon" },
   },
   front: {
+    everyPart: "Seitenteile",
     everywhere: "Alle Seiten",
     start: "Startseite",
     parts: {
@@ -371,6 +372,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Texte durchsuchen",
     edit: "Text bearbeiten",
+    inPreview: "In der Vorschau",
+    unchosen: "Kein Text ausgewählt",
+    onPage: "Auf dieser Seite",
+    others: (count) => plural(count, { one: `${count.text} weitere Sprache`, other: `${count.text} weitere Sprachen` }),
     textHint: "Mit {{1}}; leer: Standardtext",
     more: (count) => `Weitere Treffer: ${count}`,
     views: {

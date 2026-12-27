@@ -137,8 +137,10 @@ all of it can be ordered. A promotion code that is not valid keeps nobody from o
 ## Say it in your words
 
 Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a
-field. Under **Settings → Page texts**, search for the text under **All**, and write your own. It shows
-at once, and the language keeps the text of wsctl wherever you have none. Clear the field to go back.
+field. The short way is **Edit text** in **Settings → Pages and menus**: click the text in the preview, which shows the start
+page, the products and signing in, in each language, and write yours beside it. All others are under **Settings → Page
+texts**: search for the text under **All**, and write your own. It shows at once, and the language keeps the text of wsctl
+wherever you have none. Clear the field to go back.
 
 Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
 order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language

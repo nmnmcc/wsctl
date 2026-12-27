@@ -1030,7 +1030,15 @@ export const StaffRoute = Route.union({
     },
   }),
   /** What is on the pages for customers, with the part that is worked on. */
-  SitePages: Route.make("/admin/setup/pages", { search: { part: Schema.optionalKey(PagePart) } }),
+  SitePages: Route.make("/admin/setup/pages", {
+    search: {
+      part: Schema.optionalKey(PagePart),
+      /** Whether a text of wsctl is chosen in the preview, which one is, and the language of the preview then. */
+      edit: Schema.optionalKey(Schema.Literal("text")),
+      text: Schema.optionalKey(Schema.String),
+      language: Schema.optionalKey(Language),
+    },
+  }),
   SettingsDraft: Route.make("/admin/setup/draft", {
     search: { view: Schema.optionalKey(Schema.Literals(["errors", "reserved", "valid"])) },
   }),
