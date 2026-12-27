@@ -278,8 +278,6 @@ export const billing = {
     afterVisit: (days: string) => `${days} after the last visit through the link`,
     afterPayment: (days: string) => `${days} after the payment`,
     earnedWith: "Earned with",
-    firstPayment: "First payment",
-    everyPayment: "First payment and renewals",
     notEarnedWith: "Not earned with",
     exclusions: "Own orders, domains, credit",
     basis: "Calculated on",

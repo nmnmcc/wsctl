@@ -213,6 +213,12 @@ export const StaffAffiliateView = Schema.Struct({
   ...AffiliateTerms.fields,
   /** Whether that was agreed with them, and so holds for every product. */
   isAgreed: Schema.Boolean,
+  /** What they will earn from later days on, the next one first. Without terms, it is what all others earn. */
+  planned: Schema.Array(Schema.Struct({ startsOn: CalendarDate, terms: Schema.NullOr(AffiliateTerms) })),
+  /** What affiliates earn with whom nothing was agreed. */
+  usual: AffiliateTerms,
+  /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
+  toBank: Schema.NullOr(Schema.Boolean),
   /** The next days on which more can be paid out, and how much that is by itself. */
   ahead: Schema.Array(Schema.Struct({ on: CalendarDate, amount: Money })),
   createdAt: Schema.DateTimeUtc,
@@ -239,6 +245,15 @@ export const AffiliateChange = Schema.Struct({
   ...AffiliateChoice.fields,
   /** What you agree with them, which is the same for every product, or nothing if they earn what all others do. */
   terms: Schema.NullOr(AffiliateTerms),
+  /**
+   * The first day on which a payment earns that, today or later. What was to begin after it is dropped, and what was
+   * earned before stays as it is.
+   */
+  startsOn: CalendarDate,
+  /** Whether they can have their commission sent to a bank account, or nothing if that is as for all others. */
+  toBank: Schema.NullOr(Schema.Boolean),
+  /** Whether a mail tells them what they will earn, if that changes. */
+  notify: Schema.Boolean,
 });
 export type AffiliateChange = typeof AffiliateChange.Type;
 

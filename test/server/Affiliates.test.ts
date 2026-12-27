@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Schema, Stream, Struct } from "effect";
 
-import type { AffiliateStanding, AffiliateTerms, CommissionWay } from "#domain/Affiliates";
+import type { AffiliateChange, AffiliateStanding, AffiliateTerms, CommissionWay } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
@@ -17,9 +17,10 @@ import * as Billing from "#server/Billing";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, Office, ofAccount, operation } from "#server/Operation";
 import * as OwnAffiliate from "#server/OwnAffiliate";
 import * as Payments from "#server/Payments";
+import * as PayoutRequests from "#server/PayoutRequests";
 import * as Products from "#server/Products";
 import * as Rewriting from "#server/Rewriting";
 import * as Transfers from "#server/Transfers";
@@ -85,8 +86,16 @@ const balanceOf = (affiliateId: AffiliateId) =>
     paidOut.amount,
   ]);
 
-const agree = (affiliateId: AffiliateId, terms: AffiliateTerms | null) =>
-  operation(Affiliates.withAffiliate(affiliateId)(Affiliates.agree(terms)));
+const agree = Effect.fnUntraced(function* (
+  affiliateId: AffiliateId,
+  terms: AffiliateTerms | null,
+  others: Partial<AffiliateChange> = {},
+) {
+  const { code } = yield* inquiry(Affiliates.staffView(affiliateId));
+  const { today } = yield* inquiry(Office);
+  const change = { code, terms, startsOn: today, toBank: null, notify: false, ...others };
+  yield* operation(Affiliates.withAffiliate(affiliateId)(Affiliates.change(change)));
+});
 
 const share = (rate: number) => ({ _tag: "Share", rate: Rate.Rate.make(rate) }) as const;
 
@@ -242,9 +251,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
         return yield* read.$count(tables.commissions);
       });
       assert.strictEqual(yield* renew("2025-02-15"), 2);
-      yield* operation(
-        Affiliates.withAffiliate(affiliateId)(Affiliates.agree({ commission: share(20_000), recurring: false })),
-      );
+      yield* agree(affiliateId, { commission: share(20_000), recurring: false });
       assert.strictEqual(yield* renew("2025-03-15"), 2);
     }),
   );
@@ -647,8 +654,7 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
   test.effect("get another code or other terms from staff in one step", () =>
     Effect.gen(function* () {
       const { affiliateId } = yield* earned;
-      const change = (code: string, terms: AffiliateTerms | null) =>
-        operation(Affiliates.withAffiliate(affiliateId)(Affiliates.change({ code, terms })));
+      const change = (code: string, terms: AffiliateTerms | null) => agree(affiliateId, terms, { code });
       yield* change("berg", { commission: share(25_000), recurring: true });
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), {
         code: "berg",
@@ -661,6 +667,75 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { code: "berg", isAgreed: true });
       yield* change("berg", null);
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { code: "berg", isAgreed: false });
+    }),
+  );
+
+  test.effect("earn something else from a day on, and are told so if staff want that", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, commissionId } = yield* earned;
+      yield* World.work;
+      const { read } = yield* Database;
+      const all = { commission: share(20_000), recurring: true };
+      const fromMarch = { startsOn: CalendarDate.make("2025-03-01"), notify: true };
+      yield* agree(affiliateId, all, fromMarch);
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), {
+        commission: share(10_000),
+        isAgreed: false,
+        planned: [{ startsOn: fromMarch.startsOn, terms: all }],
+      });
+      // Saved again as it is, it is no news.
+      yield* agree(affiliateId, all, fromMarch);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("AffiliateTerms"), 1);
+
+      const renew = Effect.fnUntraced(function* (day: string) {
+        yield* World.liveThrough(day);
+        yield* Effect.forEach(yield* World.unpaid(buyer), (due) => World.pay(due, `renewal ${due.id}`));
+        const found = yield* read.query.commissions.findMany({ orderBy: { id: "asc" } });
+        return Array.map(found, Struct.get("amount"));
+      });
+      assert.deepStrictEqual(yield* renew("2025-02-15"), [100]);
+      assert.deepStrictEqual(yield* renew("2025-03-15"), [100, 200]);
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { ...all, isAgreed: true, planned: [] });
+      assert.strictEqual((yield* known(read.query.commissions.findFirst({ where: { id: commissionId } }))).amount, 100);
+
+      const late = agree(affiliateId, null, { startsOn: CalendarDate.make("2025-03-01") });
+      assert.strictEqual(yield* answerOf(late), "terms_too_early");
+    }),
+  );
+
+  test.effect("drop what was planned for later when something is agreed for a day before that", () =>
+    Effect.gen(function* () {
+      const { affiliateId } = yield* earned;
+      const [half, more] = [
+        { commission: share(50_000), recurring: false },
+        { commission: share(60_000), recurring: false },
+      ];
+      yield* agree(affiliateId, half, { startsOn: CalendarDate.make("2025-06-01") });
+      yield* agree(affiliateId, more, { startsOn: CalendarDate.make("2025-05-01") });
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), {
+        planned: [{ startsOn: "2025-05-01", terms: more }],
+      });
+      yield* agree(affiliateId, null);
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { isAgreed: false, planned: [] });
+    }),
+  );
+
+  test.effect("can have it sent to a bank account, or not, whatever holds for the others", () =>
+    Effect.gen(function* () {
+      const { affiliateId, seller } = yield* earned;
+      yield* names(seller, account);
+      const wayOf = Effect.map(inquiry(Affiliates.staffView(affiliateId)), Struct.get("account"));
+      const offered = Effect.map(World.onAccount(seller, PayoutRequests.own("commission")), Struct.get("offer"));
+      assert.isNull(yield* wayOf);
+      assert.isNull(yield* offered);
+      yield* agree(affiliateId, null, { toBank: true });
+      assert.deepStrictEqual(yield* wayOf, { ...ending, isSepa: false });
+      assert.isNotNull(yield* offered);
+      yield* World.setRules({ commissionToBank: true });
+      yield* agree(affiliateId, null, { toBank: false });
+      assert.isNull(yield* wayOf);
+      assert.isNull(yield* offered);
     }),
   );
 });

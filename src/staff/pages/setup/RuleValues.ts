@@ -212,7 +212,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     commissionMaturesAfter: days,
     minimumPayout: amount,
     commissionToBank: onOff,
-    commissionRenews: (isOn) => line(isOn ? texts.billing.affiliate.ofAll : texts.billing.affiliate.ofFirst),
+    commissionRenews: (isOn) => line(vocabulary.commissionFor[isOn ? "every" : "first"]),
     affiliatesRememberedFor: days,
     affiliatesJoin: onOff,
     affiliatesTold: onOff,

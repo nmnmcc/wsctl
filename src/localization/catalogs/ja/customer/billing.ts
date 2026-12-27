@@ -262,8 +262,6 @@ export const billing: CustomerTexts["billing"] = {
     afterVisit: (days: string) => `リンクからの最後の訪問後 ${days}`,
     afterPayment: (days: string) => `お支払い後 ${days}`,
     earnedWith: "報酬の対象",
-    firstPayment: "初回のお支払い",
-    everyPayment: "初回のお支払いと更新",
     notEarnedWith: "報酬の対象外",
     exclusions: "本人の注文、ドメイン、残高の追加",
     basis: "計算の基準",

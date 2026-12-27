@@ -271,8 +271,6 @@ export const billing: CustomerTexts["billing"] = {
     afterVisit: (days: string) => `${days} après la dernière visite par le lien`,
     afterPayment: (days: string) => `${days} après le paiement`,
     earnedWith: "Commission sur",
-    firstPayment: "Premier paiement",
-    everyPayment: "Premier paiement et renouvellements",
     notEarnedWith: "Pas de commission sur",
     exclusions: "Commandes personnelles, domaines, crédit",
     basis: "Calculée sur",

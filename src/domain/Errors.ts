@@ -112,6 +112,7 @@ export const ProgramRule = Schema.Literals([
   "affiliate_unknown",
   "affiliates_disabled",
   "affiliates_invited",
+  "terms_too_early",
   "amount_exceeds_balance",
   "amount_exceeds_credit",
   "amount_not_positive",

@@ -44,6 +44,7 @@ export const AffiliateRules = Html.component({
       const { affiliate: own } = billing;
       const { groups, units } = setup.settings;
       const { count } = words.format;
+      const { commissionFor } = words.messages.vocabulary;
       const said = saying(texts);
 
       const inputs = (fields: Fields.Fields<never, Values>, currency: Currency) => {
@@ -59,14 +60,14 @@ export const AffiliateRules = Html.component({
             fields.select(
               {
                 path: renews.path,
-                value: renews.value ? "all" : "first",
-                set: (which) => renews.set(which === "all"),
+                value: renews.value ? "every" : "first",
+                set: (which) => renews.set(which === "every"),
               },
               {
                 label: own.earnedBy,
                 options: [
-                  { value: "first", label: own.ofFirst },
-                  { value: "all", label: own.ofAll },
+                  { value: "first", label: commissionFor.first },
+                  { value: "every", label: commissionFor.every },
                 ],
               },
             ),

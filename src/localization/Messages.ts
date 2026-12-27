@@ -392,6 +392,8 @@ export interface Vocabulary {
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
   readonly commissionState: Names<CommissionState>;
+  /** The payments of a service that earn commission. */
+  readonly commissionFor: Names<"every" | "first">;
   readonly quoteWish: Names<QuoteWish["_tag"]>;
   readonly payoutSource: Names<PayoutSource>;
   readonly payoutState: Names<PayoutState>;

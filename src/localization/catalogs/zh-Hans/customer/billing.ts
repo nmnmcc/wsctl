@@ -262,8 +262,6 @@ export const billing: CustomerTexts["billing"] = {
     afterVisit: (days: string) => `最后一次通过链接访问后 ${days}`,
     afterPayment: (days: string) => `付款后 ${days}`,
     earnedWith: "计佣",
-    firstPayment: "首次付款",
-    everyPayment: "首次付款和续费",
     notEarnedWith: "不计佣",
     exclusions: "本人订单、域名、充值",
     basis: "计算依据",

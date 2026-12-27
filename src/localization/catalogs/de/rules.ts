@@ -94,6 +94,7 @@ export const rule: Messages["rule"] = {
   addon_not_offered: "Zusatzleistung für den Dienst nicht verfügbar",
   affiliates_disabled: "Partnerprogramm geschlossen",
   affiliates_invited: "Partnerprogramm nur auf Einladung",
+  terms_too_early: "Beginn in der Vergangenheit",
   affiliate_unknown: "Konto nicht im Partnerprogramm",
   affiliate_is_customer: "Keine Provision für eigene Bestellungen",
   project_customer_linked: "Projekt mit Anfragen, Rechnungen oder abgerechneter Arbeit seines Kundenkontos",

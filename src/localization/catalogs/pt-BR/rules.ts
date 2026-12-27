@@ -94,6 +94,7 @@ export const rule: Messages["rule"] = {
   addon_not_offered: "Adicional indisponível para o serviço",
   affiliates_disabled: "Programa de afiliados fechado",
   affiliates_invited: "Programa de afiliados só por convite",
+  terms_too_early: "Início no passado",
   affiliate_unknown: "Cliente fora do programa de afiliados",
   affiliate_is_customer: "Sem comissão sobre os próprios pedidos",
   project_customer_linked: "Projeto com chamados, faturas ou trabalho cobrado do seu cliente",

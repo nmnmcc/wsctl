@@ -230,6 +230,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Collections: "Em cobrança externa",
   },
   commissionState: { maturing: "Não confirmada", payable: "A pagar", takenBack: "Estornada" },
+  commissionFor: { first: "Primeiro pagamento", every: "Primeiro pagamento e renovações" },
   quoteWish: { Change: "Alteração solicitada", Again: "Solicitado novamente" },
   payoutSource: { commission: "Comissão", credit: "Crédito" },
   feeStanding: {

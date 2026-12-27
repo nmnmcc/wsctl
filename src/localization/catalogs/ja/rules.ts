@@ -93,6 +93,7 @@ export const rule: Messages["rule"] = {
   addon_not_offered: "追加オプションはこのサービスでは利用できません",
   affiliates_disabled: "アフィリエイトプログラムは受け付けていません",
   affiliates_invited: "アフィリエイトへの参加は招待制です",
+  terms_too_early: "開始日が過去の日付",
   affiliate_unknown: "顧客はアフィリエイトプログラムに参加していません",
   affiliate_is_customer: "本人の注文は報酬の対象外です",
   project_customer_linked: "プロジェクトに顧客のお問い合わせ、請求書または請求済みの作業があります",

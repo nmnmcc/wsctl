@@ -2522,8 +2522,10 @@ lines, as they can go to somebody outside. So the PDF has no lines for a signatu
 it. From then on **Settings** there has all of that. Customers can get a link of their own, or staff make them affiliates with
 **New affiliate**. Without **Customers can join by themselves** only staff do that. When someone orders through it, they earn a **Commission**: a share of the price without
 taxes or a fixed amount, for the first payment of each service, or for renewals too if the commission **Applies to** every payment. What you agree with an
-affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
-be changed there as well. For all others, a product can have a **Commission** of its own or none, as there is less left of a
+affiliate with **Edit** on their page is paid for what they bring from the day in **Effective from** on, and what they have
+earned before stays as it is. If you agree on something for an earlier day than what is already scheduled, the later one is
+dropped. A mail tells them, unless you switch that off. There you also say whether they can have it sent to a bank account,
+whatever holds for the others, and change the code of their link. For all others, a product can have a **Commission** of its own or none, as there is less left of a
 certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
 settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 

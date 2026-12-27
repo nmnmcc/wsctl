@@ -219,6 +219,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Collections: "回収委託中",
   },
   commissionState: { maturing: "未確定", payable: "支払い可能", takenBack: "取消" },
+  commissionFor: { first: "初回のお支払い", every: "初回のお支払いと更新" },
   quoteWish: { Change: "変更の依頼", Again: "再依頼" },
   payoutSource: { commission: "報酬", credit: "残高" },
   feeStanding: {

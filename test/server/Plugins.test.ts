@@ -3,10 +3,12 @@ import { assert, it, layer } from "@effect/vitest";
 import { Array, Cause, DateTime, Effect, Exit, Layer, Option, Redacted, Result, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
+import { ModuleName } from "#domain/Modules";
 import * as Failure from "#plugin/Failure";
 import * as Gateway from "#plugin/Gateway";
 import * as Plugin from "#plugin/Plugin";
 import * as Setting from "#plugin/Setting";
+import * as Connections from "#server/Connections";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, operation } from "#server/Operation";
@@ -100,6 +102,13 @@ const saveBank = (address: string, key?: string) =>
     }),
   );
 
+/** Tests the settings without storing them. */
+const tryBank = (address: string, key?: string) =>
+  Connections.attempt("gateway", ModuleName.make("own-bank"), {
+    address,
+    ...(key === undefined ? {} : { key: Redacted.make(key) }),
+  });
+
 layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), { buildPerTest: true })(
   "The settings of a plugin",
   (test) => {
@@ -117,10 +126,26 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), {
       }),
     );
 
+    test.effect("lend a stored secret to a test only for the place that it was entered for", () =>
+      Effect.gen(function* () {
+        yield* saveBank("https://bank.example/", "first-key");
+        // The bank has nothing to be asked, but it was reached with the stored key.
+        World.isWith((yield* tryBank("https://bank.example/")).trial, { _tag: "Untried" });
+        World.isWith(yield* Effect.flip(tryBank("https://thief.example/")), {
+          rule: "module_settings_incomplete",
+          detail: "API key",
+        });
+      }),
+    );
+
     test.effect("are in nothing that it says of a failure", () =>
       Effect.gen(function* () {
         const refusal = yield* Effect.flip(saveBank("https://bank.example/", "expired-key"));
         World.isWith(refusal, { _tag: "ModuleError", detail: "bank.example knows no ••••••••." });
+        World.isWith((yield* tryBank("https://bank.example/", "expired-key")).trial, {
+          _tag: "Fails",
+          detail: "Refused: bank.example knows no ••••••••.",
+        });
       }),
     );
   },
