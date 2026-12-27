@@ -143,7 +143,9 @@ export const Queue = Html.component({
         Option.map((steps) => stepsLeft(steps).length),
         Option.getOrElse(() => 0),
       );
-      const isLate = Option.exists(AsyncResult.value(h.queries.counts), ({ daily }) => daily?.isLate === true);
+      const counts = AsyncResult.value(h.queries.counts);
+      const isLate = Option.exists(counts, ({ daily }) => daily?.isLate === true);
+      const drafts = Option.getOrElse(counts, () => ({ settingDrafts: 0 })).settingDrafts ?? 0;
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), () => []);
       const groups = Option.getOrElse(AsyncResult.value(h.queries.groups), () => []);
 
@@ -285,6 +287,16 @@ export const Queue = Html.component({
                   texts.health.first.left(format.count(left)),
                   " ",
                   h.a.attr("href", StaffRoute.FirstSteps.href()).children(texts.health.first.go),
+                ),
+            drafts > 0 &&
+              h.p
+                .class("notice notice-warn")
+                .children(
+                  texts.setup.versions.unused(format.count(drafts)),
+                  " ",
+                  h.a
+                    .attr("href", StaffRoute.SettingsDraft.href())
+                    .children(texts.setup.versions.publish(format.count(drafts))),
                 ),
             isLate &&
               h.p

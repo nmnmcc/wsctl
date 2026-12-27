@@ -151,7 +151,7 @@ The passwords of people are not among them. Of those wsctl only keeps a hash, fo
 A key is 32 random bytes in Base64. Make one with:
 
 ```bash
-node src/main.ts keygen
+wsctl keygen
 ```
 
 **If the key is lost**, what it sealed is lost. wsctl goes on without it: all pages open, and what needs a lost secret says so.
@@ -166,7 +166,7 @@ too, are not affected. Keep the key apart from the backups of the database: whoe
 Make a new key and put it **before** the old one:
 
 ```ini
-WSCTL_SECRET_KEY="new key,old key"
+WSCTL_SECRET_KEY='new key,old key'
 ```
 
 After a restart, wsctl seals with the first key and opens with all of them. What was sealed before stays as it is until

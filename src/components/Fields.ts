@@ -72,6 +72,7 @@ export interface Parts<Whole> {
   readonly files: View.Part<"input", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
   readonly receives: View.Part<"div", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
   readonly sends: View.Part<"button", [next: Whole]>;
+  readonly otherwise: View.Part<"button", []> | null;
   readonly changes: View.Part<"button", [next: Whole]>;
   readonly completes: View.Part<"textarea", [next: Whole]>;
 }
@@ -425,11 +426,14 @@ export const of = <M, Whole extends object>(
       isOwn,
       lang,
       ready = [],
+      shortcut,
       tools,
       ...options
     }: Leading & {
       /** Whether somebody has just asked for the field, and writes in it at once. */
       readonly isAwaited?: boolean;
+      /** The key that leads to the field from anywhere on the page. */
+      readonly shortcut?: string;
       readonly rows?: number;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;
@@ -451,6 +455,7 @@ export const of = <M, Whole extends object>(
       isOwn,
       lang,
       ready,
+      shortcut,
       field: (control) => sheet(cell, options, control),
       ...(tools !== undefined && {
         tools: (given: Tools<M>) =>
@@ -1158,10 +1163,11 @@ export const of = <M, Whole extends object>(
     /** Sends the form, and says what went wrong. */
     submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
-    save: (look?: Look) => {
+    save: (look?: Look, otherwise?: string) => {
       const { known, maySend, submission, unsaved } = form;
       if (!maySend) return null;
       const isBehind = form.isRecord && unsaved > 0;
+      const send = Submit(h, common.save, submission, look);
       return h.div
         .class("stack", isBehind && "unsaved")
         .children(
@@ -1171,7 +1177,14 @@ export const of = <M, Whole extends object>(
             .children(
               isBehind && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
               isBehind && form.changes(Button(h, { label: common.undo, look: "text" }), known),
-              Submit(h, common.save, submission, look),
+              otherwise === undefined || form.otherwise === null
+                ? send
+                : h.div
+                    .class("row")
+                    .children(
+                      send,
+                      form.otherwise(Button(h, { label: otherwise, isOff: submission._tag === "Pending" })),
+                    ),
             ),
         );
     },

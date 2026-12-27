@@ -23,6 +23,7 @@ const ask = (status: number, body: string) =>
 /** What is newer, if the repository told of a release with this tag. */
 const newerThan = (tag: string) =>
   Effect.provideService(Releases.newer, Releases.Releases, {
+    askedAt: Effect.succeed(null),
     newest: Effect.succeed(
       Option.map(versionOf(tag), (version) => ({ tag, version, publishedAt: DateTime.makeUnsafe(published) })),
     ),

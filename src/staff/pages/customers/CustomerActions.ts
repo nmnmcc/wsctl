@@ -7,26 +7,37 @@ import { LinkButton } from "#components/Button";
 import * as More from "#components/More";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
-import { CustomerId } from "#domain/Ids";
+import { CustomerId, UserId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
+import { resetting, SendReset } from "./Reset.ts";
 import { MarkCustomer, ReturnButton } from "./Standing.ts";
 
-const CustomerMenu = More.make("CustomerMenu", CustomerId, {
-  ...watching((id: CustomerId) => ({ _tag: "Customer", id })),
+const Subject = Schema.Struct({ id: CustomerId, ownerId: UserId });
+type Subject = typeof Subject.Type;
+
+const CustomerMenu = More.make("CustomerMenu", Subject, {
+  ...watching(({ id }: Subject) => ({ _tag: "Customer", id })),
+  reset: More.doing({ ...resetting, args: ({ ownerId }: Subject) => resetting.args(ownerId) }),
   deactivate: More.doing({
     command: MarkCustomer,
-    args: (id: CustomerId) => ({ params: { id }, payload: { status: "inactive" as const } }),
+    args: ({ id }: Subject) => ({ params: { id }, payload: { status: "inactive" as const } }),
   }),
 });
 
 export const CustomerActions = Html.component({
   name: "CustomerActions",
-  props: CustomerView.mapFields(({ id, status }) => ({ id, status })),
+  props: CustomerView.mapFields(({ id, owner, status }) => ({
+    id,
+    owner,
+    status,
+    /** Whether an order is what people come to the page for. The other pages have a button for what they are about. */
+    isMain: Schema.Boolean,
+  })),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -37,9 +48,10 @@ export const CustomerActions = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit } = h.reads;
-      const { id, status } = h.props;
+      const { id, isMain, owner, status } = h.props;
+      const look = isMain ? "main" : "side";
       const { billing, titles } = texts;
-      const { call, credit, customer: own, erase, merge, state } = texts.customers;
+      const { access, call, credit, customer: own, erase, merge, state } = texts.customers;
       const { account, bill, sell, support } = own.groups;
       const params = { id };
       const search = { customer: id };
@@ -124,6 +136,14 @@ export const CustomerActions = Html.component({
           icon: "phone",
           group: support,
         },
+        isOpen &&
+          visit.may(resetting.needs) && {
+            name: "reset",
+            label: access.sendReset,
+            icon: "key",
+            group: support,
+            success: access.resetSent,
+          },
         page({
           href: StaffRoute.WriteMail.href({ search }),
           label: own.write,
@@ -181,13 +201,13 @@ export const CustomerActions = Html.component({
         .children(
           isOpen &&
             visit.sees("NewOrder") &&
-            LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look: "main" }),
-          !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look: "main" } }),
+            LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look }),
+          !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look } }),
           !isOpen &&
             visit.sees("CustomerData") &&
             LinkButton(h, { label: titles.CustomerData, href: StaffRoute.CustomerData.href({ params }) }),
-          CustomerMenu(h, { props: { subject: id, entries, shown: canAct ? 1 : 0 } }),
+          CustomerMenu(h, { props: { subject: { id, ownerId: owner.id }, entries, shown: canAct ? 1 : 0 } }),
         );
     },
   })
-  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, MarkCustomer.layer]));
+  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, MarkCustomer.layer, SendReset.layer]));

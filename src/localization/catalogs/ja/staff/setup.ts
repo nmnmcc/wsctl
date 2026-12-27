@@ -66,6 +66,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "制限なし",
   isOn: "有効",
   isOff: "無効",
+  requests: {
+    whom: "接続先",
+    every: "間隔",
+    last: "前回",
+    onPassword: "パスワードの設定時",
+    names: (count) => plural(count, { other: `${count.text} 件の名前` }),
+  },
   statuses: {
     add: "新しいステータス",
     edit: "ステータスを編集",
@@ -159,7 +166,6 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "書類の文面",
       published: "公開する内容",
       downloads: "ダウンロード",
-      expiry: "有効期限",
       registrars: "レジストラとの連携",
       names: "販売する名前",
       receiving: "顧客に送る書類",
@@ -176,7 +182,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "支払い期限の後",
       silent: "新しいメッセージなし",
       beforeLast: "有効期限の前",
-      beforeExpiry: "有効期限の前",
       afterExpiry: "有効期限の後",
       afterPaid: "最後のお支払いの後",
     },
@@ -188,6 +193,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "未選択",
     books: {
+      postings: "仕訳",
+      complete: "すべての税率に勘定科目あり",
+      chart: "勘定科目表",
+      chartHint: "選んだ科目表の一般的な科目で下の欄を置き換え",
       groups: { owed: "顧客", revenue: "売上と税", money: "お金", datev: "DATEV" },
       receivable: "売掛金",
       credit: "顧客の残高",
@@ -218,6 +227,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "期限の通知",
+      from: "有効期限から",
+      addNotice: { before: "期限前の通知を追加", after: "期限後の通知を追加" },
+      removeNotice: "期限の通知を削除",
       expiry: "有効期限",
       enough: "ICANN の要件を満たす通知",
       lacking: "ICANN の要件に足りない通知",
@@ -1339,6 +1351,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `下書き ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "下書きとして保存（未適用）",
+    atOnce: "保存して公開",
+    holds: "保存済み（適用中）",
     unused: (count: Count): string => plural(count, { other: `下書きに未適用の設定 ${count.text} 件` }),
     /** Beside what is worked out by the rules in the draft. */
     byDraft: "下書きの設定による",

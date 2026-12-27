@@ -29,9 +29,6 @@ export const support = {
     /** Since when somebody waits for an answer. */
     waitsSince: (moment: string): string => `Waiting since ${moment}`,
     urgency: { high: "High priority", low: "Low priority" },
-    high: "High priority",
-    of: (name: string): string => `Tickets of ${name}`,
-    ofOne: "Tickets of one customer",
     tag: "Tag",
     tagged: "Add",
     untagged: "Remove",
@@ -191,7 +188,8 @@ export const support = {
   /** The field for an answer, and what becomes of what stands there. */
   composer: {
     sendAndClose: "Send and close",
-    sent: "Sent",
+    /** Of an answer that can still be taken back. */
+    goesOut: (delay: string): string => `Goes out in ${delay}`,
     draft: "Draft",
     draftAt: (at: string): string => `Draft ${at}`,
     lost: "Not saved",

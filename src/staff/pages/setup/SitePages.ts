@@ -22,7 +22,7 @@ import { Visit } from "../../Visit.ts";
 import { Elsewhere, elsewhere, isWritten, PartForm, partFields } from "./PartFields.ts";
 import { PartList } from "./PartList.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
-import { DraftSettings, filled } from "./SectionForm.ts";
+import { DraftSettings, filled, SaveSettings } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { SitePreview } from "./SitePreview.ts";
 
@@ -116,12 +116,17 @@ export const SitePages = Html.component({
                   isWritten(part)
                     ? PartForm(h, {
                         key: part,
-                        props: { subject: { part }, initial: filled(now), success: texts.setup.versions.waits },
+                        props: {
+                          subject: { part },
+                          initial: filled(now),
+                          success: texts.setup.versions.waits,
+                          successOtherwise: texts.setup.versions.holds,
+                        },
                         view: (form) => {
                           const fields = Fields.of(h, words, form, "pairs");
                           return fields.sheet(
                             fields.group("part", { label: own.parts[part] }, ...partFields(h, texts, fields, part)),
-                            fields.save(),
+                            fields.save("main", texts.setup.versions.atOnce),
                           );
                         },
                       })
@@ -142,4 +147,12 @@ export const SitePages = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, GetStartContents.layer, DraftSettings.layer]));
+  .pipe(
+    Component.provide([
+      GetSettings.layer,
+      GetSettingsDraft.layer,
+      GetStartContents.layer,
+      DraftSettings.layer,
+      SaveSettings.layer,
+    ]),
+  );

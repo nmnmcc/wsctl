@@ -2,7 +2,7 @@
  * The tickets that staff work on, those that are to be answered first at the top. They open beside the list, one after
  * the other, or stand in a table, where several are worked on at once.
  */
-import { Array, DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
+import { Array, DateTime, Equal, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
@@ -34,6 +34,7 @@ import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
+import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
@@ -491,18 +492,12 @@ export const Tickets = Html.component({
                 saving: route.search.saving,
               },
             }),
-            customerId !== undefined &&
-              h.p
-                .class("notice row")
-                .children(
-                  pipe(
-                    Array.head(waiting),
-                    Option.match({ onNone: () => own.ofOne, onSome: ({ requester: { name } }) => own.of(name) }),
-                  ),
-                  h.a
-                    .attr("href", StaffRoute.Tickets.href({ search: Struct.omit(shown, ["before", "customerId"]) }))
-                    .children(own.everyone),
-                ),
+            Selection(h, {
+              props: {
+                customerId,
+                whole: StaffRoute.Tickets.href({ search: Struct.omit(shown, ["before", "customerId"]) }),
+              },
+            }),
             isEmpty ? Empty(h, { text: own.empty, add }) : as === "table" ? table : split,
           ),
       });

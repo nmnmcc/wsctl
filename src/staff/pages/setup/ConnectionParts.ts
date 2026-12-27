@@ -50,6 +50,7 @@ export const placeOf = (what: What): string =>
 const moods = {
   good: "good",
   unused: "quiet",
+  on: "quiet",
   failing: "bad",
   ending: "warn",
   waits: "warn",

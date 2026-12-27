@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, type Context, DateTime, Duration, Effect, Layer, Struct } from "effect";
+import { Array, type Context, DateTime, Duration, Effect, Layer, Stream, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -13,6 +13,7 @@ import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
+import * as Look from "#server/Look";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -67,6 +68,16 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       yield* sql`update admins set created_at = '2025-01-15'`;
       yield* World.setDay("2025-01-18");
       assert.deepInclude(yield* findings, { _tag: "DailyWorkLate", endedAt: null });
+    }),
+  );
+
+  test.effect("counts the files of every kind, also the logo", () =>
+    Effect.gen(function* () {
+      const counted = Effect.map(inquiry(Health.state), ({ vitals }) => Struct.pick(vitals, ["files", "fileBytes"]));
+      assert.deepStrictEqual(yield* counted, { files: 0, fileBytes: 0 });
+      const logo = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>');
+      yield* Look.take("logo", { name: "logo.svg", content: Stream.make(logo) });
+      assert.deepStrictEqual(yield* counted, { files: 1, fileBytes: logo.length });
     }),
   );
 

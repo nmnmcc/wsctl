@@ -1,24 +1,34 @@
-/** What the fields of a record say in the words of the operator, for the entries of the log about what is changed of it. */
-import { Array, BigDecimal, Effect, Predicate, Struct } from "effect";
+/** What the fields of a record say, for the entries of the log about what is changed of it. */
+import { Array, BigDecimal, Effect, Equal, Struct } from "effect";
 import { Hex } from "effect/encoding";
 
 import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import type * as CalendarDate from "#domain/CalendarDate";
+import type { CalendarDate } from "#domain/CalendarDate";
+import { LoggedValue } from "#domain/Logged";
 import * as Phone from "#domain/Phone";
 import { nameOf as registrantName } from "#domain/Registrant";
+import type { HostName } from "#domain/Text";
 import type { DomainField, ProfilePart, ServiceField } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
 
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
-import * as Modules from "./Modules.ts";
-import { Account, known, officeWording } from "./Operation.ts";
+import { Account, known } from "./Operation.ts";
 import { postalOf } from "./Places.ts";
 import { itemName, ofProduct } from "./Reference.ts";
 
 /** Nothing where a field says nothing. */
-type Said<Field extends string> = Readonly<Record<Field, string | null>>;
+export type Said<Field extends string> = Readonly<Record<Field, LoggedValue | null>>;
+
+const { Answer, Cycle, Day, DomainStatus, Host, Language, Module, Money, Name, Number, ServiceStatus, Text, Texts } =
+  LoggedValue.cases;
+
+export const text = (said: string | null) => (said === null || said === "" ? null : Text.make({ text: said }));
+export const texts = (said: ReadonlyArray<string>) =>
+  Array.isReadonlyArrayNonEmpty(said) ? Texts.make({ texts: said }) : null;
+export const day = (on: CalendarDate | null) => (on === null ? null : Day.make({ day: on }));
+const module = (name: string | null) => (name === null ? null : Module.make({ module: name }));
+const host = (name: HostName | null) => (name === null ? null : Host.make({ host: name }));
 
 /** What a secret or a note says is not for the log, only that it is not the same any more. */
 const unsaid: ReadonlyArray<string> = ["password", "notes", "answers"] satisfies ReadonlyArray<
@@ -32,7 +42,7 @@ export const differing = <Field extends string>(
   after: Said<Field>,
 ) =>
   Array.flatMap(fields, (field) =>
-    before[field] === after[field]
+    Equal.equals(before[field], after[field])
       ? []
       : [
           Array.contains(unsaid, field)
@@ -41,26 +51,19 @@ export const differing = <Field extends string>(
         ],
   );
 
-const words = Effect.gen(function* () {
-  const wording = yield* officeWording;
-  const { currency } = yield* Account;
-  const modules = yield* Modules.named;
-  const { format, messages, translate } = wording;
-  return {
-    ...wording,
-    day: (on: CalendarDate.CalendarDate | null) => (on === null ? null : format.day(on)),
-    money: (amount: Amount.Amount) => format.money({ amount, currency: Struct.pick(currency, ["code", "decimals"]) }),
-    module: (name: string | null) => (name === null ? null : moduleName(name, { modules, translate })),
-    answer: (is: boolean) => (is ? messages.report.answer.yes : messages.report.answer.no),
-    text: (said: string) => (said === "" ? null : said),
-  };
-});
+const inMoney = Effect.map(
+  Account,
+  ({ currency }) =>
+    (amount: number) =>
+      Money.make({
+        money: { amount: Amount.Amount.make(amount), currency: Struct.pick(currency, ["code", "decimals"]) },
+      }),
+);
 
 /** The answers to custom fields are kept elsewhere, and are told apart there. */
 export const service = Effect.fnUntraced(function* (row: typeof tables.services.$inferSelect) {
   const { read } = yield* Database;
-  const { answer, day, format, messages, module, money, text, translate } = yield* words;
-  const { vocabulary } = messages;
+  const money = yield* inMoney;
   const { product, server } = yield* known(
     read.query.services.findFirst({
       where: { id: row.id },
@@ -69,23 +72,23 @@ export const service = Effect.fnUntraced(function* (row: typeof tables.services.
     }),
   );
   return {
-    product: translate(itemName({ custom: row.custom, product })),
-    quantity: format.number(row.quantity),
-    status: vocabulary.serviceStatus[row.status],
-    price: money(Amount.Amount.make(row.recurringAmount)),
+    product: Name.make({ name: itemName({ custom: row.custom, product }) }),
+    quantity: Number.make({ number: row.quantity }),
+    status: ServiceStatus.make({ status: row.status }),
+    price: money(row.recurringAmount),
     first: money(row.firstAmount),
-    cycle: vocabulary.cycle[row.cycle],
+    cycle: Cycle.make({ cycle: row.cycle }),
     nextDue: day(row.nextDue),
     completesOn: day(row.completesOn),
     endsOn: day(row.endsOn),
-    domain: row.domain === null ? null : format.host(row.domain),
-    server: server?.name ?? null,
+    domain: host(row.domain),
+    server: text(server?.name ?? null),
     username: text(row.username),
     ip: text(row.ip),
-    password: row.password === null ? null : Hex.encode(row.password),
+    password: row.password === null ? null : text(Hex.encode(row.password)),
     gateway: module(row.gateway),
     subscription: text(row.subscription),
-    overdueExempt: answer(row.overdueExempt),
+    overdueExempt: Answer.make({ isSo: row.overdueExempt }),
     spareUntil: day(row.spareUntil),
     notes: text(row.notes),
     answers: null,
@@ -93,42 +96,40 @@ export const service = Effect.fnUntraced(function* (row: typeof tables.services.
 });
 
 export const domain = Effect.fnUntraced(function* (row: typeof tables.domains.$inferSelect) {
-  const { day, format, messages, module, money, text } = yield* words;
-  const { address, email } = row.registrant;
+  const money = yield* inMoney;
+  const { premium, registrant } = row;
+  const { address, email } = registrant;
   return {
     registrar: module(row.registrar),
-    status: messages.vocabulary.domainStatus[row.status],
-    price: money(Amount.Amount.make(row.recurringAmount)),
-    years: format.number(row.years),
-    premium:
-      row.premium === null ? null : `${BigDecimal.format(row.premium.renew.amount)} ${row.premium.renew.currency}`,
+    status: DomainStatus.make({ status: row.status }),
+    price: money(row.recurringAmount),
+    years: Number.make({ number: row.years }),
+    premium: premium === null ? null : text(`${BigDecimal.format(premium.renew.amount)} ${premium.renew.currency}`),
     expiresOn: day(row.expiresOn),
     nextDue: day(row.nextDue),
-    registrant: Array.join([registrantName(row.registrant), email, ...postalOf(address), address.country], ", "),
-    language: row.language === null ? null : format.language(row.language),
+    registrant: text(Array.join([registrantName(registrant), email, ...postalOf(address), address.country], ", ")),
+    language: row.language === null ? null : Language.make({ language: row.language }),
     gateway: module(row.gateway),
     notes: text(row.notes),
   } satisfies Said<DomainField>;
 });
 
-export const customer = Effect.fnUntraced(function* ({
+export const customer = ({
   address,
   ...row
 }: Omit<Pick<typeof tables.customers.$inferSelect, Exclude<ProfilePart, "answers">>, "address"> & {
   readonly address: Whereabouts | null;
-}) {
-  const { format, module, text } = yield* words;
-  return {
+}) =>
+  ({
     name: text(row.name),
     reading: text(row.reading),
     company: text(row.company),
-    phone: Predicate.isNull(row.phone) ? null : Phone.format(row.phone),
-    address: address === null ? null : Array.join([...postalOf(address), address.country], ", "),
+    phone: row.phone === null ? null : text(Phone.format(row.phone)),
+    address: address === null ? null : text(Array.join([...postalOf(address), address.country], ", ")),
     taxId: text(row.taxId),
-    language: format.language(row.language),
-    timeZone: row.timeZone,
-    currency: row.currency,
+    language: Language.make({ language: row.language }),
+    timeZone: text(row.timeZone),
+    currency: text(row.currency),
     gateway: module(row.gateway),
     answers: null,
-  } satisfies Said<ProfilePart>;
-});
+  }) satisfies Said<ProfilePart>;

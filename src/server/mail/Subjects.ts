@@ -67,6 +67,7 @@ import {
   RunningServiceStatus,
   ServiceStatus,
 } from "#domain/Vocabulary";
+import { activityText } from "#localization/ActivityText";
 import { permissionsIn } from "#localization/Allowed";
 import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
@@ -1860,11 +1861,12 @@ const abouts = {
     const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
     const { href: link } = yield* Site.staffTicketPage(ticketId);
     const message = Predicate.isNull(replyId) ? "" : yield* passageOf((yield* findReply(replyId, "for staff")).reply);
+    const tell = yield* telling;
     return {
       ticket: subjectFrom({ ...ticket, department, number, subject }, replyId),
-      facts: ({ format, messages }) => ({
-        actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
-        event: Activity.match(event.activity, messages.activity(format)),
+      facts: (wording) => ({
+        actor: Logs.nameOf(event) ?? wording.messages.vocabulary.actorKind[event.actor],
+        event: tell(wording, event.activity),
         ticket: number,
         subject,
         message,
@@ -1899,10 +1901,11 @@ const abouts = {
       correction,
       state,
     });
+    const tell = yield* telling;
     return {
-      facts: ({ format, messages }) => ({
+      facts: (wording) => ({
         customer: invoice.customer.name,
-        event: Activity.match(activity, messages.activity(format)),
+        event: tell(wording, activity),
         reason: Array.head(steps).pipe(
           Option.flatMapNullishOr(({ detail }) => detail),
           Option.getOrElse(() => ""),
@@ -1944,10 +1947,11 @@ const abouts = {
       refund,
       reason,
     });
+    const tell = yield* telling;
     return {
-      facts: ({ format, messages }) => ({
+      facts: (wording) => ({
         customer: customer.name,
-        event: Activity.match(activity, messages.activity(format)),
+        event: tell(wording, activity),
         link,
       }),
     };
@@ -1959,10 +1963,11 @@ const abouts = {
     );
     const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
     const { href: link } = yield* Site.staffProjectPage(projectId);
+    const tell = yield* telling;
     return {
-      facts: ({ format, messages }) => ({
-        actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
-        event: Activity.match(event.activity, messages.activity(format)),
+      facts: (wording) => ({
+        actor: Logs.nameOf(event) ?? wording.messages.vocabulary.actorKind[event.actor],
+        event: tell(wording, event.activity),
         project: title,
         link,
       }),
@@ -2302,7 +2307,8 @@ const abouts = {
   StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name, serverId }) {
     const { href: link } = yield* Site.staffServersPage;
     const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ serverId, name, checks });
-    return { facts: ({ format, messages }) => ({ event: Activity.match(activity, messages.activity(format)), link }) };
+    const tell = yield* telling;
+    return { facts: (wording) => ({ event: tell(wording, activity), link }) };
   }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
     const { href: link } = yield* Site.staffBlocksPage;
@@ -2311,6 +2317,13 @@ const abouts = {
 } satisfies {
   readonly [Name in WordedName]: (message: Extract<Message, { readonly _tag: Name }>) => Uses<Name>;
 };
+
+/** What was done, in the words of whoever reads the mail, with what plugins call their modules. */
+const telling = Effect.map(
+  Modules.named,
+  (modules) => (wording: Wording, activity: Activity) =>
+    activityText({ ...wording, naming: { modules, translate: wording.translate } }, activity),
+);
 
 /** A dispute, and what every mail about one says of it. */
 const aboutDispute = Effect.fnUntraced(function* (id: DisputeId) {

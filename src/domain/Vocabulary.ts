@@ -341,6 +341,10 @@ export type ProjectField = typeof ProjectField.Type;
 export const Invoicing = Schema.Literals(["now", "next", "held"]);
 export type Invoicing = typeof Invoicing.Type;
 
+/** What a customer pays for a project: one price, the time that is worked on it, nothing, or what they have ordered. */
+export const ProjectTermsKind = Schema.Literals(["Fixed", "Hours", "Free", "Ordered"]);
+export type ProjectTermsKind = typeof ProjectTermsKind.Type;
+
 /** When the price of a project is invoiced: as soon as it is done, or like anything else that staff bill. */
 export const PriceInvoicing = Schema.Literals(["done", ...Invoicing.literals]);
 export type PriceInvoicing = typeof PriceInvoicing.Type;

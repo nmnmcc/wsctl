@@ -146,7 +146,7 @@ export const Corrections = Html.component({
               },
             }),
             Filter(h, ...parts),
-            Selection(h, texts, [filter.customerId], StaffRoute.Corrections.href()),
+            Selection(h, { props: { customerId: filter.customerId, whole: StaffRoute.Corrections.href() } }),
             Loaded(h, words, h.queries.corrections, (corrections) =>
               h.div.class("stack").children(
                 Table(h, words, {

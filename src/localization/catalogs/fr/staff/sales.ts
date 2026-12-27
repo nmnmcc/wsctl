@@ -44,6 +44,7 @@ export const sales: StaffTexts["sales"] = {
     here: "Enregistré",
     result: "Résultat",
     same: "Identique",
+    shared: "Adresse partagée",
     differs: "Différent",
     adopt: "Reprendre",
     again: "Relire",
@@ -458,6 +459,8 @@ export const sales: StaffTexts["sales"] = {
     day: "Échéance",
     per: (cycle: string) => `Prix, ${cycle}`,
     difference: "Différence",
+    taxed: "Différence taxes comprises",
+    untaxed: "Prix hors taxes",
     starts: "Prise d’effet",
     paid: "Après paiement",
     renewal: (day: string) => `Au renouvellement, le ${day}`,
@@ -589,7 +592,7 @@ export const sales: StaffTexts["sales"] = {
   },
   whois: {
     name: "Nom de domaine",
-    record: "Fiche au registre",
+    record: "Données du registre (WHOIS)",
   },
   hosted: {
     show: "Afficher",

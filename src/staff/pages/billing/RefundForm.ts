@@ -1,12 +1,13 @@
 /** The form that gives money back, of the part that an invoice got or of what none got. */
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { Amount } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import { InvoiceId, TransactionId } from "#domain/Ids";
 import { Currency } from "#domain/Money";
 import { Refund, RefundOutcome } from "#domain/Payments";
@@ -39,15 +40,19 @@ const ways: Readonly<Record<Way["_tag"], Way>> = {
   External: { _tag: "External", reference: "" },
 };
 
+const decode = Schema.decodeUnknownOption(Amount.Amount);
+
 export const RefundForm = Html.component({
   name: "RefundPart",
   props: Schema.Struct({
     id: TransactionId,
     gateway: Schema.String,
-    refundable: Amount,
+    refundable: Amount.Amount,
     currency: Currency,
     /** The invoice that gives its part back, if one got it. */
     invoiceId: Schema.NullOr(InvoiceId),
+    /** Whether that is paid, so that a credit note is written over what goes back. Otherwise it is owed as before. */
+    isPaid: Schema.Boolean,
     back: Schema.String,
   }),
   model: Schema.Null,
@@ -60,9 +65,10 @@ export const RefundForm = Html.component({
     update: { Sent: ($, { outcome }) => $.emit(Events.Sent({ outcome })) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { document } = words.messages;
+      const { document, vocabulary } = words.messages;
+      const { customers, titles } = texts;
       const { money, refunding } = texts.billing;
-      const { back, currency, gateway, id, invoiceId, refundable } = h.props;
+      const { back, currency, gateway, id, invoiceId, isPaid, refundable } = h.props;
       const isOfInvoice = invoiceId !== null;
       // Money that was transferred to the account of the operator can only be sent back from there.
       const named = words.naming.modules[gateway];
@@ -84,6 +90,8 @@ export const RefundForm = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const way = fields.cell("way");
+          // What it comes to, as soon as that is an amount.
+          const sum = Option.getOrNull(Option.filter(decode(form.whole.value.amount), (amount) => amount > 0));
           const kind: Form.Cell<Way["_tag"], typeof Refund.Encoded> = {
             path: "way",
             value: way.value._tag,
@@ -110,6 +118,30 @@ export const RefundForm = Html.component({
               }),
             isOfInvoice && fields.text(fields.cell("reason"), { label: refunding.reason }),
             isOfInvoice && fields.checkbox(fields.cell("notify"), { label: refunding.notify }),
+            sum !== null &&
+              Effects(h, words, [
+                ...(isPaid
+                  ? [
+                      {
+                        icon: "invoice",
+                        name: vocabulary.documentKind.credit_note,
+                        end: words.format.money({ amount: Amount.negate(sum), currency }),
+                      } as const,
+                    ]
+                  : []),
+                {
+                  icon: "payment",
+                  name:
+                    way.value._tag === "Credit"
+                      ? customers.fields.credit
+                      : way.value._tag === "Gateway"
+                        ? moduleName(gateway, words.naming)
+                        : refunding.done,
+                  end: words.format.money({ amount: sum, currency }),
+                },
+                // Whoever wants to end what was paid for does that on its page.
+                ...(isPaid ? [{ icon: "server", name: titles.Services, end: refunding.goingOn } as const] : []),
+              ]),
             fields.finish(refunding.title, back),
           );
         },

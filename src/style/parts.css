@@ -371,6 +371,14 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 .views-more {
   color: var(--dim);
 
+  /* Where the views are more than fit, this stays in sight and they go on below it. */
+  @media (width >= 840px) {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    background: var(--base);
+  }
+
   & > .icon {
     inline-size: 1em;
     block-size: 1em;
@@ -2881,9 +2889,12 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   z-index: 10;
   inline-size: min(100% - 2rem, 30rem);
   background: none;
+  /* What lies below it can be pressed, but for where something is told. */
+  pointer-events: none;
 }
 .toast {
   display: flex;
+  pointer-events: auto;
   align-items: start;
   gap: 1rem;
   padding: 1rem 1.25rem;

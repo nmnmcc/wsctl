@@ -28,7 +28,6 @@ import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { HoldingsActions } from "../sales/ManyHoldings.ts";
 import { Recurring } from "../sales/Recurring.ts";
-import { CustomerActions } from "./CustomerActions.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListCustomerBillables } from "./Records.ts";
 
@@ -159,154 +158,148 @@ export const CustomerProducts = Html.component({
         ),
       );
 
-      return CustomerPage(
-        h,
-        h.reads,
-        h.queries.customer,
-        "CustomerProducts",
-        () =>
-          h.div.class("stack").children(
-            Views(
+      return CustomerPage(h, h.reads, h.queries.customer, "CustomerProducts", () =>
+        h.div.class("stack").children(
+          Views(
+            h,
+            sales.state,
+            stateViews(words, {
+              names: own.parts,
+              counts: Option.getOrElse(Option.map(summary, Struct.get("counts")), () => ({})),
+              all: Option.getOrUndefined(Option.map(summary, ({ counts }) => counts.all)),
+              now: filter.part,
+              href: (part) => at({ ...Struct.omit(filter, ["before", "part"]), ...(part && { part }) }),
+            }),
+          ),
+          Loaded(h, words, h.queries.summary, ({ cycles, registrars, servers }) =>
+            Filter(
               h,
-              sales.state,
-              stateViews(words, {
-                names: own.parts,
-                counts: Option.getOrElse(Option.map(summary, Struct.get("counts")), () => ({})),
-                all: Option.getOrUndefined(Option.map(summary, ({ counts }) => counts.all)),
-                now: filter.part,
-                href: (part) => at({ ...Struct.omit(filter, ["before", "part"]), ...(part && { part }) }),
+              FilterText({ label: own.search, name: "search", value: filter.search }),
+              FilterChoice({
+                label: own.kind,
+                name: "kind",
+                value: filter.kind,
+                options: Array.map(CustomerProductKind.literals, (value) => ({ value, label: kinds[value] })),
+              }),
+              FilterChoice({
+                label: titles.Server,
+                name: "at",
+                value: filter.at,
+                options: [
+                  ...Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
+                  ...Array.map(registrars, (name) => ({ value: name, label: moduleName(name, words.naming) })),
+                ],
+              }),
+              FilterChoice({
+                label: sales.service.cycle,
+                name: "cycle",
+                value: filter.cycle,
+                options: Array.map(cycles, (value) => ({ value, label: vocabulary.cycle[value] })),
               }),
             ),
-            Loaded(h, words, h.queries.summary, ({ cycles, registrars, servers }) =>
-              Filter(
+          ),
+          Loaded(h, words, h.queries.products, (products) =>
+            h.div.class("stack").children(
+              Several(
                 h,
-                FilterText({ label: own.search, name: "search", value: filter.search }),
-                FilterChoice({
-                  label: own.kind,
-                  name: "kind",
-                  value: filter.kind,
-                  options: Array.map(CustomerProductKind.literals, (value) => ({ value, label: kinds[value] })),
-                }),
-                FilterChoice({
-                  label: titles.Server,
-                  name: "at",
-                  value: filter.at,
-                  options: [
-                    ...Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
-                    ...Array.map(registrars, (name) => ({ value: name, label: moduleName(name, words.naming) })),
+                words,
+                {
+                  rows: products.entries,
+                  name: (product) => nameOf(product),
+                  actions:
+                    visit.may("services.change") &&
+                    ((chosen) => [
+                      HoldingsActions(h, {
+                        props: {
+                          route: h.props.route,
+                          customers: [],
+                          services: Array.filter(chosen, (each) => each._tag === "Service"),
+                          domains: Array.flatMap(chosen, (each) => (each._tag === "Domain" ? [each.id] : [])),
+                          // All of one customer costs in one currency.
+                          currency: Option.getOrNull(
+                            Option.map(Array.head(chosen), ({ recurring }) => recurring.currency),
+                          ),
+                        },
+                      }),
+                    ]),
+                },
+                List(h, words, {
+                  label: titles.CustomerProducts,
+                  rows: products.entries,
+                  name: nameOf,
+                  title: (product) =>
+                    product._tag === "Domain"
+                      ? titles.Domain
+                      : counted(words, words.translate(product.product), product.quantity),
+                  href: (product) =>
+                    product._tag === "Domain"
+                      ? StaffRoute.Domain.href({ params: { id: product.id } })
+                      : StaffRoute.Service.href({ params: { id: product.id } }),
+                  empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
+                  first: { name: titles.Product },
+                  about: (row, product) => {
+                    const host = product._tag === "Domain" ? product.name : product.domain;
+                    return [host === null ? null : row.div.class("small faint").children(format.host(host))];
+                  },
+                  columns: [
+                    {
+                      name: titles.Server,
+                      cell: (_, product) =>
+                        product._tag === "Service"
+                          ? (product.server?.name ?? null)
+                          : product.registrar === null
+                            ? null
+                            : moduleName(product.registrar, words.naming),
+                    },
+                    { name: own.startedOn, cell: (row, { startedOn }) => Day(row, words, startedOn) },
+                    {
+                      name: sales.nextDue,
+                      cell: (row, { endedOn, nextDue }) =>
+                        nextDue === null || endedOn !== null ? null : Day(row, words, nextDue),
+                    },
+                    {
+                      name: sales.services.stops,
+                      cell: (row, product) =>
+                        product._tag === "Domain" || product.stopsOn === null
+                          ? null
+                          : row.span.class("late").children(Day(row, words, product.stopsOn)),
+                    },
+                    {
+                      name: sales.domain.autoRenew,
+                      cell: (_, { autoRenew, endedOn }) => (endedOn === null ? isAutomatic(autoRenew) : null),
+                    },
+                    {
+                      name: sales.state,
+                      cell: (row, product) =>
+                        row.div(
+                          product._tag === "Domain"
+                            ? DomainBadge(row, words, product.status)
+                            : ServiceBadge(row, words, product.status),
+                          product.endedOn !== null &&
+                            row.div.class("small faint").children(Day(row, words, product.endedOn)),
+                        ),
+                    },
+                    {
+                      name: sales.price,
+                      isNumber: true,
+                      cell: (row, product) =>
+                        Recurring(
+                          row,
+                          words,
+                          product.recurring,
+                          every(product._tag === "Domain" ? termOf(product.years) : product.cycle),
+                        ),
+                    },
                   ],
                 }),
-                FilterChoice({
-                  label: sales.service.cycle,
-                  name: "cycle",
-                  value: filter.cycle,
-                  options: Array.map(cycles, (value) => ({ value, label: vocabulary.cycle[value] })),
-                }),
+              ),
+              Pager(h, words, filter.before, nextOf(products), (more) =>
+                at({ ...Struct.omit(filter, ["before"]), ...more }),
               ),
             ),
-            Loaded(h, words, h.queries.products, (products) =>
-              h.div.class("stack").children(
-                Several(
-                  h,
-                  words,
-                  {
-                    rows: products.entries,
-                    name: (product) => nameOf(product),
-                    actions:
-                      visit.may("services.change") &&
-                      ((chosen) => [
-                        HoldingsActions(h, {
-                          props: {
-                            route: h.props.route,
-                            customers: [],
-                            services: Array.filter(chosen, (each) => each._tag === "Service"),
-                            domains: Array.flatMap(chosen, (each) => (each._tag === "Domain" ? [each.id] : [])),
-                            // All of one customer costs in one currency.
-                            currency: Option.getOrNull(
-                              Option.map(Array.head(chosen), ({ recurring }) => recurring.currency),
-                            ),
-                          },
-                        }),
-                      ]),
-                  },
-                  List(h, words, {
-                    label: titles.CustomerProducts,
-                    rows: products.entries,
-                    name: nameOf,
-                    title: (product) =>
-                      product._tag === "Domain"
-                        ? titles.Domain
-                        : counted(words, words.translate(product.product), product.quantity),
-                    href: (product) =>
-                      product._tag === "Domain"
-                        ? StaffRoute.Domain.href({ params: { id: product.id } })
-                        : StaffRoute.Service.href({ params: { id: product.id } }),
-                    empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
-                    first: { name: titles.Product },
-                    about: (row, product) => {
-                      const host = product._tag === "Domain" ? product.name : product.domain;
-                      return [host === null ? null : row.div.class("small faint").children(format.host(host))];
-                    },
-                    columns: [
-                      {
-                        name: titles.Server,
-                        cell: (_, product) =>
-                          product._tag === "Service"
-                            ? (product.server?.name ?? null)
-                            : product.registrar === null
-                              ? null
-                              : moduleName(product.registrar, words.naming),
-                      },
-                      { name: own.startedOn, cell: (row, { startedOn }) => Day(row, words, startedOn) },
-                      {
-                        name: sales.nextDue,
-                        cell: (row, { endedOn, nextDue }) =>
-                          nextDue === null || endedOn !== null ? null : Day(row, words, nextDue),
-                      },
-                      {
-                        name: sales.services.stops,
-                        cell: (row, product) =>
-                          product._tag === "Domain" || product.stopsOn === null
-                            ? null
-                            : row.span.class("late").children(Day(row, words, product.stopsOn)),
-                      },
-                      {
-                        name: sales.domain.autoRenew,
-                        cell: (_, { autoRenew, endedOn }) => (endedOn === null ? isAutomatic(autoRenew) : null),
-                      },
-                      {
-                        name: sales.state,
-                        cell: (row, product) =>
-                          row.div(
-                            product._tag === "Domain"
-                              ? DomainBadge(row, words, product.status)
-                              : ServiceBadge(row, words, product.status),
-                            product.endedOn !== null &&
-                              row.div.class("small faint").children(Day(row, words, product.endedOn)),
-                          ),
-                      },
-                      {
-                        name: sales.price,
-                        isNumber: true,
-                        cell: (row, product) =>
-                          Recurring(
-                            row,
-                            words,
-                            product.recurring,
-                            every(product._tag === "Domain" ? termOf(product.years) : product.cycle),
-                          ),
-                      },
-                    ],
-                  }),
-                ),
-                Pager(h, words, filter.before, nextOf(products), (more) =>
-                  at({ ...Struct.omit(filter, ["before"]), ...more }),
-                ),
-              ),
-            ),
-            h.div.class("parts").children(billables, sum),
           ),
-        (found) => CustomerActions(h, { props: found }),
+          h.div.class("parts").children(billables, sum),
+        ),
       );
     },
   })

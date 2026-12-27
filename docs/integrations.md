@@ -31,7 +31,8 @@ something goes well again. A card that is declined and a domain name that is tak
 
 wsctl tests every connection that is on once a day, and whenever you save its settings. **Test all** does it at once.
 Neither sends a mail or a message to anybody. So notifications are not among them: whether they arrive is seen by those
-that were sent. Bank transfer has nothing that could be tested.
+that were sent. Bank transfer has nothing that could be tested: it is **On**, and that is all that wsctl
+knows of it.
 
 **New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
 
@@ -900,8 +901,9 @@ domains by customers** allows it to customers as well.
 Registrars, and whoever sells for them, have to tell people before a domain of theirs expires and after it has. For
 generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
 expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
-**Settings → Domains** has other days. It draws them along the days around the expiry, with the invoice for the renewal,
-and says whether they are what ICANN demands. When nobody can renew a domain any more, wsctl says that as well.
+**Settings → Domains** draws them along the days around the expiry, with the invoice for the renewal, and says whether
+they are what ICANN demands. In the table below each has its day and its email: change the days there, add notices before
+or after the expiry, or remove some. When nobody can renew a domain any more, wsctl says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody
 else. Each is written down with who got it and when: at the domain, and for all domains in the report **Expiry notices** in **Reports**, which you can download as a file if a registry asks for proof. There is no exception for

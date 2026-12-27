@@ -122,8 +122,9 @@ setting was put right, and shows what comes of it.
 ### Limits
 
 A rule with a mistake in it, or a payment provider that has not told of any payment for days, can make a task do too much:
-suspend everybody in one night. **Settings → Automation** has a **Limit per run** for suspending, deleting, erasing accounts,
-and cancelling invoices and orders. If there is more to do than that, none of it is done. The task waits for your approval, the page
+suspend everybody in one night. **Settings → Automation** lists all tasks in the order in which they are done, with what each did
+the last time and how long it took, and has a **Limit per run** for suspending, deleting, erasing accounts, and cancelling
+invoices and orders. If there is more to do than that, none of it is done. The task waits for your approval, the page
 **Operations → Status → Health** says so, and so does the summary by mail. Look at the records on the page of the task. If they are right,
 **Run task** does it for all of them. **Run all tasks** keeps to the limits.
 
@@ -193,13 +194,14 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - quotes about which a customer has written, as long as nobody has answered,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
-- invoices that are late, as one entry for each colleague who looks after some,
+- invoices that are late, as one entry for each colleague who looks after several,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
 own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
-renews itself while it is open, and the number beside **Workbench** is what waits for you.
+renews itself while it is open, and the number beside **Workbench** is what waits for you. The numbers beside **Sales** and
+**Support** are the part of it that is done there.
 
 In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
 you can do what is to be done without leaving it. `J` and `K` or the arrow keys go through the list, and **Open** leads to the
@@ -313,8 +315,9 @@ for some seconds, and `Z` undoes it.
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
 Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. Whoever saves
-is told so, a line above every page of the settings says how much waits, and **Publish** there leads to the draft. What a page
-works out by the draft, such as the sample calculation of the taxes, says so. The draft has a line for
+is told so, a line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
+draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
+**Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
 **Discard** all of them. The rules with a tick are published together:
 
@@ -422,7 +425,7 @@ The page has three lists:
   day: black if it answered, red if it did not at least once, and grey if wsctl had nothing to ask it. Servers are asked
   every minute, and the others whenever there is something to do there. **Check again** asks all of them at once.
 - **This installation** has what wsctl looks at in itself, what is wrong first, and then the versions of wsctl and PostgreSQL,
-  how large the database and the attachments are, how much of the disk is free, when the daily work ended the last time, when
+  how large the database and all files are, how much of the disk is free, when the daily work ended the last time, when
   wsctl made its last backup, and when it was last [updated](#updates) and from which version. wsctl cannot know of the backups
   that you make [by hand](#backups-by-hand), so tell it that you do.
 
@@ -499,7 +502,7 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 when the daily work ended the last time, how many jobs wait, and what **Operations → Status → Health** finds:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts status'
+wsctl status
 ```
 
 `doctor` tells what wsctl [needs to run](installation.md#check-it), and if it has all of that, the same findings. Neither
@@ -517,7 +520,7 @@ else there is to say goes to the standard error:
 lists what it would do, and for whom:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts work remind --dry-run'
+wsctl work remind --dry-run
 ```
 
 ```text
@@ -609,7 +612,11 @@ their name. **Operations → Logs → Sent emails** has each of them without its
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
-noted, and the fees that providers keep. All accounts have the same number of digits.
+noted, and the fees that providers keep. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
+SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
+
+Beside the form stands what the accounts lead to that wait in the draft: each tax rate of the last twelve months that has none yet,
+with how many entries need it, and the postings of your newest invoice. What your accountant has already is not in it.
 
 An invoice whose tax rate has no account cannot be booked, and wsctl does not guess. Its month says **Account missing**, with the rate, the
 country of the buyer, and **Set account**, which takes the number there and then. Until then the month has no files and cannot be handed over.
@@ -824,7 +831,7 @@ From the files of a release, put the new one beside the one that runs:
 ```bash
 cd /opt
 curl --location https://github.com/nmnmcc/wsctl/releases/download/v0.1.1/wsctl-0.1.1.tar.gz | tar --extract --gzip
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl-0.1.1; exec node src/main.ts migrate'
+/opt/wsctl-0.1.1/bin/wsctl migrate
 ln --symbolic --force --no-dereference wsctl-0.1.1 wsctl
 systemctl restart wsctl
 ```
@@ -836,7 +843,7 @@ cd /opt/wsctl
 git pull
 pnpm install --frozen-lockfile
 pnpm build
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts migrate'
+wsctl migrate
 systemctl restart wsctl
 ```
 
@@ -896,7 +903,7 @@ From the files of a release:
 
 ```bash
 systemctl stop wsctl
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts rollback'
+wsctl rollback
 ln --symbolic --force --no-dereference wsctl-0.1.0 /opt/wsctl
 systemctl start wsctl
 ```
@@ -906,7 +913,7 @@ From the source, the commit of the version before stands beside its number:
 ```bash
 systemctl stop wsctl
 cd /opt/wsctl
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts rollback'
+wsctl rollback
 git checkout <commit>
 pnpm install --frozen-lockfile
 pnpm build
@@ -926,6 +933,9 @@ The database has to belong to the user of wsctl, as [installed](installation.md#
 version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
 `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
 installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Check GitHub for new releases** in **Settings → Automation**: from the next question on, no request is made at all.
+
+**Outgoing requests** on the same page has everything that wsctl asks of others without anybody waiting for it: whom, how often,
+when it did so last, and a switch for each or the way to it.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.
@@ -952,7 +962,7 @@ For an update, migrate once, while they run. Each of them then [ends by itself](
 If nobody can sign in any more, because the password, or the authenticator with the recovery codes, is lost:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts recover ada@example.com'
+wsctl recover ada@example.com
 ```
 
 This removes two-step sign-in from the administrator with that address and prints a link to choose a new password, which

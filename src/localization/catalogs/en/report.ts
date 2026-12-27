@@ -113,7 +113,7 @@ export const report: Messages["report"] = {
       about: "Addresses and certificates of hosted domains at the last check, problems first",
     },
     servers: {
-      title: "Server load",
+      title: "Servers: income and cost",
       about: "Services, income and cost per month by server, in the default currency",
     },
     usage: {
@@ -364,7 +364,6 @@ export const report: Messages["report"] = {
   expiring: { domain: "Domain", card: "Card" },
   movement: { new: "New", changed: "Plan changed", ended: "Ended" },
   awaited: { payment: "Payment", review: "Review", setup: "Setup", renewal: "Next renewal", end: "Requested end" },
-  answer: { yes: "Yes", no: "No" },
   unanswered: "No answer",
   everyYears: (years) => plural(years, { one: "Yearly", other: `Every ${years.text} years` }),
   perCurrency: "Amounts per currency, not totalled",

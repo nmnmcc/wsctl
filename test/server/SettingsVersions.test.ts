@@ -6,6 +6,7 @@ import { OwnAmount } from "#domain/OwnAmount";
 import { CurrencyCode } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
 import { inquiry, office, operation } from "#server/Operation";
+import * as Reports from "#server/Reports";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -92,9 +93,12 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
       );
       World.isWith((yield* office).settings, { suspendAfter: 3, companyName: "wsctl" });
       assert.lengthOf(yield* versions, 1);
+      // The workbench says how many wait.
+      World.isWith(yield* inquiry(Reports.overview), { settingDrafts: 2 });
 
       yield* save({ suspendAfter: 9 }).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* waiting, { companyName: "Midori" });
+      World.isWith(yield* inquiry(Reports.overview), { settingDrafts: 1 });
     }),
   );
 

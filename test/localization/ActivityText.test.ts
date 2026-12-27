@@ -1,0 +1,69 @@
+import { assert, describe, it } from "@effect/vitest";
+import { DateTime } from "effect";
+
+import { Activity } from "#domain/Activity";
+import { CalendarDate } from "#domain/CalendarDate";
+import { ServiceId, TicketId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
+import { LoggedValue } from "#domain/Logged";
+import { activityText } from "#localization/ActivityText";
+import { catalogs } from "#localization/Catalogs";
+import * as Words from "#localization/Words";
+
+/** What a reader of a language is told of it. The operator speaks English. */
+const toldIn = (language: Language, activity: Activity) => {
+  const { find, format, messages, translate } = Words.make(
+    { language, region: null, timeZone: null },
+    { language: "en", timeZone: DateTime.zoneMakeOffset(0) },
+    catalogs[language],
+  );
+  return activityText({ find, format, messages, naming: { modules: {}, translate } }, activity);
+};
+
+const { Day, Language: Spoken, Name, Priority, TicketStatus } = LoggedValue.cases;
+
+describe("An entry of the log about a change", () => {
+  it("says what was there before and is there now in the language of whoever reads it", () => {
+    const profile = Activity.make({
+      _tag: "ProfileChanged",
+      changes: [{ field: "language", from: Spoken.make({ language: "en" }), to: Spoken.make({ language: "de" }) }],
+    });
+    assert.include(toldIn("en", profile), "English → German");
+    assert.include(toldIn("ja", profile), "英語 → ドイツ語");
+    assert.include(toldIn("pt-BR", profile), "inglês → alemão");
+  });
+
+  it("keeps the names that the operator has given, each in the languages that it has", () => {
+    const { status, urgent } = {
+      status: TicketStatus.make({ status: "open", name: {} }),
+      urgent: Priority.make({ priority: "high" }),
+    };
+    const ticket = Activity.make({
+      _tag: "TicketEdited",
+      ticketId: TicketId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a"),
+      ticket: "ABCD2345",
+      departmentId: null,
+      changes: [
+        { field: "department", from: null, to: Name.make({ name: { en: "Technical help", de: "Technik" } }) },
+        { field: "status", from: null, to: status },
+        { field: "priority", from: null, to: urgent },
+      ],
+    });
+    const inGerman = toldIn("de", ticket);
+    assert.include(inGerman, "Technik");
+    assert.include(inGerman, "Hoch");
+    // Nobody has written it in French, so it is said as the operator says it.
+    assert.include(toldIn("fr", ticket), "Technical help");
+    assert.include(toldIn("fr", ticket), catalogs.fr.vocabulary.ticketStatus.open);
+  });
+
+  it("writes days as its reader does", () => {
+    const service = Activity.make({
+      _tag: "ServiceEdited",
+      serviceId: ServiceId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a"),
+      service: "aoi.example",
+      changes: [{ field: "nextDue", from: null, to: Day.make({ day: CalendarDate.make("2026-03-01") }) }],
+    });
+    assert.include(toldIn("de", service), "01.03.2026");
+  });
+});

@@ -1,0 +1,10 @@
+#!/bin/sh
+# wsctl on a machine without Docker, as docs/installation.md sets it up: any command, from anywhere, as the user of the
+# service and with the variables of its file. Node.js reads that file, so nothing in it is run as a command.
+set -eu
+program=$(readlink -f -- "$0")
+if [ "$(id -un)" != wsctl ]; then
+  # sudo leaves the environment behind, and with it the password that `install` is given there.
+  exec sudo --user=wsctl --preserve-env=WSCTL_ADMIN_PASSWORD -- "$program" "$@"
+fi
+exec node --env-file-if-exists=/etc/wsctl/wsctl.env "${program%/bin/wsctl}/src/main.ts" "$@"

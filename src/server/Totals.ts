@@ -95,7 +95,10 @@ export const ofCustomer = Effect.gen(function* () {
       from (
         select case when ${invoices.status} <> 'unpaid' then ${invoices.status}::text
             when ${invoices.dueOn} < ${today} then 'overdue' else 'open' end as standing,
-          count(*) as count, sum(${invoices.total}) as sum
+          count(*) as count,
+          -- Of what is not paid that is what is left to pay, as it stands wherever else it is said what somebody owes.
+          sum(case when ${invoices.status} = 'unpaid'
+            then ${invoices.payable} - ${invoices.paid} - ${invoices.credit} else ${invoices.total} end) as sum
         from ${invoices} where ${invoices.customerId} = ${id} group by 1
       ) as standings
     ), '[]'::jsonb),

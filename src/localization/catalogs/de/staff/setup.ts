@@ -69,6 +69,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Unbegrenzt",
   isOn: "Ein",
   isOff: "Aus",
+  requests: {
+    whom: "Ziel",
+    every: "Abstand",
+    last: "Letzter Abruf",
+    onPassword: "Beim Festlegen eines Passworts",
+    names: (count) => plural(count, { one: `${count.text} Name`, other: `${count.text} Namen` }),
+  },
   statuses: {
     add: "Neuer Status",
     edit: "Status bearbeiten",
@@ -162,7 +169,6 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "Texte auf Dokumenten",
       published: "Veröffentlichte Angaben",
       downloads: "Downloads",
-      expiry: "Ablauf",
       registrars: "Bei Registraren",
       names: "Namen im Angebot",
       receiving: "Dokumente für die Kundschaft",
@@ -179,7 +185,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "Nach der Fälligkeit",
       silent: "Ohne neue Nachricht",
       beforeLast: "Vor dem letzten Tag",
-      beforeExpiry: "Vor dem Ablauf",
       afterExpiry: "Nach dem Ablauf",
       afterPaid: "Nach der letzten Zahlung",
     },
@@ -191,6 +196,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "Nicht gewählt",
     books: {
+      postings: "Buchungssätze",
+      complete: "Alle Steuersätze haben ein Konto",
+      chart: "Kontenrahmen",
+      chartHint: "Die üblichen Konten eines Kontenrahmens anstelle der eingetragenen",
       groups: { owed: "Kunden", revenue: "Erlöse und Steuern", money: "Geld", datev: "DATEV" },
       receivable: "Forderungen",
       credit: "Kundenguthaben",
@@ -222,6 +231,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Hinweis zum Ablauf",
+      from: "Zum Ablauf",
+      addNotice: { before: "Hinweis vor dem Ablauf hinzufügen", after: "Hinweis nach dem Ablauf hinzufügen" },
+      removeNotice: "Hinweis zum Ablauf entfernen",
       expiry: "Ablauf",
       enough: "Hinweise wie von der ICANN verlangt",
       lacking: "Weniger Hinweise, als die ICANN verlangt",
@@ -1355,6 +1367,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `Entwurf ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "Als Entwurf gespeichert, gilt noch nicht",
+    atOnce: "Speichern und veröffentlichen",
+    holds: "Gespeichert, gilt ab jetzt",
     unused: (count: Count): string =>
       plural(count, {
         one: `${count.text} Einstellung im Entwurf, gilt noch nicht`,

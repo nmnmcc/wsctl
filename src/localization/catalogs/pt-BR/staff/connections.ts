@@ -19,6 +19,7 @@ export const connections: StaffTexts["connections"] = {
   states: {
     good: "Funcionando",
     unused: "Ainda não usada",
+    on: "Ativada",
     failing: "Com falha",
     ending: "Expira em breve",
     waits: "Aguarda permissão",
