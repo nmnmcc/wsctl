@@ -882,6 +882,8 @@ export const of = <M, Whole extends object>(
       sought,
       field: form.control(h, at, (within, tell) =>
         SearchInput(within, {
+          // It is no part of what the form sends, and whoever presses Enter in it has not finished.
+          input: within.input.attr("form", ""),
           label,
           name: at,
           value: sought,

@@ -200,6 +200,8 @@ browser and no proxy on the way keeps what was meant for one reader. Only docume
 - A field that can be empty has to be there all the same, as `""` or `null`. In the reference, those that can be left out have a `?`.
 - What a call does not know, it refuses: a field, or a filter in the address. `errors` then names all that it knows. So a typo in a
   filter never answers with the records of everybody.
+- What is read has more than can be saved at the same address, such as the ID and what has a call of its own. So to change a
+  record, read it and send the fields that the call takes. `errors` names each one that is too many.
 - **Custom fields** are in `answers`, by their key: `{ "tax_office": "Berlin", "newsletter": true }`. Those that you leave out
   stay as they are. `GET /api/staff/customer-fields/asked` tells which there are.
 

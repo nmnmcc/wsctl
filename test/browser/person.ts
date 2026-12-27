@@ -302,9 +302,9 @@ export const giveDevice = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** What can be typed into. Nothing that is ticked is ever blank. */
+/** What can be typed into. Nothing that is ticked is ever blank, and what says that it is of no form is not sent with one. */
 const typed =
-  ":is(input, textarea):not([type=hidden], [type=file], [type=checkbox], [type=radio], [aria-hidden=true], :disabled)";
+  ":is(input, textarea):not([type=hidden], [type=file], [type=checkbox], [type=radio], [form=''], [aria-hidden=true], :disabled)";
 
 /** Empties every form of a page as far as it can be, and sends it. */
 const empty = `(async () => {
