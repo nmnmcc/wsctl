@@ -237,7 +237,7 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       const member = yield* Desk.addMember(customerId, { rights: { ...allRights, permissions, website: one } });
       const headers = { cookie: cookieOf("customer", yield* enter(member.userId)) };
       const renewing = Effect.fnUntraced(function* (domainId: string) {
-        const cart = { products: [], domains: [], renewedServices: [], promotion: null };
+        const cart = { products: [], domains: [], renewedServices: [], renewedNames: [], promotion: null };
         const body = { ...cart, renewals: [{ domainId, years: 1 }] };
         const answer = yield* send("/api/store/quotes?language=en", { method: "POST", headers, body });
         return yield* Effect.promise(() => answer.text());

@@ -204,6 +204,15 @@ export const store: CustomerTexts["store"] = {
     nameserversHint: "每行一个，至少两个；留空使用默认",
     category: "分类",
   },
+  /** Domains that somebody pays for by their names, whoever has them. */
+  renew: {
+    title: "续费域名",
+    about: (company: string): string => `在 ${company} 续费域名，无需登录`,
+    stays: "仅续费，域名仍归原持有人",
+    expires: "到期日",
+    until: "新到期日",
+    years: (name: string): string => `${name} 的年数`,
+  },
   cart: {
     title: "购物车",
     holding: (n: Count): string => `购物车，${n.text} 件`,

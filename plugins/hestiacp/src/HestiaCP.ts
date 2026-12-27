@@ -8,9 +8,12 @@
  * HestiaCP keeps all limits in packages, so options choose the package and
  * nothing more.
  */
-import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
+import { type Domain, Failure, Http, Panel, Random, Setting } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
+
+import { mailOf, passwordIn } from "./Mail.ts";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
 
@@ -115,13 +118,8 @@ const spoken = Struct.keys(languages);
 /** HestiaCP refuses quotes and angle brackets in a name, and writes it into its JSON as it is. */
 const nameIn = String.replace(/['"<>\\\p{Cc}]/gu, "");
 
-/** HestiaCP reads a password that begins with /tmp/ from that file. */
-const passwordOf = ({ password }: Panel.Account): Effect.Effect<string, Failure.ModuleError> => {
-  const text = Redacted.value(password);
-  return String.startsWith("/tmp/")(text)
-    ? Failure.refused("HestiaCP takes a password that begins with /tmp/ for the name of a file.")
-    : Effect.succeed(text);
-};
+/** Of what a password for nobody is made. */
+const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : limit);
 
@@ -234,7 +232,7 @@ export const hestiacp = Panel.make({
   plan: "package",
   languages: spoken,
   options: ["package"],
-  driver: Effect.map(Http.Http, (http) => ({
+  driver: Effect.map(Effect.all([Http.Http, SecureRandom.SecureRandom]), ([http, random]) => ({
     test: (server) => Effect.asVoid(connect(http, server).run("v-list-sys-config", "json")),
     accounts: (server) => accountsOf(http, server),
     packages: (server) =>
@@ -262,7 +260,7 @@ export const hestiacp = Panel.make({
       return {
         create: Effect.fn("HestiaCP.create")(function* (account) {
           const { domain, owner, username } = account;
-          const password = yield* passwordOf(account);
+          const password = yield* passwordIn(account.password);
           const name = nameIn(owner.name);
           yield* Panel.once(
             run("v-add-user", username, password, owner.email, packageOf(account), ...(name === "" ? [] : [name])),
@@ -296,7 +294,7 @@ export const hestiacp = Panel.make({
           ),
         change: (account) => Effect.asVoid(run("v-change-user-package", account.username, packageOf(account))),
         setPassword: Effect.fn("HestiaCP.setPassword")(function* (account) {
-          yield* run("v-change-user-password", account.username, yield* passwordOf(account));
+          yield* run("v-change-user-password", account.username, yield* passwordIn(account.password));
         }),
         usage: ({ username }) =>
           Effect.map(user(username), ({ BANDWIDTH, DISK_QUOTA, U_BANDWIDTH, U_DISK }) => ({
@@ -305,6 +303,10 @@ export const hestiacp = Panel.make({
             trafficMegabytes: U_BANDWIDTH,
             trafficLimit: limitOf(BANDWIDTH),
           })),
+        mail: mailOf(
+          { read, run },
+          Effect.provideService(Random.text(24, alphabet), SecureRandom.SecureRandom, random),
+        ),
         backups: {
           always: [],
           // Users and databases that are there keep theirs, and only the list of the mailboxes is replaced.

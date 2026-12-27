@@ -204,6 +204,15 @@ export const store: CustomerTexts["store"] = {
     nameserversHint: "1 行に 1 つ、2 つ以上。空欄は標準",
     category: "カテゴリー",
   },
+  /** Domains that somebody pays for by their names, whoever has them. */
+  renew: {
+    title: "ドメインの更新",
+    about: (company: string): string => `${company} でのドメイン更新（サインイン不要）`,
+    stays: "更新のみ。ドメインの登録者は変わりません",
+    expires: "有効期限",
+    until: "更新後の期限",
+    years: (name: string): string => `${name} の年数`,
+  },
   cart: {
     title: "カート",
     holding: (n: Count): string => `カート、${n.text} 点`,

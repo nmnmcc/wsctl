@@ -7,7 +7,7 @@ import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "e
 import { Address } from "./Address.ts";
 import { Amount, Price, subtract } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { Cart, isOrderable } from "./Cart.ts";
+import { Cart, isOrderable, Years } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Reason } from "./Errors.ts";
@@ -421,6 +421,17 @@ export const CartQuote = Schema.Struct({
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
   renewedServices: Schema.Array(Schema.Struct({ serviceId: ServiceId, lines: Schema.Array(QuotedLine) })),
+  renewedNames: Schema.Array(
+    Schema.Struct({
+      name: HostName,
+      ...refusal,
+      lines: Schema.Array(QuotedLine),
+      /** The day up to which it is paid for now, and the one up to which it is then. */
+      period: Schema.NullOr(Period),
+      /** For how many years it can be renewed today, also if it cannot be for as many as were asked for. */
+      years: Schema.Array(Years),
+    }),
+  ),
   /** The promotion, with what it takes off the lines, or why it does not count for this cart. */
   promotion: Schema.NullOr(Schema.Struct({ code: PromotionCode, off: Amount, refusal: Schema.NullOr(Reason) })),
   /** Less the taxes, if the prices contain them. */

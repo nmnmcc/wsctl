@@ -865,6 +865,14 @@ const limitCodes = Effect.fnUntraced(function* ({ promotion }: Cart) {
   if (Predicate.isNotNull(promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
 });
 
+const renewedNames: Limits.Limit = { limit: 300, window: "1 hour" };
+
+/** Nobody shall go through all names to learn which are with this operator. */
+const limitNames = Effect.fnUntraced(function* ({ renewedNames: { length } }: Cart) {
+  const { ip } = columns(yield* Actor);
+  if (length > 0) yield* Limits.allow(["renewed names", Limits.visitorOf(ip)], renewedNames, length);
+});
+
 /** Refuses a cart that a visitor cannot order as it is. */
 export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (cart: Cart, visitor: Visitor) {
   yield* limitCodes(cart);
@@ -895,6 +903,7 @@ const noteRefusal = Effect.fnUntraced(function* (promotion: CartQuote["promotion
 /** What a cart costs without ordering it, and what of it cannot be ordered. */
 export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
   yield* limitCodes(cart);
+  yield* limitNames(cart);
   const { buyer, currency } = yield* shopperOf(visitor);
   const { customerId, finding = null, seesCredit = false, stranger = unknown } = visitor;
   const taxId = yield* customerId === null

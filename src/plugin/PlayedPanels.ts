@@ -8,7 +8,7 @@ import { Array, Effect, Layer, Predicate, Record, Redacted, String } from "effec
 
 import { ServiceId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
-import type { Account, Panel, Server } from "#server/modules/Panel";
+import type { Account, Mailed, Panel, Server } from "#server/modules/Panel";
 
 import type { PanelKind } from "./Kinds.ts";
 import { type Received, type Reply, services, simulate } from "./Systems.ts";
@@ -34,7 +34,7 @@ export const server: Server = {
  *
  * @since 0.1.0
  */
-export const account: Account = {
+export const account: Account & Mailed = {
   id: ServiceId.make("019b3a5e-0000-7000-8000-000000000001"),
   owner: {
     name: "Jo",

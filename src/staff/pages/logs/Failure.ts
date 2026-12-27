@@ -135,6 +135,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   deliverReports: { tag: "Reports", href: StaffRoute.Reports.href() },
   handOver: null,
   compensate: null,
+  renewForOther: null,
 };
 
 /** The service that was to be set up, if it was about that. Only of this can staff correct what is tried. */

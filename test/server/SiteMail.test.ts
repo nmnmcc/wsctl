@@ -52,6 +52,7 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
         mailboxes: [{ address: "info@example.com", usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }],
         forwards: [],
         unmatched: { _tag: "Refused" },
+        fates: ["Refused", "Kept"],
         awaited: [],
       });
     }),
@@ -148,6 +149,9 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
       });
       const [last] = yield* activities(1);
       assert.strictEqual(last?.activity._tag, "UnmatchedMailChanged");
+      // Nobody asks a panel for something that it does not know.
+      const discarded = yield* Effect.flip(as(SiteMail.setUnmatched(subject, { _tag: "Discarded" })));
+      World.isWith(discarded, { _tag: "Refused", rule: "module_unavailable" });
     }),
   );
 

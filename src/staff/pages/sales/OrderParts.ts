@@ -201,6 +201,19 @@ const itemsOf = (
       state: null,
       billed: domain.billed,
     })),
+    ...Array.map(order.renewalsForOthers, ({ billed, id, name, years }) => ({
+      id,
+      name: format.host(name),
+      title: format.host(name),
+      href: null,
+      cycle: own.years(format.count(years)),
+      coming: null,
+      place: null,
+      recurring: null,
+      about: [own.renewalForOther],
+      state: null,
+      billed,
+    })),
   ];
 };
 

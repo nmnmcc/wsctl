@@ -189,6 +189,7 @@ export const cartWith = (
   domains: domainsOf(configuration.domain, look),
   renewals: [],
   renewedServices: [],
+  renewedNames: [],
   promotion: null,
 });
 

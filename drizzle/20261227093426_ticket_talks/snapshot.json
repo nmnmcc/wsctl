@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d340cda-20d8-4b9f-b8f4-a24935346a1b",
+  "prevIds": [
+    "d73667f5-ae8b-4465-89cd-ea94f58ebac7",
+    "928dd07d-6bd2-4b33-a82a-c8d7f6f7b868"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_tickets",
+        "talk_until"
+      ],
+      "writes": [
+        "s|col|public.project_tickets.talk_until",
+        "n|col|public.project_tickets.talk_until",
+        "e|col|public.project_tickets.talk_until"
+      ],
+      "reads": [
+        "n|tbl|public.project_tickets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_tickets",
+        "name": "talk_until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

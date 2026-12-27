@@ -204,6 +204,7 @@ export const needsOfEvent = {
   TransferPrepared: "services",
   DomainEntered: "services",
   DomainHandedOver: "services",
+  DomainRenewedByOther: "services",
   DomainOffered: "services",
   DomainOfferWithdrawn: "services",
   DomainOfferDeclined: "services",

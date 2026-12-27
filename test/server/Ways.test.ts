@@ -72,6 +72,7 @@ const quoteFor = Effect.fnUntraced(function* (customerId: CustomerId) {
     domains: [],
     renewals: [],
     renewedServices: [],
+    renewedNames: [],
     promotion: null,
   };
   return yield* Store.quote(cart, { customerId, language: "en" });

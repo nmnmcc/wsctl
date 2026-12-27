@@ -369,7 +369,15 @@ export const relations = defineRelations(schema, (r) => ({
     domain: r.one.domains({ from: r.invoiceItems.domainId, to: r.domains.id }),
     domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
     billable: r.one.billables({ from: r.invoiceItems.billableId, to: r.billables.id }),
+    renewalForOther: r.one.renewalsForOthers({
+      from: r.invoiceItems.renewalForOtherId,
+      to: r.renewalsForOthers.id,
+    }),
     correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
+  },
+  renewalsForOthers: {
+    domain: r.one.domains({ from: r.renewalsForOthers.domainId, to: r.domains.id }),
+    lines: r.many.invoiceItems(),
   },
   transactions: {
     customer: r.one.customers({ from: r.transactions.customerId, to: r.customers.id, optional: false }),
@@ -710,6 +718,9 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.projects.id.through(r.projectInvoices.projectId),
       to: r.invoices.id.through(r.projectInvoices.invoiceId),
     }),
+  },
+  projectTickets: {
+    ticket: r.one.tickets({ from: r.projectTickets.ticketId, to: r.tickets.id, optional: false }),
   },
   taskLists: { product: r.one.products({ from: r.taskLists.productId, to: r.products.id }) },
   projectTasks: {

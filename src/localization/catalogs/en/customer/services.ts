@@ -81,8 +81,11 @@ export const services = {
     backups: "Backups",
     addon: "Add-on",
     plan: (plan: string, used: string) => `${plan}, ${used}`,
-    mailboxes: (n: Count, used: string) =>
-      plural(n, { one: `${n.text} mailbox, ${used}`, other: `${n.text} mailboxes, ${used}` }),
+    mailboxes: (n: Count, used: string | null) =>
+      plural(n, {
+        one: `${n.text} mailbox${used === null ? "" : `, ${used}`}`,
+        other: `${n.text} mailboxes${used === null ? "" : `, ${used}`}`,
+      }),
     changePlan: "Change plan",
     show: "Show",
     open: "Open",

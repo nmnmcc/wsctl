@@ -181,6 +181,7 @@ export const rule: Messages["rule"] = {
   domain_signed: "新的名稱伺服器沒有該網域的金鑰；先關閉 DNSSEC，一天後再更改名稱伺服器",
   domain_of_website: "已是該網站的網域",
   domain_not_renewable: "網域不在可續費期間內，或屬於其他帳戶",
+  name_not_renewable: "網域目前無法在此續費",
   premium_yearly: "溢價網域每次僅限一年",
   domain_ascii_only: "此網域後綴僅限字母 a 至 z、數字和連字號",
   domain_language: "僅含 a 至 z 以外字母的名稱有語言",

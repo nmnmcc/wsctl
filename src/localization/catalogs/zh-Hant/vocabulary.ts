@@ -659,6 +659,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "將報表傳送到 SFTP 伺服器",
     handOver: "移交員工的工作",
     compensate: "網路事件後補償餘額",
+    renewForOther: "代他人續費網域",
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",

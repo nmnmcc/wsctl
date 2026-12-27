@@ -217,6 +217,15 @@ export const store: CustomerTexts["store"] = {
     nameserversHint: "Einer pro Zeile, mindestens zwei; leer für die Standardserver",
     category: "Kategorie",
   },
+  /** Domains that somebody pays for by their names, whoever has them. */
+  renew: {
+    title: "Domain verlängern",
+    about: (company: string): string => `Domains verlängern bei ${company}, ohne Anmeldung`,
+    stays: "Nur Verlängerung, die Domain bleibt bei ihrem Inhaber",
+    expires: "Läuft ab am",
+    until: "Neuer Ablauf",
+    years: (name: string): string => `Jahre für ${name}`,
+  },
   cart: {
     title: "Warenkorb",
     holding: (n: Count): string =>

@@ -321,6 +321,8 @@ export const projectTickets = snakeCase.table(
       .$type<TicketId>()
       .notNull()
       .references(() => tickets.id, { onDelete: "cascade" }),
+    /** Until when the project has what both sides wrote there, if its work was accepted in the ticket. */
+    talkUntil: instant(),
   },
   (t) => [primaryKey({ columns: [t.projectId, t.ticketId] }), index().on(t.ticketId)],
 );

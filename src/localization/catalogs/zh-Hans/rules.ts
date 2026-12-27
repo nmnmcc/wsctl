@@ -181,6 +181,7 @@ export const rule: Messages["rule"] = {
   domain_signed: "新的域名服务器没有该域名的密钥；先关闭 DNSSEC，一天后再更改域名服务器",
   domain_of_website: "已是该网站的域名",
   domain_not_renewable: "域名不在可续费期内，或属于其他账户",
+  name_not_renewable: "域名目前无法在此续费",
   premium_yearly: "溢价域名每次仅限一年",
   domain_ascii_only: "此域名后缀仅限字母 a 至 z、数字和连字符",
   domain_language: "仅含 a 至 z 以外字母的名称有语言",

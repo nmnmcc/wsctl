@@ -48,6 +48,7 @@ const order = (id: CustomerId) =>
           domains: [],
           renewals: [],
           renewedServices: [],
+          renewedNames: [],
           promotion: null,
         },
         registrant: World.registrant,

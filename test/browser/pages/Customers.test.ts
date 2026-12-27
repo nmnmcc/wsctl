@@ -43,6 +43,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/"),
           at("/store#cart"),
           at("/checkout"),
+          at("/domains?renew=schmidt-und-toechter.org&renew=nobody.org"),
           at("/login/code"),
           at("/login/recover"),
           at("/login/keep/token"),
@@ -73,6 +74,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         const customers = yield* walk(context, CustomerRoute, [
           at("/store#cart"),
           at("/checkout"),
+          at("/domains?renew=schmidt-und-toechter.org"),
           at("/"),
           at("/verify/token"),
           consent,

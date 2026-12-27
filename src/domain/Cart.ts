@@ -112,29 +112,38 @@ export const languageFor = (
 export const CartRenewal = Schema.Struct({ domainId: DomainId, years: Years });
 export type CartRenewal = typeof CartRenewal.Type;
 
+/** A domain that is here already and is paid for in advance by its name, whoever has it. */
+export const NamedRenewal = Schema.Struct({ name: HostName, years: Years });
+export type NamedRenewal = typeof NamedRenewal.Type;
+
 interface Contents {
   readonly products: ReadonlyArray<unknown>;
   readonly domains: ReadonlyArray<Pick<CartDomain, "name">>;
   readonly renewals?: ReadonlyArray<Pick<CartRenewal, "domainId">>;
   readonly renewedServices?: ReadonlyArray<ServiceId>;
+  readonly renewedNames?: ReadonlyArray<Pick<NamedRenewal, "name">>;
 }
 
 /** How many other things there are than new domains, of which somebody may order a whole list. */
-const othersIn = ({ products, renewals = [], renewedServices = [] }: Contents) =>
-  products.length + renewals.length + renewedServices.length;
+const othersIn = ({ products, renewals = [], renewedNames = [], renewedServices = [] }: Contents) =>
+  products.length + renewals.length + renewedServices.length + renewedNames.length;
+
+/** How many of them one order has at most. */
+export const mostOthers = 50;
 
 /** What is ordered at once is something, not too much, and nothing twice. */
 export const isOrderable = [
   Schema.makeFilter(
-    (cart: Contents) => cart.domains.length <= mostListed && othersIn(cart) <= 50,
+    (cart: Contents) => cart.domains.length <= mostListed && othersIn(cart) <= mostOthers,
     expects("cart_small"),
   ),
   Schema.makeFilter((cart: Contents) => cart.domains.length + othersIn(cart) > 0, expects("cart_filled")),
   Schema.makeFilter(
-    ({ domains, renewals = [], renewedServices = [] }: Contents) =>
+    ({ domains, renewals = [], renewedNames = [], renewedServices = [] }: Contents) =>
       isUnique(Array.map(domains, Struct.get("name"))) &&
       isUnique(Array.map(renewals, Struct.get("domainId"))) &&
-      isUnique(renewedServices),
+      isUnique(renewedServices) &&
+      isUnique(Array.map(renewedNames, Struct.get("name"))),
     expects("unique"),
   ),
 ] as const;
@@ -147,6 +156,11 @@ export const Cart = Schema.Struct({
   renewals: Schema.Array(CartRenewal).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   /** Services of the customer that shall be paid for one period more. */
   renewedServices: Schema.Array(ServiceId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  /**
+   * Domains that shall be paid for in advance by their names. They need not be the customer's: whoever has them gets the
+   * years once they are paid, and nobody learns who that is.
+   */
+  renewedNames: Schema.Array(NamedRenewal).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   promotion: Schema.NullOr(PromotionCode).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 }).check(...isOrderable);
 export type Cart = typeof Cart.Type;

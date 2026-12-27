@@ -184,6 +184,7 @@ const cartOf = (answers: Readonly<Record<string, Redacted.Redacted>>) => ({
   domains: [World.cartDomain(cooperative, { answers })],
   renewals: [],
   renewedServices: [],
+  renewedNames: [],
   promotion: null,
 });
 

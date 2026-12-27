@@ -184,6 +184,7 @@ export const rule: Messages["rule"] = {
     "Nouveaux serveurs de noms sans la clé du domaine ; d’abord désactiver DNSSEC, puis changer les serveurs un jour plus tard",
   domain_of_website: "Déjà le domaine du site",
   domain_not_renewable: "Domaine hors de sa période de renouvellement ou dans un autre compte",
+  name_not_renewable: "Ce domaine ne peut pas être renouvelé ici actuellement",
   premium_yearly: "Domaine premium : un an à la fois",
   domain_ascii_only: "Uniquement les lettres a à z, chiffres et traits d’union avec cette extension",
   domain_language: "Langue réservée aux noms avec d’autres lettres que a à z",

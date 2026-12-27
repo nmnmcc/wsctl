@@ -28,7 +28,7 @@ import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
-import { Colleague, TicketNumber } from "./Support.ts";
+import { Colleague, ReplyView, TicketNumber } from "./Support.ts";
 import * as Tax from "./Tax.ts";
 import { Body, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
@@ -581,6 +581,14 @@ export const ProjectMessageView = Schema.Struct({
 });
 export type ProjectMessageView = typeof ProjectMessageView.Type;
 
+/** What both sides had written in a ticket until the work was accepted there, for whoever may read the ticket. */
+export const TicketTalk = Schema.Struct({
+  number: TicketNumber,
+  subject: Schema.String,
+  replies: Schema.Array(ReplyView),
+});
+export type TicketTalk = typeof TicketTalk.Type;
+
 export const ProjectFileView = Schema.Struct({
   id: ProjectFileId,
   name: Schema.String,
@@ -629,6 +637,8 @@ export const ProjectView = Schema.Struct({
   time: Schema.Array(TimeEntryView),
   /** The newest first. */
   messages: Schema.Array(ProjectMessageView),
+  /** What was written before, in the tickets in which its work was accepted. */
+  before: Schema.Array(TicketTalk),
   files: Schema.Array(
     Schema.Struct({
       ...ProjectFileView.fields,
@@ -734,6 +744,8 @@ export const OwnProjectView = Schema.Struct({
   files: Schema.NullOr(Schema.Array(ProjectFileView)),
   /** What both sides have written to each other, the first message first. */
   messages: Schema.NullOr(Schema.Array(OwnProjectMessageView)),
+  /** What was written before, in the tickets in which the work was accepted. Nothing without the messages. */
+  before: Schema.Array(TicketTalk),
   /** The tickets that it came from, as far as the reader sees tickets. */
   tickets: Schema.Array(Schema.Struct({ number: TicketNumber, subject: Schema.String, openedOn: CalendarDate })),
 });
