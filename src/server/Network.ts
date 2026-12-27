@@ -3,7 +3,7 @@
  * servers are. The operator decides who sees it. What the services of a
  * customer suffer from is told to them in any case.
  */
-import { and, count, eq, gt, isNotNull, isNull, lte, ne, or, type SQLWrapper, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNotNull, isNull, lte, ne, or, type SQLWrapper, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -242,33 +242,47 @@ const reachOf = (issueId: SQLWrapper) =>
     Number,
   );
 
-/** The issues for staff, also those that nobody else sees yet. */
-export const issueRecords = Effect.fn("Network.issueRecords")(function* (filter: NetworkIssueFilter) {
+/** Which issues a filter asks for. */
+const isMeant = ({ from: earliest, kind, search, serverId, stage, until }: Omit<NetworkIssueFilter, "before">) =>
+  Effect.map(
+    Office,
+    ({ now, settings }) =>
+      (issue: typeof networkIssues) =>
+        and(
+          kind === undefined ? undefined : eq(issue.kind, kind),
+          serverId === undefined ? undefined : eq(issue.serverId, serverId),
+          stage === undefined ? undefined : eq(stageOf(issue, now), stage),
+          matching(search, inAnyLanguage(issue.title)),
+          earliest === undefined && until === undefined
+            ? undefined
+            : within(issue.startsAt, {
+                ...(earliest === undefined ? {} : { from: earliest }),
+                ...(until === undefined ? {} : { until }),
+                zone: DateTime.zoneToString(settings.timeZone),
+              }),
+        ),
+  );
+
+/** So many of the newest that a filter asks for. */
+export const newest = Effect.fn("Network.newest")(function* (filter: Omit<NetworkIssueFilter, "before">, most: number) {
   const { read } = yield* Database;
-  const { now, settings } = yield* Office;
-  const { before, kind, search, serverId, stage } = filter;
-  const zone = DateTime.zoneToString(settings.timeZone);
+  const meant = yield* isMeant(filter);
+  return yield* read
+    .select(Struct.pick(networkIssues, ["id", "title"]))
+    .from(networkIssues)
+    .where(meant(networkIssues))
+    .orderBy(desc(networkIssues.id))
+    .limit(most);
+});
+
+/** The issues for staff, also those that nobody else sees yet. */
+export const issueRecords = Effect.fn("Network.issueRecords")(function* ({ before, ...filter }: NetworkIssueFilter) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const meant = yield* isMeant(filter);
   const found = yield* read.query.networkIssues.findMany({
     limit: size + 1,
-    where: {
-      ...(kind === undefined ? {} : { kind }),
-      ...(serverId === undefined ? {} : { serverId }),
-      AND: [
-        from(before),
-        {
-          RAW: (issue) =>
-            given(
-              and(
-                stage === undefined ? undefined : eq(stageOf(issue, now), stage),
-                matching(search, inAnyLanguage(issue.title)),
-                filter.from === undefined && filter.until === undefined
-                  ? undefined
-                  : within(issue.startsAt, { ...filter, zone }),
-              ),
-            ),
-        },
-      ],
-    },
+    where: { AND: [from(before), { RAW: (issue) => given(meant(issue)) }] },
     extras: { stage: (issue) => stageOf(issue, now), mailed: (issue) => reachOf(issue.id) },
     with: { server: { columns: { name: true } } },
     orderBy: latestFirst,

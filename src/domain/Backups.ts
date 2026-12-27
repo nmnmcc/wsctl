@@ -38,6 +38,8 @@ export const BackupPlan = Schema.Struct({
   target: Schema.NullOr(Target),
   /** Whether the operator makes copies in another way. Then nobody is told that wsctl makes none. */
   isElsewhere: Schema.Boolean,
+  /** At which full hour of the operator's day a copy is made, or nothing if that is done after the daily work. */
+  hour: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 }))),
   /** For how many days a copy is kept. The newest is kept anyway. */
   keepDays: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
   /** The day on which staff last tried whether a copy can be restored, as they have written it down. */

@@ -1,16 +1,17 @@
 /** Who is kept out, by where they come from or where they get their mail, from what, and how often that has happened. */
-import { Array, Predicate, Schema } from "effect";
+import { Array, Predicate, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Heading } from "#components/Editing";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
-import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
-import { Breaking, Facts, Moment } from "#components/Show";
+import * as Several from "#components/Several";
+import { Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -21,6 +22,7 @@ import { writtenAs } from "#domain/Network";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { BlockForms } from "./BlockForms.ts";
 import { subjectName } from "./BlockNames.ts";
 import { BlockTrial } from "./BlockTrial.ts";
@@ -39,10 +41,10 @@ class ListTrusted extends UiHttpApi.QueryService<ListTrusted>()("staff/ListTrust
   group,
   endpoint: "trustedNetworks",
 }) {}
-class RemoveBlock extends UiHttpApi.CommandService<RemoveBlock>()("staff/RemoveBlock", {
+class RemoveBlocks extends UiHttpApi.CommandService<RemoveBlocks>()("staff/RemoveBlocks", {
   ...commands,
   group,
-  endpoint: "removeBlock",
+  endpoint: "removeBlocks",
 }) {}
 class DistrustNetwork extends UiHttpApi.CommandService<DistrustNetwork>()("staff/DistrustNetwork", {
   ...commands,
@@ -50,12 +52,15 @@ class DistrustNetwork extends UiHttpApi.CommandService<DistrustNetwork>()("staff
   endpoint: "removeTrustedNetwork",
 }) {}
 
-const Menu = More.make("Menu", BlockId, {
-  remove: More.doing({ command: RemoveBlock, needs: "settings.delete", args: (id: BlockId) => ({ params: { id } }) }),
+const needs = "settings.delete";
+const RemoveChosen = Several.work("RemoveChosen", BlockId, {
+  command: RemoveBlocks,
+  needs,
+  args: (blocks) => ({ payload: { blocks } }),
 });
 const DistrustButton = Action.make("DistrustButton", TrustedNetworkId, {
   command: DistrustNetwork,
-  needs: "settings.delete",
+  needs,
   args: (id) => ({ params: { id } }),
 });
 
@@ -64,7 +69,7 @@ export const Blocks = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Blocks"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     blocks: { query: ListBlocks, args: () => ({}) },
     trusted: { query: ListTrusted, args: () => ({}) },
@@ -75,7 +80,7 @@ export const Blocks = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { setup, titles } = texts;
       const own = setup.blocks;
       const { format, messages } = words;
@@ -100,55 +105,54 @@ export const Blocks = Html.component({
             view(own.networks, "Network", ofKind("Network")),
             view(own.mailDomains, "MailDomain", ofKind("MailDomain")),
           ]),
-          Table(h, words, {
-            rows: shown,
-            key: ({ id }) => id,
-            empty: { add },
-            columns: [
-              {
-                name: own.whom,
-                cell: ({ id, subject }) =>
-                  h.a
-                    .attr("href", StaffRoute.Blocks.href({ search: { ...search, edit: id } }))
-                    .children(Breaking(h, subjectName(words, subject))),
-              },
-              {
-                name: own.areas,
-                cell: ({ isAutomatic, subject }) =>
-                  isAutomatic
-                    ? own.withPassword
-                    : subject._tag === "Network"
-                      ? format.list(Array.map(subject.areas, (area) => own.area[area]))
-                      : own.area.accounts,
-              },
-              {
-                name: own.reason,
-                cell: ({ by, isAutomatic, reason }) =>
-                  h.div.children(
-                    isAutomatic ? own.automatic : reason,
-                    h.div.class("small").children(isAutomatic ? "wsctl" : by),
-                  ),
-              },
-              {
-                name: own.until,
-                isShort: true,
-                cell: ({ until }) => (until === null ? own.always : Moment(h, words, until)),
-              },
-              { name: own.hits, isNumber: true, cell: ({ hits }) => format.number(hits) },
-              {
-                name: null,
-                cell: ({ id, subject }) =>
-                  Menu(h, {
-                    key: id,
+          Several.Several(
+            h,
+            words,
+            {
+              rows: shown,
+              name: ({ subject }) => subjectName(words, subject),
+              actions:
+                visit.may(needs) &&
+                ((chosen) => [
+                  RemoveChosen(h, {
                     props: {
-                      subject: id,
-                      about: subjectName(words, subject),
-                      entries: [{ name: "remove", label: common.remove, icon: "delete", isBad: true }],
+                      subject: Array.map(chosen, Struct.get("id")),
+                      label: common.remove,
+                      look: "bad",
+                      doubt: { question: own.removeMany(format.count(chosen.length)) },
                     },
                   }),
-              },
-            ],
-          }),
+                ]),
+            },
+            List(h, words, {
+              label: titles.Blocks,
+              rows: shown,
+              name: ({ subject }) => subjectName(words, subject),
+              href: ({ id }) => StaffRoute.Blocks.href({ search: { ...search, edit: id } }),
+              empty: common.nothing,
+              first: { name: own.whom },
+              columns: [
+                {
+                  name: own.areas,
+                  room: 12,
+                  cell: (_row, { isAutomatic, subject }) =>
+                    isAutomatic
+                      ? own.withPassword
+                      : subject._tag === "Network"
+                        ? format.list(Array.map(subject.areas, (area) => own.area[area]))
+                        : own.area.accounts,
+                },
+                { name: own.reason, cell: (_row, { isAutomatic, reason }) => (isAutomatic ? own.automatic : reason) },
+                { name: own.by, isShort: true, cell: (_row, { by, isAutomatic }) => (isAutomatic ? "wsctl" : by) },
+                {
+                  name: own.until,
+                  isShort: true,
+                  cell: (row, { until }) => (until === null ? own.always : Moment(row, words, until)),
+                },
+                { name: own.hits, isNumber: true, cell: (_row, { hits }) => format.number(hits) },
+              ],
+            }),
+          ),
         );
       };
 
@@ -226,7 +230,7 @@ export const Blocks = Html.component({
       ListBlocks.layer,
       ListTrusted.layer,
       GetSettings.layer,
-      RemoveBlock.layer,
+      RemoveBlocks.layer,
       DistrustNetwork.layer,
     ]),
   );

@@ -246,6 +246,8 @@ interface Options<A, Whole, Subject, Args, Sent, R, RO> {
   readonly command: Sender<Args, Sent, R>;
   /** Another way to do something with the same, for a button of its own, such as one by which it holds at once. */
   readonly otherwise?: Pick<Sender<Args, unknown, RO>, "make"> | undefined;
+  /** What that is given, if it is more or less than is sent. */
+  readonly argsOtherwise?: (input: A, subject: Subject) => Args;
   /** What it needs to send it, if that is not what is usual on the page. */
   readonly needs?: Need | undefined;
   /** The form is blank again once it was sent, as befits one that adds something or holds a secret. */
@@ -332,6 +334,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
   subject: Schema.Codec<Subject, SubjectCode>,
   {
     backTo,
+    argsOtherwise,
     blames = Function.constNull,
     command,
     forget = Function.identity,
@@ -436,6 +439,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       values: Values,
       /** What it held at first, or when it was sent. Whatever is different from it is not saved yet. */
       known: Values,
+      /** The same before it has sent anything by itself, to which somebody can go back. */
+      begun: Values,
       /** What stands in the fields whose values are not texts. */
       drafts: Drafts,
       /** Nobody is told what is wrong before they tried to send the form. */
@@ -468,6 +473,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     init: ({ props: { initial, kept } }) => ({
       values: withKept(initial, kept),
       known: initial,
+      begun: initial,
       drafts: {},
       tried: false,
       submission: idle,
@@ -506,10 +512,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       const settled = (sent: Whole) => {
         const { drafts, values } = $.model;
         const { initial } = $.props;
+        const known = isOnceOnly ? initial : forget(sent);
         return {
           ...$.model,
           values: isOnceOnly ? initial : forget(values),
-          known: isOnceOnly ? initial : forget(sent),
+          known,
+          begun: known,
           // Someone may have gone on typing in the meantime.
           drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
           tried: false,
@@ -537,15 +545,19 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
         Refreshed: ({ values: next }) => {
-          const { awaitsOwn, known, values } = $.model;
+          const { awaitsOwn, begun, known, values } = $.model;
           if (Equal.equals(values, known)) {
             // The server may have tidied up what it was sent, such as a space at the end. Whoever only pauses goes on there.
             return awaitsOwn
               ? { ...$.model, awaitsOwn: false }
-              : { ...$.model, values: withKept(next, $.props.kept), known: next, drafts: {} };
+              : { ...$.model, values: withKept(next, $.props.kept), known: next, begun: next, drafts: {} };
           }
           const merged = changed(known, values, next);
-          return isWhole(merged) ? { ...$.model, values: merged, known: next, awaitsOwn: false } : $.model;
+          // Whoever goes back takes back what they did, and not what somebody else has done meanwhile.
+          const before = changed(known, next, begun);
+          return isWhole(merged) && isWhole(before)
+            ? { ...$.model, values: merged, known: next, begun: before, awaitsOwn: false }
+            : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
         Pressed: ({ along, isOtherwise }) => {
@@ -562,7 +574,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
                     Purpose,
                     pursued($.reads.unsaved?.title ?? null, names?.(decoded)),
                   );
-                  const given = args(decoded, $.props.subject, $.model.known);
+                  const { subject: about } = $.props;
+                  const other = isOtherwise ? argsOtherwise?.(decoded, about) : undefined;
+                  const given = other ?? args(decoded, about, $.model.known);
                   return isOtherwise && otherwise !== undefined
                     ? next.run(
                         otherwise
@@ -627,7 +641,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         FailedItself: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       });
     },
-    parts: (p, { drafts, known, submission, tried, values }) => {
+    parts: (p, { begun, drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole = wholeOf(values);
       const change = (next: Whole, written = drafts) =>
@@ -650,6 +664,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         /** What it held at first, or when it was sent, and how many parts of it are different now. */
         known,
         unsaved: differences(known, values),
+        /** How it was before somebody changed something, also if it has saved that by itself. */
+        former: savesItself ? begun : known,
         /** Whether nobody has to send it, as it does that itself and nothing keeps it from that. */
         savesItself: savesItself && submission._tag !== "Failed" && problemsOf(values).size === 0,
         /** Whether whoever looks at it may send it. */

@@ -153,6 +153,16 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => front.getByRole("button", { name: "Replace", exact: true }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
       yield* asked(() => row.getByText(/2031/u).waitFor());
+
+      // Only whoever sends signs, and so has a key in the DNS.
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).first().click());
+      const selector = front.getByLabel("DKIM selector");
+      yield* asked(() => front.getByLabel("Email address").waitFor());
+      assert.strictEqual(yield* asked(() => selector.count()), 0);
+      yield* asked(() => front.getByLabel("Send all emails from this account").click());
+      yield* asked(() => selector.fill("no key"));
+      yield* asked(() => front.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => front.getByText("A DKIM selector, such as selector1").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -165,6 +165,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
         departmentId: null,
         sends: true,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("key"),
       });
       yield* send(2);
@@ -195,6 +196,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
           smtp: null,
         },
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("secret"),
         departmentId,
         sends: false,

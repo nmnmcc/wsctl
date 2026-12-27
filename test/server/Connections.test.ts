@@ -63,6 +63,7 @@ const sendGrid: MailAccountInput = {
   departmentId: null,
   sends: true,
   secretEndsOn: null,
+  dkimSelector: null,
   secret: Redacted.make("key"),
 };
 const addMails = MailAccounts.add(sendGrid);
@@ -246,7 +247,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const { secrets } = yield* inquiry(Connections.mail(id));
       World.isWith(secrets[0], { name: "secret", endsOn: "2025-02-01" });
 
-      yield* MailAccounts.edit(id, { ...account, secret, secretEndsOn: null });
+      yield* MailAccounts.edit(id, { ...account, secret, secretEndsOn: null, dkimSelector: null });
       assert.strictEqual((yield* of(address)).state, "good");
       assert.isEmpty(yield* told);
     }),

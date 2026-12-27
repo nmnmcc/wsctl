@@ -26,7 +26,7 @@ export const health: StaffTexts["health"] = {
       BackupLate: "バックアップ",
       DiskFull: "ディスクの空き",
       MailServerClosed: "メールサーバーへの接続",
-      SenderUnproven: "SPF と DMARC",
+      SenderUnproven: "SPF、DKIM、DMARC",
       FundsShort: "レジストラの残高",
       ProxyUnknown: "wsctl の前段の Web サーバー",
       ClocksApart: "時計",

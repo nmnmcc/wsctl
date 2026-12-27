@@ -54,6 +54,7 @@ import {
   VersionNumber,
 } from "../SettingsVersions.ts";
 import { SetupState } from "../SetupState.ts";
+import { Refusals, some } from "../Several.ts";
 import { SiteClosingInput, SiteClosings } from "../SiteClosings.ts";
 import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
@@ -455,6 +456,12 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Deletes several rules of the block list. Whom only they kept out can come in again. */
+    HttpApiEndpoint.post("removeBlocks", "/block-removals", {
+      payload: Schema.Struct({ blocks: some(BlockId) }),
+      success: Refusals(BlockId),
+      error,
+    }).annotate(NeedsOfStaff, "settings.delete"),
     /** Lets them in again. */
     HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }).annotate(
       NeedsOfStaff,

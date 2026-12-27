@@ -67,6 +67,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
         departmentId: yield* addDepartment("Desk"),
         sends: false,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("password"),
       });
       const bytes = new TextEncoder().encode("From: bo@example.net\r\nSubject: Help\r\n\r\nNothing arrives.");

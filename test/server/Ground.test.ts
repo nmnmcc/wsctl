@@ -18,6 +18,9 @@ const zone = Dns.layerStatic({
   records: {
     "example.com": [text("google-site-verification=1"), text("V=SPF1 include:mail.example", " -all")],
     "_dmarc.example.com": [text("v=DMARC1; p=reject")],
+    "selector2._domainkey.example.com": [text("v=DKIM1; k=rsa; ", "p=MIGfMA0")],
+    // It was taken back.
+    "old._domainkey.example.com": [text("v=DKIM1; p=")],
   },
 });
 
@@ -77,21 +80,44 @@ layer(Layer.merge(TestDatabase.layer, NodeServices.layer))("The ground that wsct
       const { records } = yield* footing({}, {});
       const dmarc = { proof: "DMARC", name: "_dmarc.example.com", text: "v=DMARC1; p=reject" } as const;
       assert.deepStrictEqual(
-        yield* records("example.com"),
+        yield* records("example.com", []),
         Option.some([{ proof: "SPF", name: "example.com", text: "V=SPF1 include:mail.example -all" } as const, dmarc]),
       );
       assert.deepStrictEqual(
-        yield* records("mail.example.com"),
+        yield* records("mail.example.com", []),
         Option.some([{ proof: "SPF", name: "mail.example.com", text: null } as const, dmarc]),
       );
       assert.deepStrictEqual(
-        yield* records("example.net"),
+        yield* records("example.net", []),
         Option.some([
           { proof: "SPF", name: "example.net", text: null } as const,
           { proof: "DMARC", name: "_dmarc.example.net", text: null } as const,
         ]),
       );
     }),
+  );
+
+  test.effect(
+    "has domains with a key for the signature of their mails, under one of the names that are asked for",
+    () =>
+      Effect.gen(function* () {
+        const { records } = yield* footing({}, {});
+        const keyOf = (...selectors: ReadonlyArray<string>) =>
+          Effect.map(records("example.com", selectors), (found) =>
+            Array.filter(Option.getOrElse(found, Array.empty), ({ proof }) => proof === "DKIM"),
+          );
+        assert.deepStrictEqual(yield* keyOf("selector1", "selector2"), [
+          { proof: "DKIM", name: "selector2._domainkey.example.com", text: "v=DKIM1; k=rsa; p=MIGfMA0" },
+        ]);
+        // If there is none, the first name is the one where it is missing.
+        assert.deepStrictEqual(yield* keyOf("s1", "s2"), [
+          { proof: "DKIM", name: "s1._domainkey.example.com", text: null },
+        ]);
+        assert.deepStrictEqual(yield* keyOf("old"), [
+          { proof: "DKIM", name: "old._domainkey.example.com", text: null },
+        ]);
+        assert.isEmpty(yield* keyOf());
+      }),
   );
 
   test.effect("has a database with a clock of its own", () =>

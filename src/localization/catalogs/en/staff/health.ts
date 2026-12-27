@@ -26,7 +26,7 @@ export const health = {
       BackupLate: "Backups",
       DiskFull: "Disk space",
       MailServerClosed: "Access to the mail server",
-      SenderUnproven: "SPF and DMARC",
+      SenderUnproven: "SPF, DKIM and DMARC",
       FundsShort: "Funds at registrars",
       ProxyUnknown: "Web server in front of wsctl",
       ClocksApart: "Clocks",

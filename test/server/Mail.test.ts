@@ -398,6 +398,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId: null,
         sends: true,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("secret"),
       } as const;
       const accountId = yield* MailAccounts.add(account);
@@ -761,6 +762,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId,
         sends: false,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("password"),
       });
       assert.deepStrictEqual([...(yield* written)], ["everywhere@staff.example", "support@staff.example"]);

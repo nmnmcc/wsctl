@@ -12,13 +12,13 @@ import { Page } from "#components/Page";
 import { Several } from "#components/Several";
 import { Empty, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { PromotionId } from "#domain/Ids";
 import type { PromotionIncome } from "#domain/Promotions";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { stateViews } from "../../States.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
@@ -47,15 +47,18 @@ export const Promotions = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    promotions: { query: ListPromotions, args: ({ props: { route } }) => ({ query: route.search }) },
+    promotions: {
+      query: ListPromotions,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["saving"]) }),
+    },
     counts: {
       query: CountPromotions,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "state"]) }),
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "saving", "state"]) }),
     },
     incomes: {
       query: ListIncomes,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.may("reports.promotions") ? { query: route.search } : undefined,
+        visit.may("reports.promotions") ? { query: Struct.omit(route.search, ["saving"]) } : undefined,
     },
     products: { query: ListProducts, args: () => ({}) },
   },
@@ -68,7 +71,7 @@ export const Promotions = Html.component({
       const { catalog, titles } = texts;
       const { format, messages } = words;
       const own = catalog.promotions;
-      const { search } = h.props.route;
+      const { before, saving, ...search } = h.props.route.search;
       const add = { label: titles.NewPromotion, href: StaffRoute.NewPromotion.href() };
       const counts = Option.getOrUndefined(AsyncResult.value(h.queries.counts));
       const products = Option.getOrElse(AsyncResult.value(h.queries.products), Array.empty);
@@ -80,43 +83,49 @@ export const Promotions = Html.component({
       );
       const broughtBy = (id: PromotionId, figure: "income" | "off") =>
         Option.match(HashMap.get(incomes, id), { onNone: () => "–", onSome: (one) => format.money(one[figure]) });
-      const isNarrowed = Struct.keys(Struct.omit(search, ["before", "state"])).length > 0;
+      const isNarrowed = Struct.keys(Struct.omit(search, ["state"])).length > 0;
+
+      const parts = [
+        FilterText({ label: own.code, name: "search", value: search.search }),
+        FilterChoice({
+          label: titles.Product,
+          name: "product",
+          value: search.product,
+          options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+        }),
+        FilterChoice({
+          label: own.discount,
+          name: "kind",
+          value: search.kind,
+          options: Array.map(Struct.keys(own.kinds), (kind) => ({ value: kind, label: own.kinds[kind] })),
+        }),
+      ];
 
       return Page(h, {
         props: { title: titles.Promotions },
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            Views(
-              h,
-              catalog.state,
-              stateViews(words, {
-                names: own.views,
-                counts: counts ?? {},
-                all: counts?.all,
-                now: search.state,
-                href: (state) =>
-                  StaffRoute.Promotions.href({
-                    search: { ...Struct.omit(search, ["before", "state"]), ...(state && { state }) },
-                  }),
-              }),
-            ),
-            Filter(
-              h,
-              FilterText({ label: own.code, name: "search", value: search.search }),
-              FilterChoice({
-                label: titles.Product,
-                name: "product",
-                value: search.product,
-                options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
-              }),
-              FilterChoice({
-                label: own.discount,
-                name: "kind",
-                value: search.kind,
-                options: Array.map(Struct.keys(own.kinds), (kind) => ({ value: kind, label: own.kinds[kind] })),
-              }),
-            ),
+            SavedViews(h, {
+              props: {
+                label: catalog.state,
+                tabs: stateViews(words, {
+                  names: own.views,
+                  counts: counts ?? {},
+                  all: counts?.all,
+                  now: search.state,
+                  href: (state) =>
+                    StaffRoute.Promotions.href({
+                      search: { ...Struct.omit(search, ["state"]), ...(state && { state }) },
+                    }),
+                }),
+                list: "Promotions",
+                asked: { _tag: "Promotions", filter: search },
+                parts,
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Loaded(h, words, h.queries.promotions, (promotions) =>
               h.div.class("stack").children(
                 counts?.all === 0 && !isNarrowed
@@ -183,7 +192,7 @@ export const Promotions = Html.component({
                         ],
                       }),
                     ),
-                Pager(h, words, search.before, nextOf(promotions), (more) =>
+                Pager(h, words, before, nextOf(promotions), (more) =>
                   StaffRoute.Promotions.href({ search: { ...search, ...more } }),
                 ),
               ),

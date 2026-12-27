@@ -97,6 +97,29 @@ export type ByConsent = Extract<MailService, { readonly clientId: string }>;
 /** Whether wsctl is let in by consent, and not with a password. */
 export const isByConsent = (service: MailService): service is ByConsent => "clientId" in service;
 
+/** The name of a key for DKIM, as it stands before `._domainkey` in the DNS. */
+const label = "[a-z0-9](?:[a-z0-9-]*[a-z0-9])?";
+export const DkimSelector = Schema.String.check(
+  Schema.isPattern(new RegExp(`^${label}(?:\\.${label})*$`, "i"), expects("dkim_selector")),
+  Schema.isMaxLength(120),
+);
+
+/** The names that services give the keys with which they sign, unless somebody has chosen others there. */
+const selectors: Partial<Readonly<Record<MailServiceName, ReadonlyArray<string>>>> = {
+  Google: ["google"],
+  Microsoft: ["selector1", "selector2"],
+  SendGrid: ["s1", "s2"],
+};
+
+/** Under which names the key of an account can be. If there are none, nobody can look for it: only a mail tells it. */
+export const selectorsOf = ({
+  dkimSelector,
+  service,
+}: {
+  readonly dkimSelector: string | null;
+  readonly service: Pick<MailService, "_tag">;
+}): ReadonlyArray<string> => (dkimSelector === null ? (selectors[service._tag] ?? []) : [dkimSelector]);
+
 const account = {
   address: Email,
   service: MailService,
@@ -106,6 +129,8 @@ const account = {
   sends: Schema.Boolean,
   /** The last day on which the service takes the secret, if it ends some day. wsctl says so two weeks before. */
   secretEndsOn: Schema.NullOr(CalendarDate),
+  /** The name of the key with which its mails are signed, if it is not what is usual for the service. */
+  dkimSelector: Schema.NullOr(DkimSelector),
 };
 
 type Used = Pick<Schema.Struct.Type<typeof account>, "departmentId" | "sends" | "service">;
@@ -155,7 +180,7 @@ export const MailKeeper = Schema.Struct({
 export type MailKeeper = typeof MailKeeper.Type;
 
 /** What a domain has in its DNS by which mail servers tell its own mails from forged ones. */
-export const SenderProof = Schema.Literals(["SPF", "DMARC"]);
+export const SenderProof = Schema.Literals(["SPF", "DKIM", "DMARC"]);
 export type SenderProof = typeof SenderProof.Type;
 
 /** One of them, with the name in the DNS and its text, or without one if there is none. */
@@ -175,13 +200,14 @@ const senders: Partial<Readonly<Record<MailServiceName, string>>> = {
 
 /**
  * The text with which an account would do where its domain has none. From where an own server sends only its keeper
- * knows, so there is nothing to propose.
+ * knows, and only the service has the key with which it signs, so there is nothing to propose.
  */
 export const recordFor = (
   proof: SenderProof,
   { address, service }: Pick<MailAccountView, "address" | "service">,
 ): string | null => {
   if (proof === "DMARC") return `v=DMARC1; p=none; rua=mailto:${address}`;
+  if (proof === "DKIM") return null;
   const sender = senders[service._tag];
   return sender === undefined ? null : `v=spf1 include:${sender} ~all`;
 };

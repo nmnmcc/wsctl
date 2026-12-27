@@ -30,6 +30,7 @@ const own: MailAccountInput = {
   departmentId: null,
   sends: true,
   secretEndsOn: null,
+  dkimSelector: null,
   secret: Redacted.make("secret"),
 };
 

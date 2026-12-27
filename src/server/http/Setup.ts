@@ -27,6 +27,7 @@ import * as ServerServices from "../ServerServices.ts";
 import * as Settings from "../Settings.ts";
 import * as SettingsPlans from "../SettingsPlans.ts";
 import * as SetupState from "../SetupState.ts";
+import * as Several from "../Several.ts";
 import * as SiteClosings from "../SiteClosings.ts";
 import * as Systems from "../Systems.ts";
 import * as TaxRules from "../TaxRules.ts";
@@ -127,6 +128,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     blocks: () => inquiry(Blocks.list),
     addBlock: ({ payload }) => operation(Blocks.add(payload)),
     editBlock: ({ params, payload }) => operation(Blocks.edit(params.id, payload)),
+    removeBlocks: ({ payload }) => Several.each(payload.blocks, (id) => operation(Blocks.remove(id))),
     removeBlock: ({ params }) => operation(Blocks.remove(params.id)),
     tryAddress: ({ query }) => inquiry(Blocks.trial(query.address)),
     signedInFrom: ({ query }) => inquiry(Blocks.signedInFrom(query.network)),

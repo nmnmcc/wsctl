@@ -814,6 +814,7 @@ an address, a network, or a mail domain. For a network you choose what is closed
 
 You cannot block yourself. Before you save a rule, the form shows which customers have signed in from there in the last 30 days.
 The list counts for every rule how often it has turned somebody away in the last 30 days, a few seconds after it happened.
+To delete rules, tick them in the list, as many as you like.
 
 **Test** says for an address, a network or a mail address what is closed to it, by which rule and until when. It also tells
 when somebody is outside the networks from which staff get in.

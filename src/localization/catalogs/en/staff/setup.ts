@@ -721,6 +721,9 @@ export const setup = {
     value: "Value",
     found: "Found",
     missing: "Missing",
+    selector: "DKIM selector",
+    selectorHint: "The part before ._domainkey; empty: usual for the service",
+    noSelector: "Selector unknown",
     granted: "Consent for the mailbox",
   },
   modules: {
@@ -855,6 +858,8 @@ export const setup = {
     tryPlace: "Test",
     works: "Destination works",
     keepDays: "Days to keep",
+    hour: "Time",
+    afterDaily: "After the daily work",
     restoredOn: "Last restore test",
     makeBackup: "Back up now",
     ordered: "Backup started",
@@ -1033,6 +1038,8 @@ export const setup = {
   blocks: {
     add: "New rule",
     edit: "Edit rule",
+    removeMany: (count: Count) =>
+      plural(count, { one: `Delete ${count.text} rule`, other: `Delete ${count.text} rules` }),
     whom: "Network or email domain",
     whomHint: "Such as 203.0.113.10, 203.0.113.0/24 or example.com",
     areas: "Applies to",

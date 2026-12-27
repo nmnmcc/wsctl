@@ -554,6 +554,32 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("goes back to how it was before it saved itself, and takes back nothing of anybody else", () =>
+    Effect.gen(function* () {
+      const { saved } = yield* Notes;
+      const play = yield* HtmlPlay.make(NotePage, {});
+      const note = HtmlLocator.role("textbox", { name: "Notiz" });
+      const undo = HtmlLocator.role("button", { name: shared.common.undo });
+      yield* play.expect(undo).toBeAbsent();
+      yield* play.type(note, "Second");
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second"]);
+      yield* play.click(undo);
+      yield* play.expect(note).toHaveValue("First");
+      yield* play.expect(undo).toBeAbsent();
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second", "First"]);
+
+      // What somebody else has written is how it was from then on.
+      const later = yield* HtmlPlay.make(NotePage, {});
+      yield* later.click(HtmlLocator.role("button", { name: "Somebody else" }));
+      yield* later.type(note, "Fourth");
+      yield* TestClock.adjust("2 seconds");
+      yield* later.click(undo);
+      yield* later.expect(note).toHaveValue("Third");
+    }),
+  );
+
   effect("does not save itself while something is wrong, and tries nothing twice", () =>
     Effect.gen(function* () {
       const { isDown, saved } = yield* Notes;

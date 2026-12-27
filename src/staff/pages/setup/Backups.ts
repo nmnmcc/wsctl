@@ -1,5 +1,5 @@
 /** The backups of everything: how each was made, those that can be taken, and where they go. */
-import { Array, DateTime, Duration, Match, Option, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Match, Number, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -99,6 +99,10 @@ type Kind = Target["_tag"] | "Elsewhere" | "None";
 const planOf = Form.filled(BackupPlan);
 /** Where they would go, once enough is filled in. */
 const targetIn = Schema.decodeOption(Target);
+
+const hours = Array.makeBy(24, (hour) => hour);
+/** An hour as something to choose, or that there is none. */
+const hourChoice = (hour: number | null): `${number}` | "daily" => (hour === null ? "daily" : `${hour}`);
 
 /** What each kind of place starts with when somebody chooses it. */
 const blank = (kind: Kind, storeId: string): Values["target"] =>
@@ -232,6 +236,20 @@ const PlanInFront = Html.component({
                     })),
                 paired(
                   fields.integer(fields.cell("keepDays"), { label: own.keepDays }),
+                  fields.select(
+                    {
+                      path: "hour",
+                      value: hourChoice(form.whole.value.hour),
+                      set: (choice) => fields.cell("hour").set(Option.getOrNull(Number.parse(choice))),
+                    },
+                    {
+                      label: own.hour,
+                      options: Array.map([null, ...hours], (hour) => ({
+                        value: hourChoice(hour),
+                        label: hour === null ? own.afterDaily : words.format.hour(hour),
+                      })),
+                    },
+                  ),
                   fields.optionalDay(fields.cell("restoredOn"), { label: own.restoredOn }),
                 ),
                 target.value?._tag === "Sftp" && ServerKey(h, { props: { publicKey: plan.publicKey } }),

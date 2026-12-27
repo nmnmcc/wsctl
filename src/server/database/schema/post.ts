@@ -114,6 +114,8 @@ export const mailAccounts = snakeCase.table(
       .$type<DepartmentId>()
       .references(() => departments.id, { onDelete: "set null" }),
     sends: boolean().notNull().default(false),
+    /** The name of the key with which the service signs, if it is not the usual one. */
+    dkimSelector: text(),
     /** When the mailbox is to be read again. */
     dueAt: instant()
       .notNull()

@@ -88,6 +88,7 @@ const shape: Readonly<Record<Shape, string>> = {
   termination_after_suspension: "Termination before suspension",
   terms_accepted: "Terms of service not accepted",
   ticket_number: "Ticket number as in the emails about it",
+  dkim_selector: "A DKIM selector, such as selector1",
   totp_code: "Six digits",
   totp_secret: "Key expired",
   two_decimals: "Two decimal places at most",

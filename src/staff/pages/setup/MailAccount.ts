@@ -19,7 +19,7 @@ import { Words } from "#components/Words";
 import type { MailConnection } from "#domain/Connections";
 import { MailAccountId } from "#domain/Ids";
 import { TimelineEntry } from "#domain/Logs";
-import { consentPath, recordFor, serversOf } from "#domain/MailAccounts";
+import { consentPath, recordFor, type SenderRecord, serversOf } from "#domain/MailAccounts";
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
@@ -84,6 +84,9 @@ const mailsShown = 10;
 const Message = UiSchema.TaggedEnum({ Asked: { url: Schema.URLFromString }, Saved: {} });
 
 const { MailAccount: address } = Router.navigable(StaffRoute);
+
+/** The key of DKIM of an account for which nobody knows its name in the DNS. */
+const unknownKey: SenderRecord = { proof: "DKIM", name: "", text: null };
 
 export const MailAccount = Html.component({
   name: "MailAccount",
@@ -203,12 +206,13 @@ export const MailAccount = Html.component({
           h,
           { title: own.records },
           Table(h, words, {
-            rows: known,
+            // Where nobody could look for the key of DKIM, that is said in its place.
+            rows: Array.some(known, ({ proof }) => proof === "DKIM") ? known : [...known, unknownKey],
             key: ({ proof }) => proof,
             empty: { add: null },
             columns: [
               { name: own.record, isShort: true, cell: ({ proof }) => proof },
-              { name: setup.name, cell: ({ name }) => Breaking(h, name) },
+              { name: setup.name, cell: ({ name }) => (name === "" ? "–" : Breaking(h, name)) },
               {
                 name: own.value,
                 cell: ({ proof, text }) => {
@@ -219,7 +223,12 @@ export const MailAccount = Html.component({
               {
                 name: setup.state,
                 isShort: true,
-                cell: ({ text }) => (text === null ? Status(h, "warn", own.missing) : Status(h, "good", own.found)),
+                cell: ({ name, text }) =>
+                  name === ""
+                    ? Status(h, "quiet", own.noSelector)
+                    : text === null
+                      ? Status(h, "warn", own.missing)
+                      : Status(h, "good", own.found),
               },
             ],
           }),
