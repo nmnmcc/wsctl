@@ -208,6 +208,7 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
         services: ["activeDomains", "activeServices", "cancelRequests", "domainFindings", "pendingServices"],
         customers: ["activeCustomers"],
         logs: ["daily", "failures"],
+        settings: ["settingDrafts"],
         support: [],
       } as const satisfies Partial<Record<Permission, ReadonlyArray<keyof Overview>>>;
       for (const area of Struct.keys(areas)) {

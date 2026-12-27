@@ -567,6 +567,8 @@ export const lookFiles = snakeCase.table(
     kind: text().$type<LookFileKind>().notNull(),
     name: text().notNull(),
     type: text().$type<LookFileType>().notNull(),
+    /** In bytes. */
+    size: bigint({ mode: "number" }).notNull(),
     width: doublePrecision().notNull(),
     height: doublePrecision().notNull(),
     storedAs: text().notNull(),

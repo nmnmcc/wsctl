@@ -86,7 +86,7 @@ Without it, the stored passwords and API keys are lost. So keep a copy of it, ap
 docker compose exec wsctl cat secret-key
 ```
 
-The commands of these guides are `wsctl` in the container. Where a guide says `node src/main.ts doctor`, it is this here:
+The commands of these guides are done in the container. Where a guide says `wsctl doctor`, it is this here:
 
 ```bash
 docker compose exec wsctl wsctl doctor
@@ -181,21 +181,33 @@ pnpm build
 
 The build needs the packages for development too, so do not leave them out with `--prod`.
 
+### The program
+
+`bin/wsctl` does every command of these guides, as the user `wsctl` and with the variables of the file below. Let a place in
+which the shell looks for programs lead to it:
+
+```bash
+ln --symbolic /opt/wsctl/bin/wsctl /usr/local/bin/wsctl
+```
+
+Whoever runs it is root, or may become the user `wsctl` with `sudo`. A command that writes a file does so where you are, if
+that user may write there.
+
 ## Configure it
 
 wsctl is configured with environment variables. Put them in a file that only root and wsctl can read, such as
 `/etc/wsctl/wsctl.env`:
 
 ```ini
-WSCTL_DATABASE_URL="postgres:///wsctl?host=/var/run/postgresql&user=wsctl"
-WSCTL_SECRET_KEY="…"
-WSCTL_URL="https://my.example.com"
-WSCTL_DATA_DIR="/var/lib/wsctl"
-WSCTL_TRUSTED_PROXIES="127.0.0.1/32"
-WSCTL_SMTP_HOST="mail.example.com"
-WSCTL_SMTP_USER="wsctl"
-WSCTL_SMTP_PASSWORD="…"
-WSCTL_MAIL_FROM="billing@example.com"
+WSCTL_DATABASE_URL='postgres:///wsctl?host=/var/run/postgresql&user=wsctl'
+WSCTL_SECRET_KEY='…'
+WSCTL_URL='https://my.example.com'
+WSCTL_DATA_DIR='/var/lib/wsctl'
+WSCTL_TRUSTED_PROXIES='127.0.0.1/32'
+WSCTL_SMTP_HOST='mail.example.com'
+WSCTL_SMTP_USER='wsctl'
+WSCTL_SMTP_PASSWORD='…'
+WSCTL_MAIL_FROM='billing@example.com'
 ```
 
 ```bash
@@ -203,10 +215,12 @@ chown root:wsctl /etc/wsctl/wsctl.env
 chmod 0640 /etc/wsctl/wsctl.env
 ```
 
+Between single quotes, every character of a password stands for itself.
+
 `WSCTL_SECRET_KEY` seals the credentials that wsctl stores. Make one, once:
 
 ```bash
-node src/main.ts keygen
+wsctl keygen
 ```
 
 Keep a copy of it apart from your backups. Without the key, the stored passwords and API keys are lost.
@@ -214,11 +228,10 @@ Keep a copy of it apart from your backups. Without the key, the stored passwords
 
 ## Check it
 
-`doctor` looks at everything that wsctl needs, says what is missing and what to do about it, and changes nothing. Run it as the
-user `wsctl` with the variables of the file, since another user may write where that one cannot:
+`doctor` looks at everything that wsctl needs, says what is missing and what to do about it, and changes nothing:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts doctor'
+wsctl doctor
 ```
 
 ```text
@@ -250,17 +263,17 @@ your mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, 
 `install` creates the tables, the settings and the first administrator. If you rather do that in a browser, run `migrate` in its
 place, and `serve` writes [the link](#with-docker) for it into its log. `install` asks for what it is not told: the company,
 its language and time zone, the currency, and your name, address and password. It asks again if an answer cannot be, and
-Ctrl+C leaves everything as it was. Run it as the user `wsctl` with the variables of the file:
+Ctrl+C leaves everything as it was:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts install'
+wsctl install
 ```
 
 Every answer can be given on the command line as well. Then nothing is asked:
 
 ```bash
 export WSCTL_ADMIN_PASSWORD='at least twelve characters'
-node src/main.ts install \
+wsctl install \
   --company 'Example Hosting' --language en --time-zone Europe/Berlin --currency EUR \
   --name 'Ada Example' --email ada@example.com
 ```

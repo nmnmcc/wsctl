@@ -1,5 +1,5 @@
 /** Whether wsctl is well, and whether customers can come. */
-import { count, gt, ne, type SQL, sql, sum } from "drizzle-orm";
+import { gt, ne, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { LimitedTask } from "#domain/DailyWork";
@@ -30,12 +30,13 @@ import { Jobs } from "./Jobs.ts";
 import { isTwoStep } from "./Logins.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
-import { first, known, Office } from "./Operation.ts";
+import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
+import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
 
-const { attachments, failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
+const { failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
 
 /** Who may do everything, but whoever learns their password may, too. */
 const oneStepOnly = Effect.gen(function* () {
@@ -252,16 +253,13 @@ export const program: Effect.Effect<Program, never, Database | Footing> = Effect
 export const state = Effect.gen(function* () {
   // Neither the queue, nor the size of the database, nor what wsctl stands on is among what `Changes` knows of.
   yield* beyond;
-  const { read } = yield* Database;
   const footing = yield* Footing;
   const { jobs } = yield* Jobs.use(({ backlog }) => backlog);
   const { databaseBytes } = yield* told(
     Schema.Struct({ databaseBytes: Schema.Int }),
     sql`select pg_database_size(current_database())::float8 as "databaseBytes"`,
   );
-  const files = yield* known(
-    first(read.select({ files: count(), bytes: sum(attachments.size).mapWith(globalThis.Number) }).from(attachments)),
-  );
+  const { bytes: fileBytes, files } = yield* Stores.total;
   const backups = yield* Backups.state;
   const daily = yield* DailyHistory.state;
   const kinds = yield* looked;
@@ -272,8 +270,8 @@ export const state = Effect.gen(function* () {
     vitals: {
       databaseBytes,
       disk: yield* footing.disk,
-      attachments: files.files,
-      attachmentBytes: files.bytes ?? 0,
+      files,
+      fileBytes,
       jobs,
       dailyWork: daily.endedAt,
       backups: backups?.isPlanned === true ? { madeAt: backups.madeAt } : null,

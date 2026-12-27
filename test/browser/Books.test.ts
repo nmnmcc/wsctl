@@ -96,7 +96,7 @@ layer(services, {
       const country = page.getByLabel("Country or region").last();
       assert.strictEqual(yield* asked(() => country.inputValue()), "FR");
       yield* asked(() => country.selectOption({ label: "Everywhere" }));
-      yield* asked(() => page.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.notStrictEqual(yield* asked(() => page.getByLabel("Country or region").last().inputValue()), "FR");
       assert.deepStrictEqual(problems, []);

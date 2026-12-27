@@ -836,7 +836,7 @@ layer(services, {
       assert.isTrue(yield* asked(() => taxed.isChecked()));
       yield* asked(() => page.goto(at("/admin/tax-rules")));
       yield* asked(() => page.getByLabel("Tax manually added lines").uncheck());
-      yield* asked(() => page.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       // It holds once it is published, and the others that wait in the sample do not matter here.
       yield* asked(() => page.getByRole("link", { name: /^Publish \d+ changes$/ }).click());
       yield* asked(() => page.getByRole("button", { name: /^Publish \d+ changes$/ }).click());

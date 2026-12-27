@@ -98,7 +98,19 @@ class SetPort extends Command.Service<SetPort>()("test/SetPort", {
   error: Failure,
 }) {}
 
-const PortForm = Form.about("PortForm", Schema.Null, { input: Port, command: SetPort, args: (port) => port });
+/** The same at once, where the other one waits for something. */
+class OpenPort extends Command.Service<OpenPort>()("test/OpenPort", {
+  args: Port,
+  success: Schema.String,
+  error: Failure,
+}) {}
+
+const PortForm = Form.about("PortForm", Schema.Null, {
+  input: Port,
+  command: SetPort,
+  otherwise: OpenPort,
+  args: (port) => port,
+});
 
 /** The form as whoever has some permissions sees it. Without any said, they may do everything. */
 const portPage = (granted?: ReadonlyArray<Permission>) =>
@@ -117,10 +129,13 @@ const portPage = (granted?: ReadonlyArray<Permission>) =>
         return Telling(h, words, null, () =>
           h.main(
             PortForm(h, {
-              props: { subject: null, initial: { port: 65_535 } },
+              props: { subject: null, initial: { port: 65_535 }, successOtherwise: "Open now" },
               view: (form) => {
                 const fields = Fields.of(h, words, form);
-                return fields.form(fields.integer(fields.cell("port"), { label: "Port" }), fields.save());
+                return fields.form(
+                  fields.integer(fields.cell("port"), { label: "Port" }),
+                  fields.save("main", "Save and open"),
+                );
               },
             }),
           ),
@@ -329,6 +344,7 @@ const clients = Layer.mergeAll(
   ),
   ChoosePassword.toLayer(() => Effect.void),
   SetPort.toLayer(() => Effect.void),
+  OpenPort.toLayer(() => Effect.succeed("open")),
   PlaceOrder.toLayer(() => Effect.fail(new Refused({ rule: "profile_incomplete" }))),
 ).pipe(Layer.provideMerge(Fees.layer), Layer.provideMerge(router));
 
@@ -441,11 +457,28 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("sends the same in another way, by the same rules and with words of its own", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(portPage(), {});
+      const port = HtmlLocator.role("textbox", { name: "Port" });
+      const open = HtmlLocator.role("button", { name: "Save and open" });
+      yield* play.type(port, "0");
+      yield* play.click(open);
+      yield* play.expect(port).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(Locator.text("Open now")).toBeAbsent();
+      yield* play.type(port, "443");
+      yield* play.click(open);
+      yield* play.expect(Locator.text("Open now")).toExist();
+      yield* play.expect(port).toHaveValue("443");
+      yield* play.expect(HtmlLocator.role("button", { name: shared.common.undo })).toBeAbsent();
+    }),
+  );
+
   effect("shows a record to those who may not change it, and offers them no way to do so", () =>
     Effect.gen(function* () {
       const port = HtmlLocator.role("textbox", { name: "Port" });
       const changing = yield* HtmlPlay.make(portPage(["catalog", "catalog.change"]), {});
-      yield* changing.expect(HtmlLocator.role("button")).toHaveCount(1);
+      yield* changing.expect(HtmlLocator.role("button")).toHaveCount(2);
       const reading = yield* HtmlPlay.make(portPage(["catalog"]), {});
       yield* reading.expect(port).toHaveValue("65535");
       yield* reading.expect(HtmlLocator.role("button")).toHaveCount(0);
