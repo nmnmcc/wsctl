@@ -6,7 +6,7 @@
  * https://www.rfc-editor.org/rfc/rfc8291
  * https://www.rfc-editor.org/rfc/rfc8292
  */
-import { Array, DateTime, Duration, Effect, Redacted, Schema } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Redacted, Schema } from "effect";
 import { Aead, Kdf, KeyAgreement, SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
@@ -86,23 +86,19 @@ const written = Schema.encodeEffect(Schema.fromJsonString(PushNotice));
 export const send = Effect.fn("Pushing.send")(function* (sender: Sender, address: PushAddress, notice: PushNotice) {
   const { hand } = yield* Makers;
   const until = DateTime.addDuration(yield* DateTime.now, lifeOfWord);
-  const { body, word } = yield* Effect.orDie(
-    Effect.all({
-      body: Effect.flatMap(written(notice), (text) => encrypted(address, encoder.encode(text))),
-      word: Jwt.sign(
-        Claims,
-        {
-          aud: new URL(address.endpoint).origin,
-          exp: Math.floor(until.epochMilliseconds / 1000),
-          sub: sender.contact,
-        },
-        sender.key,
-      ),
-    }),
-  );
+  const text = yield* Effect.orDie(written(notice));
+  const body = yield* Effect.option(encrypted(address, encoder.encode(text)));
+  // What somebody has sent in the place of the key of a browser need not be one.
+  if (Option.isNone(body)) return false;
+  const claims = {
+    aud: new URL(address.endpoint).origin,
+    exp: Math.floor(until.epochMilliseconds / 1000),
+    sub: sender.contact,
+  };
+  const word = yield* Effect.orDie(Jwt.sign(Claims, claims, sender.key));
   const status = yield* hand(
     HttpClientRequest.post(address.endpoint).pipe(
-      HttpClientRequest.bodyUint8Array(body, "application/octet-stream"),
+      HttpClientRequest.bodyUint8Array(body.value, "application/octet-stream"),
       HttpClientRequest.setHeaders({
         authorization: `vapid t=${Redacted.value(word)}, k=${Base64Url.encode(sender.publicKey)}`,
         "content-encoding": "aes128gcm",
