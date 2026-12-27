@@ -163,6 +163,7 @@ export const setup: StaffTexts["setup"] = {
       news: "Neuigkeiten und Angebote",
       panel: "Links in Control Panels",
       payout: "Auszahlung",
+      joining: "Teilnahme",
       projectWork: "Abrechnung und Anzeige",
       colors: "Farben",
       sheet: "Stylesheet",
@@ -229,11 +230,8 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} von ${all} eingerichtet`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) => plural(count, { one: `${count.text} Partnerkonto`, other: `${count.text} Partnerkonten` }),
-      projects: (count) =>
-        plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
-    },
+    openProjects: (count) =>
+      plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Hinweis zum Ablauf",

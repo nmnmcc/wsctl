@@ -159,6 +159,7 @@ export const setup: StaffTexts["setup"] = {
       news: "新闻与优惠",
       panel: "控制面板中的链接",
       payout: "提取",
+      joining: "参与",
       projectWork: "费率和显示",
       colors: "颜色",
       sheet: "样式表",
@@ -225,10 +226,7 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已设置`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) => plural(count, { other: `${count.text} 位推广伙伴` }),
-      projects: (count) => plural(count, { other: `${count.text} 个进行中的项目` }),
-    },
+    openProjects: (count) => plural(count, { other: `${count.text} 个进行中的项目` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "到期通知",

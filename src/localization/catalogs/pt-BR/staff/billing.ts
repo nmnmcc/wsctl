@@ -392,6 +392,7 @@ export const billing: StaffTexts["billing"] = {
     brought: "Receita trazida este ano",
     minimum: "Pagamento mínimo",
     off: "Programa de afiliados desativado",
+    begin: "Ativar",
     add: "Novo afiliado",
     sepaFile: "Arquivo SEPA",
     table: "Tabela de transferências",

@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
-import { rememberedDays } from "#domain/Affiliates";
 import { NotFound } from "#domain/Errors";
 
 import { Basket, Change, changing } from "../../Basket.ts";
@@ -54,10 +53,9 @@ export const Referral = Html.component({
       const onward = (search.to === undefined ? Store.replace() : productAt(search.to)).pipe(Command.asNoop);
       return Message.match(message, {
         Counted: () => {
-          const referral = {
-            code: params.code,
-            until: DateTime.add($.reads.visit.openedAt, { days: rememberedDays }),
-          };
+          const { openedAt, site } = $.reads.visit;
+          if (site.affiliates === null) return $.run(onward);
+          const referral = { code: params.code, until: DateTime.add(openedAt, { days: site.affiliates.remembersFor }) };
           return $.send(Basket, changing(Change.Referred({ referral }))).run(onward);
         },
         Unknown: () => $.run(onward),

@@ -405,9 +405,11 @@ export const Affiliate = Html.component({
                 affiliate !== null && front(affiliate, program),
                 affiliate !== null
                   ? details(affiliate, program)
-                  : visit.site.affiliates
-                    ? invitation(program)
-                    : h.p(own.closed),
+                  : visit.site.affiliates === null
+                    ? h.p(own.closed)
+                    : visit.site.affiliates.canJoin
+                      ? invitation(program)
+                      : h.p(own.byInvitation),
               ),
             ),
           ),

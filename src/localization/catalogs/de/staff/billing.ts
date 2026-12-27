@@ -360,6 +360,7 @@ export const billing: StaffTexts["billing"] = {
     brought: "Vermittelter Umsatz dieses Jahr",
     minimum: "Mindestauszahlung",
     off: "Partnerprogramm ausgeschaltet",
+    begin: "Einschalten",
     add: "Neues Partnerkonto",
     sepaFile: "SEPA-Datei",
     table: "Tabelle der Überweisungen",

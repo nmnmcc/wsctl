@@ -374,6 +374,7 @@ export const billing = {
     brought: "Referred revenue this year",
     minimum: "Minimum payout",
     off: "Affiliate programme turned off",
+    begin: "Turn on",
     add: "New affiliate",
     sepaFile: "SEPA file",
     table: "Table of transfers",

@@ -400,6 +400,7 @@ export const billing: StaffTexts["billing"] = {
     brought: "Ventes apportées cette année",
     minimum: "Versement minimal",
     off: "Programme d’affiliation désactivé",
+    begin: "Activer",
     add: "Nouvel affilié",
     sepaFile: "Fichier SEPA",
     table: "Tableau des virements",

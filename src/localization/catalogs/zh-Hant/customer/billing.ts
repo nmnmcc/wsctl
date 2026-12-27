@@ -233,6 +233,7 @@ export const billing: CustomerTexts["billing"] = {
     join: "加入",
     notJoined: "未加入",
     closed: "推廣計畫未開放",
+    byInvitation: "推廣計畫僅限受邀加入",
     link: "連結",
     code: "代碼",
     target: "目標頁面",

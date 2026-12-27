@@ -492,10 +492,21 @@ const usual = {
 
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
+  /** Whether renewals earn commission too, and not only the first payment of a service. */
+  commissionRenews: setting(Schema.Boolean, false),
   commissionMaturesAfter: setting(Days, 30),
   minimumPayout: setting(Money, OwnAmount.make(2500)),
   /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
   commissionToBank: setting(Schema.Boolean, false),
+  /**
+   * For how many days whoever followed the link of an affiliate counts as brought by them. The link of another one that
+   * they follow later takes its place.
+   */
+  affiliatesRememberedFor: setting(KeptDays, 90),
+  /** Whether customers can join the affiliate programme by themselves. Otherwise staff take them into it. */
+  affiliatesJoin: setting(Schema.Boolean, true),
+  /** Whether affiliates get a mail each month with what the last one has brought them. */
+  affiliatesTold: setting(Schema.Boolean, true),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
   /** How the numbers of tickets are made, such as `{{year}}-{{number}}`. */
@@ -687,7 +698,8 @@ export const Section = Schema.Literals([
   "accounts",
   "security",
   "retention",
-  "features",
+  "projects",
+  "affiliates",
   "support",
   "content",
   "mails",
@@ -698,7 +710,7 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Sections whose rules stand on a page of another kind, such as that of the records that they are about. */
-const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes"]);
+const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes", "affiliates"]);
 /** Sections with a page of rules and nothing else. */
 export const RulesPage = Schema.Literals(
   Array.filter(
@@ -843,11 +855,15 @@ export const sectionOf: Readonly<
   staffSessionHours: "security",
   customerIdleHours: "security",
   customerSessionDays: "security",
-  affiliates: "features",
-  commission: "features",
-  commissionMaturesAfter: "features",
-  minimumPayout: "features",
-  commissionToBank: "features",
+  affiliates: "affiliates",
+  commission: "affiliates",
+  commissionRenews: "affiliates",
+  commissionMaturesAfter: "affiliates",
+  minimumPayout: "affiliates",
+  commissionToBank: "affiliates",
+  affiliatesRememberedFor: "affiliates",
+  affiliatesJoin: "affiliates",
+  affiliatesTold: "affiliates",
   closeTicketsAfter: "support",
   reopenByMail: "support",
   copiesByMail: "support",
@@ -872,9 +888,9 @@ export const sectionOf: Readonly<
   spotlight: "domains",
   suggestions: "domains",
   suggestedExtensions: "domains",
-  projects: "features",
-  projectRate: "features",
-  projectsShown: "features",
+  projects: "projects",
+  projectRate: "projects",
+  projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",
   outdatedArticles: "content",

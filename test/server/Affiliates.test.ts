@@ -231,6 +231,37 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
     }),
   );
 
+  test.effect("earn with every renewal if the settings say so, unless less was agreed with them", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer } = yield* broughtFor(1000, { commissionRenews: true });
+      yield* World.work;
+      const { read } = yield* Database;
+      const renew = Effect.fnUntraced(function* (day: string) {
+        yield* World.liveThrough(day);
+        yield* Effect.forEach(yield* World.unpaid(buyer), (due) => World.pay(due, `renewal ${due.id}`));
+        return yield* read.$count(tables.commissions);
+      });
+      assert.strictEqual(yield* renew("2025-02-15"), 2);
+      yield* operation(
+        Affiliates.withAffiliate(affiliateId)(Affiliates.agree({ commission: share(20_000), recurring: false })),
+      );
+      assert.strictEqual(yield* renew("2025-03-15"), 2);
+    }),
+  );
+
+  test.effect("are only those whom staff take into the programme, if the settings say so", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ affiliates: true, affiliatesJoin: false });
+      const { id } = yield* World.addCustomer();
+      const { id: ownerId } = yield* World.ownerOf(id);
+      const byThemselves = World.onAccount(id, Affiliates.join()).pipe(
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+      );
+      World.isWith(yield* Effect.flip(byThemselves), { rule: "affiliates_invited" });
+      yield* World.onAccount(id, Affiliates.join());
+    }),
+  );
+
   test.effect("see what they earned and how it was paid, but not from whom", () =>
     Effect.gen(function* () {
       const { affiliateId, commissionId, seller } = yield* earned;

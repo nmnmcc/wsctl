@@ -342,6 +342,7 @@ export const billing: StaffTexts["billing"] = {
     brought: "今年带来的收款",
     minimum: "最低提取金额",
     off: "推广计划已停用",
+    begin: "启用",
     add: "新建推广伙伴",
     sepaFile: "SEPA 文件",
     table: "转账清单",

@@ -345,6 +345,7 @@ export const billing: StaffTexts["billing"] = {
     brought: "今年の紹介による売上",
     minimum: "最低支払額",
     off: "アフィリエイトは無効",
+    begin: "有効にする",
     add: "アフィリエイトの追加",
     sepaFile: "SEPA ファイル",
     table: "振込一覧",

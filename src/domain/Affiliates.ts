@@ -15,12 +15,6 @@ import { some } from "./Several.ts";
 import { OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
-/**
- * For how many days whoever followed the link of an affiliate counts as brought by them. The link of another one that
- * they follow later takes its place.
- */
-export const rememberedDays = 90;
-
 /** What the link of an affiliate ends with, as they choose it themselves. */
 export const AffiliateCode = Schema.String.check(Schema.isPattern(/^[a-z0-9]{3,20}$/, expects("affiliate_code")));
 

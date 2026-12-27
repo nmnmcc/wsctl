@@ -92,6 +92,7 @@ export const rule: Messages["rule"] = {
   address_unproven: "此人的電子郵件地址尚未驗證",
   addon_not_offered: "服務不提供此附加服務",
   affiliates_disabled: "推廣計畫未開放",
+  affiliates_invited: "推廣計畫僅限受邀加入",
   affiliate_unknown: "客戶不在推廣計畫中",
   affiliate_is_customer: "自己的訂單不計佣金",
   project_customer_linked: "專案已有其客戶的工單、帳單或已計費的工作",

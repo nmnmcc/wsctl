@@ -88,6 +88,7 @@ export const join = Effect.fn("Affiliates.join")(function* (chosen?: AffiliateCh
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
+  if (!settings.affiliatesJoin && asCustomer(yield* Actor)) return yield* Ledger.refuse("affiliates_invited");
   const code = chosen?.code ?? (yield* Tokens.text(10, Tokens.lettersAndDigits));
   const { id } = yield* known(
     first(
@@ -129,11 +130,14 @@ export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: Affil
   yield* writer.insert(tables.referrals).values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })));
 });
 
-/** What was agreed with an affiliate, or else what affiliates earn in general, which is nothing for renewals. */
+/** What was agreed with an affiliate, or else what affiliates earn in general. */
 const termsOf = (
   { commission, recurring }: Pick<typeof tables.affiliates.$inferSelect, "commission" | "recurring">,
-  settings: Pick<Settings, "commission">,
-): AffiliateTerms => ({ commission: commission ?? settings.commission, recurring });
+  settings: Pick<Settings, "commission" | "commissionRenews">,
+): AffiliateTerms =>
+  commission === null
+    ? { commission: settings.commission, recurring: settings.commissionRenews }
+    : { commission, recurring };
 
 /**
  * What an affiliate earns with a product, or nothing. What was agreed with them
@@ -142,7 +146,7 @@ const termsOf = (
 const termsFor = (
   affiliate: Parameters<typeof termsOf>[0],
   product: { readonly commission: ProductCommission | null } | null,
-  settings: Pick<Settings, "commission">,
+  settings: Parameters<typeof termsOf>[1],
 ): AffiliateTerms | null => {
   const own = affiliate.commission === null ? (product?.commission ?? null) : null;
   if (own === null) return termsOf(affiliate, settings);
@@ -152,7 +156,7 @@ const termsFor = (
 /**
  * Gives the affiliate who brought a service the commission on what is left of
  * its lines on a paid invoice without their taxes, in the currency of the
- * affiliate. Renewals earn only if that was agreed or the product says so.
+ * affiliate. Renewals earn only if that was agreed, or the settings or the product say so.
  */
 export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
   const lines = pipe(
@@ -802,7 +806,7 @@ export const during = (span: Span) =>
 export const untold = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
-  if (!settings.affiliates) return [];
+  if (!settings.affiliates || !settings.affiliatesTold) return [];
   const span = usualSpans(today).last_month;
   const isThen = yield* during(span);
   const { affiliates, commissions, customers, payouts, referrals } = tables;

@@ -325,6 +325,30 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("read what staff have set for all affiliates, which is on the page of these", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(office, url, "staff", staffEmail);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/affiliates"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Settings", exact: true }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByLabel("Applies to").selectOption({ label: "Every payment" }));
+      yield* asked(() => form.getByLabel("Attribution period").fill("30"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => form.getByRole("button", { name: "Save and publish" }).click());
+      yield* asked(() => page.getByText("Saved, in use now").waitFor());
+
+      const account = yield* open(url);
+      yield* enter(account, "customer", "hanako@example.com");
+      const { recurring, remembersFor } = yield* account.customer.affiliate.program();
+      assert.deepStrictEqual({ recurring, remembersFor }, { recurring: true, remembersFor: 30 });
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("pay commission to an affiliate, with the reference of what was sent", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

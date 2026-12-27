@@ -10,7 +10,6 @@ import {
   CommissionColumn,
   type OwnTerms,
   type PromotedProduct,
-  rememberedDays,
   shownMonths,
   stateOf,
 } from "#domain/Affiliates";
@@ -148,7 +147,7 @@ export const program = Effect.gen(function* () {
   const { settings } = yield* Office;
   return {
     ...(yield* told((yield* Affiliates.termsNow).usual)),
-    remembersFor: rememberedDays,
+    remembersFor: settings.affiliatesRememberedFor,
     maturesAfter: settings.commissionMaturesAfter,
     minimum: yield* accountMoney(yield* Affiliates.minimumNow),
     toBank: settings.commissionToBank,

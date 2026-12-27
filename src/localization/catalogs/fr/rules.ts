@@ -93,6 +93,7 @@ export const rule: Messages["rule"] = {
   address_unproven: "Adresse e-mail de cette personne non confirmée",
   addon_not_offered: "Option non disponible pour le service",
   affiliates_disabled: "Programme d’affiliation fermé",
+  affiliates_invited: "Programme d’affiliation sur invitation uniquement",
   affiliate_unknown: "Client non inscrit au programme d’affiliation",
   affiliate_is_customer: "Pas de commission sur ses propres commandes",
   project_customer_linked: "Projet avec demandes, factures ou travail facturé de son client",

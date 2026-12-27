@@ -248,6 +248,7 @@ export const billing = {
     join: "Join",
     notJoined: "Not joined",
     closed: "Affiliate programme closed",
+    byInvitation: "Affiliate programme by invitation only",
     link: "Link",
     code: "Code",
     target: "Target page",
