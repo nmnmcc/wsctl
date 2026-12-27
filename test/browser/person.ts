@@ -247,7 +247,7 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
 
 /**
  * The words of buttons and lists that go on in another line. Chinese and Japanese may do that after nearly every letter, and
- * so may what is longer than most words, such as a domain or a digest.
+ * so may what is no word, such as an address, a domain or a digest. What a list shows only the beginning of ends anywhere.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
@@ -257,8 +257,10 @@ export const brokenWords = (page: Page) =>
         const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
         const broken: Array<string> = [];
         for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+          if (text.parentElement?.closest(".glimpse") !== null) continue;
           // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.@]+/gu)) {
+          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.@_]+/gu)) {
+            if (/[@_]|\p{L}\.\p{L}/u.test(word)) continue;
             const range = document.createRange();
             range.setStart(text, index);
             range.setEnd(text, index + word.length);
