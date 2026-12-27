@@ -727,7 +727,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "第一個名稱伺服器的前置詞",
   secondPrefix: "第二個名稱伺服器的前置詞",
-  prefixHint: "ns1 → ns1.example.com",
+  prefixHint: "僅用於在此伺服器上執行的名稱伺服器：ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {

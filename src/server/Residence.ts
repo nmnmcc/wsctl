@@ -6,7 +6,7 @@ import type { Residence, TaxComparison } from "#domain/Residence";
 
 import { Account, accountMoney } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyPlace } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 
 /** Compares the taxes of the account with those that it would have there. */
@@ -15,7 +15,7 @@ export const compare = Effect.fn("Residence.compare")(function* (
   { area = "", country, taxId = "" }: Residence,
 ) {
   const { customer } = yield* Account;
-  const address = yield* verifyArea({ country, area });
+  const address = yield* verifyPlace({ country, area });
   const taxing = Effect.fnUntraced(function* (who: typeof customer) {
     const buyer = yield* Pricing.buyerOf(who);
     const { tax1, tax2 } = buyer.taxes;

@@ -197,7 +197,10 @@ export const Products = Html.component({
                             name: texts.home.renewal,
                             cell: (within, product) => {
                               const day = product.endedOn ?? renewalOf(product)?.day ?? null;
-                              return day === null ? null : Day(within, words, day);
+                              if (day !== null) return Day(within, words, day);
+                              return product._tag === "Service" && product.lastDay !== null
+                                ? texts.home.endsOn(format.day(product.lastDay.day))
+                                : null;
                             },
                           },
                           {

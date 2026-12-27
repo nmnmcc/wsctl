@@ -454,6 +454,7 @@ const Coming = <M>(
           quote,
           lines: quote === null ? [] : linesOf(words, quote),
           isWaiting: quoted.waiting,
+          place: TaxPlace(h, {}),
           referral,
           toYear: year.href,
         },
@@ -472,7 +473,6 @@ const Coming = <M>(
               );
           },
         }),
-        TaxPlace(h, {}),
         Front(h, {
           props: { title: year.isOpen && quote !== null ? texts.year.title : null, name: "price" },
           slots: {

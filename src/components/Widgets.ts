@@ -90,7 +90,7 @@ const tokenOf = (service: CaptchaService, siteKey: string, widgets: Widgets, sai
   });
 
 /** Solves the puzzle of wsctl, or has the widget of the service solved. */
-export const solver = (said: Said) =>
+export const solver = (said: Effect.Effect<Said>) =>
   Effect.map(
     Digest.Digest,
     (digest): Solver =>
@@ -101,7 +101,8 @@ export const solver = (said: Said) =>
               Option.match(widgets, {
                 // wsctl tries whether it reaches the service, and has another puzzle if it does not either.
                 onNone: () => Effect.succeedSome("unavailable"),
-                onSome: (present) => tokenOf(puzzle.service, puzzle.siteKey, present, said),
+                onSome: (present) =>
+                  Effect.flatMap(said, (now) => tokenOf(puzzle.service, puzzle.siteKey, present, now)),
               }),
             ),
   );

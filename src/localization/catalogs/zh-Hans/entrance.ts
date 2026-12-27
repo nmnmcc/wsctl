@@ -17,6 +17,7 @@ export const entrance: Entrance = {
   code: {
     digit: (digit, of) => `第 ${digit} 位，共 ${of} 位`,
     send: "发送验证码",
+    onlyKnown: "只有已有账户的电子邮箱会收到验证码",
     change: "更换",
     goOn: "继续",
     valid: "有效期",

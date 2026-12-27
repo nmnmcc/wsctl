@@ -1,56 +1,61 @@
 /**
- * Where the link leads that was sent to an address: whoever signs in shows that it is theirs, or has it from now on. Only
- * they come here, as others may have signed up with the address, or have mistyped it.
+ * Where the link leads that was sent to an address, which whoever opens it reads the mails at. That confirms the address
+ * with which somebody signs in, wherever the link is opened. Others may have signed up with it, so everybody else is signed
+ * out, which the page says first. To sign in with another address than before takes whoever is signed in.
  */
 import { Array, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Effects } from "#components/Effects";
+import { type Effect, Effects } from "#components/Effects";
+import { changing } from "#components/Everything";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Reread } from "#components/Rereading";
+import { shared } from "#components/SharedClient";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import type { AddressProof } from "#domain/Credentials";
+import { AddressProof } from "#domain/Credentials";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 class GetVerificationLink extends UiHttpApi.QueryService<GetVerificationLink>()("customer/GetVerificationLink", {
   ...queries,
-  group: "self",
+  ...shared,
+  group: "entrance",
   endpoint: "verificationLink",
   staleTime: "Infinity",
 }) {}
 
 class Verify extends UiHttpApi.CommandService<Verify>()("customer/Verify", {
-  ...commands,
-  group: "self",
+  ...changing,
+  ...shared,
+  group: "entrance",
   endpoint: "verifyEmail",
-  // The link is used up, while the page still says what it has done.
-  invalidates: () => [],
 }) {}
 
 /** Programs that look at every link in a mail must not confirm anything, so a button does it. */
-const VerifyButton = Action.make("VerifyButton", Schema.String, {
+const VerifyButton = Action.make("VerifyButton", Schema.Struct({ token: Schema.String }), {
   command: Verify,
-  args: (token) => ({ payload: { token: Redacted.make(token) } }),
+  args: ({ token }) => ({ payload: { token: Redacted.make(token) } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Verified: {} });
 
-const isMove = ({ from, to }: AddressProof): boolean => from !== to;
+const isMove = ({ _tag }: AddressProof): boolean => _tag === "Moves";
 
 export const VerifyEmail = Html.component({
   name: "VerifyEmail",
   props: Schema.Struct({ route: CustomerRoute.subset(["VerifyEmail"]) }),
-  model: Schema.Struct({ isDone: Schema.Boolean }),
+  model: Schema.Null,
   message: Message,
-  reads: { texts: Texts, words: Words },
+  reads: { texts: Texts, visit: Visit, words: Words },
   queries: {
     link: {
       query: GetVerificationLink,
@@ -59,40 +64,90 @@ export const VerifyEmail = Html.component({
   },
 })
   .make({
-    init: () => ({ isDone: false }),
-    update: { Verified: () => ({ isDone: true }) },
-    view: (h, { isDone }) => {
-      const { texts, words } = h.reads;
+    init: () => null,
+    // The other pages say as long as an address is not confirmed that it is not.
+    update: { Verified: ($) => $.run(Reread.make().pipe(Command.asNoop)) },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { entrance, titles } = texts;
+      const { signIn } = messages.entrance;
       const own = entrance.verify;
-      const { token } = h.props.route.params;
-      const toSecurity = CustomerRoute.Security.href();
+      const { route } = h.props;
+      const { token } = route.params;
       const known = Option.flatMap(AsyncResult.value(h.queries.link), Option.fromNullOr);
 
       const button = (label: string) =>
         VerifyButton(h, {
-          props: { subject: token, label, look: "main" },
+          props: { subject: { token }, label, look: "main" },
           onEmit: { Done: () => Message.Verified() },
         });
+      /** Where whoever has no session here goes on. They come back to the page if there is still something to do on it. */
+      const toSignIn = (next?: string) =>
+        LinkButton(h, {
+          label: messages.common.signIn,
+          look: "main",
+          href: CustomerRoute.SignIn.href({ search: next === undefined ? {} : { next } }),
+        });
+      const onward =
+        visit.person === null
+          ? toSignIn()
+          : LinkButton(h, { label: titles.Home, look: "main", href: CustomerRoute.Home.href() });
 
-      const asked = (link: AddressProof) =>
-        isMove(link)
-          ? h.div.class("stack").children(
-              Facts(h, [
-                [own.old, link.from],
-                [own.next, h.strong(link.to)],
-                [own.account, Array.join(link.accounts, ", ")],
-              ]),
-              link.returnableUntil !== null &&
-                Effects(h, words, [
-                  { icon: "mail", name: own.mail, end: link.from },
-                  { icon: "undo", name: own.returnable, end: format.day(format.dayOf(link.returnableUntil)) },
+      const shown = AddressProof.match({
+        Confirmed: ({ email }) =>
+          h.div
+            .class("stack")
+            .children(
+              h.p.class("notice notice-good").attr("role", "status").children(own.done),
+              Facts(h, [[signIn.email, email]]),
+              onward,
+            ),
+        Confirms: ({ email, name, others, ways }) => {
+          const ends: ReadonlyArray<Effect> = [
+            ...(others === 0
+              ? []
+              : [{ icon: "logout", name: own.signedOut, end: format.number(others) } satisfies Effect]),
+            ...(Array.isReadonlyArrayEmpty(ways)
+              ? []
+              : [
+                  {
+                    icon: "key",
+                    name: own.removed,
+                    end: format.list(Array.map(ways, (way) => messages.vocabulary.signInWay[way])),
+                  } satisfies Effect,
                 ]),
-              button(own.replace),
-              LinkButton(h, { label: messages.common.cancel, href: toSecurity }),
-            )
-          : h.div.class("stack").children(Facts(h, [[messages.entrance.signIn.email, link.to]]), button(own.confirm));
+          ];
+          return h.div.class("stack").children(
+            Facts(h, [
+              [signIn.email, email],
+              [own.name, name],
+            ]),
+            Array.isReadonlyArrayNonEmpty(ends) &&
+              h.div.class("stack").children(Effects(h, words, ends), h.p.class("faint").children(own.why)),
+            button(own.confirm),
+          );
+        },
+        Moves: ({ accounts, from, returnableUntil, to }) =>
+          h.div.class("stack").children(
+            Facts(h, [
+              [own.old, from],
+              [own.next, h.strong(to)],
+              [own.account, Array.join(accounts, ", ")],
+            ]),
+            returnableUntil !== null &&
+              Effects(h, words, [
+                { icon: "mail", name: own.mail, end: from },
+                { icon: "undo", name: own.returnable, end: format.day(format.dayOf(returnableUntil)) },
+              ]),
+            button(own.replace),
+            LinkButton(h, { label: messages.common.cancel, href: CustomerRoute.Security.href() }),
+          ),
+        SignInFirst: () =>
+          h.div
+            .class("stack")
+            .children(h.p(own.signInFirst), toSignIn(CustomerRoute.VerifyEmail.href({ params: route.params }))),
+      });
 
       return Page(h, {
         props: { title: Option.exists(known, isMove) ? own.change : titles.VerifyEmail, isPrivate: true },
@@ -103,22 +158,11 @@ export const VerifyEmail = Html.component({
               link === null
                 ? h.div
                     .class("stack")
-                    .children(
-                      h.p.class("notice notice-bad").children(messages.rule.link_expired),
-                      LinkButton(h, { label: titles.Security, look: "main", href: toSecurity }),
-                    )
-                : isDone
-                  ? h.div.class("stack").children(
-                      h.p
-                        .class("notice notice-good")
-                        .attr("role", "status")
-                        .children(isMove(link) ? own.replaced : own.done),
-                      LinkButton(h, { label: titles.Home, look: "main", href: CustomerRoute.Home.href() }),
-                    )
-                  : asked(link),
+                    .children(h.p.class("notice notice-bad").children(messages.rule.link_expired), onward)
+                : shown(link),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetVerificationLink.layer, Verify.layer]));
+  .pipe(Component.provide([GetVerificationLink.layer, Verify.layer, Reread.layer]));

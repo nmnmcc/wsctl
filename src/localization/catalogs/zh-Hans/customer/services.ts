@@ -261,6 +261,7 @@ export const services: CustomerTexts["services"] = {
   },
   cancel: {
     title: "取消服务",
+    of: (name: string) => `取消 ${name}`,
     unpaid: "未付账单",
     end: "终止日期",
     endOfTerm: (day: string) => `${day}，期末`,

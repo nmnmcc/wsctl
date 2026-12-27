@@ -154,6 +154,8 @@ describe("The contract", () => {
       "entrance.join",
       "entrance.keepLink",
       "entrance.keepSecondStep",
+      "entrance.verificationLink",
+      "entrance.verifyEmail",
       "entrance.returnLink",
       "entrance.restoreEmail",
       "entrance.entryLinkEnd",
@@ -356,7 +358,6 @@ describe("The contract", () => {
       // These concern nobody else, and open nothing that was closed to whoever does them.
       "self.edit",
       "self.requestVerification",
-      "self.verifyEmail",
       "self.renewPhonePin",
       "self.openAccount",
       "self.choose",

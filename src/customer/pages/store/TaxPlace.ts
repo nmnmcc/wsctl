@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { ListPlaces } from "#components/Address";
 import { SelectField } from "#components/Control";
-import { Choose } from "#components/Searching";
+import { Choose } from "#components/Rereading";
 import { Words } from "#components/Words";
 import { countries } from "#localization/Names";
 

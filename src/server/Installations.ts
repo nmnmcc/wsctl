@@ -46,7 +46,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { first, inquiry, known, Office, operation, settingsKey } from "./Operation.ts";
-import { verifyOwn } from "./Places.ts";
+import { verifyPlace } from "./Places.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
@@ -209,7 +209,7 @@ export const follow = Effect.fn("Installations.follow")(function* ({
 }: InstallationByLink) {
   yield* requireOpen(token);
   const { ip } = columns(yield* Actor);
-  const place = yield* verifyOwn(companyAddress);
+  const place = yield* verifyPlace(companyAddress);
   const { created, ...holder } = yield* keyOf(key);
   const done = yield* furnish(
     { ...company, companyAddress: place, taxes: vatRate !== null },

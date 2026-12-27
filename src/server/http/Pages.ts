@@ -13,6 +13,7 @@ import {
   Option,
   pipe,
   Record,
+  Redacted,
   Schema,
   type Scope,
   String,
@@ -28,6 +29,7 @@ import { Confirmer } from "#components/Confirming";
 import type { Marks, Told } from "#components/Early";
 import { within } from "#components/Leave";
 import { RegistrarClient } from "#components/RegistrarClient";
+import { Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
@@ -396,6 +398,8 @@ const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Prom
 
 /** Whoever looks at the pages for customers. */
 interface CustomerViewer extends Pick<CustomerVisit, "closedIssues" | "person" | "session"> {
+  /** Whether somebody was signed in whose session is over, or was ended from elsewhere. */
+  readonly wasIn: boolean;
   /** Whether somebody is signed in as staff in the same browser. */
   readonly isStaff: boolean;
 }
@@ -417,15 +421,18 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       SharedClient.layer,
       Confirmer.layer,
       SessionStanding.layer,
+      Rereading.layer,
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
       const ip = yield* address;
       const session = Option.getOrNull(yield* Sessions.customerOf(token, ip));
       if (session !== null) yield* Sessions.opened(token, session);
+      const person = Option.getOrNull(yield* Sessions.userOf(token));
       return {
-        person: Option.getOrNull(yield* Sessions.userOf(token)),
+        person,
         session,
+        wasIn: person === null && session === null && Redacted.value(token) !== "",
         isStaff: Option.isSome(yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
         closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
       };
@@ -433,10 +440,12 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     preferences: ({ person, session }) => session ?? person,
     early: () => null,
     languages: languagesOffered,
-    detour: ({ person, session }, route: Customer.CustomerRoute, here) => {
+    detour: ({ person, session, wasIn }, route: Customer.CustomerRoute, here) => {
       const home = CustomerRoute.Home.href();
       if (person === null && session === null) {
-        return Customer.isOpen(route) ? null : Customer.doorTo(route, here);
+        return Customer.isOpen(route)
+          ? null
+          : CustomerRoute.SignIn.href({ search: { next: here, ...(wasIn ? { over: "yes" } : {}) } });
       }
       // Whoever came in by a link shows who they are first, and so does whoever goes on to another program. Staff who act
       // for a customer are not that person, and have nothing to do on the other pages.
@@ -510,6 +519,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
       SharedClient.layer,
       Confirmer.layer,
       SessionStanding.layer,
+      Rereading.layer,
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);
@@ -599,7 +609,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         settings,
         // While the site is closed its pages are as they will be.
         standing: SiteClosings.open,
-        viewer: { person: null, session: null, closedIssues: [], isStaff: true },
+        viewer: { person: null, session: null, wasIn: false, closedIssues: [], isStaff: true },
       }).pipe(
         Effect.provideService(Entrance.Pictured, {
           _tag: "NewAccount",

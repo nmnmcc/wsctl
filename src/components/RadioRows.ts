@@ -29,7 +29,6 @@ export const RadioRows = <M, A extends string, Row extends { readonly value: A; 
   h.div.attrs({ role: "radiogroup", "aria-label": label }).children(
     Rows(h, words, {
       rows,
-      isFixed: true,
       key: (row) => row.value,
       columns: [
         {

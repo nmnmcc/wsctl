@@ -13,11 +13,16 @@ import { SecondStep } from "#entrance/SecondStep";
 
 import { Elsewhere } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
 const Message = UiSchema.TaggedEnum({ Entered: {}, CodeWanted: {} });
 
 const { SignInCode } = Router.navigable(CustomerRoute);
+
+/** What the pages beside this one have to know of where somebody wanted to go. */
+const onOf = ({ search: { next } }: Extract<CustomerRoute, { readonly _tag: "SignIn" }>) =>
+  next === undefined ? {} : { next };
 
 /** Where they wanted to go. */
 const onward = (next: string | undefined): string => within(next, CustomerRoute.Home.href());
@@ -27,18 +32,19 @@ export const SignIn = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["SignIn"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { visit: Visit, words: Words },
+  reads: { texts: Texts, visit: Visit, words: Words },
   queries: { begun: { query: GetBegun, args: () => ({ params: { realm: "customer" } as const }) } },
 })
   .make({
     init: () => null,
     update: {
       Entered: ($) => $.run(Leave.make({ to: onward($.props.route.search.next) }).pipe(Command.asNoop)),
-      CodeWanted: ($) => $.run(SignInCode.push({ search: $.props.route.search }).pipe(Command.asNoop)),
+      CodeWanted: ($) => $.run(SignInCode.push({ search: onOf($.props.route) }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { visit, words } = h.reads;
-      const { search } = h.props.route;
+      const { texts, visit, words } = h.reads;
+      const { over } = h.props.route.search;
+      const search = onOf(h.props.route);
       const { second, signIn } = words.messages.entrance;
       const { begun } = h.queries;
       const isAsked = Option.exists(AsyncResult.value(begun), ({ _tag }) => _tag === "SecondStep");
@@ -48,6 +54,7 @@ export const SignIn = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
+            over !== undefined && h.p.class("notice").attr("role", "status").children(texts.entrance.over),
             Loaded(h, words, begun, (now) =>
               now._tag === "SecondStep"
                 ? SecondStep(h, {

@@ -337,7 +337,8 @@ export const letters: LetterWords = {
     returned: "Outros e-mails devolvidos por este endereço dentro de um mês não são informados.",
     shared: "{{customer}} pede que você faça este pagamento. Não é preciso ter uma conta.",
     unseen: "Não é preciso entrar na conta. Só o provedor de pagamento vê o que você informa lá.",
-    sign_out: "Se não foi você, escolha uma nova senha imediatamente e saia de todos os outros dispositivos.",
+    sign_out:
+      "Se não foi você, saia imediatamente de todos os outros dispositivos e verifique as suas formas de entrar.",
     split: "Serviços, domínios, faturas, chamados e acessos das duas contas estão separados novamente.",
     step_ending:
       "A equipe recebeu o pedido de remover a segunda etapa por ter sido perdida. Depois disso, a senha basta. Se não foi você, mantenha a segunda etapa e escolha uma nova senha. Entrar com a segunda etapa até lá também a mantém.",

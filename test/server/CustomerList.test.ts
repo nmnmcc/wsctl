@@ -176,7 +176,7 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
 
   test.effect("narrows down to those who owe something, are late, live somewhere or have a product", () =>
     Effect.gen(function* () {
-      const germany = { ...World.registrant.address, country: CountryCode.make("DE") };
+      const germany = { ...World.registrant.address, country: CountryCode.make("DE"), postcode: "" };
       const late = yield* World.addCustomer("Late", { address: germany });
       const early = yield* World.addCustomer("Early");
       const paid = yield* World.addCustomer("Paid", { address: World.registrant.address });

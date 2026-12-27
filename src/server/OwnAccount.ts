@@ -34,6 +34,14 @@ export const sentTo = Effect.fn("OwnAccount.sentTo")((gateways: ReadonlyArray<Ga
   Effect.filter(gateways, (gateway) => Effect.map(instructionsOf(gateway), Option.isSome)),
 );
 
+/** Whether the customer sends the money of a way to an account, which takes some days. */
+export const isSent = Effect.fn("OwnAccount.isSent")((gateway: GatewayName) =>
+  Effect.map(
+    instructionsOf(gateway),
+    Option.exists(({ payee }) => payee !== null),
+  ),
+);
+
 /** The account that the first of the ways sends the money to. */
 const behind = Effect.fnUntraced(function* (gateways: ReadonlyArray<GatewayName>) {
   const all = yield* Effect.forEach(gateways, instructionsOf);

@@ -11,9 +11,10 @@ import type { Money } from "#domain/Money";
 import type { Sorting } from "#domain/Page";
 
 import { BareCheck } from "./Control.ts";
+import { Fitting } from "./Fitting.ts";
 import { Icon } from "./Icon.ts";
-import { opening, opensBeside } from "./Panes.ts";
-import { PatchAddress } from "./Searching.ts";
+import { opening } from "./Panes.ts";
+import { PatchAddress, staying } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, type Way } from "./Show.ts";
 import { ownLeast, roomFor } from "./Table.ts";
@@ -226,6 +227,7 @@ const Rows = Html.component({
       h.div
         .class("records")
         .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
+        .onMount(Fitting())
         .on("keydown", keys, { preventDefault: true })
         .children(h.props.draw(h, h.reads.chosen)),
   })
@@ -412,7 +414,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                   within.th.attr("scope", "row").children(
                     page === null
                       ? title(row)
-                      : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
+                      : (open === undefined ? within.a : staying(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
                           .children(

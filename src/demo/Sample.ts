@@ -740,7 +740,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...product,
       place: { groupId: help.id, slug: "site-migration" },
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
-      description: { en: "We move your site from another provider to us." },
+      description: {
+        en: "We move your site from another provider to us.",
+        de: "Wir ziehen Ihre Website von einem anderen Anbieter zu uns um.",
+        ja: "ほかの事業者からウェブサイトを移転します。",
+      },
       kind: "other",
       parents: withHosting,
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
@@ -836,7 +840,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         {
           id: null,
           kind: "toggle",
-          name: { en: "Snapshots", de: "Schnappschüsse" },
+          name: { en: "Snapshots", de: "Schnappschüsse", ja: "スナップショット" },
           moduleKey: "",
           moduleValue: "",
           hidden: false,
@@ -845,7 +849,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         {
           id: null,
           kind: "quantity",
-          name: { en: "More IPv4 addresses", de: "Weitere IPv4-Adressen" },
+          name: { en: "More IPv4 addresses", de: "Weitere IPv4-Adressen", ja: "IPv4 アドレスの追加" },
           moduleKey: "",
           hidden: false,
           minimum: 0,
@@ -1090,7 +1094,7 @@ const articles = [
   {
     category: "basics",
     views: 341,
-    tags: ["domains"],
+    tags: ["domains", "transfer", "Umzug", "umziehen"],
     title: { en: "How to move a domain to us", de: "So ziehen Sie mit einer Domain zu uns um" },
     body: {
       en: "Ask your registrar for the code of the domain, and enter it in our shop under **Domains**. Your site stays reachable.",
@@ -1130,7 +1134,7 @@ const articles = [
   {
     category: "programs",
     views: 263,
-    tags: ["mail", "phone"],
+    tags: ["mail", "phone", "smartphone", "iPhone", "Handy"],
     title: { en: "How to read your mail on a phone", de: "So lesen Sie Ihre E-Mails am Telefon" },
     body: {
       en: "Add an account in the mail app, with your address and the password of the mailbox. The app finds the rest.",
@@ -1393,7 +1397,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
   });
   const maintenance = yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
-      title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
+      title: { en: "Maintenance of the storage", de: "Wartung des Speichers", ja: "ストレージのメンテナンス" },
       kind: "maintenance",
       serverId: null,
       parts: [],

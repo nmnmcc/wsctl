@@ -339,7 +339,7 @@ export const letters: LetterWords = {
     shared: "{{customer}} bittet Sie, diese Zahlung zu übernehmen. Dafür ist kein Konto nötig.",
     unseen: "Eine Anmeldung ist nicht nötig. Ihre Eingaben sieht nur der Zahlungsanbieter.",
     sign_out:
-      "Wenn Sie das nicht waren, legen Sie sofort ein neues Passwort fest und melden Sie alle anderen Geräte ab.",
+      "Wenn Sie das nicht waren, melden Sie sofort alle anderen Geräte ab und prüfen Sie Ihre Wege zur Anmeldung.",
     split: "Dienste, Domains, Rechnungen, Anfragen und Zugänge der beiden Konten sind wieder getrennt.",
     step_ending:
       "Das Team wurde gebeten, den zweiten Schritt zu entfernen, weil er verloren sei. Danach genügt das Passwort allein. Wenn Sie das nicht waren, behalten Sie den zweiten Schritt und legen Sie ein neues Passwort fest. Er bleibt auch, wenn Sie sich bis dahin mit ihm anmelden.",

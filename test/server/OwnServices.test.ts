@@ -71,6 +71,24 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
     }),
   );
 
+  test.effect("say when they end by themselves and are deleted, and whether another plan is there to go on with", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const trial = yield* World.addProduct({ prices: { monthly: 0 }, values: { termDays: 14 } });
+      const { id: serviceId } = yield* World.running(id, trial);
+      World.isWith(yield* only(id), { lastDay: { day: "2025-01-29", hasOtherPlans: false } });
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.productUpgrades).values({ productId: trial, upgradeId: plan, by: "customer" }),
+        ),
+      );
+      World.isWith(yield* only(id), { lastDay: { day: "2025-01-29", hasOtherPlans: true } });
+      yield* World.setRules({ keepEndedFor: 5 });
+      World.isWith(yield* page(id, serviceId), { endsOn: "2025-01-29", deletedOn: "2025-02-03" });
+    }),
+  );
+
   test.effect("tell a price that is planned with all that they cost then, and not only with their plan", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

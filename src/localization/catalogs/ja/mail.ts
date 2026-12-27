@@ -77,6 +77,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
   fault: "wsctl の内部エラー。詳細はプログラムのログ",
   undelivered: (failed, of) => `${of} 件中 ${failed} 件のメールが未達`,
+  taxes: { in: (price) => `税込 ${price}`, out: (price) => `税抜 ${price}` },
   repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（現在 ${now}）` : `${next}（現在 ${now}、${cycle}）`),
   renewal: {
     automatic: (price) => `オン（${price}）`,

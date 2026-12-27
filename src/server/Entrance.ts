@@ -223,9 +223,10 @@ export const requestAccountCode = Effect.fn("Entrance.requestAccountCode")(funct
   const { settings } = yield* office;
   if (settings.registration === "closed") return yield* refuse("registration_closed");
   yield* Accounts.admit(email);
+  const { timeZone } = yield* Arrival;
   return yield* sendCode(email, "account", (person, sent) =>
     person === null
-      ? mail({ _tag: "Newcomer", email, language }, { ...sent, _tag: "AccountCode" })
+      ? mail({ _tag: "Newcomer", email, language, timeZone }, { ...sent, _tag: "AccountCode" })
       : mailCode(person, email, sent),
   );
 });

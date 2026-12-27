@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import { TextField } from "#components/Control";
+import { Untouch } from "#components/Untouched";
 import { Words } from "#components/Words";
 import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
@@ -13,6 +14,8 @@ import { Texts } from "../../Texts.ts";
 
 const Message = UiSchema.TaggedEnum({ Typed: { name: Schema.String }, Tried: {} });
 const Events = UiSchema.TaggedEnum({ Named: { name: HostName } });
+
+const Root = Html.ref("NameEntry", "form");
 
 const read = Schema.decodeResult(HostName, { reportInput: true });
 
@@ -31,7 +34,11 @@ export const NameEntry = Html.component({
       const { typed } = $.model;
       return Result.match(read(String.trim(typed)), {
         onFailure: () => ({ typed, isTried: true }),
-        onSuccess: (name) => $.set({ typed: "", isTried: false }).emit(Events.Named({ name })),
+        // The field is there for the next one. That it is blank by then is nothing that somebody has done wrong.
+        onSuccess: (name) =>
+          $.set({ typed: "", isTried: false })
+            .emit(Events.Named({ name }))
+            .run(Untouch.make({ form: Root })),
       });
     },
   },
@@ -46,11 +53,11 @@ export const NameEntry = Html.component({
       Option.map(Match.valueTags(common.problem(words.format))),
       Option.getOrUndefined,
     );
-    return h.div
+    return h.form
+      .ref(Root)
       .class("row row-code")
-      .on("keydown", ({ composing, key }) => (key === "Enter" && !composing ? Message.Tried() : undefined), {
-        preventDefault: true,
-      })
+      .attrs({ method: "post", novalidate: "" })
+      .on("submit", Message.Tried())
       .children(
         TextField(h, words, {
           id: h.id("name"),
@@ -62,7 +69,7 @@ export const NameEntry = Html.component({
           problem,
           onUpdate: (name) => Message.Typed({ name }),
         }),
-        Button(h, { label: common.add, onPress: Message.Tried() }),
+        Button(h, { label: common.add, type: "submit" }),
       );
   },
 });

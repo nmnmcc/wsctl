@@ -106,6 +106,8 @@ export const Summary = Html.component({
       const isEnding = isLive && cancellation !== null;
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation !== null && cancellation.endsOn > words.today ? cancellation.endsOn : null;
+      /** The day on which it ends although nobody has asked for that, as a trial does. */
+      const ownEnd = isLive && !isEnding ? endsOn : null;
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
       /** What it costs with its add-ons from another day on, if that is planned. */
       const newPrice =
@@ -120,7 +122,9 @@ export const Summary = Html.component({
           ? LeadingBadge(h, words, look.leading)
           : machine !== null && !machine.isRunning
             ? Status(h, "quiet", texts.services.machine.off)
-            : ServiceBadge(h, words, status);
+            : ownEnd !== null && status === "active"
+              ? Status(h, "warn", texts.home.endsOn(format.day(ownEnd)))
+              : ServiceBadge(h, words, status);
 
       /** What people come to the page for as it stands now. */
       const first =
@@ -242,6 +246,7 @@ export const Summary = Html.component({
                       ),
                   ],
                   [texts.services.checks.checkedAt, Moment(h, words, look.checkedAt)],
+                  [own.deletion, ownEnd === null ? null : dayOf(deletedOn)],
                 ])
               : service.keptUntil !== null
                 ? Figures(h, [plan, [own.deletion, dayOf(service.keptUntil)]])
@@ -251,6 +256,7 @@ export const Summary = Html.component({
                     // What a machine has more of is among the ways into it.
                     [own.ip, abilities.machine ? null : addressOf(service)],
                     [texts.home.renewal, outlook === null ? null : dayOf(outlook.day)],
+                    [own.deletion, ownEnd === null ? null : dayOf(deletedOn)],
                     [
                       messages.common.payMethods.method,
                       outlook === null || outlook.method === null
@@ -402,6 +408,9 @@ export const Summary = Html.component({
               state,
               actions: [
                 first,
+                ownEnd !== null &&
+                  has("plan") &&
+                  LinkButton(h, { label: pieces.changePlan, href: hrefOf(service, "plan") }),
                 isAstray
                   ? may("services.change") &&
                     LookButton(h, { props: { subject: id, label: pieces.check, success: pieces.checked } })

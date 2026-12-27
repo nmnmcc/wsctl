@@ -145,7 +145,8 @@ export const Invoice = Html.component({
           ...(isCancelled
             ? Array.map(corrections, ({ issuedOn }): Event => [vocabulary.invoiceStatus.cancelled, issuedOn])
             : []),
-          ...(awaited === null ? [] : [[own.transfer.until, awaited.until] as const]),
+          // Money that is waited for until the invoice is due has no other day.
+          ...(awaited === null || awaited.until === dueOn ? [] : [[own.transfer.until, awaited.until] as const]),
           ...Array.map(invoice.steps, ({ on, step }): Event => [vocabulary.pursuitStep[step], on]),
         ];
         return Page(h, {

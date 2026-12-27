@@ -6,6 +6,7 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 import { Confirmer } from "#components/Confirming";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
+import { readerOf, Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver } from "#components/Start";
@@ -29,16 +30,26 @@ const page = Effect.gen(function* () {
     PictureRoute.setBase(base);
   });
 
-  const catalog = yield* Effect.promise(load[visit.reading.language]);
+  const { made, showing } = yield* readerOf(StaffVisit, visit, (seen) =>
+    Effect.map(Effect.promise(load[seen.reading.language]), (catalog) => ({ visit: seen, ...catalog })),
+  );
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));
-    const props = Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, ...catalog }));
+    const props = Effect.zipWith(Router.props(StaffRoute), made, (own, seen) => ({ ...own, ...seen }));
     const { route } = yield* props;
-    yield* takeOver(pages, route, HtmlHydrate.hydrateEffect(App, props, yield* container, state));
+    const hydrated = HtmlHydrate.hydrateEffect(App, props, yield* container, state).pipe(
+      Effect.tap((root) => showing(Effect.map(props, (next) => root.setProps(next)))),
+    );
+    yield* takeOver(pages, route, hydrated);
   });
   const clients = Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer).pipe(
-    Layer.provide(http(base, catalog.shared.common)),
-    Layer.provideMerge(Layer.merge(Confirmer.layer, SessionStanding.layer)),
+    Layer.provide(
+      http(
+        base,
+        Effect.map(made, ({ shared }) => shared.common),
+      ),
+    ),
+    Layer.provideMerge(Layer.mergeAll(Confirmer.layer, SessionStanding.layer, Rereading.layer)),
   );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage]),

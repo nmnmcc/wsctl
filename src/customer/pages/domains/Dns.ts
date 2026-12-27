@@ -23,6 +23,8 @@ import { ReadHistory } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { hrefOf as hrefOfService } from "../services/Address.ts";
+import { ListServices } from "../services/Queries.ts";
 import { hrefOf } from "./Address.ts";
 import { Tabs } from "./Frame.ts";
 import { GetRecords } from "./Queries.ts";
@@ -35,6 +37,11 @@ const says = (record: ZoneRecord, text: string): boolean =>
   Array.some([record.host, valueOf(record)], (each) =>
     String.includes(String.toLowerCase(String.trim(text)))(String.toLowerCase(each)),
   );
+
+/** Whether a domain is led to the name servers that a website of the customer needs here. */
+const isLedHere = ({ hostNameservers, nameservers }: OwnDomainView): boolean =>
+  Array.isReadonlyArrayNonEmpty(nameservers) &&
+  Array.every(nameservers, (server) => Array.contains(hostNameservers, server));
 
 export const Dns = Html.component({
   name: "Dns",
@@ -55,6 +62,16 @@ export const Dns = Html.component({
           ? { query: { about: domain.id, kind: "ZoneChanged" as const } }
           : undefined,
     },
+    /** The website whose panel has the records of a domain that is led to its server. */
+    services: {
+      query: ListServices,
+      args: ({ props: { domain }, reads: { visit } }) => {
+        const { can, may } = rightsOf(visit, domain);
+        return !can("records") && isLedHere(domain) && may("services.access")
+          ? { query: { search: domain.name } }
+          : undefined;
+      },
+    },
   },
 })
   .make({
@@ -72,6 +89,11 @@ export const Dns = Html.component({
       const host = format.host(name);
       const zone = Option.getOrNull(AsyncResult.value(h.queries.zone));
       const records = zone?.records ?? null;
+      const site = Option.getOrNull(
+        Option.flatMap(AsyncResult.value(h.queries.services), ({ entries }) =>
+          Array.findFirst(entries, (service) => service.domain === name && service.signsIn),
+        ),
+      );
       const latest = Option.getOrNull(
         Option.flatMap(AsyncResult.value(h.queries.history), ({ entries }) => Array.head(entries)),
       );
@@ -143,12 +165,20 @@ export const Dns = Html.component({
             Tabs(h, words, texts, rights, domain, "dns"),
             // Whoever looks for the records here has to know where they are.
             !can("records") &&
-              h.p
+              h.div
                 .class("notice")
                 .children(
-                  Array.isReadonlyArrayEmpty(nameservers)
-                    ? own.keptElsewhere
-                    : own.keptAt(format.list(Array.map(nameservers, format.host))),
+                  h.p(
+                    Array.isReadonlyArrayEmpty(nameservers)
+                      ? own.keptElsewhere
+                      : own.keptAt(format.list(Array.map(nameservers, format.host))),
+                  ),
+                  site !== null &&
+                    h.p(
+                      h.a
+                        .attr("href", hrefOfService(site, "access"))
+                        .children(common.about(texts.services.panel.open, host)),
+                    ),
                 ),
             can("records") &&
               Loaded(h, words, h.queries.zone, ({ isServed, kinds, others }) =>
@@ -272,4 +302,4 @@ export const Dns = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetRecords.layer, ReadHistory.layer]));
+  .pipe(Component.provide([GetRecords.layer, ReadHistory.layer, ListServices.layer]));

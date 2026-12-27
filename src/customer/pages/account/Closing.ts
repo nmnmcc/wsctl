@@ -109,7 +109,10 @@ export const CloseAccount = Html.component({
 })
   .make({
     init: () => null,
-    update: { Closed: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)) },
+    update: {
+      Closed: ($) =>
+        $.run(Leave.make({ to: CustomerRoute.Accounts.href({ search: { closed: "yes" } }) }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, words } = h.reads;
       const { closing: own, owner } = texts.account;
@@ -131,7 +134,7 @@ export const CloseAccount = Html.component({
                 words,
                 CustomerRoute.Account.href(),
                 CloseButton(h, {
-                  props: { subject: null, label: own.title, look: "bad", success: own.done },
+                  props: { subject: null, label: own.title, look: "bad" },
                   onEmit: { Done: () => Message.Closed() },
                 }),
               ),

@@ -13,7 +13,8 @@ import { SpanName, usualSpans } from "#domain/Spans";
 
 import { Button, IconButton } from "./Button.ts";
 import { Input, SearchInput, Select } from "./Control.ts";
-import { Choose, Lasting, PatchAddress } from "./Searching.ts";
+import { Choose } from "./Rereading.ts";
+import { Lasting, PatchAddress } from "./Searching.ts";
 import { Words } from "./Words.ts";
 
 const about = { label: Schema.String, name: Schema.String, value: Schema.UndefinedOr(Schema.String) };

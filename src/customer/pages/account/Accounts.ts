@@ -211,6 +211,8 @@ export const Accounts = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             add === null ? page.title(h.h1) : Heading(h, page.title(h.h1), add),
+            search.closed !== undefined &&
+              h.p.class("notice notice-good").attr("role", "status").children(texts.account.closing.done),
             Front(h, {
               key: "new",
               props: { title: isOpening ? own.add : null, name: "do" },
