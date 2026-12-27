@@ -398,7 +398,7 @@ describe("Domains at their registrar", () => {
             Effect.map(Array.map(({ refused }) => refused)),
           );
         assert.deepStrictEqual(yield* refusedTo(explained), [
-          { rule: "module_refused", detail: "The registry keeps its lock." },
+          { rule: "module_refused", detail: "NameSilo – The registry keeps its lock." },
         ]);
         assert.deepStrictEqual(yield* refusedTo(summarized), [{ rule: "module_refused" }]);
       }),

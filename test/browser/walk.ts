@@ -334,7 +334,8 @@ export const serverOf = Effect.fn("serverOf")(function* () {
   return at(`/services/${id}`);
 });
 
-const firstUnpaid = Effect.fnUntraced(function* (customer: BrowserContext) {
+/** An invoice that the customer has not paid. */
+export const firstUnpaid = Effect.fnUntraced(function* (customer: BrowserContext) {
   const found = yield* asked(() => customer.request.get(at("/api/invoices?status=unpaid")));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.head(entries));

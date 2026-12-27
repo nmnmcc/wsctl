@@ -59,12 +59,13 @@ import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Authority } from "./modules/Authority.ts";
 import type { Connector } from "./modules/Connector.ts";
 import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
-import { isModuleError, type ModuleError } from "./modules/ModuleError.ts";
+import { isModuleError, type ModuleError, ofSystem } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
 import { Occasion } from "./Occasion.ts";
 import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
+import { Reach } from "./security/Reach.ts";
 import { Vault } from "./security/Vault.ts";
 
 const Stored = Schema.Struct({
@@ -119,10 +120,15 @@ const jsonOf = (settings: ModuleSettings) =>
     Effect.orDie,
   );
 
+/** The settings that are addresses, for which the secrets are. */
+const placesIn = (fields: Module["fields"]) => Array.filter(fields, ({ input }) => input._tag === "Address");
+
+const isGiven = (value: Schema.Json | undefined): boolean => value !== undefined && value !== null && value !== "";
+
 /**
  * Checks settings with the schema of their module, and answers with them as
  * they are stored. What is wrong is refused with the names of the settings,
- * which the module has in every language.
+ * which the module has in every language, and so is an address to which nothing would ever go.
  */
 const checked = Effect.fnUntraced(function* (
   { fields, settings: schema }: Pick<Module, "fields" | "settings">,
@@ -138,12 +144,14 @@ const checked = Effect.fnUntraced(function* (
             return first === "settings" && setting !== undefined ? Result.succeed(setting) : Result.failVoid;
           }),
         );
-        const named = Array.filterMap(fields, ({ label, name }) =>
-          Array.contains(wrong, name) ? Result.succeed(labelOf(label, name, language)) : Result.failVoid,
-        );
+        const meant = Array.filter(fields, ({ name }) => Array.contains(wrong, name));
+        const missing = Array.filter(meant, ({ name }) => !isGiven(given[name]));
+        // What is missing is named first, and what is there but wrong once nothing is missing.
+        const isWhole = Array.isReadonlyArrayEmpty(missing) && Array.isReadonlyArrayNonEmpty(meant);
+        const named = Array.map(isWhole ? meant : missing, ({ label, name }) => labelOf(label, name, language));
         return Effect.fail(
           new Refused({
-            rule: "module_settings_incomplete",
+            rule: isWhole ? "module_settings_unfit" : "module_settings_incomplete",
             ...(Array.isReadonlyArrayNonEmpty(named) ? { detail: format.list(named) } : {}),
           }),
         );
@@ -153,6 +161,19 @@ const checked = Effect.fnUntraced(function* (
   const { settings } = yield* Schema.encodeEffect(codec)(whole).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(WithSettings)),
     Effect.orDie,
+  );
+  const { hindranceOf } = yield* Reach;
+  yield* Effect.forEach(
+    placesIn(fields),
+    Effect.fnUntraced(function* ({ label, name }) {
+      const entered = settings[name];
+      const address = Predicate.isString(entered) ? URL.parse(entered) : null;
+      const hindrance = address === null ? null : yield* hindranceOf(address);
+      if (hindrance === null) return undefined;
+      const { language } = yield* inquiry(officeWording);
+      return yield* new Refused({ rule: hindrance, detail: labelOf(label, name, language) });
+    }),
+    { discard: true },
   );
   return settings;
 });
@@ -170,7 +191,7 @@ type Before = Option.Option<Account & { readonly merchant: Merchant | null }>;
  * were entered for.
  */
 const completed = (before: Before, given: Schema.JsonObject, module: Module) => {
-  const places = Array.filter(module.fields, ({ input }) => input._tag === "Address");
+  const places = placesIn(module.fields);
   const kept = Option.match(
     Option.filter(before, ({ settings }) => Array.every(places, ({ name }) => settings[name] === given[name])),
     { onNone: Record.empty<string, Schema.Json>, onSome: ({ settings }) => settings },
@@ -203,9 +224,21 @@ const trials = {
 type MerchantOf<Opened> = (opened: Opened) => Gateway["merchant"];
 const nobodySays = () => undefined;
 
+/** Has a failure say which system it was that did not do it, unless it does already. */
+const naming =
+  (module: string) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.catchIf(effect, isModuleError, (error) =>
+      error.system === undefined
+        ? Effect.flatMap(nameOf(module), (system) => Effect.fail(ofSystem(error, system)))
+        : Effect.fail(error),
+    );
+
 /** Says whether there was something to try. */
-const tried = (trial: Effect.Effect<void, ModuleError> | undefined): Effect.Effect<boolean, ModuleError> =>
-  trial === undefined ? Effect.succeed(false) : Effect.as(ConnectionTests.step("access", trial), true);
+const tried = (name: ModuleName, trial: Effect.Effect<void, ModuleError> | undefined) =>
+  trial === undefined
+    ? Effect.succeed(false)
+    : Effect.as(ConnectionTests.step("access", trial).pipe(naming(name)), true);
 
 const nothingMore = () => Effect.void;
 
@@ -278,7 +311,7 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   const [took, isTested] = yield* Effect.timed(
     Option.match(opened, {
       onNone: () => Effect.succeed(false),
-      onSome: (account) => Effect.tap(tried(trialOf(account)), fits(account)),
+      onSome: (account) => Effect.tap(tried(name, trialOf(account)), fits(account)),
     }),
   );
   const found = yield* Option.match(Option.flatMapNullishOr(opened, merchantOf), {
@@ -904,8 +937,10 @@ export const answerIn = (cause: Cause.Cause<unknown>): string | null => {
 };
 
 /** Keeps in the log what a module was asked to do and how that went, with what it was about. */
-export const logged = (module: string, action: string, request: string, concern: Concern) =>
-  noted({ module, action, request }, concern, answerIn);
+export const logged =
+  (module: string, action: string, request: string, concern: Concern) =>
+  <A, E, R>(call: Effect.Effect<A, E, R>) =>
+    call.pipe(noted({ module, action, request }, concern, answerIn), naming(module));
 
 const testOf = Effect.fnUntraced(function* <Nature, Opened>(
   record: AccountKind,
@@ -916,16 +951,17 @@ const testOf = Effect.fnUntraced(function* <Nature, Opened>(
 ) {
   const module = yield* moduleIn(modules, name);
   const { settings } = yield* Effect.fromOption(yield* settingsOf(`${record}:${name}`), () => new NotFound());
-  return yield* stepsOf(yield* module.open(settings), trialOf, merchantOf);
+  return yield* stepsOf(name, yield* module.open(settings), trialOf, merchantOf);
 });
 
 /** Asks an account that is open whether it works, and whose it is if it says so. Answers whether there was something to ask. */
 const stepsOf = Effect.fnUntraced(function* <Opened>(
+  name: ModuleName,
   opened: Opened,
   trialOf: TrialOf<Opened>,
   merchantOf: MerchantOf<Opened>,
 ) {
-  const isTried = yield* tried(trialOf(opened));
+  const isTried = yield* tried(name, trialOf(opened));
   const merchant = merchantOf(opened);
   // Whoever does not say whose account it is works all the same.
   if (isTried && merchant !== undefined) {
@@ -953,7 +989,7 @@ export const attempt = Effect.fn("Modules.attempt")(function* (
   ) {
     const module = yield* moduleIn(modules, name);
     const settings = yield* completed(yield* settingsOf(`${kind}:${name}`), given, module);
-    return yield* stepsOf(yield* module.open(settings), trialOf, merchantOf);
+    return yield* stepsOf(name, yield* module.open(settings), trialOf, merchantOf);
   });
   const attempts = {
     gateway: () => those(registry.gateway, trials.gateway, Struct.get("merchant")),

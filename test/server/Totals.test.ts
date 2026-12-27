@@ -42,7 +42,7 @@ const received = (id: CustomerId, amount: number, invoices: ReadonlyArray<Invoic
       invoices: World.sharing(invoices),
       reference,
       paidOn: World.begin,
-      gateway: "Bank",
+      gateway: { other: "Bank" },
       fee: Amount.Amount.make(30),
       note: "",
     }),

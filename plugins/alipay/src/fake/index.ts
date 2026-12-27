@@ -34,6 +34,8 @@ export interface Fake {
   >;
   /** Pays a trade as the customer would in Alipay's app, and gives the notification that Alipay then sends. */
   readonly pay: (trade: string) => Effect.Effect<Gateway.Notification>;
+  /** Closes a trade that nobody has paid in time, as Alipay does. */
+  readonly end: (trade: string) => Effect.Effect<void>;
 }
 
 const appId = "9021000000000001";
@@ -294,5 +296,6 @@ export const make: Effect.Effect<Fake, never, Signature.Signature> = Effect.gen(
       ),
     ),
     pay,
+    end: (number) => change(number, (open) => ({ ...open, status: "TRADE_CLOSED" })),
   };
 });

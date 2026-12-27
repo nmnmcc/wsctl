@@ -703,7 +703,8 @@ A payment has a reference, and the same reference of the same payment provider i
 told. For money that comes without a payment provider, staff use **Record payment** on the page of the invoice. The
 amount is what is still open, and what is more than that becomes credit. The same rule protects you from entering one
 transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Cash and
-cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number.
+cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number. A
+program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
 becomes credit, and to whom the mail goes. The arrow beside the button has the kept payment methods of the customer, to

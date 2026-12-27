@@ -35,7 +35,7 @@ export const registrarViews = [
   HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
   /** Where the names below the domain lead while it uses the name servers of the registrar. An extra of the domain. */
   HttpApiEndpoint.get("records", "/domains/:id/records", { params, success: ZoneView, error }),
-  /** The same as a zone file, which other name servers read. */
+  /** The records of the domain as a zone file, which other name servers read. */
   HttpApiEndpoint.get("zoneFile", "/domains/:id/records/file", {
     params,
     success: Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/dns" })),
@@ -48,7 +48,7 @@ export const registrarViews = [
     success: Schema.Array(Compared),
     error,
   }),
-  /** To whom the mail of the domain goes on. An extra of the domain. */
+  /** The addresses to which the mail of the domain goes on. An extra of the domain. */
   HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: ForwardingView, error }),
   /** The name servers below the domain, whose addresses the registry tells. */
   HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
@@ -56,7 +56,7 @@ export const registrarViews = [
   HttpApiEndpoint.get("signing", "/domains/:id/signing", { params, success: Signing, error }),
 ] as const;
 
-/** Does the same with each of these domains, as with each alone, and tells how it went with each. */
+/** Changes many domains in the same way, as each alone, and tells how it went with each. */
 export const changeMany = HttpApiEndpoint.post("changeMany", "/domains/many", {
   payload: Schema.Struct({ ids: ManyDomains, change: DomainsChange }),
   success: Schema.Array(DomainOutcome),
@@ -138,7 +138,7 @@ export const release = HttpApiEndpoint.post("release", "/domains/:id/release", {
 /** Has the registry delete it before it expires. */
 export const remove = HttpApiEndpoint.post("remove", "/domains/:id/removal", { params, error }).middleware(Confirmed);
 
-/** Only wsctl keeps it, and renews the domain at the registrar or does not. */
+/** Says whether the domain is renewed by itself. Only wsctl keeps that, and renews it at the registrar or does not. */
 export const setAutoRenew = HttpApiEndpoint.put("setAutoRenew", "/domains/:id/renewal", {
   params,
   payload: Schema.Struct({ isAutomatic: Schema.Boolean }),

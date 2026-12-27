@@ -117,6 +117,7 @@ export type FollowUpMail = typeof FollowUpMail.Type;
 export const FollowUpMailFilter = Schema.Struct({
   before: Schema.optionalKey(MailId),
   state: Schema.optionalKey(FollowUpState),
+  /** Only those that somebody has answered. */
   only: Schema.optionalKey(Schema.Literal("answered")),
 });
 export type FollowUpMailFilter = typeof FollowUpMailFilter.Type;

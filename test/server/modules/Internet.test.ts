@@ -146,12 +146,9 @@ layer(real, { excludeTestServices: true })("Registries on the internet", (test) 
         assert.strictEqual(rdap.reason, "Unreachable");
         assert.include(rdap.detail, barred);
         // Nor is one on the internet asked without encryption, to which a registry may redirect.
-        for (const address of [
-          "http://8.8.8.8/",
-          "http://127.1/",
-          "https://2130706433/",
-          "https://[::ffff:127.0.0.1]/",
-        ])
+        const open = yield* Effect.flip(registries.rdap(new URL("http://8.8.8.8/"), name));
+        assert.include(open.detail, "the address has no https://");
+        for (const address of ["http://127.1/", "https://2130706433/", "https://[::ffff:127.0.0.1]/"])
           assert.include((yield* Effect.flip(registries.rdap(new URL(address), name))).detail, barred, address);
         assert.deepStrictEqual(heard, []);
       }),

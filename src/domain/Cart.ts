@@ -1,5 +1,5 @@
 /** What someone is about to order. */
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Answers } from "./CustomFields.ts";
@@ -11,6 +11,7 @@ import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SshKey } from "./SshKey.ts";
 import { HostName, isInternational, likelyLanguage, Line, NameLanguage } from "./Text.ts";
+import { usually } from "./Usual.ts";
 import { DomainExtra, DomainKind } from "./Vocabulary.ts";
 
 const isUnique = (items: ReadonlyArray<unknown>): boolean => new Set(items).size === items.length;
@@ -23,7 +24,7 @@ export const Nameservers = Schema.Array(HostName).check(
 export const Quantity = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 }));
 
 /** One of something, unless somebody wants more. */
-const howMany = Quantity.pipe(Schema.withDecodingDefaultKey(Effect.succeed(Quantity.make(1))));
+const howMany = Quantity.pipe(usually(Quantity.make(1)));
 
 /** An add-on that is ordered together with the product that it is for. */
 export const CartAddon = Schema.Struct({ productId: ProductId, quantity: howMany });
@@ -40,12 +41,12 @@ export const extrasOf = <S extends Schema.Top & { readonly Type: CartAddon }>(ad
 export const CartProduct = Schema.Struct({
   productId: ProductId,
   /** The service that it is for, if it is an add-on for one that there is already. It decides on the cycle and the domain. */
-  parentId: Schema.NullOr(ServiceId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  parentId: Schema.NullOr(ServiceId).pipe(usually(null)),
   quantity: howMany,
   cycle: Cycle,
-  domain: Schema.NullOr(HostName).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
-  choices: Choices.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  addons: extrasOf(CartAddon).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  domain: Schema.NullOr(HostName).pipe(usually(null)),
+  choices: Choices.pipe(usually([])),
+  addons: extrasOf(CartAddon).pipe(usually([])),
   /** The answers to the custom fields of the product. */
   answers: Schema.optionalKey(Answers),
   /** The key that gets into a server. Without one there is only the password, which wsctl chooses. */
@@ -150,17 +151,17 @@ export const isOrderable = [
 
 /** Everything of a cart that is left out is not ordered. */
 export const Cart = Schema.Struct({
-  products: Schema.Array(CartProduct).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  domains: Schema.Array(CartDomain).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  products: Schema.Array(CartProduct).pipe(usually([])),
+  domains: Schema.Array(CartDomain).pipe(usually([])),
   /** Domains of the customer that shall be paid for in advance. */
-  renewals: Schema.Array(CartRenewal).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  renewals: Schema.Array(CartRenewal).pipe(usually([])),
   /** Services of the customer that shall be paid for one period more. */
-  renewedServices: Schema.Array(ServiceId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  renewedServices: Schema.Array(ServiceId).pipe(usually([])),
   /**
    * Domains that shall be paid for in advance by their names. They need not be the customer's: whoever has them gets the
    * years once they are paid, and nobody learns who that is.
    */
-  renewedNames: Schema.Array(NamedRenewal).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  promotion: Schema.NullOr(PromotionCode).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  renewedNames: Schema.Array(NamedRenewal).pipe(usually([])),
+  promotion: Schema.NullOr(PromotionCode).pipe(usually(null)),
 }).check(...isOrderable);
 export type Cart = typeof Cart.Type;

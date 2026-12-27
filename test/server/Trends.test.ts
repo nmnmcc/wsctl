@@ -217,7 +217,7 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
           invoices: World.sharing([invoice.id]),
           reference: "t1",
           paidOn: World.begin,
-          gateway: "Bank",
+          gateway: { other: "Bank" },
           fee: Amount.zero,
           note: "",
         }),

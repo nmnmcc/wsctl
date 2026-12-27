@@ -49,6 +49,8 @@ export interface Fake {
   readonly waiting: Effect.Effect<ReadonlyArray<Waiting>>;
   /** Pays a trade, or tells of its payment once more, as WeChat Pay does until it is taken. */
   readonly pay: (trade: string) => Effect.Effect<Gateway.Notification>;
+  /** Closes a trade that nobody has paid in time, as WeChat Pay does. */
+  readonly end: (trade: string) => Effect.Effect<void>;
 }
 
 /** What tests do besides. */
@@ -621,6 +623,14 @@ export const channel = Effect.fnUntraced(function* (options: Options) {
       ),
     ),
     pay,
+    end: (number) =>
+      Ref.update(book, ({ refunds, trades }) => {
+        const trade = trades.get(number);
+        return {
+          refunds,
+          trades: trade === undefined ? trades : new Map(trades).set(number, { ...trade, state: "CLOSED" }),
+        };
+      }),
     refunds: Effect.map(Ref.get(book), ({ refunds }) =>
       Array.map(Array.fromIterable(refunds.values()), ({ amount, id, status }) => ({ id, amount, status })),
     ),

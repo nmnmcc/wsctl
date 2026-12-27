@@ -20,6 +20,7 @@ import { owedOf } from "#localization/Sums";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { Payment } from "./Payment.ts";
 import { ShareForm } from "./ShareForm.ts";
 
@@ -33,7 +34,8 @@ class AwaitJointPayment extends UiHttpApi.QueryService<AwaitJointPayment>()("cus
   ...queries,
   group: "billing",
   endpoint: "jointPayment",
-  refetchInterval: (result) => (AsyncResult.isSuccess(result) && result.value.ways === null ? undefined : "5 seconds"),
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && (result.value.ways === null || result.value.lastFailed) ? undefined : "5 seconds",
 }) {}
 
 const Message = UiSchema.TaggedEnum({ Begun: {}, Paid: {} });
@@ -73,13 +75,12 @@ export const JointPayment = Html.component({
       const { payment } = search;
 
       /** What became of the last attempt, or why nothing is to be paid any more. */
-      const notice = ({ invoices, ways }: JointPaymentView) => {
+      const notice = ({ invoices, lastFailed, ways }: JointPaymentView) => {
         if (ways !== null) {
-          return payment === undefined
-            ? null
-            : h.p
-                .class("notice", payment === "failed" ? "notice-bad" : "notice-warn")
-                .children(payment === "failed" ? invoice.failed : invoice.pending);
+          const outcome = outcomeOf(payment, { lastFailed });
+          return (
+            outcome !== null && OutcomeNotice(h, texts, { outcome, again: CustomerRoute.JointPayment.href({ params }) })
+          );
         }
         if (Array.some(invoices, ({ hold }) => isPaying(hold))) {
           return h.p.class("notice").children(invoice.awaited);
@@ -91,8 +92,8 @@ export const JointPayment = Html.component({
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {
         const { balance, id, invoices, ways } = joint;
-        // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-        const isOpen = ways !== null && payment !== "pending";
+        // Whoever waits for a payment shall not pay twice without meaning to.
+        const isOpen = ways !== null && outcomeOf(payment, joint) !== "pending";
         const unpaid = Array.filter(invoices, ({ status }) => status === "unpaid");
         const Invoices = Part(
           h,

@@ -78,7 +78,10 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.Array(DownloadEntry),
       error,
     }),
-    /** Only who may change domains can stop the renewal of one with it. */
+    /**
+     * Cancels a service, at once or at the end of what is paid for. Only who may change domains can stop the renewal
+     * of one with it.
+     */
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error })
       .annotate(NeedsOfCustomer, "services.change")
       .middleware(Confirmed),
@@ -139,7 +142,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     }).annotate(NeedsOfCustomer, "services.change"),
     /** How much of the service is used, as its panel told last, and how much it was in the last twelve months. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: UsageHistory, error }),
-    /** The same day by day as a CSV file, in the language of whoever asks. */
+    /** What the service has used day by day as a CSV file, in the language of whoever asks. */
     HttpApiEndpoint.get("usageFile", "/services/:id/usage/file", { params, success: csv, error }),
     /** Asks the panel at once how much is used. */
     HttpApiEndpoint.post("readUsage", "/services/:id/usage", { params, error: limited })
@@ -277,7 +280,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params: { ...params, pass: PassId },
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
-    /** The password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
+    /** Shows the password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
     HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
       params,
       success: ShownPassword,
@@ -311,7 +314,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: OwnPlans,
       error,
     }).annotate(NeedsOfCustomer, "services.change"),
-    /** What a change costs. Nothing is ordered. */
+    /** Works out what a change of the service costs. Nothing is ordered. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
       payload: ServiceChange,

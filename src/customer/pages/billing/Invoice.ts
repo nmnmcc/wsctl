@@ -36,6 +36,7 @@ import { ChargeDay } from "./ChargeDay.ts";
 import { Moves } from "./Moves.ts";
 import { ObjectionForm } from "./Objection.ts";
 import { OpenLinks } from "./OpenLinks.ts";
+import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { isLate, StandingOf } from "./Owed.ts";
 import { AwaitPayment, canBePaid, GetInvoice } from "./OwnInvoice.ts";
 import { payLink } from "./PayLink.ts";
@@ -92,8 +93,8 @@ export const Invoice = Html.component({
       const notice = (invoice: OwnInvoiceView) => {
         if (invoice.hold === "Payment") return h.p.class("notice").children(own.awaited);
         if (invoice.status !== "unpaid") return null;
-        if (payment === "pending") return h.p.class("notice notice-warn").children(own.pending);
-        if (payment === "failed") return h.p.class("notice notice-bad").children(own.failed);
+        const outcome = outcomeOf(payment, invoice);
+        if (outcome !== null) return OutcomeNotice(h, texts, { outcome, again: payLink(invoice.id) });
         return invoice.hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(own.noWay);
       };
 
@@ -118,8 +119,8 @@ export const Invoice = Html.component({
         const isUnpaid = status === "unpaid";
         const isCancelled = status === "cancelled";
         const late = isLate(words, invoice);
-        // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-        const isPayable = canBePaid(invoice) && payment !== "pending";
+        // Whoever waits for a payment shall not pay twice without meaning to.
+        const isPayable = canBePaid(invoice) && outcomeOf(payment, invoice) !== "pending";
         // An objection is a ticket, and not everyone who sees the invoices may write one.
         const mayWrite = visit.session !== null && mayAccess(visit.session, "support");
         const objectable = mayWrite && objecting?._tag === "Possible" ? objecting : null;

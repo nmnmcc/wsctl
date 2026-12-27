@@ -21,6 +21,7 @@ export type { Balance, Holdings, Movement, NextPayout } from "#domain/Balances";
 export type { Payee } from "#domain/BankTransfers";
 export type { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
 export { CustomerId, PayableId } from "#domain/Ids";
+export type { MoneyMoved } from "#domain/MoneyMoved";
 export type { Merchant } from "#domain/Modules";
 export { type Element, type FailureCause, Month, type StripeLocale } from "#domain/Payments";
 export type {
@@ -49,7 +50,16 @@ export type {
   Taken,
   Visitor,
 } from "#server/modules/Gateway";
-export { cardFrom, failure, localeOf, named, notice, Page, payableIn } from "#server/modules/gateways/Processor";
+export {
+  amongAttempts,
+  cardFrom,
+  failure,
+  localeOf,
+  named,
+  notice,
+  Page,
+  payableIn,
+} from "#server/modules/gateways/Processor";
 
 /**
  * Makes a payment provider.

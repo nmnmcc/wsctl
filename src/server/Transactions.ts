@@ -12,6 +12,8 @@ import {
   type MoneyIn,
   type MoneyOut,
   type MoneyShare,
+  type MoneyWay,
+  nameOfWay,
   type PaymentView,
   type ReceivedPayment,
   sharedOut,
@@ -34,6 +36,7 @@ import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
+import { requireProvider } from "./plugins/Registry.ts";
 import { bankAccountOf, ofCustomer, ofInvoice } from "./Reference.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
@@ -64,13 +67,18 @@ const tell = Effect.fnUntraced(function* (_tag: "PaymentRecorded" | "PayoutRecor
   yield* mailCustomer(customer.id, { _tag, transactionId });
 });
 
+/** What staff note, with the way in one word, as the books have it. */
+type Worded<A extends { readonly gateway: MoneyWay }> = Omit<A, "gateway"> & { readonly gateway: string };
+
+/** The way as the books have it. Whoever names a provider means one that there is, or the one that they have already. */
+const inWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
+  const name = nameOfWay(way);
+  if (Predicate.isString(way) && name !== former) yield* requireProvider(way);
+  return name;
+});
+
 /** Books money that has arrived from the customer, for some invoices or none. */
-export const receive = Effect.fn("Transactions.receive")(function* ({
-  asCredit,
-  invoices,
-  notify,
-  ...payment
-}: MoneyIn) {
+const bookReceived = Effect.fnUntraced(function* ({ asCredit, invoices, notify, ...payment }: Worded<MoneyIn>) {
   const wanted = yield* Effect.forEach(invoices, awaiting);
   const [rest, parts] = sharedOut(payment.amount, wanted);
   if (rest < 0) return yield* Ledger.refuse("shares_exceed_money");
@@ -83,12 +91,20 @@ export const receive = Effect.fn("Transactions.receive")(function* ({
   return id;
 });
 
+export const receive = Effect.fn("Transactions.receive")(function* ({ gateway, ...money }: MoneyIn) {
+  return yield* bookReceived({ ...money, gateway: yield* inWords(gateway) });
+});
+
 /** Books money that was paid to the customer for no invoice. */
-export const payOut = Effect.fn("Transactions.payOut")(function* ({ fromCredit, notify, ...payment }: MoneyOut) {
+const bookPaidOut = Effect.fnUntraced(function* ({ fromCredit, notify, ...payment }: Worded<MoneyOut>) {
   yield* Ledger.checkReference(payment);
   const id = yield* isNew(yield* Ledger.payOut(payment, fromCredit));
   if (notify) yield* tell("PayoutRecorded", id);
   return id;
+});
+
+export const payOut = Effect.fn("Transactions.payOut")(function* ({ gateway, ...money }: MoneyOut) {
+  return yield* bookPaidOut({ ...money, gateway: yield* inWords(gateway) });
 });
 
 /** Books money that has arrived for one invoice. What it does not need becomes credit, as does all of it if it is paid. */
@@ -125,11 +141,11 @@ const paidOnAnother = Effect.fnUntraced(function* ({ allocations, paidOn: wrong 
 const asHanded = (id: TransactionId) => eq(tables.booksHanded.entryId, BookedId.make(id));
 
 /** What has a number keeps it if nobody gives it a name. */
-const referenceOf = (found: Ledger.Transaction, { reference }: TransactionEdit) =>
+const referenceOf = (found: Ledger.Transaction, { reference }: Pick<TransactionEdit, "reference">) =>
   reference === "" ? found.reference : reference;
 
 /** Whether nothing is said of some money but another note. */
-const isSame = (found: Ledger.Transaction, input: TransactionEdit) =>
+const isSame = (found: Ledger.Transaction, input: Worded<TransactionEdit>) =>
   input.fee === found.fee &&
   input.gateway === found.gateway &&
   input.paidOn === found.paidOn &&
@@ -139,9 +155,13 @@ const isSame = (found: Ledger.Transaction, input: TransactionEdit) =>
  * Puts right what was written about money that moved. Of what a processor told or an accountant has, only the note is
  * the staff's own.
  */
-export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId, input: TransactionEdit) {
+export const edit = Effect.fn("Transactions.edit")(function* (
+  id: TransactionId,
+  { gateway, ...noted }: TransactionEdit,
+) {
   const writer = yield* Writer;
   const found = yield* Ledger.movementOf(id);
+  const input = { ...noted, gateway: yield* inWords(gateway, found.gateway) };
   yield* Ledger.checkReference(input);
   const { note, paidOn } = input;
   const reference = referenceOf(found, input);
@@ -181,13 +201,14 @@ const isAnother = Effect.fnUntraced(function* (
  */
 const putRight = Effect.fnUntraced(function* (id: TransactionId, input: TransactionCorrection) {
   const writer = yield* Writer;
-  const { asCredit, amount, invoices, notify, ...noted } = input;
+  const { asCredit, amount, gateway, invoices, notify, ...rest } = input;
   const found = yield* Ledger.movementOf(id);
+  const noted = { ...rest, gateway: yield* inWords(gateway, found.gateway) };
   const isOut = found.amount < 0;
   const isNoted = Predicate.isNotNull(found.adminId);
   const isHanded = isNoted && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0;
   if (!(yield* isAnother(found, input)) && !(isHanded && !isSame(found, noted))) {
-    yield* edit(id, noted);
+    yield* edit(id, { ...rest, gateway });
     if (notify) yield* tell(isOut ? "PayoutRecorded" : "PaymentRecorded", id);
     return id;
   }
@@ -196,8 +217,8 @@ const putRight = Effect.fnUntraced(function* (id: TransactionId, input: Transact
   yield* Ledger.strike(found);
   const anew = { ...noted, amount, reference: referenceOf(found, noted), notify };
   return yield* isOut
-    ? payOut({ ...anew, fromCredit: asCredit })
-    : receive({ ...anew, invoices: Array.map(invoices, (invoice) => ({ id: invoice, amount: null })), asCredit });
+    ? bookPaidOut({ ...anew, fromCredit: asCredit })
+    : bookReceived({ ...anew, invoices: Array.map(invoices, (invoice) => ({ id: invoice, amount: null })), asCredit });
 });
 
 export const correct = Effect.fn("Transactions.correct")(

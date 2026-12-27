@@ -398,7 +398,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: TransactionId,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Changes nothing. It says what such a payment would bring with it. */
+    /** Says what such a payment would bring with it. It changes nothing. */
     HttpApiEndpoint.post("foreseePayment", "/invoices/:id/payments/consequences", {
       params: invoice,
       payload: ReceivedPayment,
@@ -452,7 +452,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: TransactionId,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
-    /** Changes nothing. It says what such a correction would bring with it. */
+    /** Says what such a correction of a payment would bring with it. It changes nothing. */
     HttpApiEndpoint.post("foreseeCorrection", "/transactions/:id/corrections/consequences", {
       params: { id: TransactionId },
       payload: TransactionCorrection,
@@ -569,7 +569,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.NullOr(InvoiceId),
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Changes nothing. It says what such a change of the credit would bring with it. */
+    /** Says what such a change of the credit would bring with it. It changes nothing. */
     HttpApiEndpoint.post("foreseeCredit", "/customers/:id/credit/consequences", {
       params: customer,
       payload: CreditChange,

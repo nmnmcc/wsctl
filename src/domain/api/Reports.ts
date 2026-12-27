@@ -67,7 +67,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
     /** How many rows the file of each of these exports has now. */
     HttpApiEndpoint.get("exportFigures", "/export-figures", { success: Schema.Array(ExportFigure), error }),
-    /** The first rows that an export would have, and how many there are. Nothing is saved. */
+    /** Shows the first rows that an export would have, and how many there are. Nothing is saved. */
     HttpApiEndpoint.post("previewExport", "/exports/preview", {
       payload: ExportContents,
       success: ExportPreview,

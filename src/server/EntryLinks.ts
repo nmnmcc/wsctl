@@ -49,7 +49,7 @@ const seatOf = Effect.fnUntraced(function* (userId: UserId, customerId: Customer
 /** Makes a link into the account for one of those who get into it. */
 export const make = Effect.fn("EntryLinks.make")(function* ({ to, userId }: EntryRequest) {
   const page = to === undefined ? Option.some(CustomerRoute.Home()) : yield* pageBelow(to);
-  return Option.isNone(page) ? yield* new NotFound() : yield* into(page.value, userId);
+  return Option.isNone(page) ? yield* new NotFound({ part: "to" }) : yield* into(page.value, userId);
 });
 
 /** Makes a link to a page of the account, for its owner unless someone else is named. */
@@ -59,7 +59,7 @@ export const into = Effect.fn("EntryLinks.into")(function* (page: CustomerRoute,
   const { now } = yield* Office;
   yield* requireAllowed;
   const id = userId ?? customer.ownerId;
-  if (Option.isNone(yield* seatOf(id, customer.id))) return yield* new NotFound();
+  if (Option.isNone(yield* seatOf(id, customer.id))) return yield* new NotFound({ part: "userId" });
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, validFor);
   yield* writer.insert(tokens).values({ digest, purpose: "enter", userId: id, customerId: customer.id, expiresAt });

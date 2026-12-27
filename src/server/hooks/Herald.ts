@@ -12,6 +12,7 @@ import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
 import { amountOf, type Event, type EventName, fits } from "#domain/Hooks";
 import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import type { Listener } from "#domain/Modules";
 import { convert, type Currency, type Money } from "#domain/Money";
 import { countedDays } from "#domain/Notifications";
 import { statusName } from "#localization/Statuses";
@@ -266,15 +267,18 @@ export const layer = Layer.effect(
     const services = yield* Effect.context<Database | Jobs | Site>();
     const listeners = yield* Listeners;
     const { connector: connectors } = yield* Registry;
-    /** What each plugin listens for by itself, and what each connector does. No two of them have the same name. */
-    const ears = [
-      ...Array.map([...listeners], ([name, { hears }]) => ({ name, hears })),
-      ...Array.map([...connectors.values()], ({ name, nature: { hears } }) => ({ name, hears })),
+    /** What each plugin listens for by itself, and what each connector does. */
+    const ears: ReadonlyArray<{ readonly listener: Listener; readonly hears: ReadonlyArray<string> }> = [
+      ...Array.map([...listeners], ([name, { hears }]) => ({ listener: { as: "plugin", name } as const, hears })),
+      ...Array.map([...connectors.values()], ({ name, nature: { hears } }) => ({
+        listener: { as: "connector", name } as const,
+        hears,
+      })),
     ];
     const toPlugins = ({ activity, customerId, id }: News) =>
       Effect.forEach(
         Array.filter(ears, ({ hears }) => Array.some(hears, (name) => name === activity._tag)),
-        ({ name }) => hear(name, id, customerId),
+        ({ listener }) => hear(listener, activity._tag, id, customerId),
         { discard: true },
       );
     const toHooks = Effect.fnUntraced(function* (news: News) {

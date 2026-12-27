@@ -37,6 +37,8 @@ export const PluginView = Schema.Struct({
       name: ModuleName,
       kind: ModuleKind,
       label: Words,
+      /** What a connector is told of when it has happened. */
+      hears: Schema.Array(EventName),
       ...Failures,
     }),
   ),

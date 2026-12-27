@@ -34,7 +34,7 @@ import { refuse } from "../Ledger.ts";
 import { secretPrefix } from "../modules/Channels.ts";
 import { asked, audit, first, known } from "../Operation.ts";
 import * as Secrets from "../Secrets.ts";
-import { isBarred, Reach } from "../security/Reach.ts";
+import { Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
 import { requireOwn } from "../Staff.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
@@ -64,13 +64,9 @@ const addressOf = (destination: Destination): URL | null => {
  * which nothing would ever go learns it now, and not from the first event.
  */
 const seal = Effect.fnUntraced(function* (destination: Destination) {
-  const { admits, isWider } = yield* Reach;
   const address = addressOf(destination);
-  if (address !== null) {
-    const isEncrypted = address.protocol === "https:";
-    if (!isWider && !isEncrypted) return yield* refuse("hook_not_encrypted");
-    if (isBarred(admits, address.hostname, isEncrypted)) return yield* refuse("hook_out_of_reach");
-  }
+  const hindrance = address === null ? null : yield* Reach.use(({ hindranceOf }) => hindranceOf(address));
+  if (hindrance !== null) return yield* refuse(hindrance);
   const text = yield* Effect.orDie(encode(destination));
   return yield* Vault.use((vault) => vault.seal("hook", Redacted.make(text)));
 });

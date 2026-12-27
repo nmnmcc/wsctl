@@ -1,5 +1,5 @@
 /** Discounts for a code, as staff edit them. */
-import { Array, Effect, Predicate, Schema, SchemaTransformation, String, Struct } from "effect";
+import { Array, Predicate, Schema, SchemaTransformation, String, Struct } from "effect";
 
 import { Amount, sum, times, zero } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
@@ -12,6 +12,7 @@ import { expects, fitting } from "./Problem.ts";
 import { CountryCode, CurrencyCode, Extension, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { normalized } from "./Unicode.ts";
+import { usually } from "./Usual.ts";
 import { DomainKind } from "./Vocabulary.ts";
 
 /** A code as customers type it, in capitals of any width. */
@@ -57,16 +58,16 @@ export const PromotionInput = Schema.Struct({
    * With it, the promotion is for domains and for no products. It lowers what the order costs, and neither renewals nor
    * names for which the registry asks more.
    */
-  domains: Schema.NullOr(DomainsInPromotion).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  domains: Schema.NullOr(DomainsInPromotion).pipe(usually(null)),
   startsOn: Schema.NullOr(CalendarDate),
   endsOn: Schema.NullOr(CalendarDate),
   maxUses: Schema.NullOr(Count),
   oncePerCustomer: Schema.Boolean,
   newCustomersOnly: Schema.Boolean,
   /** Whether only those can use it who have an active service. */
-  presentCustomersOnly: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  presentCustomersOnly: Schema.Boolean.pipe(usually(false)),
   /** The groups whose customers can use it; none means all. */
-  groups: Schema.UniqueArray(CustomerGroupId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  groups: Schema.UniqueArray(CustomerGroupId).pipe(usually([])),
   notes: Notes,
 }).check(ordered);
 export type PromotionInput = typeof PromotionInput.Type;

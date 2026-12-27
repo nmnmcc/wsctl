@@ -95,7 +95,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: Refusals(CustomerId),
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
-    /** Changes nothing. It says what customers would pay in another group, or in none, and which terms would end. */
+    /** Says what customers would pay in another group, or in none, and which terms would end. It changes nothing. */
     HttpApiEndpoint.post("foreseeGrouping", "/customer-groupings/consequences", {
       payload: Schema.Struct({ customers: some(CustomerId), groupId: Regrouping.fields.groupId }),
       success: Schema.Array(Regrouped),
@@ -165,7 +165,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     })
       .annotate(NeedsOfStaff, "customers.close")
       .middleware(Confirmed),
-    /** Changes nothing. It says what would come of closing the account like this, or why it would be refused. */
+    /** Says what would come of closing the account like this, or why it would be refused. It changes nothing. */
     HttpApiEndpoint.post("foreseeClosure", "/customers/:id/closure/consequences", {
       params,
       payload: Closure,
@@ -183,7 +183,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: AccountComparison,
       error,
     }),
-    /** Changes nothing. It says what would come of making one account of the two, or why it would be refused. */
+    /** Says what would come of making one account of the two, or why it would be refused. It changes nothing. */
     HttpApiEndpoint.post("foreseeMerger", "/customers/:id/merger/consequences", {
       params,
       payload: AccountMerger,

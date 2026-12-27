@@ -32,7 +32,7 @@ export class OrdersApi extends HttpApiGroup.make("orders")
     HttpApiEndpoint.get("list", "/orders", { query: OrderFilter, success: Page(OrderEntry), error }),
     /** How many orders the account has in each part of that list, and the services and domains that they can be for. */
     HttpApiEndpoint.get("summary", "/orders/summary", { success: OrderSummary, error }),
-    /** The same list for a spreadsheet. */
+    /** The orders of the account as a file for a spreadsheet. */
     HttpApiEndpoint.get("file", "/orders/file", { query: OrderSelection, success: csv, error }),
     /** Orders what is in the cart, and answers with the invoice to pay. */
     HttpApiEndpoint.post("place", "/orders", { payload: Placement, success: Placed, error: limited })

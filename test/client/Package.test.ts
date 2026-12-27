@@ -73,8 +73,8 @@ layer(services, { timeout: "3 minutes" })("The package of the client", (test) =>
       assert.strictEqual(manifest.version, packageJson.version);
 
       const write = (name: string, text: string) => files.writeFileString(`${folder}/${name}`, text);
-      const [readme = "", values = "", ticket = ""] = yield* examplesIn("packages/client/README.md");
-      const [bill = "", solve = ""] = yield* examplesIn("docs/api.md");
+      const [readme = "", values = "", quotes = "", ticket = ""] = yield* examplesIn("packages/client/README.md");
+      const [bill = "", unpaid = "", solve = ""] = yield* examplesIn("docs/api.md");
       yield* write("package.json", '{ "type": "module" }');
       yield* write(
         "tsconfig.json",
@@ -82,8 +82,10 @@ layer(services, { timeout: "3 minutes" })("The package of the client", (test) =>
       );
       yield* write("readme.ts", readme);
       yield* write("values.ts", values);
+      yield* write("quotes.ts", quotes);
       yield* write("ticket.ts", ticket);
       yield* write("bill.ts", bill);
+      yield* write("unpaid.ts", unpaid);
       yield* write("solve.ts", solve);
       // It compiles only if the types are known.
       yield* write(

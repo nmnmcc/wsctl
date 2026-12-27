@@ -57,6 +57,7 @@ export const billing: CustomerTexts["billing"] = {
     issuer: "発行元",
     pay: "お支払い",
     pending: "入金待ち",
+    payAgain: "もう一度支払う",
     awaited: "入金待ち、数日かかる場合あり",
     failed: "お支払いに失敗しました",
     payAmount: (amount: string) => `${amount} を支払う`,

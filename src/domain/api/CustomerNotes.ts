@@ -18,7 +18,7 @@ export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
      * The notes that staff write about a customer, those that stick first. The pages of the customer do not show them.
      */
     HttpApiEndpoint.get("list", "/customers/:id/notes", { params, success: Schema.Array(NoteView), error }),
-    /** Whoever sees something of a customer sees what sticks to it. */
+    /** The notes that stick to a customer, which whoever sees something of the customer sees. */
     HttpApiEndpoint.get("sticky", "/customers/:id/sticky-notes", {
       params,
       success: Schema.Array(NoteView),
