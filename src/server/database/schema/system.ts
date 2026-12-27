@@ -632,6 +632,8 @@ export const backupPlan = snakeCase.table(
     id: boolean().primaryKey().default(true),
     storeId: storeOf(),
     sftp: json(SftpTarget),
+    /** The operator makes copies in another way, and wsctl none. */
+    isElsewhere: boolean().notNull().default(false),
     keepDays: integer().notNull(),
     /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
     privateKey: bytes(),
@@ -646,6 +648,7 @@ export const backupPlan = snakeCase.table(
   (t) => [
     check("backup_plan_one", sql`${t.id}`),
     check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
+    check("backup_plan_elsewhere", sql`NOT ${t.isElsewhere} OR (${t.storeId} IS NULL AND ${t.sftp} IS NULL)`),
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],
 );

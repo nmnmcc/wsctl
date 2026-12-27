@@ -422,7 +422,11 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
   const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
-  const ways = yield* Payments.forOrder(customer, total, isAgreed);
+  // Whoever does not know of the credit chooses by the whole sum, and everybody else by what it leaves.
+  const due = Amount.subtract(total, yield* Invoices.creditAtOnce(total));
+  const ways = Array.flatten(
+    yield* Effect.forEach([total, due], (amount) => Payments.forOrder(customer, amount, isAgreed)),
+  );
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
   const { invoice, order } = yield* enter(priced, {
     ...placement,

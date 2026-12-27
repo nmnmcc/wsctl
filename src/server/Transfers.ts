@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Stream } from "effect";
 import { TransferColumn, type TransferFile } from "#domain/Affiliates";
 import { isIban } from "#domain/Electronic";
 import type { Cell } from "#domain/Reports";
-import { companyAccount, companyCountry } from "#domain/Settings";
+import { companyCountry } from "#domain/Settings";
 
 import * as Affiliates from "./Affiliates.ts";
 import { encode } from "./Csv.ts";
@@ -12,6 +12,7 @@ import * as Sepa from "./documents/Sepa.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
+import * as OwnAccount from "./OwnAccount.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
@@ -21,7 +22,7 @@ const saying = (reference: string, company: string) => (reference === "" ? compa
 /** The transfers to some affiliates as an order for the bank. */
 export const sepa = Effect.fn("Transfers.sepa")(function* ({ affiliates, amounts, paidOn, reference }: TransferFile) {
   const { settings, today } = yield* Office;
-  const own = companyAccount(settings);
+  const own = yield* OwnAccount.paying(settings);
   const transfers = yield* Affiliates.transfers({ affiliates, amounts });
   const areSepa = Array.every(
     transfers,

@@ -19,6 +19,11 @@ export type LostSecrets = typeof LostSecrets.Type;
 export const Finding = Schema.TaggedUnion({
   /** What cannot be read any more, as the key that has sealed it is not in `WSCTL_SECRET_KEY`. */
   SecretsLost: { secrets: Schema.NonEmptyArray(LostSecrets) },
+  /**
+   * There is no backup of the last day, on which all invoices and customers hang. Either wsctl was to make one, or nobody
+   * has said where they go.
+   */
+  BackupLate: { isPlanned: Schema.Boolean, madeAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** A server that does not take connections where wsctl looks at it every minute, and since when. */
   ServerSilent: {
     id: ServerId,
@@ -65,8 +70,6 @@ export const Finding = Schema.TaggedUnion({
   ClocksApart: { seconds: Schema.Int },
   /** A registrar or payment provider that is in use but does nothing real. */
   TestMode: { module: Schema.String },
-  /** wsctl is to make a backup every day, and has not for longer than that. */
-  BackupLate: { madeAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** Those who may do everything and sign in with a password alone. */
   OneStepOnly: { admins: Schema.Int },
 });
@@ -169,6 +172,7 @@ export const Step = Schema.Literals([
   "product",
   "registrar",
   "extensions",
+  "backups",
   "colleagues",
   "order",
 ]);
@@ -178,7 +182,16 @@ export type Step = typeof Step.Type;
 export const RequiredStep = Schema.Literals(["company", "mail", "payment", "product"]);
 export type RequiredStep = typeof RequiredStep.Type;
 
-export const StepState = Schema.Struct({ step: Step, isDone: Schema.Boolean });
+/** What of the company has to be known before anybody can become a customer. */
+export const Lacking = Schema.Literals(["companyAddress", "companyEmail"]);
+export type Lacking = typeof Lacking.Type;
+
+export const StepState = Schema.Struct({
+  step: Step,
+  isDone: Schema.Boolean,
+  /** What is missing, if only a part of it is. */
+  lacks: Schema.Array(Lacking),
+});
 export type StepState = typeof StepState.Type;
 
 export const isRequired: (step: Step) => step is RequiredStep = Schema.is(RequiredStep);

@@ -214,11 +214,22 @@ layer(services)("A page", (test) => {
       const without = yield* shown;
       assert.include(without, "Mail server");
       assert.notInclude(without, "No mail server;");
-      assert.include(without, '<a href="/admin/backups">Set up backups</a>');
+      const problem = "No backup is set up; all invoices and customers are on one disk";
+      assert.include(without, problem);
+
+      // Whoever makes them in another way is not told again, but still finds the way to those of wsctl.
+      const savedAt = DateTime.makeUnsafe("2025-01-15T03:00:00Z");
+      yield* operation(
+        Writer.use((writer) => writer.insert(backupPlan).values({ isElsewhere: true, keepDays: 14, savedAt })),
+      );
+      const elsewhere = yield* shown;
+      assert.notInclude(elsewhere, problem);
+      assert.include(elsewhere, '<a href="/admin/backups">Set up backups</a>');
 
       yield* operation(
         Writer.use((writer) =>
-          writer.insert(backupPlan).values({
+          writer.update(backupPlan).set({
+            isElsewhere: false,
             sftp: {
               _tag: "Sftp",
               host: HostName.make("backup.example"),
@@ -227,8 +238,6 @@ layer(services)("A page", (test) => {
               directory: "",
               hostKey: "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
             },
-            keepDays: 14,
-            savedAt: DateTime.makeUnsafe("2025-01-15T03:00:00Z"),
           }),
         ),
       );

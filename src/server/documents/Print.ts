@@ -100,6 +100,9 @@ const canvasOf = (doc: PDFKit.PDFDocument): Canvas => {
     rule: ({ color, width }, x, until, y) => {
       doc.lineWidth(width).strokeColor(color).moveTo(x, y).lineTo(until, y).stroke();
     },
+    shape: (outlines, color) => {
+      doc.path(outlines).fill(color);
+    },
     picture: (picture, x, y, width, height) => {
       doc.image(picture, x, y, { fit: [width, height] });
     },

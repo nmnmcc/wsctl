@@ -146,7 +146,8 @@ export const candidates = Effect.fnUntraced(function* <File extends ImportKind>(
       return {
         row,
         id,
-        recordId: origin?.recordId ?? (yield* random.uuidV7()),
+        recordId:
+          origin?.recordId ?? (file === "customers" ? ground.same.get(id)?.id : undefined) ?? (yield* random.uuidV7()),
         digest: hash,
         outcome: isRepeated(row)
           ? "repeated"

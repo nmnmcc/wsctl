@@ -1,5 +1,5 @@
 /** The customers of an import, those who own their accounts, and their contacts. */
-import { Array, Effect, Function, Option, pipe, Record, Result, Schema, String, Struct } from "effect";
+import { Array, Effect, Function, Option, pipe, Record, Result, Schema, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import type { Address } from "#domain/Address";
@@ -42,6 +42,17 @@ export type Owner = Pick<
   "address" | "company" | "currency" | "id" | "language" | "name" | "phone" | "taxId"
 > & { readonly email: string; readonly decimals: number };
 
+/** A customer who comes. */
+interface Customer {
+  readonly owner: Owner;
+  /** The account and whoever signs in to it. Nothing if both are here already. */
+  readonly added: { readonly customer: NewCustomer; readonly user: NewUser } | null;
+  readonly credit: Amount.Amount;
+  readonly notes: string | undefined;
+}
+
+type Account = typeof tables.customers.$inferSelect & { readonly email: string };
+
 /** The amount that a column says, in the currency of a customer. Without any, it is nothing. */
 export const amountIn =
   ({ must }: Pick<ReturnType<typeof judging>, "must">, decimals: number) =>
@@ -51,6 +62,7 @@ export const amountIn =
       Result.fromOption(Amount.parse(text, decimals), (): ImportFault => ({
         _tag: "Field",
         problem: { _tag: "NotNumber" },
+        value: text,
       })),
     );
 
@@ -61,7 +73,7 @@ export const priceIn =
     Result.filterOrFail(
       amountIn(line, decimals)(column, text),
       (amount) => amount >= 0,
-      () => [line.problem(column, { _tag: "Field", problem: { _tag: "TooSmall", least: 0 } })],
+      () => [line.problem(column, { _tag: "Field", problem: { _tag: "TooSmall", least: 0 }, value: text ?? "" })],
     );
 
 type Written = Partial<
@@ -95,8 +107,7 @@ export const gatewayOf = ({ catalog }: Pick<Ground, "catalog">, name: string | u
 export const customers = Effect.fn("People.customers")(function* (ground: Ground, files: Tables) {
   const { now, settings, today } = yield* Office;
   const random = yield* SecureRandom.SecureRandom;
-  const { catalog, people, taken } = ground;
-  const isTaken = new Set(Array.map(taken.emails, Struct.get("name")));
+  const { catalog, met, people, same } = ground;
   const rows = readIn(files.customers);
   const hashes = Array.dedupe(
     Array.filterMap(rows, ({ passwordHash }) => Result.fromNullishOr(passwordHash, Function.constVoid)),
@@ -111,11 +122,34 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
   );
   const ownCurrency = yield* Effect.orDie(Effect.fromOption(catalog.ownCurrency));
 
-  const judge = (record: RowOf<"customers">, { recordId, row }: Candidate<"customers">) => {
+  /** What somebody has there goes to the account that is theirs here, which stays as it is. */
+  const join = (record: RowOf<"customers">, { row }: Candidate<"customers">, account: Account) => {
+    const line = judging("customers", row.line);
+    return pipe(
+      line.must("currency", catalog.currency(record.currency ?? ownCurrency.code)),
+      Result.filterOrFail(
+        ({ code }) => code === account.currency,
+        () => [line.problem("currency", { _tag: "Rule", rule: "accounts_currency_differs" })],
+      ),
+      Result.flatMap(({ decimals }) =>
+        Result.map(priceIn(line, decimals)("credit", record.credit), (credit): Fit<Customer> => ({
+          value: { owner: { ...account, decimals }, added: null, credit, notes: record.notes },
+          remarks: [{ _tag: "Joined" }],
+        })),
+      ),
+    );
+  };
+
+  const judge = (record: RowOf<"customers">, candidate: Candidate<"customers">): Judged<Fit<Customer>> => {
+    const { id, recordId, row } = candidate;
+    const account = same.get(id);
+    if (account !== undefined) return join(record, candidate, account);
     const line = judging("customers", row.line);
     const { email, ownerEmail = email, passwordHash } = record;
     const person = people.get(ownerEmail);
     const ownerId = person === undefined ? newIds.get(ownerEmail) : person.isTheirs ? person.id : undefined;
+    // Whose address it is and whose account then say the same of the same column.
+    const isSaid = ownerId === undefined && record.ownerEmail === undefined;
     const isUseless = passwordHash !== undefined && (person !== undefined || !usable.has(passwordHash));
     const address = addressOf(record);
     const phone = phoneOf(record);
@@ -124,7 +158,7 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
       all({
         currency: line.must("currency", catalog.currency(record.currency ?? ownCurrency.code)),
         group: line.may("group", record.group, catalog.group),
-        isFree: unless(isTaken.has(email), () => line.problem("email", { _tag: "Taken", value: email })),
+        isFree: unless(met.has(id) && !isSaid, () => line.problem("email", { _tag: "Taken", value: email })),
         // Anybody could have signed up here with the address of a customer, and would get the account.
         ownerId: Result.fromNullishOr(ownerId, () => [
           line.problem(record.ownerEmail === undefined ? "email" : "ownerEmail", { _tag: "Taken", value: ownerEmail }),
@@ -164,14 +198,19 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
             createdAt: customer.createdAt,
           };
           return {
-            value: { customer, credit, decimals: currency.decimals, notes: record.notes, user },
+            value: {
+              owner: { ...customer, decimals: currency.decimals },
+              added: { customer, user },
+              credit,
+              notes: record.notes,
+            },
             remarks: [
               ...address.remarks,
               ...phone.remarks,
               ...gateway.remarks,
               ...(isUseless ? [{ _tag: "LeftOut", column: "passwordHash" } satisfies ImportRemark] : []),
             ],
-          };
+          } satisfies Fit<Customer>;
         }),
       ),
     );
@@ -181,16 +220,16 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
   const passed = pass("customers", given, judge);
   const users = pipe(
     passed.coming,
-    Array.map(({ value }) => value.user),
+    Array.flatMap(({ value: { added } }) => (added === null ? [] : [added.user])),
     Array.filter(({ email }) => newIds.has(email)),
     Array.groupBy(({ email }) => email),
     Record.values,
     // Whoever owns several accounts signs in with the first password that is told of them.
-    Array.map((same) => ({
-      ...Array.headNonEmpty(same),
+    Array.map((owned) => ({
+      ...Array.headNonEmpty(owned),
       // Nobody tells since when it was theirs there.
       ...Option.match(
-        Array.head(Array.getSomes(Array.map(same, ({ passwordHash }) => Option.fromNullishOr(passwordHash)))),
+        Array.head(Array.getSomes(Array.map(owned, ({ passwordHash }) => Option.fromNullishOr(passwordHash)))),
         {
           onNone: () => Logins.withoutPassword,
           onSome: (passwordHash) => ({ passwordHash, passwordSince: now }),
@@ -202,7 +241,7 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     ground,
     "customers",
     passed,
-    ({ customer, decimals }): Owner => ({ ...customer, decimals }),
+    ({ owner }): Owner => owner,
     ({ customerId }) => ownerIn(ground, customerId),
   );
   return { ...passed, users, find };

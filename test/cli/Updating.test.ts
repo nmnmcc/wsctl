@@ -117,7 +117,11 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         yield* Effect.acquireRelease(files.chmod(path.join(backups, stubborn), 0o500), () =>
           Effect.ignore(files.chmod(path.join(backups, stubborn), 0o700)),
         );
-        assert.deepStrictEqual(yield* run(["migrate"], env, old), { out: "", err: "", code: 0 });
+        assert.deepStrictEqual(yield* run(["migrate"], env, old), {
+          out: "The tables are up to date.\n",
+          err: "",
+          code: 0,
+        });
         const server = yield* serving(env, old);
 
         // Somebody is about to end what they do. It is part of what the update finds.

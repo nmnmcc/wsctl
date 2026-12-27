@@ -8,6 +8,7 @@ import { ListPlaces } from "#components/Address";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
@@ -41,6 +42,8 @@ export const TaxTrial = Html.component({
     home: Schema.Struct({ country: CountryCode, area: Schema.String }),
     currency: Currency,
     calculation: Calculation,
+    /** Whether that is what the draft says, and customers still pay by something else. */
+    isDrafted: Schema.Boolean,
     rules: Schema.Array(TaxRuleView),
     product: Schema.optionalKey(ProductId),
     country: Schema.optionalKey(CountryCode),
@@ -61,7 +64,7 @@ export const TaxTrial = Html.component({
       const { setup, titles } = texts;
       const own = setup.taxRules;
       const { format, messages, translate } = words;
-      const { calculation, country, currency, home, product, rules } = h.props;
+      const { calculation, country, currency, home, isDrafted, product, rules } = h.props;
       const money = (amount: Amount) => format.money({ amount, currency });
 
       return Loaded(
@@ -112,7 +115,7 @@ export const TaxTrial = Html.component({
 
           return Part(
             h,
-            { title: own.trial },
+            { title: own.trial, more: isDrafted && Status(h, "warn", setup.versions.byDraft) },
             Filter(
               h,
               usual !== undefined &&

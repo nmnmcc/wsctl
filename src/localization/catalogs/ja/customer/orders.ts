@@ -9,6 +9,10 @@ export const orders: CustomerTexts["orders"] = {
   contents: "内容",
   product: "商品",
   placed: "ご注文",
+  /** Said on the day of the order. */
+  received: "注文受付済み",
+  /** What the money of a transfer is waited for. */
+  afterTransfer: (amount: string): string => `${amount} の入金確認後に手続き開始`,
   cycle: "期間",
   invoice: "請求書",
   empty: "ご注文はありません",

@@ -190,7 +190,8 @@
   position: absolute;
   inset-block-start: calc(100% + 0.25rem);
   inset-inline-end: 0;
-  z-index: 2;
+  /* The bar with what is not saved is below it. */
+  z-index: 3;
   inline-size: max(100%, 18rem);
   max-block-size: 20rem;
   overflow-y: auto;

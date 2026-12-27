@@ -48,6 +48,8 @@ export const imports: StaffTexts["imports"] = {
   here: "wsctl 中",
   unread: "不读取",
   unassigned: "未对应",
+  met: "此处已有",
+  isSame: "同一客户",
   tryIt: "试运行",
   trial: "试运行",
   state: { ready: "无拒绝", refusing: "部分被拒绝", unreadable: "文件无法读取", nothing: "没有新内容" },
@@ -58,7 +60,7 @@ export const imports: StaffTexts["imports"] = {
   undone: "无法撤销",
   rest: "被拒绝的记录及其所属内容不会导入；无法撤销",
   outcome: { added: "新增", known: "与之前相同", changed: "来源处已更改", refused: "被拒绝" },
-  sum: { invoiced: "已开账单", paid: "已付", open: "未付", credit: "余额" },
+  sum: { invoiced: "已开账单", paid: "已付", open: "未付", credit: "余额", recurring: "每年续费" },
   amount: "金额",
   thereSum: "来源",
   hereSum: "wsctl",
@@ -70,6 +72,7 @@ export const imports: StaffTexts["imports"] = {
   problem: "问题",
   more: (count) => `还有 ${count} 条`,
   one,
+  written: (value: string, problem: string) => `“${value}”：${problem}`,
   fault: (format) => ({
     NotUtf8: () => "不是 UTF-8 编码",
     Unreadable: () => "从此行起无法读取",
@@ -94,6 +97,7 @@ export const imports: StaffTexts["imports"] = {
     Unallotted: ({ amount }) => `${format.money(amount)} 未对应任何账单`,
     NoLines: () => "已根据总额生成一行明细",
     Quiet: () => "因长时间无回复而关闭，不发送邮件",
+    Joined: () => "并入此处已有的客户",
     Unbilled: ({ since }) => `已付至 ${format.day(since)}，之后由每日任务开具账单`,
   }),
 };

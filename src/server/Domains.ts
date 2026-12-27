@@ -14,13 +14,13 @@ import {
 } from "#domain/Domains";
 import { LateStage } from "#domain/Extensions";
 import type { CustomerId, DomainId } from "#domain/Ids";
+import { HandWork } from "#domain/Job";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import { type HostName, isInternational } from "#domain/Text";
-import { HandWork } from "#domain/Todos";
 import {
   type DomainExtra,
   DomainField,
@@ -657,5 +657,6 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           renewal: BigDecimal.toNumberUnsafe(domain.premium.renew.amount),
           currency: domain.premium.renew.currency,
         },
+    left: yield* DomainWork.leftOf(id),
   } satisfies StaffDomainView;
 });

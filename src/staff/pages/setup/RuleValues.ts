@@ -32,7 +32,6 @@ export interface Known {
 
 const text = perhaps((value: string) => value);
 const file = perhaps(({ name }: LookFile) => name);
-const address = perhaps(({ href }: URL) => href);
 const all = each((value: string) => value);
 const allNamed = <Name extends string>(names: { readonly [Each in Name]: string }) =>
   each((value: Name) => names[value]);
@@ -64,7 +63,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     value === null ? [] : [{ text: value.format }, { text: vocabulary.restart[value.restarts] }];
   const link = ({ label, url }: SettingsForm["footerLinks"][number]): Line => ({
     about: translate(label),
-    text: url.href,
+    text: url,
   });
 
   const departmentName = (id: DepartmentId): string =>
@@ -81,8 +80,9 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     companyTaxId: text,
     language: named(endonyms),
     timeZone: (zone) => line(zone.id),
-    termsUrl: address,
-    privacyUrl: address,
+    offeredLanguages: Array.map((language) => ({ text: endonyms[language] })),
+    termsPage: translated,
+    privacyPage: translated,
 
     brandColor: (color) => [{ text: color, color }],
     brandPalette: named(setup.look.palette),

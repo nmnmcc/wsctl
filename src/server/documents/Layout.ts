@@ -8,6 +8,7 @@
  */
 import { Array, Number, Option, String } from "effect";
 
+import { scanCode } from "#domain/ScanCode";
 import { catalogs } from "#localization/Catalogs";
 
 import type { Canvas, Element } from "./Canvas.ts";
@@ -91,6 +92,9 @@ const abreast = (columns: ReadonlyArray<ReadonlyArray<Block>>): Block => {
 /** Blocks between which a page may end. */
 const each = (blocks: ReadonlyArray<Block>): ReadonlyArray<Group> =>
   Array.map(blocks, (block) => ({ blocks: [block] }));
+
+/** Three centimetres, which the camera of a telephone reads from paper. */
+const codeSize = 85;
 
 /** How many lines each text at the foot of a page can have, as wide as it is there. */
 const mostInFoot = 16;
@@ -197,7 +201,10 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   ): ReadonlyArray<Block> =>
     Array.map(list, ({ label, value }) => {
       const row = parent.add("TR");
-      const left = room - widthOf(value, styles.value) - gutter;
+      const natural = widthOf(value, styles.value);
+      // A long value, such as the name of a company, leaves room for what it is.
+      const most = room * 0.7;
+      const left = room - Number.min(natural, most) - gutter;
       return joined([
         space(padding),
         ...beside([
@@ -206,7 +213,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
             x,
             width: room,
             isFlushRight: true,
-            entries: write(value, styles.value, Infinity, row.add("TD")),
+            entries: write(value, styles.value, natural > most ? most : Infinity, row.add("TD")),
           },
         ]),
         space(padding),
@@ -393,12 +400,24 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
       ? [{ blocks: [joined(above)] }]
       : table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? above : [space(14)]);
 
-  /** What the lines come to at the end of the page, and beside it what is paid when. */
+  /** A code for a telephone, row by row. What it says is written beside it, so that nobody who listens misses it. */
+  const scanned = (text: string): Block => {
+    const { outlines, size } = scanCode(text);
+    return {
+      height: codeSize,
+      draw: (start) =>
+        canvas.decorate("Layout", () => {
+          canvas.shape(outlines(margin, start, codeSize / size), ink);
+        }),
+    };
+  };
+
+  /** What the lines come to at the end of the page, and beside it what is paid when, or where the money goes. */
   const sums = (): Block => {
     const room = 230;
     const place = { x: right - room, room };
     const left = { x: margin, room: width - room - 24 };
-    const { schedule } = sheet;
+    const { aside } = sheet;
     const last = Option.getOrElse(
       Array.findLastIndex(sheet.sums, ({ isTotal }) => isTotal),
       () => -1,
@@ -415,20 +434,19 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
           ]
         : [rule(ink, place.x, right, 4, 1), ...amounts([sum], place, parent, { label: strong, value: strong }, 3)];
     });
-    if (schedule === null) return joined([space(14), ...rows]);
-    const planned = root.add("Table");
+    if (aside === null) return joined([space(14), ...rows]);
+    const listed = root.add("Table");
     return joined([
       space(14),
       abreast([
         [
-          ...beside([
-            { x: margin, width: left.room, entries: write(schedule.title, strong, left.room, root.add("P")) },
-          ]),
+          ...beside([{ x: margin, width: left.room, entries: write(aside.title, strong, left.room, root.add("P")) }]),
           space(6),
-          ...Array.flatMap(schedule.rows, (row) => [
+          ...Array.flatMap(aside.rows, (row) => [
             rule(hairline, margin, margin + left.room, 0, 0),
-            ...amounts([row], left, planned, { label: body, value: body }, 6),
+            ...amounts([row], left, listed, { label: body, value: body }, 6),
           ]),
+          ...(aside.code === "" ? [] : [space(6), scanned(aside.code)]),
         ],
         rows,
       ]),

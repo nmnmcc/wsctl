@@ -3,12 +3,12 @@ import { ne, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option } from "effect";
 
 import { Format, type FormatState, lackingFor } from "#domain/Electronic";
-import { companyAccount } from "#domain/Settings";
 
 import { Database } from "./database/Database.ts";
 import { customers } from "./database/schema/index.ts";
 import { sellerOf } from "./Electronic.ts";
 import * as Modules from "./Modules.ts";
+import * as OwnAccount from "./OwnAccount.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as Settings from "./Settings.ts";
 
@@ -24,6 +24,7 @@ export const list = Effect.gen(function* () {
     .groupBy(sql`1`);
   const counts = HashMap.fromIterable(Array.map(counted, (one) => [one.format, one.count] as const));
   const { accessPoint } = yield* Registry;
+  const account = yield* OwnAccount.paying(settings);
   const [connected] = yield* Modules.offeredOf("accessPoint", accessPoint.values());
   return Array.map(Format.literals, (each): FormatState => ({
     format: each,
@@ -31,7 +32,7 @@ export const list = Effect.gen(function* () {
     lacking: [
       ...lackingFor(each, {
         seller: sellerOf(settings),
-        account: companyAccount(settings),
+        account,
         taxes: settings.taxes,
         untaxed: settings.untaxedCategory,
       }),

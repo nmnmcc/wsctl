@@ -123,7 +123,7 @@ export const Health = Html.component({
         return [
           ...Array.filter(looked, ({ state }) => state === "bad"),
           ...Array.filter(looked, ({ state }) => state === "good"),
-          ...(backups === null
+          ...(backups === null && !Array.some(findings, ({ _tag }) => _tag === "BackupLate")
             ? [told(own.check.BackupLate, own.noBackup, { place: visit.sees("Backups") ? toBackups : null })]
             : []),
           told("PostgreSQL", own.sized(program.database, format.fileSize(vitals.databaseBytes))),

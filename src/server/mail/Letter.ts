@@ -6,6 +6,7 @@ import { titled } from "#domain/MailText";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import { inOneLine } from "#domain/Places";
 import { companyCountry, type Settings } from "#domain/Settings";
+import { pageAt } from "#domain/Site";
 import { taggedNumber, ticketTag } from "#domain/Support";
 import { actionOf, type FootPage, pages, type Rendition, TemplateName } from "#domain/Templates";
 
@@ -64,7 +65,13 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
 };
 
 /** What is below every mail to customers: who sends it, what else the operator wants there, and where to go. */
-const footerOf = (settings: Settings, { format, language, messages, translate }: Wording, foot: Words["foot"]) => {
+const footerOf = (
+  settings: Settings,
+  { format, language, messages, translate }: Wording,
+  foot: Words["foot"],
+  /** Where the pages here are. */
+  at: { readonly url: string },
+) => {
   const { companyName, footerLinks, mailFooter } = settings;
   const home = companyCountry(settings);
   const place = inOneLine(companyLines(settings, language));
@@ -79,7 +86,7 @@ const footerOf = (settings: Settings, { format, language, messages, translate }:
   );
   const own = translate(mailFooter);
   const links = [
-    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: url.href })),
+    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: pageAt(at, url) })),
     ...Array.map(foot, ({ page, what }) => ({ label: messages.mail.foot[what], address: page.href })),
   ];
   return {
@@ -173,7 +180,7 @@ export const compose = (
   const logged = fillBoth(template, openTexts);
   const subject = withTag(fillLine(draft.subject, texts), ticket);
   const header = isForStaff ? "" : translate(settings.mailHeader);
-  const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot);
+  const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot, { url: url.href });
   const links = [...addressesIn(template.body), ...addressesIn(signature), ...linksIn(texts)];
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
   const text = Array.join(Array.filter([border, header, title, body], String.isNonEmpty), "\n\n");

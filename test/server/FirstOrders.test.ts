@@ -123,8 +123,14 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid", purchaseOrder: "KA-31" });
       World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token, "")), { id: customer.id });
       yield* World.work;
-      assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
+      // The mail that asks for the confirmation says that there is an account, and the greeting follows it.
+      assert.strictEqual(yield* World.mailsOf("VerifyEmail"), 1);
+      assert.strictEqual(yield* World.mailsOf("Welcome"), 0);
       assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 1);
+      const begun = yield* Entrance.requestCode({ email: mia, purpose: "sign_in" }).pipe(here);
+      yield* Entrance.enterCode(begun, yield* World.lastCode).pipe(here);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
     }),
   );
 

@@ -80,6 +80,7 @@ import * as Described from "./Described.ts";
 import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
+import { requireOffered } from "./Languages.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
@@ -180,12 +181,16 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   if (settings.registration === "closed") return yield* refuse("registration_closed");
   if (settings.registration === "order") yield* expectOrder(cart, values);
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
+  yield* requireOffered(values.language);
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
-  yield* mailCustomer(id, { _tag: "Welcome" });
+  // Whoever has to prove the address is greeted once they have.
   yield* Predicate.isNullish(login.verifiedAt)
     ? Credentials.sendVerification(person, values.email)
-    : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
+    : Effect.andThen(
+        mailCustomer(id, { _tag: "Welcome" }),
+        GuestTickets.claim(person.id).pipe(asThemselves(person, ip)),
+      );
   return { person, customerId: id };
 });
 
@@ -218,6 +223,7 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
   const { settings } = yield* Office;
   if (settings.registration === "closed") return yield* refuse("registration_closed");
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
+  yield* requireOffered(values.language);
   yield* Limits.allow(["register", ownerId], registrations);
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
   const id = yield* insert({ ...values, email, ownerId }, "first");
@@ -311,6 +317,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
   // What the operator has come to need since is asked for where it belongs, and is in the way of no other change.
   const kept = Array.filter(settings.requiredFields, (field) => isTold(customer, field));
   if (!isComplete(profile, kept)) return yield* refuse("profile_incomplete");
+  yield* requireOffered(profile.language, customer.language);
   const facts = { ...profile, receiving, address: yield* verifyArea(profile.address) };
   yield* update(facts);
   yield* noteChanges(

@@ -3,7 +3,21 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { hashSync } from "bcryptjs";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Order, Record, Redacted, Ref, Schema, Stream, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Layer,
+  Option,
+  Order,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import { HttpEffect } from "effect/http";
 
 import { ImportOrder } from "#domain/api/Imports";
@@ -353,6 +367,8 @@ layer(world, { buildPerTest: true })("An import", (it) => {
           { of: "paid", ...same(1190) },
           { of: "open", ...same(1200) },
           { of: "credit", ...same(500) },
+          // Two services for 12.00 in all each month, and a domain for as much each year.
+          { of: "recurring", ...same(15_600) },
         ],
       );
 
@@ -571,7 +587,16 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const records: Records = {
         customers: [customer, { id: "8", email: "nobody", name: "Ken", credit: "3.00" }],
         services: [
-          { id: "1", customer: "8", name: "Work", status: "active", cycle: "onetime", registeredOn: "2024-01-01" },
+          {
+            id: "1",
+            customer: "8",
+            name: "Work",
+            status: "active",
+            cycle: "monthly",
+            recurringAmount: "2.00",
+            registeredOn: "2024-01-01",
+            paidUntil: "2025-02-01",
+          },
           { id: "2", customer: "9", name: "Work", status: "active", cycle: "onetime", registeredOn: "2024-01-01" },
         ],
         invoices: [{ id: "1", customer: "8", number: "1", status: "paid", issuedOn: "2024-01-01", total: "3.00" }],
@@ -604,6 +629,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
           ["paid", 0, 0],
           ["open", 0, 0],
           ["credit", 500, 500],
+          ["recurring", 2400, 0],
         ],
       );
       // What was refused goes on from files of its own, once it is right.
@@ -648,6 +674,124 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const both = Array.filter(owners, ({ id }) => id !== signedUp.id);
       assert.strictEqual(both.length, 2);
       assert.strictEqual(Array.dedupe(Array.map(both, Struct.get("ownerId"))).length, 1);
+    }),
+  );
+
+  it.effect(
+    "adds what a customer had there to the account that they have made here, if staff say that both are one",
+    () =>
+      Effect.gen(function* () {
+        yield* setUp;
+        const carla = yield* World.addCustomer("Carla Neri", { email: Email.make("carla@ferro.example") });
+        const mallory = yield* World.addCustomer("Mallory", {
+          email: Email.make("grace@navy.example"),
+          isProven: false,
+        });
+        const [service = {}] = everything.services ?? [];
+        const records: Records = {
+          customers: [customer, { ...customer, id: "9", email: "carla@ferro.example", name: "Carla", notes: "Rings." }],
+          services: [{ ...service, customer: "9", username: "ferro", domain: "ferro.example" }],
+        };
+        const alone = yield* run(records, trial);
+        assert.deepEqual(problems(alone), [
+          ["customers:2 email", "Taken"],
+          ["customers:3 email", "Taken"],
+          ["services:2 customer", "Dependent"],
+        ]);
+        assert.sameDeepMembers(Array.fromIterable(alone.met), [
+          {
+            id: "7",
+            name: "Grace Hopper",
+            email: Email.make("grace@navy.example"),
+            here: { id: mallory.id, name: "Mallory" },
+            isProven: false,
+          },
+          {
+            id: "9",
+            name: "Carla",
+            email: Email.make("carla@ferro.example"),
+            here: { id: carla.id, name: "Carla Neri" },
+            isProven: true,
+          },
+        ]);
+
+        // Nobody gets the account of somebody else by signing up with their address, whatever the plan says.
+        const done = yield* run(records, partly, { same: ["7", "9"] });
+        assert.deepEqual(problems(done), [["customers:2 email", "Taken"]]);
+        World.isWith(Array.findFirst(done.entries, ({ id }) => id === "9").pipe(Option.getOrThrow), {
+          outcome: "added",
+          remarks: [{ _tag: "Joined" }],
+        });
+        const { read } = yield* Database;
+        World.isWith(yield* read.query.services.findFirst(), { customerId: carla.id, username: "ferro" });
+        const theirs = yield* read.query.customers.findFirst({ where: { id: carla.id } });
+        World.isWith(theirs, { name: "Carla Neri", credit: 500 });
+        World.isWith(yield* read.query.customerNotes.findFirst(), { customerId: carla.id, text: "Rings." });
+        assert.strictEqual(yield* read.$count(tables.customers), 2);
+
+        // From then on it is known where the customer went.
+        const again = yield* run({ customers: Array.drop(records.customers ?? [], 1) });
+        assert.deepEqual(outcomes(again), { "customers 9": "known" });
+        assert.deepEqual(again.met, []);
+      }),
+  );
+
+  it.effect("understands what can mean one thing only, however it is written", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const [service = {}] = everything.services ?? [];
+      const customers = bytes(
+        "ID,E-Mail Address,Name,Status,Language,Country,Address,Town,Postal code,VAT number,Phone number\n7,grace@navy.example,Grace,ACTIVE,german,Germany,Hafenstr. 1,Hamburg,20457,DE123456789,040 1234567",
+      );
+      const rest = Struct.omit(service, ["cycle", "paidUntil", "status"]);
+      const due = { "Next Due Date": "2025-02-01" };
+      const services = sheetOf([
+        { ...rest, ...due, id: "1", username: "a", status: "Active", "Billing Cycle": "Semi-Annually" },
+        { ...rest, ...due, id: "2", username: "b", status: "Suspended", "Billing Cycle": "Yearly" },
+      ]);
+      const done = yield* Imports.perform({ customers, services }, plan(), inEarnest);
+      assert.deepEqual(problems(done), []);
+      assert.deepEqual(done.ignored, []);
+      const { read } = yield* Database;
+      World.isWith(yield* read.query.customers.findFirst(), {
+        language: "de",
+        taxId: "DE123456789",
+        address: {
+          country: "DE",
+          locality: "Hamburg",
+          postcode: "20457",
+          area: "",
+          district: "",
+          sortingCode: "",
+          lines: ["Hafenstr. 1"],
+        },
+      });
+      assert.deepEqual(
+        Array.map(yield* read.query.services.findMany({ orderBy: { username: "asc" } }), Struct.get("cycle")),
+        ["semiannually", "annually"],
+      );
+    }),
+  );
+
+  it.effect("tells what stood where something is wrong, but no password", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const [service = {}] = everything.services ?? [];
+      const tried = yield* run(
+        {
+          customers: [
+            { ...customer, registeredOn: "31.02.2020", passwordHash: String.repeat(5000)("x"), language: "Klingon" },
+          ],
+          services: [{ ...service, recurringAmount: "4,99" }],
+        },
+        trial,
+      );
+      const told = Array.flatMap(tried.entries, ({ problems: all }) => Array.map(all, Struct.get("fault")));
+      assert.sameDeepMembers(told, [
+        { _tag: "Field", problem: { _tag: "Misshapen", shape: "date" }, value: "31.02.2020" },
+        { _tag: "Field", problem: { _tag: "Unknown" }, value: "Klingon" },
+        { _tag: "Field", problem: { _tag: "NotNumber" }, value: "4,99" },
+      ]);
     }),
   );
 

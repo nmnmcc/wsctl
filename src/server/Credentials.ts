@@ -19,7 +19,7 @@ import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as GuestTickets from "./GuestTickets.ts";
-import { mail } from "./Jobs.ts";
+import { mail, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Login } from "./Logins.ts";
@@ -236,6 +236,21 @@ export const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpo
   return link === undefined ? yield* refuse("link_expired") : { login, expiresAt: link.expiresAt, email: link.email };
 });
 
+/** Greets somebody in the accounts that they have opened themselves. Whoever was invited knows of theirs. */
+const greet = Effect.fnUntraced(function* (id: UserId) {
+  const { read } = yield* Database;
+  const { activities } = tables;
+  const opened = yield* read.query.customers.findMany({
+    columns: { id: true },
+    where: {
+      ownerId: id,
+      RAW: (customer) => sql`exists (select from ${activities} where ${activities.customerId} = ${customer.id}
+        and ${activities.actorId} = ${id} and ${activities.activity} ->> '_tag' = 'AccountCreated')`,
+    },
+  });
+  yield* Effect.forEach(opened, (account) => mailCustomer(account.id, { _tag: "Welcome" }), { discard: true });
+});
+
 /**
  * Notes that the address of someone is theirs, as they have just shown that
  * they read the mails there. Every way of showing that ends here. Whoever
@@ -266,6 +281,7 @@ export const prove = Effect.fn("Credentials.prove")(function* (
     yield* writer.delete(consents).where(eq(consents.userId, id));
   }
   yield* GuestTickets.claim(id);
+  yield* greet(id);
   yield* SignIns.voidLinks(person);
   yield* Sessions.endAll(person, here ?? undefined);
 });

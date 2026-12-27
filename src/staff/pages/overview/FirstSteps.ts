@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
 import { MailAccountId } from "#domain/Ids";
@@ -68,6 +68,11 @@ const places: Readonly<Record<Step, Place>> = {
       isDone ? connectionsOf("registrar") : StaffRoute.NewConnection.href({ search: { kind: "registrar" } }),
   },
   extensions: { icon: "domain", tag: "Extensions", href: () => StaffRoute.Extensions.href() },
+  backups: {
+    icon: "cloud",
+    tag: "Backups",
+    href: (isDone) => StaffRoute.Backups.href(isDone ? {} : { search: { do: "settings" } }),
+  },
   colleagues: {
     icon: "team",
     tag: "Admins",
@@ -86,18 +91,19 @@ interface Seeing {
   readonly opens: (address: string) => boolean;
 }
 
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly visit: Seeing;
+  readonly words: Wording;
+}
+
 /** A line for each step, which leads to where it is done and says whether it is. */
-const Steps = <M>(
-  h: Html.H<M>,
-  { texts, visit }: { readonly texts: StaffTexts; readonly visit: Seeing },
-  label: string,
-  steps: ReadonlyArray<StepState>,
-) => {
+const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, steps: ReadonlyArray<StepState>) => {
   const { first: own } = texts.health;
   return Lines(
     h,
     label,
-    Array.map(steps, ({ isDone, step }) => {
+    Array.map(steps, ({ isDone, lacks, step }) => {
       const { href, icon, tag } = places[step];
       const address = href(isDone);
       return {
@@ -105,18 +111,23 @@ const Steps = <M>(
         name: own.step[step],
         icon,
         href: visit.sees(tag) && visit.opens(address) ? address : undefined,
-        end: isDone ? Status(h, "good", own.done) : isRequired(step) && Status(h, "warn", own.open),
+        end: isDone
+          ? Status(h, "good", own.done)
+          : isRequired(step) &&
+            Status(
+              h,
+              "warn",
+              Array.isReadonlyArrayEmpty(lacks)
+                ? own.open
+                : own.lacks(words.format.list(Array.map(lacks, (rule) => texts.settings.setting[rule].label))),
+            ),
       };
     }),
   );
 };
 
 /** The steps that are still to be done, on the page of all that is set up, until none is left. */
-export const OpenSteps = <M>(
-  h: Html.H<M>,
-  reads: { readonly texts: StaffTexts; readonly visit: Seeing },
-  steps: ReadonlyArray<StepState>,
-) => {
+export const OpenSteps = <M>(h: Html.H<M>, reads: Reads, steps: ReadonlyArray<StepState>) => {
   const { texts } = reads;
   const { first: own } = texts.health;
   const left = stepsLeft(steps);
@@ -129,7 +140,7 @@ export const OpenSteps = <M>(
         h,
         reads,
         texts.titles.FirstSteps,
-        Array.map(left, (step) => ({ step, isDone: false })),
+        Array.filter(steps, ({ step }) => Array.contains(left, step)),
       ),
     )
   );

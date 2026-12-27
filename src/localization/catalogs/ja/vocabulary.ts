@@ -211,7 +211,7 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
   hold: {
     Payment: "入金待ち",
-    Transfer: "振込連絡済み",
+    Transfer: "振込待ち",
     Promise: "支払い予定日あり",
     Postponed: "引き落とし延期中",
     Objection: "確認中",
@@ -274,7 +274,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   ownOrderStatus: {
     pending: "処理中",
-    active: "完了",
+    active: "承認済み",
     cancelled: "取消済み",
   },
   serviceStatus: {

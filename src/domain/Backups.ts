@@ -36,6 +36,8 @@ export type SftpTarget = typeof SftpTarget.Type;
 export const BackupPlan = Schema.Struct({
   /** Where the copies go, or nowhere, and then none is made. */
   target: Schema.NullOr(Target),
+  /** Whether the operator makes copies in another way. Then nobody is told that wsctl makes none. */
+  isElsewhere: Schema.Boolean,
   /** For how many days a copy is kept. The newest is kept anyway. */
   keepDays: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
   /** The day on which staff last tried whether a copy can be restored, as they have written it down. */

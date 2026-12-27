@@ -99,6 +99,8 @@ in
       fsync = false;
       full_page_writes = false;
       synchronous_commit = false;
+      # A transaction that makes or drops all tables holds a lock for each, and the tests do that several times at once.
+      max_locks_per_transaction = 256;
     };
   };
 

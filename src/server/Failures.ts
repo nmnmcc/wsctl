@@ -10,7 +10,6 @@ import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
 import { pageOf, size } from "#domain/Page";
 import type { FailedSetup } from "#domain/Services";
-import { isHandWork } from "#domain/Todos";
 import { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
@@ -19,7 +18,6 @@ import { Database, Writer } from "./database/Database.ts";
 import { holderOf } from "./database/Holders.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, joined, naming } from "./database/Search.ts";
-import * as DomainWork from "./DomainWork.ts";
 import { Jobs, mailStaff } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { balanceOf } from "./Ledger.ts";
@@ -428,9 +426,11 @@ export const retryAll = Effect.fn("Failures.retryAll")(function* ({ ids }: Retry
   yield* Effect.forEach(found, ({ id }) => retry(id), { discard: true });
 });
 
-/** Does without a job that was given up. */
+/**
+ * Does without a job that was given up. What it left to the staff about a domain stays there, since the customer has paid for
+ * it.
+ */
 export const dismiss = Effect.fn("Failures.dismiss")(function* (id: FailureId) {
   const { matter, task, subject } = yield* take(id);
-  if (matter?._tag === "Domain" && isHandWork(task)) yield* DomainWork.finish(matter.id, [task]);
   yield* audit({ _tag: "JobDismissed", task, subject, matter });
 });

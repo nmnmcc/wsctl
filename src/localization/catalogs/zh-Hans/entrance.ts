@@ -8,6 +8,7 @@ export const entrance: Entrance = {
     or: "或",
     passkey: "通行密钥",
     mailCode: "邮箱验证码",
+    mailCodeHint: "使用邮箱验证码登录，无需密码",
     withPassword: "密码登录",
     reset: "重设密码",
     register: "新建账户",

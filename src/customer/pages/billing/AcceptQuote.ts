@@ -1,5 +1,5 @@
 /** The form in front of a quote that accepts it, with the invoices that come of that. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -80,7 +80,7 @@ export const AcceptQuote = Html.component({
     view: (h) => {
       const {
         texts,
-        visit: { session, site },
+        visit: { frame, session },
         words,
       } = h.reads;
       const { format, messages, today } = words;
@@ -108,7 +108,7 @@ export const AcceptQuote = Html.component({
         props: {
           success: null,
           subject: { id: quote.id, version: quote.version },
-          initial: { purchaseOrder: "", isAgreed: site.termsUrl === null },
+          initial: { purchaseOrder: "", isAgreed: frame.termsUrl === null },
         },
         onEmit: { Sent: Message.Sent },
         view: (form) => {
@@ -141,7 +141,7 @@ export const AcceptQuote = Html.component({
                 ],
               }),
             fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
-            Agreement(texts, fields, fields.cell("isAgreed"), site),
+            Agreement(texts, fields, fields.cell("isAgreed"), Struct.pick(frame, ["termsUrl"])),
             Effects(h, words, [
               ...Array.map(invoices, ({ amount, name }) => ({
                 icon: "invoice" as const,

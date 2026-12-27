@@ -48,10 +48,13 @@ export const Sorting = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
   {
+    key,
     moved,
     row,
     rows,
   }: {
+    /** What tells them from other rows in the same place. */
+    readonly key?: string;
     readonly rows: ReadonlyArray<Placed>;
     /** What is sent when a row has left its place for another. */
     readonly moved: (from: number, to: number) => M;
@@ -61,6 +64,7 @@ export const Sorting = <M, C extends View.Children<M>[number]>(
 ) => {
   const { places } = words.messages.common;
   return SortableList(h, {
+    ...(key === undefined ? {} : { key }),
     props: { items: Array.map(rows, ({ id }) => id) },
     onEmit: ({ from, to }) => moved(from, to),
     view: ({ announcement, handle, item, list, status }) =>

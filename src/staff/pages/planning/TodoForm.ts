@@ -6,7 +6,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { Colleague } from "#domain/Support";
-import type { TodoInput } from "#domain/Todos";
+import type { TodoInput, TodoView } from "#domain/Todos";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { RecordField } from "../../RecordField.ts";
@@ -18,12 +18,13 @@ export const TodoForm = <M>(
   {
     back,
     colleagues,
-    isLeft = false,
+    work = null,
   }: {
     readonly back: string;
     readonly colleagues: ReadonlyArray<Colleague>;
     /** Whether wsctl wrote it down itself, and it stays about what it is about. */
-    readonly isLeft?: boolean;
+    /** What wsctl left to the staff stays about its domain. */
+    readonly work?: TodoView["work"];
   },
 ) => {
   const { texts, words } = reads;
@@ -40,7 +41,7 @@ export const TodoForm = <M>(
         options: Array.map(colleagues, ({ id, name }) => ({ value: id, label: name })),
       }),
     ),
-    !isLeft && RecordField(h, reads, form, fields.cell("about"), { label: own.about }),
+    work === null && RecordField(h, reads, form, fields.cell("about"), { label: own.about }),
     fields.entries(fields.cell("steps"), {
       label: own.steps,
       add: own.addStep,

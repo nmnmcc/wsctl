@@ -7,9 +7,11 @@ import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
+import { addYears } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
-import { Delegation, StaffDomainView } from "#domain/Domains";
+import { Delegation, StaffDomainView, WorkDone } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
+import type { HandWork } from "#domain/Job";
 import { Questions } from "#domain/Questions";
 
 import { commands } from "../../Client.ts";
@@ -30,9 +32,22 @@ class AnswerRegistry extends UiHttpApi.CommandService<AnswerRegistry>()("staff/A
   endpoint: "answerRegistry",
 }) {}
 
+class RecordWork extends UiHttpApi.CommandService<RecordWork>()("staff/RecordWork", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "recordWork",
+}) {}
+
 const NameserversForm = Form.about("NameserversForm", DomainId, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: SetNameservers,
+  needs: "services.commands",
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const WorkForm = Form.about("WorkForm", DomainId, {
+  input: WorkDone,
+  command: RecordWork,
   needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
@@ -51,7 +66,7 @@ export const DomainForms = Html.component({
   name: "DomainForms",
   props: Schema.Struct({
     domain: StaffDomainView,
-    form: Schema.NullOr(Schema.Literals(["handover", "nameservers", "registry"])),
+    form: Schema.NullOr(Schema.Literals(["done", "handover", "nameservers", "registry"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -105,7 +120,31 @@ export const DomainForms = Html.component({
           },
         });
 
+      const recording = (work: HandWork) =>
+        WorkForm(h, {
+          props: {
+            subject: id,
+            initial: {
+              work,
+              // A renewal is paid until its next day, and a new domain for its years.
+              expiresOn: work === "renew" ? domain.nextDue : addYears(words.today, domain.years),
+            },
+          },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.day(fields.cell("expiresOn"), { label: sales.domains.expiresOn, hint: own.expiryHint }),
+              fields.finish(common.save, back),
+            );
+          },
+        });
+
       const forms = {
+        done: {
+          title: domain.left === null ? null : own.recorded[domain.left],
+          form: () => (domain.left === null ? null : recording(domain.left)),
+        },
         handover: {
           title: sales.handover.link,
           form: () =>
@@ -120,4 +159,4 @@ export const DomainForms = Html.component({
       });
     },
   })
-  .pipe(Component.provide([SetNameservers.layer, AnswerRegistry.layer]));
+  .pipe(Component.provide([SetNameservers.layer, AnswerRegistry.layer, RecordWork.layer]));

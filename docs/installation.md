@@ -9,6 +9,11 @@ your own machine](#what-you-need), beside your PostgreSQL and your web server.
 
 Until version 0.1.0 is released, only the way [from the source](#from-the-source) is open.
 
+**Until 1.0.0, no update promises to keep your data.** A new version may want an empty database, in which you enter or
+[import](moving-in.md) everything again, and what a program does with the API may work differently. What is new in a version
+says so. The [backup before each update](operating.md#go-back) and the version that wrote it stay usable. If you cannot live with
+that, wait for 1.0.0 before customers of yours depend on it.
+
 ## With Docker
 
 You need a machine with [Docker](https://docs.docker.com/engine/install/) 25 or later and its plugin Compose, whose ports 80
@@ -33,9 +38,10 @@ It opens a page that asks in three steps for what wsctl needs:
 
 1. **Administrator**: your name, your address, the language in which you see the pages of the staff, and whether you sign in
    with a passkey, which your device makes at the end, or with a password.
-2. **Company**: its name, address and tax number, the currency, the rate of your value added tax if you charge one, the time
-   zone, and the language of whoever reads none that wsctl speaks. The currency follows the country that you choose, and you
-   can change it.
+2. **Company**: its name, the e-mail address that customers write to, its address and tax number, the currency, the rate of
+   your value added tax if you charge one and whether your prices include it, the time zone, and the language of whoever
+   reads none that wsctl speaks. The currency, and whether prices include the tax, follow the country that you choose, and you
+   can change both. A postcode that the country does not have is refused, and so is a VAT number of Europe that is not whole.
 3. **Recovery codes**, if you have chosen a passkey. Keep them for the day on which your device is gone.
 
 Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log has another
@@ -86,6 +92,16 @@ The commands of these guides are `wsctl` in the container. Where a guide says `n
 docker compose exec wsctl wsctl doctor
 ```
 
+A command that writes or reads files does so in the volume, in `/var/lib/wsctl`. So the folder with which you [move in from
+another system](moving-in.md) comes out and goes back like this:
+
+```bash
+docker compose exec wsctl wsctl import sample moving
+docker compose cp wsctl:/var/lib/wsctl/moving .
+docker compose cp moving wsctl:/var/lib/wsctl/
+docker compose exec wsctl wsctl import try moving
+```
+
 ### Your own web server
 
 If something else has the ports 80 and 443 already, put a file `compose.override.yaml` beside `compose.yaml`, which leaves Caddy
@@ -99,7 +115,9 @@ services:
   caddy: !reset null
 ```
 
-It has to pass on the address of the visitor in `X-Forwarded-For`. Only behind it can wsctl be [below a path](#below-a-path).
+It has to pass on the address of the visitor in `X-Forwarded-For`. `compose.yaml` trusts it already, as Docker hands its requests
+on from one of the private networks that stand there under `WSCTL_TRUSTED_PROXIES`. The `127.0.0.1/32` of the chapters below is for a
+machine without Docker. Only behind your own web server can wsctl be [below a path](#below-a-path).
 
 ## What you need
 
@@ -231,8 +249,8 @@ your mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, 
 
 `install` creates the tables, the settings and the first administrator. If you rather do that in a browser, run `migrate` in its
 place, and `serve` writes [the link](#with-docker) for it into its log. `install` asks for what it is not told: the company,
-its language and time zone, the currency, and your name, address and password. Run it as the user `wsctl` with the
-variables of the file:
+its language and time zone, the currency, and your name, address and password. It asks again if an answer cannot be, and
+Ctrl+C leaves everything as it was. Run it as the user `wsctl` with the variables of the file:
 
 ```bash
 sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts install'
@@ -252,12 +270,12 @@ node src/main.ts install \
 | `--company`   | The name of the company                                                       |
 | `--language`  | The default language: `en`, `de`, `fr`, `ja`, `pt-BR`, `zh-Hans` or `zh-Hant` |
 | `--time-zone` | Decides when a day begins, such as `Europe/Berlin`                            |
-| `--currency`  | The default currency, as three letters of ISO 4217                            |
+| `--currency`  | The default currency, as three letters of ISO 4217 such as `EUR` or `eur`     |
 | `--name`      | Your name. Customers see it beside your answers to their tickets              |
 | `--email`     | The address that you sign in with                                             |
 
-The command ends with the address to sign in at. Run a second time, it changes nothing and says that there is an
-administrator.
+The command ends with the address to sign in at, which leads to the [first steps](first-steps.md). They ask for what `install`
+does not, such as the address of the company. Run a second time, it changes nothing and says that there is an administrator.
 
 ## Run it as a service
 

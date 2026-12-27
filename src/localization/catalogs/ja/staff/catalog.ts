@@ -460,7 +460,7 @@ export const catalog: StaffTexts["catalog"] = {
     never: "未取得",
     stop: "販売を停止",
     sell: "販売を開始",
-    nothing: "該当する拡張子なし",
+    nothing: "拡張子なし",
     costs: {
       on: "日時",
       sold: "販売中の拡張子",

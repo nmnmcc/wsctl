@@ -624,6 +624,7 @@ export const setup = {
       between: (from: string, until: string) => `${from} to ${until}`,
       isSame: "Fingerprint matches the server",
       change: "Change connection",
+      anyway: "Add without connection",
     },
   },
   sending: {
@@ -798,6 +799,7 @@ export const setup = {
     settings: "Backup settings",
     place: "Destination",
     nowhere: "None",
+    elsewhere: "By other means",
     sftp: "SFTP server",
     inBucket: "Bucket of the file storage",
     bucket: "Bucket",
@@ -1123,6 +1125,7 @@ export const setup = {
     title: "Title",
     values: "Values",
     addValue: "Add value",
+    textAbove: "Text at the top",
     valueName: "Name",
     value: "Value",
     shown: "Shown",
@@ -1236,6 +1239,7 @@ export const setup = {
       time: "Duration",
       todo: "To-do",
       total: "Total",
+      transfer: "Transfer details",
       unpaid: "Total unpaid",
       until: "Until",
       used: "Used",
@@ -1397,6 +1401,16 @@ export const setup = {
     version: (number: string): string => `Version\u00a0${number}`,
     /** How many changes of the settings wait to be published. */
     drafts: (count: string): string => `Draft ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "Saved as a draft, not in use yet",
+    unused: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} setting in the draft, not in use yet`,
+        other: `${count.text} settings in the draft, not in use yet`,
+      }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "As in the draft",
+    justNow: "Less than a minute",
     publish: (count: Count): string =>
       plural(count, { one: `Publish ${count.text} change`, other: `Publish ${count.text} changes` }),
     published: (number: string): string => `Version ${number} published`,

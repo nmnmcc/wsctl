@@ -61,8 +61,11 @@ These stand around every page:
 - **Announcement**: a text above every page, such as an offer. With a **Last day** it is gone by itself on the day after.
 - **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find
   domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
-- **Footer links**: the addresses of your terms and of your privacy policy, and more links, such as a legal notice. The first two
-  are there as soon as you enter them, also with the switch off, as whoever orders agrees to them.
+- **Footer links**: your **Terms of service** and your **Privacy policy**, and more links, such as a legal notice. The first two
+  are there as soon as you enter them, also with the switch off, as whoever orders agrees to them. Each is an address, one for
+  each language if you like. That can be a page of another website, such as `https://example.com/terms`, or one here by its path.
+  If you have no other website, write the text as a [help article](content.md#articles) and enter `/help/terms`, or whatever
+  the end of its address is. Whoever follows it reads the article in their own language.
 - **Social accounts**: each shows as the sign of its network.
 - **Footer text** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
   what it is, letters.
@@ -242,8 +245,11 @@ every page has your name, address, tax number, number in the trade register and 
   address stand there.
 - **Footer text** of every page, below your tax number. Many countries want the court of registration or the
   directors on the letters of a company. That belongs there.
-- **Bank account on documents**: the foot of invoices, corrections and statements names your bank account from
-  **Settings → Company**, with what a transfer has to refer to, as long as something is to be paid.
+- **Bank account on documents**: as long as something is to be paid, an invoice says beside its total where to send the money
+  and what to write on the transfer, with a QR code for the apps of banks if it is in euros. Corrections and statements say it at
+  their foot. The account is the one of [bank transfers](integrations.md#bank-transfer). Whoever has chosen another way to pay,
+  or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company**: that one is
+  always named.
 - **File name**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **PDF attached to emails**, or only a link to the page.
 

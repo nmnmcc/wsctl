@@ -87,6 +87,7 @@ export const rule: Messages["rule"] = {
   accounts_currency_differs: "Contas com moedas diferentes",
   action_in_progress: "Já em andamento",
   address_area_unknown: "Estado, província ou região fora do país do endereço",
+  address_postcode_unknown: "CEP ou código postal fora do país do endereço",
   address_unknown: "Conta sem endereço de e-mail nem domínio; nenhum cliente encontrado",
   address_unproven: "Endereço de e-mail desta pessoa não confirmado",
   addon_not_offered: "Adicional indisponível para o serviço",
@@ -167,6 +168,7 @@ export const rule: Messages["rule"] = {
   handover_day_out_of_reach: "Dia fora dos próximos 30 dias",
   domain_not_available: "Domínio não está mais disponível",
   domain_not_in_state: "Não permitido na situação do domínio",
+  todo_ends_with_domain: "Só termina quando o domínio for registrado como concluído",
   domain_key_unseen: "Os servidores de nomes não assinam com esta chave",
   domain_signed:
     "Novos servidores de nomes sem a chave do domínio; primeiro desativar o DNSSEC, um dia depois trocar os servidores",
@@ -185,6 +187,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Rascunho sem itens",
   billable_recurs: "Item com dias de fatura próprios",
   email_not_verified: "Endereço de e-mail não confirmado",
+  language_not_offered: "Idioma não oferecido aqui",
   gateway_disabled: "Forma de pagamento indisponível",
   gateway_currency: "Forma de pagamento indisponível na moeda da fatura",
   gateway_currencies: "Nenhuma moeda aceita pelo provedor",

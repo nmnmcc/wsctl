@@ -1,6 +1,7 @@
 import { Effect, Stream, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { mayAccess } from "#domain/Access";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { ListLook } from "#domain/Store";
@@ -50,7 +51,9 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
           stranger === undefined || visitor.customerId !== null
             ? {}
             : yield* TaxIds.vouch({ address: stranger, taxId: stranger.taxId });
-        return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed }));
+        const { customer } = yield* CurrentVisitor;
+        const seesCredit = customer !== null && mayAccess(customer, "billing");
+        return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed, seesCredit }));
       }),
   }),
 );

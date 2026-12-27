@@ -7,7 +7,7 @@ import { Button } from "#components/Button";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
-import type { CartQuote } from "#domain/Store";
+import { type CartQuote, dueOf } from "#domain/Store";
 
 import { type Line, LineEntry, type Removal } from "./Lines.ts";
 import { Entry } from "./Quoted.ts";
@@ -71,9 +71,9 @@ export const Later = <M>(
   );
 };
 
-/** What a promotion takes off, if it counts, and what the taxes are. */
+/** What a promotion takes off, if it counts, what the taxes are, and what the credit of the account pays. */
 export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
-  const { currency, promotion, taxes } = quote;
+  const { credit, currency, promotion, taxes } = quote;
   const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
   return [
     promotion !== null &&
@@ -82,7 +82,22 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
     ...Array.map(taxes, (tax, index) =>
       Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(tax.amount)).class("faint"),
     ),
+    credit > 0 && Entry(h, "credit", words.messages.document.fromCredit, money(Amount.negate(credit))),
   ] as const;
+};
+
+/** What the button says that orders, with what is paid for that at once. */
+export const payLabel = (
+  { format }: Wording,
+  { checkout }: StoreTexts,
+  quote: Pick<CartQuote, "credit" | "currency" | "total"> | null,
+): string => {
+  if (quote === null || quote.total === 0) return checkout.orderFree;
+  const { credit, currency, total } = quote;
+  const due = dueOf(quote);
+  return due === 0
+    ? checkout.payFromCredit(format.money({ amount: Amount.min(credit, total), currency }))
+    : checkout.pay(format.money({ amount: due, currency }));
 };
 
 /** What there is to pay now. */
@@ -90,7 +105,7 @@ export const Due = <M>(
   h: Html.H<M>,
   { format }: Wording,
   { bill }: StoreTexts,
-  quote: Pick<CartQuote, "currency" | "total"> | null,
+  quote: Pick<CartQuote, "credit" | "currency" | "total"> | null,
   isWaiting: boolean,
 ) =>
   h.p
@@ -98,7 +113,7 @@ export const Due = <M>(
     .attrs({ "aria-live": "polite", "aria-busy": isWaiting ? "true" : undefined })
     .children(
       h.span(bill.due),
-      h.strong(quote === null ? "–" : format.money({ amount: quote.total, currency: quote.currency })),
+      h.strong(quote === null ? "–" : format.money({ amount: dueOf(quote), currency: quote.currency })),
     );
 
 export const OrderSum = <M, C extends View.Children<M>>(

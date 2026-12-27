@@ -96,6 +96,8 @@ export const store: CustomerTexts["store"] = {
     hostnamesHint: (most: string): string => `1 行に 1 台、最大 ${most} 台`,
     temporaryHint: (least: string, most: string): string => `${least}〜${most} 文字：a〜z、0〜9、ハイフン`,
     wanted: "名前またはキーワード",
+    /** Something was typed, and none of what was found for it was taken. */
+    chooseOne: "ドメイン名の選択が必要",
     state: "状態",
     asking: "確認中",
     states: {
@@ -240,6 +242,7 @@ export const store: CustomerTexts["store"] = {
     notes: "備考",
     orderFree: "注文を確定する",
     pay: (amount: string): string => `注文して ${amount} を支払う`,
+    payFromCredit: (amount: string): string => `注文して残高から ${amount} を支払う`,
     sendLink: "注文して支払いリンクを送信する",
     handOn: "支払いリンクまたは見積書",
     sendQuote: "見積書を送信する",

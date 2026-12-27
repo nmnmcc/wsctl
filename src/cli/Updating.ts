@@ -24,7 +24,7 @@ export const migrate = Command.make("migrate", { forgotten }, ({ forgotten: name
   Effect.flatMap(
     Versions.upgrade(named),
     Option.match({
-      onNone: () => Effect.void,
+      onNone: () => Console.log("The tables are up to date."),
       onSome: ({ backup, from, to }) =>
         Effect.flatMap(placeOf(backup), (place) =>
           Console.log(

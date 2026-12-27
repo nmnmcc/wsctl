@@ -119,7 +119,7 @@ const Model = Schema.Struct({
   tried: Schema.NullOr(Schema.Struct({ plan: ImportPlan, report: ImportReport })),
 });
 
-const blank: PlanValues = { source: "", days: "ymd", decimal: ".", timeZone: null, columns: [], values: [] };
+const blank: PlanValues = { source: "", days: "ymd", decimal: ".", timeZone: null, columns: [], values: [], same: [] };
 
 const filled = Form.filled(PlanInput);
 const read = Schema.decodeResult(PlanInput);
@@ -324,6 +324,8 @@ export const NewImport = Html.component({
                     const { cell } = fields;
                     const columns = Form.entriesOf(cell("columns"));
                     const values = Form.entriesOf(cell("values"));
+                    const same = cell("same");
+                    const met = tried?.report.met ?? [];
                     return fields.sheet(
                       fields.group(
                         "writing",
@@ -384,6 +386,47 @@ export const NewImport = Html.component({
                                 name: own.here,
                                 cell: (entry) =>
                                   h.div.class("cell-field").children(Meaning(h, words, texts, names, fields, entry)),
+                              },
+                            ],
+                          }),
+                        ),
+                      Array.isReadonlyArrayNonEmpty(met) &&
+                        h.section.class("card stack").children(
+                          h.h2(own.met),
+                          Table(h, words, {
+                            rows: met,
+                            empty: { add: null },
+                            key: ({ id }) => id,
+                            columns: [
+                              {
+                                name: own.there,
+                                cell: ({ email, id, name }) => `${own.one.customers(id)} · ${name} · ${email}`,
+                              },
+                              {
+                                name: own.here,
+                                cell: ({ here }) =>
+                                  h.a
+                                    .attr("href", StaffRoute.Customer.href({ params: { id: here.id } }))
+                                    .children(here.name),
+                              },
+                              {
+                                name: null,
+                                cell: ({ id, isProven }) =>
+                                  isProven
+                                    ? fields.checkbox(
+                                        {
+                                          path: `same.${id}`,
+                                          value: Array.contains(same.value, id),
+                                          set: (isSame) =>
+                                            same.set(
+                                              isSame
+                                                ? [...same.value, id]
+                                                : Array.filter(same.value, (other) => other !== id),
+                                            ),
+                                        },
+                                        { label: own.isSame, isSwitch: false },
+                                      )
+                                    : Status(h, "warn", messages.rule.email_not_verified),
                               },
                             ],
                           }),
