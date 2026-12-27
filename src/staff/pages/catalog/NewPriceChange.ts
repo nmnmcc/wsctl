@@ -11,11 +11,9 @@ import { Page } from "#components/Page";
 import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { type Wording, Words } from "#components/Words";
-import { max } from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import { PriceChangeId } from "#domain/Ids";
 import {
-  earliestOf,
   PriceChange,
   type PriceChangeChoices,
   PriceChangePreview,
@@ -30,8 +28,10 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import {
   Ahead,
+  beginningOf,
   CheckChange,
   EffectFigures,
+  formerOf,
   GetPriceChange,
   GetPriceChangeChoices,
   Intent,
@@ -39,9 +39,10 @@ import {
   intentOf,
   LastLook,
   planningLayers,
+  questionOf,
   Reckoned,
   StepTable,
-  termsOf,
+  ToldBefore,
   UnmovedTable,
 } from "./Repricing.ts";
 
@@ -51,10 +52,10 @@ const Values = Schema.toEncoded(Input);
 type Values = typeof Values.Type;
 type Change = Values["change"];
 
-const ChangeForm = Form.make("PriceChangeForm", {
+const ChangeForm = Form.about("PriceChangeForm", Schema.NullOr(PriceChangeId), {
   input: Input,
   command: CheckChange,
-  args: (intent) => ({ payload: intent }),
+  args: (intent, edited) => ({ payload: questionOf(intent, edited) }),
 });
 
 const blank: Readonly<Record<Change["of"]["_tag"], Change["of"]>> = {
@@ -183,11 +184,7 @@ export const NewPriceChange = Html.component({
   reads: { words: Words, texts: Texts },
   queries: {
     choices: { query: GetPriceChangeChoices, args: () => ({}) },
-    former: {
-      query: GetPriceChange,
-      args: ({ props: { route } }) =>
-        route.search.like === undefined ? undefined : { params: { id: route.search.like } },
-    },
+    former: { query: GetPriceChange, args: ({ props: { route } }) => formerOf(route.search) },
   },
 })
   .make({
@@ -205,13 +202,13 @@ export const NewPriceChange = Html.component({
     view: (h, asked) => {
       const { texts, words } = h.reads;
       const { priceChange: own } = texts.sales;
-      const { today } = words;
       const { titles } = texts;
+      const { search } = h.props.route;
+      const edited = search.edit ?? null;
+      const title = edited === null ? titles.NewPriceChange : own.editing;
 
       const filling = (choices: PriceChangeChoices, former: PriceChangeView | null) => {
         const { currencies: offered, noticeDays } = choices;
-        const notice = former === null ? { on: today, reason: {} } : former.notice && { ...former.notice, on: today };
-        const earliest = earliestOf({ today, days: noticeDays }, notice);
         const initial: Values = {
           change:
             former?.change._tag === "Held"
@@ -223,13 +220,10 @@ export const NewPriceChange = Html.component({
                   present: null,
                   price: blankPrice.RaisedByShare,
                 },
-          day: former === null ? earliest : max(former.day, earliest),
-          sparesUnlisted: false,
-          sparesPromoted: true,
-          notice,
+          ...beginningOf(words, noticeDays, former, false),
         };
         return ChangeForm(h, {
-          props: { subject: null, initial, success: null },
+          props: { subject: edited, initial, success: null },
           onEmit: { Sent: ({ result, values }) => Message.Checked({ preview: result, values }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -261,10 +255,10 @@ export const NewPriceChange = Html.component({
                   ...rest.spares,
                 ),
                 rest.notice,
-                fields.submit(own.plan),
+                fields.submit(edited === null ? own.plan : words.messages.common.save),
               ),
               Reckoned(h, {
-                props: { terms: termsOf(intent) },
+                props: { question: intent && questionOf(intent, edited) },
                 view: (preview) =>
                   h.div.class("stack stack-l").children(
                     Option.match(AsyncResult.value(preview), {
@@ -284,24 +278,27 @@ export const NewPriceChange = Html.component({
       };
 
       return Page(h, {
-        props: { title: titles.NewPriceChange },
+        props: { title },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
-            h.props.route.search.like === undefined
+            formerOf(search) === undefined
               ? Loaded(h, words, h.queries.choices, (choices) => filling(choices, null))
               : Loaded(
                   h,
                   words,
                   AsyncResult.all({ choices: h.queries.choices, former: h.queries.former }),
-                  ({ choices, former }) => filling(choices, former),
+                  ({ choices, former }) =>
+                    h.div
+                      .class("stack")
+                      .children(edited !== null && ToldBefore(h, words, texts, former), filling(choices, former)),
                 ),
             LastLook(h, {
-              props: { asked },
+              props: { asked, edited },
               onEmit: { Closed: () => Message.Closed(), Planned: ({ id }) => Message.Planned({ id }) },
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide([...planningLayers, GetPriceChange.layer]));
+  .pipe(Component.provide(planningLayers));

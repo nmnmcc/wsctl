@@ -311,6 +311,7 @@ export const rule: Messages["rule"] = {
   rights_of_oneself: "Droits personnels modifiables uniquement par une autre personne",
   website_unknown: "Aucun site avec ce domaine dans le compte",
   price_notice_short: "Clients prévenus trop tard",
+  price_notice_again: "Clients déjà prévenus ; un nouvel e-mail est nécessaire",
   price_changed: "Prix modifié entre-temps",
   price_not_held: "Prix variable d’un jour à l’autre, donc pas de devis possible",
   password_not_held: "Commande avec mot de passe, donc pas de devis possible",

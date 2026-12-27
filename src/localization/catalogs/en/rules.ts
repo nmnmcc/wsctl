@@ -306,6 +306,7 @@ export const rule: Messages["rule"] = {
   rights_of_oneself: "Own permissions can only be changed by somebody else",
   website_unknown: "No website with this domain in the account",
   price_notice_short: "Notice period for customers too short",
+  price_notice_again: "Customers told already; a new email is needed",
   price_changed: "Price changed in the meantime",
   price_not_held: "Price changes from day to day, so no quote is possible",
   password_not_held: "Order with a password, so no quote is possible",

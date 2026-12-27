@@ -1,7 +1,7 @@
 /**
  * New prices, for the store or for what customers have already. A change is planned for a day. From then on every period
  * that begins costs the new price, so that nobody pays more for what is paid already, and customers can be told before.
- * Until it begins it can be withdrawn.
+ * Until it begins it can be edited and withdrawn.
  */
 import {
   and,
@@ -15,7 +15,9 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   or,
+  type SQL,
   sql,
   type SQLWrapper,
 } from "drizzle-orm";
@@ -52,6 +54,7 @@ import {
   type PriceChangeEntry,
   type PriceChangeOrder,
   type PriceChangePreview,
+  type PriceChangeQuestion,
   type PriceChangeState,
   type PriceChangeTerms,
   type PriceChangeView,
@@ -160,6 +163,16 @@ const ofDomains = ({ extensions, statuses }: Extract<Repriced, { _tag: "Domains"
     oneOf(domains.status, statuses.length === 0 ? OpenDomainStatus.literals : statuses),
   );
 
+/** Whether a price is planned already for what a query is about, by another change than the one that is asked about. */
+const hasPlanned = Effect.fnUntraced(function* (isAbout: SQL, instead: PriceChangeId | undefined) {
+  const { read } = yield* Database;
+  const planned = read
+    .select({ one: sql`1` })
+    .from(items)
+    .where(and(isAbout, eq(items.state, "planned"), instead === undefined ? undefined : ne(items.changeId, instead)));
+  return sql<boolean>`${exists(planned)}`;
+});
+
 /** The first day of a period on a day or after it, if there is one before billing stops. */
 const firstFrom = (
   day: CalendarDate.CalendarDate,
@@ -209,7 +222,7 @@ const listedServices = Effect.fnUntraced(function* (
 
 const heldServices = Effect.fnUntraced(function* (
   scope: Extract<Repriced, { _tag: "Services" }>,
-  day: CalendarDate.CalendarDate,
+  { day, instead }: PriceChangeQuestion,
 ) {
   const { read } = yield* Database;
   const parents = alias(services, "parents");
@@ -231,12 +244,7 @@ const heldServices = Effect.fnUntraced(function* (
       now: services.recurringAmount,
       money: quoted,
       parentEndsOn: parents.endsOn,
-      isPlanned: sql<boolean>`${exists(
-        read
-          .select({ one: sql`1` })
-          .from(items)
-          .where(and(eq(items.serviceId, services.id), eq(items.state, "planned"))),
-      )}`,
+      isPlanned: yield* hasPlanned(eq(items.serviceId, services.id), instead),
     })
     .from(services)
     .innerJoin(customers, eq(customers.id, services.customerId))
@@ -273,7 +281,7 @@ const heldServices = Effect.fnUntraced(function* (
 
 const heldDomains = Effect.fnUntraced(function* (
   scope: Extract<Repriced, { _tag: "Domains" }>,
-  day: CalendarDate.CalendarDate,
+  { day, instead }: PriceChangeQuestion,
 ) {
   const { read } = yield* Database;
   const found = yield* read
@@ -283,12 +291,7 @@ const heldDomains = Effect.fnUntraced(function* (
       now: domains.recurringAmount,
       money: quoted,
       groupId: customers.groupId,
-      isPlanned: sql<boolean>`${exists(
-        read
-          .select({ one: sql`1` })
-          .from(items)
-          .where(and(eq(items.domainId, domains.id), eq(items.state, "planned"))),
-      )}`,
+      isPlanned: yield* hasPlanned(eq(items.domainId, domains.id), instead),
     })
     .from(domains)
     .innerJoin(customers, eq(customers.id, domains.customerId))
@@ -368,14 +371,15 @@ const listedNow = (id: ProductId) =>
   );
 
 /** What becomes of each price that a change is asked about. */
-const reckon = Effect.fnUntraced(function* ({ change, day, sparesPromoted, sparesUnlisted }: PriceChangeTerms) {
+const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
+  const { change, sparesPromoted, sparesUnlisted } = question;
   const scope = scopeOf(change);
   const isOnlyForStore = change._tag === "Product" && change.reach === "orders";
   const held = isOnlyForStore
     ? []
     : yield* Repriced.match(scope, {
-        Services: (wanted) => heldServices(wanted, day),
-        Domains: (wanted) => heldDomains(wanted, day),
+        Services: (wanted) => heldServices(wanted, question),
+        Domains: (wanted) => heldDomains(wanted, question),
       });
   const ask = change._tag === "Held" ? askedOfHeld(change) : askedOfProduct(change, yield* listedNow(change.productId));
   return Array.partition(
@@ -519,7 +523,7 @@ const naming = Effect.fnUntraced(function* (some: ReadonlyArray<Moved>) {
 });
 
 /** What a change would do. */
-export const preview = Effect.fn("PriceChanges.preview")(function* (terms: PriceChangeTerms) {
+export const preview = Effect.fn("PriceChanges.preview")(function* (terms: PriceChangeQuestion) {
   const [moved, reasons] = yield* reckon(terms);
   const paid = once(moved);
   const sorted = Array.sort(moved, byFirst);
@@ -548,7 +552,7 @@ const most = 1000;
 const lock = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const writer = yield* Writer;
   yield* Effect.forEach(
-    Array.chunksOf(ids, most),
+    Array.chunksOf(Array.sort(Array.dedupe(ids), Order.String), most),
     (some) =>
       writer
         .select({ id: customers.id })
@@ -653,21 +657,10 @@ const essential = Effect.fnUntraced(function* (change: PriceChange) {
   return Array.isReadonlyArrayNonEmpty(prices) ? { ...change, prices } : yield* refuse("price_change_empty");
 });
 
-/** Plans a change, and does at once what is to be done today. */
-export const plan = Effect.fn("PriceChanges.plan")(function* ({
-  change: wanted,
-  count: expected,
-  notice,
-  ...rest
-}: PriceChangeOrder) {
+/** Those who have what a change is asked about. */
+const ownersIn = Effect.fnUntraced(function* (change: PriceChange) {
   const { read } = yield* Database;
-  const writer = yield* Writer;
-  const { now: createdAt, settings, today } = yield* Office;
-  if (rest.day < earliestOf({ today, days: settings.priceNoticeDays }, notice))
-    return yield* refuse("price_notice_short");
-  const terms = { ...rest, change: yield* essential(wanted) };
-  const scope = scopeOf(terms.change);
-  const owners = yield* Repriced.match(scope, {
+  return yield* Repriced.match(scopeOf(change), {
     Services: (some) =>
       Effect.map(
         read.selectDistinct({ id: services.customerId }).from(services).where(ofServices(some)),
@@ -679,26 +672,42 @@ export const plan = Effect.fn("PriceChanges.plan")(function* ({
         Array.map(Struct.get("id")),
       ),
   });
-  yield* lock(Array.sort(owners, Order.String));
-  const [moved] = yield* reckon(terms);
-  if (moved.length !== expected) return yield* refuse("price_change_outdated");
-  if (Array.isReadonlyArrayEmpty(moved) && !isForStore(terms.change)) return yield* refuse("price_change_empty");
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(priceChanges)
-        .values({
-          change: terms.change,
-          day: terms.day,
-          monthly: monthlyIn(yield* Currencies.standard)(once(moved)),
-          noticeOn: notice?.on ?? null,
-          reason: notice?.reason ?? {},
-          adminId: yield* actingAdmin,
-          createdAt,
-        })
-        .returning({ id: priceChanges.id }),
-    ),
-  );
+});
+
+/** The terms of an order. Whoever is told of them has the time to think about it that the operator wants to give. */
+const termsOf = Effect.fnUntraced(function* (order: PriceChangeOrder) {
+  const { settings, today } = yield* Office;
+  if (order.day < earliestOf({ today, days: settings.priceNoticeDays }, order.notice))
+    return yield* refuse("price_notice_short");
+  return { ...order, change: yield* essential(order.change) };
+});
+
+/** What gets another price. Nothing is planned if that is more or less than whoever orders it has seen. */
+const expected = Effect.fnUntraced(function* (question: PriceChangeQuestion, { count: seen }: PriceChangeOrder) {
+  const [moved] = yield* reckon(question);
+  if (moved.length !== seen) return yield* refuse("price_change_outdated");
+  if (Array.isReadonlyArrayEmpty(moved) && !isForStore(question.change)) return yield* refuse("price_change_empty");
+  return moved;
+});
+
+/** What is kept of an order, and what it was reckoned to bring in. */
+const keptOf = Effect.fnUntraced(function* (order: PriceChangeOrder, moved: ReadonlyArray<Moved>) {
+  return {
+    ...Struct.pick(order, ["change", "day", "sparesPromoted", "sparesUnlisted"]),
+    monthly: monthlyIn(yield* Currencies.standard)(once(moved)),
+    noticeOn: order.notice?.on ?? null,
+    reason: order.notice?.reason ?? {},
+    adminId: yield* actingAdmin,
+  };
+});
+
+/** Notes what gets another price by a change, and does at once what is to be done today. */
+const settle = Effect.fnUntraced(function* (
+  id: PriceChangeId,
+  terms: Pick<PriceChangeTerms, "change" | "day">,
+  moved: ReadonlyArray<Moved>,
+) {
+  const writer = yield* Writer;
   yield* Effect.forEach(
     // Lists begin with the newest record, and here with what gets its new price first.
     Array.chunksOf(Array.reverse(Array.sort(moved, byFirst)), most),
@@ -714,6 +723,23 @@ export const plan = Effect.fn("PriceChanges.plan")(function* ({
   );
   yield* auditEach("PricesChanged", terms, Array.map(moved, Struct.get("customerId")));
   yield* advance(id);
+});
+
+export const plan = Effect.fn("PriceChanges.plan")(function* (wanted: PriceChangeOrder) {
+  const writer = yield* Writer;
+  const { now: createdAt } = yield* Office;
+  const order = yield* termsOf(wanted);
+  yield* lock(yield* ownersIn(order.change));
+  const moved = yield* expected(order, order);
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(priceChanges)
+        .values({ ...(yield* keptOf(order, moved)), createdAt })
+        .returning({ id: priceChanges.id }),
+    ),
+  );
+  yield* settle(id, order, moved);
   return id;
 });
 
@@ -736,19 +762,52 @@ const stateOf = Effect.gen(function* () {
     else 'done' end`;
 });
 
-/** Withdraws a change that has not begun. What was planned is not any more, and the customers can be told of another one. */
-export const withdraw = Effect.fn("PriceChanges.withdraw")(function* (id: PriceChangeId) {
+/** A change that has not begun. Until the operation ends nobody invoices its customers, or the others who are named. */
+const unbegun = Effect.fnUntraced(function* (id: PriceChangeId, others: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
   const writer = yield* Writer;
-  const { now: withdrawnAt } = yield* Office;
   const change = yield* asked(first(writer.select().from(priceChanges).where(eq(priceChanges.id, id)).for("update")));
   const owners = yield* read.selectDistinct({ id: items.customerId }).from(items).where(eq(items.changeId, id));
-  yield* lock(Array.sort(Array.map(owners, Struct.get("id")), Order.String));
+  yield* lock([...Array.map(owners, Struct.get("id")), ...others]);
   const [now] = yield* writer
     .select({ state: yield* stateOf })
     .from(priceChanges)
     .where(eq(priceChanges.id, id));
-  yield* now?.state === "planned" ? Effect.void : refuse("price_change_begun");
+  return now?.state === "planned" ? change : yield* refuse("price_change_begun");
+});
+
+/**
+ * Plans a change that has not begun anew, as if it had never been planned. Whoever was told of it is told again, or they
+ * would go by a mail that is not true any more.
+ */
+export const edit = Effect.fn("PriceChanges.edit")(function* (id: PriceChangeId, wanted: PriceChangeOrder) {
+  const writer = yield* Writer;
+  const order = yield* termsOf(wanted);
+  const former = yield* unbegun(id, yield* ownersIn(order.change));
+  yield* former.noticedAt !== null && order.notice === null ? refuse("price_notice_again") : Effect.void;
+  const moved = yield* expected({ ...order, instead: id }, order);
+  const left = yield* writer
+    .delete(items)
+    .where(eq(items.changeId, id))
+    .returning(Struct.pick(items, ["customerId", "state"]));
+  yield* writer.delete(priceNotices).where(eq(priceNotices.changeId, id));
+  yield* writer
+    .update(priceChanges)
+    .set({ ...(yield* keptOf(order, moved)), noticedAt: null })
+    .where(eq(priceChanges.id, id));
+  const spared = Array.filter(
+    left,
+    ({ customerId, state }) => state === "planned" && !Array.some(moved, (one) => one.customerId === customerId),
+  );
+  yield* auditEach("PriceChangeWithdrawn", former, Array.map(spared, Struct.get("customerId")));
+  yield* settle(id, order, moved);
+});
+
+/** Withdraws a change that has not begun. What was planned is not any more, and the customers can be told of another one. */
+export const withdraw = Effect.fn("PriceChanges.withdraw")(function* (id: PriceChangeId) {
+  const writer = yield* Writer;
+  const { now: withdrawnAt } = yield* Office;
+  const change = yield* unbegun(id, []);
   const dropped = yield* writer
     .update(items)
     .set({ state: "dropped" })
@@ -951,7 +1010,7 @@ export const view = Effect.fn("PriceChanges.view")(function* (id: PriceChangeId)
         ? mails
         : { ...mails, waiting: owners },
     admin,
-    ...Struct.pick(change, ["createdAt", "noticedAt", "listedAt", "withdrawnAt"]),
+    ...Struct.pick(change, ["sparesUnlisted", "sparesPromoted", "createdAt", "noticedAt", "listedAt", "withdrawnAt"]),
   } satisfies PriceChangeView;
 });
 

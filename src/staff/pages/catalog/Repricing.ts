@@ -13,7 +13,7 @@ import { type Column, Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { type CalendarDate, max } from "#domain/CalendarDate";
 import { Recurring, monthsOf } from "#domain/Cycle";
 import { PriceChangeId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
@@ -25,7 +25,8 @@ import {
   PriceChangeOrder,
   PriceChangePreview,
   type PriceChangeState,
-  PriceChangeTerms,
+  PriceChangeQuestion,
+  type PriceChangeView,
   PriceNotice,
   type PriceStep,
   Repriced,
@@ -36,6 +37,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, DomainLink, type Reader, ServiceLink } from "../../Links.ts";
+import type { PlannedBefore } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 const group = "priceChanges";
@@ -72,12 +74,20 @@ export class PlanChange extends UiHttpApi.CommandService<PlanChange>()("staff/Pl
   endpoint: "plan",
 }) {}
 
+class ReplanChange extends UiHttpApi.CommandService<ReplanChange>()("staff/EditPriceChange", {
+  ...commands,
+  group,
+  endpoint: "edit",
+}) {}
+
 /** Pages on which a change is planned provide this. */
 export const planningLayers = [
+  GetPriceChange.layer,
   GetPriceChangeChoices.layer,
   ReckonChange.layer,
   CheckChange.layer,
   PlanChange.layer,
+  ReplanChange.layer,
 ] as const;
 
 const moods: Readonly<Record<PriceChangeState, Mood>> = {
@@ -278,14 +288,14 @@ export const Reckoned = Html.component({
   name: "ReckonedPriceChange",
   props: Schema.Struct({
     /** Nothing before all of it is filled in. */
-    terms: Schema.NullOr(PriceChangeTerms),
+    question: Schema.NullOr(PriceChangeQuestion),
   }),
   model: Schema.Null,
   message: Schema.Never,
   queries: {
     preview: {
       query: ReckonChange,
-      args: ({ props: { terms } }) => (terms === null ? undefined : { payload: terms }),
+      args: ({ props: { question } }) => (question === null ? undefined : { payload: question }),
       debounce: "400 millis",
     },
   },
@@ -323,9 +333,46 @@ type Written = typeof Intent.Encoded;
 /** What was written into the form of a change, once all of it can be read. */
 export const intentOf = (written: Written): Intent | null => Option.getOrNull(Schema.decodeOption(Intent)(written));
 
-/** The same without what customers are told, as that does not change what becomes of the prices. */
-export const termsOf = (intent: Intent | null): PriceChangeTerms | null =>
-  intent === null ? null : Struct.omit(intent, ["notice"]);
+/** What is asked about a change that is planned, or that is given to one which is edited. */
+export const questionOf = (intent: Intent, edited: PriceChangeId | null): PriceChangeQuestion => ({
+  // What customers are told does not change what becomes of the prices.
+  ...Struct.omit(intent, ["notice"]),
+  ...(edited === null ? {} : { instead: edited }),
+});
+
+/** The change with which a form begins, as something to ask for. */
+export const formerOf = ({ edit, like }: PlannedBefore) => {
+  const id = edit ?? like;
+  return id === undefined ? undefined : { params: { id } };
+};
+
+/** What a form begins with, taken from a former change if there is one. Nobody can be told of it before today. */
+export const beginningOf = (
+  { today }: Pick<Wording, "today">,
+  noticeDays: number,
+  former: PriceChangeView | null,
+  sparesUnlisted: boolean,
+) => {
+  const notice =
+    former === null
+      ? { on: today, reason: {} }
+      : former.notice && { ...former.notice, on: max(former.notice.on, today) };
+  const earliest = earliestOf({ today, days: noticeDays }, notice);
+  return former === null
+    ? { day: earliest, sparesUnlisted, sparesPromoted: true, notice }
+    : { ...Struct.pick(former, ["sparesUnlisted", "sparesPromoted"]), day: max(former.day, earliest), notice };
+};
+
+/** Says that customers were told already of a change that is edited, and are told again. */
+export const ToldBefore = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  { sales }: StaffTexts,
+  former: PriceChangeView | null,
+) =>
+  former === null || former.noticedAt === null
+    ? null
+    : h.p.class("notice").children(sales.priceChange.toldBefore(format.day(format.dayOf(former.noticedAt))));
 
 /** When what happens with a change that is not planned yet. */
 export const Ahead = <M>(
@@ -385,6 +432,10 @@ const PlanButton = Action.make("PlanPriceChange", PriceChangeOrder, {
   command: PlanChange,
   args: (payload) => ({ payload }),
 });
+const EditButton = Action.make("EditPriceChange", Schema.Struct({ id: PriceChangeId, order: PriceChangeOrder }), {
+  command: ReplanChange,
+  args: ({ id, order }) => ({ params: { id }, payload: order }),
+});
 
 const Message = UiSchema.TaggedEnum({ Closed: {}, Planned: { id: PriceChangeId } });
 
@@ -393,6 +444,8 @@ export const LastLook = Html.component({
   name: "LastLook",
   props: Schema.Struct({
     asked: Schema.NullOr(Schema.Struct({ intent: Intent, preview: PriceChangePreview })),
+    /** The change that gets these terms, unless a new one does. */
+    edited: Schema.NullOr(PriceChangeId),
   }),
   model: Schema.Null,
   message: Message,
@@ -405,7 +458,8 @@ export const LastLook = Html.component({
     const { texts, words } = h.reads;
     const { priceChange: own } = texts.sales;
     const { format } = words;
-    const { asked } = h.props;
+    const { asked, edited } = h.props;
+    const does = edited === null ? own.plan : words.messages.common.save;
     const looked = ({ intent, preview }: NonNullable<typeof asked>) => {
       const { count, customers, monthly } = preview;
       const storedOn = storeFrom(intent);
@@ -419,16 +473,21 @@ export const LastLook = Html.component({
           [own.begins, preview.begins === null ? null : Day(h, words, preview.begins.first)],
           [own.notice, intent.notice === null || customers === 0 ? null : Day(h, words, intent.notice.on)],
         ]),
-        PlanButton(h, {
-          props: { subject: { ...intent, count }, label: own.plan, look: "main" },
-          onEmit: { Done: ({ result }) => Message.Planned({ id: result }) },
-        }),
+        edited === null
+          ? PlanButton(h, {
+              props: { subject: { ...intent, count }, label: does, look: "main" },
+              onEmit: { Done: ({ result }) => Message.Planned({ id: result }) },
+            })
+          : EditButton(h, {
+              props: { subject: { id: edited, order: { ...intent, count } }, label: does, look: "main" },
+              onEmit: { Done: () => Message.Planned({ id: edited }) },
+            }),
       );
     };
     return Dialog(
       h,
       words,
-      { title: own.plan, isOpen: asked !== null, onClosed: Message.Closed() },
+      { title: edited === null ? own.plan : own.editing, isOpen: asked !== null, onClosed: Message.Closed() },
       h.div.class("front-body").children(asked === null ? null : looked(asked)),
     );
   },

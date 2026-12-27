@@ -11,8 +11,8 @@ import {
   PriceChangeEntry,
   PriceChangeOrder,
   PriceChangePreview,
+  PriceChangeQuestion,
   PriceChangeState,
-  PriceChangeTerms,
   PriceChangeView,
   RepricedEntry,
   RepricedFilter,
@@ -45,7 +45,7 @@ export class PriceChangesApi extends HttpApiGroup.make("priceChanges")
     HttpApiEndpoint.get("choices", "/price-change-choices", { success: PriceChangeChoices, error }),
     /** Says what a change of prices would do, and what keeps its price for which reason. Nothing is changed. */
     HttpApiEndpoint.post("preview", "/price-changes/preview", {
-      payload: PriceChangeTerms,
+      payload: PriceChangeQuestion,
       success: PriceChangePreview,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
@@ -58,6 +58,14 @@ export class PriceChangesApi extends HttpApiGroup.make("priceChanges")
       success: PriceChangeId,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Gives a change that has not begun other terms, as if it were planned today. Customers who were told of it are told
+     * again, so that it needs a new notice then.
+     */
+    HttpApiEndpoint.put("edit", "/price-changes/:id", { params, payload: PriceChangeOrder, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
     /** Withdraws a change that has not begun: its day has not come, and nobody was invoiced at a new price. */
     HttpApiEndpoint.post("withdraw", "/price-changes/:id/withdrawal", { params, error }).annotate(
       NeedsOfStaff,

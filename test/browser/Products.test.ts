@@ -328,6 +328,18 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       yield* go(page, "/admin/price-changes");
       yield* asked(() => page.getByRole("link", { name: "Services", exact: true }).last().click());
+      // Whoever was told of it already is told once more, and the form says so.
+      yield* follow(page, "Edit");
+      yield* asked(() => page.getByText(/^Customers got an email about it on \d+ \w{3} \d{4};/).waitFor());
+      const percentage = page.getByLabel("Percentage", { exact: true });
+      assert.strictEqual(yield* asked(() => percentage.inputValue()), "10");
+      yield* asked(() => percentage.fill("5"));
+      yield* asked(() => page.getByRole("cell", { name: "€94.50", exact: true }).waitFor());
+      yield* press(page, "Save");
+      yield* asked(() => asking.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.waitForURL(/price-changes\/[0-9a-f-]{36}$/));
+      yield* seen(page, "+5%");
+
       yield* press(page, "Withdraw");
       yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click());
       yield* asked(() => page.getByRole("button", { name: "Withdraw", exact: true }).waitFor({ state: "detached" }));
@@ -336,7 +348,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       // Another one begins with the terms of the one that was withdrawn.
       yield* follow(page, "Schedule again");
-      assert.strictEqual(yield* asked(() => page.getByLabel("Percentage", { exact: true }).inputValue()), "10");
+      assert.strictEqual(yield* asked(() => percentage.inputValue()), "5");
 
       // A product becomes dearer in the store too, although nobody has it.
       yield* go(page, "/admin/products");
@@ -345,6 +357,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByRole("textbox", { name: "Monthly, EUR" }).fill("14"));
       yield* plan;
       yield* seen(page, "€14.00");
+      yield* follow(page, "Edit");
+      const price = page.getByRole("textbox", { name: "Monthly, EUR" });
+      assert.strictEqual(yield* asked(() => price.inputValue()), "14.00");
+      yield* asked(() => price.fill("15"));
+      yield* press(page, "Save");
+      yield* asked(() => asking.getByRole("button", { name: "Save", exact: true }).click());
+      yield* seen(page, "€15.00");
 
       // The page of the product says what comes next, whoever has planned it.
       yield* go(page, "/admin/products");

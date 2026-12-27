@@ -199,6 +199,13 @@ export type ProjectForm = typeof ProjectForm.Type;
 export const MailingView = Schema.Literals([...CampaignStage.literals, "followUps"]);
 export type MailingView = typeof MailingView.Type;
 
+/** The change of prices with which a form begins: another one like it is planned, or it is edited itself. */
+export const PlannedBefore = Schema.Struct({
+  like: Schema.optionalKey(PriceChangeId),
+  edit: Schema.optionalKey(PriceChangeId),
+});
+export type PlannedBefore = typeof PlannedBefore.Type;
+
 /** What can be in front of a campaign: whom it is for, what is asked before it is sent, and how it goes on after a pause. */
 export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
 export type CampaignForm = typeof CampaignForm.Type;
@@ -444,7 +451,7 @@ export const StaffRoute = Route.union({
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
   }),
   /** With one that was withdrawn, as which the form begins. */
-  NewPriceChange: Route.make("/admin/price-changes/new", { search: { like: Schema.optionalKey(PriceChangeId) } }),
+  NewPriceChange: Route.make("/admin/price-changes/new", { search: PlannedBefore.fields }),
   PriceChange: Route.make("/admin/price-changes/:id", {
     params: { id: PriceChangeId },
     search: {
@@ -453,7 +460,7 @@ export const StaffRoute = Route.union({
       before: Schema.optionalKey(RepricedItemId),
     },
   }),
-  ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId } }),
+  ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId }, search: PlannedBefore.fields }),
   Changes: Route.make("/admin/changes", {
     search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
   }),

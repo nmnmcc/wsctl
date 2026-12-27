@@ -14,6 +14,7 @@ export const PriceChangesLive = HttpApiBuilder.group(Api, "priceChanges", (handl
     choices: () => inquiry(PriceChanges.choices),
     preview: ({ payload }) => inquiry(PriceChanges.preview(payload)),
     plan: ({ payload }) => operation(PriceChanges.plan(payload)),
+    edit: ({ params: { id }, payload }) => operation(PriceChanges.edit(id, payload)),
     withdraw: ({ params: { id } }) => operation(PriceChanges.withdraw(id)),
   }),
 );

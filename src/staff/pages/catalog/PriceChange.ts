@@ -16,7 +16,7 @@ import { Words } from "#components/Words";
 import { PriceChangeId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
+import { type PlannedBefore, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ReceiptBadge } from "../customers/Progress.ts";
@@ -75,6 +75,11 @@ export const PriceChange = Html.component({
 
       return LoadedPage(h, words, h.queries.change, (change) => {
         const { begins, count, customers, id, mails, monthly, notice, state, states } = change;
+        /** The form on which such a change is planned. */
+        const formFor = (former: PlannedBefore) =>
+          change.change._tag === "Product"
+            ? StaffRoute.ProductPrice.href({ params: { id: change.change.productId }, search: former })
+            : StaffRoute.NewPriceChange.href({ search: former });
         const isOfDomains = change.change._tag === "Held" && change.change.of._tag === "Domains";
         const { next, now } = pricesOf(words, change);
         /** Nothing comes any more of what was withdrawn. */
@@ -124,12 +129,11 @@ export const PriceChange = Html.component({
                     }),
                   // What it was for is planned anew with what was wrong in it put right.
                   isOff &&
-                    change.change._tag === "Held" &&
                     visit.sees("NewPriceChange") &&
-                    LinkButton(h, {
-                      label: own.again,
-                      href: StaffRoute.NewPriceChange.href({ search: { like: id } }),
-                    }),
+                    LinkButton(h, { label: own.again, href: formFor({ like: id }) }),
+                  state === "planned" &&
+                    visit.sees("NewPriceChange") &&
+                    LinkButton(h, { label: words.messages.common.edit, href: formFor({ edit: id }) }),
                   state === "planned" &&
                     WithdrawButton(h, {
                       props: {
