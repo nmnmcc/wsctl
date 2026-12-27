@@ -39,14 +39,15 @@ import type {
   CustomerId,
   DepartmentId,
   DownloadId,
-  FormerFileId,
   FieldId,
+  FormerFileId,
   InvoiceId,
   IssueUpdateId,
   NetworkIssueId,
   PictureId,
   PriceChangeId,
   ProductId,
+  PushBrowserId,
   ReplyReminderId,
   ServerId,
   ServiceId,
@@ -55,6 +56,7 @@ import type {
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
+  UserId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Measure } from "#domain/NetworkIssues";
@@ -89,7 +91,7 @@ import { RestDays, WorkWeek } from "#domain/WorkTime";
 import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
-import { contacts, customers } from "./customers.ts";
+import { contacts, customers, users } from "./customers.ts";
 import { priceChanges } from "./repricing.ts";
 import { billables, invoices, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
@@ -1163,6 +1165,47 @@ export const followers = snakeCase.table(
     since: instant().notNull(),
   },
   (t) => [check("followers_email_lower", sql`${t.email} = lower(${t.email})`)],
+);
+
+/**
+ * The key by which the makers of browsers know wsctl (VAPID), in one row once somebody has needed it. A browser takes
+ * notices from the one alone with which it has agreed to them.
+ */
+export const pushKeys = snakeCase.table(
+  "push_keys",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    /** A point on the curve P-256. */
+    publicKey: bytes().notNull(),
+    /** The private half, sealed for `push`. */
+    sealed: bytes().notNull(),
+  },
+  (t) => [check("push_keys_one", sql`${t.id}`)],
+);
+
+/** The browsers that show notices about the network to the owner of an account. */
+export const pushBrowsers = snakeCase.table(
+  "push_browsers",
+  {
+    id: id<PushBrowserId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** Who has agreed. It counts only for as long as the account is theirs. */
+    userId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Where the maker of the browser takes notices for it. */
+    endpoint: text().notNull(),
+    publicKey: bytes().notNull(),
+    /** What only the browser and wsctl know, sealed for `push`. */
+    secret: bytes().notNull(),
+    agreedAt: instant().notNull(),
+  },
+  (t) => [unique().on(t.customerId, t.endpoint), index().on(t.userId)],
 );
 
 /** What was learned from an issue. */

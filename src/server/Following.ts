@@ -23,6 +23,7 @@ import { mail, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, audit, auditAccount, Office, officeWording, operation } from "./Operation.ts";
+import * as Pushes from "./Pushes.ts";
 import { admission, type Reader } from "./Readers.ts";
 import { Vault } from "./security/Vault.ts";
 import { confirmFollowingPage } from "./Site.ts";
@@ -115,6 +116,7 @@ const spread = Effect.fnUntraced(function* (issue: Issue, news: NetworkNews, mes
   const { now } = yield* Office;
   const { accounts, strangers } = yield* recipientsOf(issue, news);
   yield* Effect.forEach(accounts, ({ id }) => mailCustomer(id, message), { discard: true });
+  yield* Pushes.tell(Array.map(accounts, Struct.get("id")), message);
   yield* Effect.forEach(strangers, ({ email }) => mail({ _tag: "Follower", email }, message), { discard: true });
   yield* writer.update(networkIssues).set({ mailedAt: now }).where(eq(networkIssues.id, issue.id));
   return accounts.length + strangers.length;
@@ -187,6 +189,7 @@ export const view = Effect.gen(function* () {
         isFixed: false,
       })),
     ],
+    browsers: yield* Pushes.mine,
   };
 }).pipe(Effect.withSpan("Following.view"));
 
@@ -227,6 +230,7 @@ export const choose = Effect.fn("Following.choose")(function* (input: FollowingI
         || case when ${inArray(contacts.id, readers)} then '["network"]'::jsonb else '[]'::jsonb end`,
     })
     .where(inArray(contacts.id, offered));
+  if (input.browser !== null) yield* Pushes.choose(input.browser);
   yield* auditAccount({ _tag: "FollowingChanged" });
 });
 

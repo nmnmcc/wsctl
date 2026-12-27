@@ -444,8 +444,11 @@ export const letsIn = (name: MessageName): boolean => {
 
 export const isOpen = (message: Message): message is OpenMessage => !letsIn(message._tag);
 
+const { IssueSummary, IssueTold, WorkAhead } = Message.cases;
+
 /** The messages about the state of the network, which go to whoever follows it. */
-export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
+export const NetworkMessage = Schema.Union([IssueSummary, IssueTold, WorkAhead]);
+export type NetworkMessage = typeof NetworkMessage.Type;
 
 /** The messages that go to whoever among the staff wants them, and what that is. */
 export const noticeOf = {

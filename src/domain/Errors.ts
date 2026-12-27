@@ -169,6 +169,7 @@ export const ProgramRule = Schema.Literals([
   "name_not_renewable",
   "redirect_exists",
   "redirect_in_circle",
+  "notices_not_allowed",
   "domain_required",
   "download_empty",
   "file_missing",

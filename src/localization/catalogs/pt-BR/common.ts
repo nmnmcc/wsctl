@@ -52,6 +52,7 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv6_address: "Formato: 2001:db8::10",
   mailbox: "Parte antes do @, ou * para todos os endereços",
   mailbox_name: "Parte antes do @: info",
+  browser_key: "Chave de um navegador",
   site_path: "Caminho: /catalogo",
   registry_tag: "Letras, dígitos e hifens: EXAMPLE-TAG",
   mail_read: "Nenhum servidor de leitura",

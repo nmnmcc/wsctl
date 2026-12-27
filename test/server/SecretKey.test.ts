@@ -115,12 +115,14 @@ layer(services, { buildPerTest: true })("Without the key of its secrets", (test)
       const names = Array.map(found, ({ name }) => String(name));
       assert.deepStrictEqual(
         Array.filter(names, (name) => !Array.contains(listed, name) && !/digest|fingerprint/.test(name)),
-        // Digests as well, a name that a device knows, and the public half of its key.
+        // Digests as well, a name that a device knows, and the public halves of keys.
         [
           "kept_calls.caller",
           "let_ins.sign_in",
           "passkeys.credential",
           "passkeys.public_key",
+          "push_browsers.public_key",
+          "push_keys.public_key",
           "tries.subject",
           "wrong_tries.subject",
         ],

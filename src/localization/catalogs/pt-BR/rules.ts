@@ -183,6 +183,7 @@ export const rule: Messages["rule"] = {
   name_not_renewable: "O domínio não pode ser renovado aqui no momento",
   redirect_exists: "Caminho já redirecionado",
   redirect_in_circle: "O destino leva de volta a este endereço",
+  notices_not_allowed: "O navegador não permitiu notificações",
   premium_yearly: "Domínio premium só por um ano de cada vez",
   domain_ascii_only: "Só letras de a a z, algarismos e hifens nesta extensão",
   domain_language: "Idioma só para nomes com letras além de a a z",

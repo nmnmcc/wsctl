@@ -664,6 +664,7 @@ export const vocabulary: Messages["vocabulary"] = {
     handOver: "スタッフの作業の引き継ぎ",
     compensate: "ネットワーク障害後の残高の付与",
     renewForOther: "ほかの人のドメインの更新",
+    push: "ブラウザーでの通知の表示",
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",

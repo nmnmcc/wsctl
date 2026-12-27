@@ -658,6 +658,7 @@ export const vocabulary: Messages["vocabulary"] = {
     handOver: "移交員工的工作",
     compensate: "網路事件後補償餘額",
     renewForOther: "代他人續費網域",
+    push: "在瀏覽器中顯示通知",
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",

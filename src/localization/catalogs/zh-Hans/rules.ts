@@ -181,6 +181,7 @@ export const rule: Messages["rule"] = {
   name_not_renewable: "域名目前无法在此续费",
   redirect_exists: "该路径已有转发",
   redirect_in_circle: "目标会返回到此地址",
+  notices_not_allowed: "浏览器未允许通知",
   premium_yearly: "溢价域名每次仅限一年",
   domain_ascii_only: "此域名后缀仅限字母 a 至 z、数字和连字符",
   domain_language: "仅含 a 至 z 以外字母的名称有语言",

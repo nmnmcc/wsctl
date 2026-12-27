@@ -1275,6 +1275,14 @@ export const ownerOf = (id: CustomerId) =>
     return { _tag: "User", id: ownerId } as const;
   });
 
+/** Has something done by the person who owns an account. */
+export const asCustomer =
+  (customerId: CustomerId) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(ownerOf(customerId), (owner) =>
+      Effect.provideService(effect, Actor, { ...owner, contactId: null, ip: "" }),
+    );
+
 /** What somebody is let do in all of an account, for as long as nobody says otherwise. */
 export const rightsTo = (...permissions: ReadonlyArray<ContactPermission>): Rights => ({ ...allRights, permissions });
 

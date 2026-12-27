@@ -1,22 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Predicate, Ref } from "effect";
 
-import type { CustomerId } from "#domain/Ids";
 import type { SiteRedirect } from "#domain/SiteRedirects";
-import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import * as Provisioning from "#server/Provisioning";
 import * as SiteRedirects from "#server/SiteRedirects";
 
 import * as World from "../support/world.ts";
-
-/** Acts as the person who owns the account. */
-const asCustomer =
-  (customerId: CustomerId) =>
-  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(World.ownerOf(customerId), ({ id }) =>
-      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, ip: "" }),
-    );
 
 const calls = Effect.flatMap(World.Outside, (outside) => Ref.get(outside.calls));
 
@@ -31,7 +21,7 @@ const catalogue = to("/catalogue", "https://shop.example.org/2027");
 const setting = Effect.gen(function* () {
   const { id: customerId } = yield* World.addCustomer();
   const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
-  return { customerId, subject: { customerId, id: service.id }, as: asCustomer(customerId) };
+  return { customerId, subject: { customerId, id: service.id }, as: World.asCustomer(customerId) };
 });
 
 layer(World.layer, { buildPerTest: true })("The redirects of a website", (test) => {
@@ -104,8 +94,8 @@ layer(World.layer, { buildPerTest: true })("The redirects of a website", (test) 
       const before = yield* calls;
       const failures = yield* Effect.all([
         Effect.flip(as(SiteRedirects.change(subject, { removed: catalogue, added: null }))),
-        Effect.flip(asCustomer(other)(SiteRedirects.view(theirs))),
-        Effect.flip(asCustomer(other)(SiteRedirects.change(theirs, { removed: null, added: catalogue }))),
+        Effect.flip(World.asCustomer(other)(SiteRedirects.view(theirs))),
+        Effect.flip(World.asCustomer(other)(SiteRedirects.change(theirs, { removed: null, added: catalogue }))),
       ]);
       assert.deepStrictEqual(
         Array.map(failures, ({ _tag }) => _tag),

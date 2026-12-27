@@ -47,6 +47,7 @@ import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
+import * as Pushes from "./Pushes.ts";
 import * as Registration from "./Registration.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as SavedViews from "./SavedViews.ts";
@@ -135,6 +136,7 @@ const perform = Job.match({
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   RenewForOther: RenewalsForOthers.make,
+  Push: Pushes.deliver,
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -225,6 +227,7 @@ const subjectOf = Job.match({
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   RenewForOther: RenewalsForOthers.nameOf,
+  Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   WatchedNames: ({ names }) => Effect.succeed(Array.join(names, " ")),
@@ -246,6 +249,8 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
     Effect.gen(function* () {
       const earlier = yield* Attempts.take(turn);
       if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
+      // The mail about the same has gone out, so that nobody has to do anything about it.
+      if (job._tag === "Push") return null;
       const id = yield* Failures.record(job, subject, trouble, { took, earlier });
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);

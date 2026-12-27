@@ -1,7 +1,7 @@
 /**
  * What somebody has given others and nobody has accepted yet: a way in among the staff or into an account of a customer, a
- * whole account, and domains. The same goes for whom they have let into the panel of a website for a while, and for what
- * a colleague has planned to be published in their name.
+ * whole account, and domains. The same goes for whom they have let into the panel of a website for a while, for browsers
+ * that show notices to them, and for what a colleague has planned to be published in their name.
  */
 import { and, eq, gt, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
@@ -17,7 +17,18 @@ import * as Logins from "./Logins.ts";
 import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { admins, customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans, users } = tables;
+const {
+  admins,
+  customers,
+  domainOffers,
+  handovers,
+  invitations,
+  passes,
+  productDrafts,
+  pushBrowsers,
+  settingPlans,
+  users,
+} = tables;
 
 /**
  * Voids what lets those join whom a colleague has invited, and has what they have planned wait without a time. Others can
@@ -72,6 +83,7 @@ const ofCustomer = Effect.fnUntraced(function* (userId: UserId) {
   const { read } = yield* Database;
   const writer = yield* Writer;
   const { now, today } = yield* Office;
+  yield* writer.delete(pushBrowsers).where(eq(pushBrowsers.userId, userId));
   yield* writer
     .update(invitations)
     .set({ expiresAt: now })

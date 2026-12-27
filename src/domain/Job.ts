@@ -17,6 +17,7 @@ import {
   NetworkIssueId,
   PayMethodId,
   ProductId,
+  PushBrowserId,
   QuoteId,
   RenewalForOtherId,
   ServerId,
@@ -27,7 +28,7 @@ import {
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
-import { Message } from "./Message.ts";
+import { Message, NetworkMessage } from "./Message.ts";
 import { AuthorityName, GatewayName, ModuleName, RegistrarName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
@@ -199,6 +200,8 @@ export const Job = Schema.TaggedUnion({
   Compensate: { issueId: NetworkIssueId, customerId: CustomerId },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
+  /** Has a browser show what is new about the network. */
+  Push: { browserId: PushBrowserId, message: NetworkMessage },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -240,6 +243,7 @@ export const Task = Schema.Literals([
   "handOver",
   "compensate",
   "renewForOther",
+  "push",
   "daily",
   "look",
   "watchedNames",
@@ -278,6 +282,7 @@ export const taskOf = Job.match({
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
   RenewForOther: (): Task => "renewForOther",
+  Push: (): Task => "push",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   WatchedNames: (): Task => "watchedNames",
@@ -319,6 +324,7 @@ export const matterOf = Job.match({
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   // If it cannot be done, whoever has paid gets the money back.
   RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Push: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

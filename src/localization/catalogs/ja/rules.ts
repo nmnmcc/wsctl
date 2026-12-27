@@ -181,6 +181,7 @@ export const rule: Messages["rule"] = {
   name_not_renewable: "このドメインは現在ここでは更新できません",
   redirect_exists: "このパスはすでに転送されています",
   redirect_in_circle: "転送先がこのアドレスに戻ります",
+  notices_not_allowed: "ブラウザーで通知が許可されませんでした",
   premium_yearly: "プレミアムドメインは 1 年単位のみです",
   domain_ascii_only: "このドメイン拡張子で使えるのは、a～z、数字、ハイフンだけです",
   domain_language: "言語を指定できるのは、a～z 以外の文字を含む名前だけです",

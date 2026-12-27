@@ -74,6 +74,8 @@ export const content = {
       title: "Notifications",
       news: "Issues",
       readers: "Recipients",
+      browser: "Notifications in this browser",
+      barred: "Blocked in the browser settings",
       addresses: "Calendars and feeds",
       calendar: "Maintenance, iCal",
       feed: "Issues, Atom",
