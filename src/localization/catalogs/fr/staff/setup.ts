@@ -196,6 +196,7 @@ export const setup: StaffTexts["setup"] = {
       news: "Nouveautés et offres",
       panel: "Liens dans les panneaux de contrôle",
       payout: "Versement",
+      joining: "Participation",
       projectWork: "Tarif et affichage",
       colors: "Couleurs",
       sheet: "Feuille de style",
@@ -265,20 +266,12 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} sur ${all} configurés`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) =>
-        plural(count, {
-          one: `${count.text} partenaire`,
-          many: `${count.text} de partenaires`,
-          other: `${count.text} partenaires`,
-        }),
-      projects: (count) =>
-        plural(count, {
-          one: `${count.text} projet ouvert`,
-          many: `${count.text} de projets ouverts`,
-          other: `${count.text} projets ouverts`,
-        }),
-    },
+    openProjects: (count) =>
+      plural(count, {
+        one: `${count.text} projet ouvert`,
+        many: `${count.text} de projets ouverts`,
+        other: `${count.text} projets ouverts`,
+      }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Avis d’expiration",
@@ -830,7 +823,7 @@ export const setup: StaffTexts["setup"] = {
     alsoConverted: "Autres montants convertis",
     count: "Nombre",
     places: {
-      affiliates: "Affiliés avec une commission propre",
+      affiliate_terms: "Commissions convenues avec des affiliés",
       hooks: "Hooks avec un montant minimal",
       products: "Produits avec une commission fixe",
       servers: "Serveurs avec un coût",
@@ -1211,6 +1204,8 @@ export const setup: StaffTexts["setup"] = {
       chargeOn: "Prélevée le",
       code: "Code",
       closing: "Solde final",
+      commission: "Commission",
+      commissionFor: "Paiements donnant droit à une commission",
       company: "Entreprise",
       count: "Nombre",
       credit: "Crédit",
@@ -1290,6 +1285,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Serveur",
       serviceFields: "Champs du service",
       signInService: "Service de connexion",
+      startsOn: "Premier jour",
       services: "Services",
       share: "Part consommée",
       signature: "Formule de politesse",

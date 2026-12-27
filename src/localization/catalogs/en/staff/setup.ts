@@ -176,6 +176,7 @@ export const setup = {
       news: "News and offers",
       panel: "Links in control panels",
       payout: "Payout",
+      joining: "Participation",
       projectWork: "Rate and visibility",
       colors: "Colours",
       sheet: "Style sheet",
@@ -243,12 +244,8 @@ export const setup = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count: Count) =>
-        plural(count, { one: `${count.text} affiliate`, other: `${count.text} affiliates` }),
-      projects: (count: Count) =>
-        plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
-    },
+    openProjects: (count: Count) =>
+      plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Expiry notice",
@@ -793,7 +790,7 @@ export const setup = {
     alsoConverted: "Other converted amounts",
     count: "Count",
     places: {
-      affiliates: "Affiliates with their own commission",
+      affiliate_terms: "Commissions agreed with affiliates",
       hooks: "Notifications with a minimum amount",
       products: "Products with a fixed commission",
       servers: "Servers with costs",
@@ -1186,6 +1183,8 @@ export const setup = {
       chargeOn: "Charged on",
       code: "Code",
       closing: "Closing balance",
+      commission: "Commission",
+      commissionFor: "Payments with commission",
       company: "Company",
       count: "Number",
       credit: "Credit",
@@ -1265,6 +1264,7 @@ export const setup = {
       server: "Server",
       serviceFields: "Fields of the service",
       signInService: "Sign-in service",
+      startsOn: "First day",
       services: "Services",
       share: "Share used up",
       signature: "Closing words",

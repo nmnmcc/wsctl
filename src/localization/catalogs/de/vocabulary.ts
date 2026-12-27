@@ -230,6 +230,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Collections: "Im Inkasso",
   },
   commissionState: { maturing: "Nicht bestätigt", payable: "Auszahlbar", takenBack: "Zurückgenommen" },
+  commissionFor: { first: "Erste Zahlung", every: "Erste Zahlung und Verlängerungen" },
   quoteWish: { Change: "Änderung gewünscht", Again: "Erneut angefragt" },
   payoutSource: { commission: "Provision", credit: "Guthaben" },
   feeStanding: {

@@ -67,6 +67,8 @@ export const StepForm = Form.about("StepForm", About, {
   command: SaveSettings,
   args: changed,
 });
+/** What is begun with its rules, which hold at once. */
+export const BeginForm = Form.about("BeginForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
 export const filled = Form.filled(SettingsForm);
 export type Values = typeof SettingsForm.Encoded;
 

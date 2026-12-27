@@ -170,6 +170,14 @@ export const catalog = {
     unschedule: "Cancel schedule",
     firstPublished: "First published",
     priceBecame: (price: string) => `Price ${price}`,
+    /** What is still to come of a product. */
+    ahead: {
+      begins: (code: string): string => `${code} starts`,
+      ends: (code: string): string => `${code} ends`,
+      publish: (parts: string): string => `Publish: ${parts}`,
+      retired: "No longer sold",
+      repriced: "New price for customers",
+    },
     versions: "Versions",
     noVersions: "Not published yet",
     pricesAndServices: "Prices and services",

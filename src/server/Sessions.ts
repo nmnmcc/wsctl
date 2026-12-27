@@ -62,6 +62,7 @@ import * as SignIns from "./SignIns.ts";
 
 const {
   admins,
+  affiliates,
   apiKeys,
   contacts,
   customers,
@@ -733,6 +734,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         ownerId: customers.ownerId,
         projects: read.$count(projects, eq(projects.customerId, customers.id)),
         payMethods: read.$count(payMethods, eq(payMethods.customerId, customers.id)),
+        affiliates: read.$count(affiliates, eq(affiliates.customerId, customers.id)),
         address: customers.address,
         email: customers.email,
         customer: {
@@ -786,6 +788,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
     region: address?.country ?? null,
     hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
     hasPayMethods: found.payMethods > 0,
+    isAffiliate: found.affiliates > 0,
   };
   if (session.adminId === null) {
     // Who has to set up a second step gets into no account before.

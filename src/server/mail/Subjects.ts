@@ -99,6 +99,7 @@ import * as Logs from "../Logs.ts";
 import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
+import * as OwnAffiliate from "../OwnAffiliate.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
 import { wayIn } from "../PanelChoices.ts";
 import * as Payables from "../Payables.ts";
@@ -1794,6 +1795,22 @@ const abouts = {
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reference, ...account }) }),
   PayoutDeclined: ({ amount, reason }) =>
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reason }) }),
+  AffiliateTerms: Effect.fnUntraced(function* ({ affiliateId, startsOn }) {
+    const { read } = yield* Database;
+    const { customerId } = yield* asked(read.query.affiliates.findFirst({ where: { id: affiliateId } }));
+    const { commission, recurring } = yield* ofAccount(customerId)(
+      Effect.flatMap(Affiliates.termsOn(startsOn), ({ usual }) => OwnAffiliate.told(usual)),
+    );
+    const { href: link } = yield* Site.affiliatePage;
+    return {
+      facts: ({ format, messages: { vocabulary } }) => ({
+        startsOn: format.day(startsOn),
+        commission: commission._tag === "Share" ? format.rate(commission.rate) : format.money(commission.amount),
+        commissionFor: vocabulary.commissionFor[recurring ? "every" : "first"],
+        link,
+      }),
+    };
+  }),
   AffiliateMonthly: Effect.fnUntraced(function* ({ affiliateId, span }) {
     const { earned, maturing, paidOut, payable, referred } = yield* Affiliates.figuresOf(affiliateId, span);
     const { href: link } = yield* Site.affiliatePage;

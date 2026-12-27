@@ -235,6 +235,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Collections: "En recouvrement",
   },
   commissionState: { maturing: "Non confirmée", payable: "À verser", takenBack: "Annulée" },
+  commissionFor: { first: "Premier paiement", every: "Premier paiement et renouvellements" },
   quoteWish: { Change: "Modification demandée", Again: "Demandé à nouveau" },
   payoutSource: { commission: "Commission", credit: "Crédit" },
   feeStanding: {

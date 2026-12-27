@@ -159,6 +159,7 @@ export const setup: StaffTexts["setup"] = {
       news: "新聞與優惠",
       panel: "控制台中的連結",
       payout: "提取",
+      joining: "參與",
       projectWork: "費率和顯示",
       colors: "顏色",
       sheet: "樣式表",
@@ -225,10 +226,7 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已設定`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) => plural(count, { other: `${count.text} 位推廣夥伴` }),
-      projects: (count) => plural(count, { other: `${count.text} 個進行中的專案` }),
-    },
+    openProjects: (count) => plural(count, { other: `${count.text} 個進行中的專案` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "到期通知",
@@ -751,7 +749,7 @@ export const setup: StaffTexts["setup"] = {
     alsoConverted: "其他會換算的金額",
     count: "數量",
     places: {
-      affiliates: "有個別佣金的推廣者",
+      affiliate_terms: "與推廣夥伴單獨約定的佣金",
       hooks: "有最低金額的勾點",
       products: "有固定佣金的產品",
       servers: "有成本的伺服器",
@@ -1121,6 +1119,8 @@ export const setup: StaffTexts["setup"] = {
       chargeOn: "自動扣款日期",
       code: "驗證碼",
       closing: "期末應付",
+      commission: "佣金",
+      commissionFor: "計佣付款",
       company: "公司名稱",
       count: "數量",
       credit: "餘額",
@@ -1200,6 +1200,7 @@ export const setup: StaffTexts["setup"] = {
       server: "伺服器",
       serviceFields: "服務欄位",
       signInService: "登入服務",
+      startsOn: "生效日期",
       services: "服務清單",
       share: "已用比例",
       signature: "結束語",

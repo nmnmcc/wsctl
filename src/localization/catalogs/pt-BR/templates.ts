@@ -112,6 +112,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PayoutRequested: "Pagamento solicitado",
     PayoutSent: "Pagamento enviado",
     PayoutDeclined: "Pagamento recusado",
+    AffiliateTerms: "Condições da comissão",
     AffiliateMonthly: "Resumo mensal de afiliados",
     Statement: "Extrato da conta",
     TaxIdUnknown: "Número de IVA não confirmado",

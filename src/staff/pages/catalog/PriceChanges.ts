@@ -17,15 +17,10 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
-import { changeOf, PriceChangeBadge, pricesOf, subjectOf } from "./Repricing.ts";
+import { changeOf, ListPriceChanges, PriceChangeBadge, pricesOf, subjectOf } from "./Repricing.ts";
 
 const group = "priceChanges";
 
-class ListPriceChanges extends UiHttpApi.QueryService<ListPriceChanges>()("staff/ListPriceChanges", {
-  ...queries,
-  group,
-  endpoint: "list",
-}) {}
 class CountPriceChanges extends UiHttpApi.QueryService<CountPriceChanges>()("staff/CountPriceChanges", {
   ...queries,
   group,

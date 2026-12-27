@@ -1791,6 +1791,9 @@ on sale** brings a discontinued product back.
 The page of the product lists all its **Unpublished changes**. It also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
 payment pay, with their discounts, for a month and in the default currency. Who may not see the reports does not see that.
 
+A line of days shows what was published last, and what comes next: what goes to the store at a time that you have set, promotions
+that begin or end, a new price for customers who have the product already, and the day from which it is no longer sold.
+
 Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
 `POST /products/{id}/publications` [publishes](api.md) what waits, at once or `at` a time.
 
@@ -2537,18 +2540,21 @@ lines, as they can go to somebody outside. So the PDF has no lines for a signatu
 
 ## Affiliates
 
-With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates with **New affiliate**
-in **Customers → Affiliates**. When someone orders through it, they earn a **Commission**: a share of the price without
-taxes or a fixed amount, for the first payment of each service, or for renewals too if you allow it. What you agree with an
-affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
-be changed there as well. For all others, a product can have a **Commission** of its own or none, as there is less left of a
+**Customers → Affiliates** begins the programme: it asks what affiliates earn and how it is paid out, and **Turn on** starts
+it. From then on **Settings** there has all of that. Customers can get a link of their own, or staff make them affiliates with
+**New affiliate**. Without **Customers can join by themselves** only staff do that. When someone orders through it, they earn a **Commission**: a share of the price without
+taxes or a fixed amount, for the first payment of each service, or for renewals too if the commission **Applies to** every payment. What you agree with an
+affiliate with **Edit** on their page is paid for what they bring from the day in **Effective from** on, and what they have
+earned before stays as it is. If you agree on something for an earlier day than what is already scheduled, the later one is
+dropped. A mail tells them, unless you switch that off. There you also say whether they can have it sent to a bank account,
+whatever holds for the others, and change the code of their link. For all others, a product can have a **Commission** of its own or none, as there is less left of a
 certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
 settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 
 A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
 [have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of
 a month each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none
-of it gets no mail.
+of it gets no mail, and nobody does without **Monthly affiliate report**.
 
 Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
 the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
@@ -2556,8 +2562,8 @@ the store, or to the product that the affiliate chooses on the page, which has a
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
 
-They earn for the services of an order, and not for add-ons and domains. A link counts for 90 days in the browser in which it
-was opened, for every order in that time. If somebody has followed several, the last one counts.
+They earn for the services of an order, and not for add-ons and domains. A link counts for the **Attribution period**, 90 days unless you
+change that, in the browser in which it was opened, for every order in that time. If somebody has followed several, the last one counts.
 
 A commission follows its payment:
 

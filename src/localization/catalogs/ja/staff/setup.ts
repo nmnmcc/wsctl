@@ -159,6 +159,7 @@ export const setup: StaffTexts["setup"] = {
       news: "お知らせとキャンペーン",
       panel: "コントロールパネル内のリンク",
       payout: "支払い",
+      joining: "参加",
       projectWork: "料金と表示",
       colors: "色",
       sheet: "スタイルシート",
@@ -225,10 +226,7 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中 ${some} 人が設定済み`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) => plural(count, { other: `アフィリエイト ${count.text} 件` }),
-      projects: (count) => plural(count, { other: `進行中のプロジェクト ${count.text} 件` }),
-    },
+    openProjects: (count) => plural(count, { other: `進行中のプロジェクト ${count.text} 件` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "期限の通知",
@@ -751,7 +749,7 @@ export const setup: StaffTexts["setup"] = {
     alsoConverted: "その他の換算される金額",
     count: "件数",
     places: {
-      affiliates: "個別の報酬があるアフィリエイト",
+      affiliate_terms: "アフィリエイトと個別に取り決めた報酬",
       hooks: "最低金額があるフック",
       products: "固定報酬がある商品",
       servers: "費用があるサーバー",
@@ -1121,6 +1119,8 @@ export const setup: StaffTexts["setup"] = {
       chargeOn: "自動決済日",
       code: "コード",
       closing: "期末差引残高",
+      commission: "報酬",
+      commissionFor: "報酬の対象となるお支払い",
       company: "会社名",
       count: "件数",
       credit: "残高",
@@ -1200,6 +1200,7 @@ export const setup: StaffTexts["setup"] = {
       server: "サーバー",
       serviceFields: "サービスの項目",
       signInService: "ログインに使うサービス",
+      startsOn: "適用開始日",
       services: "サービス一覧",
       share: "消費した割合",
       signature: "結びの言葉",

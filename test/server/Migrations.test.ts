@@ -1,7 +1,7 @@
 /** What happens to the tables of an installation that holds something. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Path, Record } from "effect";
+import { Array, Effect, FileSystem, Layer, Path, Record, String } from "effect";
 import { SqlClient } from "effect/sql";
 
 import * as Postgres from "#server/database/Postgres";
@@ -21,6 +21,17 @@ const books = {
   "20260102000000_notes": migration("update books set total = 1", "alter table books add column note text"),
 };
 
+/** A folder with the migrations of wsctl that come before one of them. */
+const before = Effect.fnUntraced(function* (name: string) {
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const all = yield* path.fromFileUrl(new URL("../../drizzle", import.meta.url));
+  const folder = yield* files.makeTempDirectoryScoped();
+  const names = Array.filter(yield* files.readDirectory(all), (one) => String.startsWith("20")(one) && one < name);
+  yield* Effect.forEach(names, (one) => files.copy(path.join(all, one), path.join(folder, one)));
+  return folder;
+});
+
 layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test) => {
   test.effect("change a table after they have changed what it holds", () =>
     Effect.gen(function* () {
@@ -39,6 +50,48 @@ layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test
         const sql = yield* SqlClient.SqlClient;
         yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: folder }));
         assert.deepStrictEqual(yield* sql`select total, note from books`, [{ total: 1, note: null }]);
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+      }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+    }),
+  );
+
+  test.effect("keep what was agreed with affiliates, whenever they joined", () =>
+    Effect.gen(function* () {
+      const former = yield* before("20261227110441_affiliate_terms");
+      const database = yield* TestDatabase.empty;
+
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: former }));
+        yield* sql`insert into currencies (code, decimals) values ('EUR', 2)`;
+        const joins = Effect.fnUntraced(function* (code: string, terms: string | null, recurring: boolean, at: string) {
+          const email = `${code}@example.org`;
+          yield* sql`with owner as (insert into users (email, name, language) values (${email}, ${code}, 'en') returning id),
+            customer as (insert into customers (owner_id, email, name, language, currency)
+              select id, ${email}, ${code}, 'en', 'EUR' from owner returning id)
+            insert into affiliates (customer_id, code, commission, recurring, created_at)
+              select id, ${code}, ${terms}::jsonb, ${recurring}, ${at}::timestamptz from customer`;
+        });
+        yield* joins("usual", null, false, "2026-03-01T12:00:00Z");
+        yield* joins("share", `{ "_tag": "Share", "rate": 25000 }`, true, "2026-03-01T12:00:00Z");
+        yield* joins("fixed", `{ "_tag": "Fixed", "amount": 500 }`, false, "now");
+
+        yield* sql.withTransaction(Postgres.migrations);
+        assert.deepStrictEqual(
+          yield* sql`select code, commission, recurring from affiliate_terms
+            join affiliates on affiliates.id = affiliate_id order by code`,
+          [
+            { code: "fixed", commission: { _tag: "Fixed", amount: 500 }, recurring: false },
+            { code: "share", commission: { _tag: "Share", rate: 25_000 }, recurring: true },
+          ],
+        );
+        // It holds today already, also where the day begins last, whatever the time zone of the database is.
+        assert.deepStrictEqual(
+          yield* sql`select code from affiliate_terms join affiliates on affiliates.id = affiliate_id
+            where starts_on > (now() at time zone 'Etc/GMT+12')::date`,
+          [],
+        );
+        assert.deepStrictEqual(yield* sql`select count(*)::int as count from affiliates`, [{ count: 3 }]);
         // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
       }).pipe(Effect.provide(TestDatabase.layerOf(database)));
     }),

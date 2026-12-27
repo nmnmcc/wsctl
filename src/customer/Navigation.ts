@@ -167,12 +167,12 @@ export const isAmongSupport = (page: MenuPage): boolean => Array.contains<MenuPa
 
 /** Some pages the operator can do without, and that of the projects is only for who has some. */
 const isThere = (
-  { hasPayMethods, hasProjects }: CustomerSession,
+  { hasPayMethods, hasProjects, isAffiliate }: CustomerSession,
   { affiliates, keepsPayMethods }: SiteView,
   tag: Entry["tag"],
 ): boolean =>
   tag === "Affiliate"
-    ? affiliates
+    ? affiliates !== null && (affiliates.canJoin || isAffiliate)
     : tag === "Projects"
       ? hasProjects
       : tag === "PayMethods"

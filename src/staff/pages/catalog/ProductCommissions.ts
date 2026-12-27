@@ -72,7 +72,10 @@ export const ProductCommissions = Html.component({
               fields.group(
                 "commission",
                 { label: texts.billing.affiliate.commission },
-                ...CommissionFields(fields, texts, ownCurrency, earned, { canBeNothing: true }),
+                ...CommissionFields(fields, texts, ownCurrency, earned, {
+                  canBeNothing: true,
+                  hint: texts.billing.affiliate.editHint,
+                }),
               ),
               fields.save("side"),
             );

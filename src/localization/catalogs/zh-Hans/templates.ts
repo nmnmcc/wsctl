@@ -112,6 +112,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PayoutRequested: "已申请提取",
     PayoutSent: "提取已汇款",
     PayoutDeclined: "提取被拒绝",
+    AffiliateTerms: "佣金条件",
     AffiliateMonthly: "推广月报",
     Statement: "对账单",
     TaxIdUnknown: "增值税号未获确认",

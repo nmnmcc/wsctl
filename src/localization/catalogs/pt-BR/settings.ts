@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "Contas",
     security: "Acesso e segurança",
     retention: "Retenção de dados",
-    features: "Recursos opcionais",
+    projects: "Projetos",
+    affiliates: "Afiliados",
     support: "Suporte",
     content: "Ajuda, novidades e rede",
     mails: "E-mails",
@@ -235,6 +236,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Prazo de espera" },
     minimumPayout: { label: "Pagamento mínimo" },
     commissionToBank: { label: "Pagamento de comissões em contas bancárias" },
+    commissionRenews: { label: "Comissão vale para" },
+    affiliatesRememberedFor: { label: "Período de atribuição" },
+    affiliatesJoin: { label: "Clientes podem participar por conta própria" },
+    affiliatesTold: { label: "Resumo mensal de afiliados" },
 
     closeTicketsAfter: { label: "Encerrar chamados sem resposta" },
     ticketNumbers: {

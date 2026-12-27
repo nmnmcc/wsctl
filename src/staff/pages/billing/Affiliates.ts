@@ -13,7 +13,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import * as Several from "#components/Several";
-import { Pager } from "#components/Show";
+import { Pager, Status } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -26,6 +26,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { NewAffiliateForm } from "./AffiliateForms.ts";
+import { AffiliateRules } from "./AffiliateRules.ts";
 import { CommissionPayouts, isPayable, totalsOf } from "./CommissionPayouts.ts";
 import { commissionText, refusalsOf } from "./CommissionTexts.ts";
 
@@ -129,6 +130,9 @@ export const Affiliates = Html.component({
       const back = StaffRoute.Affiliates.href({ search: filter });
       const mayChange = visit.may(needs);
       const figures = Option.getOrNull(AsyncResult.value(h.queries.figures));
+      /** Whether there is more to show than how to begin. Who has earned something keeps it after the end. */
+      const hasProgramme = figures === null || figures.isOn || figures.counts.all > 0;
+      const mayBegin = !hasProgramme && visit.sees("Settings");
 
       const shelf = (standing: AffiliateStanding | undefined, label: string) => ({
         label,
@@ -161,6 +165,7 @@ export const Affiliates = Html.component({
           h.section.class("stack").children(
             Head(h, {
               title: head.title(h.h1),
+              about: figures?.isOn === false ? Status(h, "quiet", own.off) : null,
               actions: [
                 figures !== null &&
                   figures.counts.reached > 0 &&
@@ -184,15 +189,16 @@ export const Affiliates = Html.component({
                       href: StaffRoute.Affiliates.href({ search: { ...filter, form: "new" } }),
                     },
                   }),
-                visit.sees("Settings") &&
+                hasProgramme &&
+                  visit.sees("Settings") &&
                   LinkButton(h, {
                     label: titles.Settings,
                     icon: "settings",
-                    href: StaffRoute.Settings.href({ params: { section: "features" } }),
+                    href: StaffRoute.Affiliates.href({ search: { ...filter, form: "rules" } }),
                   }),
               ],
             }),
-            figures?.isOn === false && h.p.class("notice").children(own.off),
+            mayBegin && AffiliateRules(h, {}),
             refusalsOf(h, words, refused, (id) =>
               Option.match(
                 Option.flatMap(AsyncResult.value(h.queries.affiliates), ({ entries }) =>
@@ -201,76 +207,91 @@ export const Affiliates = Html.component({
                 { onNone: () => null, onSome: ({ customer }) => customer.name },
               ),
             ),
-            figures !== null && summary(figures),
-            Views(h, own.views, [
-              shelf(undefined, common.all),
-              shelf("reached", own.reached),
-              shelf("below", own.below),
-            ]),
-            Filter(h, FilterText({ label: own.search, name: "search", value: filter.search })),
-            Loaded(h, words, h.queries.affiliates, (affiliates) => {
-              const { entries } = affiliates;
-              const payable = Array.filter(entries, isPayable);
-              const all = form === "all" && Array.isReadonlyArrayNonEmpty(payable) ? payable : null;
-              return h.div.class("stack").children(
-                Several.Several(
-                  h,
-                  words,
-                  {
-                    rows: entries,
-                    name: ({ customer }) => customer.name,
-                    actions:
-                      mayChange &&
-                      ((chosen) => [
-                        Array.isReadonlyArrayNonEmpty(chosen) &&
-                          ChosenAffiliates(h, { props: { route: h.props.route, chosen } }),
-                      ]),
-                  },
-                  List(h, words, {
-                    label: titles.Affiliates,
-                    rows: entries,
-                    name: ({ customer }) => customer.name,
-                    href: ({ id }) => StaffRoute.Affiliate.href({ params: { id } }),
-                    empty: Array.isReadonlyArrayEmpty(Struct.keys(search)) ? common.nothing : common.notFound,
-                    first: { name: titles.Affiliate },
-                    columns: [
-                      { name: own.code, cell: (row, { code }) => row.code(code) },
-                      { name: own.way, cell: (_row, { account }) => (account === null ? own.credit : own.bank) },
-                      { name: own.visitors, isNumber: true, cell: (_row, { visitors }) => format.number(visitors) },
-                      { name: own.customers, isNumber: true, cell: (_row, { customers }) => format.number(customers) },
-                      { name: own.maturing, isNumber: true, cell: (_row, { maturing }) => format.money(maturing) },
-                      { name: own.payable, isNumber: true, cell: (_row, { payable: due }) => format.money(due) },
-                      { name: own.paidOut, isNumber: true, cell: (_row, { paidOut }) => format.money(paidOut) },
-                    ],
+            !mayBegin && figures !== null && summary(figures),
+            !mayBegin &&
+              Views(h, own.views, [
+                shelf(undefined, common.all),
+                shelf("reached", own.reached),
+                shelf("below", own.below),
+              ]),
+            !mayBegin && Filter(h, FilterText({ label: own.search, name: "search", value: filter.search })),
+            !mayBegin &&
+              Loaded(h, words, h.queries.affiliates, (affiliates) => {
+                const { entries } = affiliates;
+                const payable = Array.filter(entries, isPayable);
+                const all = form === "all" && Array.isReadonlyArrayNonEmpty(payable) ? payable : null;
+                return h.div.class("stack").children(
+                  Several.Several(
+                    h,
+                    words,
+                    {
+                      rows: entries,
+                      name: ({ customer }) => customer.name,
+                      actions:
+                        mayChange &&
+                        ((chosen) => [
+                          Array.isReadonlyArrayNonEmpty(chosen) &&
+                            ChosenAffiliates(h, { props: { route: h.props.route, chosen } }),
+                        ]),
+                    },
+                    List(h, words, {
+                      label: titles.Affiliates,
+                      rows: entries,
+                      name: ({ customer }) => customer.name,
+                      href: ({ id }) => StaffRoute.Affiliate.href({ params: { id } }),
+                      empty: Array.isReadonlyArrayEmpty(Struct.keys(search)) ? common.nothing : common.notFound,
+                      first: { name: titles.Affiliate },
+                      columns: [
+                        { name: own.code, cell: (row, { code }) => row.code(code) },
+                        { name: own.way, cell: (_row, { account }) => (account === null ? own.credit : own.bank) },
+                        { name: own.visitors, isNumber: true, cell: (_row, { visitors }) => format.number(visitors) },
+                        {
+                          name: own.customers,
+                          isNumber: true,
+                          cell: (_row, { customers }) => format.number(customers),
+                        },
+                        { name: own.maturing, isNumber: true, cell: (_row, { maturing }) => format.money(maturing) },
+                        { name: own.payable, isNumber: true, cell: (_row, { payable: due }) => format.money(due) },
+                        { name: own.paidOut, isNumber: true, cell: (_row, { paidOut }) => format.money(paidOut) },
+                      ],
+                    }),
+                  ),
+                  Pager(h, words, before, nextOf(affiliates), (more) =>
+                    StaffRoute.Affiliates.href({ search: { ...search, ...more } }),
+                  ),
+                  Front(h, {
+                    props: {
+                      name: "form",
+                      title:
+                        form === "rules" && visit.sees("Settings")
+                          ? titles.Settings
+                          : mayChange && form === "new"
+                            ? own.add
+                            : mayChange && all !== null
+                              ? affiliate.settle
+                              : null,
+                    },
+                    slots: {
+                      form:
+                        form === "rules" && visit.sees("Settings")
+                          ? AffiliateRules(h, { key: "rules" })
+                          : mayChange && form === "new"
+                            ? NewAffiliateForm(h, {
+                                key: "new",
+                                props: { back },
+                                onEmit: { Enrolled: ({ id }) => Message.Enrolled({ id }) },
+                              })
+                            : mayChange && all !== null
+                              ? CommissionPayouts(h, {
+                                  key: "all",
+                                  props: { affiliates: all, back },
+                                  onEmit: { Sent: Message.Paid },
+                                })
+                              : null,
+                    },
                   }),
-                ),
-                Pager(h, words, before, nextOf(affiliates), (more) =>
-                  StaffRoute.Affiliates.href({ search: { ...search, ...more } }),
-                ),
-                Front(h, {
-                  props: {
-                    name: "form",
-                    title: mayChange && form === "new" ? own.add : mayChange && all !== null ? affiliate.settle : null,
-                  },
-                  slots: {
-                    form:
-                      mayChange && form === "new"
-                        ? NewAffiliateForm(h, {
-                            key: "new",
-                            props: { back },
-                            onEmit: { Enrolled: ({ id }) => Message.Enrolled({ id }) },
-                          })
-                        : mayChange && all !== null
-                          ? CommissionPayouts(h, {
-                              key: "all",
-                              props: { affiliates: all, back },
-                              onEmit: { Sent: Message.Paid },
-                            })
-                          : null,
-                  },
-                }),
-              );
-            }),
+                );
+              }),
           ),
       });
     },

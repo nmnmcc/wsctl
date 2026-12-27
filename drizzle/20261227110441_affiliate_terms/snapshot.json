@@ -1,0 +1,275 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b40b93c1-05ac-4343-a1d4-27885b5a14fa",
+  "prevIds": [
+    "c1250f56-b49c-4a35-93dc-fa75f5b05b4c",
+    "9d8339e0-0e79-4e8f-95f5-ca676713294d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliate_terms"
+      ],
+      "writes": [
+        "s|tbl|public.affiliate_terms",
+        "n|tbl|public.affiliate_terms",
+        "e|tbl|public.affiliate_terms",
+        "n|rel|public.affiliate_terms",
+        "n|type|public.affiliate_terms",
+        "n|rel|public.affiliate_terms_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliates"
+      ],
+      "writes": [
+        "s|ck|public.affiliates.affiliates_agreed",
+        "n|ck|public.affiliates.affiliates_agreed",
+        "e|ck|public.affiliates.affiliates_agreed",
+        "n|con|public.affiliates.affiliates_agreed"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "e|col|public.affiliates.commission",
+        "e|col|public.affiliates.recurring"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "to_bank"
+      ],
+      "writes": [
+        "s|col|public.affiliates.to_bank",
+        "n|col|public.affiliates.to_bank",
+        "e|col|public.affiliates.to_bank"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "commission"
+      ],
+      "writes": [
+        "s|col|public.affiliates.commission",
+        "n|col|public.affiliates.commission",
+        "e|col|public.affiliates.commission"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "recurring"
+      ],
+      "writes": [
+        "s|col|public.affiliates.recurring",
+        "n|col|public.affiliates.recurring",
+        "e|col|public.affiliates.recurring"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliate_terms"
+      ],
+      "writes": [
+        "s|fk|public.affiliate_terms.affiliate_terms_affiliate_id_affiliates_id_fkey",
+        "n|fk|public.affiliate_terms.affiliate_terms_affiliate_id_affiliates_id_fkey",
+        "e|fk|public.affiliate_terms.affiliate_terms_affiliate_id_affiliates_id_fkey",
+        "n|con|public.affiliate_terms.affiliate_terms_affiliate_id_affiliates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.affiliate_terms",
+        "n|sch|public",
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliate_terms.affiliate_id",
+        "n|col|public.affiliates.id",
+        "e|uniqueness|public.affiliates.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "affiliate_terms",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "affiliate_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "commission",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "recurring",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "to_bank",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "affiliate_terms_affiliate_id_affiliates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "affiliate_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "affiliates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "affiliate_terms_pkey",
+        "columns": [
+          "affiliate_id",
+          "starts_on"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_terms",
+        "name": "affiliate_terms_agreed",
+        "value": "\"commission\" is not null or not \"recurring\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"affiliates\",\"commission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"affiliates\",\"recurring\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"affiliates\",\"affiliates_agreed\"]"
+    }
+  ]
+}

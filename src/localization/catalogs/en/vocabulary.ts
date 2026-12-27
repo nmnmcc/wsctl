@@ -230,6 +230,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Collections: "In collection",
   },
   commissionState: { maturing: "Pending", payable: "Payable", takenBack: "Reversed" },
+  commissionFor: { first: "First payment", every: "First payment and renewals" },
   quoteWish: { Change: "Change requested", Again: "Requested again" },
   payoutSource: { commission: "Commission", credit: "Credit" },
   feeStanding: {

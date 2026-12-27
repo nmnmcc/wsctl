@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     security: "ログインとセキュリティ",
     retention: "データの保存期間",
-    features: "オプション機能",
+    projects: "プロジェクト",
+    affiliates: "アフィリエイト",
     support: "サポート",
     content: "ヘルプ・お知らせ・ネットワーク",
     mails: "メール",
@@ -232,6 +233,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "確定までの期間" },
     minimumPayout: { label: "最低支払額" },
     commissionToBank: { label: "報酬の銀行口座への支払い" },
+    commissionRenews: { label: "報酬の対象" },
+    affiliatesRememberedFor: { label: "紹介の有効期間" },
+    affiliatesJoin: { label: "顧客自身による参加" },
+    affiliatesTold: { label: "アフィリエイト月次報告" },
 
     closeTicketsAfter: { label: "返信のないお問い合わせを自動で終了する" },
     ticketNumbers: {
