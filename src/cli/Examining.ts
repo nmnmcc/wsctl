@@ -38,7 +38,7 @@ import { codeOf, codes, Ended } from "./Ending.ts";
 const looking = Layer.mergeAll(Ground.layer, Jobs.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),
-  Layer.provideMerge(Layer.merge(Reach.layer, Postgres.layerClient)),
+  Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
   // The answer is all that stands in the output, so that programs can read it.
   Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),
 );

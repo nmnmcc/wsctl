@@ -3,13 +3,18 @@
  * as TypeScript writes it, with what the comments of the source say of its
  * fields beside them, and what the checks of its schema expect.
  */
-import { Array, Option, pipe, Predicate, Schema, SchemaRepresentation, String, Struct } from "effect";
+import { Array, Option, pipe, Predicate, Schema, SchemaAST, SchemaRepresentation, String, Struct } from "effect";
+import { Multipart } from "effect/http";
 
 import type { Dictionary } from "#server/http/Contract";
 
 type Representation = SchemaRepresentation.Representation;
 
 const widest = 96;
+
+/** What a form takes along. wsctl keeps it in a file of its own, of which nobody else has to know. */
+const file = SchemaAST.toEncoded(Schema.toCodecJson(Multipart.PersistedFileSchema).ast);
+const fileName = "File";
 
 /** What the parts of a type refer to. */
 interface Around extends Pick<Dictionary, "fieldsOf"> {
@@ -110,7 +115,7 @@ const write = (self: Representation, around: Around, words: Readonly<Record<stri
       return Predicate.isString(self.literal) ? `"${self.literal}"` : `${self.literal}`;
     case "Reference": {
       const named = around.references[self.$ref];
-      return named === undefined || around.endless.has(self.$ref)
+      return named === undefined || around.endless.has(self.$ref) || self.$ref === fileName
         ? self.$ref
         : write(named, around, around.fieldsOf(self.$ref));
     }
@@ -180,7 +185,7 @@ export const of =
   ({ fieldsOf, labelled }: Dictionary) =>
   (schema: Schema.Constraint): Option.Option<string> => {
     const { references, representation } = SchemaRepresentation.toRepresentation(Schema.toCodecJson(schema).ast, {
-      referencePolicy: labelled,
+      referencePolicy: (given) => (SchemaAST.toEncoded(given.ast) === file ? fileName : labelled(given)),
     });
     const endless = new Set(
       Array.filter(Struct.keys(references), (name) => {

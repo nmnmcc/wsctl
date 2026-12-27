@@ -4,7 +4,9 @@
  * wsctl or in its network, so such an address leads to the internet only.
  */
 import { Array, Context, Effect, Layer, Result, String } from "effect";
-import { IpNetwork, NetAddress } from "effect/net";
+import { Dns, IpNetwork, NetAddress } from "effect/net";
+
+import type { Rule } from "#domain/Errors";
 
 import * as Variables from "../Variables.ts";
 
@@ -72,39 +74,80 @@ export type Admits = (address: string, isEncrypted: boolean) => boolean;
 const addressIn = (host: string): string =>
   /^(?:.*\.)?localhost$/i.test(host) ? "127.0.0.1" : String.replace(/^\[(.*)\]$/, "$1")(host);
 
-/**
- * Whether a host is an address that the rule does not admit, which is known before anybody goes there. A name is looked at when it
- * is looked up, as it can stand for another address by then.
- */
-export const isBarred = (admits: Admits, host: string, isEncrypted: boolean): boolean => {
-  const address = addressIn(host);
-  return Result.isSuccess(NetAddress.ipFromString(address)) && !admits(address, isEncrypted);
+const isAddress = (address: string): boolean => Result.isSuccess(NetAddress.ipFromString(address));
+
+/** Why nothing goes to an address: it could if it was encrypted, or it is one of a network that nobody has opened. */
+export type Hindrance = Extract<Rule, "address_not_encrypted" | "address_out_of_reach">;
+
+/** What a rule says of an address of IP, if it does not admit it. */
+export const hindranceAt = (admits: Admits, address: string, isEncrypted: boolean): Hindrance | null => {
+  if (admits(address, isEncrypted)) return null;
+  return !isEncrypted && admits(address, true) ? "address_not_encrypted" : "address_out_of_reach";
 };
+
+/**
+ * The same of a host, if it is an address, which is known before anybody goes there. A name is looked at when it is looked up, as
+ * it can stand for another address by then.
+ */
+export const hindranceOfHost = (admits: Admits, host: string, isEncrypted: boolean): Hindrance | null => {
+  const address = addressIn(host);
+  return isAddress(address) ? hindranceAt(admits, address, isEncrypted) : null;
+};
+
+/** The addresses for which a name stands now, or none if nobody knows. */
+type LookUp = (host: string) => Effect.Effect<ReadonlyArray<string>>;
 
 /** The networks besides the internet that such an address may lead to. */
 export class Reach extends Context.Service<
   Reach,
   {
-    /** Whether there is any besides the internet, in which case an address may do without encryption. */
-    readonly isWider: boolean;
     /** Whether a connection may be made to an IP address. One without encryption never goes through the internet. */
     readonly admits: Admits;
+    /**
+     * Why nothing would ever go to what somebody enters, so that they learn it now, and not once something is lost. What a name
+     * stands for is looked at again each time, so only one without encryption is looked up here, as few of those are right.
+     */
+    readonly hindranceOf: (address: URL) => Effect.Effect<Hindrance | null>;
   }
 >()("wsctl/server/security/Reach") {
-  static readonly within = (networks: ReadonlyArray<IpNetwork.IpNetwork>) =>
-    Reach.of({
-      isWider: Array.isReadonlyArrayNonEmpty(networks),
-      admits: (address, isEncrypted) =>
-        Result.match(NetAddress.ipFromString(address), {
-          onFailure: () => false,
-          onSuccess: (ip) => isAmong(networks, ip) || (isEncrypted && isPublic(address)),
-        }),
+  static readonly within = (
+    networks: ReadonlyArray<IpNetwork.IpNetwork>,
+    lookUp: LookUp = () => Effect.succeed([]),
+  ) => {
+    const admits: Admits = (address, isEncrypted) =>
+      Result.match(NetAddress.ipFromString(address), {
+        onFailure: () => false,
+        onSuccess: (ip) => isAmong(networks, ip) || (isEncrypted && isPublic(address)),
+      });
+    return Reach.of({
+      admits,
+      hindranceOf: Effect.fnUntraced(function* ({ hostname, protocol }: URL) {
+        const isEncrypted = protocol === "https:";
+        if (!isEncrypted && Array.isReadonlyArrayEmpty(networks)) return "address_not_encrypted";
+        const isName = !isAddress(addressIn(hostname));
+        if (!isName || isEncrypted) return hindranceOfHost(admits, hostname, isEncrypted);
+        const found = Array.map(yield* lookUp(hostname), (address) => hindranceAt(admits, address, isEncrypted));
+        return Array.contains(found, null) ? null : (found[0] ?? null);
+      }),
     });
+  };
 
   /**
    * `WSCTL_REACHABLE_NETWORKS` lists networks of the operator that hooks and
    * plugins may go to as well, such as `10.0.5.0/24`. Only whoever runs wsctl
    * can say so, and not those who may edit hooks or write plugins.
    */
-  static readonly layer = Layer.effect(this, Effect.map(Variables.reachableNetworks.config, Reach.within));
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const dns = yield* Dns.Dns;
+      return Reach.within(yield* Variables.reachableNetworks.config, (host) =>
+        dns.lookup(host).pipe(
+          Effect.timeout("2 seconds"),
+          Effect.map(Array.map(NetAddress.formatIp)),
+          Effect.orElseSucceed(() => []),
+        ),
+      );
+    }),
+  );
 }

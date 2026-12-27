@@ -109,7 +109,7 @@ const paidInvoice = Effect.gen(function* () {
   yield* World.onAccount(
     customerId,
     Transactions.pay(id, {
-      gateway: "Cash",
+      gateway: { other: "Cash" },
       reference: "",
       amount: Positive.make(5000),
       fee: Amount.make(0),

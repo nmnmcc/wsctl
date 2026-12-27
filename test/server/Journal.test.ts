@@ -378,7 +378,7 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
             due: World.begin,
           }),
         );
-      const noted = { paidOn: World.begin, gateway: "Bank", fee: Amount.zero, note: "" };
+      const noted = { paidOn: World.begin, gateway: { other: "Bank" }, fee: Amount.zero, note: "" };
       // Credit pays new invoices by itself, and these are paid with money.
       const firstOfTwo = yield* work(2500);
       const secondOfTwo = yield* work(3000);

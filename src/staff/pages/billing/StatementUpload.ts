@@ -37,7 +37,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
-import { usualWay } from "./MoneyFields.ts";
+import { usualProvider } from "./MoneyFields.ts";
 
 const group = "bank";
 
@@ -300,7 +300,7 @@ export const StatementUpload = Html.component({
           props: {
             subject: files,
             initial: {
-              ...Option.getOrElse(former, () => ({ gateway: usualWay(words.naming), isAutomatic: true })),
+              ...Option.getOrElse(former, () => ({ gateway: usualProvider(words.naming), isAutomatic: true })),
               layout: begun.table?.layout ?? null,
             },
             success: null,

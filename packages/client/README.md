@@ -52,6 +52,21 @@ export const known = {
 `make` stops at a value that is not right. `Schema.decodeEffect(Email)` tidies up what somebody has typed in, and fails with what is
 wrong. The modules below `@nmnmcc/wsctl-client/domain/` have the schemas of whole records, and calculate with amounts and days.
 
+## Lists
+
+`Client.part` reads a list part by part for `Stream.paginate`:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import type { StaffQuoteFilter } from "@nmnmcc/wsctl-client/domain/Quotes";
+import { Effect, Stream } from "effect";
+
+export const quotes = (wsctl: Client.Client) =>
+  Stream.paginate({}, (from: Pick<StaffQuoteFilter, "before">) =>
+    Effect.map(wsctl.staffQuotes.list({ query: { ...from } }), Client.part),
+  );
+```
+
 ## Files
 
 A call that takes files, such as `staffTickets.openFor`, takes `payload: { input }` without any. With some, `Client.form` makes the

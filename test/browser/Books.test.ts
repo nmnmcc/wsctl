@@ -34,7 +34,7 @@ layer(services, {
           params: { id },
           payload: {
             paidOn,
-            gateway: "Bank",
+            gateway: { other: "Bank" },
             reference,
             fee: Amount.zero,
             note: "",

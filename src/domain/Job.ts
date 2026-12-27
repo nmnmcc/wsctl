@@ -30,7 +30,7 @@ import {
 import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
 import { Message, NetworkMessage } from "./Message.ts";
-import { AuthorityName, GatewayName, ModuleName, RegistrarName } from "./Modules.ts";
+import { AuthorityName, GatewayName, Listener, RegistrarName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
@@ -149,8 +149,13 @@ export const Job = Schema.TaggedUnion({
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */
   Tell: { deliveryId: HookDeliveryId },
-  /** Tells a plugin of an activity that it listens for, and whom that concerns. */
-  Hear: { plugin: ModuleName, activityId: ActivityId, customerId: Schema.NullOr(CustomerId) },
+  /** Tells a plugin of an activity that it listens for, or its connector, and whom that concerns. Both can have one name. */
+  Hear: {
+    listener: Listener,
+    event: Schema.String,
+    activityId: ActivityId,
+    customerId: Schema.NullOr(CustomerId),
+  },
   /** Asks an authority about a number that a customer has entered. */
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */

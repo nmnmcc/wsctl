@@ -18,6 +18,8 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   cause: Schema.optionalKey(FailureCause),
   /** The certificate that a server showed in place of the one that staff trust. */
   certificate: Schema.optionalKey(Fingerprint),
+  /** What staff call the system, once it is known which one was asked. */
+  system: Schema.optionalKey(Schema.String),
 }) {
   /** What the log says of it, which knows an error by nothing else. */
   override get message() {
@@ -26,6 +28,16 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
 }
 
 export const isModuleError = Schema.is(ModuleError);
+
+/** The same, which says as well what staff call the system. */
+export const ofSystem = ({ cause, certificate, detail, reason }: ModuleError, system: string) =>
+  new ModuleError({
+    reason,
+    detail,
+    system,
+    ...(cause !== undefined && { cause }),
+    ...(certificate !== undefined && { certificate }),
+  });
 
 const rules = {
   Unsupported: "module_unavailable",
@@ -37,7 +49,10 @@ const rules = {
 export const ruleOf = ({ reason }: ModuleError) => rules[reason];
 
 /** The same for staff, who learn what the other system said, so that they can do something about it. */
-export const refusalOf = (error: ModuleError) => new Refused({ rule: ruleOf(error), detail: error.detail });
+export const refusalOf = (error: ModuleError) => {
+  const { detail, system } = error;
+  return new Refused({ rule: ruleOf(error), detail: system === undefined ? detail : `${system} – ${detail}` });
+};
 
 export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
 

@@ -82,6 +82,25 @@ const crm = (told: Told["Service"]) =>
     },
   });
 
+/** One whose connector has its name, as `wsctl plugins new` gives it, and which listens by itself as well. */
+const twin = (told: Told["Service"]) =>
+  Plugin.make({
+    name: "twin",
+    texts: {
+      en: { about: "Tells twice.", connectors: { twin: { label: "Twin", about: "Tells", settings: {} } } },
+    },
+    provides: {
+      connectors: {
+        twin: Connector.make({
+          settings: Schema.Struct({}),
+          open: () => Effect.succeed({ trial: Effect.void }),
+          listens: { AccountCreated: () => Queue.offer(told, "the connector") },
+        }),
+      },
+    },
+    listens: { AccountCreated: () => Failure.unreachable("The plugin has no time.") },
+  });
+
 const saveKey = (key: string, enabled = true) =>
   Connections.save("connector", { name: "crm", enabled, settings: { key: Redacted.make(key) } });
 
@@ -97,7 +116,7 @@ const world = World.layer.pipe(
   Layer.provide(
     Layer.effect(
       World.Others,
-      Effect.map(Effect.all([Heard, Told]), ([heard, told]) => [broken, attentive(heard), crm(told)]),
+      Effect.map(Effect.all([Heard, Told]), ([heard, told]) => [broken, attentive(heard), crm(told), twin(told)]),
     ),
   ),
   Layer.provideMerge(Layer.effect(Heard, Queue.unbounded<Activity.Heard>())),
@@ -122,7 +141,7 @@ const waitingFor = (plugin: string) =>
     (all) =>
       Array.filter(
         Array.map(all, ({ job }) => job),
-        (job) => job._tag === "Hear" && job.plugin === plugin,
+        (job) => job._tag === "Hear" && job.listener.name === plugin,
       ),
   );
 
@@ -164,7 +183,7 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
       const [failure, ...more] = yield* failures;
       assert(failure !== undefined);
       assert.isEmpty(more);
-      assert.strictEqual(failure.subject, "broken");
+      assert.strictEqual(failure.subject, "broken InvoicePaid");
       assert.strictEqual(failure.trouble._tag, "Fault");
       assert.strictEqual(yield* statusOf(invoice), "paid");
     }),
@@ -274,21 +293,21 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
         Effect.andThen(Effect.exit(World.handle(job, 1)), Effect.exit(World.handle(job, 2))),
       );
       assert.isEmpty(yield* failures);
-      assert.include(lines, "subject=broken");
+      assert.include(lines, 'subject="broken InvoicePaid"');
       const { hearing: failing } = yield* shown("broken");
       assert.strictEqual(failing.failures, 2);
       assert.isNotNull(failing.failedAt);
       const { read } = yield* Database;
       const calls = yield* read.query.moduleLogs.findMany({ where: { module: "broken" } });
       assert.deepStrictEqual(Array.map(calls, Struct.pick(["action", "request", "response", "failed"])), [
-        ...Array.replicate({ action: "hear", request: "InvoicePaid", response: "Fault: URIError", failed: true }, 2),
+        ...Array.replicate({ action: "hear InvoicePaid", request: "", response: "Fault: URIError", failed: true }, 2),
       ]);
 
       // What a plugin says itself is in the log of the program too.
       yield* happens({ _tag: "AccountCreated" });
       const latest = Array.last(yield* waitingFor("attentive"));
       const said = yield* linesOf(Effect.flatMap(Effect.fromOption(latest), (told) => World.handle(told, 1)));
-      assert.include(said, "subject=attentive");
+      assert.include(said, 'subject="attentive AccountCreated"');
       assert.include(said, "There is no room for more accounts.");
     }),
   );
@@ -319,6 +338,19 @@ layer(world, { buildPerTest: true })("A connector of a plugin", (test) => {
         ({ what }) => kindOf(what) === "connector",
       );
       World.isWith(Option.getOrThrow(connection), { state: "off" });
+    }),
+  );
+
+  test.effect("can have the name of its plugin, and neither is taken for the other", () =>
+    Effect.gen(function* () {
+      yield* Connections.save("connector", { name: "twin", enabled: true, settings: {} });
+      yield* happens({ _tag: "AccountCreated" });
+      const jobs = yield* waitingFor("twin");
+      assert.lengthOf(jobs, 2);
+      yield* Effect.forEach(jobs, (job) => Effect.exit(World.handle(job, 1)));
+      assert.deepStrictEqual(yield* Queue.takeAll(yield* Told), ["the connector"]);
+      const { hearing, modules } = yield* shown("twin");
+      assert.deepStrictEqual([hearing.failures, Array.map(modules, Struct.get("failures"))], [1, [0]]);
     }),
   );
 

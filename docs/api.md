@@ -8,10 +8,18 @@ The pages of wsctl use an HTTP API that is open to your programs too. What you m
 program with your key can do as well. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists every
 call: what it does, who may make it, an example of what it takes and answers, and the rules that can forbid it.
 
-Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1. Tools that make clients from such a
-description work with it: every call has a name, a summary and an example there, and every schema the name that it has in the
-source of wsctl. A client of all calls is large. `/api/openapi/staff.json` has those with a key alone, and
-`/api/openapi/customers.json` the others.
+Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1: every call has a name, a summary and an example
+there, and every schema the name that it has in the source of wsctl. Where one of several things can stand, each is a schema of
+its own, and the field `_tag` says which it is. A client of all calls is large. `/api/openapi/staff.json` has those with a key
+alone, and `/api/openapi/customers.json` the others.
+
+Tools make clients from it. These were tried, and `ogen` for Go cannot read alternatives:
+
+| Language   | Tool                                                                                      | What to know                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TypeScript | [The client of wsctl](#typescript)                                                        | It is made with wsctl and needs no tool                                                                                                                |
+| Python     | [openapi-python-client](https://github.com/openapi-generators/openapi-python-client) 0.30 | It leaves out the calls that answer with a file, and forgets to import `Unset` in the three `PUT` calls that take files. Add it there if you need them |
+| Go         | [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) 2                            | Set `always-prefix-enum-values: true` below `compatibility`, or names of values clash with names of types                                              |
 
 The description itself is free of any conditions, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): a
 program that is made from it may have any license, also a closed one. wsctl and its own client stay under the AGPL. Without
@@ -247,30 +255,31 @@ An error has a status, and a body in JSON that says what is wrong and what helps
 `message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
 Everything else is for your program, and is the same in every language.
 
-| Status | Body                                              | Meaning                                                                                   |
-| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path` |
-| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                  |
-| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                        |
-| 404    | `{"_tag": "NotFound"}`                            | There is no such record                                                                   |
-| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                     |
-| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are        |
-| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call              |
-| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                              |
-| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one  |
-| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                 |
-| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                            |
-| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log   |
+| Status | Body                                              | Meaning                                                                                    |
+| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path`  |
+| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                   |
+| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                         |
+| 404    | `{"_tag": "NotFound"}`                            | There is no such record. `part` names the field that is about it, if it is not the address |
+| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                      |
+| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are         |
+| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call               |
+| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                               |
+| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one   |
+| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                  |
+| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                             |
+| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log    |
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
 
 ### No valid key
 
-| `why`       | What is wrong                                                                             |
-| ----------- | ----------------------------------------------------------------------------------------- |
-| `unknown`   | The header `Authorization` is missing, or the key was removed or belongs to another wsctl |
-| `malformed` | It is no key of wsctl, or a part of it is missing or wrong. Copy it again as a whole      |
-| `expired`   | The time of the key is over. Make a new one                                               |
+| `why`          | What is wrong                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `unknown`      | The header `Authorization` is missing, or the key was removed or belongs to another wsctl |
+| `malformed`    | It is no key of wsctl, or a part of it is missing or wrong. Copy it again as a whole      |
+| `expired`      | The time of the key is over. Make a new one                                               |
+| `not_for_keys` | The call is for customers, who sign in. Those for a key begin with `/api/staff`           |
 
 ### Not allowed
 
@@ -379,6 +388,29 @@ export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
 `Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
 answer, it can begin from the start, and there is one invoice for the order.
 
+What the reference marks with a `?` can be left out here too, wherever it stands. The reference shows the JSON of a call, and in
+TypeScript some of it is a value with parts: an `order` that is `-total` there is `{ by: "total", isDescending: true }`, a moment is a
+`DateTime`, and `before` takes what `next` was. The types say so where you write it.
+
+`Client.part` reads [a list](#lists-and-pagination) part by part for `Stream.paginate`, until there is no more:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import type { StaffInvoiceFilter } from "@nmnmcc/wsctl-client/domain/Invoices";
+import { Effect, Stream } from "effect";
+
+/** All invoices that are not paid, those over the most first. */
+export const unpaid = (wsctl: Client.Client) =>
+  Stream.paginate({}, (from: Pick<StaffInvoiceFilter, "before">) =>
+    Effect.map(
+      wsctl.staffBilling.invoices({
+        query: { status: "unpaid", order: { by: "total", isDescending: true }, ...from },
+      }),
+      Client.part,
+    ),
+  );
+```
+
 `@nmnmcc/wsctl-client/values` has all kinds of values that calls take, such as `Email`, `HostName` and `CurrencyCode`. A text becomes
 one with `Email.make("kim@example.com")`. What goes wrong names the call and the line of your program that made it. Calls that
 take files take `{ input }` without any, and what `Client.form` makes with some, as [the README of the
@@ -447,7 +479,8 @@ as the key may act as a customer. The log names the administrator whose key it w
 ## Lead someone in from a portal
 
 If people sign in at a portal of yours already, it can bring them to a page of wsctl without a second password. Switch
-on **Sign-in links for customers** under **Sign-in and security** in the settings. A key with the permission
+on **Sign-in links for customers** under **Sign-in and security** in the settings, and publish the change, for which you confirm
+that it is you. A key with the permission
 **Sign-in and contacts** then asks for a link when somebody wants to go on:
 
 ```bash

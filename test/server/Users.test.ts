@@ -257,9 +257,11 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       // Nobody comes in who is not in the account, and no link leads to another site or to nowhere.
       const stranger = yield* World.ownerOf((yield* World.addCustomer("Grace Hopper")).id);
-      assert.strictEqual(yield* outcome(make({ userId: stranger.id })), "NotFound");
-      assert.strictEqual(yield* outcome(make({ to: "//evil.example/invoices" })), "NotFound");
-      assert.strictEqual(yield* outcome(make({ to: "/nothing-here" })), "NotFound");
+      const unfound = (values: EntryRequest) => Effect.flip(make(values));
+      // Whoever has asked learns which of the two it is, as the customer is there.
+      World.isWith(yield* unfound({ userId: stranger.id }), { _tag: "NotFound", part: "userId" });
+      World.isWith(yield* unfound({ to: "//evil.example/invoices" }), { _tag: "NotFound", part: "to" });
+      World.isWith(yield* unfound({ to: "/nothing-here" }), { _tag: "NotFound", part: "to" });
 
       const last = yield* make();
       yield* World.onAccount(id, EntryLinks.allow(false));

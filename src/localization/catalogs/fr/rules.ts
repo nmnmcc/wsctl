@@ -203,6 +203,7 @@ export const rule: Messages["rule"] = {
   email_not_verified: "Adresse e-mail non confirmée",
   language_not_offered: "Langue non proposée ici",
   gateway_disabled: "Moyen de paiement non disponible",
+  gateway_unknown: "Prestataire de paiement absent de ceux installés",
   gateway_currency: "Moyen de paiement non disponible dans la devise de la facture",
   gateway_currencies: "Aucune devise acceptée par le prestataire",
   invitation_not_open: "Aucune invitation en attente",
@@ -240,14 +241,15 @@ export const rule: Messages["rule"] = {
   module_refused:
     "Refusé par le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie, le stockage ou un autre système",
   module_settings_incomplete: "Paramètre ou clé secrète manquant",
+  module_settings_unfit: "Paramètre ou clé secrète non valide",
   module_unavailable:
     "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
   merchant_differs: "Nouvelle valeur appartenant à un autre compte",
   module_unreachable:
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
-  hook_not_encrypted: "Adresse sans https://",
-  hook_out_of_reach: "Adresse hors d’Internet, absente de WSCTL_REACHABLE_NETWORKS",
+  address_not_encrypted: "Adresse sans https://",
+  address_out_of_reach: "Adresse hors d’Internet, absente de WSCTL_REACHABLE_NETWORKS",
   only_staff: "Réservé à l’équipe",
   number_given: "Numéro non supérieur au dernier attribué",
   numbers_alike: "Même format de numéro pour deux types de documents",
@@ -413,6 +415,7 @@ export const denial: Messages["denial"] = {
     unknown: "Non connecté",
     malformed: "Clé incomplète ou émise ailleurs",
     expired: "Clé expirée",
+    not_for_keys: "Appel destiné aux clients ; ceux des clés commencent par /api/staff",
   },
   forbidden: {
     permission: "Droit manquant",

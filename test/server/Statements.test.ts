@@ -72,7 +72,7 @@ const noted = (id: CustomerId, values: Pick<MoneyIn, "amount" | "asCredit" | "in
     Transactions.receive({
       ...values,
       paidOn: World.begin,
-      gateway: "Bank",
+      gateway: { other: "Bank" },
       fee: Amount.zero,
       note: "",
       notify: false,
@@ -206,7 +206,7 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
           fromCredit: true,
           notify: false,
           paidOn: World.begin,
-          gateway: "Bank",
+          gateway: { other: "Bank" },
           reference: "t3",
           fee: Amount.zero,
           note: "",

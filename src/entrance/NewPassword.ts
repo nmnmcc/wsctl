@@ -1,5 +1,5 @@
 /** Chooses a password, with the link from a mail or right after a code, or a passkey instead, and signs in with it. */
-import { Array, Redacted, Schema } from "effect";
+import { Array, Duration, Redacted, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -87,7 +87,9 @@ export const NewPassword = Html.component({
                     .class("faint")
                     .children(
                       seconds !== null &&
-                        (seconds === 0 ? code.isOver : code.left(format.minutes(Math.ceil(seconds / 60)))),
+                        (seconds === 0
+                          ? code.isOver
+                          : code.left(format.duration(Duration.minutes(Math.ceil(seconds / 60))))),
                     ),
               }),
             ),

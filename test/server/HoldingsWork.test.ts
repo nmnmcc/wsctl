@@ -121,7 +121,9 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
         services: [service.id],
         work: { _tag: "Panel", work: { _tag: "Unsuspend" } },
       });
-      assert.deepStrictEqual(refused, [{ id: service.id, rule: "module_unreachable", detail: "No answer." }]);
+      assert.deepStrictEqual(refused, [
+        { id: service.id, rule: "module_unreachable", detail: "cPanel & WHM – No answer." },
+      ]);
       yield* Ref.set(trouble, undefined);
 
       yield* work(all, { _tag: "Panel", work: { _tag: "Terminate" } });

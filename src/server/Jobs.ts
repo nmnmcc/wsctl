@@ -30,7 +30,7 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, type NetworkMessage, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import type { AuthorityName, GatewayName, Listener, RegistrarName } from "#domain/Modules";
 import type { StaffNotice } from "#domain/Vocabulary";
 
 import * as JobStore from "./JobStore.ts";
@@ -339,10 +339,13 @@ export const nextTries = Effect.fnUntraced(function* (deliveries: ReadonlyArray<
     );
 });
 
-/** Has a plugin hear of an activity. */
-export const hear = (plugin: ModuleName, activityId: ActivityId, customerId: CustomerId | null) =>
+/** Has a plugin or a connector hear of an activity. */
+export const hear = (listener: Listener, event: string, activityId: ActivityId, customerId: CustomerId | null) =>
   Jobs.use((jobs) =>
-    jobs.offer({ _tag: "Hear", plugin, activityId, customerId }, { id: `hear:${plugin}:${activityId}` }),
+    jobs.offer(
+      { _tag: "Hear", listener, event, activityId, customerId },
+      { id: `hear:${listener.as}:${listener.name}:${activityId}` },
+    ),
   );
 
 /** Charges an invoice. After payment methods that were declined for it today, it goes on with the next one. */
