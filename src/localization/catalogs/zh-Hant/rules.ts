@@ -105,6 +105,8 @@ export const rule: Messages["rule"] = {
   project_without_price: "缺少專案的價格",
   fee_closed: "該提議已結束",
   end_before_begin: "結束時間早於開始時間",
+  issue_hits_nobody: "該事件的伺服器上沒有付費服務",
+  issue_compensated: "該事件已補償過餘額",
   agreed_limit: "超過與客戶約定的金額",
   ticket_without_customer: "工單沒有客戶",
   projects_disabled: "專案功能已關閉",

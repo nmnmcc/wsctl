@@ -613,6 +613,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `網路事件「${name}」：${vocabulary.issueStatus[status]}`,
+  IssueCompensated: ({ customers, name, share }) =>
+    `網路事件「${name}」的餘額補償：月費的 ${format.rate(share)}，客戶 ${format.number(customers)} 位`,
   FollowingChanged: () => "變更網路通知設定",
   NameWatched: ({ domain }) => `開啟網域 ${format.host(domain)} 的可註冊通知`,
   NameUnwatched: ({ domain }) => `關閉網域 ${format.host(domain)} 的可註冊通知`,

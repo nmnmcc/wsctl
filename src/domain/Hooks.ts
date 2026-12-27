@@ -369,6 +369,7 @@ export const needsOfEvent = {
   ArticlePublished: "content",
   TranslationRemoved: "content",
   IssueTold: "content",
+  IssueCompensated: "billing",
   FollowingChanged: "customers",
   NameWatched: "customers",
   NameUnwatched: "customers",

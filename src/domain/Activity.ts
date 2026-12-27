@@ -712,6 +712,8 @@ export const Activity = Schema.TaggedUnion({
   RecordSaved: { record: RecordKind, name: Text },
   /** Staff have told how an outage or planned work goes on. */
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
+  /** Credit for those whom an issue has hit, as a share of what their services cost in a month. */
+  IssueCompensated: { issueId: NetworkIssueId, name: Text, share: Rate, customers: Schema.Int },
   /** A customer has chosen of which servers and events they get mails, and who gets them. */
   FollowingChanged: {},
   /** A customer wants a name that somebody else has, and is told once it is free. */

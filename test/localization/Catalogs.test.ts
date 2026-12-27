@@ -193,6 +193,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   task: Array.dedupe([...Task.literals, ...PostponableTask.literals]),
   tasks: [null, ["remind"], ["invoice", "charge"]],
   term: Term.literals,
+  share: [10_000],
   startsAt: ["2026-03-31T16:00:00.000Z"],
   startsOn: ["2026-03-31"],
   text: ["Store"],

@@ -255,6 +255,7 @@ export const hooks: StaffTexts["hooks"] = {
     ArticlePublished: "ヘルプ記事の公開",
     TranslationRemoved: "ヘルプ記事の翻訳の削除",
     IssueTold: "ネットワーク障害情報の更新",
+    IssueCompensated: "ネットワーク障害後の残高の付与",
     FollowingChanged: "ネットワークの通知設定の変更",
     NameWatched: "ドメインの空き通知の設定",
     NameUnwatched: "ドメインの空き通知の解除",

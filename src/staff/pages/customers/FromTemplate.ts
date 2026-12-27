@@ -44,11 +44,11 @@ export const FromTemplate = <M, Whole extends object>(
             h,
             own.fromTemplate,
             h.p.class("faint small").children(own.templateHint),
-            h.ul
-              .class("plain stack")
+            h.div
+              .class("row")
               .children(
                 ...Array.map(offered, ({ drafts, key, name }) =>
-                  h.li.key(key).children(fields.changes(name, draft.set(drafts))),
+                  h.div.key(key).children(fields.changes(name, draft.set(drafts))),
                 ),
               ),
           ),

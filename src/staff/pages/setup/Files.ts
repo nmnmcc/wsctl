@@ -224,14 +224,13 @@ export const Files = Html.component({
                         MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } }),
                       ),
                     ),
-                Part(
-                  h,
-                  { title: own.homes },
-                  HomesForm(h, {
-                    props: { subject: null, initial: homesOf(files), success: own.saved },
-                    view: (form) => {
-                      const fields = Fields.of(h, words, form);
-                      return fields.form(
+                HomesForm(h, {
+                  props: { subject: null, initial: homesOf(files), success: own.saved },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form, "rows");
+                    return fields.sheet(
+                      h.section.class("card stack").children(
+                        h.h2(own.homes),
                         Table(h, words, {
                           rows: kinds,
                           key: ({ kind }) => kind,
@@ -253,11 +252,11 @@ export const Files = Html.component({
                             },
                           ],
                         }),
-                        fields.submit(save),
-                      );
-                    },
-                  }),
-                ),
+                      ),
+                      fields.submit(save),
+                    );
+                  },
+                }),
                 Part(
                   h,
                   {

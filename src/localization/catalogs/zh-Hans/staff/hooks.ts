@@ -255,6 +255,7 @@ export const hooks: StaffTexts["hooks"] = {
     ArticlePublished: "帮助文章已发布",
     TranslationRemoved: "帮助文章的译文已删除",
     IssueTold: "网络事件有新进展",
+    IssueCompensated: "网络事件后补偿了余额",
     FollowingChanged: "已更改网络通知设置",
     NameWatched: "已开启域名可注册通知",
     NameUnwatched: "已关闭域名可注册通知",
