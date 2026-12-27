@@ -5,6 +5,8 @@ import { CalendarDate } from "./CalendarDate.ts";
 
 /** For newer releases of wsctl. */
 export const releases = "https://api.github.com";
+/** For newer versions of plugins that come from npm. */
+export const plugins = "https://registry.npmjs.org";
 /** For the exchange rates of the day. */
 export const exchangeRates = "https://www.ecb.europa.eu";
 /** For passwords that have leaked. */
@@ -20,6 +22,8 @@ export const OutgoingRequests = Schema.Struct({
   domains: Schema.Struct({ names: Schema.Int, askedAt }),
   /** Newer releases of wsctl, as the process knows that answers. */
   releases: Schema.Struct({ askedAt }),
+  /** Newer versions of the plugins that come from npm. */
+  plugins: Schema.Struct({ names: Schema.Array(Schema.String), askedAt }),
   /** The day whose rates of the European Central Bank are there. */
   rates: Schema.Struct({ publishedOn: Schema.NullOr(CalendarDate) }),
 });

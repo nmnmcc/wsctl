@@ -286,6 +286,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     keepModuleLogs: days,
     keepIncomingMails: days,
     askForReleases: onOff,
+    askForPlugins: onOff,
     watchServers: onOff,
     lookAtDomains: onOff,
 

@@ -2211,7 +2211,9 @@ what you write, and nobody can guess the rest. Copy them when they are made. The
 
 ### Changing and ending a promotion
 
-The page of a promotion shows when it was used, for what, and the latest orders. Another discount holds for further
+The page of a promotion shows when it was used, for what, and the latest orders. **Rejected** counts how often its code did not
+count for what somebody wanted to order, and why: for example that it was for another billing cycle, or that they had used it
+before. Each visitor counts once in a day for each reason. wsctl does not keep who it was. Another discount holds for further
 orders. Renewals keep the price that was agreed, for as many of them as the promotion says by then. The duplicate of a
 promotion begins with the same terms and needs another code.
 
@@ -2391,7 +2393,7 @@ stands how much more or less it is than in as many days before.
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
-customers, services, invoices and tickets lead to them. Any of them can go [out by email](operating.md#reports-by-email) every
+customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
 
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note

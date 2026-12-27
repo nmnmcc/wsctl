@@ -37,6 +37,7 @@ import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
+import { usualSender } from "#domain/Message";
 import { UsagePrices } from "#domain/Metering";
 import { AccountInput } from "#domain/Modules";
 import { NetworkIssueInput } from "#domain/NetworkIssues";
@@ -1470,6 +1471,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   yield* staff.followUps.add({
     payload: yield* given(FollowUpInput, {
       name: "Tips after the first week",
+      sender: usualSender,
       enabled: true,
       conditions: { moment: { _tag: "Registered", days: 7 }, customers: anyCustomer },
       draft: {
@@ -1488,6 +1490,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   yield* staff.followUps.add({
     payload: yield* given(FollowUpInput, {
       name: "Starter is renewed soon",
+      sender: usualSender,
       enabled: true,
       conditions: {
         moment: { _tag: "Renewal", days: 14, of: { ...anyService, products: [starter] } },
@@ -1505,6 +1508,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   yield* staff.campaigns.add({
     payload: yield* given(CampaignInput, {
       name: "New data centre",
+      sender: usualSender,
       conditions: { ...anyCustomer, services: [{ ...anyService, statuses: ["active"], atLeast: 1, atMost: null }] },
       draft: {
         en: {
@@ -1646,6 +1650,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       withFiles: true,
       colleagues: Array.map(yield* office.staff.reports.dispatchRecipients(), ({ id }) => id),
       addresses: ["accountant@example.net"],
+      toServer: false,
     }),
   });
   const idOf = (email: string) =>

@@ -16,6 +16,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit, ServiceInputs } from "./Conditions.ts";
 import { FollowUpOutlook } from "./FollowUpOutlook.ts";
 import { FromTemplate } from "./FromTemplate.ts";
+import { SenderInput } from "./Senders.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
 const group = "followUps";
@@ -121,6 +122,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
       onSome: (outlook) => FollowUpOutlook(h, { props: outlook }),
     }),
     h.h2(campaigns.mail),
+    SenderInput(h, texts, fields, fields.cell("sender")),
     FromTemplate(h, texts, fields, fields.cell("draft"), topics[value._tag]),
     Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: topics[value._tag] }),
     fields.save(),

@@ -45,7 +45,7 @@ import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
 import { keeping } from "./Files.ts";
 import { holdNote, visitor } from "./Gateways.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));

@@ -117,7 +117,11 @@ export const ProgramRule = Schema.Literals([
   "article_original",
   "attachment_refused",
   "attachments_too_many",
-  "backup_key_missing",
+  "sftp_key_missing",
+  /** There is no server that takes the files of reports. */
+  "delivery_server_missing",
+  /** Something goes there regularly. */
+  "delivery_server_in_use",
   "bank_entry_settled",
   "documents_too_many",
   "watched_too_many",
@@ -136,6 +140,8 @@ export const ProgramRule = Schema.Literals([
   "books_nothing_open",
   "books_rate_without_account",
   "campaign_not_in_state",
+  /** No mail template comes from there. */
+  "sender_not_offered",
   "cancellation_not_offered",
   "certificate_checked",
   "code_wrong",

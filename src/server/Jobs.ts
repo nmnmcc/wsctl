@@ -65,6 +65,7 @@ const laneOf = Job.match({
   PublishRules: (): Lane => "work",
   Leave: (): Lane => "work",
   EndSecondSteps: (): Lane => "work",
+  DeliverReports: (): Lane => "files",
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
   Daily: (): Lane => "upkeep",
@@ -386,6 +387,10 @@ export const shutOut = (whom: Omit<Extract<Job, { _tag: "Leave" }>, "_tag">) =>
 
 export const endSecondSteps = (whose: Omit<Extract<Job, { _tag: "EndSecondSteps" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "EndSecondSteps", ...whose }));
+
+/** Has the files of what goes out regularly put on the server for them. */
+export const deliverReports = (what: Omit<Extract<Job, { _tag: "DeliverReports" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "DeliverReports", ...what }));
 
 export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "HandOver", ...work }));

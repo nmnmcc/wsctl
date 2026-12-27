@@ -98,7 +98,7 @@ const quiet = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   // The rules that are not in the row have their usual value.
   yield* sql`insert into settings (key, value)
-    values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtDomains":false,"ratesDaily":false}')
+    values ('settings', '{"askForReleases":false,"askForPlugins":false,"watchServers":false,"lookAtDomains":false,"ratesDaily":false}')
     on conflict (key) do update set value = settings.value || excluded.value`;
 });
 

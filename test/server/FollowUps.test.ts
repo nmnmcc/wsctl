@@ -6,6 +6,7 @@ import { anyCustomer, anyService } from "#domain/Conditions";
 import type { FollowUpInput, FollowUpPlan, Moment } from "#domain/FollowUps";
 import type { FollowUpId } from "#domain/Ids";
 import { RecordId } from "#domain/Matter";
+import { usualSender } from "#domain/Message";
 import * as FollowUps from "#server/FollowUps";
 import * as Incoming from "#server/Incoming";
 import { inquiry, known, operation } from "#server/Operation";
@@ -19,6 +20,7 @@ const input = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUpInp
   enabled: true,
   conditions: { moment, customers: anyCustomer },
   draft: { en: { subject: "News", body: "{{greeting}}\n\nSomething is new." } },
+  sender: usualSender,
   isMarketing: false,
   ...values,
 });

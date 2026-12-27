@@ -2390,6 +2390,7 @@ const written = Effect.fnUntraced(function* ({
   about,
   draft,
   files = [],
+  sender,
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
@@ -2404,7 +2405,15 @@ const written = Effect.fnUntraced(function* ({
   const { facts } = yield* Matter.match(about, aboutMatter);
   return {
     facts,
-    template: { delivery: usualDelivery, ...begun, files: [...(begun?.files ?? []), ...along], drafts: draft },
+    template: {
+      ...begun,
+      delivery:
+        sender === undefined
+          ? (begun?.delivery ?? usualDelivery)
+          : { ...usualDelivery, senderName: sender.name, senderAddress: sender.address },
+      files: [...(begun?.files ?? []), ...along],
+      drafts: draft,
+    },
   };
 });
 

@@ -25,6 +25,7 @@ export type Purpose =
   | "call"
   | "captcha"
   | "consent"
+  | "delivery"
   | "elsewhere"
   | "field"
   | "hook"

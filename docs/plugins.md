@@ -67,6 +67,13 @@ says the same without installing anything. `wsctl migrate` brings the [tables](#
 those of wsctl, and has the database know what the plugins bring. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
 
+**Settings → Plugins** says when npm has a newer version of a plugin that comes from there, and whether it takes your version of
+wsctl. Each process that serves asks `registry.npmjs.org` for it when it starts and then once a day, by the name of each package.
+Put the version into `WSCTL_PLUGINS`, unless a range there takes it already, and update as above. A package that is named by
+where it lies, such as `@acme/wsctl-pay@file:/srv/pay.tgz`, is not asked for, as another one may have its name at npm. If your packages
+come from a registry of your own and nobody else is to know their names, switch off **Check npm for new plugin versions** in
+**Settings → Automation**.
+
 With [Docker](installation.md#with-docker), `WSCTL_PLUGINS` stands in `.env`, and these are the three steps:
 
 ```bash

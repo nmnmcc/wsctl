@@ -307,6 +307,7 @@ export const settings: Messages["settings"] = {
     eraseLoneUsers: { label: "ほかのアカウントのないユーザーも消去" },
     keepIncomingMails: { label: "受信メールの保存期間" },
     askForReleases: { label: "GitHub に新しいリリースを確認する" },
+    askForPlugins: { label: "npm にプラグインの新しいバージョンを確認する" },
     watchServers: { label: "サーバーを毎分確認する" },
     lookAtDomains: { label: "ドメインを毎日確認する" },
     bookAccounts: { label: "帳簿の勘定科目" },

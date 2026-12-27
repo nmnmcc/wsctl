@@ -10,6 +10,7 @@ import { Loaded } from "#components/Loaded";
 import { Facts, Moment } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
+import type { SftpTarget } from "#domain/Backups";
 import {
   DispatchInput,
   type DispatchRecipient,
@@ -28,6 +29,7 @@ import { ReportName, reports } from "#domain/Reports";
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetDeliveryServer } from "./DeliveryServerForm.ts";
 import { ListExports } from "./ExportForm.ts";
 import { areas, reportsIn } from "./Listed.ts";
 import { writtenIn } from "./ReportTable.ts";
@@ -90,6 +92,7 @@ export const DispatchForm = Html.component({
   queries: {
     recipients: { query: ListRecipients, args: () => ({}) },
     exports: { query: ListExports, args: () => ({}) },
+    delivery: { query: GetDeliveryServer, args: () => ({}) },
   },
 })
   .make({
@@ -108,6 +111,7 @@ export const DispatchForm = Html.component({
         form: Fields.Parts<typeof DispatchInput.Encoded>,
         recipients: ReadonlyArray<DispatchRecipient>,
         exports: ReadonlyArray<{ readonly id: ExportId; readonly name: string }>,
+        server: SftpTarget | null,
       ) => {
         const fields = Fields.of(h, words, form);
         const { whole } = form;
@@ -204,6 +208,8 @@ export const DispatchForm = Html.component({
             label: own.addresses,
             hint: own.addressesHint(format.number(mostAddresses)),
           }),
+          server !== null &&
+            fields.checkbox(fields.cell("toServer"), { label: own.server.to(server.host), hint: own.server.hint }),
           h.div
             .attr("role", "status")
             .children(
@@ -221,8 +227,12 @@ export const DispatchForm = Html.component({
       return Loaded(
         h,
         words,
-        AsyncResult.all({ recipients: h.queries.recipients, exports: h.queries.exports }),
-        ({ exports, recipients }) => {
+        AsyncResult.all({
+          recipients: h.queries.recipients,
+          exports: h.queries.exports,
+          delivery: h.queries.delivery,
+        }),
+        ({ delivery: { server }, exports, recipients }) => {
           if (known === null) {
             // Most want to have it themselves.
             const me = Array.filter(recipients, ({ id }) => id === visit.session?.id);
@@ -238,10 +248,11 @@ export const DispatchForm = Html.component({
                   withFiles: true,
                   colleagues: Array.map(me, Struct.get("id")),
                   addresses: [],
+                  toServer: false,
                 },
               },
               onEmit: { Sent: () => Finished.Finished() },
-              view: (form) => inputs(form, recipients, exports),
+              view: (form) => inputs(form, recipients, exports, server),
             });
           }
           // Who does not get it any more is still there to be taken out.
@@ -259,10 +270,18 @@ export const DispatchForm = Html.component({
               }),
             },
             onEmit: { Sent: () => Finished.Finished() },
-            view: (form) => inputs(form, everyone, exports),
+            view: (form) => inputs(form, everyone, exports, server),
           });
         },
       );
     },
   })
-  .pipe(Component.provide([ListRecipients.layer, ListExports.layer, AddDispatch.layer, EditDispatch.layer]));
+  .pipe(
+    Component.provide([
+      ListRecipients.layer,
+      ListExports.layer,
+      GetDeliveryServer.layer,
+      AddDispatch.layer,
+      EditDispatch.layer,
+    ]),
+  );

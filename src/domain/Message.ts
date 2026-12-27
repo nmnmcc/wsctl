@@ -68,7 +68,7 @@ import { DeliveryState } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
-import { Body, HostName, Line } from "./Text.ts";
+import { Body, Email, HostName, Line } from "./Text.ts";
 import { inEach, inSomeLanguage, MaybeLine } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
@@ -90,6 +90,12 @@ export const Drafts = inEach(Draft);
 export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
+
+/** From whom a mail comes. What is null is as usual: the name of the company, and the address of the mail account. */
+export const Sender = Schema.Struct({ name: Schema.NullOr(Line), address: Schema.NullOr(Email) });
+export type Sender = typeof Sender.Type;
+
+export const usualSender: Sender = { name: null, address: null };
 
 /** What a mail that staff write is about. Its text can name the facts of that. */
 export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);
@@ -341,6 +347,8 @@ export const Message = Schema.TaggedUnion({
     about: About,
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),
+    /** From whom it comes, where that is not for the template to say. */
+    sender: Schema.optionalKey(Sender),
     /** News and offers, which only those get who want them. */
     isMarketing: Schema.Boolean,
     /** Files of the account that go along. */

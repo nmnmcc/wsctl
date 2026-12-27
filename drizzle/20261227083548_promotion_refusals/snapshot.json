@@ -1,0 +1,146 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c653f717-87cf-4688-bec0-b31dea0c0868",
+  "prevIds": [
+    "fd8b1bf4-27f8-47c9-b42d-dd47d51d5fa3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "promotion_refusals"
+      ],
+      "writes": [
+        "s|tbl|public.promotion_refusals",
+        "n|tbl|public.promotion_refusals",
+        "e|tbl|public.promotion_refusals",
+        "n|rel|public.promotion_refusals",
+        "n|type|public.promotion_refusals",
+        "n|rel|public.promotion_refusals_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "promotion_refusals"
+      ],
+      "writes": [
+        "s|fk|public.promotion_refusals.promotion_refusals_promotion_id_promotions_id_fkey",
+        "n|fk|public.promotion_refusals.promotion_refusals_promotion_id_promotions_id_fkey",
+        "e|fk|public.promotion_refusals.promotion_refusals_promotion_id_promotions_id_fkey",
+        "n|con|public.promotion_refusals.promotion_refusals_promotion_id_promotions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.promotion_refusals",
+        "n|sch|public",
+        "n|tbl|public.promotions",
+        "n|sch|public",
+        "n|col|public.promotion_refusals.promotion_id",
+        "n|col|public.promotions.id",
+        "e|uniqueness|public.promotions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "promotion_refusals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_refusals",
+        "name": "promotion_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_refusals",
+        "name": "rule",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_refusals",
+        "name": "times",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_refusals",
+        "name": "promotion_refusals_promotion_id_promotions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "promotion_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "promotions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_refusals",
+        "name": "promotion_refusals_pkey",
+        "columns": [
+          "promotion_id",
+          "rule"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

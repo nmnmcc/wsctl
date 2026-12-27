@@ -10,7 +10,7 @@ import * as OwnAffiliate from "../OwnAffiliate.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Transfers from "../Transfers.ts";
 import { changeOwn, readOwn } from "./Account.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 export const AffiliateLive = HttpApiBuilder.group(Api, "affiliate", (handlers) =>
   handlers.handleAll({

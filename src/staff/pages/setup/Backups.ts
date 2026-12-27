@@ -33,6 +33,7 @@ import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { blankServer, SftpInputs } from "../../SftpInputs.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { often } from "../logs/Daily.ts";
@@ -103,7 +104,7 @@ const targetIn = Schema.decodeOption(Target);
 const blank = (kind: Kind, storeId: string): Values["target"] =>
   Match.value(kind).pipe(
     Match.whenOr("Elsewhere", "None", () => null),
-    Match.when("Sftp", () => ({ _tag: "Sftp" as const, host: "", port: 22, user: "", directory: "", hostKey: "" })),
+    Match.when("Sftp", () => blankServer),
     Match.when("Bucket", () => ({ _tag: "Bucket" as const, storeId })),
     Match.exhaustive,
   );
@@ -220,18 +221,7 @@ const PlanInFront = Html.component({
                 ...(target.value === null
                   ? []
                   : Match.valueTags(target.value, {
-                      Sftp: (sftp) => {
-                        const at = <K extends keyof typeof sftp>(key: K) => Form.at({ ...target, value: sftp }, key);
-                        return [
-                          paired(
-                            fields.text(at("host"), { label: own.host }),
-                            fields.integer(at("port"), { label: own.port }),
-                            fields.text(at("user"), { label: own.user, autocomplete: "off" }),
-                            fields.text(at("directory"), { label: own.directory, hint: own.directoryHint }),
-                          ),
-                          fields.text(at("hostKey"), { label: own.hostKey, hint: own.hostKeyHint }),
-                        ];
-                      },
+                      Sftp: (sftp) => SftpInputs(h, texts, fields, { ...target, value: sftp }),
                       Bucket: (bucket) => [
                         fields.select(Form.at({ ...target, value: bucket }, "storeId"), {
                           label: own.bucket,

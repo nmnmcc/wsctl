@@ -7,6 +7,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
@@ -22,6 +23,9 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 const group = "setup";
+
+/** What whoever runs the installation types in to have a newer version of a plugin. */
+const steps = "wsctl plugins install && wsctl migrate && systemctl restart wsctl";
 
 /** The part that tells more about one of them. */
 const more = "plugin";
@@ -101,7 +105,7 @@ export const Plugins = Html.component({
       };
 
       const About = (plugin: PluginView) => {
-        const { about, hearing, hears, modules, name, origin } = plugin;
+        const { about, hearing, hears, modules, name, newer, origin } = plugin;
         const failedAt = Array.filterMap([{ ...hearing, name }, ...modules], ({ failedAt: at, name: module }) =>
           at === null ? Result.failVoid : Result.succeed({ at, module }),
         );
@@ -143,6 +147,13 @@ export const Plugins = Html.component({
             ],
             [own.failures, format.number(failuresOf(plugin))],
           ]),
+          newer !== null &&
+            h.section
+              .class("stack")
+              .children(
+                h.h3(own.updateTo(newer.version)),
+                newer.isFit ? Copyable(h, { props: { text: steps } }) : h.p.class("faint small").children(own.unfit),
+              ),
         )
           .key(name)
           .id(more);
@@ -155,6 +166,7 @@ export const Plugins = Html.component({
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.plugins, ({ plugins, remains }) => {
               const on = Array.filter(plugins, ({ enabled }) => enabled);
+              const behind = Array.filter(plugins, ({ newer }) => newer !== null);
               const chosen = Array.findFirst(plugins, ({ name }) => name === open);
               return h.div.class("stack stack-l").children(
                 Views(h, texts.titles.Plugins, [
@@ -170,10 +182,20 @@ export const Plugins = Html.component({
                     href: StaffRoute.Plugins.href({ search: { only: "on" } }),
                     isCurrent: only === "on",
                   },
+                  ...(Array.isReadonlyArrayNonEmpty(behind)
+                    ? [
+                        {
+                          label: own.updates,
+                          count: format.number(behind.length),
+                          href: StaffRoute.Plugins.href({ search: { only: "behind" } }),
+                          isCurrent: only === "behind",
+                        },
+                      ]
+                    : []),
                 ]),
                 Table(h, words, {
                   rows: pipe(
-                    only === "on" ? on : plugins,
+                    only === "on" ? on : only === "behind" ? behind : plugins,
                     // Those that failed lately come first.
                     Array.sortWith((plugin) => (failuresOf(plugin) > 0 ? 0 : 1), Order.Number),
                   ),
@@ -194,7 +216,11 @@ export const Plugins = Html.component({
                     },
                     { name: own.type, isShort: true, cell: typeOf },
                     { name: own.from, isShort: true, cell: ({ source }) => own.source[source] },
-                    { name: own.version, isShort: true, cell: ({ version }) => version },
+                    {
+                      name: own.version,
+                      isShort: true,
+                      cell: ({ newer, version }) => (newer === null ? version : `${version} → ${newer.version}`),
+                    },
                     {
                       name: texts.setup.state,
                       isShort: true,

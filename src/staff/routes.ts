@@ -968,8 +968,8 @@ export const StaffRoute = Route.union({
   }),
   Plugins: Route.make("/admin/plugins", {
     search: {
-      /** Only those that are on. */
-      only: Schema.optionalKey(Schema.Literal("on")),
+      /** Only those that are on, or of which a newer version is out. */
+      only: Schema.optionalKey(Schema.Literals(["on", "behind"])),
       /** The one that the page tells more about. */
       open: Schema.optionalKey(ModuleName),
     },
@@ -1074,7 +1074,9 @@ export const StaffRoute = Route.union({
     params: { name: ReportName },
     search: { ...SpanFilter.fields, ...dispatching },
   }),
-  Exports: Route.make("/admin/exports"),
+  Exports: Route.make("/admin/exports", {
+    search: { do: Schema.optionalKey(Schema.Literal("server")) },
+  }),
   Books: Route.make("/admin/books", {
     search: {
       /** Those of any days, for whoever needs others than whole months. */

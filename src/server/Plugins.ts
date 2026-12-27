@@ -17,6 +17,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation } from "./Operation.ts";
+import { newerOf, PluginReleases } from "./PluginReleases.ts";
 import { Listeners, Plugins } from "./plugins/Loader.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";
@@ -49,6 +50,7 @@ export const list = Effect.gen(function* () {
   const found = yield* Plugins;
   const registry = yield* Registry;
   const listeners = yield* Listeners;
+  const newest = yield* PluginReleases.use((releases) => releases.newest);
   const names = Array.flatMap(found, ({ modules, name }) => [name, ...Array.map(modules, Struct.get("name"))]);
   // A plugin and a module of it can have one name. What it was told of is of the plugin then, as no connector shares its name.
   const isHeard = sql<boolean>`${tables.moduleLogs.action} = 'hear'`;
@@ -78,6 +80,7 @@ export const list = Effect.gen(function* () {
     Effect.map(Modules.isOn(plugin.name), (enabled) => ({
       ...plugin,
       enabled,
+      newer: newerOf(newest, plugin),
       hears: listeners.get(plugin.name)?.hears ?? [],
       hearing: failedOf(plugin.name, true),
       modules: Array.map(plugin.modules, (module) => ({

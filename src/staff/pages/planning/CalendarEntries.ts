@@ -84,6 +84,14 @@ const said = (
         isLate: waiting.due !== null && isLate(words, waiting.due),
       };
     },
+    TaxReturn: ({ id, name, span }) => ({
+      ...plain,
+      key: id,
+      name: common.about(vocabulary.queueKind.TaxReturn, name),
+      about: format.span(span),
+      href: visit.sees("TaxReturns") ? StaffRoute.TaxReturns.href({ search: { open: id, from: span.from } }) : null,
+      isLate: on < words.today,
+    }),
     Task: ({ at, count, runId, subject, task }) => ({
       ...plain,
       key: `${task} ${runId ?? "ahead"}`,

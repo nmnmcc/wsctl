@@ -15,6 +15,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit } from "./Conditions.ts";
 import { FromTemplate } from "./FromTemplate.ts";
+import { SenderInput } from "./Senders.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
 const group = "campaigns";
@@ -89,6 +90,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
         .class("stack")
         .children(
           fields.text(fields.cell("name"), { label: own.name }),
+          SenderInput(h, texts, fields, fields.cell("sender")),
           fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
           Part(h, { title: own.portions }, PaceInputs(h, texts, fields)),
         ),
