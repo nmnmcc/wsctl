@@ -420,13 +420,13 @@ stands on:
 
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
-- a domain that mails come from has no record for SPF or DMARC in its DNS,
+- a domain that mails come from has no record for SPF, DKIM or DMARC in its DNS,
 - `WSCTL_TRUSTED_PROXIES` does not name the web server in front, so that a few failed sign-ins lock everybody out,
 - the clocks of wsctl and its database are a minute or more apart, which makes codes for signing in and links wrong. Let both
   machines take their time from the network.
 
 What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
-somebody looks. wsctl cannot see whether your mails are signed with DKIM, as only a mail says where its key is.
+somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md) of the key.
 
 The page has three lists:
 

@@ -11,7 +11,9 @@ hours, and then is in **Operations → Status → Health**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
 mail server asks for. wsctl does not sign mails itself. **Operations → Status → Health** says when a domain has no
-record for SPF or DMARC.
+record for one of them. The key of DKIM can stand under any name in the DNS, its **selector**. For Google, Microsoft and SendGrid
+wsctl looks under those that these services give; for all others, and if you have chosen another there, enter it as **DKIM
+selector** at the mail account.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
 was sent, and how many of the last seven days did not get away. **Send test email** sends you one on that way, and shows
@@ -493,7 +495,7 @@ The page of an account has when something last went well, how each of the last 3
 that wsctl reads it says how many mails came today, how many of them were not accepted, and when it is read next. Its last
 mails are listed with the ticket that each has become, or with the reason why it did not. Of the account that sends it says
 how many mails left today and how many came back in 30 days. Below are the mails that nobody got, and the
-records of its domain for SPF and DMARC, with the text of one that is missing where wsctl can know it.
+records of its domain for SPF, DKIM and DMARC, with the text of one that is missing where wsctl can know it.
 
 If the password or the client secret ends some day, enter that day as **Valid until**. wsctl tells the staff [two weeks
 before](integrations.md#a-key-that-ends).

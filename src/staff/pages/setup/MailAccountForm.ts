@@ -66,7 +66,7 @@ export const SecretForm = Form.about("SecretForm", MailAccountId, {
 
 const encoded = Form.filled(MailAccountEdit);
 export const filled = (account: MailAccountView): Values =>
-  encoded(Struct.pick(account, ["address", "service", "departmentId", "sends", "secretEndsOn"]));
+  encoded(Struct.pick(account, ["address", "service", "departmentId", "sends", "secretEndsOn", "dkimSelector"]));
 
 const noServers = { username: "", imap: null, smtp: null };
 const noServer: Server = { hostname: "", port: null, encryption: "implicit" };
@@ -88,6 +88,7 @@ const blank: Values = {
   departmentId: null,
   sends: false,
   secretEndsOn: null,
+  dkimSelector: null,
 };
 
 /** What can be known of an account from its address, and from who keeps its mailbox. */
@@ -248,6 +249,8 @@ export const MailAccountInputs = <M>(
       "purpose",
       { label: own.purpose },
       fields.checkbox(fields.cell("sends"), { label: own.sends, hint: own.sendsHint }),
+      form.whole.value.sends &&
+        fields.optionalText(fields.cell("dkimSelector"), { label: own.selector, hint: own.selectorHint }),
       !onlySends &&
         fields.optionalSelect(fields.cell("departmentId"), {
           label: own.department,

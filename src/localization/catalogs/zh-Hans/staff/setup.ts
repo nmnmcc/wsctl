@@ -685,6 +685,9 @@ export const setup: StaffTexts["setup"] = {
     value: "值",
     found: "已有",
     missing: "缺失",
+    selector: "DKIM 选择器",
+    selectorHint: "._domainkey 之前的部分；留空：使用该服务的默认值",
+    noSelector: "选择器未知",
     granted: "邮箱授权",
   },
   modules: {

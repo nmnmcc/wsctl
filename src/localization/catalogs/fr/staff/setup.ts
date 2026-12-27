@@ -759,6 +759,9 @@ export const setup: StaffTexts["setup"] = {
     value: "Valeur",
     found: "Présent",
     missing: "Absent",
+    selector: "Sélecteur DKIM",
+    selectorHint: "La partie avant ._domainkey ; vide : celui du service",
+    noSelector: "Sélecteur inconnu",
     granted: "Autorisation pour la boîte",
   },
   modules: {

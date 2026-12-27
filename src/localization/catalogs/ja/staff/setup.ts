@@ -685,6 +685,9 @@ export const setup: StaffTexts["setup"] = {
     value: "値",
     found: "あり",
     missing: "なし",
+    selector: "DKIM セレクター",
+    selectorHint: "._domainkey の前の部分。空欄：サービスの標準",
+    noSelector: "セレクター不明",
     granted: "メールボックスの許可",
   },
   modules: {

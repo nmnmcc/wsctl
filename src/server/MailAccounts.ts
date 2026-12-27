@@ -59,7 +59,16 @@ const connectionOf = (id: MailAccountId) => ({ _tag: "Mail", id }) as const;
 const viewed = (accounts: ReadonlyArray<Account>) =>
   Effect.map(ConnectionSecrets.endings, (endings) =>
     Array.map(accounts, (account) => ({
-      ...Struct.pick(account, ["id", "address", "service", "departmentId", "sends", "readAt", "trouble"]),
+      ...Struct.pick(account, [
+        "id",
+        "address",
+        "service",
+        "departmentId",
+        "sends",
+        "dkimSelector",
+        "readAt",
+        "trouble",
+      ]),
       isOpen: isOpen(account),
       secretEndsOn: endings.get(keyOf(connectionOf(account.id))) ?? null,
     })),

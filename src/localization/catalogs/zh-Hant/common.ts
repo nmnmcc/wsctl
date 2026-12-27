@@ -84,6 +84,7 @@ const shape: Readonly<Record<Shape, string>> = {
   termination_after_suspension: "刪除早於暫停",
   terms_accepted: "未接受服務條款",
   ticket_number: "郵件中的工單編號",
+  dkim_selector: "DKIM 選擇器，例如 selector1",
   totp_code: "六位數字",
   totp_secret: "金鑰已過期",
   two_decimals: "最多兩位小數",

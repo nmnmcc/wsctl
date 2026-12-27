@@ -695,6 +695,9 @@ export const setup: StaffTexts["setup"] = {
     value: "Wert",
     found: "Vorhanden",
     missing: "Fehlt",
+    selector: "DKIM-Selektor",
+    selectorHint: "Der Teil vor ._domainkey; leer: wie beim Dienst üblich",
+    noSelector: "Selektor unbekannt",
     granted: "Zustimmung für das Postfach",
   },
   modules: {

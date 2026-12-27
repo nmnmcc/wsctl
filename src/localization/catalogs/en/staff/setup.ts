@@ -721,6 +721,9 @@ export const setup = {
     value: "Value",
     found: "Found",
     missing: "Missing",
+    selector: "DKIM selector",
+    selectorHint: "The part before ._domainkey; empty: usual for the service",
+    noSelector: "Selector unknown",
     granted: "Consent for the mailbox",
   },
   modules: {

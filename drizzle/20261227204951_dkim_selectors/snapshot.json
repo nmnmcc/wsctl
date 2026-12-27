@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4e67da49-2f1c-4821-8bb7-431db747a7e3",
+  "prevIds": [
+    "5ba6ae45-2256-4093-b6d4-9cb4f1cf3a70"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mail_accounts",
+        "dkim_selector"
+      ],
+      "writes": [
+        "s|col|public.mail_accounts.dkim_selector",
+        "n|col|public.mail_accounts.dkim_selector",
+        "e|col|public.mail_accounts.dkim_selector"
+      ],
+      "reads": [
+        "n|tbl|public.mail_accounts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "dkim_selector",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -64,6 +64,7 @@ const account = Effect.gen(function* () {
     departmentId,
     sends: false,
     secretEndsOn: null,
+    dkimSelector: null,
     secret: Redacted.make("password"),
   });
   yield* World.work;
@@ -116,6 +117,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
         departmentId: null,
         sends: false,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("key"),
       });
       const before = yield* page(id);
@@ -269,7 +271,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       yield* arrive(mail("One"));
       yield* Effect.flip(Collecting.collect(id));
       const edit = (address: Email) =>
-        MailAccounts.edit(id, { address, service, departmentId, sends: false, secretEndsOn: null });
+        MailAccounts.edit(id, { address, service, departmentId, sends: false, secretEndsOn: null, dkimSelector: null });
       yield* edit(desk);
       yield* Effect.flip(Collecting.collect(id));
       assert.deepStrictEqual(yield* subjects, ["One"], "it is the same mailbox");
