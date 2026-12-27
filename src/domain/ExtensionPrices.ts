@@ -45,6 +45,25 @@ export const ExtensionEntry = Schema.Struct({
 });
 export type ExtensionEntry = typeof ExtensionEntry.Type;
 
+/** The columns of the list of extensions as a file. */
+export const ExtensionColumn = Schema.Literals([
+  "extension",
+  "registrar",
+  "years",
+  "currency",
+  "registerCost",
+  "registerPrice",
+  "registerMargin",
+  "renewCost",
+  "renewPrice",
+  "renewMargin",
+  "transferCost",
+  "transferPrice",
+  "transferMargin",
+  "domainsHeld",
+]);
+export type ExtensionColumn = typeof ExtensionColumn.Type;
+
 /** What is known about the costs of extensions. */
 export const CostState = Schema.Struct({
   /** The registrars that tell what they ask. */

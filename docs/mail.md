@@ -412,7 +412,7 @@ is their turn is skipped.
 
 It then goes out in portions: **Customers per batch**, and after **Minutes between batches** the next. The page of
 the campaign shows a square for each customer and when each portion went out, how many are waiting, on their way, sent, came back,
-failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. You can **Pause**, or
+failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. **Export** has the same of all of them in a CSV file. You can **Pause**, or
 **End early**, after which nobody else gets it. While it is paused, you can change the portions before you press **Resume**, and
 have the mails that failed sent once more. **Send failed emails again** does that also when a campaign is over. Nobody gets a mail
 twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.

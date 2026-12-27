@@ -4,6 +4,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
@@ -21,9 +22,10 @@ import { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import type { Receipt } from "#domain/Receipts";
+import { addressIn } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -292,6 +294,19 @@ export const CampaignCourse = Html.component({
                     key: step,
                     props: { subject: { id, step }, label: own.steps[step], look: step === "retry" ? "side" : "main" },
                   }),
+                !isPlanned &&
+                  LinkButton(h, {
+                    label: texts.reports.exports.export,
+                    icon: "download",
+                    look: "side",
+                    href: addressIn(
+                      visit.site,
+                      addresses.campaigns.receiptsFile({
+                        params: { id },
+                        query: Struct.pick(route.search, ["only", "state"]),
+                      }),
+                    ),
+                  }).attrs({ rel: "external", download: "" }),
                 CampaignMenu(h, { props: { campaign } }),
               ],
               notices: [campaign.halt !== null && Halted(h, words, texts, campaign.halt, campaign.failureLimit)],

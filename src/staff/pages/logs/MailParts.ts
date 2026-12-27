@@ -15,7 +15,12 @@ interface Reads {
   readonly texts: StaffTexts;
 }
 
-const moods: Readonly<Record<MailState, Mood>> = { sent: "good", returned: "bad", failed: "bad", withheld: "quiet" };
+export const moods: Readonly<Record<MailState, Mood>> = {
+  sent: "good",
+  returned: "bad",
+  failed: "bad",
+  withheld: "quiet",
+};
 const icons: Readonly<Record<MailState, IconName>> = {
   sent: "check",
   returned: "undo",

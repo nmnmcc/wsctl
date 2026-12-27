@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Accounts from "../Accounts.ts";
@@ -23,10 +24,14 @@ import * as Trend from "../Trend.ts";
 import * as Watching from "../Watching.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
+import { logFile } from "./LogFile.ts";
+import { send } from "./Sheets.ts";
 
 export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
   handlers.handleAll({
     timeline: ({ query }) => inquiry(Timeline.list(query)),
+    timelineFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(logFile(query, session)), send)),
     timelineEntry: ({ params }) => inquiry(Timeline.view(params.id)),
     failures: ({ query }) => inquiry(Failures.list(query)),
     failure: ({ params }) => inquiry(Failures.view(params.id)),

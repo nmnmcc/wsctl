@@ -11,7 +11,7 @@ import { Words } from "#components/Words";
 import { RecordId, RelatedKind } from "#domain/Matter";
 
 import { queries } from "./Client.ts";
-import { actorOf, entryName } from "./pages/logs/LogParts.ts";
+import { actorOf, entryName } from "./pages/logs/EntryTexts.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";

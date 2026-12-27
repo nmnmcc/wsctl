@@ -216,6 +216,10 @@ export const TimelineFilter = Schema.Struct({
 });
 export type TimelineFilter = typeof TimelineFilter.Type;
 
+/** The same for all that is asked for at once. */
+export const TimelineSelection = Schema.Struct(Struct.omit(TimelineFilter.fields, ["before"]));
+export type TimelineSelection = typeof TimelineSelection.Type;
+
 /** An entry of a log, and what else belongs to the same occasion. */
 export const TimelineRecord = Schema.Struct({
   entry: TimelineView,

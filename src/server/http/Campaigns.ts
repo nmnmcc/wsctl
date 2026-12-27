@@ -1,5 +1,7 @@
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Campaigns from "../Campaigns.ts";
@@ -8,12 +10,16 @@ import * as ConditionSets from "../ConditionSets.ts";
 import * as FollowUps from "../FollowUps.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Senders from "../Senders.ts";
+import { receiptsFile } from "./ReceiptsFile.ts";
+import { send } from "./Sheets.ts";
 
 export const CampaignsLive = HttpApiBuilder.group(Api, "campaigns", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Campaigns.list(query)),
     get: ({ params }) => inquiry(Campaigns.find(params.id)),
     receipts: ({ params, query }) => inquiry(Campaigns.receipts(params.id, query)),
+    receiptsFile: ({ params, query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(receiptsFile(params.id, query, session)), send)),
     readership: ({ params }) => inquiry(Campaigns.readership(params.id)),
     readers: ({ params, query }) => inquiry(Campaigns.readers(params.id, query)),
     exclude: ({ params }) => operation(Campaigns.exclude(params.id, params.customer, true)),
