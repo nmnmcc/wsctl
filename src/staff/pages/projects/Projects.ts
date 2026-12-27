@@ -252,14 +252,15 @@ export const Projects = Html.component({
                 begun: own.begun,
               }),
             ),
-            Selection(
-              h,
-              texts,
-              [customerId, ticketId, invoiceId],
-              StaffRoute.Projects.href({
-                search: Struct.omit(filter, ["before", "customerId", "ticketId", "invoiceId"]),
-              }),
-            ),
+            Selection(h, {
+              props: {
+                customerId,
+                by: [ticketId, invoiceId],
+                whole: StaffRoute.Projects.href({
+                  search: Struct.omit(filter, ["before", "customerId", "ticketId", "invoiceId"]),
+                }),
+              },
+            }),
             Loaded(h, words, h.queries.projects, ({ entries, next }) =>
               h.div.class("stack").children(
                 Several(

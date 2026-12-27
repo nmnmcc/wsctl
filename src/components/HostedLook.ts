@@ -42,7 +42,7 @@ export const lookFacts = <M>(h: Html.H<M>, words: Wording, look: DomainLook) => 
   const unsafe = isUnsafe(look);
   return [
     [own.leads, leading === null ? null : LeadingBadge(h, words, leading)],
-    [own.addresses, isAstray(look) ? words.format.list(addresses) : null],
+    [own.addresses, isAstray(look) ? words.format.list(addresses ?? []) : null],
     [
       own.certificate,
       shown === null || certificateState === "invalid"
@@ -78,7 +78,7 @@ export const LookFacts = <M, C extends View.Children<M>[number] = null>(
       [own.leads, leading === null ? null : LeadingBadge(h, words, leading)],
       [
         own.addresses,
-        Array.isReadonlyArrayEmpty(addresses)
+        addresses === null || Array.isReadonlyArrayEmpty(addresses)
           ? null
           : h.div.children(...Array.map(addresses, (address) => h.div.key(address).children(address))),
       ],

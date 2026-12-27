@@ -315,7 +315,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainExtraOrdered: "已订购域名的附加服务",
     DomainExtraEnded: "域名的附加服务已结束",
     DomainsDiffer: "已发现与注册商的差异",
-    HostedLooksOrdered: "已手动检查托管的域名",
+    HostedLooksOrdered: "已手动检查域名",
     QuoteHeld: "报价单已暂缓",
     QuoteWithdrawn: "报价单已撤回",
     TicketJudged: "帮助已评价",

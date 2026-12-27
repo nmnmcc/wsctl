@@ -149,8 +149,8 @@ export const list = Effect.gen(function* () {
   const { first, from } = yield* begin;
   const wentFor = yield* Connections.happened(from, slotOf);
   const connections = Array.flatMap(yield* Connections.standing, ({ answered, secretEndsOn, state, trouble, what }) =>
-    // Applications need wsctl, and not the other way round.
-    state === "off" || what._tag === "Application"
+    // Applications need wsctl, and not the other way round, and nothing depends on what wsctl never speaks to.
+    state === "off" || state === "on" || what._tag === "Application"
       ? []
       : [{ what, state, trouble, secretEndsOn, answered, ...dayOf(first, wentFor(what)) } satisfies SystemView],
   );

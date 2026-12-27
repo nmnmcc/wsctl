@@ -50,6 +50,8 @@ export const ConnectionState = Schema.Literals([
   "good",
   /** Nothing has gone well there yet, nor wrong, so nobody knows whether it works. */
   "unused",
+  /** It is in use, and wsctl never speaks to it itself, as with a bank transfer. So nothing says whether it works. */
+  "on",
   /** It did not answer the last time, or did not pass the last test, and nothing has gone well since. */
   "failing",
   /** It works, and yet its secret is over within two weeks, or was to be over by now. */

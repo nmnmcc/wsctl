@@ -8,6 +8,7 @@ import { Offered } from "#components/Changes";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -125,7 +126,7 @@ export const MovingDueDay = Html.component({
                 const known = Option.filter(AsyncResult.value(quoted), () => wanted !== null);
                 const costOf = (one: Movable) =>
                   Option.flatMap(known, (quote) => Array.findFirst(quote.services, (each) => each.id === one.id));
-                return fields.sections(
+                const choosing = [
                   Part(
                     h,
                     { title: own.day },
@@ -156,6 +157,7 @@ export const MovingDueDay = Html.component({
                     { title: texts.titles.Services },
                     fields.drawn(fields.cell("others"), (within, tell) =>
                       Rows(within, words, {
+                        // It has half of the page.
                         rows: services,
                         key: (one) => one.id,
                         choosing: {
@@ -174,8 +176,19 @@ export const MovingDueDay = Html.component({
                             ),
                         },
                         columns: [
-                          { name: texts.titles.Service, cell: (one) => serviceTitle(words, texts, one) },
-                          { name: messages.common.change.cycle, cell: (one) => messages.vocabulary.cycle[one.cycle] },
+                          {
+                            name: texts.titles.Service,
+                            cell: ({ cycle, domain, product }) =>
+                              within.div(
+                                words.translate(product),
+                                within.div
+                                  .class("faint small")
+                                  .children(
+                                    domain !== null && within.div(Breaking(within, format.host(domain))),
+                                    messages.vocabulary.cycle[cycle],
+                                  ),
+                              ),
+                          },
                           {
                             name: own.due.next,
                             cell: (one) =>
@@ -196,30 +209,33 @@ export const MovingDueDay = Html.component({
                       }),
                     ),
                   ),
-                  h.div.class("parts").children(
-                    h.div.class("card").children(
-                      fields.radios(
-                        {
-                          path: "isBilled",
-                          value: isBilled ? "bill" : "free",
-                          set: (picked) => set({ ...written, isBilled: picked === "bill" }),
-                        },
-                        {
-                          label: own.difference,
-                          options: [
-                            {
-                              value: "bill",
-                              label: own.due.billed,
-                              ...Option.match(known, {
-                                onNone: () => ({}),
-                                onSome: ({ due }) => ({ end: format.money(due) }),
-                              }),
-                            },
-                            { value: "free", label: own.due.free, end: format.money(nothing) },
-                          ],
-                        },
-                      ),
+                  h.div.class("card").children(
+                    fields.radios(
+                      {
+                        path: "isBilled",
+                        value: isBilled ? "bill" : "free",
+                        set: (picked) => set({ ...written, isBilled: picked === "bill" }),
+                      },
+                      {
+                        label: own.difference,
+                        options: [
+                          {
+                            value: "bill",
+                            label: own.due.billed,
+                            ...Option.match(known, {
+                              onNone: () => ({}),
+                              onSome: ({ due }) => ({ end: format.money(due) }),
+                            }),
+                          },
+                          { value: "free", label: own.due.free, end: format.money(nothing) },
+                        ],
+                      },
                     ),
+                  ),
+                ] as const;
+                return fields.sections(
+                  h.div.class("parts").children(
+                    h.div.class("stack stack-l").children(...choosing),
                     h.div.class("stack stack-l").children(
                       wanted !== null &&
                         isBilled &&

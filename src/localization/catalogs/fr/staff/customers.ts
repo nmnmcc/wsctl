@@ -213,6 +213,7 @@ export const customers: StaffTexts["customers"] = {
   holdings: {
     go: "Appliquer",
     deeds: {
+      Renew: "Renouveler",
       Spare: "Repousser la suspension",
       Gateway: "Moyen de paiement",
       ServiceStatus: "État des services",

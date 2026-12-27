@@ -79,6 +79,13 @@ export const StartContents = Schema.Struct({
 });
 export type StartContents = typeof StartContents.Type;
 
+/** What search engines are told of the pages for customers. */
+export const ListedPages = Schema.Struct({
+  /** How many the map of the site has. */
+  pages: Schema.Int,
+});
+export type ListedPages = typeof ListedPages.Type;
+
 /** Something on the first page that the operator has written, such as why one should come to them. */
 export const StartPanel = Schema.Struct({
   title: TranslatedLine,

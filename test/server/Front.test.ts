@@ -57,6 +57,9 @@ const answered = (path: string, headers: Readonly<Record<string, string>> = {}) 
 const asked = (path: string, language = "en") =>
   Effect.map(answered(path, { "accept-language": language }), ({ text }) => text);
 
+/** What the scripts of other makers have in common. */
+const usual = { isOn: true, asks: true, styles: false, identifies: false };
+
 /** The cookie of an administrator who is signed in. */
 const asStaff = (name: string) =>
   Effect.gen(function* () {
@@ -293,21 +296,34 @@ layer(services)("What visitors find", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({
         statistics: { _tag: "Matomo", url: "https://stats.example/matomo", site: 3 },
-        ownScript: {
-          name: "Chat",
-          code: "window.chat = 1;",
-          hosts: ["*.chat.example"],
-          asks: true,
-          styles: true,
-          identifies: true,
-        },
+        ownScripts: [
+          {
+            ...usual,
+            name: "Chat",
+            code: "window.chat = 1;",
+            hosts: ["*.chat.example"],
+            styles: true,
+            identifies: true,
+          },
+          { ...usual, name: "Heat map", code: "window.heat = 1;", hosts: ["*.chat.example"] },
+          { ...usual, isOn: false, name: "Pixel", code: "window.pixel = 1;", hosts: ["pixel.example"] },
+        ],
       });
       const page = yield* answered("/store");
       const policy = page.headers.get("content-security-policy") ?? "";
       assert.include(policy, "script-src 'self' https://stats.example https://*.chat.example;");
       assert.include(policy, "style-src 'self' 'unsafe-inline' https://stats.example https://*.chat.example;");
       assert.include(page.text, "/look/statistics.js?v=");
-      assert.include(page.text, "/look/own.js?v=");
+      // Each script has an address of its own, and one that is off is neither there nor let in.
+      const addresses = Array.dedupe(
+        Array.map(Array.fromIterable(String.matchAll(/\/look\/own\.js\?v=\w+/gu)(page.text)), ([address]) => address),
+      );
+      assert.deepStrictEqual(yield* Effect.forEach(addresses, (address) => asked(address)), [
+        "window.chat = 1;",
+        "window.heat = 1;",
+      ]);
+      assert.notInclude(page.text, "Pixel");
+      assert.notInclude(policy, "pixel.example");
       // Only the script of the operator learns who is signed in, and only if the operator says so.
       assert.include(page.text, '"identifies":true');
       assert.include(page.text, '"identifies":false');
@@ -317,7 +333,7 @@ layer(services)("What visitors find", (test) => {
       assert.include(page.text, "*.chat.example");
       assert.include(page.text, "Name and email address");
       assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
-      assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
+      assert.strictEqual((yield* answered("/look/own.js")).status, 404);
       // On the pages for customers too they could act as staff who are signed in, and read what an address lets into.
       const alone = yield* Effect.all([
         answered("/admin/login"),

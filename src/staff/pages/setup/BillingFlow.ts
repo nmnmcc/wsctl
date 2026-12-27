@@ -1,5 +1,5 @@
 /** What happens around the day on which a renewal is due, as long as nobody pays: every step with its day. */
-import { Array, Equal, Option, Order, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,31 +9,23 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { noNumber } from "#domain/Problem";
 import { Renewed, SettingsForm } from "#domain/Settings";
-import type { RuleName } from "#domain/SettingsVersions";
 import type { TemplateName } from "#domain/Templates";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { blankCharge, ChargeFields } from "./ChargeFields.ts";
+import { type DayStep, DaySteps, stepFields } from "./DaySteps.ts";
 import { FlowTimeline, nameOfRenewed } from "./FlowTimeline.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
-import { valueIn } from "./RuleValues.ts";
-import { DraftSettings, filled, saying, SectionForm, type Values } from "./SectionForm.ts";
+import { DraftSettings, filled, SaveSettings, saying, SectionForm, type Values } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
 const read = Schema.decodeOption(SettingsForm);
-
-type Side = "after" | "before";
-
-/** Where a step stands among the others. */
-const placeOf = (side: Side, days: number) => (side === "before" ? -days : days);
 
 export const BillingFlow = Html.component({
   name: "BillingFlow",
@@ -50,42 +42,30 @@ export const BillingFlow = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { permissions, settings: labels, setup, templates, titles } = texts;
+      const { settings: labels, setup, titles } = texts;
       const own = setup.settings.flow;
       const { count, days: daysOf } = words.format;
-      const { common } = words.messages;
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const changes = Option.match(AsyncResult.value(h.queries.draft), {
         onNone: () => [],
         onSome: (draft) => draft.changes,
       });
       const said = saying(texts);
-      const valueOf = valueIn(words, texts, { currencies: visit.site.currencies, departments: [] });
 
-      /** All steps in the order in which they were when the page was opened, so that none moves while its day is typed. */
+      /** All steps, placed as they were when the page was opened, so that none moves while its day is typed. */
       const stepsOf = (fields: Fields.Fields<never, Values>, published: SettingsForm, known: Values) => {
         const { cell } = fields;
         const before = filled(published);
-
-        const dayField = (day: Form.Cell<number, Values>, side: Side, label: string) =>
-          h.div.class("cell-field").children(
-            fields.integer(day, {
-              label,
-              unit: (side === "before" ? own.daysBefore : own.daysAfter)(count(day.value)),
-            }),
-          );
-        const undo = (next: Values) => fields.changes(common.undo, next);
-        /** What a rule was, where it is something else now. */
-        const once = (rule: RuleName) =>
-          Equal.equals(cell(rule).value, before[rule])
-            ? null
-            : h.div.class("row").children(ValueLines(h, valueOf(rule, published)), undo(cell(rule).set(before[rule])));
+        const { dayField, once, undo } = stepFields(h, words, texts, fields, {
+          currencies: visit.site.currencies,
+          published,
+        });
 
         /** A step on a day that is null as long as it is not done. */
         const possibly = (
           rule: "cancelInvoicesAfter" | "remindDaysBefore" | "suspendAfter" | "terminateAfter",
           start: number,
-          side: Side,
+          side: "after" | "before",
           mail: TemplateName | null,
         ) => {
           const { path, set, value } = cell(rule);
@@ -95,7 +75,7 @@ export const BillingFlow = Html.component({
             name: label,
             about,
             mail,
-            place: placeOf(side, known[rule] ?? start),
+            place: (side === "before" ? -1 : 1) * (known[rule] ?? start),
             day: value === null ? null : dayField({ path, set, value }, side, label),
             before: once(rule),
             isOn: fields.rowSwitch(cell(rule), { label, start }),
@@ -126,7 +106,7 @@ export const BillingFlow = Html.component({
         const { every } = known.chargeAgain ?? { every: 3 };
         const fee = cell("lateFee");
         const notices = cell("overdueNoticeDays");
-        const steps = [
+        const steps: ReadonlyArray<DayStep> = [
           ...invoiced,
           possibly("remindDaysBefore", 7, "before", "InvoiceReminder"),
           {
@@ -192,7 +172,7 @@ export const BillingFlow = Html.component({
           possibly("terminateAfter", 30, "after", "ServiceEnded"),
           possibly("cancelInvoicesAfter", 90, "after", null),
         ];
-        return Array.sortWith(steps, ({ place }) => place, Order.Number);
+        return steps;
       };
 
       return Page(h, {
@@ -220,7 +200,12 @@ export const BillingFlow = Html.component({
                   onNone: () => null,
                   onSome: (currency) =>
                     SectionForm(h, {
-                      props: { subject: { section: "flow" }, initial: known, success: texts.setup.versions.waits },
+                      props: {
+                        subject: { section: "flow" },
+                        initial: known,
+                        success: texts.setup.versions.waits,
+                        successOtherwise: texts.setup.versions.holds,
+                      },
                       view: (form) => {
                         const fields = Fields.of(h, words, form, "rows");
                         const { cell } = fields;
@@ -232,42 +217,17 @@ export const BillingFlow = Html.component({
                             next: Option.getOrElse(read(form.whole.value), () => wanted),
                           }),
                           fields.sheet(
-                            h.section.class("card stack").children(
-                              h.div
-                                .class("row-apart")
-                                .children(
-                                  h.h2(own.steps),
-                                  fields.changes(own.addNotice, Form.added(cell("overdueNoticeDays"), noNumber)),
-                                ),
-                              Table(h, words, {
-                                rows: stepsOf(fields, settings, known),
-                                empty: { add: null },
-                                key: ({ key }) => key,
-                                columns: [
-                                  {
-                                    name: own.action,
-                                    cell: ({ about, name }) =>
-                                      about === undefined
-                                        ? name
-                                        : h.div.children(name, h.p.class("faint").children(about)),
-                                  },
-                                  { name: own.from, cell: ({ day }) => day },
-                                  {
-                                    name: own.mail,
-                                    cell: ({ mail }) =>
-                                      mail !== null &&
-                                      h.a
-                                        .attr("href", StaffRoute.MailTemplate.href({ params: { message: mail } }))
-                                        .children(templates.title[mail]),
-                                  },
-                                  { name: permissions.before, cell: ({ before }) => before },
-                                  {
-                                    name: setup.isOn,
-                                    cell: ({ isOn }) => isOn ?? h.span.class("short").children(own.always),
-                                  },
-                                ],
-                              }),
-                            ),
+                            h.section
+                              .class("card stack")
+                              .children(
+                                h.div
+                                  .class("row-apart")
+                                  .children(
+                                    h.h2(own.steps),
+                                    fields.changes(own.addNotice, Form.added(cell("overdueNoticeDays"), noNumber)),
+                                  ),
+                                DaySteps(h, words, texts, own.from, stepsOf(fields, settings, known)),
+                              ),
                             fields.group(
                               "rules",
                               { label: own.rules },
@@ -281,7 +241,7 @@ export const BillingFlow = Html.component({
                                   hint: setup.settings.lateFeeMinimumHint,
                                 }),
                             ),
-                            fields.save(),
+                            fields.save("main", texts.setup.versions.atOnce),
                           ),
                         );
                       },
@@ -294,4 +254,4 @@ export const BillingFlow = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, DraftSettings.layer]));
+  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, DraftSettings.layer, SaveSettings.layer]));

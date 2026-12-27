@@ -16,7 +16,7 @@ import { opening, opensBeside } from "./Panes.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, type Way } from "./Show.ts";
-import { roomFor } from "./Table.ts";
+import { ownLeast, roomFor } from "./Table.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -58,6 +58,8 @@ export interface Column<A, By> {
   readonly isBeside?: boolean;
   /** Whether it says of a row what stands beside its name too. A block on a narrow screen has that once. */
   readonly isSaid?: (row: A) => boolean;
+  /** How many letters it needs beside each other, where that is not what is usual. */
+  readonly room?: number;
 }
 
 /** What some rows belong to, such as the customer of some invoices. */
@@ -123,7 +125,13 @@ const Rows = Html.component({
     ids: Schema.Array(Schema.String),
     /** Those that have a box. */
     choosable: Schema.Array(Schema.String),
-    columns: Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String), isNumber: Schema.Boolean })),
+    columns: Schema.Array(
+      Schema.Struct({
+        name: Schema.NullOr(Schema.String),
+        isNumber: Schema.optionalKey(Schema.Boolean),
+        room: Schema.optionalKey(Schema.Finite),
+      }),
+    ),
     /** The form in the address that gives to somebody what is chosen. */
     assign: Schema.optionalKey(Schema.String),
     /** The row that is open beside the list. Without that, nothing opens there. */
@@ -417,17 +425,20 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                           ),
                     ...(about?.(within, row) ?? []),
                   ),
-                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, isShort = false, name: column }, index) =>
-                    within.td
-                      .key(column)
-                      .class(
-                        isNumber && "number",
-                        isShort && "short",
-                        index === beside && "cell-beside",
-                        isSaid?.(row) === true && "cell-said",
-                      )
-                      .attr("data-name", column)
-                      .children(cell(within, row)),
+                  ...Array.map(
+                    columns,
+                    ({ cell, isNumber = false, isSaid, isShort = false, name: column, room }, index) =>
+                      within.td
+                        .key(column)
+                        .class(
+                          isNumber && "number",
+                          isShort && "short",
+                          index === beside && "cell-beside",
+                          isSaid?.(row) === true && "cell-said",
+                        )
+                        .style(ownLeast(room))
+                        .attr("data-name", column)
+                        .children(cell(within, row)),
                   ),
                   next !== undefined &&
                     within.td
@@ -453,9 +464,9 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
       ids,
       choosable,
       columns: [
-        { name: first.name, isNumber: false },
-        ...Array.map(columns, ({ isNumber = false, name: column }) => ({ name: column, isNumber })),
-        ...(next === undefined ? [] : [{ name: null, isNumber: false }]),
+        { name: first.name },
+        ...Array.map(columns, Struct.pick(["name", "isNumber", "room"])),
+        ...(next === undefined ? [] : [{ name: null }]),
       ],
       draw,
       ...(open === undefined ? {} : { open }),

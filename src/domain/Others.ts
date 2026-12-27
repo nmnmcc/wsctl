@@ -32,12 +32,15 @@ const ScriptHost = Schema.String.check(
 
 /** What a maker gives to put into pages, without the element around it. */
 const ScriptCode = Schema.String.check(
+  Schema.isMinLength(1),
   Schema.isMaxLength(20_000),
   Schema.makeFilter((code) => !/<\/?script/i.test(code), expects("script")),
 );
 
 /** A script of another maker, such as that of a chat. It runs on the pages for customers as if wsctl had written it. */
 export const OwnScript = Schema.Struct({
+  /** Whether it runs. One that is off is kept as it is. */
+  isOn: Schema.Boolean,
   /** What visitors know it by, if they are asked. */
   name: Line,
   code: ScriptCode,
@@ -51,6 +54,12 @@ export const OwnScript = Schema.Struct({
 });
 export type OwnScript = typeof OwnScript.Type;
 
+/** What runs, as one script may need another before it, in the order of the operator. */
+export const OwnScripts = Schema.Array(OwnScript).check(Schema.isMaxLength(10));
+export type OwnScripts = typeof OwnScripts.Type;
+
+export const running = (scripts: OwnScripts): OwnScripts => Array.filter(scripts, ({ isOn }) => isOn);
+
 /** What a script learns of a visitor: where they are on the pages, what they have paid for, and who they are. */
 export const Learnt = Schema.Literals(["visits", "orders", "person"]);
 export type Learnt = typeof Learnt.Type;
@@ -61,8 +70,8 @@ export const OtherScript = Schema.Struct({
   /** Where it loads from and sends to. */
   hosts: Schema.Array(Schema.String),
   asks: Schema.Boolean,
-  /** Whether it counts visits, and so learns of paid orders. */
-  counts: Schema.Boolean,
+  /** Whether it learns of paid orders. */
+  orders: Schema.Boolean,
   identifies: Schema.Boolean,
 });
 export type OtherScript = typeof OtherScript.Type;
@@ -73,9 +82,9 @@ export const OthersView = Schema.Struct({
 });
 export type OthersView = typeof OthersView.Type;
 
-export const learntBy = ({ counts, identifies }: Pick<OtherScript, "counts" | "identifies">): ReadonlyArray<Learnt> => [
+export const learntBy = ({ identifies, orders }: Pick<OtherScript, "identifies" | "orders">): ReadonlyArray<Learnt> => [
   "visits",
-  ...(counts ? (["orders"] as const) : []),
+  ...(orders ? (["orders"] as const) : []),
   ...(identifies ? (["person"] as const) : []),
 ];
 
@@ -86,11 +95,14 @@ const hostsOf = (statistics: Statistics): ReadonlyArray<string> =>
   statistics._tag === "Google" ? google : [statistics.url.host];
 
 /** The script that counts visits, by the rules of the operator. */
-export const countingScript = (statistics: Statistics, asks: boolean): OtherScript => ({
+export const countingScript = (
+  statistics: Statistics,
+  { asks, orders }: Pick<OtherScript, "asks" | "orders">,
+): OtherScript => ({
   name: nameOfStatistics[statistics._tag],
   hosts: hostsOf(statistics),
   asks,
-  counts: true,
+  orders,
   identifies: false,
 });
 
@@ -99,7 +111,7 @@ export const ownScriptAs = ({ asks, hosts, identifies, name }: OwnScript): Other
   name,
   hosts,
   asks,
-  counts: false,
+  orders: false,
   identifies,
 });
 

@@ -31,10 +31,12 @@ import {
   QueueKind,
   NewsChoice,
 } from "#domain/Vocabulary";
+import { activityText } from "#localization/ActivityText";
 import { catalogs } from "#localization/Catalogs";
 import { common as french } from "#localization/catalogs/fr/common";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
+import * as Words from "#localization/Words";
 
 const id = "0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a";
 const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
@@ -63,13 +65,19 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   as: ["Grace Hopper"],
   by: ["INV-2049"],
   changes: [
-    [{ field: "department", from: "Desk", to: "Sales" }],
-    [{ field: "dueOn", from: null, to: "1 Mar 2026" }],
     [
-      { field: "price", from: "US$5.00", to: "US$6.00" },
+      {
+        field: "department",
+        from: { _tag: "Name", name: { en: "Desk" } },
+        to: { _tag: "Name", name: { en: "Sales" } },
+      },
+    ],
+    [{ field: "dueOn", from: null, to: { _tag: "Day", day: "2026-03-01" } }],
+    [
+      { field: "price", from: { _tag: "Money", money }, to: { _tag: "Money", money } },
       { field: "notes", from: null, to: null },
     ],
-    [{ field: "phone", from: "+49 30 901820", to: "+49 30 901821" }],
+    [{ field: "phone", from: { _tag: "Text", text: "+49 30 901820" }, to: null }],
   ],
   country: ["FI"],
   customers: [1, 1200],
@@ -132,7 +140,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
-  names: ["example.com, backup"],
+  names: ["example.com, backup", 1, 75],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],
   note: ["Goodwill"],
@@ -170,7 +178,6 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   server: ["One"],
   sessions: [1, 3],
   service: ["example.org"],
-  services: [1, 75],
   shared: [true, false],
   size: [52_428_800],
   source: ["old-system"],
@@ -281,6 +288,13 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
     ),
   );
 
+const wordsIn = (language: Language) =>
+  Words.make(
+    { language, region: null, timeZone: null },
+    { language: "en", timeZone: DateTime.zoneMakeOffset(0) },
+    catalogs[language],
+  );
+
 /** How much room a name takes, in letters. One of East Asia is as wide as two others. */
 const widthOf = (name: string) => String.replaceAll(/[\u3000-\u9FFF]/gu, "  ")(name).length;
 
@@ -323,10 +337,11 @@ describe("Catalogs", () => {
   it("tell every fact of an entry, and each kind of entry differently", () => {
     for (const language of Language.literals) {
       const format = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
-      const activity = catalogs[language].activity(format);
+      const { find, translate } = wordsIn(language);
+      const words = { find, format, messages: catalogs[language], naming: { modules: {}, translate } };
       const credit = catalogs[language].credit(format);
       const lists = [
-        Array.map(entries(Activity), (entry) => ({ entry, text: Activity.match(entry, activity) })),
+        Array.map(entries(Activity), (entry) => ({ entry, text: activityText(words, entry) })),
         Array.map(entries(CreditReason), (entry) => ({ entry, text: CreditReason.match(entry, credit) })),
         Array.map(entries(Suspension), (entry) => ({
           entry,

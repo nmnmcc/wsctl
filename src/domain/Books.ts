@@ -173,6 +173,16 @@ export const BooksEntry = Schema.Struct({
 });
 export type BooksEntry = typeof BooksEntry.Type;
 
+/**
+ * What the accounts lead to that wait in the draft: which rates of the last twelve months have none, and how the newest
+ * invoice is booked. Both are about what was not handed over yet, as the rest stays on the accounts of its handover.
+ */
+export const BooksTrial = Schema.Struct({
+  unplaced: BooksMonth.fields.unplaced,
+  invoice: Schema.NullOr(BooksEntry),
+});
+export type BooksTrial = typeof BooksTrial.Type;
+
 /** Which entries of a month a list has. */
 export const BooksEntryFilter = Schema.Struct({
   only: Schema.optionalKey(Schema.Literal("open")),

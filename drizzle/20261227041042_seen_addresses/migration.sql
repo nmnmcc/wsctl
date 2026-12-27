@@ -1,0 +1,1 @@
+ALTER TABLE "looks" ALTER COLUMN "addresses" DROP NOT NULL;

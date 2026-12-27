@@ -1,6 +1,7 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  answer: { yes: "はい", no: "いいえ" },
   dataPart: {
     profile: "プロフィールと連絡先",
     orders: "注文",

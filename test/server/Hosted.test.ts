@@ -1,6 +1,7 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, flow, Predicate, Ref } from "effect";
+import { Array, DateTime, Effect, flow, Predicate, Ref, Struct } from "effect";
+import * as Dns from "effect/net/Dns";
 
 import type { Websites } from "#demo/Internet";
 import { type Certificate, type CertificateState, type Leading, stateOf } from "#domain/Hosted";
@@ -9,6 +10,7 @@ import type { Cell } from "#domain/Reports";
 import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as DomainList from "#server/DomainList";
 import * as Hosted from "#server/Hosted";
 import * as Logs from "#server/Logs";
 import { inquiry, ofAccount, operation } from "#server/Operation";
@@ -34,6 +36,12 @@ const looked = Effect.gen(function* () {
   yield* World.work;
 });
 
+/** The names of which something is known. */
+const names = Effect.map(
+  Database.use(({ read }) => read.query.looks.findMany({ columns: { name: true }, orderBy: { name: "asc" } })),
+  Array.map(Struct.get("name")),
+);
+
 /** The first cells of a row of the report of hosted domains. */
 const row = (domain: string, leading: Leading, addresses: string, state: CertificateState) => [
   domain,
@@ -49,6 +57,9 @@ const held = (cell: Cell) => {
   if (cell._tag === "Nothing") return null;
   return cell._tag === "Record" ? cell.value.name : cell.value;
 };
+
+/** How a name server is asked that does not answer. */
+const silent = (hostname: string) => Effect.fail(new Dns.DnsError({ reason: "Timeout", method: "resolve", hostname }));
 
 /** The rule that refuses something, if one does. */
 const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
@@ -70,20 +81,17 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         "gone.example": { addresses: [], shows: null },
       });
       yield* looked;
-      const seen = yield* inquiry(Hosted.list({}));
+      const seen = yield* inquiry(DomainList.names({}));
       assert.deepStrictEqual(
-        Array.map(seen.entries, ({ addresses, domain, leading }) => [domain, leading, Array.join(addresses, " ")]),
+        Array.map(seen.entries, ({ name, sight }) => [name, sight?.leading, sight?.server]),
         [
-          ["gone.example", "nowhere", ""],
-          ["moved.example", "elsewhere", "198.51.100.7 2001:db8::7"],
-          ["stays.example", "here", here],
+          ["gone.example", "nowhere", "One"],
+          ["moved.example", "elsewhere", "One"],
+          ["stays.example", "here", "One"],
         ],
       );
-      const astray = yield* inquiry(Hosted.list({ show: "astray" }));
-      assert.deepStrictEqual(
-        Array.map(astray.entries, ({ serviceId }) => serviceId),
-        [gone.id, moved.id],
-      );
+      const astray = yield* inquiry(DomainList.names({ status: "elsewhere" }));
+      assert.deepStrictEqual(Array.map(astray.entries, Struct.get("id")), [moved.id]);
       const shown = yield* inquiry(ofAccount(id)(Hosted.ofService(stays.id)));
       assert.strictEqual(shown?.certificate._tag, "Shown");
       const missing = yield* inquiry(Hosted.staffOfService(gone.id));
@@ -128,14 +136,10 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         },
       });
       yield* looked;
-      const { entries } = yield* inquiry(Hosted.list({ show: "certificates" }));
-      const now = yield* DateTime.now;
+      const { entries } = yield* inquiry(DomainList.names({ status: "unsafe" }));
       assert.deepStrictEqual(
-        Array.map(entries, ({ certificate, domain }) => [domain, stateOf(certificate, now)]),
-        [
-          ["selfmade.example", "invalid"],
-          ["soon.example", "expiring"],
-        ],
+        Array.map(entries, ({ name, sight }) => `${name}: ${sight?.certificateState}`),
+        ["selfmade.example: invalid", "soon.example: expiring"],
       );
     }),
   );
@@ -164,7 +168,7 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       assert.deepStrictEqual(yield* World.waiting, ["look"]);
       assert.strictEqual(yield* ruleOf(operation(Hosted.lookAgain).pipe(asAdmin(admin))), "TooMany");
       const { entries } = yield* inquiry(Logs.activities({ adminId: admin }));
-      World.isWith(entries[0]?.activity, { _tag: "HostedLooksOrdered", services: 2 });
+      World.isWith(entries[0]?.activity, { _tag: "HostedLooksOrdered", names: 2 });
     }),
   );
 
@@ -181,10 +185,7 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         ),
       );
       yield* looked;
-      assert.deepStrictEqual(
-        Array.map((yield* inquiry(Hosted.list({}))).entries, ({ domain }) => domain),
-        ["staying.example"],
-      );
+      assert.deepStrictEqual(yield* names, ["staying.example"]);
     }),
   );
 
@@ -226,8 +227,23 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       World.isWith(seen ?? {}, { leading: null, addresses: [here], certificateState: "valid" });
       assert.deepStrictEqual(yield* inquiry(Hosted.staffOfDomain(domain.id)), seen);
       assert.strictEqual(yield* ruleOf(inquiry(ofAccount(other.id)(Hosted.ofDomain(domain.id)))), "NotFound");
-      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
+      assert.lengthOf((yield* inquiry(DomainList.names({ status: "external" }))).entries, 0);
     }),
+  );
+
+  test.effect(
+    "say that nobody could tell where they lead if no name server answers, and not that they lead nowhere",
+    () =>
+      Effect.gen(function* () {
+        const { customer, domain } = yield* World.holding();
+        yield* Hosted.look([domain.name]).pipe(
+          Effect.provideService(Dns.Dns, Dns.make({ lookup: silent, resolve: silent })),
+        );
+        const own = yield* inquiry(ofAccount(customer.id)(Hosted.ofDomain(domain.id)));
+        World.isWith(own ?? {}, { addresses: null, nameservers: null });
+        const [found] = yield* inquiry(Hosted.sightsOf([domain.id]));
+        World.isWith(found?.sight ?? {}, { leading: "unknown", server: null, validUntil: null });
+      }),
   );
 
   test.effect("are looked at again when their customer asks, who sees nothing of a domain from before", () =>
@@ -261,10 +277,10 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       yield* hosting(id, yield* World.addProduct({ prices: { monthly: 1000 } }), "stays.example");
       yield* World.setRules({ lookAtDomains: false });
       yield* looked;
-      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
+      assert.lengthOf(yield* names, 0);
       yield* World.setRules({ lookAtDomains: true });
       yield* looked;
-      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 1);
+      assert.lengthOf(yield* names, 1);
     }),
   );
 
@@ -275,7 +291,7 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       const { order } = yield* World.order(id, { products: [World.cartProduct(product)] });
       assert.strictEqual(order.status, "pending");
       yield* looked;
-      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
+      assert.lengthOf(yield* names, 0);
     }),
   );
 });

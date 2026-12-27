@@ -173,6 +173,7 @@ const subjectOf = (id: DomainId) => inquiry(Domains.subjectOf(id));
 export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(DomainList.list(query)),
+    names: ({ query }) => inquiry(DomainList.names(query)),
     counts: ({ query }) => inquiry(DomainList.counts(query)),
     file: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofDomains(query, session)), send)),
@@ -206,7 +207,6 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
 export const StaffHostedLive = HttpApiBuilder.group(Api, "staffHosted", (handlers) =>
   handlers.handleAll({
     look: ({ params }) => inquiry(Hosted.staffOfService(params.id)),
-    list: ({ query }) => inquiry(Hosted.list(query)),
     lookAgain: () => operation(Hosted.lookAgain),
   }),
 );

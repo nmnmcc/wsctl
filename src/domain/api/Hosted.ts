@@ -3,9 +3,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { DomainLook, HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
+import { DomainLook, HostedLook } from "../Hosted.ts";
 import { DomainId, ServiceId } from "../Ids.ts";
-import { Page } from "../Page.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -30,9 +29,7 @@ export class StaffHostedApi extends HttpApiGroup.make("staffHosted")
       success: Schema.NullOr(HostedLook),
       error,
     }),
-    /** The hosted domains, those of the newest services first: all, those that lead `astray`, or whose `certificates` need care. */
-    HttpApiEndpoint.get("list", "/hosted-domains", { query: HostedFilter, success: Page(StaffHostedLook), error }),
-    /** Has all hosted domains looked at again now, at most once an hour. */
+    /** Has the names of all hosting services and domains looked at again now, at most once an hour. */
     HttpApiEndpoint.post("lookAgain", "/hosted-domains/looks", { error: limited }).annotate(
       NeedsOfStaff,
       "services.change",

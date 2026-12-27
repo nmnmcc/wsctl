@@ -30,6 +30,33 @@ const commandKeys = (texts: StaffTexts, system: System | null, key: string) =>
 export const withCommand = (texts: StaffTexts, system: System | null, key: string): string =>
   Array.join(commandKeys(texts, system, key), " ");
 
+/** What keys do on the page alone that somebody is on, each with its name. */
+const onlyHere = ({ overview, sales, support, titles }: StaffTexts, { _tag: tag }: StaffRoute) => {
+  const { bill, merge, pin, plan, reply, watch } = Navigation.ticketKeys;
+  if (tag === "Ticket") {
+    return {
+      title: titles.Ticket,
+      rows: [
+        [support.ticket.answer, reply],
+        [overview.notices.watch, watch],
+        [support.tickets.deeds.pin, pin],
+        [support.plans.add, plan],
+        [support.merging.title, merge],
+        [titles.NewBillable, bill],
+      ],
+    } as const;
+  }
+  return tag === "Order" || tag === "Orders"
+    ? ({
+        title: titles.Order,
+        rows: [
+          [sales.order.accept, "a"],
+          [sales.order.refuse, "r"],
+        ],
+      } as const)
+    : null;
+};
+
 /** What the keys do that are pressed together or after each other, and other keys that do the same. */
 const Row = <M>(h: Html.H<M>, name: string, ...ways: ReadonlyArray<ReadonlyArray<string>>) =>
   h.div
@@ -50,6 +77,7 @@ export const KeyList = <M>(
 ) => {
   const { keys } = texts.frame;
   const { entered, made } = Navigation.madeBy(session, route);
+  const here = onlyHere(texts, route);
   const command = (key: string) => commandKeys(texts, session.system, key);
   const leading = (all: ReadonlyArray<Pick<Navigation.Making, "keys" | "tag">>) =>
     Array.flatMap(all, ({ keys: pressed, tag }) =>
@@ -93,6 +121,11 @@ export const KeyList = <M>(
               Row(h, keys.title, command("/")),
             ),
           ),
+          here !== null &&
+            h.section.children(
+              h.h3(here.title),
+              h.dl.children(...Array.map(here.rows, ([name, key]) => Row(h, name, [String.toUpperCase(key)]))),
+            ),
           h.section.children(h.h3(keys.jumps), h.dl.children(...leading(Navigation.jumpsFor(session)))),
         ),
     );

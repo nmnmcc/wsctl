@@ -26,9 +26,6 @@ export const support: StaffTexts["support"] = {
     unread: "Ungelesen",
     waitsSince: (moment) => `Wartet seit ${moment}`,
     urgency: { high: "Hohe Priorität", low: "Niedrige Priorität" },
-    high: "Hohe Priorität",
-    of: (name) => `Anfragen von ${name}`,
-    ofOne: "Anfragen eines Kundenkontos",
     tag: "Schlagwort",
     tagged: "Hinzufügen",
     untagged: "Entfernen",
@@ -191,7 +188,7 @@ export const support: StaffTexts["support"] = {
   },
   composer: {
     sendAndClose: "Senden und schließen",
-    sent: "Gesendet",
+    goesOut: (delay) => `Wird in ${delay} gesendet`,
     draft: "Entwurf",
     draftAt: (at: string): string => `Entwurf ${at}`,
     lost: "Nicht gespeichert",

@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -19,10 +20,11 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { PageTexts } from "./PageTexts.ts";
 import { Elsewhere, elsewhere, isWritten, PartForm, partFields } from "./PartFields.ts";
 import { PartList } from "./PartList.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
-import { DraftSettings, filled } from "./SectionForm.ts";
+import { DraftSettings, filled, SaveSettings } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { SitePreview } from "./SitePreview.ts";
 
@@ -56,7 +58,7 @@ export const SitePages = Html.component({
       const { setup, titles } = texts;
       const own = setup.front;
       const { format } = words;
-      const { part = "headline" } = h.props.route.search;
+      const { edit, part = "headline" } = h.props.route.search;
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const contents = Option.getOrNull(AsyncResult.value(h.queries.contents));
 
@@ -94,6 +96,15 @@ export const SitePages = Html.component({
             SectionHead(h, words, texts, {
               title: page.title(h.h1),
               section: "pages",
+              more: [
+                edit === "text"
+                  ? LinkButton(h, { label: own.everyPart, href: address.href({ search: {} }) })
+                  : LinkButton(h, {
+                      label: texts.setup.ownWords.edit,
+                      icon: "edit",
+                      href: address.href({ search: { edit: "text" } }),
+                    }),
+              ],
               changes: Option.match(AsyncResult.value(h.queries.draft), {
                 onNone: () => [],
                 onSome: (draft) => draft.changes,
@@ -101,6 +112,9 @@ export const SitePages = Html.component({
             }),
             Loaded(h, words, needed, ({ draft: { changes, rules }, settings }) => {
               const now = { ...settings, ...rules };
+              if (edit === "text") {
+                return PageTexts(h, { props: { route: h.props.route, changes, offered: visit.site.languages } });
+              }
               return h.div.class("site-pages").children(
                 h.div.class("stack stack-l").children(
                   SitePreview(h, {
@@ -109,19 +123,24 @@ export const SitePages = Html.component({
                       language: visit.site.language,
                       chosen: {},
                       changes,
-                      marked: { part, name: own.parts[part] },
+                      marked: { _tag: "Part", part, name: own.parts[part] },
                     },
-                    onEmit: { Chose: ({ part: chosen }) => Message.Chose({ part: chosen }) },
+                    onEmit: (event) => (event._tag === "Chose" ? Message.Chose({ part: event.part }) : undefined),
                   }),
                   isWritten(part)
                     ? PartForm(h, {
                         key: part,
-                        props: { subject: { part }, initial: filled(now), success: texts.setup.versions.waits },
+                        props: {
+                          subject: { part },
+                          initial: filled(now),
+                          success: texts.setup.versions.waits,
+                          successOtherwise: texts.setup.versions.holds,
+                        },
                         view: (form) => {
                           const fields = Fields.of(h, words, form, "pairs");
                           return fields.sheet(
                             fields.group("part", { label: own.parts[part] }, ...partFields(h, texts, fields, part)),
-                            fields.save(),
+                            fields.save("main", texts.setup.versions.atOnce),
                           );
                         },
                       })
@@ -142,4 +161,12 @@ export const SitePages = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, GetStartContents.layer, DraftSettings.layer]));
+  .pipe(
+    Component.provide([
+      GetSettings.layer,
+      GetSettingsDraft.layer,
+      GetStartContents.layer,
+      DraftSettings.layer,
+      SaveSettings.layer,
+    ]),
+  );

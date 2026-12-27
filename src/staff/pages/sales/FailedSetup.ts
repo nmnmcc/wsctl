@@ -80,20 +80,19 @@ const filledAgain = Form.filled(SetupInput);
 export const FailedFigures = <M>(
   h: Html.H<M>,
   { texts, visit, words }: { readonly texts: StaffTexts; readonly visit: Reader; readonly words: Wording },
-  { customer, order, server, serverId }: StaffServiceView,
+  { customer, order, serverId, serverName }: StaffServiceView,
   { attempts, triedAt }: FailedSetup,
 ) => {
   const { titles } = texts;
   const own = texts.sales.service.failed;
-  const hostname = server === null ? null : words.format.host(server.hostname);
   return Figures(h, [
     [titles.Customer, CustomerLink(h, words, visit, customer)],
     [titles.Order, order === null ? null : OrderLink(h, visit, order)],
     [
       titles.Server,
       serverId !== null && visit.sees("Server")
-        ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(hostname)
-        : hostname,
+        ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(serverName)
+        : serverName,
     ],
     [own.attempts, attempts === 0 ? null : words.format.number(attempts)],
     [own.last, Moment(h, words, triedAt)],

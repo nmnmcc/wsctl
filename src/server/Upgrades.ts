@@ -456,6 +456,7 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
   const { traits, traitsOf } = yield* comparing(Array.map(found, Struct.get("offer")));
   return {
     renewal: situation.service.nextInvoice,
+    areTaxesAdded: !situation.buyer.taxes.inclusive && !Tax.isFree(situation.buyer.taxes),
     traits,
     plans: yield* Effect.forEach(
       found,

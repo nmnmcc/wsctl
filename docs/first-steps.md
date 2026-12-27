@@ -8,8 +8,9 @@ After the [installation](installation.md) there is one administrator, one curren
 This page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the
 pages, and **Settings → Taxes** means the page **Taxes** under **Settings** in the menu. The field **Search settings**
 there finds every page and every single rule by what it is called. The first page of **Settings** says for each page what is
-set there now, and beside the others stands the list of all of them. What you save on a page of rules waits in a draft until
-you press **Publish**, and every version of the rules [can be restored](operating.md#changing-the-settings).
+set there now, and beside the others stands the list of all of them. What you **Save** on a page of rules waits in a draft until
+you press **Publish**, unless you take **Save and publish**, and every version of the rules [can be
+restored](operating.md#changing-the-settings).
 
 **Settings → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail
 address and the postal address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what
@@ -99,7 +100,7 @@ answer yet can be prepared with **Add without connection**. It takes no new serv
 
 Servers with the same **Group** share the work: a product names the group, and below the list of servers each group
 either fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With
-its **Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against
+its **Cost per month** in your currency, the report **Servers: income and cost** under **Reports** sets what a server costs against
 what its running services bring in a month, at your exchange rates, and says from how many services on the cost is earned
 and what a full server would leave.
 

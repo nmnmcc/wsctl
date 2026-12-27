@@ -54,10 +54,40 @@ const keepsWords = (side: "customer" | "staff", email: string, pages: ReadonlyAr
     );
   }).pipe(Effect.scoped);
 
+/** Those with the most columns, and those that stand beside the menu of the settings. */
+const compared = [
+  "/admin/customers",
+  "/admin/tickets?as=table",
+  "/admin/projects",
+  "/admin/extensions",
+  "/admin/connections",
+  "/admin/currencies",
+  "/admin/tax-rules",
+  "/admin/automation",
+];
+
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("Lists", (it) => {
   it.effect(
     "of customers keep their words whole on a tablet, in German",
     () => keepsWords("customer", lena, own, "de"),
+    240_000,
+  );
+  it.effect(
+    "of staff have their columns beside each other in the window of a laptop",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+        yield* signIn(context, url, "staff", staffEmail);
+        const page = yield* opened(context);
+        yield* Effect.forEach(compared, (address) =>
+          Effect.gen(function* () {
+            yield* asked(() => page.goto(`${path}${address}`, { waitUntil: "networkidle" }));
+            yield* settled(page);
+            assert.isTrue(yield* asked(() => page.locator("main .list thead").first().isVisible()), address);
+          }),
+        );
+      }).pipe(Effect.scoped),
     240_000,
   );
   it.effect(

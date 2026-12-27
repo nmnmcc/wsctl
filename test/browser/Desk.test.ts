@@ -1734,6 +1734,9 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
       const composer = page.locator(".composer").first();
+      yield* asked(() => page.keyboard.press("r"));
+      const isWriting = () => page.evaluate(() => document.activeElement?.tagName);
+      assert.strictEqual(yield* asked(isWriting), "TEXTAREA", "the key leads to the answer");
       yield* asked(() => composer.getByRole("radio", { name: "Internal note" }).check());
       const field = composer.getByRole("textbox", { name: "Internal note" });
       yield* asked(() => field.pressSequentially("Does @Gr"));
@@ -1846,6 +1849,52 @@ layer(services, {
       yield* turn("Off");
       yield* turn("On");
       assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("give the domains that are chosen other name servers, and unlock none before somebody is certain", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      // Both ask for a password that was entered a short while ago.
+      const office = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(office, url, "staff", staffEmail);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/domains?search=lena"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByLabel("Extension", { exact: true }).selectOption(".org"));
+      yield* asked(() => page.waitForURL(/extension=\.org/u));
+      const row = page.locator(".records tbody tr");
+      yield* asked(() => row.filter({ hasText: "schmidt-und-toechter.org" }).waitFor());
+      yield* asked(() => row.filter({ hasText: "toechter.example" }).waitFor({ state: "detached" }));
+      const bar = page.locator(".several");
+      const form = page.locator("dialog[open]");
+      const begin = Effect.fnUntraced(function* (name: string) {
+        yield* asked(() => bar.getByRole("link", { name, exact: true }).click());
+        yield* asked(() => form.waitFor());
+      });
+      yield* asked(() => row.first().getByRole("checkbox").check());
+
+      yield* begin("Lock");
+      yield* asked(() => form.getByRole("radio", { name: "Unlock", exact: true }).check());
+      yield* asked(() => form.getByRole("button", { name: "Apply" }).click());
+      const certain = form.getByRole("checkbox", { name: "Confirm for the whole selection" });
+      yield* asked(() => form.locator("[aria-invalid=true]").waitFor());
+      assert.isTrue(yield* asked(() => certain.isVisible()));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.keyboard.press("Escape"));
+      const question = page.getByRole("alertdialog", { name: "Discard changes" });
+      yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+
+      yield* begin("Name servers");
+      yield* asked(() => form.getByLabel(/^Name servers/u).fill("ns3.example.net\nns4.example.net"));
+      yield* asked(() => form.getByRole("button", { name: "Apply" }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => row.getByRole("link", { name: "schmidt-und-toechter.org" }).click());
+      yield* asked(() => page.getByText("ns3.example.net").first().waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -85,8 +85,15 @@ export const HoldingsWork = Schema.TaggedUnion({
 });
 export type HoldingsWork = typeof HoldingsWork.Type;
 
+/** What staff have the registrars do with several domains, which asks who they are as it does for one of them. */
+export const RegistrarDeed = Schema.Literals(["Lock", "Nameservers"]);
+export type RegistrarDeed = typeof RegistrarDeed.Type;
+
 /** What staff say more about before it is done to several things. */
 export const HoldingsDeed = Schema.Literals([
+  "Renew",
+  "AutoRenew",
+  ...RegistrarDeed.literals,
   "Price",
   "Cycle",
   "NextDue",
@@ -96,7 +103,6 @@ export const HoldingsDeed = Schema.Literals([
   "Gateway",
   "ServiceStatus",
   "DomainStatus",
-  "AutoRenew",
   "Registrar",
   "Remove",
 ]);

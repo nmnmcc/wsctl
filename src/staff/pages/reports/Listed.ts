@@ -73,3 +73,7 @@ export const reportsIn = (
     (name) =>
       listed[name].area === area && may(`reports.${name}`) && (site.projects || !Array.contains(ofProjects, name)),
   );
+
+/** All that they may see. */
+export const reportsFor = (visit: Parameters<typeof reportsIn>[1]) =>
+  Array.flatMap(areas, (area) => reportsIn(area, visit));

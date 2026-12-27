@@ -26,7 +26,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { DefaultCurrency } from "./DefaultCurrency.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
-import { DraftSettings, filled, saying, SectionForm } from "./SectionForm.ts";
+import { DraftSettings, filled, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
 const group = "setup";
@@ -353,6 +353,7 @@ export const Currencies = Html.component({
                   subject: { section: "currencies" },
                   initial: filled({ ...settings, ...rules }),
                   success: texts.setup.versions.waits,
+                  successOtherwise: texts.setup.versions.holds,
                 },
                 view: (form) => {
                   const fields = Fields.of(h, words, form, "rows");
@@ -363,7 +364,7 @@ export const Currencies = Html.component({
                       fields.checkbox(fields.cell("ratesDaily"), said("ratesDaily")),
                       fields.checkbox(fields.cell("pricesFollowRates"), said("pricesFollowRates")),
                     ),
-                    fields.save(isLate ? "side" : "main"),
+                    fields.save(isLate ? "side" : "main", texts.setup.versions.atOnce),
                   );
                 },
               }),
@@ -378,6 +379,7 @@ export const Currencies = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       DraftSettings.layer,
+      SaveSettings.layer,
       AddCurrency.layer,
       EditCurrency.layer,
       RemoveCurrency.layer,

@@ -201,6 +201,7 @@ export const customers: StaffTexts["customers"] = {
   holdings: {
     go: "Anwenden",
     deeds: {
+      Renew: "Verlängern",
       Spare: "Sperrung aufschieben",
       Gateway: "Zahlungsmittel",
       ServiceStatus: "Status der Dienste",
@@ -233,7 +234,7 @@ export const customers: StaffTexts["customers"] = {
   },
   people: {
     search: "Name oder E-Mail-Adresse",
-    owner: "Eigenes Konto",
+    owner: "Kontoinhaber/-in",
     contact: "Kontakt",
     accounts: "Konten",
     none: "Kein offenes Konto",

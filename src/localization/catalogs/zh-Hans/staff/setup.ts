@@ -66,6 +66,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "不限",
   isOn: "已启用",
   isOff: "已停用",
+  requests: {
+    whom: "目标",
+    every: "间隔",
+    last: "最近一次",
+    onPassword: "设置密码时",
+    names: (count) => plural(count, { other: `${count.text} 个名称` }),
+  },
   statuses: {
     add: "新建状态",
     edit: "编辑状态",
@@ -81,6 +88,8 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "同意窗口",
+      mapped: (count) => plural(count, { other: `站点地图中 ${count.text} 个页面` }),
+      addScript: "添加脚本",
       none: "无",
       measurementId: "衡量 ID",
       url: "服务地址",
@@ -154,12 +163,12 @@ export const setup: StaffTexts["setup"] = {
       colors: "颜色",
       sheet: "样式表",
       found: "搜索引擎",
-      others: "访问统计和外部脚本",
+      others: "访问统计",
+      scripts: "脚本",
       paper: "纸张和徽标",
       documentTexts: "单据文字",
       published: "公开的信息",
       downloads: "下载",
-      expiry: "到期",
       registrars: "与注册商同步",
       names: "出售的域名",
       receiving: "发给客户的单据",
@@ -176,7 +185,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "到期日之后",
       silent: "无新消息",
       beforeLast: "有效期结束之前",
-      beforeExpiry: "过期之前",
       afterExpiry: "过期之后",
       afterPaid: "最后一次付款之后",
     },
@@ -188,6 +196,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "未选择",
     books: {
+      postings: "分录",
+      complete: "所有税率均有科目",
+      chart: "科目表",
+      chartHint: "以所选科目表的常用科目替换下方内容",
       groups: { owed: "客户", revenue: "收入与税", money: "款项", datev: "DATEV" },
       receivable: "应收账款",
       credit: "客户余额",
@@ -218,6 +230,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "到期通知",
+      from: "距到期日",
+      addNotice: { before: "添加到期前通知", after: "添加到期后通知" },
+      removeNotice: "移除到期通知",
       expiry: "到期日",
       enough: "通知符合 ICANN 要求",
       lacking: "通知少于 ICANN 的要求",
@@ -285,6 +300,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "桌面", narrow: "手机" },
   },
   front: {
+    everyPart: "页面结构",
     everywhere: "所有页面",
     start: "首页",
     parts: {
@@ -355,6 +371,10 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "搜索文字",
     edit: "编辑文字",
+    inPreview: "在预览中编辑",
+    unchosen: "未选中文字",
+    onPage: "本页",
+    others: (count) => plural(count, { other: `其他 ${count.text} 种语言` }),
     textHint: "保留 {{1}}；留空：默认文字",
     more: (count) => `另有 ${count} 条`,
     views: {
@@ -1338,6 +1358,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `草稿 ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "已存为草稿，尚未生效",
+    atOnce: "保存并发布",
+    holds: "已保存，现已生效",
     unused: (count: Count): string => plural(count, { other: `草稿中有 ${count.text} 项设置尚未生效` }),
     /** Beside what is worked out by the rules in the draft. */
     byDraft: "按草稿计算",

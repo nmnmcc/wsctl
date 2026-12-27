@@ -78,6 +78,14 @@ export const setup = {
   unlimited: "No limit",
   isOn: "On",
   isOff: "Off",
+  /** What wsctl asks of others by itself. */
+  requests: {
+    whom: "Destination",
+    every: "Interval",
+    last: "Last request",
+    onPassword: "When a password is set",
+    names: (count: Count) => plural(count, { one: `${count.text} name`, other: `${count.text} names` }),
+  },
   /** What the statuses have that the operator keeps, such as those of tickets and of projects. */
   statuses: {
     add: "New status",
@@ -94,6 +102,10 @@ export const setup = {
   settings: {
     others: {
       window: "Consent window",
+      /** A link to the map for search engines. */
+      mapped: (count: Count) =>
+        plural(count, { one: `${count.text} page in the site map`, other: `${count.text} pages in the site map` }),
+      addScript: "Add script",
       none: "None",
       measurementId: "Measurement ID",
       url: "Service address",
@@ -168,12 +180,12 @@ export const setup = {
       colors: "Colours",
       sheet: "Style sheet",
       found: "Search engines",
-      others: "Statistics and external scripts",
+      others: "Statistics",
+      scripts: "Scripts",
       paper: "Paper and logo",
       documentTexts: "Document texts",
       published: "Published information",
       downloads: "Downloads",
-      expiry: "Expiry",
       registrars: "At registrars",
       names: "Names on sale",
       receiving: "Documents for customers",
@@ -191,7 +203,6 @@ export const setup = {
       afterDue: "After the due date",
       silent: "Without a new message",
       beforeLast: "Before the last day",
-      beforeExpiry: "Before expiry",
       afterExpiry: "After expiry",
       afterPaid: "After the last payment",
     },
@@ -220,6 +231,10 @@ export const setup = {
       consultant: "Consultant number",
       client: "Client number",
       yearBegins: "Fiscal year starts in",
+      postings: "Postings",
+      complete: "Every tax rate has an account",
+      chart: "Chart of accounts",
+      chartHint: "The usual accounts of a chart, in place of those below",
     },
     also: "More about taxes",
     letterhead: "Invoice preview",
@@ -235,6 +250,10 @@ export const setup = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Expiry notice",
+      /** Above how many days before or after the expiry each step is. */
+      from: "From expiry",
+      addNotice: { before: "Add notice before expiry", after: "Add notice after expiry" },
+      removeNotice: "Remove expiry notice",
       expiry: "Expiry",
       enough: "Notices as required by ICANN",
       lacking: "Fewer notices than required by ICANN",
@@ -307,6 +326,8 @@ export const setup = {
     widths: { wide: "Desktop", narrow: "Phone" },
   },
   front: {
+    /** Back from the texts to what the pages are made of. */
+    everyPart: "Page sections",
     everywhere: "All pages",
     start: "Start page",
     parts: {
@@ -378,6 +399,14 @@ export const setup = {
   ownWords: {
     search: "Search texts",
     edit: "Edit text",
+    /** To the texts where they stand. */
+    inPreview: "In the preview",
+    unchosen: "No text selected",
+    /** How often the text is there. */
+    onPage: "On this page",
+    /** Those that do not stand open. */
+    others: (count: Count) =>
+      plural(count, { one: `${count.text} more language`, other: `${count.text} more languages` }),
     textHint: "Keep {{1}}; empty: default text",
     more: (count: string) => `More matches: ${count}`,
     views: {
@@ -1403,6 +1432,9 @@ export const setup = {
     drafts: (count: string): string => `Draft ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "Saved as a draft, not in use yet",
+    /** The way past the draft, beside the one into it, and what is said once it was taken. */
+    atOnce: "Save and publish",
+    holds: "Saved, in use now",
     unused: (count: Count): string =>
       plural(count, {
         one: `${count.text} setting in the draft, not in use yet`,

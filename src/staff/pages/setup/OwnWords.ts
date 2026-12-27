@@ -1,11 +1,10 @@
 /** The texts of wsctl that customers read, in two languages beside each other, with what the operator says in their place. */
-import { Array, Option, Schema, String, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Fields from "#components/Fields";
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
-import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -14,35 +13,18 @@ import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
-import { OwnTextInput, placesIn, TextArea, TextView, type UsualText } from "#domain/OwnWords";
+import { TextArea, TextView, type UsualText } from "#domain/OwnWords";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { askedFor, FindText, foundBy, OwnTextForm, SaveText, troubleOf } from "./OwnTextForm.ts";
 
 class ListTexts extends UiHttpApi.QueryService<ListTexts>()("staff/ListTexts", {
   ...queries,
   group: "look",
   endpoint: "texts",
 }) {}
-/** The text that is changed, in every language. */
-class FindText extends UiHttpApi.QueryService<FindText>()("staff/FindText", {
-  ...queries,
-  group: "look",
-  endpoint: "texts",
-}) {}
-class SaveText extends UiHttpApi.CommandService<SaveText>()("staff/SaveText", {
-  ...commands,
-  group: "look",
-  endpoint: "saveText",
-}) {}
-
-const TextForm = Form.about("TextForm", OwnTextInput.fields.id, {
-  input: OwnTextInput.mapFields(Struct.pick(["words"])),
-  command: SaveText,
-  args: ({ words }, id) => ({ payload: { id, words } }),
-});
-
 /** The language beside that of the house, before another one is chosen. */
 const beside = (house: Language): Language => (house === "en" ? "de" : "en");
 
@@ -68,10 +50,7 @@ export const OwnWords = Html.component({
     },
     open: {
       query: FindText,
-      args: ({ props: { route } }) =>
-        route.search.edit === undefined
-          ? undefined
-          : { query: { languages: Language.literals, view: "all" as const, search: route.search.edit } },
+      args: ({ props: { route } }) => (route.search.edit === undefined ? undefined : askedFor(route.search.edit)),
     },
   },
 })
@@ -87,7 +66,6 @@ export const OwnWords = Html.component({
       const { edit, ...narrowed } = h.props.route.search;
       const { area, language = beside(words.house), search, view = "own" } = narrowed;
       const here = StaffRoute.OwnWords.href;
-      const states = { own: null, usual: null, outdated: own.outdated, wrong: own.wrong } as const;
 
       const said = ({ words: all }: UsualText, of: Language) =>
         Option.match(
@@ -100,7 +78,10 @@ export const OwnWords = Html.component({
                   .attr("lang", of)
                   .class(text === null && "faint")
                   .children(text ?? usual),
-                states[state] !== null && h.div.class("small late").children(states[state]),
+                Option.fromNullOr(troubleOf(texts, state)).pipe(
+                  Option.map((trouble) => h.div.class("small late").children(trouble)),
+                  Option.getOrNull,
+                ),
               ),
           },
         );
@@ -109,7 +90,16 @@ export const OwnWords = Html.component({
         props: { title: texts.titles.OwnWords },
         view: (page) =>
           h.section.class("stack").children(
-            Head(h, { title: page.title(h.h1) }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                LinkButton(h, {
+                  label: own.inPreview,
+                  icon: "eye",
+                  href: StaffRoute.SitePages.href({ search: { edit: "text" } }),
+                }),
+              ],
+            }),
             Loaded(h, words, h.queries.found, ({ counts, texts: found }) =>
               h.div.class("stack").children(
                 Views(
@@ -168,57 +158,14 @@ export const OwnWords = Html.component({
               slots: {
                 form:
                   edit !== undefined &&
-                  Loaded(h, words, h.queries.open, ({ texts: found }) =>
-                    Option.match(
-                      Array.findFirst(found, ({ id }) => id === edit),
-                      {
-                        onNone: () => h.p(common.notFound),
-                        onSome: ({ id, words: all }) =>
-                          TextForm(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              initial: {
-                                words: Array.reduce(all, {}, (some, { language: of, own: text }) =>
-                                  text === null ? some : { ...some, [of]: text },
-                                ),
-                              },
-                            },
-                            onEmit: { Sent: () => Message.Saved() },
-                            view: (form) => {
-                              const fields = Fields.of(h, words, form);
-                              const cell = fields.cell("words");
-                              return fields.form(
-                                ...Array.map(all, ({ language: of, state, usual }) =>
-                                  fields.optionalText(
-                                    {
-                                      path: `words.${of}`,
-                                      value: cell.value[of] ?? null,
-                                      // What is left out stays as it was, so what is empty is said.
-                                      set: (text) => cell.set({ ...cell.value, [of]: text ?? "" }),
-                                    },
-                                    {
-                                      label: endonyms[of],
-                                      none: usual,
-                                      hint: Array.join(
-                                        Array.filter(
-                                          [
-                                            Array.isReadonlyArrayNonEmpty(placesIn(usual)) ? own.textHint : "",
-                                            states[state] ?? "",
-                                          ],
-                                          String.isNonEmpty,
-                                        ),
-                                        " · ",
-                                      ),
-                                    },
-                                  ),
-                                ),
-                                fields.finish(common.save, here({ search: narrowed })),
-                              );
-                            },
-                          }),
-                      },
-                    ),
+                  Loaded(h, words, h.queries.open, (found) =>
+                    Option.match(foundBy(edit, found), {
+                      onNone: () => h.p(common.notFound),
+                      onSome: (text) =>
+                        OwnTextForm(h, words, texts, text, Message.Saved(), {
+                          end: (fields) => fields.finish(common.save, here({ search: narrowed })),
+                        }),
+                    }),
                   ),
               },
             }),

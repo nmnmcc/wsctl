@@ -71,7 +71,7 @@ const lengthOf = (word: string): number =>
 /**
  * How much room the columns need, so that no word is broken in two: that of the longest word of their heads, and what is
  * usual for what they hold. There is some to spare for days, states and amounts, which stay whole: more where there are many
- * columns, as each has less then. It is counted in the letters of the page, so that it grows with these. A list that has
+ * columns, as each has less then. A column that says itself what it needs has nothing to spare. It is counted in the letters of the page, so that it grows with these. A list that has
  * less turns into blocks (`parts.css`).
  */
 export const roomFor = (
@@ -82,21 +82,26 @@ export const roomFor = (
     naming = 0,
   }: { readonly hasGrips?: boolean; readonly hasTicks?: boolean; readonly naming?: number },
 ) => {
-  const { least, spare } = columns.length > 7 ? { least: 5.5, spare: 4 } : { least: 7.25, spare: 0.6 };
+  const { least, spare, way } =
+    columns.length > 5 ? { least: 5.5, spare: 0.5, way: 4.5 } : { least: 7.25, spare: 0.125, way: 7.5 };
   const room = Array.reduce(
     columns,
-    spare + (hasTicks ? 2.25 : 0) + (hasGrips ? 2.75 : 0),
+    (hasTicks ? 2.25 : 0) + (hasGrips ? 2.75 : 0),
     (sum, { isBox = false, isNumber = false, name, room: own }, index) => {
-      const held = isNumber ? Math.min(least - 1, 5.25) : least - 1;
-      const usual = own ?? (isBox ? 2.5 : index === naming ? 9 : name === null ? 7.5 : held);
+      // What has no name is a way on, or a menu where there are many.
+      const held = name === null ? way : isNumber ? Math.min(least - 1, 5.25) : least - 1;
+      const usual = own ?? (isBox ? 2.5 : index === naming ? 9 : held);
       const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), lengthOf);
       // Numbers keep their distance from words that follow them.
       const isApart = isNumber && Option.exists(Array.get(columns, index + 1), (next) => next.isNumber !== true);
-      return sum + Math.max(usual, ...words) + (isApart ? 2.5 : 1);
+      return sum + Math.max(usual, ...words) + (isApart ? 2.5 : 1) + (own === undefined ? spare : 0);
     },
   );
   return { "--room": `${Number.round(room, 1)}`, "--least": `${least}` };
 };
+
+/** What the cells of a column get at least that says itself what it needs. */
+export const ownLeast = (room: number | undefined) => (room === undefined ? {} : { "--least": `${room + 1}` });
 
 /** Whether nobody can choose it now. */
 const isShut = <M, A>({ areAlike, chosen, isOff }: Choosing<M, A>, row: A): boolean =>
@@ -237,7 +242,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                       column.isBox && "cell-box",
                       index !== naming && index === beside && !column.isBox && "cell-beside",
                     )
-                    .style(column.room === undefined ? {} : { "--least": `${column.room + 1}` })
+                    .style(ownLeast(column.room))
                     // A narrow window has no head. There the name of the column stands before the cell.
                     .attr("data-name", column.name ?? undefined)
                     .children(column.cell(row)),

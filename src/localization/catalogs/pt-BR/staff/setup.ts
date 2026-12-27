@@ -93,6 +93,14 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Sem limite",
   isOn: "Ativado",
   isOff: "Desativado",
+  requests: {
+    whom: "Destino",
+    every: "Intervalo",
+    last: "Última consulta",
+    onPassword: "Ao definir uma senha",
+    names: (count) =>
+      plural(count, { one: `${count.text} nome`, many: `${count.text} de nomes`, other: `${count.text} nomes` }),
+  },
   statuses: {
     add: "Novo status",
     edit: "Editar status",
@@ -108,6 +116,13 @@ export const setup: StaffTexts["setup"] = {
   settings: {
     others: {
       window: "Janela de consentimento",
+      mapped: (count) =>
+        plural(count, {
+          one: `${count.text} página no mapa do site`,
+          many: `${count.text} de páginas no mapa do site`,
+          other: `${count.text} páginas no mapa do site`,
+        }),
+      addScript: "Adicionar script",
       none: "Nenhuma",
       measurementId: "ID da métrica",
       url: "Endereço do serviço",
@@ -181,12 +196,12 @@ export const setup: StaffTexts["setup"] = {
       colors: "Cores",
       sheet: "Folha de estilo",
       found: "Mecanismos de busca",
-      others: "Estatísticas e scripts externos",
+      others: "Estatísticas",
+      scripts: "Scripts",
       paper: "Papel e logotipo",
       documentTexts: "Textos dos documentos",
       published: "Informações publicadas",
       downloads: "Downloads",
-      expiry: "Expiração",
       registrars: "Nos registradores",
       names: "Nomes à venda",
       receiving: "Documentos para os clientes",
@@ -206,7 +221,6 @@ export const setup: StaffTexts["setup"] = {
       afterDue: "Após o vencimento",
       silent: "Sem mensagens novas",
       beforeLast: "Antes do último dia",
-      beforeExpiry: "Antes da expiração",
       afterExpiry: "Após a expiração",
       afterPaid: "Após o último pagamento",
     },
@@ -218,6 +232,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "Não escolhido",
     books: {
+      postings: "Lançamentos",
+      complete: "Todas as alíquotas têm uma conta",
+      chart: "Plano de contas",
+      chartHint: "As contas usuais de um plano, no lugar das contas abaixo",
       groups: { owed: "Clientes", revenue: "Receitas e impostos", money: "Dinheiro", datev: "DATEV" },
       receivable: "Contas a receber",
       credit: "Crédito de clientes",
@@ -258,6 +276,9 @@ export const setup: StaffTexts["setup"] = {
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Aviso de vencimento",
+      from: "Em relação ao vencimento",
+      addNotice: { before: "Adicionar aviso antes do vencimento", after: "Adicionar aviso após o vencimento" },
+      removeNotice: "Remover aviso de vencimento",
       expiry: "Vencimento",
       enough: "Avisos conforme a ICANN exige",
       lacking: "Menos avisos do que a ICANN exige",
@@ -325,6 +346,7 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "Computador", narrow: "Celular" },
   },
   front: {
+    everyPart: "Partes da página",
     everywhere: "Todas as páginas",
     start: "Página inicial",
     parts: {
@@ -409,6 +431,15 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Buscar textos",
     edit: "Editar texto",
+    inPreview: "Na prévia",
+    unchosen: "Nenhum texto selecionado",
+    onPage: "Nesta página",
+    others: (count) =>
+      plural(count, {
+        one: `Mais ${count.text} idioma`,
+        many: `Mais ${count.text} de idiomas`,
+        other: `Mais ${count.text} idiomas`,
+      }),
     textHint: "Com {{1}}; vazio: texto padrão",
     more: (count) => `Outros resultados: ${count}`,
     views: {
@@ -1421,6 +1452,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `Rascunho ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "Salvo como rascunho, ainda não em vigor",
+    atOnce: "Salvar e publicar",
+    holds: "Salvo, já em vigor",
     unused: (count: Count): string =>
       plural(count, {
         one: `${count.text} configuração no rascunho, ainda não em vigor`,

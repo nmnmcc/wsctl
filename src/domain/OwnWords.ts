@@ -32,6 +32,21 @@ export const placesIn = (text: string): ReadonlyArray<string> =>
 export const fits = (own: string, usual: string): boolean =>
   Array.join(placesIn(own), " ") === Array.join(placesIn(usual), " ");
 
+/** Characters that no browser shows. Each stands for the one of ASCII that is so much before it, and the last one ends a key. */
+const unseen = 0xe0000;
+const mark = /([\u{e0020}-\u{e007e}]+)\u{e007f}/gu;
+const moved = (text: string, by: number): string =>
+  globalThis.String.fromCodePoint(
+    ...Array.map(Array.getSomes(Array.map(Array.fromIterable(text), String.codePointAt(0))), (code) => code + by),
+  );
+
+/** A text with its key behind it, so that a page that has it can tell which one it is, also of two that say the same. */
+export const marked = (id: string, text: string): string => `${text}${moved(id, unseen)}\u{e007f}`;
+
+/** The keys of the texts that something on such a page is made of. */
+export const marksIn = (text: string): ReadonlyArray<string> =>
+  Array.map(Array.fromIterable(String.matchAll(mark)(text)), ([, id = ""]) => moved(id, -unseen));
+
 /** The parts of the pages for customers, so that nobody has to know where a text stands in the catalogs. */
 export const TextArea = Schema.Literals([
   "start",

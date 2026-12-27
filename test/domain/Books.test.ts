@@ -1,10 +1,12 @@
 /** How it stands with a month of the books. */
 import { assert, it } from "@effect/vitest";
-import { DateTime } from "effect";
+import { DateTime, Option, Record, Schema } from "effect";
 
+import { bookCharts } from "#domain/BookCharts";
 import { type BooksMonth, stateOf } from "#domain/Books";
 import { CalendarDate, Month, monthOf } from "#domain/CalendarDate";
 import { Rate } from "#domain/Rate";
+import { BookAccounts } from "#domain/Settings";
 import { spanOfMonth } from "#domain/Spans";
 
 const today = CalendarDate.make("2026-03-01");
@@ -26,4 +28,10 @@ it("says first what keeps a month from being handed over, and then whether it wa
 it("knows the days of a month, also in a leap year", () => {
   assert.deepStrictEqual(spanOfMonth(Month.make("2028-02")), { from: "2028-02-01", until: "2028-02-29" });
   assert.deepStrictEqual(spanOfMonth(Month.make("2026-12")), { from: "2026-12-01", until: "2026-12-31" });
+});
+
+it("can begin with a chart of accounts, all of which are of one length", () => {
+  for (const [name, chart] of Record.toEntries(bookCharts)) {
+    assert.isTrue(Option.isSome(Schema.decodeOption(BookAccounts)(chart)), name);
+  }
 });

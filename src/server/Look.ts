@@ -36,7 +36,7 @@ export const take = Effect.fn("Look.take")(function* <E, R>(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { now: createdAt } = yield* Office;
-      const row = { ...found, kind, name: cleanName(name), storedAs, storeId, createdAt };
+      const row = { ...found, size: bytes.length, kind, name: cleanName(name), storedAs, storeId, createdAt };
       return yield* known(first(writer.insert(lookFiles).values(row).returning(told)));
     }),
   );

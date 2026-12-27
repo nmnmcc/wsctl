@@ -15,6 +15,7 @@ import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
 import * as Network from "../Network.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as Outgoing from "../Outgoing.ts";
 import * as OwnAmounts from "../OwnAmounts.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -37,6 +38,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     state: () => inquiry(SetupState.view),
     settings: () => inquiry(Settings.view),
     secondSteps: () => inquiry(SecondSteps.shares),
+    outgoing: () => inquiry(Outgoing.view),
     websites: () => inquiry(Websites.list),
     retention: () => inquiry(Retention.view),
     siteClosings: () => inquiry(SiteClosings.view),

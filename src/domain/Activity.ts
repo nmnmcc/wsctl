@@ -33,6 +33,7 @@ import {
 } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
+import { LoggedValue } from "./Logged.ts";
 import { Matter, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction } from "./Modules.ts";
@@ -200,11 +201,11 @@ const Server = { serverId: ServerId, name: Text };
 const OfTask = { ...Project, projectTask: Text };
 
 /**
- * What a field said before and says now, in the language of the operator. Nothing means that there was none. If there is
- * neither, it says something else now that is not for the log, such as a password.
+ * What a field said before and says now. Nothing means that there was none. If there is neither, it says something else
+ * now that is not for the log, such as a password.
  */
 const changeOf = <Field extends Schema.Constraint>(field: Field) =>
-  Schema.Struct({ field, from: Schema.NullOr(Text), to: Schema.NullOr(Text) });
+  Schema.Struct({ field, from: Schema.NullOr(LoggedValue), to: Schema.NullOr(LoggedValue) });
 
 export const TicketChange = changeOf(TicketField);
 export type TicketChange = typeof TicketChange.Type;
@@ -790,8 +791,8 @@ export const Activity = Schema.TaggedUnion({
   /** Someone wanted it at once, only some tasks of it or, with `null`, all. */
   DailyWorkOrdered: { tasks: Schema.NullOr(SomeTasks) },
   DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },
-  /** Staff had the hosted domains looked at before their day. */
-  HostedLooksOrdered: { services: Schema.Int },
+  /** Staff had the names of hosting services and domains looked at before their day. */
+  HostedLooksOrdered: { names: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */

@@ -1898,6 +1898,9 @@ export const atRegistrar = (name: HostName, values: Partial<RegisteredDomain>) =
     ),
   );
 
+/** What the log keeps of a field that says what somebody has written. */
+export const written = (text: string) => ({ _tag: "Text", text }) as const;
+
 /** What the registrar knows of a domain. */
 export const knownAt = (name: HostName) =>
   Outside.use(({ domains }) => Effect.map(Ref.get(domains), (all) => Option.getOrThrow(HashMap.get(all, name))));

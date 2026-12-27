@@ -27,6 +27,7 @@ import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
+import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
@@ -352,6 +353,7 @@ export interface StatementWords {
 type Names<Word extends string> = Readonly<Record<Word, string>>;
 
 export interface Vocabulary {
+  readonly answer: Names<"no" | "yes">;
   readonly cycle: Names<Cycle>;
   readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
@@ -571,7 +573,6 @@ export interface ReportWords {
   readonly expiring: Names<Expiring>;
   readonly movement: Names<Movement>;
   readonly awaited: Names<Awaited>;
-  readonly answer: Names<"no" | "yes">;
   /** What a customer is counted as who did not say where they found the operator. */
   readonly unanswered: string;
   /** How often a domain is billed that is registered for some years at a time. */
@@ -618,7 +619,8 @@ export interface Messages {
   /** Why credit changed. */
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
-  readonly activity: (format: Format) => Cases<Activity>;
+  /** `said` tells what a field of a record said before, or says now. */
+  readonly activity: (format: Format, said: (value: LoggedValue) => string) => Cases<Activity>;
   /** With what somebody came. */
   readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */

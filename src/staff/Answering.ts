@@ -320,7 +320,7 @@ export const Answering = Component.define({
           sent: waiting,
           saved: null,
           written: { ticketId: waiting.ticketId, draft: blankDraft, at: null },
-        }).run(telling(own.sent, words.messages.common.undo)),
+        }).run(telling(own.goesOut(words.format.duration(waits)), words.messages.common.undo)),
       Settled: () => (model.sent === null ? model : $.run(looking(model.sent.ticketId))),
       Looked: ({ drafts, ticketId }) => {
         const { sent } = model;

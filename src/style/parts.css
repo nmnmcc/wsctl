@@ -371,6 +371,14 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 .views-more {
   color: var(--dim);
 
+  /* Where the views are more than fit, this stays in sight and they go on below it. */
+  @media (width >= 840px) {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    background: var(--base);
+  }
+
   & > .icon {
     inline-size: 1em;
     block-size: 1em;
@@ -1170,11 +1178,18 @@ div.empty {
   & :is(th, td):first-child {
     padding-inline-start: 1rem;
   }
-  /* A number is never broken, and needs no more than it has. */
-  & tbody td:not(:where(.number, .cell-box, .tick, .grip)) {
+  /* A number is never broken, and needs no more than it has, as what stands under no name. */
+  & tbody td:where([data-name]):not(:where(.number, .cell-box)) {
     min-inline-size: calc(var(--least, 0) * 1rem);
   }
+  /* So do the words of what can be done there. */
+  & tbody td:where(:not([data-name])) {
+    overflow-wrap: break-word;
+  }
   /* A day stays whole. What has a time as well may have it in a second line. */
+  & time {
+    overflow-wrap: break-word;
+  }
   & time:not([datetime*="T"]) {
     white-space: nowrap;
   }
@@ -1593,8 +1608,13 @@ div.empty {
       margin-inline-start: 0;
     }
     & tfoot {
+      /* Amounts in several currencies take several lines before the name of them does. */
       & tr {
+        grid-template-columns: minmax(min-content, 1fr) minmax(0, auto);
         padding-block: 0.375rem;
+      }
+      & th {
+        overflow-wrap: break-word;
       }
       & .total {
         align-items: baseline;
@@ -2874,9 +2894,12 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   z-index: 10;
   inline-size: min(100% - 2rem, 30rem);
   background: none;
+  /* What lies below it can be pressed, but for where something is told. */
+  pointer-events: none;
 }
 .toast {
   display: flex;
+  pointer-events: auto;
   align-items: start;
   gap: 1rem;
   padding: 1rem 1.25rem;

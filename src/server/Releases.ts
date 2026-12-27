@@ -5,7 +5,7 @@
  * database: an answer that shows it is not kept. Updating is left to whoever
  * runs the installation.
  */
-import { Context, Duration, Effect, Layer, Option, Ref, Schedule, Schema } from "effect";
+import { Context, DateTime, Duration, Effect, Layer, Option, Ref, Schedule, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import * as Outgoing from "#domain/Outgoing";
@@ -43,25 +43,35 @@ type Found = Effect.Success<typeof asked>;
 /** Asks if the operator wants it, which is looked at each time. Otherwise there is nothing to tell of. */
 export const look = Effect.flatMap(office, ({ settings }) => (settings.askForReleases ? asked : Effect.succeedNone));
 
-export class Releases extends Context.Service<Releases, { readonly newest: Effect.Effect<Found> }>()(
-  "wsctl/server/Releases",
-) {
+export class Releases extends Context.Service<
+  Releases,
+  {
+    readonly newest: Effect.Effect<Found>;
+    /** When this process has asked last, and got an answer. */
+    readonly askedAt: Effect.Effect<DateTime.Utc | null>;
+  }
+>()("wsctl/server/Releases") {
   /** Looks at once and then every day. What could not be asked leaves what was known before. */
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
       const newest = yield* Ref.make<Found>(Option.none());
-      yield* Effect.flatMap(look, (found) => Ref.set(newest, found)).pipe(
+      const askedAt = yield* Ref.make<DateTime.Utc | null>(null);
+      yield* Effect.gen(function* () {
+        const { settings } = yield* office;
+        yield* Ref.set(newest, yield* look);
+        if (settings.askForReleases) yield* Ref.set(askedAt, yield* DateTime.now);
+      }).pipe(
         Effect.catchTag("ModuleError", ({ detail }) => Effect.logWarning("GitHub could not tell of releases", detail)),
         Effect.repeat(Schedule.spaced(Duration.days(1))),
         Effect.forkScoped,
       );
-      return { newest: Ref.get(newest) };
+      return { newest: Ref.get(newest), askedAt: Ref.get(askedAt) };
     }),
   );
 
   /** Where nothing outside is asked. */
-  static readonly none = Layer.succeed(this, { newest: Effect.succeedNone });
+  static readonly none = Layer.succeed(this, { newest: Effect.succeedNone, askedAt: Effect.succeed(null) });
 }
 
 const running = packageJson.version;

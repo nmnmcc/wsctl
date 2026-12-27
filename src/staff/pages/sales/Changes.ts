@@ -176,7 +176,9 @@ export const Changes = Html.component({
                 saving: search.saving,
               },
             }),
-            Selection(h, texts, [filter.customerId, filter.serviceId], StaffRoute.Changes.href()),
+            Selection(h, {
+              props: { customerId: filter.customerId, by: [filter.serviceId], whole: StaffRoute.Changes.href() },
+            }),
             Loaded(h, words, h.queries.transitions, ({ entries, next }) => {
               if (view !== "open") {
                 return h.div.class("stack").children(

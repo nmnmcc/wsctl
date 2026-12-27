@@ -181,17 +181,17 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         yield* Workbench.assign({ entries: [...some, invoice], assigneeId: bo }).pipe(Desk.asAdmin(ada)),
         [],
       );
-      assert.sameMembers(yield* kindsFor(ada, { assignee: bo }), ["Invoices", "Todo", "Ticket", "Order", "Order"]);
+      assert.sameMembers(yield* kindsFor(ada, { assignee: bo }), ["Invoice", "Todo", "Ticket", "Order", "Order"]);
       assert.sameMembers(yield* kindsFor(ada, { assignee: "mine" }), [
-        "Invoices",
+        "Invoice",
         "Dispute",
         "Cancellation",
         "Service",
         "Failure",
       ]);
-      // The invoices of each are an entry of their own.
+      // The invoices of each are an entry of their own, and a single one is there as itself.
       assert.lengthOf(
-        Array.filter(yield* kindsFor(bo, { assignee: "mine" }), (kind) => kind === "Invoices"),
+        Array.filter(yield* kindsFor(bo, { assignee: "mine" }), (kind) => kind === "Invoice"),
         2,
       );
       const ofInvoices = Effect.map(

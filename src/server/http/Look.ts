@@ -98,7 +98,7 @@ const colorSheet = (url: URL, settings: Settings): string => {
   return sheetOf(brandOf(settings), typeface === null ? null : shown(url, typeface).url);
 };
 
-/** Around the part of a preview that is worked on, with its name. */
+/** Around the part of a preview that is worked on, with its name, and around a text, which has none. */
 const marks = `[data-marked] {
   position: relative;
   outline: 2px solid #2563eb;
@@ -114,6 +114,13 @@ const marks = `[data-marked] {
     background: #2563eb;
     color: #fff;
     font: 700 0.875rem/1.5 system-ui, sans-serif;
+  }
+}
+[data-marked=""] {
+  outline-offset: 0.125rem;
+
+  &::before {
+    content: none;
   }
 }`;
 

@@ -93,7 +93,7 @@ export const view = Effect.gen(function* () {
     currencies: Array.map(yield* Currencies.list, Struct.get("code")),
     captcha: (yield* Captcha.view).kind,
     plugins: { on: on.length, all: plugins.length },
-    files: yield* Stores.total,
+    files: (yield* Stores.total).files,
     staff: yield* staff,
   } satisfies SetupState;
 }).pipe(Effect.withSpan("SetupState.view"));

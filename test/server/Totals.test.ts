@@ -130,6 +130,19 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
     }),
   );
 
+  test.effect("say of unpaid invoices what is left to pay of them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const invoice = yield* raised(id, 1000, World.begin);
+      yield* received(id, 400, [invoice.id], "part");
+      const { money } = yield* inquiry(ofAccount(id)(Totals.ofCustomer));
+      assert.deepStrictEqual(
+        Array.filter(money?.invoices ?? [], ({ count }) => count > 0),
+        [{ standing: "open", count: 1, sum: World.dollars(600) }],
+      );
+    }),
+  );
+
   test.effect("keep as fees what a payment provider kept of a payment that it took back, and for taking it back", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -195,6 +208,7 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
         services: ["activeDomains", "activeServices", "cancelRequests", "domainFindings", "pendingServices"],
         customers: ["activeCustomers"],
         logs: ["daily", "failures"],
+        settings: ["settingDrafts"],
         support: [],
       } as const satisfies Partial<Record<Permission, ReadonlyArray<keyof Overview>>>;
       for (const area of Struct.keys(areas)) {

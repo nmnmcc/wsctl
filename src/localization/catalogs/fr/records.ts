@@ -103,19 +103,25 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null ? name : `${name} : ${from === null ? "" : `${from} → `}${to ?? "–"}`;
-const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
-const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+type Said = Parameters<Messages["activity"]>[1];
+const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null
+    ? name
+    : `${name} : ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
+const changed = (said: Said) => (change: TicketChange) =>
+  changeText(said, vocabulary.ticketField[change.field], change);
+const projectChanged = (said: Said) => (change: ProjectChange) =>
+  changeText(said, vocabulary.projectField[change.field], change);
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  said: Said,
   deed: string,
   nameOf: (change: Change) => string,
   changes: ReadonlyArray<Change> = [],
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed} : ${Array.join(
-        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
         " ; ",
       )}`
     : deed;
@@ -200,7 +206,7 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
-export const activity: Messages["activity"] = (format) => ({
+export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
   DraftDeleted: ({ total }) => `Suppression d’un brouillon de facture de ${format.money(total)}`,
   DraftEdited: () => "Modification d’un brouillon de facture",
@@ -330,7 +336,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCredited: ({ invoice: number, order, amount }) =>
     `Conversion en crédit de ${format.money(amount)} de la facture ${number} : commande ${order} annulée`,
   ServiceEdited: ({ changes, service }) =>
-    different(`Modification du service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
+    different(inWords, `Modification du service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
   ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) =>
@@ -419,7 +425,12 @@ export const activity: Messages["activity"] = (format) => ({
           other: `Retrait des nouveaux prix de ${format.number(count)} domaines au ${format.day(day)}`,
         }),
   DomainEdited: ({ changes, domain }) =>
-    different(`Modification du domaine ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
+    different(
+      inWords,
+      `Modification du domaine ${format.host(domain)}`,
+      ({ field }) => vocabulary.domainField[field],
+      changes,
+    ),
   TransferPrepared: ({ domain }) => `Code de transfert de ${format.host(domain)} ajouté`,
   DomainEntered: ({ domain }) => `Domaine ${format.host(domain)} saisi à la main`,
   DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré de ${from} à ${to}`,
@@ -498,7 +509,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteWithdrawn: ({ quote }) => `Retrait du devis ${quote}`,
   ProjectCreated: ({ project }) => `Création du projet « ${project} »`,
   ProjectEdited: ({ changes, project }) =>
-    `Modification du projet « ${project} » : ${Array.join(Array.map(changes, projectChanged), " ; ")}`,
+    `Modification du projet « ${project} » : ${Array.join(Array.map(changes, projectChanged(inWords)), " ; ")}`,
   ProjectDeleted: ({ project }) => `Suppression du projet « ${project} »`,
   TaskAdded: ({ project, projectTask: task }) => `Ajout de la tâche « ${task} » au projet « ${project} »`,
   TaskEdited: ({ project, projectTask: task }) => `Modification de la tâche « ${task} » du projet « ${project} »`,
@@ -542,7 +553,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} accepté dans la demande ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} refusé dans la demande ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
-    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed), " ; ")}`,
+    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed(inWords)), " ; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Modification de ${format.list(Array.map(fields, (name) => `« ${name} »`))} dans la demande ${ticket}`,
   TicketFieldPasswordShown: ({ field, ticket }) =>
@@ -598,7 +609,12 @@ export const activity: Messages["activity"] = (format) => ({
   OfferDeclined: ({ name }) => `Reprise du compte refusée : ${name}`,
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: ({ changes }) =>
-    different("Modification des informations du compte", ({ field }) => vocabulary.profileField[field], changes),
+    different(
+      inWords,
+      "Modification des informations du compte",
+      ({ field }) => vocabulary.profileField[field],
+      changes,
+    ),
   TermChanged: ({ on, term }) =>
     on ? `Condition convenue : ${vocabulary.term[term]}` : `Condition retirée : ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>
@@ -786,8 +802,8 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Fin d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`
       : `Fin d’une partie des tâches quotidiennes avec ${failed} : ${dailyTasks(format, tasks)}`;
   },
-  HostedLooksOrdered: ({ services }) =>
-    `Nouvel examen ${plural(format.count(services), { one: `du domaine de ${format.number(services)} service d’hébergement`, many: `des domaines de ${format.number(services)} de services d’hébergement`, other: `des domaines de ${format.number(services)} services d’hébergement` })} demandé`,
+  HostedLooksOrdered: ({ names }) =>
+    `Nouvel examen de ${plural(format.count(names), { one: `${format.number(names)} nom de domaine`, many: `${format.number(names)} de noms de domaine`, other: `${format.number(names)} noms de domaine` })} demandé`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>

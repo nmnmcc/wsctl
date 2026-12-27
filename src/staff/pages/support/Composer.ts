@@ -5,7 +5,7 @@
 import { Array, DateTime, Equal, Option, pipe, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import { Button } from "#components/Button";
@@ -27,6 +27,7 @@ import { statusName } from "#localization/Statuses";
 
 import * as Answering from "../../Answering.ts";
 import { commands } from "../../Client.ts";
+import { ticketKeys } from "../../Navigation.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -268,6 +269,10 @@ export const Composition = Html.component({
       },
     });
   },
+  // Once the answer is on its way the key begins the next one, and before it leads to the field.
+  subscriptions: ({ model: { isOpen } }) => [
+    !isOpen && HtmlSubscription.shortcuts([{ key: ticketKeys.reply, message: Message.Began({ internal: false }) }]),
+  ],
   parts: () => ({}),
 });
 
@@ -477,6 +482,7 @@ export const Composer = Html.component({
                         isNote || visit.session === null || visit.session.signature === "" ? undefined : about.signed,
                       rows: 7,
                       isAwaited: count > 0,
+                      shortcut: ticketKeys.reply,
                       isOwn: true,
                       lang: isNote ? undefined : language,
                       ready: [

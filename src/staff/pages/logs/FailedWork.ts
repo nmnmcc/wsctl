@@ -55,14 +55,14 @@ export const FailedWork = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { logs, sales, titles } = texts;
+      const { logs, sales } = texts;
       const { daily, failures: own } = logs;
       const { before } = h.props;
       return Loaded(h, words, h.queries.failures, (failures) =>
         Part(
           h,
           {
-            title: titles.Failure,
+            title: logs.views.Failure,
             more:
               failures.entries.length > 1 &&
               visit.may("settings.change") &&

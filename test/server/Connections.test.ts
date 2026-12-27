@@ -18,6 +18,7 @@ import * as Modules from "#server/Modules";
 import { inquiry, Office, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as SetupState from "#server/SetupState";
+import * as Systems from "#server/Systems";
 
 import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -132,7 +133,11 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const transfer: Connection = { _tag: "Module", kind: "gateway", name: "banktransfer" };
       World.isWith(yield* Effect.flip(Connections.test(transfer)), { _tag: "NotFound" });
       yield* saveTransfer(true);
-      World.isWith(yield* of("banktransfer"), { state: "good", succeededAt: null });
+      World.isWith(yield* of("banktransfer"), { state: "on", succeededAt: null });
+      assert.notInclude(
+        Array.map(yield* inquiry(Systems.list), ({ what }) => (what._tag === "Module" ? what.name : what._tag)),
+        "banktransfer",
+      );
       yield* saveTransfer(false);
       assert.deepStrictEqual(yield* Connections.test(transfer), { _tag: "Untried" });
       World.isWith(yield* of("banktransfer"), { state: "off", succeededAt: null });

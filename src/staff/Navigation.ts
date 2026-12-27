@@ -257,7 +257,6 @@ const all: ReadonlyArray<Section> = [
         null,
         entry("Domains", StaffRoute.Domains),
         entry("DomainFindings", StaffRoute.DomainFindings),
-        entry("HostedDomains", StaffRoute.HostedDomains),
         entry("Whois", StaffRoute.Whois),
       ),
       page("Changes", StaffRoute.Changes),
@@ -529,7 +528,7 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
 };
 
 /** The keys of a ticket. */
-export const ticketKeys = { bill: "b", merge: "m", pin: "p", plan: "s", watch: "w" } as const;
+export const ticketKeys = { bill: "b", merge: "m", pin: "p", plan: "s", reply: "r", watch: "w" } as const;
 
 /** On a page with keys of its own, those go before what the same key does elsewhere. */
 const isTaken = (route: StaffRoute, keys: Keys) =>
