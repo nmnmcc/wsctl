@@ -188,6 +188,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "未選擇",
     books: {
+      postings: "分錄",
+      complete: "所有稅率均有科目",
+      chart: "科目表",
+      chartHint: "以所選科目表的常用科目取代下方內容",
       groups: { owed: "客戶", revenue: "收入與稅", money: "款項", datev: "DATEV" },
       receivable: "應收帳款",
       credit: "客戶餘額",

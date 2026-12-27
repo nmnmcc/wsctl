@@ -191,6 +191,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "Nicht gewählt",
     books: {
+      postings: "Buchungssätze",
+      complete: "Alle Steuersätze haben ein Konto",
+      chart: "Kontenrahmen",
+      chartHint: "Die üblichen Konten eines Kontenrahmens anstelle der eingetragenen",
       groups: { owed: "Kunden", revenue: "Erlöse und Steuern", money: "Geld", datev: "DATEV" },
       receivable: "Forderungen",
       credit: "Kundenguthaben",

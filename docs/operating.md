@@ -609,7 +609,11 @@ their name. **Operations → Logs → Sent emails** has each of them without its
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
-noted, and the fees that providers keep. All accounts have the same number of digits.
+noted, and the fees that providers keep. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
+SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
+
+Beside the form stands what the accounts lead to that wait in the draft: each tax rate of the last twelve months that has none yet,
+with how many entries need it, and the postings of your newest invoice. What your accountant has already is not in it.
 
 An invoice whose tax rate has no account cannot be booked, and wsctl does not guess. Its month says **Account missing**, with the rate, the
 country of the buyer, and **Set account**, which takes the number there and then. Until then the month has no files and cannot be handed over.

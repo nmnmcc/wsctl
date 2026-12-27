@@ -218,6 +218,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "Não escolhido",
     books: {
+      postings: "Lançamentos",
+      complete: "Todas as alíquotas têm uma conta",
+      chart: "Plano de contas",
+      chartHint: "As contas usuais de um plano, no lugar das contas abaixo",
       groups: { owed: "Clientes", revenue: "Receitas e impostos", money: "Dinheiro", datev: "DATEV" },
       receivable: "Contas a receber",
       credit: "Crédito de clientes",

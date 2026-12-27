@@ -14,6 +14,7 @@ import { dialled } from "#components/Phone";
 import { languages, OwnZoneField } from "#components/Profile";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
+import { bookCharts } from "#domain/BookCharts";
 import { LimitedTask } from "#domain/DailyWork";
 import { DomainRules } from "#domain/DomainDays";
 import { Format, Untaxed } from "#domain/Electronic";
@@ -40,6 +41,7 @@ import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
+import { BooksTrial } from "./BooksTrial.ts";
 import { ChargeFields } from "./ChargeFields.ts";
 import { ConsentPreview } from "./ConsentPreview.ts";
 import { Letterhead } from "./Consequences.ts";
@@ -748,6 +750,17 @@ export const Settings = Html.component({
               fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
                 h.div.class("stack stack-l").children(
                   fields.group(
+                    "chart",
+                    { label: ownBooks.chart, hint: ownBooks.chartHint },
+                    h.div
+                      .class("row")
+                      .children(
+                        ...Array.map(Record.toEntries(bookCharts), ([name, chart]) =>
+                          h.span.key(name).children(fields.changes(name, accounts.set(chart))),
+                        ),
+                      ),
+                  ),
+                  fields.group(
                     "owed",
                     { label: ownBooks.groups.owed },
                     account(accounts, "receivable"),
@@ -821,6 +834,7 @@ export const Settings = Html.component({
       const besides = (values: Values) => {
         if (section === "company") return Letterhead(h, texts, values);
         if (section === "web") return ConsentPreview(h, words, texts, values);
+        if (section === "books") return visit.may("billing") ? BooksTrial(h, {}) : null;
         if (section === "documents") {
           return DocumentPreview(h, { props: { rules: Option.getOrNull(triedIn(values)) } });
         }

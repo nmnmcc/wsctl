@@ -15,6 +15,7 @@ import type {
   BooksHandover,
   BooksMonth,
   BooksMonthView,
+  BooksTrial,
   BooksYear,
   BooksYearFilter,
 } from "#domain/Books";
@@ -23,7 +24,7 @@ import { BookedId, BooksHandoverId, CustomerId, type InvoiceId, TransactionId } 
 import { pageOf, size } from "#domain/Page";
 import { Rate } from "#domain/Rate";
 import { type BookAccounts, companyCountry } from "#domain/Settings";
-import { type Span, spanOfMonth } from "#domain/Spans";
+import { type Span, spanOf, spanOfMonth } from "#domain/Spans";
 import { CountryCode } from "#domain/Text";
 
 import { actingAdmin } from "./Actor.ts";
@@ -33,6 +34,7 @@ import * as tables from "./database/schema/index.ts";
 import { accountsOf, Booked, bookings, postingsIn, postingsOf, revenueAt } from "./Journal.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import * as Settings from "./Settings.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const { booksHanded, booksHandovers, creditEntries, customers, invoices, transactions } = tables;
@@ -229,12 +231,18 @@ const subjectOf = (id: BookedId, { what }: Booked) => {
 /** What was booked in a month with its postings, on the accounts that it was handed over with or that hold now. */
 export const entries = Effect.fn("BooksByMonth.entries")(function* (
   month: Month,
-  { before, only }: BooksEntryFilter,
+  { before, kind, only }: BooksEntryFilter & { readonly kind?: Booked["what"]["_tag"] },
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
   const { stream } = yield* Database;
   const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wanted = [
+    ...(before === undefined
+      ? []
+      : [sql`(bookings.day, bookings.id) < (select day, id from bookings where id = ${before})`]),
+    ...(kind === undefined ? [] : [sql`bookings.what ->> '_tag' = ${kind}`]),
+  ];
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* bookings({ ...spanOfMonth(month), part: only })}
       select jsonb_build_object('id', bookings.id, 'handoverId', bookings.handover_id,
@@ -242,7 +250,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
         'booked', jsonb_build_object('day', bookings.day::text, 'what', bookings.what, 'currency', bookings.currency,
           'omission', bookings.omission)) as listed
       from bookings join ${customers} on ${customers.id} = bookings.customer_id
-      ${before === undefined ? sql`` : sql`where (bookings.day, bookings.id) < (select day, id from bookings where id = ${before})`}
+      ${Array.isReadonlyArrayEmpty(wanted) ? sql`` : sql`where ${sql.join(wanted, sql` and `)}`}
       order by bookings.day desc, bookings.id desc limit ${size + 1}`),
   );
   const { entries: listed, isLast } = pageOf(
@@ -281,6 +289,44 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
     }),
   );
   return { entries: found, isLast };
+});
+
+/** The newest invoice of some months that the accountant does not have. */
+const newestInvoice = Effect.fnUntraced(function* (
+  months: ReadonlyArray<BooksMonth>,
+  reads: Omit<Reads, "region">,
+): Effect.fn.Return<
+  BooksEntry | null,
+  Effect.Error<ReturnType<typeof entries>>,
+  Effect.Services<ReturnType<typeof entries>>
+> {
+  for (const { month, open } of months) {
+    if (open === 0) continue;
+    const { entries: found } = yield* entries(month, { only: "open", kind: "Invoiced" }, reads);
+    const [newest] = found;
+    if (newest !== undefined) return newest;
+  }
+  return null;
+});
+
+/** What the accounts of the draft lead to, before they hold. */
+export const trial = Effect.fn("BooksByMonth.trial")(function* (reads: Omit<Reads, "region">) {
+  const office = yield* Office;
+  const settings = yield* Settings.proposed;
+  return yield* Effect.gen(function* () {
+    const months = yield* monthsIn(spanOf({}, office.today));
+    const alike = Array.groupBy(
+      Array.flatMap(months, ({ unplaced }) => unplaced),
+      ({ country, rate: ofRate }) => Array.join([`${ofRate}`, country ?? ""], " "),
+    );
+    return {
+      unplaced: Array.map(Record.values(alike), (some) => ({
+        ...Struct.pick(Array.headNonEmpty(some), ["country", "rate"]),
+        entries: Array.reduce(some, 0, (sum, { entries: more }) => sum + more),
+      })),
+      invoice: settings.bookAccounts === null ? null : yield* newestInvoice(months, reads),
+    } satisfies BooksTrial;
+  }).pipe(Effect.provideService(Office, Office.of({ ...office, settings })));
 });
 
 /** Notes that the accountant has all of a month now, on the accounts that hold today. */

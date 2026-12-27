@@ -188,6 +188,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "未選択",
     books: {
+      postings: "仕訳",
+      complete: "すべての税率に勘定科目あり",
+      chart: "勘定科目表",
+      chartHint: "選んだ科目表の一般的な科目で下の欄を置き換え",
       groups: { owed: "顧客", revenue: "売上と税", money: "お金", datev: "DATEV" },
       receivable: "売掛金",
       credit: "顧客の残高",

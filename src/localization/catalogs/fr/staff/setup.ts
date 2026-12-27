@@ -222,6 +222,10 @@ export const setup: StaffTexts["setup"] = {
     },
     untaxedNone: "Non choisi",
     books: {
+      postings: "Écritures",
+      complete: "Chaque taux de taxe a un compte",
+      chart: "Plan comptable",
+      chartHint: "Les comptes usuels d’un plan, à la place de ceux ci-dessous",
       groups: { owed: "Clients", revenue: "Produits et taxes", money: "Argent", datev: "DATEV" },
       receivable: "Créances clients",
       credit: "Crédit des clients",
