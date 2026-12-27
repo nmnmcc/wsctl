@@ -305,6 +305,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
           draft: { en: { subject: "News", body: "Something is new." } },
           sender: usualSender,
           isMarketing: false,
+          substitute: null,
           promotionId: null,
           portion: 2,
           minutes: 5,

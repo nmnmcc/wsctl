@@ -27,6 +27,7 @@ const campaign = (sender: Sender): CampaignInput => ({
   conditions: anyCustomer,
   draft,
   isMarketing: false,
+  substitute: null,
   promotionId: null,
   portion: 10,
   minutes: 5,

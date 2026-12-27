@@ -89,6 +89,8 @@ export const campaigns: StaffTexts["campaigns"] = {
   },
   answer: "返信",
   promotionHint: "メールの後にこのコードを使った注文を成果として数えます",
+  substitute: "代替言語",
+  substituteHint: "自分の言語の文面がない宛先に使用",
   reactions: { ordered: "コードで注文", answered: "返信あり", ended: "14 日以内に配信停止" },
   nobody: "宛先なし",
   customer: "顧客",

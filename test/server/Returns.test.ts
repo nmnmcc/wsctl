@@ -172,6 +172,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
           draft: { en: { subject: "News", body: "Something is new." } },
           sender: usualSender,
           isMarketing: true,
+          substitute: null,
           promotionId: null,
           portion: 2,
           minutes: 5,

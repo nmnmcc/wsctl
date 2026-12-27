@@ -34,6 +34,11 @@ export const CampaignInput = Schema.Struct({
   sender: Sender,
   conditions: CustomerConditions,
   draft: TranslatedDraft,
+  /**
+   * The language that readers get for whom there is no text in theirs. Without one, or without a text in it, they get that
+   * of the operator, or else any that there is.
+   */
+  substitute: Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   /** News and offers, which only those get who want them. */
   isMarketing: Schema.Boolean,
   /** The promotion that it tells of, if there is one. What is ordered with its code after the mail counts as brought by it. */

@@ -91,7 +91,7 @@ const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Writt
   const { message } = mail;
   const { language } = reads;
   if (subject.template !== undefined) {
-    const found = find(template.drafts, [language, settings.language]);
+    const found = find(template.drafts, [language, ...Array.fromNullishOr(template.substitute), settings.language]);
     if (Predicate.isNotUndefined(found)) return found;
   }
   return message._tag === "Custom"
