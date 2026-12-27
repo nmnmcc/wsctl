@@ -392,6 +392,9 @@ export const pages = {
   Report: Component.lazy("Report", () => import("./pages/reports/Report.ts").then((file) => file.Report)),
   Exports: Component.lazy("Exports", () => import("./pages/reports/Exports.ts").then((file) => file.Exports)),
   Books: Component.lazy("Books", () => import("./pages/reports/Books.ts").then((file) => file.Books)),
+  TaxReturns: Component.lazy("TaxReturns", () =>
+    import("./pages/reports/TaxReturns.ts").then((file) => file.TaxReturns),
+  ),
   NewExport: Component.lazy("NewExport", () => import("./pages/reports/NewExport.ts").then((file) => file.NewExport)),
   Export: Component.lazy("Export", () => import("./pages/reports/Export.ts").then((file) => file.Export)),
   Log: Component.lazy("Log", () => import("./pages/logs/Log.ts").then((file) => file.Log)),
@@ -614,6 +617,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Report: (route) => pages.Report(h, of(route)),
     Exports: (route) => pages.Exports(h, of(route)),
     Books: (route) => pages.Books(h, of(route)),
+    TaxReturns: (route) => pages.TaxReturns(h, of(route)),
     NewExport: (route) => pages.NewExport(h, of(route)),
     Export: (route) => pages.Export(h, of(route)),
     Log: (route) => pages.Log(h, of(route)),

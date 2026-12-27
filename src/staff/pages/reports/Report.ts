@@ -37,6 +37,7 @@ import {
 } from "./Figures.ts";
 import { GetReport, ReportPart } from "./ReportPart.ts";
 import { Drawing, ReportTable, writtenIn } from "./ReportTable.ts";
+import { ReturnsPart } from "./ReturnsPart.ts";
 
 /** The days that the page is about. A report about the present has none. */
 const daysOf = (
@@ -201,6 +202,10 @@ export const Report = Html.component({
                 !(isComplete && isSaidBefore(name, rows)) && ReportTable(h, h.reads, name, { isComplete, rows }),
               ),
             ),
+            name === "taxes" &&
+              span !== null &&
+              visit.may("billing") &&
+              ReturnsPart(h, { props: { span: { from: span.from, until: span.until } } }),
             ...Array.map(
               Array.filter(
                 Array.map(more, (beside) => Array.filter(beside, (part) => visit.may(`reports.${part.name}`))),

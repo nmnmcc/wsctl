@@ -1,6 +1,8 @@
 /** What staff do with reports and exports: put a table together, and have both go out by themselves. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { Array, Clock, DateTime, Effect } from "effect";
+
+import * as CalendarDate from "#domain/CalendarDate";
 
 import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
@@ -103,6 +105,50 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/exports"), { waitUntil: "networkidle" }));
       const row = page.locator("main tr", { hasText: "Who pays in euros" });
       yield* asked(() => row.getByText("Customer contains Lena").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("tell what is to be filed about taxes, and note that it was", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const today = CalendarDate.fromMidnight(DateTime.makeUnsafe(yield* Clock.currentTimeMillis));
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/tax-returns"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "New tax return" }).click());
+      yield* asked(() => inFront.getByLabel("Name").fill("Monthly VAT"));
+      yield* asked(() => inFront.getByLabel("Period", { exact: true }).selectOption({ label: "Monthly" }));
+      yield* asked(() => inFront.getByLabel("First period").fill(CalendarDate.addMonths(today, -2, 1)));
+      yield* asked(() => inFront.getByLabel("Taxes").selectOption({ label: "Charged in these countries" }));
+      yield* asked(() => inFront.getByLabel("Day of the month").fill("10"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      // It has to name one.
+      yield* asked(() => inFront.locator(".field-problem").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByLabel("Taxes").selectOption({ label: "Reverse charge" }));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.getByRole("link", { name: "Monthly VAT" }).click());
+      yield* asked(() => page.getByLabel("Note").fill("Reference 4711"));
+      yield* asked(() => page.getByRole("button", { name: "Mark as filed" }).click());
+      // The next one is that of last month.
+      yield* asked(() => page.locator("main tr", { hasText: "Filed" }).getByRole("link").click());
+      yield* asked(() => page.getByText("Reference 4711").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.locator("main section section .row-apart").getByRole("button").last().click());
+      yield* asked(() => entryIn(page, "Undo filing").click());
+      yield* asked(() => inFront.getByRole("button", { name: "Undo filing" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Mark as filed" }).waitFor());
+
+      yield* asked(() => page.getByRole("button", { name: "Monthly VAT" }).click());
+      yield* asked(() => entryIn(page, "Delete").click());
+      yield* asked(() => inFront.getByRole("button", { name: "Delete" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Monthly VAT" }).waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

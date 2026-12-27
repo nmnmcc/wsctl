@@ -128,6 +128,10 @@ export const ProgramRule = Schema.Literals([
   "auth_code_required",
   "block_own_address",
   "books_month_running",
+  /** It lasts until today or longer. */
+  "tax_period_running",
+  /** Which periods and which taxes it is about stays as it is. */
+  "tax_return_filed",
   "books_not_set_up",
   "books_nothing_open",
   "books_rate_without_account",

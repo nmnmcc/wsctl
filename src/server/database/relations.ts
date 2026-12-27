@@ -58,6 +58,8 @@ export const relations = defineRelations(schema, (r) => ({
   },
   productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
+  taxReturns: { filings: r.many.taxFilings({ from: r.taxReturns.id, to: r.taxFilings.returnId }) },
+  taxFilings: { admin: r.one.admins({ from: r.taxFilings.adminId, to: r.admins.id }) },
   booksHandovers: { admin: r.one.admins({ from: r.booksHandovers.adminId, to: r.admins.id }) },
   dailyEntries: {
     run: r.one.dailyRuns({ from: r.dailyEntries.runId, to: r.dailyRuns.id, optional: false }),

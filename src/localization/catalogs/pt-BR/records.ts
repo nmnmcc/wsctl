@@ -181,6 +181,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "configurações",
   taskList: "lista de tarefas",
   taxRule: "regra de imposto",
+  taxReturn: "declaração de impostos",
   template: "modelo de e-mail",
   ticketRule: "regra de chamados",
   ticketStatus: "status de chamados",
@@ -766,6 +767,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BooksHandedOver: ({ entries, month }) =>
     `Contabilidade de ${format.month(month)} entregue: ${plural(format.count(entries), { one: `${format.number(entries)} lançamento`, many: `${format.number(entries)} de lançamentos`, other: `${format.number(entries)} lançamentos` })}`,
   BooksTakenBack: ({ month }) => `Entrega da contabilidade de ${format.month(month)} desfeita`,
+  TaxReturnFiled: ({ name, span }) => `Marcada como entregue: ${name}, ${format.span(span)}`,
+  TaxFilingTakenBack: ({ name, span }) => `Não está mais marcada como entregue: ${name}, ${format.span(span)}`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} falha`,

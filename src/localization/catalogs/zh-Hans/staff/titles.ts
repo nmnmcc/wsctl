@@ -195,6 +195,7 @@ export const titles: StaffTexts["titles"] = {
   NewExport: "新建导出",
   Export: "导出",
   Books: "分录",
+  TaxReturns: "税务申报",
   Log: "记录",
   LogEntry: "记录详情",
   DomainFindings: "与注册商的差异",
