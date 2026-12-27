@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "230f1926-ac53-4e28-939b-4cb71c4cdab1",
+  "prevIds": [
+    "8d340cda-20d8-4b9f-b8f4-a24935346a1b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_check"
+      ],
+      "writes": [
+        "s|enum|public.server_check"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"server_check\"]",
+      "set": {
+        "values": [
+          "web",
+          "mail",
+          "ftp",
+          "panel"
+        ]
+      }
+    }
+  ]
+}
