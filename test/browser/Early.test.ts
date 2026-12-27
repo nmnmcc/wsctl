@@ -229,6 +229,33 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("opens a menu that is pressed while the page is taken over, and leaves it open", () =>
+    Effect.gen(function* () {
+      const context = yield* coming();
+      yield* signedIn(context, "/login", lena);
+      const { page, release } = yield* openingIn(context, `${path}/sites/toechter.example`);
+      // The scripts of the parts of a page come once it is being taken over, and are held back here once more.
+      const { promise: rest, resolve: finish } = Promise.withResolvers<void>();
+      yield* asked(() =>
+        page.evaluate(() => {
+          document.addEventListener("wsctl:taking", () => document.documentElement.setAttribute("data-taking", ""));
+        }),
+      );
+      yield* asked(() =>
+        page.route(scripts, async (route) => {
+          if ((await page.locator("html[data-taking]").count()) > 0) await rest;
+          await route.fallback();
+        }),
+      );
+      release();
+      yield* asked(() => page.locator("html[data-taking]").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Weitere Aktionen", exact: true }).click());
+      finish();
+      yield* ready(page);
+      yield* asked(() => page.getByRole("link", { name: "Dienst kündigen", exact: true }).waitFor({ timeout: 5000 }));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("lets links lead on, and asks first where something is filled in", () =>
     Effect.gen(function* () {
       const plain = yield* opening("/login");
