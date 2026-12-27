@@ -104,7 +104,8 @@ reason, and with what became of it since: how often it was tried again, when the
 **Run again** has the same tasks done once more.
 
 What was done stays for as long as **Settings → Data retention** says for the calls of other systems. Who chooses **Summary of the daily work** in their
-profile gets the numbers by mail every day, once the work that began at its hour has ended.
+profile gets the numbers by mail every day, once the work that began at its hour has ended. The first run comes right after the
+setup and sends none, unless something in it has failed.
 
 ### Each task
 
