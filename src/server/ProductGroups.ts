@@ -79,7 +79,7 @@ const finish = Effect.fnUntraced(function* (groupId: ProductGroupId, { name, tra
   yield* writer.delete(traits).where(and(eq(traits.groupId, groupId), notInArray(traits.id, ids)));
   yield* Effect.forEach(given, (trait, position) => saveTrait(groupId, trait, position), { discard: true });
   yield* Traits.learn(groupId);
-  yield* logged("RecordSaved", "productGroup", name);
+  yield* logged("RecordSaved", "productGroup", name, groupId);
 });
 
 export const add = Effect.fn("ProductGroups.add")(function* (input: ProductGroupInput) {

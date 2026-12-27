@@ -16,6 +16,7 @@ import { PromotionId } from "#domain/Ids";
 import type { PromotionUse, PromotionView } from "#domain/Promotions";
 
 import { commands, queries } from "../../Client.ts";
+import { RecordLog } from "../../History.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
@@ -322,6 +323,7 @@ export const Promotion = Html.component({
                     }),
                   ),
                 ),
+              visit.sees("Log") && RecordLog(h, { props: { id } }),
             ),
         });
       });

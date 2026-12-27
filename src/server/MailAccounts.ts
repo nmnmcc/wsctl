@@ -237,7 +237,7 @@ const saved = Effect.fnUntraced(function* (
   if (took !== null && (sends || Predicate.isNotNull(departmentId))) {
     yield* ConnectionTests.keep(connectionOf(id), null, took);
   }
-  yield* audit({ _tag: "RecordSaved", record: "mailAccount", name: address });
+  yield* audit({ _tag: "RecordSaved", record: "mailAccount", name: address, recordId: id });
 });
 
 export const add = Effect.fn("MailAccounts.add")(function* ({ secret, secretEndsOn, ...input }: MailAccountInput) {

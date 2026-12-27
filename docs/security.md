@@ -689,7 +689,8 @@ who they are.
 A role is a list of permissions, and each administrator has one role. **Settings → Roles** has all roles side by side, with
 those who have them above. The name of a role leads to its page, where a table has a row for each part of wsctl. For each there
 is a permission to **View** it, and others go further and include that one, so ticking one of them ticks **View** as well. Under
-**Changes** stands what is not saved yet, and **Undo** takes one of them back:
+**Changes** stands what is not saved yet, and **Undo** takes one of them back. Whoever may read the logs sees below who has
+changed the role, and when:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read-only** chooses **View** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
