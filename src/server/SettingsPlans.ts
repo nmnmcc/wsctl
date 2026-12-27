@@ -6,6 +6,7 @@ import type { SettingsPlanId } from "#domain/Ids";
 import type { SettingsPlan } from "#domain/SettingsVersions";
 
 import { actingAdmin, Actor, inPerson, system } from "./Actor.ts";
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
@@ -85,6 +86,7 @@ export const publish = Effect.fn("SettingsPlans.publish")(function* (id: Setting
     Effect.gen(function* () {
       const writer = yield* Writer;
       yield* Settings.locked;
+      if (adminId !== null) yield* Colleagues.requireStill(adminId, "settings.change");
       const { rules } = yield* Settings.drafted;
       const due = yield* rulesOf(id);
       if (Array.isReadonlyArrayNonEmpty(due)) {

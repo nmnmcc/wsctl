@@ -1721,7 +1721,8 @@ product lists them with who published them, and with the price if that was anoth
 
 With a time in **Publish at**, the changes go to the store then, by themselves and in your name. Until that time each of
 them says for when it is **Scheduled**, and **Cancel schedule** has it wait for somebody again. Whoever changes it once more
-takes its time away, as you have not seen what it says now.
+takes its time away, as you have not seen what it says now. So does [signing out everywhere](security.md#how-long-and-where), which a
+new password does too.
 
 | State            | What it means                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------- |

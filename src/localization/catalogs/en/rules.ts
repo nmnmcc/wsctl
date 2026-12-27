@@ -282,6 +282,7 @@ export const rule: Messages["rule"] = {
   transfers_not_sepa: "SEPA only for euros from IBAN to IBAN",
   note_not_yours: "Reserved for the author of the note",
   permission_not_yours: "Permission missing in own role",
+  permission_lost: "Scheduled by someone who no longer has the permission",
   copies_not_yours: "No permission to see the content of these emails",
   copies_beyond_website: "Emails about the whole account not possible for somebody limited to one website",
   permission_beyond_website: "Permission about the whole account not possible for somebody limited to one website",

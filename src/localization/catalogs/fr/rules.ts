@@ -287,6 +287,7 @@ export const rule: Messages["rule"] = {
   transfers_not_sepa: "SEPA réservé aux euros d’IBAN à IBAN",
   note_not_yours: "Réservé à la personne qui a écrit la note",
   permission_not_yours: "Droit absent de son propre rôle",
+  permission_lost: "Planifié par une personne qui n’en a plus le droit",
   copies_not_yours: "Droit de voir le contenu de ces e-mails manquant",
   copies_beyond_website: "E-mails sur l’ensemble du compte impossibles pour un accès limité à un site",
   permission_beyond_website: "Droits sur l’ensemble du compte impossibles pour un accès limité à un site",

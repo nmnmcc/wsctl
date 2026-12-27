@@ -3,7 +3,7 @@ import { eq, gt, sql } from "drizzle-orm";
 import { Array, Effect } from "effect";
 
 import type { AdminId } from "#domain/Ids";
-import { grants } from "#domain/Permission";
+import { grants, type Permission } from "#domain/Permission";
 import type { QueueKind } from "#domain/Vocabulary";
 import { needsOfWaiting } from "#domain/Workbench";
 
@@ -37,6 +37,18 @@ export const requireAble = Effect.fn("Colleagues.requireAble")(function* (id: Ad
 /** Somebody to whom something was to be given at some time, or nobody if they may not see it any more. */
 export const still = Effect.fn("Colleagues.still")(function* (id: AdminId | null, kind: QueueKind) {
   return Array.some(yield* able(kind), (colleague) => colleague.id === id) ? id : null;
+});
+
+/** Refuses to do in the name of a colleague what they have ordered before, if they may not do that any more. */
+export const requireStill = Effect.fn("Colleagues.requireStill")(function* (id: AdminId, needed: Permission) {
+  const { read } = yield* Database;
+  const colleague = yield* read.query.admins.findFirst({
+    where: { id, disabled: false },
+    columns: {},
+    with: { role: { columns: { permissions: true } } },
+  });
+  const mayStill = colleague !== undefined && grants(colleague.role.permissions, needed);
+  return yield* mayStill ? Effect.void : refuse("permission_lost");
 });
 
 /** Those who are there, as everybody in an office sees who else is. */

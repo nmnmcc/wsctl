@@ -1,6 +1,7 @@
 /**
  * What somebody has given others and nobody has accepted yet: a way in among the staff or into an account of a customer, a
- * whole account, and domains. The same goes for whom they have let into the panel of a website for a while.
+ * whole account, and domains. The same goes for whom they have let into the panel of a website for a while, and for what
+ * a colleague has planned to be published in their name.
  */
 import { and, eq, gt, gte, inArray } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
@@ -15,11 +16,21 @@ import * as Logins from "./Logins.ts";
 import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { customers, domainOffers, handovers, invitations, passes } = tables;
+const { customers, domainOffers, handovers, invitations, passes, productDrafts, settingPlans } = tables;
 
-/** Voids what lets those join whom a colleague has invited. Others can invite them again. */
+/**
+ * Voids what lets those join whom a colleague has invited, and has what they have planned wait without a time. Others can
+ * invite and publish again.
+ */
 const ofColleague = Effect.fnUntraced(function* (madeById: AdminId) {
   const { read } = yield* Database;
+  const writer = yield* Writer;
+  // The rules of a plan stay in the draft.
+  yield* writer.delete(settingPlans).where(eq(settingPlans.adminId, madeById));
+  yield* writer
+    .update(productDrafts)
+    .set({ publishAt: null, publisherId: null })
+    .where(eq(productDrafts.publisherId, madeById));
   const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
   yield* Effect.forEach(
     made,

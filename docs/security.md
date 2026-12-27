@@ -481,6 +481,9 @@ password could have given it to an address of their own:
 - Whoever they have [let into a control panel](integrations.md#somebody-else-in-the-control-panel) for a while gets in no more.
 - Colleagues whom one of the staff has invited, or whose invitation they had sent to another address, cannot join any more. Invite
   them again in **Settings → Administrators**.
+- What one of the staff has [planned to be published](operating.md#changing-the-settings), settings or changes of a product, waits in
+  the draft without a time, until somebody publishes it. If only the role of whoever planned it does not include that any more when
+  the time comes, it stands under **Failed jobs** and nothing is published.
 
 What was accepted before stays. So look at who is among the **Members** of the account, or among the administrators.
 

@@ -1,15 +1,20 @@
 /** What of the rules waits, what holds, and what once did. */
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Struct } from "effect";
 
 import { OwnAmount } from "#domain/OwnAmount";
 import type { SettingsPlan } from "#domain/SettingsVersions";
 import { CurrencyCode } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
+import { Writer } from "#server/database/Database";
+import { admins } from "#server/database/schema/index";
+import * as Departures from "#server/Departures";
 import { inquiry, office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Settings from "#server/Settings";
 import * as SettingsPlans from "#server/SettingsPlans";
+import * as Staff from "#server/Staff";
 
 import { answerOf } from "../support/desk.ts";
 import * as Desk from "../support/desk.ts";
@@ -177,6 +182,47 @@ layer(World.layer, { buildPerTest: true })("Rules that hold from a time on", (te
       assert.deepStrictEqual(yield* waiting, { suspendAfter: 10, companyName: "Aoi", firstInvoiceDays: 34 });
       assert.lengthOf(yield* versions, 1);
       assert.strictEqual(yield* answerOf(plan({ rules: ["terminateAfter"], at: soon })), "NotFound");
+    }),
+  );
+
+  test.effect("wait without one once whoever planned that is signed out everywhere or leaves", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const [ben, cleo] = [yield* Desk.addAdmin("Ben"), yield* Desk.addAdmin("Cleo")];
+      yield* draft({ suspendAfter: 9, companyName: "Aoi", firstInvoiceDays: 33 });
+      yield* plan({ rules: ["suspendAfter"], at: soon }).pipe(Desk.asAdmin(ben));
+      yield* plan({ rules: ["companyName"], at: soon }).pipe(Desk.asAdmin(cleo));
+      yield* plan({ rules: ["firstInvoiceDays"], at: soon });
+
+      yield* operation(Staff.endSessions(ben, null));
+      assert.deepStrictEqual(yield* times, { suspendAfter: null, companyName: soon, firstInvoiceDays: soon });
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      // It is ordered already when Cleo leaves, and does not happen even so.
+      const heirs = { tickets: null, todos: null, projects: null, waiting: null };
+      yield* operation(Departures.leave(cleo, { at: null, heirs, removesKeys: true }));
+      yield* World.work;
+      assert.deepStrictEqual(yield* waiting, { suspendAfter: 9, companyName: "Aoi" });
+      assert.isEmpty(yield* World.failures);
+    }),
+  );
+
+  test.effect("do not hold in the name of somebody who may not change them any more", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const ben = yield* Desk.addClerk("Ben", ["settings.change"]);
+      yield* draft({ suspendAfter: 9 });
+      yield* plan({ rules: ["suspendAfter"], at: soon }).pipe(Desk.asAdmin(ben));
+      const roleId = yield* operation(Staff.addRole({ name: "Readers", permissions: ["settings"], leavesOut: [] }));
+      yield* operation(Writer.use((writer) => writer.update(admins).set({ roleId }).where(eq(admins.id, ben))));
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      yield* World.work;
+      const [failure, ...others] = yield* World.failures;
+      assert.isEmpty(others);
+      World.isWith(failure, { task: "publishRules", trouble: { _tag: "Rule", rule: "permission_lost", detail: null } });
+      assert.deepStrictEqual(yield* times, { suspendAfter: null });
+      assert.lengthOf(yield* versions, 1);
     }),
   );
 

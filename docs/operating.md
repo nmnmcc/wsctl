@@ -329,7 +329,8 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
 first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
 wait for somebody again, and so does another change of it, as nobody has said when that is to hold. The rules without a tick
-cannot wait for a time, because somebody has to say who they are for them. If a rule does not fit the others any more when its
+cannot wait for a time, because somebody has to say who they are for them. A plan ends as well when whoever made it is [signed
+out everywhere](security.md#how-long-and-where), such as with a new password or when they leave. If a rule does not fit the others any more when its
 time comes, nothing is published, and it stands under [**Failed jobs**](#work-in-the-background).
 
 **Search settings** finds a rule by its name, wherever it is set. The first page of **Settings** then lists what was found with the

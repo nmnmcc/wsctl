@@ -280,6 +280,7 @@ export const rule: Messages["rule"] = {
   transfers_not_sepa: "SEPA 仅限 IBAN 账户之间的欧元转账",
   note_not_yours: "仅限便笺作者",
   permission_not_yours: "自己的角色没有此权限",
+  permission_lost: "安排者已没有此权限",
   copies_not_yours: "没有查看这些邮件内容的权限",
   copies_beyond_website: "范围仅限一个网站时，不能选择涉及整个账户的邮件",
   permission_beyond_website: "范围仅限一个网站时，不能申请涉及整个账户的权限",
