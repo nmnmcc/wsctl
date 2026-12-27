@@ -131,6 +131,7 @@ const perform = Job.match({
   PublishRules: ({ planId }) => SettingsPlans.publish(planId),
   Leave: Departures.leaveDue,
   EndSecondSteps: Credentials.takeSecondSteps,
+  DeliverReports: Dispatches.deliver,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   Daily: ({ runId }) =>
@@ -220,6 +221,7 @@ const subjectOf = Job.match({
   PublishRules: ({ planId }) => inquiry(SettingsPlans.nameOf(planId)),
   Leave: nameOfColleague,
   EndSecondSteps: ({ userId: id }) => Effect.map(inquiry(Logins.byPerson({ _tag: "User", id })), ({ email }) => email),
+  DeliverReports: ({ dispatchId }) => inquiry(Dispatches.nameOf(dispatchId)),
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),

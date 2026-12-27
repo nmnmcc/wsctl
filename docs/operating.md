@@ -597,7 +597,7 @@ Saving, changing and removing an export are in the **Activity log**. Downloading
 kind, such as invoices without **View** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
 that part, and the books belong to billing too.
 
-## Reports by email
+## Regular reports
 
 **Send regularly** above the reports, a report or an export has them go out by themselves: every day, on a day of the week, on
 a day of each month, or on the first day of each quarter, at an hour of your time zone. One mail can have any number of
@@ -608,6 +608,15 @@ what is there at that moment.
 The mail goes to colleagues, and to any other addresses, such as that of your accountant. Staff find links to the reports in
 it, and the others only figures and files. The files are written in the language of your settings and for the spreadsheets of
 your country. All files of one mail together have up to 10 MB. What would be more is left out, and the mail says so.
+
+They can also go to a server by SFTP, instead of a mail or besides it, such as for a program of your accountant that reads
+them there. **SFTP server** on **Reports → Exports** sets it up: **Create key** makes the key with which wsctl signs in, which is
+another one than that for the [backups](#backups-by-wsctl), and shows the line that goes into `~/.ssh/authorized_keys` of the user there. Before
+wsctl saves the server, it writes a file there, reads it back, lists the folder and removes the file. All of this needs a role
+with **Everything**. From then on **Send regularly** has a box for the server. Each report and each export becomes a CSV file of any
+size, called like it with the day behind it, such as `income-2026-12-01.csv`; of the name of an export only letters and digits stay, with
+hyphens between them. A file that is there already under that name is replaced. If the server does not answer, wsctl tries again,
+and then the job is among the [failed ones](#work-in-the-background).
 
 Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while

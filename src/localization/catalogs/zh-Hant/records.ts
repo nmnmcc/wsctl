@@ -148,6 +148,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "客戶群組",
   department: "部門",
   dispatch: "定期寄送",
+  deliveryServer: "報表用 SFTP 伺服器",
   domain: "網域",
   followUp: "後續郵件",
   extensionCategory: "後綴分類",

@@ -131,8 +131,8 @@ reads](moving-in.md#from-a-whmcs). Nothing else reads them.
 
 `WSCTL_SECRET_KEY` seals, with AES-256-GCM, what wsctl has to be able to read again:
 
-- what wsctl signs in with at panels, registrars, payment providers, mail accounts and buckets, and its key for the SFTP
-  server of the [backups](operating.md#backups-by-wsctl),
+- what wsctl signs in with at panels, registrars, payment providers, mail accounts and buckets, and its keys for the SFTP
+  servers of the [backups](operating.md#backups-by-wsctl) and of [regular reports](operating.md#regular-reports),
 - where notifications lead, and the secrets that they are signed with,
 - the passwords of services at their panels,
 - transfer codes of domains,

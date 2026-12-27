@@ -1,21 +1,24 @@
 /** Reports and exports that go out by themselves. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Option, Ref, Schema, String } from "effect";
+import { Array, DateTime, Effect, Exit, HashMap, Layer, Option, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import { DispatchInput } from "#domain/Dispatches";
 import { ExportInput } from "#domain/Exports";
 import type { AdminId, DispatchId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
+import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as DeliveryServer from "#server/DeliveryServer";
 import * as Dispatches from "#server/Dispatches";
 import * as Exports from "#server/Exports";
 import { inquiry, operation } from "#server/Operation";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
+import { SftpServer, user } from "../support/sftp.ts";
 import * as World from "../support/world.ts";
 
 /** Every day at one in the afternoon, an hour after the world begins. */
@@ -28,6 +31,7 @@ const usual = {
   withFiles: true,
   colleagues: [],
   addresses: ["office@example.com"],
+  toServer: false,
 } as const satisfies typeof DispatchInput.Encoded;
 
 const add = (admin: AdminId, values: Partial<typeof DispatchInput.Encoded> = {}) =>
@@ -210,6 +214,56 @@ layer(Post.layer, { buildPerTest: true })("What goes out regularly", (test) => {
         Array.map(letter?.enclosures ?? [], ({ name }) => name),
         ["income-2025-01-15.csv"],
       );
+    }),
+  );
+});
+
+const named = (name: string) => operation(Exports.add({ name, kind: "customers", columns: ["customer"], filters: [] }));
+
+layer(Layer.provideMerge(SftpServer.layer, Post.layer), { buildPerTest: true })("The server for reports", (test) => {
+  test.effect("gets the files of what goes out, under names that lead nowhere else", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* paid;
+      const server = yield* SftpServer;
+      const target = {
+        _tag: "Sftp",
+        host: HostName.make("127.0.0.1"),
+        port: server.port,
+        user,
+        directory: "reports",
+        hostKey: server.hostKey,
+      } as const;
+      assert.strictEqual(yield* Desk.answerOf(DeliveryServer.save(target)), "sftp_key_missing");
+      yield* server.authorize(yield* DeliveryServer.makeKey());
+      yield* DeliveryServer.save(target);
+
+      const exports = [yield* named("../../etc/Ada & Söhne"), yield* named("Etc: Ada, Söhne")];
+      const id = yield* add(ada, { exports, addresses: [], toServer: true });
+      const work = Effect.gen(function* () {
+        yield* TestClock.adjust("1 day");
+        yield* Dispatches.order;
+        yield* World.work;
+      });
+      yield* work;
+      const files = yield* Ref.get(server.files);
+      assert.sameMembers(Array.fromIterable(HashMap.keys(files)), [
+        "reports/income-2025-01-15.csv",
+        "reports/etc-Ada-Söhne-2025-01-15.csv",
+        // Some servers see no difference between large and small letters.
+        "reports/Etc-Ada-Söhne-2-2025-01-15.csv",
+      ]);
+      const content = Option.getOrThrow(HashMap.get(files, "reports/income-2025-01-15.csv"));
+      assert.include(new TextDecoder().decode(content), "2025-01,USD,1,12.50");
+      const subjects = Array.map(yield* Post.letters, ({ subject }) => subject);
+      assert.isFalse(Array.some(subjects, String.startsWith("Reports")), "nobody gets it as a mail");
+      World.isWith(yield* viewed(ada, id), { toServer: true });
+
+      // It stays as long as something goes there.
+      assert.strictEqual(yield* Desk.answerOf(DeliveryServer.save(null)), "delivery_server_in_use");
+      yield* operation(Dispatches.remove(id)).pipe(Desk.asAdmin(ada));
+      yield* DeliveryServer.save(null);
+      assert.isNull((yield* inquiry(DeliveryServer.view)).server);
     }),
   );
 });

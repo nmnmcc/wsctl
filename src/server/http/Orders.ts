@@ -20,7 +20,7 @@ import * as Withdrawals from "../Withdrawals.ts";
 import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 /** What whoever orders is told of it. */
 export const told = ({ invoice, order: { id, number } }: Effect.Success<ReturnType<typeof Orders.place>>) => ({

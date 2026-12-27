@@ -23,6 +23,7 @@ interface Place {
 const {
   admins,
   backupPlan,
+  deliveryServer,
   domains,
   failures,
   fieldValues,
@@ -53,6 +54,7 @@ export const places: ReadonlyArray<Place> = [
   { of: "connections", table: identityProviders, sealed: identityProviders.secret },
   { of: "connections", table: stores, sealed: stores.secretKey },
   { of: "connections", table: backupPlan, sealed: backupPlan.privateKey },
+  { of: "connections", table: deliveryServer, sealed: deliveryServer.privateKey },
   { of: "connections", table: hooks, sealed: hooks.destination },
   { of: "connections", table: sharedSecrets, sealed: sharedSecrets.kept, where: isNotNull(sharedSecrets.hookId) },
   { of: "services", table: services, sealed: services.password },

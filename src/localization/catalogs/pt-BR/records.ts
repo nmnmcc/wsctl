@@ -152,6 +152,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "grupo de clientes",
   department: "departamento",
   dispatch: "envio regular",
+  deliveryServer: "servidor SFTP para relatórios",
   domain: "domínio",
   followUp: "mensagem de acompanhamento",
   extensionCategory: "categoria de extensões",

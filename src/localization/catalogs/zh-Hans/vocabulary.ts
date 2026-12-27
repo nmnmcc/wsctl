@@ -656,6 +656,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publishRules: "发布设置",
     leave: "锁定员工的账户",
     endSecondSteps: "取消客户的两步验证",
+    deliverReports: "将报表发送到 SFTP 服务器",
     handOver: "移交员工的工作",
     compensate: "网络事件后补偿余额",
     daily: "每日任务",

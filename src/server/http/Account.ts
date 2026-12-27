@@ -24,7 +24,7 @@ import * as PermissionRequests from "../PermissionRequests.ts";
 import * as Residence from "../Residence.ts";
 import * as Several from "../Several.ts";
 import { admitted } from "./Access.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 /** Does something for the customer whose account it is that someone is signed in to. */
 export const own = <A, E, R>(run: (id: CustomerId) => Effect.Effect<A, E, R>) =>

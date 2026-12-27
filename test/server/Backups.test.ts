@@ -269,7 +269,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
         isElsewhere: false,
       });
       // Without a key of its own, and with one that the server does not know yet.
-      assert.strictEqual(yield* answerOf(Backups.save(sftp())), "backup_key_missing");
+      assert.strictEqual(yield* answerOf(Backups.save(sftp())), "sftp_key_missing");
       const publicKey = yield* Backups.makeKey();
       assert.isTrue(String.startsWith("ssh-ed25519 ")(publicKey));
       World.isWith(yield* Effect.flip(Backups.save(sftp())), { reason: "Refused" });

@@ -43,7 +43,7 @@ import * as Whois from "../Whois.ts";
 import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained, manyWisher, summarized, wisher } from "./Elsewhere.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 interface Asked {
   readonly params: { readonly id: DomainId };

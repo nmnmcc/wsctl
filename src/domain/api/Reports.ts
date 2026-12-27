@@ -13,7 +13,7 @@ import {
   BooksYearFilter,
 } from "../Books.ts";
 import { CalendarDate, Month } from "../CalendarDate.ts";
-import { DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
+import { DeliveryServer, DeliveryServerInput, DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
 import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
@@ -90,6 +90,22 @@ export class ReportsApi extends HttpApiGroup.make("reports")
      * administrator may see all that goes out.
      */
     HttpApiEndpoint.get("dispatches", "/dispatches", { success: Schema.Array(DispatchView), error }),
+    /** The server that gets the files of what goes out by SFTP, and the key by which it knows wsctl. */
+    HttpApiEndpoint.get("deliveryServer", "/delivery-server", { success: DeliveryServer, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /**
+     * Says which server gets the files, or that none does. It is only saved once wsctl has written, read, listed and
+     * removed a file there. It stays as long as something goes there regularly.
+     */
+    HttpApiEndpoint.put("saveDeliveryServer", "/delivery-server", { payload: DeliveryServerInput, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
+    /** Makes a new key with which wsctl signs in to the server for reports, and answers the line that the server has to know. */
+    HttpApiEndpoint.post("makeDeliveryKey", "/delivery-server/key", { success: Schema.String, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
     /** The administrators who can get reports, as they may see any. */
     HttpApiEndpoint.get("dispatchRecipients", "/dispatch-recipients", {
       success: Schema.Array(DispatchRecipient),

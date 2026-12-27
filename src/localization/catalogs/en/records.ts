@@ -770,6 +770,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "customer group",
   department: "department",
   dispatch: "regular report",
+  deliveryServer: "SFTP server for reports",
   domain: "domain",
   followUp: "follow-up",
   extensionCategory: "extension category",

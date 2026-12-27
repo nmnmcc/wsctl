@@ -171,7 +171,7 @@ const placeOf = Effect.fnUntraced(function* (target: Target) {
   if (target._tag === "Bucket") return yield* Stores.within(target.storeId, "backups");
   const plan = yield* stored;
   const sealed = Option.flatMapNullishOr(plan, Struct.get("privateKey"));
-  if (Option.isNone(sealed)) return yield* new Refused({ rule: "backup_key_missing" });
+  if (Option.isNone(sealed)) return yield* new Refused({ rule: "sftp_key_missing" });
   const privateKey = yield* Vault.use((vault) => vault.open("backup", sealed.value));
   return (yield* Sftp).place(target, privateKey);
 });

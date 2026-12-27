@@ -26,7 +26,7 @@ import * as Totals from "../Totals.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 import { arriving, keep } from "./Entrance.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 interface Request {
   readonly params: { readonly id: CustomerId };

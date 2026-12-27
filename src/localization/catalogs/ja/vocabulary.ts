@@ -662,6 +662,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publishRules: "設定の公開",
     leave: "スタッフのアカウントのロック",
     endSecondSteps: "顧客の 2 段階認証の解除",
+    deliverReports: "レポートを SFTP サーバーへ送信",
     handOver: "スタッフの作業の引き継ぎ",
     compensate: "ネットワーク障害後の残高の付与",
     daily: "日次処理",

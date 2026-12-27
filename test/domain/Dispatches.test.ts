@@ -15,6 +15,7 @@ const input = {
   withFiles: true,
   colleagues: [],
   addresses: ["office@example.com"],
+  toServer: false,
 } as const satisfies typeof DispatchInput.Encoded;
 
 /** The day and hour in Berlin before and after a moment there. */
@@ -76,6 +77,7 @@ describe("What goes out regularly", () => {
     assert.isTrue(isTaken({}));
     assert.isFalse(isTaken({ reports: [] }));
     assert.isFalse(isTaken({ addresses: [] }));
+    assert.isTrue(isTaken({ addresses: [], toServer: true }));
     assert.isFalse(isTaken({ rhythm: { _tag: "Monthly", day: 31 } }), "not every month has such a day");
   });
 });

@@ -38,7 +38,7 @@ import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, summarized, wished } from "./Elsewhere.ts";
 import { asStranger } from "./Entrance.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 /** A service of the account. Its domain is told of only to those who may see domains. */
 const ownService = <E, R>(found: (session: CustomerSession) => Effect.Effect<OwnServiceView, E, R>) =>

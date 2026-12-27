@@ -674,6 +674,7 @@ export const vocabulary: Messages["vocabulary"] = {
     publishRules: "Publish settings",
     leave: "Lock the account of a colleague",
     endSecondSteps: "Remove the two-step sign-in of a customer",
+    deliverReports: "Send reports to the SFTP server",
     handOver: "Hand over the work of a colleague",
     compensate: "Give a customer credit after a network issue",
     daily: "Daily work",

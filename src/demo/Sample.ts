@@ -1650,6 +1650,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       withFiles: true,
       colleagues: Array.map(yield* office.staff.reports.dispatchRecipients(), ({ id }) => id),
       addresses: ["accountant@example.net"],
+      toServer: false,
     }),
   });
   const idOf = (email: string) =>

@@ -139,6 +139,7 @@ export const RecordKind = Schema.Literals([
   "customerGroup",
   "department",
   "dispatch",
+  "deliveryServer",
   "extensionCategory",
   "field",
   "download",

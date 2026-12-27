@@ -1062,7 +1062,9 @@ export const StaffRoute = Route.union({
     params: { name: ReportName },
     search: { ...SpanFilter.fields, ...dispatching },
   }),
-  Exports: Route.make("/admin/exports"),
+  Exports: Route.make("/admin/exports", {
+    search: { do: Schema.optionalKey(Schema.Literal("server")) },
+  }),
   Books: Route.make("/admin/books", {
     search: {
       /** Those of any days, for whoever needs others than whole months. */
