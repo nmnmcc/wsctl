@@ -133,6 +133,18 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
     }),
   );
 
+  test.effect("is no longer renewed by itself, where it is a domain", () =>
+    Effect.gen(function* () {
+      const { domain, service } = yield* furnished;
+      const all = { services: [service.id], domains: [domain.id] };
+      const off = yield* work(all, { _tag: "AutoRenew", isAutomatic: false });
+      assert.deepStrictEqual(off, refusals("work_not_fitting", service.id));
+      World.isWith(yield* World.domainNow(domain.id), { autoRenew: false });
+      yield* work({ domains: [domain.id] }, { _tag: "AutoRenew", isAutomatic: true });
+      World.isWith(yield* World.domainNow(domain.id), { autoRenew: true });
+    }),
+  );
+
   test.effect("is deleted only where it has ended and no invoice names it", () =>
     Effect.gen(function* () {
       const { domain, id, plan, service } = yield* furnished;

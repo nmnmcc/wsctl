@@ -104,12 +104,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}: ${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "; ",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "Administrationskonto",
@@ -123,6 +133,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "Bot-Schutz",
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
+  connector: "Anbindung",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",
@@ -221,22 +232,22 @@ export const activity: Messages["activity"] = (format) => ({
     `Zahlung ${reference} über ${format.money(amount)} für Rechnung ${number} ausgebucht`,
   NumberAdvanced: ({ document, number }) => `Nächste Nummer gesetzt: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `${format.money(amount)} für Rechnung ${number} über ${gateway} erhalten (${reference})`,
+    `${format.money(amount)} für Rechnung ${number} erhalten (${gateway}, ${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} erstattet`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `Zahlung von ${format.money(amount)} für Rechnung ${number} über ${gateway} begonnen`,
+    `Zahlung von ${format.money(amount)} für Rechnung ${number} begonnen (${gateway})`,
   PaymentFailed: ({ invoice: number, gateway, reason }) =>
-    `Zahlung der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+    `Zahlung der Rechnung ${number} fehlgeschlagen (${gateway}): ${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `Einzug von ${format.money(amount)} für Rechnung ${number} über ${gateway}${method === "" ? "" : ` (${method})`} fehlgeschlagen: ${reason}`,
+    `Einzug von ${format.money(amount)} für Rechnung ${number} fehlgeschlagen (${gateway}${method === "" ? "" : `, ${method}`}): ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `Erstattung ${refund} der Zahlung ${payment} über ${gateway} fehlgeschlagen: ${reason}`,
+    `Erstattung ${refund} der Zahlung ${payment} fehlgeschlagen (${gateway}): ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `${format.money(amount)} ohne Rechnung über ${gateway} erhalten (${reference})`,
-  MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} über ${gateway} ausgezahlt (${reference})`,
+    `${format.money(amount)} ohne Rechnung erhalten (${gateway}, ${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} ausgezahlt (${gateway}, ${reference})`,
   MoneyReturned: ({ amount, reference }) => `${format.money(amount)} der Zahlung ${reference} ohne Rechnung erstattet`,
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} des Zahlungsvorgangs ${reference} ausgebucht`,
   TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
@@ -317,7 +328,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `Partnerkonto von Bestellung ${order} entfernt`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt: Bestellung ${order} storniert`,
-  ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`Dienst ${service} bearbeitet`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
   ConsoleOpened: ({ service }) => `Konsole von ${service} geöffnet`,
   ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
@@ -374,6 +386,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Änderung des Dienstes ${service} zurückgenommen`,
   ServiceTakenOver: ({ service }) => `Dienst ${service} von seinem Server übernommen`,
   ServiceLost: ({ service }) => `Dienst ${service} beendet: kein Konto auf seinem Server`,
+  UnenteredHidden: ({ names }) => `${names} beim Eintragen ausgeblendet`,
+  UnenteredShown: ({ names }) => `${names} beim Eintragen wieder eingeblendet`,
   ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,
   ServiceEntered: ({ service }) => `Dienst ${service} von Hand eingetragen`,
   ServiceHandedOver: ({ service, from, to }) => `Dienst ${service} von ${from} auf ${to} übertragen`,
@@ -397,7 +411,8 @@ export const activity: Messages["activity"] = (format) => ({
           one: `Neuen Preis für ${format.number(count)} Domain ab ${format.day(day)} zurückgezogen`,
           other: `Neue Preise für ${format.number(count)} Domains ab ${format.day(day)} zurückgezogen`,
         }),
-  DomainEdited: ({ domain }) => `Domain ${format.host(domain)} bearbeitet`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`Domain ${format.host(domain)} bearbeitet`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `Transfercode von ${format.host(domain)} eingetragen`,
   DomainEntered: ({ domain }) => `Domain ${format.host(domain)} von Hand eingetragen`,
   DomainHandedOver: ({ domain, from, to }) => `Domain ${format.host(domain)} von ${from} auf ${to} übertragen`,
@@ -552,7 +567,7 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
   CustomersSplit: ({ from }) => `Wieder von Konto ${from} getrennt`,
-  DuplicateIgnored: () => "Als nicht derselbe Kunde wie ein anderes Konto gekennzeichnet",
+  DuplicateIgnored: () => "Als andere Kundschaft als die eines ähnlichen Kontos gekennzeichnet",
   DuplicateRestored: () => "Wieder als mögliche Dublette eines anderen Kontos geführt",
   AccountMarked: ({ status }) =>
     ({ active: "Als aktiv gekennzeichnet", inactive: "Als inaktiv gekennzeichnet" })[status],
@@ -572,10 +587,8 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `Angebot des Kontos an ${name} zurückgenommen`,
   OfferDeclined: ({ name }) => `Übernahme des Kontos abgelehnt: ${name}`,
   OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "Kontodaten geändert"
-      : `Kontodaten geändert: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) =>
+    different("Kontodaten geändert", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) =>
     on ? `Vereinbart: ${vocabulary.term[term]}` : `Nicht mehr vereinbart: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>

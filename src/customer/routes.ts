@@ -143,7 +143,7 @@ export const CustomerRoute = Route.union({
       /** For how long the domains of a list shall be had. */
       years: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Years))),
       /** The language of a name in other letters than a to z, if it is not the one that is likely. */
-      language: Schema.optionalKey(NameLanguage),
+      nameLanguage: Schema.optionalKey(NameLanguage),
       /** What stands in front of the search. */
       form: Schema.optionalKey(Schema.Literals(["transfer", "record"])),
       /** The domain that is to come here, also in front of it. */
@@ -468,6 +468,9 @@ export const isSecret = (route: CustomerRoute): boolean =>
 /** The pages for who is signed in, whether or not they have chosen an account. */
 const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
+
+/** Whether a page only leads to one of them, such as the sign-in for whoever is to say who they are. */
+export const leadsToPersonal = (route: CustomerRoute): boolean => Option.exists(nextOf(route), isPersonal);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
 const either: ReadonlyArray<Name> = ["Home", "Checkout", "Ticket"];

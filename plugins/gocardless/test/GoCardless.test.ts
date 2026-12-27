@@ -96,12 +96,13 @@ const kept: Event = {
 const pending: Event = { _tag: "Pending", payableId: invoiceId, reference: "PM123" };
 const amount = money(123_45, "USD", 2);
 const paid: Event = { _tag: "Paid", payableId: invoiceId, reference: "PM123", amount, fee: null, kept: null };
-const takenBack = (reason: string, state: "lost" | "won"): Event => ({
+const takenBack = (reason: string, state: "lost" | "won", cause: Gateway.DisputeCause = "debit_returned"): Event => ({
   _tag: "Disputed",
   payment: "PM123",
   reference: "PM123",
   amount,
   reason,
+  cause,
   state,
   dueBy: null,
   fee: null,
@@ -306,7 +307,7 @@ layer(database())("GoCardless", (it) => {
           { _tag: "Failed", payableId: invoiceId, reference: "PM123", reason: "insufficient_funds", cause: "funds" },
           takenBack("insufficient_funds", "lost"),
         ],
-        [takenBack("authorisation_disputed", "lost")],
+        [takenBack("authorisation_disputed", "lost", "unauthorized")],
         [paid, takenBack("payment_confirmed", "won")],
         [{ _tag: "Failed", payableId: invoiceId, reference: "PM123", reason: "mandate_cancelled", cause: "closed" }],
         [],

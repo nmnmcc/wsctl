@@ -23,7 +23,7 @@ const sentence = /[!?](?:\s|$)|[！？]|。$|(?<!\b(?:Min|Std|Nr|IdNr|MwSt|No|et
 const letters = /^(?:document|ideas|index|letters|mail|statement|templates)\.ts$/u;
 
 /** A mail is called so, and does not welcome whoever reads its name. */
-const nameOfMail = /welcome mails?|e-mail de bienvenue|欢迎邮件|歡迎郵件/giu;
+const nameOfMail = /welcome e?mails?|e-mail de bienvenue|欢迎邮件|歡迎郵件/giu;
 
 /** What stands between quotation marks or backticks, without what comments quote. What is put into it may hold texts again. */
 const textsIn = (source: string) =>

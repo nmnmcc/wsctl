@@ -62,6 +62,7 @@ export const AboutCustomer = Html.component({
         [people.twoStep, owner.isTwoStep ? Status(h, "good", people.on) : Status(h, "quiet", people.off)],
         [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
         [labels.since, Moment(h, words, customer.createdAt)],
+        [labels.reading, customer.reading],
         [
           labels.company,
           customer.company === "" ? null : Copyable(h, { props: { text: customer.company, isName: true } }),

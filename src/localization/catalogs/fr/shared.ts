@@ -12,6 +12,18 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "Services tiers",
+    provider: "Fournisseur",
+    data: "Données",
+    learnt: {
+      visits: "Cookies et pages consultées",
+      orders: "Commandes payées, sans nom",
+      person: "Nom et adresse e-mail",
+    },
+    allow: "Autoriser",
+    decline: "Refuser",
+  },
   siteClosing: {
     title: "Maintenance",
     start: "Début",
@@ -29,7 +41,7 @@ export const shared: SharedMessages = {
   machine: {
     title: "Machine",
     reinstallQuestion: (name) => `Réinstaller ${name}`,
-    reinstallConsequence: "Efface toutes les données des disques ; l’adresse est conservée",
+    reinstallConsequence: "Efface toutes les données des disques ; l’adresse est conservée",
     sshKey: "Clé SSH",
   },
   metering,

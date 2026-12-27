@@ -75,7 +75,8 @@ export const aboutNamed = (service: Pick<Service, "id">, named: Named): Purchase
 });
 export const aboutDomain = ({ id, name }: Domain): Purchase => ({ _tag: "Domain", id, name });
 
-const purchaseOf =
+/** What a line is about for its customer, or what it says where that is nothing of theirs. */
+export const purchaseOf =
   (customerId: CustomerId) =>
   ({ about, description, domain, domainExtra, meter, service, upgrade }: Line): Purchase => {
     const ofLine = service ?? upgrade?.service ?? meter?.service;

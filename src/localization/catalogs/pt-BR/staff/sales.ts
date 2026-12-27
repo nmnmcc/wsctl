@@ -100,6 +100,37 @@ export const sales: StaffTexts["sales"] = {
     isInvoiced: "Faturar primeiro pagamento agora",
     isInvoicedHint: "Caso contrário, pago até o próximo vencimento",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Objeto",
+    source: "Origem",
+    byHand: "Manual",
+    add: "Adicionar linha",
+    again: "Ler novamente",
+    submit: (count: Count) =>
+      plural(count, {
+        one: `Inserir ${count.text} item`,
+        many: `Inserir ${count.text} de itens`,
+        other: `Inserir ${count.text} itens`,
+      }),
+    entered: (count: Count) =>
+      plural(count, {
+        one: `${count.text} item inserido`,
+        many: `${count.text} de itens inseridos`,
+        other: `${count.text} itens inseridos`,
+      }),
+    left: "Não inseridos",
+    none: "Nada mais a inserir",
+    listed: "Conforme a tabela",
+    aligns: "Reaplicar pacote",
+    mails: "Avisar clientes por e-mail",
+    hides: "Ocultar os demais",
+    hidden: "Ocultos",
+    show: "Mostrar novamente",
+    locked: "Bloqueado",
+    plan: (plan: string) => `Pacote ${plan}`,
+    until: (day: string) => `Domínio, até ${day}`,
+  },
   orders: {
     search: "Número, cliente, domínio ou IP",
     deeds: { accept: "Aceitar", refuse: "Recusar", remove: "Excluir" },
@@ -139,7 +170,7 @@ export const sales: StaffTexts["sales"] = {
     full: "Nenhum servidor com espaço",
     byServer: "A definida no servidor",
     endsRunning: "Excluir também os serviços ativos",
-    endsRunningHint: "Com todos os dados; domínios registrados permanecem",
+    endsRunningHint: "Com todos os dados, a menos que outro serviço use a conta; domínios registrados permanecem",
     reopen: "Voltar para pendente",
     reopenQuestion: (number: string) => `Voltar pedido ${number} para pendente`,
     reopenConsequence: "O que terminou volta a aguardar instalação e, se não pago, é faturado de novo",
@@ -334,6 +365,8 @@ export const sales: StaffTexts["sales"] = {
     terminate: "Excluir",
     terminateQuestion: (name: string) => `Excluir ${name}`,
     terminateConsequence: "Exclui todos os arquivos, bancos de dados e caixas de e-mail; não pode ser desfeito",
+    terminateManyConsequence:
+      "Exclui todos os arquivos, bancos de dados e caixas de e-mail, exceto de contas que outro serviço usa; não pode ser desfeito",
     disk: "Armazenamento",
     traffic: "Tráfego neste mês",
     ofLimit: (used: string, limit: string) => `${used} de ${limit}`,
@@ -357,6 +390,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "Quitado a partir de",
     lastDay: "Termina automaticamente em",
     lastDayHint: "Exclusão com todos os dados",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Nada mais a pagar",
     end: "Encerrar serviço",
     changeEnd: "Alterar término",
     ending: {
@@ -371,6 +406,7 @@ export const sales: StaffTexts["sales"] = {
       deletion: "Dados excluídos",
       deletionOf: (size: string) => `Dados excluídos, ${size}`,
       remains: "Sem painel, dados permanecem no servidor",
+      stays: "A conta permanece, outro serviço a usa",
       credit: "Crédito",
     },
     stopDomain: (domain: string) => `Não renovar mais ${domain}`,
@@ -539,7 +575,13 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   domains: {
-    search: "Nome do domínio",
+    search: "Nome do domínio ou cliente",
+    states: {
+      expiring: (days) => `Expira em até ${days.text} dias`,
+      late: "Renovação atrasada",
+      differing: "Diferente no registrador",
+    },
+    added: "Adicionado em",
     expiresOn: "Expira em",
     registrar: "Registrador",
   },

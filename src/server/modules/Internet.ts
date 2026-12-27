@@ -18,10 +18,10 @@ import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
 
 import { beyond } from "../database/Changes.ts";
-import { isPublic, Reach } from "../security/Reach.ts";
+import { type Admits, isBarred, isPublic, Reach } from "../security/Reach.ts";
 import { certificateOf, Certificates, issuerOf, missing } from "./Certificates.ts";
 import * as DnsKeys from "./DnsKeys.ts";
-import { type Admits, barring, connector, isBarred, lookingUp } from "./Guard.ts";
+import { barring, connector, lookingUp } from "./Guard.ts";
 import { exchange, glance, isSuccess, json } from "./Http.ts";
 import { Links } from "./Links.ts";
 import { unreachable } from "./ModuleError.ts";

@@ -6,13 +6,13 @@ export const projects = {
   empty: "No projects",
   noFiles: "No files",
   all: "All",
-  open: "Running",
+  open: "In progress",
   done: "Done",
   fee: "Fee",
   upload: "Upload",
   source: "Source",
   confirm: "Confirm",
-  giveBack: "Give back",
+  giveBack: "Return",
   note: "Note",
   reply: "Message",
   /** What an hour costs. */
@@ -23,6 +23,6 @@ export const projects = {
   ticket: (number: string) => `Ticket ${number}`,
   /** What a press on the button does. */
   settled: "Task done",
-  handedBack: "Back to the support team",
-  mail: "Mail",
+  handedBack: "Returned to the support team",
+  mail: "Email",
 };

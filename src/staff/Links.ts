@@ -130,5 +130,6 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   authority: accountPlace("authority"),
   registrar: accountPlace("registrar"),
   accessPoint: accountPlace("accessPoint"),
+  connector: accountPlace("connector"),
   panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
 };

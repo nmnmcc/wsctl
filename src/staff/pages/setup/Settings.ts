@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { blankAddress, OptionalCountryField } from "#components/Address";
+import { AddressFields, blankAddress, OptionalCountryField } from "#components/Address";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -22,6 +22,7 @@ import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import * as Outgoing from "#domain/Outgoing";
 import { PanelPage } from "#domain/PanelLinks";
+import { isInLatin } from "#domain/Places";
 import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import type { SecondStepShares } from "#domain/SecondSteps";
@@ -40,6 +41,7 @@ import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ChargeFields } from "./ChargeFields.ts";
+import { ConsentPreview } from "./ConsentPreview.ts";
 import { Letterhead } from "./Consequences.ts";
 import { DailyFigures } from "./DailyFigures.ts";
 import { documentFields } from "./DocumentFields.ts";
@@ -215,8 +217,16 @@ export const Settings = Html.component({
             .group(name, { label: own.groups[name] }, ...children)
             .attr("id", anchorOf(name))
             .key(name);
-        const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, untaxedCategory } =
-          form.whole.value;
+        const {
+          affiliates,
+          companyAddress,
+          companyAddressAbroad,
+          companyEmail,
+          companyName,
+          projects,
+          renewAhead,
+          untaxedCategory,
+        } = form.whole.value;
 
         /** Something that can be done without: its name, how much it is used, and its switch. What it needs stands below. */
         const feature = (name: "affiliates" | "projects", use: string | null) => {
@@ -279,6 +289,19 @@ export const Settings = Html.component({
                 identity.name,
                 identity.email,
                 identity.address,
+                // Whoever has an address in Latin letters already needs no other.
+                (companyAddressAbroad !== null || (companyAddress !== null && !isInLatin(companyAddress))) &&
+                  fields.switched(
+                    cell("companyAddressAbroad"),
+                    {
+                      ...said("companyAddressAbroad"),
+                      start: {
+                        ...(companyAddress ?? blankAddress(visit.reading.region)),
+                        ...Struct.pick(blankAddress(visit.reading.region), ["locality", "district", "lines"]),
+                      },
+                    },
+                    (address) => AddressFields(h, words, fields, address),
+                  ),
                 OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
                 fields.select(cell("language"), { ...said("language"), options: languages }),
               ),
@@ -798,6 +821,7 @@ export const Settings = Html.component({
       /** What the rules lead to, beside them. */
       const besides = (values: Values) => {
         if (section === "company") return Letterhead(h, texts, values);
+        if (section === "web") return ConsentPreview(h, words, texts, values);
         if (section === "documents") {
           return DocumentPreview(h, { props: { rules: Option.getOrNull(triedIn(values)) } });
         }

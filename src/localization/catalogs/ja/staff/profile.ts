@@ -36,7 +36,8 @@ export const profile: StaffTexts["profile"] = {
     },
   },
   keys: {
-    manual: "API リファレンス（OpenAPI）",
+    manual: "API リファレンス",
+    openapi: "OpenAPI ドキュメント",
     add: "新しいキー",
     description: "用途",
     days: "有効期間",
@@ -79,7 +80,7 @@ export const profile: StaffTexts["profile"] = {
     replacing: (name: string) => `キー「${name}」を交換する`,
     former: "これまでのキーの有効期間",
     atOnce: "すぐに無効化",
-    lasts: (days: string, day: string) => `${days}（${day}まで）`,
+    lasts: (days: string, day: string) => `${days}（${day} まで）`,
     replaced: "交換済み",
     valid: "有効",
     templates: {

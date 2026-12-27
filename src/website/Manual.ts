@@ -10,6 +10,7 @@ import { framed } from "./Frame.ts";
 import type { Page, Part } from "./Page.ts";
 import { fileAt, site } from "./Project.ts";
 import { Prose } from "./Prose.ts";
+import { folders, isInside } from "./Search.ts";
 import type { Markup, Sheet, To } from "./Sheet.ts";
 
 /** Where each part begins. */
@@ -24,19 +25,16 @@ const parts: ReadonlyArray<readonly [Part, string]> = [
   ["modules", "Source"],
 ];
 
-/** What was written by hand answers a question better than what was made. */
-const weights: Record<Part, string> = { guides: "4", api: "1", modules: "0.5" };
-
 const PagefindConfig = Html.customElement({ tag: "pagefind-config" });
 const PagefindTrigger = Html.customElement({ tag: "pagefind-modal-trigger" });
 const PagefindModal = Html.customElement({ tag: "pagefind-modal" });
 
 /** The search runs in the browser, as nothing else can behind a site of files. Without scripts there is the list of pages. */
-const search = (h: Markup) =>
+const search = (h: Markup, placeholder: string) =>
   h.div.class("search-place").children(
     // Its files are beside its script, from where it looks for them.
     PagefindConfig(h).attrs({ "bundle-path": "./", "base-url": new URL(site).pathname }),
-    PagefindTrigger(h).attrs({ placeholder: "Search", shortcut: "/" }),
+    PagefindTrigger(h).attrs({ placeholder, shortcut: "/" }),
     PagefindModal(h)(),
   );
 
@@ -140,10 +138,11 @@ export const manual = (
   const files = HashMap.fromIterable(Array.map(pages, (page) => [page.file, page]));
   return Array.map(pages, (page) => {
     const sections = chaptersOf(page.document);
+    const searched = isInside(page) ? folders.source : folders.manual;
     return {
       path: page.path,
-      scripts: ["pagefind/pagefind-component-ui.js", "copy.js"],
-      styles: ["manual.css", "colors.css", "pagefind/pagefind-component-ui.css"],
+      scripts: [`${searched}/pagefind-component-ui.js`, "copy.js"],
+      styles: ["manual.css", "colors.css", `${searched}/pagefind-component-ui.css`],
       fonts: ["inter-latin-opsz-normal.woff2"],
       language: "en",
       title: `${page.title} · wsctl`,
@@ -153,11 +152,15 @@ export const manual = (
         return framed(
           h,
           to,
-          { drawer: menu(h, to, page, pages), search: search(h) },
+          { drawer: menu(h, to, page, pages), search: search(h, isInside(page) ? "Search the source" : "Search") },
           h.div.class("manual").children(
             h.main
               .id("content")
-              .attrs({ tabindex: "-1", "data-pagefind-body": "", "data-pagefind-weight": weights[page.part] })
+              .attrs({
+                tabindex: "-1",
+                // Of the other parts, the search knows each section or call by itself.
+                ...(page.part === "modules" ? { "data-pagefind-body": "" } : {}),
+              })
               .children(
                 h.h1(page.title),
                 page.part !== "modules" && h.p.class("manual-lead").children(page.description),

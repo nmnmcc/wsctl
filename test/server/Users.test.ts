@@ -69,6 +69,7 @@ const contactsOf = (id: CustomerId) => inquiry(ofAccount(id)(Contacts.list));
 
 const opening: AccountOpening = {
   name: "Analytical Engines",
+  reading: "",
   company: "",
   address: World.registrant.address,
   phone: null,
@@ -262,8 +263,8 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       const last = yield* make();
       yield* World.onAccount(id, EntryLinks.allow(false));
-      assert.strictEqual(yield* outcome(follow(secretOf(last))), "entry_links_off");
-      assert.strictEqual(yield* outcome(make()), "entry_links_off");
+      assert.strictEqual(yield* outcome(follow(secretOf(last))), "entry_links_refused");
+      assert.strictEqual(yield* outcome(make()), "entry_links_refused");
     }),
   );
 

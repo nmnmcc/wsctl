@@ -212,7 +212,7 @@ export const ProductFields = Html.component({
             Array.isReadonlyArrayEmpty(usual) && Array.isReadonlyArrayEmpty(all)
               ? Empty(h, { text: own.empty })
               : Panes(h, {
-                  isEarly: true,
+                  open: search.field,
                   isOffered: search.field === undefined,
                   back: { label: own.title, href: back },
                   none: own.empty,

@@ -42,8 +42,8 @@ export const support: CustomerTexts["support"] = {
     hours: (hours, rate) => `${hours} h × ${rate}`,
     dueOn: "Terminé le",
     limit: "Au plus",
-    project: (name) => `Nouveau projet « ${name} »`,
-    declineQuestion: (description) => `Refuser « ${description} »`,
+    project: (name) => `Nouveau projet « ${name} »`,
+    declineQuestion: (description) => `Refuser « ${description} »`,
     declineConsequence: "Définitif",
   },
   ticket: {

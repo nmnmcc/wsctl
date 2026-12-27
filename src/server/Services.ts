@@ -27,11 +27,13 @@ import {
 import {
   isBilledService,
   isLiveService,
+  isOpenService,
   isRunningService,
   LiveDomainStatus,
   LiveServiceStatus,
   OpenServiceStatus,
   RunningServiceStatus,
+  ServiceField,
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
@@ -39,6 +41,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
@@ -75,6 +78,7 @@ import {
   serviceName,
 } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
+import { otherHolder } from "./SharedAccounts.ts";
 import * as SshKeys from "./SshKeys.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
@@ -212,6 +216,9 @@ export const notSuspended = {
   billingPausedOn: null,
 } satisfies Values;
 
+/** What the record of a service says of its end once it goes on, or is to be set up again. Its account is deleted no more. */
+const notEnded = { terminatedOn: null, keptUntil: null } satisfies Values;
+
 /**
  * Moves all days of a service and its add-ons on by as long as its time stood still. An add-on and its service can both
  * stand still. What they share of that counts once, when the last of the two goes on.
@@ -257,15 +264,16 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   const { services } = tables;
   const isMetered = "productId" in values || "quantity" in values || "status" in values;
   const before = isMetered ? yield* known(first(writer.select().from(services).where(eq(services.id, id)))) : undefined;
-  const ofState =
+  const ofSuspension =
     values.status === undefined
       ? {}
       : values.status === "suspended"
         ? { suspendedOn: sql`coalesce(${services.suspendedOn}, ${today}::date)` }
         : notSuspended;
+  const ofEnd = values.status !== undefined && isOpenService(values.status) ? notEnded : {};
   // A package that was chosen in place of that of one product says nothing of another.
   const ofPlan = values.productId === undefined || values.productId === before?.productId ? {} : { packageName: null };
-  const next = { ...ofPlan, ...values, ...ofState };
+  const next = { ...ofPlan, ...values, ...ofSuspension, ...ofEnd };
   // Its time goes on from where it stood still.
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);
@@ -639,6 +647,7 @@ export const following = Effect.fnUntraced(function* <A, E, R>(service: Service,
 /** Changes the record of a service because staff want that, and nothing at its panel. */
 export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
   const { id, nextInvoice } = service;
+  const before = yield* Described.service(service);
   yield* following(service, update(id, values));
   if (Predicate.isNotNull(nextInvoice) && Predicate.isNotNullish(values.nextInvoice)) {
     yield* PlannedChanges.bring(id, nextInvoice, values.nextInvoice);
@@ -650,7 +659,10 @@ export const revise = Effect.fn("Services.revise")(function* (service: Service, 
       writer.update(tables.services).set({ domain }).where(eq(tables.services.parentId, id)),
     );
   }
-  yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
+  const changes = Described.differing(ServiceField.literals, before, yield* Described.service(yield* serviceFrom(id)));
+  if (Array.isReadonlyArrayNonEmpty(changes)) {
+    yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)), changes });
+  }
 });
 
 /** Decides what is done if nobody pays for a service. Its add-ons are on the same invoices, and are dealt with alike. */
@@ -678,7 +690,11 @@ export const answer = Effect.fn("Services.answer")(function* (id: ServiceId, ans
   const whose = { _tag: "Service", serviceId: id, productId: service.productId } as const;
   const changed = yield* CustomFields.answer(whose, answers, "staff");
   if (Array.isReadonlyArrayNonEmpty(changed))
-    yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
+    yield* auditAccount({
+      _tag: "ServiceEdited",
+      ...(yield* reference(service)),
+      changes: [{ field: "answers", from: null, to: null }],
+    });
 });
 
 /** A password that was filled in for a custom field of a service, for staff who need it. */
@@ -923,6 +939,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
   const { own, rest, customer, ending, first: firstPeriod, panel } = yield* details(id);
+  const other = yield* otherHolder(rest);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
@@ -957,6 +974,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
     account: yield* PanelChoices.view(rest, rest.product),
+    sharedWith: other === undefined ? null : serviceName(other),
     failedSetup: rest.status === "pending" ? yield* Failures.setupOf(id) : null,
     // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(

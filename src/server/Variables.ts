@@ -165,7 +165,9 @@ export const fonts = variable(
 
 /** A package of npm, maybe with a version, a range or a tag behind its name, or the absolute path of a directory. */
 const PluginPlace = Schema.Trim.check(
-  Schema.isPattern(/^(?:\/.+|(?:@[a-z0-9~_][\w.~-]*\/)?[a-z0-9~_][\w.~-]*(?:@[^\s@][^@]*)?)$/iu),
+  Schema.isPattern(/^(?:\/.+|(?:@[a-z0-9~_][\w.~-]*\/)?[a-z0-9~_][\w.~-]*(?:@[^\s@][^@]*)?)$/iu, {
+    expected: "a package of npm, or a folder with its whole path, such as /srv/our-bank",
+  }),
 );
 
 export const plugins = variable(

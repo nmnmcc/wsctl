@@ -47,9 +47,14 @@ export const placeOf = (what: What): string =>
     Application: ({ id }) => StaffRoute.Application.href({ params: { id } }),
   });
 
-const moods = { good: "good", failing: "bad", ending: "warn", waits: "warn", off: "quiet" } as const satisfies Readonly<
-  Record<ConnectionState, Mood>
->;
+const moods = {
+  good: "good",
+  unused: "quiet",
+  failing: "bad",
+  ending: "warn",
+  waits: "warn",
+  off: "quiet",
+} as const satisfies Readonly<Record<ConnectionState, Mood>>;
 
 /** Its state, and what the other system says if it does not work, or until when it will. */
 export const State = <M>(

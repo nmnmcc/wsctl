@@ -4,6 +4,8 @@ import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, String, Struct
 
 import * as Amount from "#domain/Amount";
 import { type CustomerId, InvoiceId } from "#domain/Ids";
+import { catalogs } from "#localization/Catalogs";
+import { disputeReason } from "#localization/Disputed";
 import { asThemselves } from "#server/Actor";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
@@ -59,10 +61,14 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
     Effect.gen(function* () {
       const { customerId, invoiceId } = yield* paid;
       yield* World.tell(disputed());
-      yield* World.tell(disputed({ state: "waits", dueBy: null }));
+      yield* World.tell(disputed({ state: "waits", dueBy: null, cause: "unauthorized" }));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("StaffDispute"), 1);
-      World.isWith(yield* disputeOf(customerId), { state: "waits", amount: 1000, strikeId: null });
+      const dispute = yield* disputeOf(customerId);
+      World.isWith(dispute, { state: "waits", amount: 1000, strikeId: null });
+      // Staff read the cause in their language, and the words of the provider only where it has none.
+      assert.strictEqual(disputeReason(catalogs.de, dispute), "Zahlung nicht autorisiert");
+      assert.strictEqual(disputeReason(catalogs.de, { ...dispute, cause: null }), "fraudulent");
       assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 1000, status: "paid" });
 
       const lost = disputed({ state: "lost", dueBy: null, fee: World.dollars(1500) });

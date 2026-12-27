@@ -103,7 +103,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
 
       yield* asked(() => main.getByRole("link", { name: "New category" }).click());
       yield* asked(() => front.getByRole("textbox", { name: "Name" }).first().fill("For staff"));
-      yield* asked(() => front.getByLabel("Only staff").check());
+      yield* asked(() => front.getByLabel("Staff only").check());
       yield* looksRight;
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* closed;
@@ -121,10 +121,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
       // Whoever deletes one with something in it says where that goes, and sees for whom that changes something.
       yield* asked(() => main.getByRole("link", { name: "Edit category: Mail", exact: true }).click());
       yield* asked(() => front.getByRole("link", { name: "Delete" }).click());
-      yield* asked(() => front.getByLabel("Contents go to").waitFor());
+      yield* asked(() => front.getByLabel("Move contents to").waitFor());
       yield* asked(() => front.getByRole("button", { name: "Delete" }).click());
       yield* asked(() => front.getByText("Required").waitFor());
-      yield* asked(() => front.getByLabel("Contents go to").selectOption({ label: "For staff" }));
+      yield* asked(() => front.getByLabel("Move contents to").selectOption({ label: "For staff" }));
       yield* asked(() => front.getByText("Effects").waitFor());
       yield* looksRight;
       yield* asked(() => front.getByRole("button", { name: "Delete" }).click());

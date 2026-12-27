@@ -76,6 +76,8 @@ export const HoldingsWork = Schema.TaggedUnion({
   NextDue: { on: CalendarDate },
   /** The last day on which services are not suspended for not paying. */
   Spare: { until: Schema.NullOr(CalendarDate) },
+  /** Whether domains are renewed by themselves. */
+  AutoRenew: { isAutomatic: Schema.Boolean },
   Panel: { work: PanelWork },
   Registrar: { work: DomainJob },
   /** Deletes the records of what has ended. */
@@ -94,6 +96,7 @@ export const HoldingsDeed = Schema.Literals([
   "Gateway",
   "ServiceStatus",
   "DomainStatus",
+  "AutoRenew",
   "Registrar",
   "Remove",
 ]);

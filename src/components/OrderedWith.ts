@@ -7,6 +7,7 @@ import type { QuoteView } from "#domain/Quotes";
 import { nameOf } from "#domain/Registrant";
 import { shownText } from "#localization/Shown";
 
+import { nameLanguageOf } from "./domain/NameLanguages.ts";
 import { PartyLines } from "./PartyLines.ts";
 import { Part } from "./Record.ts";
 import { Facts } from "./Show.ts";
@@ -42,7 +43,7 @@ export const OrderedWith = <M>(h: Html.H<M>, words: Wording, { buyer, order }: P
         about: "",
         filled: [
           [registry.whois.nameservers, Array.map(nameservers, format.host)],
-          [registry.nameLanguage, language === null ? [] : [format.language(language)]],
+          [registry.nameLanguage, language === null ? [] : [nameLanguageOf(words, language)]],
           [own.transferCode, hasTransferCode === null ? [] : [hasTransferCode ? own.given : own.missing]],
           ...answered(answers),
         ] satisfies ReadonlyArray<Filled>,

@@ -31,7 +31,7 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
   owners: Customers,
   services: Services,
 ) {
-  const { settings } = yield* Office;
+  const { now, settings } = yield* Office;
   const { catalog, taken } = ground;
   const messagesOf = Array.groupBy(
     Array.filter(readIn(files.messages), ({ internal }) => internal !== true),
@@ -61,6 +61,10 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
             : may("service", record.service, ofOwner(owner, "services", services.find)),
       });
       if (!Array.isArrayNonEmpty(said)) return yield* Result.fail([problem(null, { _tag: "Silent" })]);
+      const waits = Support.waiting(said);
+      const due = status.meaning === "resting" ? Support.closesAt(waits.lastReplyAt, department, settings) : null;
+      // It would close in the first minute here, and write to somebody who was told of nothing.
+      const isOver = due !== null && DateTime.isLessThanOrEqualTo(due, now);
       const ticket = {
         id: TicketId.make(recordId),
         departmentId: department.id,
@@ -73,12 +77,15 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
         source: Array.lastNonEmpty(said).author === "staff" ? "staff" : "web",
         language: record.language ?? owner?.language ?? settings.language,
         subject: record.subject,
-        status: status.id,
+        status: isOver ? "closed" : status.id,
         priority: record.priority ?? "medium",
-        ...Support.waiting(said),
+        ...waits,
         createdAt: Array.lastNonEmpty(said).createdAt,
       } satisfies Omit<NewTicket, "accessKey" | "number">;
-      return { value: { ticket, number: number.value }, remarks: number.remarks };
+      return {
+        value: { ticket, number: number.value },
+        remarks: [...number.remarks, ...(isOver ? [{ _tag: "Quiet" } as const] : [])],
+      };
     });
   };
 

@@ -4,6 +4,7 @@ export const account: CustomerTexts["account"] = {
   profile: {
     billing: "Rechnungsangaben",
     name: "Name",
+    nameReading: { label: "Name in Kana", hint: "Hiragana oder Katakana" },
     company: "Firma",
     phone: "Telefon",
     hasAddress: "Adresse",
@@ -16,8 +17,7 @@ export const account: CustomerTexts["account"] = {
       confirmed: "Von der Steuerbehörde bestätigt",
       unknown: "Der Steuerbehörde unbekannt; Steuern werden berechnet",
     },
-    language: "Sprache",
-    languageHint: "E-Mails, Rechnungen, Angebote",
+    language: "Sprache der E-Mails und Dokumente",
     timeZone: "Zeitzone",
     timeZoneNone: "Aus dem Browser",
     reading: "Kontakt und Sprache",
@@ -64,6 +64,7 @@ export const account: CustomerTexts["account"] = {
     consequence: "Die nächste Anmeldung dort fragt erneut",
   },
   consent: {
+    asks: (name: string, host: string) => `Anmeldung bei ${name} (${host}) mit diesem Konto`,
     sent: "Übermittelte Daten",
     id: "Kennung",
     allow: "Erlauben",
@@ -117,7 +118,8 @@ export const account: CustomerTexts["account"] = {
   person: {
     title: "Person",
     name: "Name",
-    languageHint: "Seiten und Anmelde-E-Mails",
+    language: "Sprache der Seiten",
+    languageHint: "Auch für E-Mails zur Anmeldung",
     removeTitle: "Anmeldung löschen",
     removeHint: "Name, Adresse und Passwort; nur ohne Konto",
     removeConsequence: "Endgültig",

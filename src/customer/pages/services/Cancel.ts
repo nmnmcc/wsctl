@@ -83,11 +83,15 @@ export const Cancel = Html.component({
                   end: format.day(registration.expiresOn ?? registration.nextDue),
                 },
               ]),
-        {
-          icon: "delete",
-          name: common.deletion,
-          end: format.day(addDays(kind === "immediate" || nextDue === null ? today : nextDue, service.keptFor ?? 0)),
-        },
+        service.isShared
+          ? { icon: "server", name: own.stays }
+          : {
+              icon: "delete",
+              name: common.deletion,
+              end: format.day(
+                addDays(kind === "immediate" || nextDue === null ? today : nextDue, service.keptFor ?? 0),
+              ),
+            },
       ];
 
       return Page(h, {

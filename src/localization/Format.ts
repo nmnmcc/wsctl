@@ -35,17 +35,33 @@ export interface Reader {
 export const localeOf = ({ language, region }: Pick<Reader, "language" | "region">): string =>
   region !== null ? new Intl.Locale(language, { region }).toString() : language === "en" ? "en-001" : language;
 
+/** What stands for a part of a number, such as between its groups of digits. */
+const signOf = (format: Intl.NumberFormat, type: "decimal" | "group", usual: string): string =>
+  pipe(
+    format.formatToParts(-1_234_567.5),
+    Array.findFirst((part) => part.type === type),
+    Option.match({ onNone: () => usual, onSome: ({ value }) => normalized("NFKC")(value) }),
+  );
+
+/**
+ * By whose conventions the numbers of a reader are written. English has a point in amounts nearly everywhere, but in
+ * other numbers a comma for most of Europe: beside a price of €0.09 a use of 0,402 GB would be four hundred and two. So
+ * there all of them are as the amounts are. In French the Swiss mean the difference.
+ */
+const numbering = ({ language, region }: Pick<Reader, "language" | "region">): string => {
+  const locale = localeOf({ language, region });
+  const numbers = new Intl.NumberFormat(locale);
+  const amounts = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" });
+  return language !== "en" || signOf(numbers, "decimal", ".") === signOf(amounts, "decimal", ".")
+    ? locale
+    : localeOf({ language, region: null });
+};
+
 /** Reads a number as it is written with the given separators. Groups of digits must be where groups can be. */
 const numberParser = (locale: string) => {
-  const parts = new Intl.NumberFormat(locale).formatToParts(-1_234_567.5);
-  const partOf = (type: Intl.NumberFormatPartTypes, usual: string) =>
-    pipe(
-      parts,
-      Array.findFirst((part) => part.type === type),
-      Option.match({ onNone: () => usual, onSome: ({ value }) => normalized("NFKC")(value) }),
-    );
-  const group = partOf("group", ",");
-  const decimal = partOf("decimal", ".");
+  const numbers = new Intl.NumberFormat(locale);
+  const group = signOf(numbers, "group", ",");
+  const decimal = signOf(numbers, "decimal", ".");
   const groups = /^\s|['’]/u.test(group) ? "[\\s'’]" : RegExp.escape(group);
   const pattern = new RegExp(
     `^([+-]?)((?:\\d{1,3}(?:${groups}\\d{2,3})*${groups}\\d{3})|\\d*)(?:${RegExp.escape(decimal)}(\\d*))?$`,
@@ -106,30 +122,37 @@ interface Digits {
 }
 
 const build = (reader: Reader) => {
+  const { language } = reader;
   const locale = localeOf(reader);
-  /** So many of a unit of time, in words. Few pages need them, so that nobody else waits for their making. */
-  const lasting =
-    (unit: "day" | "hour" | "month" | "year") =>
+  const counting = numbering(reader);
+  /** A number with its unit. Chinese has a space between them, as everywhere between Latin digits and its own letters. */
+  const withUnit =
+    (unit: string, options: Intl.NumberFormatOptions = { unitDisplay: "long" }) =>
     (count: number): string =>
-      new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(count);
+      String.replace(
+        /(?<=\d)(?=\p{Script=Han})/u,
+        " ",
+      )(new Intl.NumberFormat(counting, { style: "unit", unit, ...options }).format(count));
+  /** So many of a unit of time, in words. Few pages need them, so that nobody else waits for their making. */
+  const lasting = (unit: "day" | "hour" | "month" | "year") => withUnit(unit);
   const timeZone = DateTime.zoneToString(reader.timeZone);
-  const numbers = new Intl.NumberFormat(locale);
-  const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
-  const shifts = new Intl.NumberFormat(locale, {
+  const numbers = new Intl.NumberFormat(counting);
+  const percents = new Intl.NumberFormat(counting, { style: "percent", maximumFractionDigits: 3 });
+  const shifts = new Intl.NumberFormat(counting, {
     style: "percent",
     maximumFractionDigits: 1,
     signDisplay: "exceptZero",
   });
-  const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
-  const twoDigits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
-  const exact = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15, useGrouping: false });
-  const ratios = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false });
-  const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
-  const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
-  const gigabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
-  const terabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "terabyte", maximumFractionDigits: 1 });
-  const quantities = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 3 });
-  const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "long" });
+  const plain = new Intl.NumberFormat(counting, { maximumFractionDigits: 3, useGrouping: false });
+  const twoDigits = new Intl.NumberFormat(counting, { minimumIntegerDigits: 2 });
+  const exact = new Intl.NumberFormat(counting, { maximumSignificantDigits: 15, useGrouping: false });
+  const ratios = new Intl.NumberFormat(counting, { maximumSignificantDigits: 6, useGrouping: false });
+  const kilobytes = new Intl.NumberFormat(counting, { style: "unit", unit: "kilobyte" });
+  const megabytes = new Intl.NumberFormat(counting, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
+  const gigabytes = new Intl.NumberFormat(counting, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
+  const terabytes = new Intl.NumberFormat(counting, { style: "unit", unit: "terabyte", maximumFractionDigits: 1 });
+  const quantities = new Intl.NumberFormat(counting, { style: "unit", unit: "gigabyte", maximumFractionDigits: 3 });
+  const minutes = withUnit("minute");
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const times = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone });
@@ -146,14 +169,14 @@ const build = (reader: Reader) => {
   const regions = new Intl.DisplayNames(locale, { type: "region" });
   const currencies = new Intl.DisplayNames(locale, { type: "currency" });
   const collator = new Intl.Collator(locale, { numeric: true });
-  const parseNumber = numberParser(locale);
+  const parseNumber = numberParser(counting);
   /** Amounts with the sign of their currency, or without one. */
   const amounts = kept(
     50,
     ({ decimals, finer, isChange = false, isShort = false, sign }: Digits & { readonly sign: CurrencyCode | null }) =>
       `${sign} ${decimals} ${finer} ${isChange} ${isShort}`,
     ({ decimals, finer, isChange = false, isShort = false, sign }) =>
-      new Intl.NumberFormat(locale, {
+      new Intl.NumberFormat(counting, {
         signDisplay: isChange ? "exceptZero" : "auto",
         trailingZeroDisplay: isShort ? "stripIfInteger" : "auto",
         ...(sign === null ? { useGrouping: false } : { style: "currency", currency: sign }),
@@ -166,17 +189,25 @@ const build = (reader: Reader) => {
     const text = Amount.format(amount, digits.decimals + digits.finer);
     return isNumeric(text) ? amounts({ ...digits, sign }).format(text) : text;
   };
+  const dated = (day: CalendarDate.CalendarDate): string => days.format(midnight(day));
+  /** Browsers write a span in Chinese with other signs than one of its days. */
+  const span = ({ from, until }: Span): string =>
+    language === "zh-Hans" || language === "zh-Hant"
+      ? Array.join(Array.dedupe([dated(from), dated(until)]), "至")
+      : days.formatRange(midnight(from), midnight(until));
   return {
     locale,
+    /** Where the reader is, as far as that is known. */
+    region: reader.region,
     number: (value: number): string => numbers.format(value),
     /** A number with all its decimals, such as an exchange rate in a field to fill in. */
     decimal: (value: number): string => exact.format(value),
     /** What one unit of a currency is worth in another, as exactly as banks tell it. */
     exchangeRate: (value: number): string => ratios.format(value),
     /** A round number in few letters, such as 12K. Only charts need it, so that nobody else waits for its making. */
-    compact: (value: number): string => new Intl.NumberFormat(locale, { notation: "compact" }).format(value),
+    compact: (value: number): string => new Intl.NumberFormat(counting, { notation: "compact" }).format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
-    minutes: (count: number): string => minutes.format(count),
+    minutes,
     /** What is left of some minutes, as they are counted down. */
     countdown: (seconds: number): string => `${Math.trunc(seconds / 60)}:${String.padStart(2, "0")(`${seconds % 60}`)}`,
     /** Hours and minutes of work, such as 7:04, which stand below each other in a list. */
@@ -190,20 +221,16 @@ const build = (reader: Reader) => {
         // Whoever reads of an outage wants to know the minutes.
         return lists.format([
           lasting("hour")(24 * wholeDays + hours),
-          ...(wholeMinutes === 0 ? [] : [minutes.format(wholeMinutes)]),
+          ...(wholeMinutes === 0 ? [] : [minutes(wholeMinutes)]),
         ]);
       }
-      const [value, unit] =
-        millis < 1000
-          ? [millis, "millisecond"]
-          : seconds < 60
-            ? [seconds, "second"]
-            : seconds < 3600
-              ? [seconds / 60, "minute"]
-              : seconds < 2 * 86_400
-                ? [seconds / 3600, "hour"]
-                : [seconds / 86_400, "day"];
-      return new Intl.NumberFormat(locale, { style: "unit", unit, maximumFractionDigits: 1 }).format(value);
+      const rounded = { maximumFractionDigits: 1 };
+      // An answer is told in few letters, as it is compared with others. What people wait for is told in words.
+      if (seconds < 60) {
+        return millis < 1000 ? withUnit("millisecond", rounded)(millis) : withUnit("second", rounded)(seconds);
+      }
+      const [value, unit] = seconds < 3600 ? [seconds / 60, "minute"] : [seconds / 86_400, "day"];
+      return withUnit(unit, { ...rounded, unitDisplay: "long" })(value);
     },
     /** The size of a file or of many, rounded up where it is small. */
     fileSize: (bytes: number): string =>
@@ -238,17 +265,11 @@ const build = (reader: Reader) => {
     quantity: (quantity: Quantity): string => quantities.format(quantity / 1000),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
     amount: ({ amount, currency: { decimals } }: Money): string => written(amount, { decimals, finer: 0 }, null),
-    day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
+    day: dated,
     /** How long some days are, such as "30 days". */
     days: lasting("day"),
     /** How many days before or after another day something is, such as "−7 days" or "+3 days". */
-    offset: (count: number): string =>
-      new Intl.NumberFormat(locale, {
-        style: "unit",
-        unit: "day",
-        unitDisplay: "long",
-        signDisplay: "exceptZero",
-      }).format(count),
+    offset: withUnit("day", { unitDisplay: "long", signDisplay: "exceptZero" }),
     hours: lasting("hour"),
     /** How long some months are, in years if they are whole ones, such as "3 months" or "1 year". */
     months: (count: number): string => (count % 12 === 0 ? lasting("year")(count / 12) : lasting("month")(count)),
@@ -294,10 +315,9 @@ const build = (reader: Reader) => {
     monthOfYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),
     /** The first and the last day of a period. */
-    period: ({ start, end }: Period): string =>
-      days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),
+    period: ({ start, end }: Period): string => span({ from: start, until: CalendarDate.addDays(end, -1) }),
     /** The days of a span, the last included. */
-    span: ({ from, until }: Span): string => days.formatRange(midnight(from), midnight(until)),
+    span,
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
     /** A moment of which sometimes only the day is known. */
     moment: (moment: CalendarDate.CalendarDate | DateTime.Utc): string =>

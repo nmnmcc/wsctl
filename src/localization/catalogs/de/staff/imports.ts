@@ -102,6 +102,7 @@ export const imports: StaffTexts["imports"] = {
     Unexplained: ({ amount }) => `${format.money(amount)} bezahlt, ohne Zahlung in den Dateien`,
     Unallotted: ({ amount }) => `${format.money(amount)} auf keiner Rechnung`,
     NoLines: () => "Ein Posten aus der Summe gebildet",
+    Quiet: () => "Geschlossen ohne Nachricht, da zu lange ohne Antwort",
     Unbilled: ({ since }) => `Bezahlt bis ${format.day(since)}, danach Rechnung durch die tägliche Arbeit`,
   }),
 };

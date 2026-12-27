@@ -12,11 +12,23 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "外部サービス",
+    provider: "提供元",
+    data: "データ",
+    learnt: {
+      visits: "Cookie と閲覧ページ",
+      orders: "支払い済みの注文（氏名なし）",
+      person: "氏名とメールアドレス",
+    },
+    allow: "許可する",
+    decline: "拒否する",
+  },
   siteClosing: {
     title: "メンテナンス",
     start: "開始",
     end: "終了",
-    planned: (when) => `メンテナンス: ${when}`,
+    planned: (when) => `メンテナンス：${when}`,
     from: (moment) => `${moment} からメンテナンス`,
   },
   common,

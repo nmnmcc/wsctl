@@ -1,5 +1,5 @@
 /** Where someone allows another program of the operator to learn who they are, once, and goes back to it. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -112,15 +112,15 @@ export const Consent = Html.component({
               isAllowed
                 ? h.div.class("stack").children(page.title(h.h1), Going(h, { props: { request } }))
                 : h.div.class("stack").children(
-                    h.hgroup.children(page.title(h.h1), h.p(Array.join([name, address.host], " · "))),
+                    h.hgroup.children(page.title(h.h1), h.p(own.asks(name, address.host))),
                     Part(
                       h,
                       { title: own.sent },
                       Facts(h, [
-                        [own.id, h.code(claims.sub)],
                         [profile.name, claims.name ?? null],
-                        [profile.language, claims.locale === undefined ? null : endonyms[claims.locale]],
+                        [words.messages.common.language, claims.locale === undefined ? null : endonyms[claims.locale]],
                         [messages.entrance.signIn.email, claims.email ?? null],
+                        [own.id, h.code(claims.sub)],
                       ]),
                     ),
                     visit.person !== null &&

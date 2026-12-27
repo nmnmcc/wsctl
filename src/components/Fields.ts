@@ -26,6 +26,7 @@ import {
   noteOf,
   Radios,
   saying,
+  SearchInput,
   Segments,
   SelectField,
   Several,
@@ -72,6 +73,7 @@ export interface Parts<Whole> {
   readonly receives: View.Part<"div", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
   readonly sends: View.Part<"button", [next: Whole]>;
   readonly changes: View.Part<"button", [next: Whole]>;
+  readonly completes: View.Part<"textarea", [next: Whole]>;
 }
 
 export interface Labelled {
@@ -872,6 +874,25 @@ export const of = <M, Whole extends object>(
   const looking = (cell: Form.Cell<string, Whole>): string =>
     form.draft({ path: searchOf(cell), value: "", set: () => form.whole.value });
 
+  /** Narrows down what a part of the form offers, by what somebody types. That is no value of the form. */
+  const finder = (path: string, label: string) => {
+    const at = `${path}-search`;
+    const sought = form.draft({ path: at, value: "", set: () => form.whole.value });
+    return {
+      sought,
+      field: form.control(h, at, (within, tell) =>
+        SearchInput(within, {
+          // It is no part of what the form sends, and whoever presses Enter in it has not finished.
+          input: within.input.attr("form", ""),
+          label,
+          name: at,
+          value: sought,
+          onUpdate: (next) => tell(form.whole.value, { [at]: next }),
+        }),
+      ),
+    };
+  };
+
   /** A choice among so many that the server has to look for them. */
   const lookup = (
     cell: Form.Cell<string, Whole>,
@@ -879,6 +900,8 @@ export const of = <M, Whole extends object>(
       readonly found: ReadonlyArray<Offer>;
       /** What stands there as long as nothing was found. */
       readonly empty: string;
+      /** Whether what is said of the one that is chosen is still on its way. */
+      readonly isComing?: boolean;
     },
   ) => {
     const isRequired = form.isRequired(cell, "");
@@ -889,6 +912,7 @@ export const of = <M, Whole extends object>(
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
+          ...(options.isComing === undefined ? {} : { isComing: options.isComing }),
         },
         onEmit: {
           Picked: ({ value }) => tell(cell.set(value), { [searchOf(cell)]: "" }),
@@ -1257,6 +1281,7 @@ export const of = <M, Whole extends object>(
         true,
       ),
     looking,
+    finder,
     lookup,
     /** Any number of choices, which only show once somebody opens them. */
     several: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, { options, ...labelled }: Offered<A>) => {

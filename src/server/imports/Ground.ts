@@ -9,12 +9,13 @@ import type { CustomerId } from "#domain/Ids";
 import { type ImportFault, type ImportFile, ImportKind, type ImportNames } from "#domain/Imports";
 import { Language } from "#domain/Language";
 import type { Translated } from "#domain/Translated";
-import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
+import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Logins from "../Logins.ts";
 import { officeWording } from "../Operation.ts";
+import { hasAccount } from "../PanelPackages.ts";
 import { readIn, type Row, type Tables } from "./Reading.ts";
 
 /** Whether a column has one of some values, of which there can be more than a query may have parameters. */
@@ -111,7 +112,9 @@ const things = Effect.gen(function* () {
   const servers = yield* read.query.servers.findMany({
     columns: { id: true, name: true, hostname: true, module: true },
   });
-  const departments = yield* read.query.departments.findMany({ columns: { id: true, name: true, email: true } });
+  const departments = yield* read.query.departments.findMany({
+    columns: { id: true, name: true, email: true, closesAfter: true },
+  });
   const statuses = yield* read.query.ticketStatuses.findMany({ columns: { id: true, name: true, meaning: true } });
   const admins = yield* read.query.admins.findMany({ columns: { id: true, name: true, email: true } });
   const currencies = yield* read.query.currencies.findMany({
@@ -250,11 +253,7 @@ const takenBy = Effect.fnUntraced(function* (source: string, files: Tables, cust
       .select({ serverId: services.serverId, username: services.username, customerId: services.customerId })
       .from(services)
       .where(
-        and(
-          isNotNull(services.serverId),
-          oneOf(services.username, cellsOf(files.services, "username")),
-          inArray(services.status, OpenServiceStatus.literals),
-        ),
+        and(isNotNull(services.serverId), oneOf(services.username, cellsOf(files.services, "username")), hasAccount),
       ),
     numbers: read
       .select({ name: invoices.number })

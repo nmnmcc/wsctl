@@ -20,6 +20,9 @@ export const support: StaffTexts["support"] = {
     closed: "已关闭",
     all: "全部",
     pinned: "置顶",
+    unread: "未读",
+    waitsSince: (moment) => `${moment} 起等待`,
+    urgency: { high: "优先级高", low: "优先级低" },
     high: "高优先级",
     of: (name) => `${name} 的工单`,
     ofOne: "一位客户的工单",
@@ -45,6 +48,13 @@ export const support: StaffTexts["support"] = {
       merge: (tickets) => `合并 ${tickets.text} 个工单`,
       remove: (tickets) => `删除 ${tickets.text} 个工单`,
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) => `已关闭 ${tickets.text} 个工单`,
+      pinned: (tickets) => `已置顶 ${tickets.text} 个工单`,
+      unpinned: (tickets) => `已取消置顶 ${tickets.text} 个工单`,
+      changed: (tickets) => `已更改 ${tickets.text} 个工单`,
+    },
     mergeHint: "保留最早的工单及其编号",
     block: (senders) => `屏蔽 ${senders.text} 个发件人`,
     everyone: "全部工单",
@@ -59,6 +69,7 @@ export const support: StaffTexts["support"] = {
     message: "消息",
     priority: "优先级",
     send: "发送",
+    isMailed: "通过邮件发送消息",
   },
   ticket: {
     recipient: "收件人",
@@ -82,7 +93,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `移除标签“${tag}”`,
     describe: "编辑主题",
     about: "详细信息",
-    ofMessage: (name: string): string => `${name}的消息`,
+    ofMessage: (name: string, number: string): string => `${name}的第 ${number} 条消息`,
     give: {
       question: "转交工单",
       consequence: "之后无法再查看此工单；未发送的内容会丢失",

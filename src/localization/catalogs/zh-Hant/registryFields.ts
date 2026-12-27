@@ -33,7 +33,7 @@ export const registryFields: RegistryFieldWords = {
   },
   eu_delete_policy: {
     name: "同意續費和刪除條款",
-    description: "未啟用自動續約時，須在到期前且在到期當月 20 日前續約，否則由註冊商刪除",
+    description: "未啟用自動續費時，須在到期前且在到期當月 20 日前續費，否則由註冊商刪除",
   },
   eu_language: {
     name: "爭議語言",

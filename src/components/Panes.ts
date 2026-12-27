@@ -8,8 +8,8 @@ import { GoingOn } from "./GoingOn.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Empty } from "./Show.ts";
 
-/** Where a list that needs little room has its entries beside it. */
-export const early = "(width >= 840px)";
+/** Where there is room for a list and one of its entries. */
+export const beside = "(width >= 52.5rem)";
 
 /** Shows another entry beside the list. The way back leads out of the list, and not through all that was looked at. */
 export const opening = (id: string) => PatchAddress.make({ patch: { open: id }, isStep: false }).pipe(Command.asNoop);
@@ -45,9 +45,6 @@ export const opensBeside = <M>(link: Html.H<M>["a"], opened: () => M) =>
     { preventDefault: true },
   );
 
-/** Where every other list has them. */
-const late = "(width >= 1200px)";
-
 const Message = UiSchema.TaggedEnum({ Measured: { isWide: Schema.Boolean } });
 
 /**
@@ -56,16 +53,13 @@ const Message = UiSchema.TaggedEnum({ Measured: { isWide: Schema.Boolean } });
  */
 const Room = Html.component({
   name: "Room",
-  props: Schema.Struct({ query: Schema.Literals([early, late]) }),
   model: Schema.Struct({ isWide: Schema.Boolean }),
   message: Message,
   reads: { going: GoingOn },
 }).make({
   init: () => ({ isWide: false }),
   update: { Measured: (_, { isWide }) => ({ isWide }) },
-  subscriptions: ({ props: { query } }) => [
-    HtmlSubscription.onMediaQuery(query, (isWide) => Message.Measured({ isWide })),
-  ],
+  subscriptions: () => [HtmlSubscription.onMediaQuery(beside, (isWide) => Message.Measured({ isWide }))],
   parts: (p, { isWide }) => ({ isWide, isOld: p.reads.going.leaving !== "nothing" }),
 });
 
@@ -75,22 +69,22 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
   {
     back,
     entry,
-    isEarly = false,
     isOffered,
     isSlim = false,
     list,
     none,
+    open,
   }: {
     readonly list: (isWide: boolean) => L;
     /** The entry that is open, if there is one. */
     readonly entry: E | null;
+    /** Which one that is. Another one begins at its top, however far the last one was read. */
+    readonly open: string | null | undefined;
     /**
      * Nobody has opened the entry: it stands beside the list, and where there is no room for both the list is there. It
      * is not even asked for while it may be the one that was just taken away.
      */
     readonly isOffered: boolean;
-    /** Whether they are beside each other in a window of medium width already, with a list that needs little of it. */
-    readonly isEarly?: boolean;
     /** Whether the list needs so little of it that an entry can have two columns itself. */
     readonly isSlim?: boolean;
     /** Leads to the list again where it is not there any more. */
@@ -100,27 +94,24 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
   },
 ) =>
   Room(h, {
-    props: { query: isEarly ? early : late },
     view: ({ isOld, isWide }) =>
-      h.div
-        .class("panes", isEarly && "panes-early", isSlim && "panes-slim", entry !== null && !isOffered && "panes-open")
-        .children(
-          h.div.class("pane-list").children(list(isWide)),
-          entry === null || (isOffered && isOld)
-            ? h.div
-                .key("none")
-                .class("pane-entry pane-none")
-                .children(none !== undefined && Empty(h, { text: none }))
-            : h.div
-                .key("entry")
-                .class("pane-entry", isOffered && "pane-none")
-                // It can be longer than the window, and is scrolled by itself then, with the keys as well.
-                .attr("tabindex", isEarly ? undefined : "0")
-                .children(
-                  h.div
-                    .class("pane-back")
-                    .children(LinkButton(h, { label: back.label, icon: "left", look: "text", href: back.href })),
-                  entry,
-                ),
-        ),
+      h.div.class("panes", isSlim && "panes-slim", entry !== null && !isOffered && "panes-open").children(
+        h.div.class("pane-list").children(list(isWide)),
+        entry === null || (isOffered && isOld)
+          ? h.div
+              .key("none")
+              .class("pane-entry pane-none")
+              .children(none !== undefined && Empty(h, { text: none }))
+          : h.div
+              .key(`open:${open}`)
+              .class("pane-entry", isOffered && "pane-none")
+              // It can be longer than the window, and is scrolled by itself then, with the keys as well.
+              .attr("tabindex", isWide ? "0" : undefined)
+              .children(
+                h.div
+                  .class("pane-back")
+                  .children(LinkButton(h, { label: back.label, icon: "left", look: "text", href: back.href })),
+                entry,
+              ),
+      ),
   });

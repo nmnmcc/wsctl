@@ -118,6 +118,8 @@ export const Ability = Schema.Literals([
   "removal",
   /** Gets a domain back that the registry is about to delete. */
   "restore",
+  /** Tells which domains the operator has there. */
+  "inventory",
   /** Tells what the operator pays. */
   "prices",
   /** Sells names for which the registry wants more, and tells how much. */
@@ -271,18 +273,18 @@ export const Means = Schema.Literals(["transfer", "online", "card", "debit"]);
 export type Means = typeof Means.Type;
 
 /** What a plugin brings. */
-export const ModuleKind = Schema.Literals(["gateway", "authority", "panel", "registrar", "accessPoint"]);
+export const ModuleKind = Schema.Literals(["gateway", "authority", "panel", "registrar", "accessPoint", "connector"]);
 export type ModuleKind = typeof ModuleKind.Type;
 
 /** The kinds at which the operator has an account, whose settings are kept. A panel has servers instead. */
-export const AccountKind = ModuleKind.pick(["gateway", "authority", "registrar", "accessPoint"]);
+export const AccountKind = ModuleKind.pick(["gateway", "authority", "registrar", "accessPoint", "connector"]);
 export type AccountKind = typeof AccountKind.Type;
 
 /** A module of a plugin as pages name it: what it is, and what it is called in every language. */
 export const Named = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
-  Schema.Struct({ kind: ModuleKind.pick(["authority", "panel", "accessPoint"]), label: Words }),
+  Schema.Struct({ kind: ModuleKind.pick(["authority", "panel", "accessPoint", "connector"]), label: Words }),
 ]);
 export type Named = typeof Named.Type;
 

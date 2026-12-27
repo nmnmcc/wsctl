@@ -13,7 +13,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import { codeOf, TimelineView } from "#domain/Logs";
-import type { Matter } from "#domain/Matter";
+import { type Matter, relatedIn } from "#domain/Matter";
 import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
@@ -73,13 +73,15 @@ export const LogEntry = Html.component({
           { title, more: Copyable(h, { key: title, props: { text: content, isAlone: true } }) },
           h.pre.class("card").children(content),
         );
-      const objects = (matters: ReadonlyArray<Matter>) =>
-        h.span.class("row").children(
-          ...Array.map(matters, (matter) => {
-            const { href, tag } = pageOf(matter);
-            return h.span.key(matter.id).children(link(tag, href, titles[tag]));
-          }),
-        );
+      const about = (matters: ReadonlyArray<Matter>) =>
+        Array.isReadonlyArrayEmpty(matters)
+          ? null
+          : h.span.class("row").children(
+              ...Array.map(matters, (matter) => {
+                const { href, tag } = pageOf(matter);
+                return h.span.key(matter.id).children(link(tag, href, titles[tag]));
+              }),
+            );
 
       const ofCustomer = ({ customer }: Pick<TimelineView, "customer">) =>
         [titles.Customer, customer === null ? null : CustomerLink(h, words, visit, customer)] as const;
@@ -105,6 +107,7 @@ export const LogEntry = Html.component({
                 ? null
                 : link("User", StaffRoute.User.href({ params: { id: entry.person.id } }), entry.person.name),
             ],
+            [own.daily.subject, about(relatedIn(entry.activity))],
             [own.address, entry.ip],
           ]),
         Call: (entry) => {
@@ -118,7 +121,7 @@ export const LogEntry = Html.component({
                 onSome: ({ href, tag }) => link(tag, href, name),
               }),
             ],
-            [own.daily.subject, Array.isReadonlyArrayEmpty(entry.matters) ? null : objects(entry.matters)],
+            [own.daily.subject, about(entry.matters)],
             [calls.took, entry.took === null ? null : format.duration(Duration.millis(entry.took))],
           ]);
         },

@@ -29,7 +29,17 @@ import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import type { Jobs } from "./Jobs.ts";
-import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  asked,
+  auditAccount,
+  first,
+  known,
+  type Newsdesk,
+  Office,
+  officeWording,
+} from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 
@@ -97,6 +107,13 @@ export class Delivery extends Context.Service<
 export const TellsOfPaid = Context.Reference<boolean>("wsctl/server/Ledger/TellsOfPaid", { defaultValue: () => true });
 
 export const refuse = (rule: Rule) => Effect.fail(new Refused({ rule }));
+
+/** Money has moved by today at the latest, where the company is. Elsewhere it may be tomorrow already. */
+export const notAhead = Effect.fnUntraced(function* (paidOn: CalendarDate) {
+  const { today } = yield* Office;
+  const { format } = yield* officeWording;
+  return paidOn > today ? yield* new Refused({ rule: "payment_in_future", detail: format.day(today) }) : undefined;
+});
 
 /** What an invoice is called before and after it has a number. */
 export const nameOf = (invoice: Pick<Invoice, "id" | "number">): string => invoice.number ?? `(${invoice.id})`;
@@ -427,7 +444,7 @@ const enter = Effect.fn("Ledger.enter")(function* ({
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  if (paidOn !== undefined && paidOn > today) return yield* refuse("payment_in_future");
+  if (paidOn !== undefined) yield* notAhead(paidOn);
   return yield* known(
     first(
       writer

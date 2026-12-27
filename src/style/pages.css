@@ -14,7 +14,7 @@
 }
 
 /* What stays in view beside a form: what the settings do, and what they change. */
-@media (width >= 1200px) {
+@media (width >= 75rem) {
   .stays {
     position: sticky;
     inset-block-start: calc(var(--bar) + var(--gap-l));
@@ -68,7 +68,7 @@
 .rights .unfold > .rights-single {
   padding-block-start: 0.75rem;
 }
-@media (width < 900px) {
+@media (width < 56.25rem) {
   .rights {
     &,
     & > tbody {
@@ -140,7 +140,7 @@
     color: var(--ink);
     font-weight: 700;
   }
-  @media (width < 600px) {
+  @media (width < 37.5rem) {
     gap: var(--gap-s);
     font: 400 var(--size-14) var(--face);
   }
@@ -249,7 +249,7 @@
   inset-inline-end: 0;
   opacity: 0;
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .mail-value {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 2.5rem;
 
@@ -280,7 +280,7 @@
 .mail-beside .form {
   max-inline-size: none;
 }
-@media (width >= 1200px) {
+@media (width >= 75rem) {
   .mail-beside {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -369,7 +369,7 @@
   margin-inline-end: 0.5rem;
 }
 /* A month needs more room beside what the chosen day has than most pages do. */
-@media (width >= 1200px) {
+@media (width >= 75rem) {
   .beside:has(> * > .calendar) {
     grid-template-columns: minmax(0, 1fr) 17.25rem;
   }
@@ -590,7 +590,7 @@
 .calendar-days {
   display: none;
 }
-@media (width < 840px) {
+@media (width < 52.5rem) {
   .calendar:has(.calendar-week) {
     display: none;
   }
@@ -600,7 +600,7 @@
   }
 }
 /* A day has no room for words there. A mark for each of its first entries is enough, as the chosen day tells the rest. */
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .calendar-steps {
     margin: 0;
 
@@ -737,7 +737,7 @@
   }
 }
 /* What others have written meanwhile stands beside what was not sent. */
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .overtaken .beside,
   .overtaken .beside > .stack {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -873,7 +873,7 @@ fieldset:has([value="sharp"]) > .radios {
     pointer-events: none;
   }
 }
-@media (width >= 1440px) {
+@media (width >= 90rem) {
   .preview-beside {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
@@ -886,7 +886,7 @@ fieldset:has([value="sharp"]) > .radios {
   gap: var(--sections) var(--between);
   align-items: start;
 
-  @media (width >= 1000px) {
+  @media (width >= 62.5rem) {
     grid-template-columns: minmax(0, 23.625rem) minmax(0, 1fr);
 
     & > .page-parts {
@@ -1005,7 +1005,7 @@ fieldset:has([value="sharp"]) > .radios {
     inline-size: 100%;
   }
 }
-@media (width >= 840px) {
+@media (width >= 52.5rem) {
   .scanned {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -1051,7 +1051,7 @@ fieldset:has([value="sharp"]) > .radios {
 .part:empty {
   display: none;
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .parts {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1158,7 +1158,7 @@ fieldset:has([value="sharp"]) > .radios {
 .compared-price {
   font: 700 var(--size-32) var(--face);
 }
-@media (width < 840px) {
+@media (width < 52.5rem) {
   .compared {
     display: block;
 
@@ -1249,7 +1249,7 @@ fieldset:has([value="sharp"]) > .radios {
   display: grid;
   gap: 1rem 1.5rem;
 
-  @media (width >= 840px) {
+  @media (width >= 52.5rem) {
     grid-template-columns: 13rem minmax(0, 1fr);
   }
 }
@@ -1263,7 +1263,7 @@ fieldset:has([value="sharp"]) > .radios {
   & > h2 {
     font: 700 var(--size-20) var(--face);
   }
-  @media (width >= 840px) {
+  @media (width >= 52.5rem) {
     display: grid;
     align-content: start;
     justify-items: start;
@@ -1274,7 +1274,7 @@ fieldset:has([value="sharp"]) > .radios {
   display: grid;
   gap: var(--gap-m) 1.5rem;
 
-  @media (width >= 600px) {
+  @media (width >= 37.5rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   & :is(.stack, .columns) {
@@ -1373,10 +1373,10 @@ fieldset:has([value="sharp"]) > .radios {
   gap: 1rem;
 }
 .form-beside:has(> .order-sum, > .form-rest) {
-  @media (width >= 1100px) {
+  @media (width >= 68.75rem) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
-  @media (width >= 600px) {
+  @media (width >= 37.5rem) {
     & > .form-rest > :last-child {
       grid-area: 1 / 2 / span 2;
     }
@@ -1395,12 +1395,12 @@ fieldset:has([value="sharp"]) > .radios {
   gap: var(--sections) var(--between);
   align-items: start;
 }
-@media (width >= 1100px) {
+@media (width >= 68.75rem) {
   .form-effect {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
-@media (width >= 600px) {
+@media (width >= 37.5rem) {
   .form-beside {
     grid-template-columns: minmax(0, 1fr) clamp(14rem, 33%, 25rem);
   }
@@ -1414,7 +1414,7 @@ fieldset:has([value="sharp"]) > .radios {
     padding-inline: 1rem;
   }
 }
-@media (width < 600px) {
+@media (width < 37.5rem) {
   .sum {
     display: contents;
   }
@@ -1475,52 +1475,48 @@ fieldset:has([value="sharp"]) > .radios {
     }
   }
 }
-/* The prices of all extensions stay beside each other on a narrow screen, with their terms in a line below. */
+/*
+ * The prices of all extensions stay beside each other on a narrow screen, in columns that are as wide as the words of their heads,
+ * with the terms in lines below.
+ */
 @container list (width < 40em) {
   .extension-list .list {
-    &,
-    & :is(thead, tbody) {
-      display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+
+    & :is(thead, tbody, tr) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
     }
     & tr {
-      display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
-      gap: 0.25rem 0;
+      gap: 0.25rem 0.5rem;
       padding: 0.75rem 1rem;
     }
     & :is(th, td) {
-      flex: 0 0 19%;
       min-inline-size: 0;
       padding: 0;
       font-size: 0.875rem;
       white-space: normal;
     }
-    & :is(th, td):first-child {
-      flex-basis: 24%;
-    }
-    & :is(th, td):nth-child(n + 6) {
-      flex: none;
-      padding-inline-end: 1rem;
+    /* Terms say themselves what they are, and two of them share a line. */
+    & td:nth-child(n + 5) {
+      grid-column: span 2;
       color: var(--dim);
+      text-align: start;
     }
     & thead tr {
       align-items: end;
     }
     & thead th {
-      padding-inline-start: 0.375rem;
       font: 700 var(--size-12) var(--face);
       background: none;
-      hyphens: auto;
-      overflow-wrap: anywhere;
     }
-    & thead th:first-child {
-      padding-inline-start: 0;
-    }
-    & thead th:nth-child(n + 6) {
+    & thead th:nth-child(n + 5) {
       display: none;
     }
-    & td:is(:nth-child(6), :nth-child(8))::before {
+    & td:is(:nth-child(5), :nth-child(6), :nth-child(8))::before {
       content: attr(data-name) " ";
     }
   }
@@ -1551,7 +1547,7 @@ fieldset:has([value="sharp"]) > .radios {
       background: var(--main-press);
     }
   }
-  @media (width < 600px) {
+  @media (width < 37.5rem) {
     & > .box {
       block-size: 3.5rem;
       font: 400 var(--size-16) var(--face);
@@ -1566,7 +1562,7 @@ fieldset:has([value="sharp"]) > .radios {
 .shelves {
   display: none;
 
-  @media (width >= 840px) {
+  @media (width >= 52.5rem) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
     gap: var(--sections) var(--between);
@@ -1580,7 +1576,7 @@ fieldset:has([value="sharp"]) > .radios {
   gap: var(--between);
   align-items: start;
 
-  @media (width >= 840px) {
+  @media (width >= 52.5rem) {
     grid-template-columns: clamp(14rem, 26%, 22.25rem) minmax(0, 1fr);
   }
   & > nav {
@@ -1624,7 +1620,7 @@ fieldset:has([value="sharp"]) > .radios {
     max-inline-size: var(--measure);
     overflow-wrap: anywhere;
   }
-  @media (width < 600px) {
+  @media (width < 37.5rem) {
     grid-template-columns: 1fr;
   }
 }
@@ -1653,7 +1649,7 @@ fieldset:has([value="sharp"]) > .radios {
   display: grid;
   gap: var(--gap-l) 2.5rem;
 
-  @media (width >= 840px) {
+  @media (width >= 52.5rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1714,7 +1710,7 @@ fieldset:has([value="sharp"]) > .radios {
   & > time {
     color: var(--dim);
   }
-  @media (width >= 840px) {
+  @media (width >= 52.5rem) {
     grid-template-columns: 12rem minmax(0, 1fr);
 
     & > h3 ~ * {
@@ -1741,6 +1737,21 @@ fieldset:has([value="sharp"]) > .radios {
     grid-column: 1 / -1;
   }
 }
+/* What is said of each thing that is entered: four fields in a row, of which the price is the shortest. */
+@container list (width >= 40em) {
+  .entering .cell-field {
+    max-inline-size: 9.5rem;
+  }
+  .entering td:last-child .cell-field {
+    max-inline-size: 9rem;
+  }
+}
+@container list (width < 40em) {
+  .entering .cell-field {
+    max-inline-size: none;
+  }
+}
+
 /* What an invoice gets of some money. An amount is short, and the names beside it are not. */
 .cell-share {
   max-inline-size: 9rem;

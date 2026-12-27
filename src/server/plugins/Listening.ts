@@ -1,18 +1,44 @@
-/** Tells a plugin of what happened, after it happened: as a job, which is tried again as any other. */
-import { Effect } from "effect";
+/**
+ * Tells a plugin of what happened, after it happened: as a job, which is tried
+ * again as any other. How it went stands in the log of calls, so that a plugin
+ * that fails is seen to do so while it is told again, whatever it fails with.
+ */
+import { Array, Cause, Duration, Effect, Option, Schema } from "effect";
 
+import { Refused } from "#domain/Errors";
 import type { ActivityId } from "#domain/Ids";
 import type { ModuleName } from "#domain/Modules";
 
 import { Database } from "../database/Database.ts";
 import * as Modules from "../Modules.ts";
+import { unreachable } from "../modules/ModuleError.ts";
 import { asked, inquiry } from "../Operation.ts";
-import { Listeners } from "./Loader.ts";
+import { type Listener, Listeners } from "./Loader.ts";
 
-/** Has a plugin hear of an activity. One that is switched off, or gone since, hears nothing. */
-export const hear = Effect.fn("Listening.hear")(function* (plugin: ModuleName, id: ActivityId) {
-  const listener = (yield* Listeners).get(plugin);
-  if (listener === undefined || !(yield* Modules.isOn(plugin))) return;
+/** How long a plugin may take for one activity. One that does not come to an end holds up the others until then. */
+const patience = Duration.minutes(2);
+
+const isRefused = Schema.is(Refused);
+
+/** What staff read of a failure. Nothing that a listener fails with is meant for anybody else, not even a rule of wsctl. */
+const saidOf = (cause: Cause.Cause<unknown>): string => {
+  const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+  return isRefused(error)
+    ? `Refused: ${Array.join(error.detail === undefined ? [error.rule] : [error.rule, error.detail], ", ")}`
+    : (Modules.answerIn(cause) ?? "Fault: it stopped by itself");
+};
+
+/** What listens by that name, if it is on: a plugin by itself, or a connector with the settings that staff gave it. */
+const listenerOf = Effect.fnUntraced(function* (name: ModuleName) {
+  const listener = (yield* Listeners).get(name);
+  if (listener === undefined) return yield* Modules.connector(name);
+  return (yield* Modules.isOn(name)) ? Option.some(listener) : Option.none();
+});
+
+/** Has a plugin or a connector hear of an activity. One that is switched off, or gone since, hears nothing. */
+export const hear = Effect.fn("Listening.hear")(function* (name: ModuleName, id: ActivityId) {
+  const listener: Option.Option<Pick<Listener, "hear">> = yield* listenerOf(name);
+  if (Option.isNone(listener)) return;
   const { read } = yield* Database;
   const {
     activity,
@@ -34,5 +60,17 @@ export const hear = Effect.fn("Listening.hear")(function* (plugin: ModuleName, i
       }),
     ),
   );
-  if (activity._tag !== "HookTested") yield* listener.hear({ ...entry, activity, at });
+  if (activity._tag === "HookTested") return;
+  yield* listener.value.hear({ ...entry, activity, at }).pipe(
+    Effect.timeoutOrElse({
+      duration: patience,
+      orElse: () => unreachable("The plugin did not come to an end within two minutes."),
+    }),
+    Effect.withSpan("Plugin.hear", { attributes: { plugin: name, activity: activity._tag } }),
+    Modules.noted(
+      { module: name, action: "hear", request: activity._tag },
+      { customerId: entry.customerId, matters: [] },
+      saidOf,
+    ),
+  );
 });

@@ -77,6 +77,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -285,10 +286,15 @@ export const written = ({
 const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, answered: ReadonlyArray<string>) {
   const { customer } = yield* Account;
   const isNew = (fact: keyof CustomerFacts) => after[fact] !== undefined && !Equal.equals(after[fact], customer[fact]);
-  const parts = Array.filter(ProfilePart.literals, (part) =>
-    part === "answers" ? Array.isReadonlyArrayNonEmpty(answered) : isNew(part),
-  );
-  if (Array.isReadonlyArrayNonEmpty(parts)) yield* auditAccount({ _tag: "ProfileChanged", parts });
+  const changes = [
+    ...Described.differing(
+      ProfilePart.literals,
+      yield* Described.customer(customer),
+      yield* Described.customer({ ...customer, ...after }),
+    ),
+    ...(Array.isReadonlyArrayNonEmpty(answered) ? [{ field: "answers" as const, from: null, to: null }] : []),
+  ];
+  if (Array.isReadonlyArrayNonEmpty(changes)) yield* auditAccount({ _tag: "ProfileChanged", changes });
   const { entryLinks, language = customer.language, marketing = customer.marketing } = after;
   if (isNew("receiving")) yield* auditAccount({ _tag: "ReceivingChosen" });
   if (entryLinks !== undefined && isNew("entryLinks")) {
@@ -441,6 +447,7 @@ export const view = Effect.gen(function* () {
   return {
     ...Struct.pick(customer, [
       "name",
+      "reading",
       "company",
       "address",
       "phone",
@@ -737,7 +744,8 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
       .where(and(seesHoldings, eq(table.customerId, customers.id), isLive));
   const nextDue = sql`least(${nextOf(services, running)}, ${nextOf(domains, held)})`;
   const order = ordered(CustomerOrder, filter, customers.id, {
-    name: customers.name,
+    // A name in Japanese has its place by how it is read.
+    name: sql`coalesce(nullif(${customers.reading}, ''), ${customers.name})`,
     // Whoever has nothing to pay again comes after all others.
     nextDue: sql`coalesce(extract(epoch from ${nextDue}), 1e12)`,
     // Whoever has never come in is away the longest.

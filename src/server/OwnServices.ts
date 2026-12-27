@@ -34,6 +34,7 @@ import * as Provisioning from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
 import { itemTaxable, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { otherHolder } from "./SharedAccounts.ts";
 import * as Taxes from "./Taxes.ts";
 
 interface Wanted extends ServiceFilter {
@@ -270,6 +271,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     orderBy: { id: "asc" },
   });
   const unpaid = yield* Services.unpaidLines(id);
+  const isShared = (yield* otherHolder(service)) !== undefined;
   const plan = (yield* Services.productOf(service)) ?? null;
   const systems = yield* PanelChoices.systemsAmong(service.choices, plan);
   const [chosen, others] = Array.partition(service.choices, (choice) =>
@@ -293,11 +295,13 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
       on === null ? [] : [{ on, product: product.name, ...change }],
     ),
     suspendedOn: service.suspendedOn,
-    deletedOn:
-      service.keptUntil ??
-      (request === undefined
-        ? yield* deletionOf(service, unpaid)
-        : CalendarDate.addDays(request.endsOn, own.keptFor ?? 0)),
+    isShared,
+    deletedOn: isShared
+      ? null
+      : (service.keptUntil ??
+        (request === undefined
+          ? yield* deletionOf(service, unpaid)
+          : CalendarDate.addDays(request.endsOn, own.keptFor ?? 0))),
     owed: mayAccess(session, "billing") ? yield* owedFirst(service, unpaid) : null,
     cancellation:
       request === undefined ? null : { ...endingOf(request), reason: request.reason, askedAt: request.createdAt },

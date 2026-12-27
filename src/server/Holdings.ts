@@ -37,6 +37,7 @@ import * as Provisioning from "./Provisioning.ts";
 import { itemName, ofCustomer, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import { hasOneUser } from "./SharedAccounts.ts";
 import { colleague, seenBy } from "./Support.ts";
 
 const { domainOffers, passes, projects, services, tickets } = tables;
@@ -64,7 +65,7 @@ const leavingService = Effect.fnUntraced(function* (id: ServiceId) {
   if (!isLiveService(service.status)) return yield* refuse("service_not_active");
   const all = [service, ...(yield* Services.addonsOf(id))];
   // Whoever gets the user of a customer gets into all that this customer has there.
-  const shared = yield* Effect.forEach(all, Provisioning.hasOneUser);
+  const shared = yield* Effect.forEach(all, hasOneUser);
   if (Array.some(shared, (isShared) => isShared)) return yield* refuse("handover_one_user");
   const unpaid = yield* Effect.forEach(all, (one) =>
     Effect.map(Services.unpaidLines(one.id), (lines) => ({ one, lines })),

@@ -9,7 +9,7 @@ import type { Fields } from "#components/Fields";
 import { at, type Cell } from "#components/Form";
 import { Icon } from "#components/Icon";
 import { dialled } from "#components/Phone";
-import { currencies } from "#components/Profile";
+import { currencies, ReadingField } from "#components/Profile";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { AccountOpening } from "#domain/Accounts";
@@ -22,6 +22,7 @@ import type { TaxIdState } from "#domain/TaxId";
 import { Line } from "#domain/Text";
 import type { ProfileField } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { taxIdField } from "#localization/TaxId";
 
 /** What a form asks for an account. Only whoever says that it is for a company is asked for its name. */
 export const OpeningInput = reachable(
@@ -64,6 +65,7 @@ export const beginningOf = (
     Array.findFirst(site.currencies, (currency) => currency.code === code);
   return {
     name,
+    reading: "",
     company: demands(site, "company") ? "" : null,
     // No country is proposed that the browser does not tell, as people may not notice that it is wrong.
     address: demands(site, "address") ? blankAddress(country) : { country: country ?? "", area: "" },
@@ -134,6 +136,7 @@ export const PersonFields = <M, Whole extends object, C extends View.Children<M>
   const { address, phone } = account.value;
   return h.div.class("stack").children(
     fields.text(at(account, "name"), { label: profile.name, autocomplete: "name" }),
+    ReadingField(fields, at(account, "reading"), address, profile.nameReading),
     place,
     demands(site, "phone") &&
       fields.optionalText(at(account, "phone"), {
@@ -195,8 +198,8 @@ export const CompanyFields = <M, Whole extends object>(
             }),
         },
         {
-          label: profile.taxId,
-          hint: known === null ? profile.taxIdHint : profile.taxIdState[known],
+          ...taxIdField(account.value.address.country, { label: profile.taxId, hint: profile.taxIdHint }),
+          ...(known === null ? {} : { hint: profile.taxIdState[known] }),
           isDemanded,
         },
       ),

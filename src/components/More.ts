@@ -169,7 +169,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
       /** How many of the entries that are possible, from the first, are buttons beside the menu. */
       shown: Schema.optionalKey(Schema.Int),
       /** What the menu is about, if there are several on a page, such as one in each line of a list. */
-      label: Schema.optionalKey(Schema.String),
+      about: Schema.optionalKey(Schema.String),
     }),
     model: Schema.Struct({
       /** What was picked, and is asked for once more. */
@@ -199,7 +199,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
           Option.match(doneBy(entries, which), {
             onNone: () => pursued(null),
             onSome: ({ doubt, label }) =>
-              doubt === undefined ? pursued(label, $.props.label) : pursued(doubt.question),
+              doubt === undefined ? pursued(label, $.props.about) : pursued(doubt.question),
           });
         const picked = (which: string) =>
           Option.exists(doneBy(entries, which), ({ doubt }) => doubt !== undefined)
@@ -251,7 +251,9 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
       },
       view: (h, { asked, doing: now }) => {
         const { rights, words } = h.reads;
-        const { label = words.messages.common.more, shown = 0 } = h.props;
+        const { common } = words.messages;
+        const { about: thing, shown = 0 } = h.props;
+        const label = thing === undefined ? common.more : common.about(common.more, thing);
         const entries = allowed(h.props.entries, rights.may);
         if (Array.isReadonlyArrayEmpty(entries)) return h.span.attr("hidden", "");
         const inQuestion = Option.flatMap(

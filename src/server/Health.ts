@@ -22,6 +22,7 @@ import { isTwoStep } from "./Logins.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { first, known, Office } from "./Operation.ts";
+import * as SealedSecrets from "./SealedSecrets.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
 
@@ -169,7 +170,9 @@ const looked = Effect.gen(function* () {
   const disk = yield* footing.disk;
   const lead = Math.round(Math.abs(yield* footing.clockLead));
   const { senders, server } = yield* post;
+  const secrets = yield* SealedSecrets.lost;
   const found: Looked = {
+    SecretsLost: Array.isReadonlyArrayNonEmpty(secrets) ? [{ _tag: "SecretsLost", secrets }] : [],
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,

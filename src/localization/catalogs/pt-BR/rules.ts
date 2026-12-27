@@ -213,7 +213,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Só uma fatura por pagamento",
   nothing_to_invoice: "Nada a faturar",
   link_expired: "Link expirado ou já usado",
-  entry_links_off: "Links de acesso desativados para esta conta",
+  entry_links_off: "Links de acesso desativados para todos os clientes (Configurações → Acesso e segurança)",
+  entry_links_refused: "Links de acesso não permitidos pelo cliente para esta conta",
   sign_in_expired: "Acesso expirado ou iniciado em outro navegador",
   not_let_in: "Ainda não autorizado, ou tarde demais",
   elsewhere_failed: "Identidade não confirmada pelo serviço",
@@ -221,12 +222,15 @@ export const rule: Messages["rule"] = {
   application_unknown: "Aplicativo não configurado aqui ou endereço de retorno não registrado",
   phone_pin_off: "PINs de telefone desativados",
   phone_pin_wrong: "PIN de telefone incorreto",
-  module_refused: "Recusado pelo painel, registrador, provedor de pagamento, servidor de e-mail ou armazenamento",
+  module_refused:
+    "Recusado pelo painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema",
   module_settings_incomplete: "Falta uma configuração ou chave secreta",
   module_unavailable: "Sem suporte do painel, registrador, servidor de e-mail ou armazenamento",
-  module_unreachable: "Painel, registrador, provedor de pagamento, servidor de e-mail ou armazenamento inacessível",
+  module_unreachable:
+    "Painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema inacessível",
   plugin_refused: "Recusado por um plugin; nada alterado",
   hook_not_encrypted: "Endereço sem https://",
+  hook_out_of_reach: "Endereço fora da internet e não incluído em WSCTL_REACHABLE_NETWORKS",
   only_staff: "Só a equipe pode fazer isto",
   number_given: "Número não maior que o último usado",
   numbers_alike: "Mesmo formato de número em dois tipos de documento",
@@ -257,7 +261,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "Pagamento recusado",
   payment_by_processor: "Pagamento informado pelo provedor de pagamento; só a anotação pode mudar",
   payment_handed_over: "Pagamento já entregue à contabilidade; só a anotação pode mudar",
-  payment_in_future: "Data do pagamento no futuro",
+  payment_in_future: "Data do pagamento posterior a hoje",
   payment_refunded: "Parte do pagamento foi reembolsada; o valor é definitivo",
   payment_without_reference: "Falta a referência do banco ou do provedor de pagamento",
   payment_under_way: "Pagamento desta fatura já em andamento",
@@ -317,6 +321,7 @@ export const rule: Messages["rule"] = {
   registration_closed: "Criação de contas fechada",
   registration_with_order: "Conta nova só junto com um pedido",
   second_step_demanded: "Segunda etapa obrigatória; nenhuma outra configurada",
+  secret_lost: "Segredo guardado ilegível; a ser informado de novo",
   second_step_missing: "Acesso em duas etapas não configurado",
   second_step_first: "Acesso em duas etapas configurado; uma chave de acesso pode ser adicionada depois de entrar",
   recovery_codes_expired: "Códigos expirados ou já salvos",
@@ -382,7 +387,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "Não existe mais",
+  missing: "Não existe",
   reused: "Idempotency-Key já usada em outra solicitação",
   unauthorized: {
     unknown: "Sem sessão iniciada",

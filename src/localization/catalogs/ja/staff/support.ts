@@ -20,6 +20,9 @@ export const support: StaffTexts["support"] = {
     closed: "終了",
     all: "すべて",
     pinned: "ピン留め",
+    unread: "未読",
+    waitsSince: (moment) => `${moment}から待機`,
+    urgency: { high: "優先度：高", low: "優先度：低" },
     high: "優先度：高",
     of: (name) => `${name} のお問い合わせ`,
     ofOne: "顧客 1 件分のお問い合わせ",
@@ -45,6 +48,13 @@ export const support: StaffTexts["support"] = {
       merge: (tickets) => `${tickets.text} 件のお問い合わせを統合`,
       remove: (tickets) => `${tickets.text} 件のお問い合わせを削除`,
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) => `${tickets.text} 件のお問い合わせを終了しました`,
+      pinned: (tickets) => `${tickets.text} 件のお問い合わせをピン留めしました`,
+      unpinned: (tickets) => `${tickets.text} 件のお問い合わせのピン留めを解除しました`,
+      changed: (tickets) => `${tickets.text} 件のお問い合わせを変更しました`,
+    },
     mergeHint: "最も古いお問い合わせとその番号が残ります",
     block: (senders) => `${senders.text} 件の差出人をブロック`,
     everyone: "すべてのお問い合わせ",
@@ -59,6 +69,7 @@ export const support: StaffTexts["support"] = {
     message: "メッセージ",
     priority: "優先度",
     send: "送信",
+    isMailed: "メッセージをメールで送信",
   },
   ticket: {
     recipient: "宛先",
@@ -82,7 +93,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `タグ「${tag}」を外す`,
     describe: "件名を編集",
     about: "詳細",
-    ofMessage: (name: string): string => `${name}さんのメッセージ`,
+    ofMessage: (name: string, number: string): string => `${name}さんのメッセージ ${number}`,
     give: {
       question: "お問い合わせを引き継ぐ",
       consequence: "以後このお問い合わせは表示されません。未送信の内容は失われます",

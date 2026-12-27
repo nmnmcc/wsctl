@@ -69,17 +69,17 @@ export const entrance: Entrance = {
   forgotten: {
     title: "Mot de passe oublié",
     send: "Envoyer le lien",
-    sent: "Lien envoyé si le compte existe ; valable une heure",
+    sent: "Lien envoyé si le compte existe ; valable une heure",
   },
   choose: {
     title: "Nouveau mot de passe",
     password: "Nouveau mot de passe",
     hint: (least: string) => `Au moins ${least} caractères`,
     strength: {
-      weak: "Solidité : faible",
-      fair: "Solidité : moyenne",
-      good: "Solidité : bonne",
-      strong: "Solidité : excellente",
+      weak: "Solidité : faible",
+      fair: "Solidité : moyenne",
+      good: "Solidité : bonne",
+      strong: "Solidité : excellente",
     },
     others: (count) => `Déconnecter les autres appareils (${count})`,
     save: "Enregistrer",
@@ -90,7 +90,7 @@ export const entrance: Entrance = {
     operation: "Opération",
     object: "Concerne",
     confirm: "Confirmer",
-    nothing: "Ni mot de passe ni clé d’accès configurés ; une nouvelle connexion confirme l’identité",
+    nothing: "Ni mot de passe ni clé d’accès ; seule une nouvelle connexion confirme l’identité",
     again: "Se reconnecter",
   },
   security: {
@@ -142,7 +142,7 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "Codes de récupération",
-      about: "Pour se connecter en cas de perte du téléphone ou de la clé d’accès ; chaque code sert une seule fois",
+      about: "Pour se connecter en cas de perte du téléphone ou de la clé d’accès ; chaque code sert une seule fois",
       left: (codes, all) => `Il en reste ${codes} sur ${all}`,
       renew: "Nouveaux codes",
       made: "Création",

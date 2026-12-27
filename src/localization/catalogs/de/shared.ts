@@ -12,6 +12,18 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "Dienste anderer",
+    provider: "Anbieter",
+    data: "Daten",
+    learnt: {
+      visits: "Cookies und besuchte Seiten",
+      orders: "Bezahlte Bestellungen ohne Namen",
+      person: "Name und E-Mail-Adresse",
+    },
+    allow: "Erlauben",
+    decline: "Ablehnen",
+  },
   siteClosing: {
     title: "Wartung",
     start: "Beginn",
@@ -51,7 +63,7 @@ export const shared: SharedMessages = {
     twoStep: "Anmeldung in zwei Schritten",
     on: "Ein",
     off: "Aus",
-    owner: "Inhaberschaft",
+    owner: "Kontoinhaber/-in",
     inArea: (area, permissions) => `${area}: ${permissions}`,
   },
   rule,

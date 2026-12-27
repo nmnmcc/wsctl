@@ -7,11 +7,13 @@ import { StaffRoute } from "#staff/routes";
 
 const sections = Navigation.sectionsFor({ permissions: ["all"], needsSecondStep: false }, { projects: true });
 
-/** What stands above the title of a page of some customer: the names of the pages on the way to it. */
-const above = (page: string) =>
-  Option.map(StaffRoute.parse(`/admin/customers/01981b6c-0000-7000-8000-000000000001/${page}`), (route) =>
+/** What stands above the title of a page: the names of the pages on the way to it. */
+const aboveAt = (address: string) =>
+  Option.map(StaffRoute.parse(address), (route) =>
     Array.map(Navigation.above(texts, Navigation.hereIn(sections, route), route), ({ label }) => label),
   );
+
+const above = (page: string) => aboveAt(`/admin/customers/01981b6c-0000-7000-8000-000000000001/${page}`);
 
 describe("The menu of staff", () => {
   it("has what is made for a customer below the list that it will be in", () => {
@@ -23,5 +25,16 @@ describe("The menu of staff", () => {
 
   it("has everything else about a customer below the customers", () => {
     assert.deepStrictEqual(above("renewals"), Option.some(["Customers"]));
+  });
+
+  it("has a connection below those of its kind, or below all if only a plugin brings the kind", () => {
+    assert.deepStrictEqual(
+      aboveAt("/admin/connections/gateway/stripe"),
+      Option.some(["Settings", "Connections", "Payments"]),
+    );
+    assert.deepStrictEqual(
+      aboveAt("/admin/connections/connector/our-crm"),
+      Option.some(["Settings", "Connections", "All connections"]),
+    );
   });
 });

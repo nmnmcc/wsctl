@@ -3,6 +3,7 @@ import { Array, Effect, Option, Predicate, Ref, Schema } from "effect";
 
 import { CartDomain } from "#domain/Cart";
 import type { CustomerId, DomainId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { HostName, likelyLanguage, type NameLanguage } from "#domain/Text";
 import * as Domains from "#server/Domains";
 import { inquiry, operation } from "#server/Operation";
@@ -59,10 +60,30 @@ layer(World.layer, { buildPerTest: true })("Names in other letters than a to z",
         "example.com",
         "ø.com",
       ];
-      const guesses = yield* Effect.forEach(names, (name) =>
-        Effect.map(Schema.decodeEffect(HostName)(name), likelyLanguage),
-      );
-      assert.deepStrictEqual(guesses, ["de", "fr", "ja", "zh", "ru", "ko", null, null]);
+      const likely = (reader: Language) =>
+        Effect.forEach(names, (name) =>
+          Effect.map(Schema.decodeEffect(HostName)(name), (host) => likelyLanguage(host, reader)),
+        );
+      assert.deepStrictEqual(yield* likely("en"), ["de", "fr", "ja", "zh", "ru", "ko", null, null]);
+    }),
+  );
+
+  test.effect("are likely in the language of whoever looks for them, if that has all of their letters", () =>
+    Effect.gen(function* () {
+      const cases = [
+        ["日本語.com", "ja", "ja"],
+        ["日本語.com", "zh-Hant", "zh"],
+        ["日本語.com", "de", "zh"],
+        ["スター.com", "ja", "ja"],
+        ["スター.com", "zh-Hans", "ja"],
+        ["café.com", "pt-BR", "pt"],
+        ["café.com", "de", "fr"],
+        ["münchen.com", "fr", "de"],
+        ["example.com", "ja", null],
+      ] as const;
+      for (const [name, reader, language] of cases) {
+        assert.strictEqual(likelyLanguage(yield* Schema.decodeEffect(HostName)(name), reader), language, name);
+      }
     }),
   );
 

@@ -30,7 +30,7 @@ import { PremiumCosts } from "#domain/Costs";
 import { CreditCause, CreditReason } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
-import { DisputeState, Evidence } from "#domain/Disputes";
+import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
 import { DomainFacts } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
@@ -514,7 +514,9 @@ export const services = snakeCase.table(
     index("services_ends_on").on(t.endsOn),
     uniqueIndex("services_address_taken")
       .on(t.domain)
-      .where(sql`${t.isTemporaryDomain} and ${t.status} not in ('cancelled', 'terminated')`),
+      .where(
+        sql`${t.isTemporaryDomain} and (${t.status} not in ('cancelled', 'terminated') or ${t.keptUntil} is not null)`,
+      ),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
     check("services_ordered", sql`${t.orderId} is null or ${t.ordered} is not null`),
@@ -524,6 +526,12 @@ export const services = snakeCase.table(
       sql`${t.status} = 'suspended' or (num_nonnulls(${t.suspension}, ${t.suspendedOn}, ${t.resumesOn}, ${t.billingPausedOn}) = 0
         and ${t.suspensionRemark} = '')`,
     ),
+    // Only what has ended has a day on which it stopped, and only then its account is deleted after some days.
+    check(
+      "services_ended",
+      sql`${t.status} in ('terminated', 'cancelled', 'fraud') or num_nonnulls(${t.terminatedOn}, ${t.keptUntil}) = 0`,
+    ),
+    check("services_kept", sql`${t.keptUntil} is null or ${t.terminatedOn} is not null`),
     check("services_completes_on", sql`${t.completesOn} is null or ${t.nextDue} is not null`),
     ...billed("services", t),
   ],
@@ -1558,6 +1566,7 @@ export const conversions = snakeCase.table(
 );
 
 export const disputeState = pgEnum("dispute_state", DisputeState.literals);
+export const disputeCause = pgEnum("dispute_cause", DisputeCause.literals);
 
 /** A payment that its payer questions at their bank or at the provider. */
 export const disputes = snakeCase.table(
@@ -1578,7 +1587,10 @@ export const disputes = snakeCase.table(
     reference: text().notNull(),
     /** In the currency of the payment. */
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** In the words of the provider. */
     reason: text().notNull(),
+    /** In ours, if they say one of these. */
+    cause: disputeCause(),
     state: disputeState().notNull(),
     dueBy: instant(),
     /** When the provider told the latest of it. What it told before that changes nothing. */

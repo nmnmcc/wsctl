@@ -19,6 +19,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 import { Clock } from "../../Clock.ts";
+import { Sticking } from "../../CustomerBar.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -128,6 +129,7 @@ export const ProjectPage = <M, C extends View.Children<M>[number]>(
                   ProjectMenu(h, { props: { project } }),
                 ],
               }),
+              Sticking(h, project.customer?.id ?? null),
               ProjectFigures(h, { props: { project } }),
               Views(
                 h,

@@ -182,6 +182,8 @@ export const needsOfEvent = {
   ServiceHandedOver: "services",
   ServiceTakenOver: "services",
   ServiceLost: "services",
+  UnenteredHidden: "services",
+  UnenteredShown: "services",
   ServiceCorrected: "services",
   PricesChanged: "services",
   PriceChangeWithdrawn: "services",
@@ -735,6 +737,7 @@ export const MadeHook = Schema.Struct({ id: HookId, secret: Schema.NullOr(Schema
 export const HookView = Schema.Struct({
   ...HookInput.fields,
   id: HookId,
+  /** Its name is empty if the key is lost that has sealed it, so that it has to be entered again. */
   place: Place,
   /** With what events are signed, the present secret first. */
   secrets: Schema.Array(SecretView),

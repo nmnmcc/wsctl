@@ -11,7 +11,7 @@ and what happened to it.
 ## Who sees a ticket
 
 Every ticket is in one department. Whoever belongs to departments sees the tickets of those, and the ones that they were
-given. Whoever belongs to none sees all of them. The mails about a ticket in **Operations → Records** and at its customer are
+given. Whoever belongs to none sees all of them. The mails about a ticket in **Operations → Logs** and at its customer are
 for the same people. Mails that came in and are in no ticket are for those of the department that they were written to. Customers see their
 own tickets, and a visitor sees the one whose link was in their mail. Right after writing without an account, they also see it
 in the page that the form leads to, until it is merged with another one.
@@ -42,18 +42,21 @@ several at once. What the list is narrowed down to stays the same in both.
 
 Tickets that are pinned stand first. Then comes the one whose answer is [due](#when-an-answer-is-due) first, and where
 none is due whoever has waited longest. Somebody who writes again does not lose their place: what counts is the first
-message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
+message that nobody has answered. If the last message shall count, turn off **Keep the position in the queue** under
 **Settings → Support**. Open tickets that do not wait for staff come after those that do, and closed ones stand by their
 last message. The field beside the search puts them in the order of their last message, or of their priority. The list renews
 itself while it is open.
 
-**Due** says until when you are to answer, in red once that has passed. **Auto-close** has the day on which a ticket
-[closes by itself](#silent-tickets) unless the customer writes.
+Each ticket says until when you are to answer, in red once that has passed. Where nothing is due it says since when somebody
+waits, and in the order of the last message when that was written. Below stands what is not as usual: that there is
+something you have not read, a status other than **Unanswered**, a priority other than **Medium**, and who takes care of it. The
+**Table** has columns for these, and in **Auto-close** the day on which a ticket [closes by itself](#silent-tickets) unless the
+customer writes.
 
 The API has more to look at them by. `GET /api/staff/ticket-desk` says how many tickets wait and since when the first one
 does, how many of these you take care of and how many nobody does, and how many are late. `GET /api/staff/ticket-desks`
 says for each colleague what they have open, how many answers they have given today, and how soon their first answers of the
-last seven days came; it needs the right to see the report **Answers**.
+last seven days came; it needs the right to see the report **Replies by administrator**.
 
 What you look for again and again can be a [view](operating.md#saved-views) of its own. Over the API (`POST /api/staff/views`) a view
 of tickets can ask more than the page does: what a [rule](#tickets-left-waiting) can ask, all of it or any, and besides that
@@ -61,7 +64,8 @@ whether you take care of a ticket or watch it.
 
 Tick some tickets in the **Table** to work on them all at once: hand them over with a note, set their status, give them tags or take some
 away, pin, merge, close or delete them. When you delete unwanted mail, you can also block its senders: wsctl ignores mail
-from them from now on, as **Settings → Unwanted mail** shows.
+from them from now on, as **Settings → Email filters** shows. What was done to how many is told
+then, and **Undo** takes back for a few seconds that they were closed, pinned or given another status.
 
 Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
 mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic
@@ -184,11 +188,18 @@ the `note` of `POST /api/staff/tickets/{id}/replies`.
 
 ## Opening a ticket for somebody
 
-Staff can write first, to a customer or to somebody without an account. In the API they can say at once who gets copies, who
-takes care of the ticket, by which words it is found again, and a note for their colleagues. If the message is `internal`,
-such as for what somebody said on the telephone, it is a note itself: nobody gets a mail, the ticket waits for your staff, and the
-customer hears of it once somebody answers. A ticket also says how it came (`source`): from the pages, by mail, on the
-telephone, from your staff, or from wsctl for something to do by hand.
+Staff can write first, to a customer or to somebody without an account, with **New ticket**. They say who takes care of the
+ticket, and beside the form stand what the customer has and owes, and the tickets of theirs that are open. Below **Send the
+message by email** is the address that it goes to.
+
+What somebody has said on the telephone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
+outside gets a mail, the ticket waits for your staff, and the customer hears of it once somebody answers. The **Contact** is who
+has called for the customer, and beside the form you compare their [telephone PIN](security.md#on-the-phone). **Check caller**, in
+the menu of a customer, leads here as well.
+
+In the API staff can also say at once who gets copies, by which words the ticket is found again, and a note for their
+colleagues. If the message is `internal`, it is a note itself. A ticket says how it came (`source`): from the pages, by mail, on
+the telephone, from your staff, or from wsctl for something to do by hand.
 
 ## Drafts
 
@@ -225,7 +236,7 @@ which of them something was written since they had it open.
 ## Mails from others
 
 A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you **Accept** or **Decline** it, and
-the link **Whole mail** shows what came. The files of a mail that is declined are deleted, and its text stays among the
+the link **Whole email** shows what came. The files of a mail that is declined are deleted, and its text stays among the
 [received mails](mail.md#what-became-of-a-mail). [Mail](mail.md#mails-from-others) says when this happens.
 
 ## Billing from a ticket
@@ -278,17 +289,17 @@ at [the bell](operating.md#what-you-are-told). Who is named only once a note is 
 Under **Files** among the pages of a customer, staff keep files with the account, such as a contract, each with a title and,
 if you want, the service that it is about. The **Status** says who sees it:
 
-- **Only staff** is for you alone.
+- **Staff only** is for you alone.
 - **Shared** puts it into the account of the customer.
 - **To be signed** does so too, and asks the customer by mail to sign it, if you want by a day.
 - **Signed** needs nothing any more.
 
-Customers find these files under **Mails and files** of their account, if they may read its mails. There they download what
+Customers find these files under **Emails and files** of their account, if they may read its mails. There they download what
 is to be signed, and upload it again with the signature. Then both are **Signed**. They can also send other files, up to 50
 a day, of the types and the size that you accept in tickets. Staff who want to hear of changes of customers get a mail about
 each of them.
 
-What staff add can be of any type, up to the **Maximum size of files to download** in the settings. Files of accounts lie
+What staff add can be of any type, up to the **Maximum size of downloads** in the settings. Files of accounts lie
 where the other files of wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kept).
 
 ## Changing what is there
@@ -376,7 +387,7 @@ does not count.
 
 ## Tickets left waiting
 
-Under **Settings → Rules for tickets** you say what happens with tickets that nobody has to look at first, such as those in which
+Under **Settings → Ticket rules** you say what happens with tickets that nobody has to look at first, such as those in which
 nobody has written for some minutes. wsctl looks once a minute. A rule asks for some of these, and is about a ticket if all of
 them are so, or any of them, as you choose:
 
@@ -415,7 +426,7 @@ change the rule or the plan first. If a field is removed, rules and plans do the
 **Trial** below a rule shows what it would have done with the tickets that were opened in the last 7, 30 or 90 days, before you
 save it. It does nothing to them and sends no mails. You see each ticket with the moment from which on the rule would have been
 about it, and with the first reply of your staff, so that you know whether the rule would have been faster. **Saved version** says
-which of them the rule as it is now was about, and **Mails** how many mails would have gone out: to those whom the rule tells, and
+which of them the rule as it is now was about, and **Emails** how many mails would have gone out: to those whom the rule tells, and
 one with each answer. What nobody knows of the past is left out, such as the status that a ticket had then, and the trial names
 it. You see only the tickets of your departments, and need the permission to work on tickets.
 
@@ -432,8 +443,10 @@ done, what was dropped, and what has failed and why.
 ## Silent tickets
 
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
-that says so, with the way back: any answer opens it again. **Close silent tickets** under **Settings → Support** says after how
-many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked.
+that says so, with the way back: any answer opens it again. **Close inactive tickets** under **Settings → Support** says after how
+many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked. A ticket
+that should have closed more than a day ago closes without a mail, such as those that were silent for long when you switch
+this on or set a shorter time.
 
 ## Numbers
 
@@ -450,10 +463,10 @@ each colleague belongs to. They see the tickets of those, and whoever belongs to
 
 Open a department to say of it:
 
-- its **Email**, which answers come from, and **Further addresses** whose mail becomes tickets of it as well. Each address
+- its **Email**, which answers come from, and **Additional addresses** whose mail becomes tickets of it as well. Each address
   belongs to one department,
 - **who can write** to it: everyone, or customers only,
-- whether a mail that answers no ticket opens a new one (**New tickets by mail**). Without it, mail only answers tickets, and
+- whether a mail that answers no ticket opens a new one (**New tickets by email**). Without it, mail only answers tickets, and
   whoever writes a new one by mail is told to use your website,
 - its **Fields**, which whoever opens a ticket there is asked,
 - within which time its tickets are answered. What you leave open is as under **Settings → Reply times**, whose page shows
@@ -477,11 +490,12 @@ whose key means something else there gets another, such as `server_2`.
 Customers can say of every single answer whether it was useful, and take that back. **Support by department** under **Reports** shows
 which part of them was. If a department asks for an opinion, they can also say how good the help of each colleague was once their ticket is
 closed, from very bad to very good, and write what else they think. They get a mail about it, once per
-ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
+ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail. The mail that asks for it goes out half a
+minute after the ticket was closed, so not if somebody opens it again until then.
 
-The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
-**Reports** shows how each colleague does, **Opinions about tickets** what was written, and **Low scores** each score of one or
-two with the last answer of the colleague who got it. **Answers by administrator** counts what each colleague answered in each
+The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Ratings by administrator** under
+**Reports** shows how each colleague does, **Ticket ratings** what was written, and **Low ratings** each score of one or
+two with the last answer of the colleague who got it. **Replies by administrator** counts what each colleague answered in each
 month.
 
 ## Merging and splitting
@@ -491,7 +505,7 @@ customer, or find any by its number, its subject or a name, and say which of the
 then. It takes in all messages, files and notes, its projects and what was billed in it, and belongs to whoever asked
 there. Its status is that of the ticket in which something was said last, and it counts as opened when the first of the two
 was. The number of the other one is not lost: links with it, and mails that answer it, lead to the ticket that is left, and
-the page shows it under **Former numbers**. When you tick several tickets in the list and merge them, the oldest stays.
+the page shows it under **Previous numbers**. When you tick several tickets in the list and merge them, the oldest stays.
 
 If the two had different requesters, only the requester of the one that stays can see the ticket. The other one's messages have
 their address on them, and paid work that was proposed there is deleted.

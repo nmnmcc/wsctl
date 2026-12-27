@@ -28,7 +28,7 @@ export const orders: CustomerTexts["orders"] = {
   givenUp: "Automatisch storniert",
   made: "Umgesetzt",
   unmade: "Noch nicht umgesetzt",
-  otherWay: "Zahlungsart ändern",
+  otherWay: "Zahlungsmittel ändern",
   receipt: "Beleg",
   triedAt: "Versuch",
   keptUntil: "Vorgehalten bis",

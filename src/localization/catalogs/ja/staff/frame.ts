@@ -12,7 +12,7 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `請求書 ${number} の取り消し`,
     reduced: (number: string) => `請求書 ${number} の減額`,
     settled: (number: string) => `請求書 ${number}（未払い）`,
-    settledOn: (number: string, day: string) => `請求書 ${number}（${day}に残高から支払い）`,
+    settledOn: (number: string, day: string) => `請求書 ${number}（${day} に残高から支払い）`,
     owed: (number: string) => `請求書 ${number}（再び未払い）`,
     uncharged: "自動決済の取り消し",
     splittable: "統合を解除できる期限",

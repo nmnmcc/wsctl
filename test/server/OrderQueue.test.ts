@@ -366,6 +366,7 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
       );
       // Someone who has opened an account from there and ordered nothing, and one that staff have opened.
       const registration = {
+        reading: "",
         company: "",
         address: placed(World.registrant.address),
         phone: null,

@@ -3,7 +3,7 @@
  * on every page of the customer and in its tickets; whoever a note names with
  * an @ gets a mail.
  */
-import { Array, pipe, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -17,10 +17,9 @@ import { Opening } from "#components/Opening";
 import { Prose } from "#components/Prose";
 import { Status, Empty, Moment } from "#components/Show";
 import { Words } from "#components/Words";
+import { peopleIn } from "#components/Writing";
 import { NoteInput } from "#domain/CustomerNotes";
 import { CustomerId, CustomerNoteId } from "#domain/Ids";
-import type { Colleague } from "#domain/Support";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -69,16 +68,6 @@ const RemoveButton = Action.make("RemoveNoteButton", Place, {
   args: (params) => ({ params }),
 });
 
-/** Colleagues to name, but not oneself. */
-const mentionsOf = (texts: StaffTexts, colleagues: ReadonlyArray<Colleague>, self: string | undefined) => ({
-  title: texts.customers.notes.mention,
-  texts: pipe(
-    colleagues,
-    Array.filter(({ id }) => id !== self),
-    Array.map(({ id, name }) => ({ id, name, text: `@${name} ` })),
-  ),
-});
-
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { CustomerNotes: address } = Router.navigable(StaffRoute);
@@ -114,7 +103,7 @@ export const CustomerNotes = Html.component({
               label: own.text,
               rows: 5,
               isOwn: true,
-              ready: [mentionsOf(texts, colleagues, visit.session?.id)],
+              ready: [peopleIn(own.mention, colleagues, visit.session)],
             }),
           ),
           fields.checkbox(fields.cell("sticky"), { label: own.stick }),

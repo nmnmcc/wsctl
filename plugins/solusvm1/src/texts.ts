@@ -164,7 +164,7 @@ export const texts = Plugin.texts({
       },
       node: {
         label: "Nœud",
-        hint: "Vide : un nœud du groupe",
+        hint: "Vide : un nœud du groupe",
       },
       nodeGroup: {
         label: "Identifiant du groupe de nœuds",

@@ -180,7 +180,7 @@ export const Members = Html.component({
                           h.div.class("small faint").children(Cut(h, more)),
                         ),
                     },
-                    { name: rights.role, cell: ({ role }) => role },
+                    { name: rights.role, cell: ({ role }) => h.span.class("whole-words").children(role) },
                     { name: rights.scope, cell: ({ website }) => Cut(h, website ?? rights.whole) },
                     {
                       name: rights.twoStep,
@@ -209,7 +209,7 @@ export const Members = Html.component({
                           key: changeable.id,
                           props: {
                             subject: changeable.id,
-                            label: name,
+                            about: name,
                             entries: [
                               (changeable.state === "invited" || changeable.state === "missed") && {
                                 name: "invite",

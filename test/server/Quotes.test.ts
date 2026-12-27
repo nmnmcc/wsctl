@@ -327,12 +327,12 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const rest = yield* World.invoiceNow(yield* known(Effect.succeed(second?.id)));
       World.isWith(rest, { dueOn: "2025-01-29", subtotal: 1000, tax1: 127, total: 1127 });
       assert.deepStrictEqual(Array.map(first.items, Struct.get("description")), [
-        "Deposit (33,333\u00A0%): 3 × Design",
-        "Deposit (33,333\u00A0%): Launch",
+        "Deposit (33.333%): 3 × Design",
+        "Deposit (33.333%): Launch",
       ]);
       assert.deepStrictEqual(Array.map(rest.items, Struct.get("description")), [
-        "Rest (66,667\u00A0%): 3 × Design",
-        "Rest (66,667\u00A0%): Launch",
+        "Remainder (66.667%): 3 × Design",
+        "Remainder (66.667%): Launch",
       ]);
 
       // One invoice can take the place of both.

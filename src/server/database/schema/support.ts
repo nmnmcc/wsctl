@@ -250,6 +250,8 @@ export const tickets = snakeCase.table(
     closedAt: instant(),
     /** Whether the requester was asked for an opinion, which happens once. */
     askedOpinion: boolean().notNull().default(false),
+    /** When they are to be asked, if it is still over then. Until that moment whoever has closed it can take that back. */
+    asksOpinionAt: instant(),
     /** When somebody has written last, be it who asked or staff. */
     lastReplyAt: instant().notNull(),
     /** When who asked has written first since staff have answered, or else the same as the last message. */
@@ -267,6 +269,9 @@ export const tickets = snakeCase.table(
     index().on(t.guestEmail),
     index().on(t.status, t.lastReplyAt),
     index().using("gin", t.tags),
+    index()
+      .on(t.asksOpinionAt)
+      .where(sql`${t.asksOpinionAt} is not null`),
     check(
       "tickets_requester",
       sql`case when ${t.customerId} is null

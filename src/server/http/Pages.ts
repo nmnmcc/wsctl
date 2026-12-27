@@ -96,9 +96,17 @@ interface Page {
   readonly common: SharedMessages["common"];
 }
 
+/** A page as its address names it. */
+interface Place {
+  readonly _tag: string;
+  readonly search: object;
+}
+
 /** What is known of a page before anything is looked up for it. */
 interface Sight<A> {
   readonly route: A;
+  /** What the page has for itself behind the question mark. */
+  readonly parts: ReadonlyArray<string>;
   readonly isKnown: boolean;
   /** Whether strangers may see it. */
   readonly isOpen: boolean;
@@ -107,7 +115,7 @@ interface Sight<A> {
 }
 
 /** What the two sides of wsctl have in common: the one for customers and visitors, and the other for staff. */
-interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admitting> {
+interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly routes: Route.AnyUnion;
   /** The clients for the parts of the API that the pages call. They are the same for everyone. */
   readonly clients: Layer.Layer<Clients, never, HttpClient.HttpClient>;
@@ -141,13 +149,13 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
 }
 
 /** A side with the clients that its pages call. */
-interface Ready<A extends { readonly _tag: string }, Viewer, Clients, R, Admitting> {
+interface Ready<A extends Place, Viewer, Clients, R, Admitting> {
   readonly side: Side<A, Viewer, Clients, R, Admitting>;
   readonly clients: Context.Context<Clients>;
 }
 
 const sightOf =
-  <A extends { readonly _tag: string }>(
+  <A extends Place>(
     routes: {
       readonly resolve: (url: string) => Option.Option<Route.Resolved<A>>;
       readonly print: (route: A) => string;
@@ -157,6 +165,7 @@ const sightOf =
   (url: string): Option.Option<Sight<A>> =>
     Option.map(routes.resolve(url), ({ invalid, notFound, redirected, route }) => ({
       route,
+      parts: Record.keys({ ...route.search }),
       isKnown: !notFound,
       isOpen: isOpen(route),
       moved: redirected || invalid.length > 0 ? routes.print(route) : null,
@@ -256,7 +265,7 @@ const sorry = (cause: Cause.Cause<unknown>, realm: Realm) =>
   );
 
 /** What somebody sees at an address of the site, in the words of the rules, and which status that has. */
-const seenBy = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
   { clients, side }: Ready<A, Viewer, Clients, R, Admitting>,
   {
     here,
@@ -291,9 +300,7 @@ const seenBy = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitti
   });
 
 /** Answers requests for the pages of a side. */
-const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
-  whole: Ready<A, Viewer, Clients, R, Admitting>,
-) => {
+const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A, Viewer, Clients, R, Admitting>) => {
   const { side } = whole;
   return Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -301,8 +308,8 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const here = asked(url, request);
     const sight = side.look(here);
     if (Option.isNone(sight)) return notFound;
-    const { isKnown, isOpen, moved, route } = sight.value;
-    if (moved !== null) return remembering(request, elsewhere(moved, 302));
+    const { isKnown, isOpen, moved, parts, route } = sight.value;
+    if (moved !== null) return remembering(request, elsewhere(moved, 302), parts);
 
     const viewer = yield* side.viewer;
     const detour = side.detour(viewer, route, here);
@@ -312,7 +319,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const standing = yield* SiteClosings.standing;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
     if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
-    const reading = readingOf(request, settings, side.preferences(viewer));
+    const reading = readingOf(request, settings, side.preferences(viewer), parts);
     const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, standing, viewer });
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
@@ -346,12 +353,12 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
         "content-security-policy": policy(vite, alongside(yield* side.admitted(viewer, route, settings), captcha)),
       },
     });
-    return remembering(request, response);
+    return remembering(request, response, parts);
   }).pipe(Effect.catchCause((cause) => sorry(cause, side.folder)));
 };
 
 /** Readies a side, as its pages call the API as long as wsctl runs. */
-const ready = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+const ready = <A extends Place, Viewer, Clients, R, Admitting>(
   side: Side<A, Viewer, Clients, R, Admitting>,
 ): Effect.Effect<Ready<A, Viewer, Clients, R, Admitting>, never, Backend.Backend | Scope.Scope | Site> =>
   Backend.client.pipe(
@@ -421,8 +428,14 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       if (person === null && session === null) {
         return Customer.isOpen(route) ? null : CustomerRoute.SignIn.href({ search: { next: here } });
       }
-      // Staff who act for a customer are not that person.
-      if (Customer.isEntrance(route) || (person === null && Customer.isPersonal(route))) return home;
+      // Whoever came in by a link shows who they are first, and so does whoever goes on to another program. Staff who act
+      // for a customer are not that person, and have nothing to do on the other pages.
+      if (person === null && Customer.isPersonal(route)) {
+        return session?.errand === null || route._tag === "Consent"
+          ? CustomerRoute.SignIn.href({ search: { next: here } })
+          : home;
+      }
+      if (Customer.isEntrance(route) && !(person === null && Customer.leadsToPersonal(route))) return home;
       if (person?.needsSecondStep === true && route._tag !== "Security") {
         return Customer.needsChoice(route) || Customer.isPersonal(route) ? CustomerRoute.Security.href() : null;
       }

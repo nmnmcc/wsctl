@@ -157,7 +157,7 @@ const inEuros = (monthly: number, setupFee = 0) =>
       ] as const,
   );
 
-const profile = { company: "", phone: null, taxId: "", timeZone: null, marketing: "all" } as const;
+const profile = { reading: "", company: "", phone: null, taxId: "", timeZone: null, marketing: "all" } as const;
 export const people = [
   {
     ...profile,
@@ -181,6 +181,7 @@ export const people = [
   {
     ...profile,
     name: "山田花子",
+    reading: "ヤマダハナコ",
     email: hanako,
     language: "ja",
     currency: "JPY",
@@ -234,6 +235,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         postcode: "100-0005",
         sortingCode: "",
         lines: ["丸の内1-1-1"],
+      },
+      companyAddressAbroad: {
+        country: "JP",
+        area: "13",
+        locality: "Chiyoda-ku",
+        district: "",
+        postcode: "100-0005",
+        sortingCode: "",
+        lines: ["1-1-1 Marunouchi"],
       },
       affiliates: true,
       commissionToBank: true,

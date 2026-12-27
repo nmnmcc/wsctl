@@ -916,6 +916,39 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2))
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  plugins/templates/connector:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../../..
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2))
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.2
@@ -937,6 +970,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2))
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.2
@@ -958,6 +997,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2))
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.2
@@ -979,6 +1024,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2))
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.2

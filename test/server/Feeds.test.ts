@@ -60,7 +60,7 @@ layer(World.layer, { buildPerTest: true })("Feeds", (test) => {
       assert.lengthOf(entries, 1);
       assert.deepStrictEqual(
         Array.map([...(yield* read(feed, "title")), ...(yield* read(feed, "entry", "title"))], textOf),
-        ["Aoi & Söhne : actualités", "<b>Osaka</b> & more"],
+        ["Aoi & Söhne\u202f: actualités", "<b>Osaka</b> & more"],
       );
       const [content] = yield* read(feed, "entry", "content");
       assert.isDefined(content);

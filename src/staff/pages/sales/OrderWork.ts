@@ -11,7 +11,6 @@ import { ToastProvider } from "effect/ui/kit";
 
 import { Button, LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
-import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -28,7 +27,7 @@ import { paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } fro
 import { moduleName, paymentName } from "#localization/Cells";
 
 import { commands, outside, queries } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
@@ -339,7 +338,7 @@ export const OrderWork = Html.component({
                     reason: own.title(number),
                     until: null,
                   },
-                  label: own.visitor.title,
+                  about: own.visitor.title,
                   entries: [
                     {
                       label: own.visitor.orders,
@@ -420,7 +419,7 @@ export const OrderWork = Html.component({
           label: own.label,
           affiliate: titles.Affiliate,
         };
-        return Front(h, {
+        return CustomerFront(h, order.customer.id, {
           key: "form",
           props: { name: "form", title: isOffered ? own.about({ deed: titleOf[form], order: order.number }) : null },
           slots: {
@@ -492,6 +491,7 @@ export const OrderWork = Html.component({
                   {
                     ...head(order),
                     title: page.title(h.h1),
+                    notices: [Sticking(h, order.customer.id)],
                     figures: figures(order),
                     timeline: OrderCourse(h, h.reads, order),
                     across: Items(h, h.reads, order, names),
@@ -515,6 +515,7 @@ export const OrderWork = Html.component({
                 h.a.attr("href", StaffRoute.Order.href({ params: { id: order.id } })).children(own.title(order.number)),
               ),
             }),
+            Sticking(h, order.customer.id),
             figures(order),
             Items(h, h.reads, order, names),
             order.status === "pending" && Checks(h, h.reads, order),

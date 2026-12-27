@@ -13,7 +13,7 @@ export const views = {
   readers: "Visible to",
   reader: { Self: "Only me", Everyone: "All staff", Role: "One role" },
   role: "Role",
-  watch: "Mail me about new matches",
+  watch: "Email me about new matches",
   watchHint: "Once an hour at most",
   question: (name: string): string => `Delete view “${name}”`,
   consequence: "The records in it stay",

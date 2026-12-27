@@ -24,7 +24,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -185,7 +185,10 @@ export const Domain = Html.component({
                   title: page.title(h.h1),
                   state: DomainBadge(h, words, domain.status),
                   actions: [deeds],
-                  notices: [registrar === null && h.p.class("notice").children(own.noRegistrar)],
+                  notices: [
+                    Sticking(h, customer.id),
+                    registrar === null && h.p.class("notice").children(own.noRegistrar),
+                  ],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],

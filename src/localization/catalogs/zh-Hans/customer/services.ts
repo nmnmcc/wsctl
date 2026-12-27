@@ -117,6 +117,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "临时登录",
+    none: "没有临时登录",
     email: "电子邮箱",
     hint: "可打开整个控制面板；在其中创建的内容会保留",
     duration: "时长",
@@ -271,6 +272,7 @@ export const services: CustomerTexts["services"] = {
     reason: "原因",
     withdrawsInvoice: (number: string) => `账单 ${number} 取消`,
     reducesInvoice: (number: string) => `账单 ${number} 去除此服务`,
+    stays: "数据保留，另一项服务仍在使用",
     keepsDomain: (domain: string, price: string) => `${domain} 保留，续费 ${price}`,
   },
   plan: {

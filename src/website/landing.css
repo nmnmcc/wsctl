@@ -350,7 +350,7 @@ h1 {
 .months > i:last-child {
   background: var(--red);
 }
-@container (width <= 1000px) {
+@container (width <= 62.5rem) {
   .whose {
     display: none;
   }
@@ -359,7 +359,7 @@ h1 {
     block-size: 3em;
   }
 }
-@container (width <= 760px) {
+@container (width <= 47.5rem) {
   :is(.menu, .at) {
     display: none;
   }
@@ -501,7 +501,7 @@ footer > .sign {
 }
 
 /* A window without room beside the words has the picture above them. */
-@media (width <= 1000px), (aspect-ratio < 95/100) {
+@media (width <= 62.5rem), (aspect-ratio < 95/100) {
   section {
     min-block-size: 0;
     padding-block-start: 0;
@@ -537,7 +537,7 @@ footer > .sign {
     padding-block-start: 7rem;
   }
 }
-@media (width <= 760px) {
+@media (width <= 47.5rem) {
   .top {
     block-size: 4rem;
     font-size: 0.875rem;
@@ -702,7 +702,7 @@ footer > .sign {
     position: relative;
     z-index: 3;
   }
-  @media (width <= 1000px) {
+  @media (width <= 62.5rem) {
     .say {
       max-inline-size: 25rem;
     }
@@ -724,7 +724,7 @@ footer > .sign {
       inline-size: 390px;
     }
   }
-  @media (height <= 480px) {
+  @media (height <= 30rem) {
     .top {
       block-size: 4rem;
     }

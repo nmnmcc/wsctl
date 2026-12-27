@@ -299,15 +299,36 @@ export const open = Effect.fnUntraced(function* <Opened>(
 });
 
 /**
+ * An activity as the log has it, for what listens for it. It concerns the
+ * `customer` that a test has added with `customer`, or else one of whom the
+ * database knows nothing.
+ *
+ * @since 0.1.0
+ */
+export const heard = (activity: Heard["activity"], concerned: CustomerId = holder.id): Effect.Effect<Heard> =>
+  Effect.map(DateTime.now, (at) => ({
+    id: ActivityId.make("019b3a5e-0000-7000-8000-0000000000ac"),
+    at,
+    activity,
+    customerId: concerned,
+    userId: null,
+    actor: "system",
+    actorId: null,
+  }));
+
+/**
  * Tells a plugin of an activity, as wsctl does once the operation that did it
- * is done. Whatever system the plugin asks then answers with `answer`.
+ * is done. It concerns `customer`, which `customer` adds to the database of the
+ * test: a plugin that keeps something of customers has to have one there.
+ * Whatever system the plugin asks then answers with `answer`. A connector is
+ * told with `hear` of what `open` gives, once it has its settings.
  *
  * **Example** (A plugin that greets those who open an account)
  *
  * ```ts
  * import { deepStrictEqual } from "node:assert"
  * import { Http, Plugin } from "@nmnmcc/wsctl/plugin"
- * import { database, hear, ok } from "@nmnmcc/wsctl/plugin/testing"
+ * import { customer, database, hear, ok } from "@nmnmcc/wsctl/plugin/testing"
  * import { Effect } from "effect"
  *
  * const greeter = Plugin.make({
@@ -324,7 +345,10 @@ export const open = Effect.fnUntraced(function* <Opened>(
  * })
  *
  * const told = await Effect.runPromise(
- *   hear(greeter, { _tag: "AccountCreated" }, () => ok("")).pipe(Effect.provide(database()))
+ *   customer("Ada Lovelace").pipe(
+ *     Effect.flatMap((added) => hear(greeter, { _tag: "AccountCreated" }, { customer: added, answer: () => ok("") })),
+ *     Effect.provide(database())
+ *   )
  * )
  *
  * deepStrictEqual(told.length, 1)
@@ -335,18 +359,18 @@ export const open = Effect.fnUntraced(function* <Opened>(
 export const hear = Effect.fnUntraced(function* (
   { listens = {} }: Plugin,
   activity: Heard["activity"],
-  answer: (received: Received) => Reply | Effect.Effect<Reply> = () => ({ status: 500, body: null }),
+  {
+    answer = () => ({ status: 500, body: null }),
+    customer: concerned,
+  }: {
+    readonly answer?: (received: Received) => Reply | Effect.Effect<Reply>;
+    readonly customer?: CustomerId;
+  } = {},
 ) {
   const { http, received } = yield* simulate(answer);
-  yield* tell(listens, activity._tag, {
-    id: ActivityId.make("019b3a5e-0000-7000-8000-0000000000ac"),
-    at: yield* DateTime.now,
-    activity,
-    customerId: holder.id,
-    userId: null,
-    actor: "system",
-    actorId: null,
-  }).pipe(Effect.provide(yield* Layer.build(services(http))));
+  yield* tell(listens, activity._tag, yield* heard(activity, concerned), undefined).pipe(
+    Effect.provide(yield* Layer.build(services(http))),
+  );
   return yield* received;
 }, Effect.scoped);
 

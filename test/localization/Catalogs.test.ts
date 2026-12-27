@@ -32,6 +32,7 @@ import {
   NewsChoice,
 } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
+import { common as french } from "#localization/catalogs/fr/common";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
 
@@ -61,7 +62,15 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   at: ["2026-03-31T16:00:00.000Z"],
   as: ["Grace Hopper"],
   by: ["INV-2049"],
-  changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
+  changes: [
+    [{ field: "department", from: "Desk", to: "Sales" }],
+    [{ field: "dueOn", from: null, to: "1 Mar 2026" }],
+    [
+      { field: "price", from: "US$5.00", to: "US$6.00" },
+      { field: "notes", from: null, to: null },
+    ],
+    [{ field: "phone", from: "+49 30 901820", to: "+49 30 901821" }],
+  ],
   country: ["FI"],
   customers: [1, 1200],
   choice: NewsChoice.literals,
@@ -123,6 +132,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
+  names: ["example.com, backup"],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],
   note: ["Goodwill"],
@@ -280,6 +290,15 @@ describe("Catalogs", () => {
       const { pluralCategories } = new Intl.PluralRules(language).resolvedOptions();
       assert.sameMembers([...categories[language]], pluralCategories, language);
     }
+  });
+
+  it("count in French by what is done, and not by all that there is", () => {
+    const { progress } = french.project;
+    const three = { value: 3, text: "3" };
+    assert.deepStrictEqual(
+      Array.map([0, 1, 2], (value) => progress({ value, text: `${value}` }, three)),
+      ["0 tâche terminée sur 3", "1 tâche terminée sur 3", "2 tâches terminées sur 3"],
+    );
   });
 
   it("leave no refusal in English", () => {

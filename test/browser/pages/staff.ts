@@ -99,6 +99,7 @@ const own = [
   "CustomerProducts",
   "Customers",
   "Domain",
+  "Domains",
   "Invoice",
   "Invoices",
   "NewKey",

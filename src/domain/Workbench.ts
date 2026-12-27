@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DisputeCause } from "./Disputes.ts";
 import { DueBy } from "./DueBy.ts";
 import { AdminId, CustomerGroupId } from "./Ids.ts";
 import { Task } from "./Job.ts";
@@ -47,7 +48,7 @@ export const Waiting = Schema.TaggedUnion({
   /** The registrar says something else about a domain than wsctl. */
   Domain: {},
   /** The bank waits for an answer about a payment. */
-  Dispute: { reason: Schema.String },
+  Dispute: { reason: Schema.String, cause: Schema.NullOr(DisputeCause) },
   /** A customer wants to have money on a bank account. */
   Payout: { source: PayoutSource, amount: Money },
   /** A customer has written about a quote, and nobody has answered. */

@@ -15,7 +15,7 @@ export const products: CustomerTexts["products"] = {
   renewals: { automatic: "自動", manual: "手動", soon: (days: string) => `${days} 日以内` },
   empty: "商品はありません",
   export: "エクスポート",
-  renew: "更新",
+  renew: "契約を更新",
   turnOn: "自動更新をオンにする",
   turnOff: "自動更新をオフにする",
   turnedOff: "支払い済みの期間が終わると、それぞれ終了します",

@@ -1,14 +1,17 @@
 /**
- * Whose the record on a page is: the customer with what one has to know of them, and what sticks to them. In a wide
- * window all else that there is to know can stay open beside the page.
+ * Whose the record on a page is: the customer with what one has to know of them. In a wide window all else that there is
+ * to know can stay open beside the page. What sticks to them is said where nobody can miss it: below the heading, and in
+ * every form in front of the page.
  */
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiSchema } from "effect/ui";
+import { Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button, IconButton } from "#components/Button";
+import { Front } from "#components/Front";
 import { Words } from "#components/Words";
+import type { CustomerId } from "#domain/Ids";
 import { CustomerName } from "#domain/Reference";
 
 import { CustomerLink } from "./Links.ts";
@@ -65,7 +68,6 @@ export const CustomerBeside = Html.component({
         ),
         Marks(h, h.reads, found),
         Ways(h, words, found),
-        StickyNotes(h, { props: { customerId: customer.id } }),
         // It stays while one works on the page, so a press elsewhere does not close it.
         h.aside
           .class("side")
@@ -93,3 +95,18 @@ export const CustomerBeside = Html.component({
     },
   })
   .pipe(Component.provide(GetCustomer.layer));
+
+/** What sticks to the customer whose thing a page shows, if it is one's. */
+export const Sticking = <M>(h: Html.H<M>, customerId: CustomerId | null, isInForm = false) =>
+  customerId !== null && StickyNotes(h, { props: { customerId, isInForm } });
+
+/** A form in front of such a page. */
+export const CustomerFront = <M, C extends View.Children<M>[number]>(
+  h: Html.H<M>,
+  customerId: CustomerId | null,
+  { slots: { form }, ...front }: Parameters<typeof Front<M, C>>[1],
+) =>
+  Front(h, {
+    ...front,
+    slots: { form: h.div.class("stack").children(front.props.title !== null && Sticking(h, customerId, true), form) },
+  });

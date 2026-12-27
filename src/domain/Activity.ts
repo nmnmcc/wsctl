@@ -56,6 +56,7 @@ import {
   CustomerStatus,
   DocumentKind,
   DomainExtra,
+  DomainField,
   Guessed,
   IssueStatus,
   NewsChoice,
@@ -64,6 +65,7 @@ import {
   ProjectField,
   QueueKind,
   ServerCheck,
+  ServiceField,
   SignInNotice,
   SignInWay,
   TicketField,
@@ -113,6 +115,7 @@ export type DomainAction = typeof DomainAction.Type;
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
   "accessPoint",
+  "connector",
   "admin",
   "affiliate",
   "announcement",
@@ -196,21 +199,23 @@ const Server = { serverId: ServerId, name: Text };
 /** A task of a project, by its title. `task` names the work of a job. */
 const OfTask = { ...Project, projectTask: Text };
 
-/** What a part of a ticket said before and says now, in the language of the operator. Nothing means that there was none. */
-export const TicketChange = Schema.Struct({
-  field: TicketField,
-  from: Schema.NullOr(Text),
-  to: Schema.NullOr(Text),
-});
-export type TicketChange = typeof TicketChange.Type;
+/**
+ * What a field said before and says now, in the language of the operator. Nothing means that there was none. If there is
+ * neither, it says something else now that is not for the log, such as a password.
+ */
+const changeOf = <Field extends Schema.Constraint>(field: Field) =>
+  Schema.Struct({ field, from: Schema.NullOr(Text), to: Schema.NullOr(Text) });
 
-/** What a part of a project said before and says now, in the language of the operator. Nothing means that there was none. */
-export const ProjectChange = Schema.Struct({
-  field: ProjectField,
-  from: Schema.NullOr(Text),
-  to: Schema.NullOr(Text),
-});
+export const TicketChange = changeOf(TicketField);
+export type TicketChange = typeof TicketChange.Type;
+export const ProjectChange = changeOf(ProjectField);
 export type ProjectChange = typeof ProjectChange.Type;
+export const ServiceChange = changeOf(ServiceField);
+export type ServiceChange = typeof ServiceChange.Type;
+export const DomainChange = changeOf(DomainField);
+export type DomainChange = typeof DomainChange.Type;
+export const ProfileChange = changeOf(ProfilePart);
+export type ProfileChange = typeof ProfileChange.Type;
 
 /** Something that waits for the staff, by what they know it by. */
 /** The record that it is about is named, so that the history of that has it too. */
@@ -332,7 +337,7 @@ export const Activity = Schema.TaggedUnion({
   OrderNotReferred: Order,
   OrderCredited: { ...Invoice, order: Text, amount: Money },
 
-  ServiceEdited: Service,
+  ServiceEdited: { ...Service, changes: Schema.optionalKey(Schema.Array(ServiceChange)) },
   /** Somebody looked up its password: staff, or whoever has it. */
   ServicePasswordShown: Service,
   /** Somebody was let to the screen and the keyboard of a machine. */
@@ -381,6 +386,9 @@ export const Activity = Schema.TaggedUnion({
   ServiceTakenOver: Service,
   /** It has ended, as its server had no account for it any more. */
   ServiceLost: Service,
+  /** What servers and registrars have and no customer does, by what it is called there. */
+  UnenteredHidden: { names: Text },
+  UnenteredShown: { names: Text },
   /** It says what its server says of its account. */
   ServiceCorrected: Service,
   ServiceEntered: Service,
@@ -390,7 +398,7 @@ export const Activity = Schema.TaggedUnion({
   PricesChanged: Repricing,
   PriceChangeWithdrawn: Repricing,
 
-  DomainEdited: Domain,
+  DomainEdited: { ...Domain, changes: Schema.optionalKey(Schema.Array(DomainChange)) },
   DomainActed: { ...Domain, action: DomainAction },
   /** The records tell what a domain had before, so that it can be had again. */
   ZoneChanged: { ...Domain, ...ZoneChange.fields },
@@ -574,7 +582,7 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   /** What of it is different now, where the log tells that apart. */
-  ProfileChanged: { parts: Schema.optionalKey(Schema.Array(ProfilePart)) },
+  ProfileChanged: { changes: Schema.optionalKey(Schema.Array(ProfileChange)) },
   /** Staff agreed something with the customer apart from all others, or it does not hold any more. */
   TermChanged: { term: Term, on: Schema.Boolean },
   /** Staff put the customer into a group, or took them out of the one that they were in. */

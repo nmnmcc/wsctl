@@ -14,20 +14,14 @@ export const frame = {
   /** What somebody accepts, with the names of both as links where they lead to them. */
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? ["Accept ", terms] : ["Accept ", terms, " and ", privacy],
-  others: {
-    title: "Other services",
-    text: (names: string) => `${names}: cookies and the pages visited`,
-    allow: "Allow",
-    decline: "Decline",
-    choose: "Privacy choices",
-  },
+  privacyChoices: "Privacy choices",
   closedToOthers: "Closed for customers, open for staff",
   issues: {
     since: (moment: string): string => `Since ${moment}`,
-    planned: (moment: string): string => `Planned from ${moment}`,
+    planned: (moment: string): string => `Scheduled from ${moment}`,
     close: (issue: string): string => `Close the notice: ${issue}`,
   },
-  unverified: "E-mail address not confirmed",
+  unverified: "Email address not confirmed",
   sendAgain: "Send link again",
   sent: "Link sent",
   /** What stands above every page while staff see the account as its customer does. */

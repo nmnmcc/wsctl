@@ -99,12 +99,22 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changed = ({ field, from, to }: TicketChange): string =>
-  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
-
-/** The same for a project. */
-const projectChanged = ({ field, from, to }: ProjectChange): string =>
-  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? name : `${name}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
+const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+/** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
+const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  deed: string,
+  nameOf: (change: Change) => string,
+  changes: ReadonlyArray<Change> = [],
+): string =>
+  Array.isReadonlyArrayNonEmpty(changes)
+    ? `${deed}：${Array.join(
+        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        "；",
+      )}`
+    : deed;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "管理員",
@@ -118,6 +128,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "防機器人保護",
   application: "應用程式",
   accessPoint: "Peppol 存取點",
+  connector: "連接器",
   authority: "稅務機關",
   staffNote: "便箋",
   calendarEvent: "行程",
@@ -200,7 +211,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceDeferred: ({ invoice: number, due }) => `將帳單 ${number} 的付款期限延至 ${format.day(due)}`,
   InvoiceResent: ({ invoice: number }) => `重新寄送帳單 ${number}`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
-    gateway === "" ? `取消帳單 ${number} 的付款平台` : `將帳單 ${number} 的付款平台設為 ${gateway}`,
+    gateway === "" ? `取消帳單 ${number} 的付款平台` : `設定帳單 ${number} 的付款平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `解除擱置帳單 ${number}`,
@@ -213,22 +224,21 @@ export const activity: Messages["activity"] = (format) => ({
     `撤銷帳單 ${number} 的付款紀錄 ${reference}，金額 ${format.money(amount)}`,
   NumberAdvanced: ({ document, number }) => `設定下一個編號：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
-    `透過 ${gateway} 收到帳單 ${number} 的付款 ${format.money(amount)}（${reference}）`,
+    `收到帳單 ${number} 的付款 ${format.money(amount)}（${gateway}，${reference}）`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `退還帳單 ${number} 的付款 ${reference}，金額 ${format.money(amount)}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `將帳單 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 轉為餘額`,
   PaymentBegun: ({ invoice: number, gateway, amount }) =>
-    `開始透過 ${gateway} 支付帳單 ${number}：${format.money(amount)}`,
-  PaymentFailed: ({ invoice: number, gateway, reason }) => `透過 ${gateway} 支付帳單 ${number} 失敗：${reason}`,
+    `開始支付帳單 ${number}：${format.money(amount)}（${gateway}）`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) => `支付帳單 ${number} 失敗（${gateway}）：${reason}`,
   ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
-    `透過 ${gateway}${method === "" ? "" : `（${method}）`} 自動扣款帳單 ${number}（${format.money(amount)}）失敗：${reason}`,
+    `自動扣款帳單 ${number} 的 ${format.money(amount)} 失敗（${gateway}${method === "" ? "" : `，${method}`}）：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
-    `透過 ${gateway} 退還付款 ${payment}（${refund}）失敗：${reason}`,
+    `退還付款 ${payment} 失敗，${refund}（${gateway}）：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
-    `透過 ${gateway} 收到 ${format.money(amount)}，不對應帳單（${reference}）`,
-  MoneyPaidOut: ({ amount, gateway, reference }) =>
-    `透過 ${gateway} 向客戶付款 ${format.money(amount)}（${reference}）`,
+    `收到 ${format.money(amount)}，不對應帳單（${gateway}，${reference}）`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `向客戶付款 ${format.money(amount)}（${gateway}，${reference}）`,
   MoneyReturned: ({ amount, reference }) => `退還付款 ${reference} 中不對應帳單的 ${format.money(amount)}`,
   MoneyStruck: ({ amount, reference }) => `從帳目中撤銷交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `編輯交易 ${reference}`,
@@ -284,7 +294,8 @@ export const activity: Messages["activity"] = (format) => ({
   OrderNotReferred: ({ order }) => `移除訂單 ${order} 的推廣夥伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
-  ServiceEdited: ({ service }) => `修改服務 ${service}`,
+  ServiceEdited: ({ changes, service }) =>
+    different(`修改服務 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ConsoleOpened: ({ service }) => `開啟 ${service} 的主控台`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
@@ -331,10 +342,12 @@ export const activity: Messages["activity"] = (format) => ({
   UsageReported: ({ service }) => `回報服務 ${service} 的用量`,
   DueDayMoved: ({ service, due }) => `為服務 ${service} 開立截至新到期日 ${format.day(due)} 的帳單`,
   UpgradeApplied: ({ service }) => `變更服務 ${service} 的方案`,
-  ChangePlanned: ({ service, startsOn }) => `計劃自 ${format.day(startsOn)} 起變更服務 ${service} 的方案`,
+  ChangePlanned: ({ service, startsOn }) => `計畫自 ${format.day(startsOn)} 起變更服務 ${service} 的方案`,
   ChangeWithdrawn: ({ service }) => `撤回服務 ${service} 的變更`,
   ServiceTakenOver: ({ service }) => `從伺服器接管服務 ${service}`,
   ServiceLost: ({ service }) => `結束服務 ${service}：伺服器上沒有其帳戶`,
+  UnenteredHidden: ({ names }) => `在待錄入物件中隱藏了 ${names}`,
+  UnenteredShown: ({ names }) => `在待錄入物件中重新顯示了 ${names}`,
   ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,
   ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
@@ -342,7 +355,8 @@ export const activity: Messages["activity"] = (format) => ({
     `安排 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `撤回 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
-  DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
+  DomainEdited: ({ changes, domain }) =>
+    different(`修改網域 ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `填寫了網域 ${format.host(domain)} 的轉移碼`,
   DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
@@ -501,10 +515,7 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `取消向 ${name} 轉讓帳戶`,
   OfferDeclined: ({ name }) => `拒絕接受帳戶轉讓：${name}`,
   OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
-  ProfileChanged: ({ parts }) =>
-    parts === undefined
-      ? "修改帳戶資料"
-      : `修改帳戶資料：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
+  ProfileChanged: ({ changes }) => different("修改帳戶資料", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) => (on ? `約定：${vocabulary.term[term]}` : `取消約定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "將客戶移出群組" : `將客戶加入群組「${group}」`),
   FieldPasswordShown: ({ field }) => `查看「${field}」中的密碼`,
@@ -559,12 +570,12 @@ export const activity: Messages["activity"] = (format) => ({
   ColleagueLeft: ({ name }) => `停用管理員 ${name}`,
   SiteClosingPlanned: ({ endsAt, startsAt }) =>
     endsAt === null
-      ? `計劃自 ${format.instant(startsAt)} 起關閉頁面`
-      : `計劃關閉頁面：${format.instants({ from: startsAt, until: endsAt })}`,
+      ? `計畫自 ${format.instant(startsAt)} 起關閉頁面`
+      : `計畫關閉頁面：${format.instants({ from: startsAt, until: endsAt })}`,
   SiteClosingDropped: ({ startsAt }) => `取消原定 ${format.instant(startsAt)} 的頁面關閉`,
   SiteOpened: () => "向客戶開放頁面",
-  ColleagueLeaving: ({ at, name }) => `計劃於 ${format.instant(at)}停用管理員 ${name}`,
-  ColleagueStays: ({ name }) => `取消停用管理員 ${name}的計劃`,
+  ColleagueLeaving: ({ at, name }) => `計畫於 ${format.instant(at)}停用管理員 ${name}`,
+  ColleagueStays: ({ name }) => `取消停用管理員 ${name}的計畫`,
   ColleagueReturned: ({ name }) => `啟用管理員 ${name}`,
   AccessRequested: () => "申請更多權限",
   AccessDeclined: ({ name }) => `拒絕管理員 ${name}的權限申請`,

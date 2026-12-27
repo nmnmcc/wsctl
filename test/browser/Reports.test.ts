@@ -64,11 +64,18 @@ layer(services, {
         );
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/exports/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByLabel("Name").fill("Who pays in euros"));
+      yield* asked(() => page.getByLabel("Name", { exact: true }).fill("Who pays in euros"));
       for (const column of ["Company", "Phone", "Country", "Language", "Customer group", "VAT number", "Status"]) {
         yield* asked(() => page.getByRole("checkbox", { name: column, exact: true }).uncheck());
       }
-      for (const column of ["Currency", "Credit", "Wants news and offers", "Registered on", "Last sign-in"]) {
+      for (const column of [
+        "Currency",
+        "Credit",
+        "Wants news and offers",
+        "Registered on",
+        "Last sign-in",
+        "Name in kana",
+      ]) {
         yield* asked(() => page.getByRole("checkbox", { name: column, exact: true }).uncheck());
       }
       yield* seen("Customer", "Email");

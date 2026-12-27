@@ -16,6 +16,7 @@ import { opening, opensBeside } from "./Panes.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, type Way } from "./Show.ts";
+import { roomFor } from "./Table.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -51,6 +52,8 @@ export interface Column<A, By> {
   readonly by?: By;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
+  /** One word, which is never broken. */
+  readonly isShort?: boolean;
   /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
   readonly isBeside?: boolean;
   /** Whether it says of a row what stands beside its name too. A block on a narrow screen has that once. */
@@ -71,6 +74,21 @@ export interface Group {
 type Draw = (h: H, chosen: ReadonlyArray<string> | null) => View.Content<Message, Scope.Scope>;
 
 const Row = Html.ref("Row", "a");
+
+const Here = Html.ref("Here", "span");
+const Sight = UiSchema.TaggedEnum({ Seen: {} });
+
+/** Scrolls the list to the row that is open beside it, whoever opened that. A list can be longer than the window. */
+const InSight = Html.component({
+  name: "InSight",
+  props: Schema.Struct({}),
+  model: Schema.Null,
+  message: Sight,
+}).make({
+  init: ($) => $.set(null).run(HtmlCommand.scrollIntoView(Here, () => Sight.Seen(), { block: "nearest" })),
+  update: { Seen: () => null },
+  parts: (p) => ({ name: p.part("span", (b) => b.ref(Here)) }),
+});
 
 const keys = HtmlKeyboard.shortcuts([
   { key: "ArrowDown", message: Message.Moved({ to: "next" }), repeat: true },
@@ -105,6 +123,7 @@ const Rows = Html.component({
     ids: Schema.Array(Schema.String),
     /** Those that have a box. */
     choosable: Schema.Array(Schema.String),
+    columns: Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String), isNumber: Schema.Boolean })),
     /** The form in the address that gives to somebody what is chosen. */
     assign: Schema.optionalKey(Schema.String),
     /** The row that is open beside the list. Without that, nothing opens there. */
@@ -196,7 +215,11 @@ const Rows = Html.component({
     // Beside a list with an entry that is open, the page itself hears of the keys.
     subscriptions: ({ props: { open } }) => [open === undefined && enters],
     view: (h) =>
-      h.div.class("records").on("keydown", keys, { preventDefault: true }).children(h.props.draw(h, h.reads.chosen)),
+      h.div
+        .class("records")
+        .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
+        .on("keydown", keys, { preventDefault: true })
+        .children(h.props.draw(h, h.reads.chosen)),
   })
   .pipe(Component.provide(PatchAddress.layer));
 
@@ -384,14 +407,22 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                       : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
-                          .children(title(row)),
+                          .children(
+                            row.id === open
+                              ? InSight(within, {
+                                  props: {},
+                                  view: (here) => here.name(within.span).children(title(row)),
+                                })
+                              : title(row),
+                          ),
                     ...(about?.(within, row) ?? []),
                   ),
-                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>
+                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, isShort = false, name: column }, index) =>
                     within.td
                       .key(column)
                       .class(
                         isNumber && "number",
+                        isShort && "short",
                         index === beside && "cell-beside",
                         isSaid?.(row) === true && "cell-said",
                       )
@@ -421,6 +452,11 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     props: {
       ids,
       choosable,
+      columns: [
+        { name: first.name, isNumber: false },
+        ...Array.map(columns, ({ isNumber = false, name: column }) => ({ name: column, isNumber })),
+        ...(next === undefined ? [] : [{ name: null, isNumber: false }]),
+      ],
       draw,
       ...(open === undefined ? {} : { open }),
       ...(assign === undefined ? {} : { assign }),

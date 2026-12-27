@@ -17,7 +17,7 @@ import { Outcome, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { Holding } from "#components/Unsaved";
 import { Words, type Wording } from "#components/Words";
-import { quotesIn } from "#components/Writing";
+import { peopleIn, quotesIn } from "#components/Writing";
 import { above, blankDraft, DraftInput, DraftView, Sending } from "#domain/Drafts";
 import { ActivityId, AdminId, CannedReplyId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
@@ -30,7 +30,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { colleaguesIn, latestOf, ListColleagues, ListStatuses, mentionsIn, statusesIn, thoseAt } from "./Desk.ts";
+import { colleaguesIn, latestOf, ListColleagues, ListStatuses, statusesIn, thoseAt } from "./Desk.ts";
 import { chosen, ReadyTexts } from "./ReadyTexts.ts";
 
 const pack = packing(StaffReplyInput);
@@ -480,7 +480,7 @@ export const Composer = Html.component({
                       isOwn: true,
                       lang: isNote ? undefined : language,
                       ready: [
-                        ...(isNote ? [mentionsIn(texts, colleagues, departmentId, visit.session)] : []),
+                        ...(isNote ? [peopleIn(about.mention, thoseAt(colleagues, departmentId), visit.session)] : []),
                         quotesIn(
                           words,
                           ticket.replies,

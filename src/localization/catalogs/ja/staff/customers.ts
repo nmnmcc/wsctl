@@ -6,6 +6,8 @@ const plural = pluralOf("ja");
 export const customers: StaffTexts["customers"] = {
   fields: {
     name: "名前",
+    reading: "フリガナ",
+    readingHint: "ひらがなでも入力可",
     company: "会社名",
     phone: "電話番号",
     hasAddress: "住所",
@@ -310,7 +312,7 @@ export const customers: StaffTexts["customers"] = {
     done: "アカウントを統合済み",
   },
   split: {
-    open: (name: string, email: string, day: string) => `${name}（${email}）と統合済み、${day}まで解除可能`,
+    open: (name: string, email: string, day: string) => `${name}（${email}）と統合済み、${day} まで解除可能`,
     stuck: (name: string, email: string) => `${name}（${email}）と統合済み、解除不可`,
     shared: "両方のアカウントに関わる記録",
     submit: "統合を解除する",
@@ -403,7 +405,7 @@ export const customers: StaffTexts["customers"] = {
     first: "既定のお支払い方法",
     automatic: "自動決済",
     sent: "リンクを送信しました",
-    open: (address: string, day: string) => `${address} にリンクを送信済み、${day}まで有効`,
+    open: (address: string, day: string) => `${address} にリンクを送信済み、${day} まで有効`,
     withdraw: "取り消す",
     withdrawn: "リンクを取り消しました",
   },

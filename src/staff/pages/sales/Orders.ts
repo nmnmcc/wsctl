@@ -11,7 +11,7 @@ import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { early, opening, Panes } from "#components/Panes";
+import { beside, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -114,7 +114,7 @@ export const Orders = Html.component({
       const { open, status } = route.search;
       const first = Option.flatMap(AsyncResult.value(orders), ({ entries }) => Array.head(entries));
       return [
-        HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
+        HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
         // The address keeps it from now on, so that it stays when a colleague is done with it first.
         isWide &&
           status === "pending" &&
@@ -379,7 +379,7 @@ export const Orders = Html.component({
               const place = Array.findFirstIndex(entries, ({ id }) => id === open);
               const idAt = (index: number) => Option.getOrNull(Option.map(Array.get(entries, index), Struct.get("id")));
               return Panes(h, {
-                isEarly: true,
+                open,
                 isOffered: search.open === undefined,
                 back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: filter }) },
                 none: own.orders.allDone,

@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Tudo em ordem",
     fine: "Em ordem",
     check: {
+      SecretsLost: "Chave dos segredos guardados",
       ServerSilent: "Servidores",
       DailyWorkLate: "Tarefas diárias",
       JobsWaiting: "Tempo de espera dos trabalhos",
@@ -30,6 +31,34 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "Relógios",
       OneStepOnly: "Acesso em duas etapas com acesso total",
       TaskHeldBack: "Limites das tarefas diárias",
+    },
+    SecretsLost: {
+      text: (what: string) =>
+        `Ilegíveis, pois falta a chave em WSCTL_SECRET_KEY: ${what}. Recolocar a chave ou informá-los de novo`,
+      connections: (count: Count) =>
+        plural(count, {
+          one: `${count.text} conexão`,
+          many: `${count.text} de conexões`,
+          other: `${count.text} conexões`,
+        }),
+      services: (count: Count) =>
+        plural(count, {
+          one: `${count.text} senha de serviço`,
+          many: `${count.text} de senhas de serviços`,
+          other: `${count.text} senhas de serviços`,
+        }),
+      people: (count: Count) =>
+        plural(count, {
+          one: `${count.text} autenticador ou PIN`,
+          many: `${count.text} de autenticadores e PINs`,
+          other: `${count.text} autenticadores e PINs`,
+        }),
+      others: (count: Count) =>
+        plural(count, {
+          one: `${count.text} outro segredo`,
+          many: `${count.text} de outros segredos`,
+          other: `${count.text} outros segredos`,
+        }),
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Servidor “${name}” indisponível desde ${moment}: ${checks}`,
@@ -122,6 +151,7 @@ export const health: StaffTexts["health"] = {
     part: "Componente",
     unasked: "Ainda não verificado",
     day: "Últimas 24 horas",
+    steady: "Todas as verificações respondidas nas últimas 24 horas",
     silent: (slots: Count) =>
       plural(slots, {
         one: `Sem resposta em ${slots.text} meia hora das últimas 24 horas`,

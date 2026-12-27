@@ -124,6 +124,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "Acesso temporário",
+    none: "Nenhum acesso temporário",
     email: "Endereço de e-mail",
     hint: "Abre todo o painel de controle; o que for criado ali permanece",
     duration: "Duração",
@@ -289,6 +290,7 @@ export const services: CustomerTexts["services"] = {
     reason: "Motivo",
     withdrawsInvoice: (number: string) => `Fatura ${number} cancelada`,
     reducesInvoice: (number: string) => `Fatura ${number} sem este serviço`,
+    stays: "Os dados permanecem, outro serviço os usa",
     keepsDomain: (domain: string, price: string) => `${domain} permanece, renovação por ${price}`,
   },
   plan: {

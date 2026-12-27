@@ -17,7 +17,7 @@ import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
 import type { DailyTask } from "#domain/DailyWork";
-import type { DisputeOutcome, DisputeState } from "#domain/Disputes";
+import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
@@ -31,6 +31,7 @@ import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
+import type { Learnt } from "#domain/Others";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { Measure } from "#domain/Packages";
 import type { PanelPage } from "#domain/PanelLinks";
@@ -52,29 +53,28 @@ import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
-  RefusalReason,
   Closers,
   ContactPermission,
   ContactState,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
+  DomainField,
   DomainKind,
   DomainStatus,
-  FileStanding,
   EndCause,
   ExtensionLabel,
   ExtraStatus,
+  FileStanding,
   Guessed,
   InvoiceStatus,
   IssueKind,
   IssueStatus,
-  ProfilePart,
   MailKind,
   NewsChoice,
+  NewsPlace,
   OptionKind,
   OrderStatus,
-  NewsPlace,
   OutdatedText,
   OwnOrderStatus,
   PayType,
@@ -86,6 +86,7 @@ import type {
   PriceInvoicing,
   Priority,
   ProductKind,
+  ProfilePart,
   ProjectField,
   ProjectMeaning,
   ProjectPart,
@@ -94,9 +95,11 @@ import type {
   QueueKind,
   QuoteStage,
   Readers,
+  RefusalReason,
   RefusedMail,
   Restart,
   ServerPart,
+  ServiceField,
   ServiceStatus,
   Setup,
   SignInChange,
@@ -385,6 +388,7 @@ export interface Vocabulary {
   readonly fileStanding: Names<FileStanding>;
   readonly newsChoice: Names<NewsChoice>;
   readonly disputeState: Names<DisputeState>;
+  readonly disputeCause: Names<DisputeCause>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
@@ -424,6 +428,8 @@ export interface Vocabulary {
   readonly ticketTurn: Names<TicketTurn>;
   /** How good the help was. */
   readonly rating: Readonly<Record<Rating, string>>;
+  readonly serviceField: Names<ServiceField>;
+  readonly domainField: Names<DomainField>;
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
   /** Who sees something that the operator publishes. */
@@ -676,6 +682,15 @@ export interface SharedMessages extends Pick<
 > {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** What visitors are asked about scripts of other makers. */
+  readonly others: {
+    readonly title: string;
+    readonly provider: string;
+    readonly data: string;
+    readonly learnt: Readonly<Record<Learnt, string>>;
+    readonly allow: string;
+    readonly decline: string;
+  };
   /** While the pages for customers are closed, and before that. */
   readonly siteClosing: {
     readonly title: string;

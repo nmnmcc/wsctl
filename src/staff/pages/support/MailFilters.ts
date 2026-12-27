@@ -112,7 +112,7 @@ export const MailFilters = Html.component({
                         key: id,
                         props: {
                           subject: id,
-                          label: value,
+                          about: value,
                           entries: [
                             {
                               name: "remove",

@@ -23,6 +23,9 @@ export const support: StaffTexts["support"] = {
     closed: "Geschlossen",
     all: "Alle",
     pinned: "Angeheftet",
+    unread: "Ungelesen",
+    waitsSince: (moment) => `Wartet seit ${moment}`,
+    urgency: { high: "Hohe Priorität", low: "Niedrige Priorität" },
     high: "Hohe Priorität",
     of: (name) => `Anfragen von ${name}`,
     ofOne: "Anfragen eines Kundenkontos",
@@ -59,6 +62,17 @@ export const support: StaffTexts["support"] = {
       remove: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage löschen`, other: `${tickets.text} Anfragen löschen` }),
     },
+    /** What was done to several of them, which can be taken back. */
+    filed: {
+      closed: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage geschlossen`, other: `${tickets.text} Anfragen geschlossen` }),
+      pinned: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage angeheftet`, other: `${tickets.text} Anfragen angeheftet` }),
+      unpinned: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage losgelöst`, other: `${tickets.text} Anfragen losgelöst` }),
+      changed: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage geändert`, other: `${tickets.text} Anfragen geändert` }),
+    },
     mergeHint: "Die älteste bleibt, mit ihrer Nummer",
     block: (senders) => `${senders.text} Absender blockieren`,
     everyone: "Alle Anfragen",
@@ -73,6 +87,7 @@ export const support: StaffTexts["support"] = {
     message: "Nachricht",
     priority: "Priorität",
     send: "Senden",
+    isMailed: "Nachricht per E-Mail senden",
   },
   ticket: {
     recipient: "An",
@@ -96,7 +111,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Schlagwort ${tag} entfernen`,
     describe: "Betreff bearbeiten",
     about: "Details",
-    ofMessage: (name: string): string => `Nachricht von ${name}`,
+    ofMessage: (name: string, number: string): string => `Nachricht ${number} von ${name}`,
     give: {
       question: "Anfrage übergeben",
       consequence: "Danach kein Zugriff auf die Anfrage; nicht gesendeter Text geht verloren",
@@ -229,7 +244,7 @@ export const support: StaffTexts["support"] = {
     taxAdded: (rates) => `${rates}, zusätzlich`,
     taxFree: "0 % für dieses Kundenkonto",
     untaxed: "Keine",
-    asks: "Erst nach Annahme durch den Kunden abrechnen",
+    asks: "Erst nach Annahme durch die Kundschaft abrechnen",
     until: (day) => `Annahme bis ${day} möglich`,
     proposal: (amount) => `Vorschlag über ${amount}`,
     upTo: (amount) => `Bis zu ${amount}`,

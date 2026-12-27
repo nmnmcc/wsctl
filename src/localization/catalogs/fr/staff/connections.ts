@@ -14,9 +14,11 @@ export const connections: StaffTexts["connections"] = {
     signIn: "Connexion",
     accessPoint: "Factures électroniques",
     authority: "Taxes",
+    connector: "Autres systèmes",
   },
   states: {
     good: "Fonctionne",
+    unused: "Pas encore utilisée",
     failing: "En échec",
     ending: "Expire bientôt",
     waits: "En attente d’autorisation",
@@ -83,7 +85,7 @@ export const connections: StaffTexts["connections"] = {
   endsOn: "Valable jusqu’au",
   validUntil: (day: string) => `Identifiants valables jusqu’au ${day}`,
   replace: "Remplacer",
-  replacing: (secret: string) => `Remplacer : ${secret}`,
+  replacing: (secret: string) => `Remplacer : ${secret}`,
   newSecret: "Nouvelle valeur",
   shared: {
     signing: "Secret de signature",

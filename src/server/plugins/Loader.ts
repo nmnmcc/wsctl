@@ -9,7 +9,6 @@ import {
   Array,
   Context,
   Data,
-  Duration,
   Effect,
   Equal,
   Function,
@@ -51,9 +50,10 @@ import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
 import type { AccessPoint, AccessPointModule } from "../modules/AccessPoint.ts";
 import type { Authority, AuthorityModule } from "../modules/Authority.ts";
+import type { Connector, ConnectorModule } from "../modules/Connector.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { Gateway, GatewayModule } from "../modules/Gateway.ts";
-import { type ModuleError, unreachable } from "../modules/ModuleError.ts";
+import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { Registrar, RegistrarModule } from "../modules/Registrar.ts";
 import type { Module } from "./Module.ts";
@@ -101,7 +101,7 @@ export interface Listener {
   readonly hear: (heard: Heard) => Effect.Effect<void, ModuleError | Refused | Failure>;
 }
 
-/** The plugins that listen, by their names, in the order in which they were loaded. */
+/** The plugins that listen by themselves, by their names, in the order in which they were loaded. Connectors are among the modules. */
 export class Listeners extends Context.Service<Listeners, ReadonlyMap<ModuleName, Listener>>()(
   "wsctl/server/plugins/Listeners",
 ) {}
@@ -142,6 +142,7 @@ const Needed = Schema.Struct({
   panels: wordsOf(PanelWords),
   registrars: wordsOf(ModuleWords),
   accessPoints: wordsOf(ModuleWords),
+  connectors: wordsOf(ModuleWords),
 });
 
 /** A text of the plugin in a language, if the words of that language have it where English does. */
@@ -234,6 +235,28 @@ const accessPoints: Family<Kinds.AccessPointKind, typeof ModuleWords.Type, Acces
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
 };
 
+/** What is wrong with what something listens for. */
+const wrongEars = (listens: object): ReadonlyArray<string> =>
+  Array.flatMap(Record.toEntries<string, unknown>({ ...listens }), ([tag, listener]) =>
+    !Schema.is(EventName)(tag)
+      ? [`It listens for ${tag}, which is nothing that a plugin hears of.`]
+      : Predicate.isFunction(listener)
+        ? []
+        : [`What it does when it hears of ${tag} is no function.`],
+  );
+
+/** What something listens for. */
+const heardBy = (listens: { readonly [Name in EventName]?: unknown }) =>
+  Array.filter(EventName.literals, (name) => listens[name] !== undefined);
+
+const connectors: Family<Kinds.ConnectorKind, typeof ModuleWords.Type, ConnectorModule> = {
+  shelf: "connectors",
+  called: "connector",
+  wrong: ({ listens }) => wrongEars(listens),
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { hears: heardBy(kind.listens) } }),
+};
+
 const RegistryFields = Schema.Record(Extension, Schema.Array(RegistryField));
 
 /** What a registry is said to ask is data, so it is checked as what comes from outside. */
@@ -323,7 +346,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
 };
 
 /** Where the modules of each kind are among what a plugin provides. */
-const shelves = Array.map([gateways, authorities, panels, registrars, accessPoints], ({ shelf }) => shelf);
+const shelves = Array.map([gateways, authorities, panels, registrars, accessPoints, connectors], ({ shelf }) => shelf);
 
 /** What is wrong with a setting that is asked for on an occasion only. */
 const wrongOccasion = (
@@ -443,14 +466,8 @@ const check = (
       panel: describe(panels, exported, provides.panels, words.panels),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
+      connector: describe(connectors, exported, provides.connectors, words.connectors),
     };
-    const listening = Array.flatMap(Record.toEntries<string, unknown>(exported.listens ?? {}), ([tag, listener]) =>
-      !Schema.is(EventName)(tag)
-        ? [`It listens for ${tag}, which is nothing that a plugin hears of.`]
-        : Predicate.isFunction(listener)
-          ? []
-          : [`What it does when it hears of ${tag} is no function.`],
-    );
     const { holds } = exported;
     const holding =
       holds === undefined || (Predicate.isFunction(holds.erase) && Predicate.isFunction(holds.merge))
@@ -471,9 +488,14 @@ const check = (
         (name) => `The name ${name} is that of two of its modules.`,
       ),
     ];
+    // What is told of something is known by its name alone as well.
+    const isTwofold = exported.listens !== undefined && Record.has(provides.connectors ?? {}, exported.name);
     const problems = [
       ...Array.flatten(Array.getFailures(Record.values(modules))),
-      ...listening,
+      ...wrongEars(exported.listens ?? {}),
+      ...(isTwofold
+        ? [`Both it and its connector ${exported.name} listen, so that one of them needs another name.`]
+        : []),
       ...holding,
       ...clashes,
     ];
@@ -602,6 +624,7 @@ export interface Played {
   readonly panel?: (module: PanelModule) => PanelDriver;
   readonly registrar?: Readonly<Record<string, Registrar>>;
   readonly accessPoint?: Readonly<Record<string, AccessPoint>>;
+  readonly connector?: Readonly<Record<string, Connector>>;
 }
 
 /**
@@ -615,7 +638,7 @@ export const playing = <E, R, E2, R2>(
 ) =>
   Layer.effectContext(
     Effect.gen(function* () {
-      const { accessPoint, authority, gateway, panel = Struct.get("driver"), registrar } = yield* played;
+      const { accessPoint, authority, connector, gateway, panel = Struct.get("driver"), registrar } = yield* played;
       const modules = yield* Registry;
       // Only what the plugins give, and none of the services that they were given.
       return Context.make(Plugins, yield* Plugins).pipe(
@@ -624,6 +647,7 @@ export const playing = <E, R, E2, R2>(
           authority: opened(modules.authority, authority),
           registrar: opened(modules.registrar, registrar),
           accessPoint: opened(modules.accessPoint, accessPoint),
+          connector: opened(modules.connector, connector),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
         Context.add(Listeners, yield* Listeners),
@@ -655,21 +679,11 @@ const keptOpen = <Opened extends object>(
   };
 };
 
-/** How long a plugin may take for one activity. One that does not come to an end holds up the others until then. */
-const patience = Duration.minutes(2);
-
-const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Context<Kinds.Services>): Listener => ({
-  hears: Array.filter(EventName.literals, (name) => listens[name] !== undefined),
+const listenerOf = (listens: Listens, shared: Context.Context<Kinds.Services>): Listener => ({
+  hears: heardBy(listens),
+  // What a plugin throws before it gives an effect is a defect as any other.
   hear: (heard) =>
-    // What a plugin throws before it gives an effect is a defect as any other.
-    Effect.suspend(() => tell(listens, heard.activity._tag, heard)).pipe(
-      Effect.timeoutOrElse({
-        duration: patience,
-        orElse: () => unreachable("The plugin did not come to an end within two minutes."),
-      }),
-      Effect.provideContext(shared),
-      Effect.withSpan("Plugin.hear", { attributes: { plugin, activity: heard.activity._tag } }),
-    ),
+    Effect.suspend(() => tell(listens, heard.activity._tag, heard, undefined)).pipe(Effect.provideContext(shared)),
 });
 
 /** Takes part for a plugin in erasing and joining accounts. */
@@ -719,10 +733,11 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         panel: loadedOf(Struct.get("panel")),
         registrar: loadedOf(Struct.get("registrar")),
         accessPoint: loadedOf(Struct.get("accessPoint")),
+        connector: loadedOf(Struct.get("connector")),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>
-          listens === undefined ? [] : [[name, listenerOf(name, listens, shared)] as const],
+          listens === undefined ? [] : [[name, listenerOf(listens, shared)] as const],
         ),
       );
       const holders = Array.flatMap(checked, ({ plugin: { holds, name } }) =>

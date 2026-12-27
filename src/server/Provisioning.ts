@@ -95,6 +95,7 @@ import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Servers from "./Servers.ts";
 import * as Services from "./Services.ts";
+import { hasOneUser, otherHolder } from "./SharedAccounts.ts";
 import { termsOf } from "./Terms.ts";
 
 /** A service and whose it is. One that belongs to someone else is not found. */
@@ -778,11 +779,8 @@ export const unsuspend = (subject: Subject, which: Lifted) =>
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
-        yield* Services.update(service.id, {
-          status: Services.runningStatus(service),
-          // One that has ended goes on, as its account was still there. What it was billed for before does not come back.
-          ...(service.keptUntil === null ? {} : { ...Services.notSuspended, terminatedOn: null, keptUntil: null }),
-        });
+        // One that has ended goes on, as its account was still there. What it was billed for before does not come back.
+        yield* Services.update(service.id, { status: Services.runningStatus(service) });
         if (which === "withParent") return;
         yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
@@ -885,7 +883,7 @@ const keeps: Readonly<Record<End, boolean>> = {
   withdrawn: false,
 };
 
-/** The day until which the account of a service stays at its panel that ends now, if it does. */
+/** The day until which the account of a service stays at its panel that ends now, if it is deleted then. */
 const keptUntil = Effect.fnUntraced(function* (service: Services.Service, why: End) {
   const { settings, today } = yield* Office;
   if (!keeps[why] || !isLiveService(service.status)) return null;
@@ -894,27 +892,36 @@ const keptUntil = Effect.fnUntraced(function* (service: Services.Service, why: E
   return day > today ? day : null;
 });
 
+/** Runs what ends a service while no other one ends that stands for the same account, as the last of them deletes it. */
+const alone = Effect.fnUntraced(function* <A, E, R>({ customerId, id }: Subject, ending: Effect.Effect<A, E, R>) {
+  const { serverId, username } = yield* inquiry(ofAccount(customerId)(Services.serviceOf(id)));
+  return yield* serverId === null || username === "" ? ending : exclusively(`account:${serverId}:${username}`)(ending);
+});
+
 const end = (subject: Subject, why: End) =>
   Effect.gen(function* () {
     const { messages } = yield* inquiry(officeWording);
-    const until = yield* inquiry(
+    const { isShared, until } = yield* inquiry(
       ofAccount(subject.customerId)(
-        Effect.flatMap(Services.serviceOf(subject.id), (service) => keptUntil(service, why)),
+        Effect.gen(function* () {
+          const service = yield* Services.serviceOf(subject.id);
+          const other = yield* otherHolder(service);
+          return { isShared: other !== undefined, until: other === undefined ? yield* keptUntil(service, why) : null };
+        }),
       ),
     );
     yield* perform(subject, {
       name: "terminate",
       leaves: "off",
       begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
-      ask: (panel, account, service) =>
-        until !== null
-          ? Effect.as(panel.suspend(account, messages.vocabulary.serviceStatus.terminated), until)
-          : Effect.as(
-              isLiveService(service.status) || service.keptUntil !== null
-                ? panel.terminate(account)
-                : clear(panel, account),
-              null,
-            ),
+      ask: (panel, account, service) => {
+        if (until !== null)
+          return Effect.as(panel.suspend(account, messages.vocabulary.serviceStatus.terminated), until);
+        // Only the record of this one ends. The account goes on for the other.
+        if (isShared) return Effect.succeed(null);
+        const isThere = isLiveService(service.status) || service.keptUntil !== null;
+        return Effect.as(isThere ? panel.terminate(account) : clear(panel, account), null);
+      },
       otherwise: null,
       record: (service, kept) =>
         Effect.gen(function* () {
@@ -935,8 +942,12 @@ const end = (subject: Subject, why: End) =>
     });
   });
 
-/** Deletes the account of a service with everything in it, or stops it for some days before that. */
-export const terminate = (subject: Subject, why: End) => Effect.andThen(measureLast(subject), end(subject, why));
+/**
+ * Deletes the account of a service with everything in it, or stops it for some days before that. One for which another
+ * service stands as well stays.
+ */
+export const terminate = (subject: Subject, why: End) =>
+  Effect.andThen(measureLast(subject), alone(subject, end(subject, why)));
 
 /** Gives the account the limits of the plan and the options that the service has now. */
 export const change = (subject: Subject) =>
@@ -1053,13 +1064,6 @@ const none: PanelAbilities = {
   password: null,
   actions: [],
 };
-
-/** Whether the panel of a service knows its customer as one user, who gets into all that is theirs there. */
-export const hasOneUser = Effect.fn("Provisioning.hasOneUser")(function* (service: Services.Service) {
-  const product = yield* Services.productOf(service);
-  if (Predicate.isNull(service.serverId) || Predicate.isNullish(product?.module)) return false;
-  return (yield* Registry.panelOf(product.module)).nature.oneUser;
-});
 
 /**
  * Whether whoever acts is told the password that is kept of a service. Where a customer is one user it opens all that is

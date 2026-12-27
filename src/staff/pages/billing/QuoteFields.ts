@@ -16,6 +16,7 @@ import { amountOf, type QuoteInput, QuoteLine } from "#domain/Quotes";
 import type { StaffVisit } from "#domain/Site";
 import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { taxIdField } from "#localization/TaxId";
 
 import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
 import { ProductField } from "../../ProductField.ts";
@@ -90,7 +91,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         { label: own.withAddress },
       ),
       address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
-      fields.text(Form.at(prospect, "taxId"), { label: labels.taxId }),
+      fields.text(Form.at(prospect, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
       fields.select(Form.at(prospect, "language"), {
         label: labels.language,
         options: languages,

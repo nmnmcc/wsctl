@@ -96,8 +96,31 @@ export const sales: StaffTexts["sales"] = {
     isInvoiced: "Erste Zahlung jetzt berechnen",
     isInvoicedHint: "Sonst bis zur nächsten Fälligkeit bezahlt",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Objekt",
+    source: "Quelle",
+    byHand: "Von Hand",
+    add: "Zeile hinzufügen",
+    again: "Erneut lesen",
+    submit: (count: Count) =>
+      plural(count, { one: `${count.text} Eintrag übernehmen`, other: `${count.text} Einträge übernehmen` }),
+    entered: (count: Count) =>
+      plural(count, { one: `${count.text} Eintrag übernommen`, other: `${count.text} Einträge übernommen` }),
+    left: "Nicht eingetragen",
+    none: "Nichts mehr einzutragen",
+    listed: "Laut Preisliste",
+    aligns: "Paket erneut anwenden",
+    mails: "Kundschaft per E-Mail benachrichtigen",
+    hides: "Übrige ausblenden",
+    hidden: "Ausgeblendet",
+    show: "Wieder einblenden",
+    locked: "Gesperrt",
+    plan: (plan: string) => `Paket ${plan}`,
+    until: (day: string) => `Domain, bis ${day}`,
+  },
   orders: {
-    search: "Nummer, Kunde, Domain oder IP",
+    search: "Nummer, Kundenkonto, Domain oder IP",
     deeds: { accept: "Annehmen", refuse: "Ablehnen", remove: "Löschen" },
     refuse: "Bestellungen ablehnen",
     remove: "Bestellungen löschen",
@@ -135,7 +158,7 @@ export const sales: StaffTexts["sales"] = {
     full: "Kein Server mit freiem Platz",
     byServer: "Wie am Server eingestellt",
     endsRunning: "Auch laufende Dienste löschen",
-    endsRunningHint: "Mit allen Daten; registrierte Domains bleiben",
+    endsRunningHint: "Mit allen Daten, sofern kein anderer Dienst das Konto nutzt; registrierte Domains bleiben",
     reopen: "Auf „Ausstehend“ zurücksetzen",
     reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen`,
     reopenConsequence: "Beendetes wartet wieder auf die Einrichtung und wird, falls unbezahlt, erneut berechnet",
@@ -227,7 +250,7 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   services: {
-    search: "Kunde, Domain oder Benutzername",
+    search: "Kundenkonto, Domain oder Benutzername",
     /** Where services are that have the status of others. */
     states: { failed: "Einrichtung fehlgeschlagen", suspending: "Wird gesperrt", ending: "Wird beendet" },
     stops: "Sperrung oder Ende",
@@ -317,6 +340,8 @@ export const sales: StaffTexts["sales"] = {
     terminate: "Löschen",
     terminateQuestion: (name: string) => `${name} löschen`,
     terminateConsequence: "Alle Dateien, Datenbanken und Postfächer werden gelöscht; nicht rückgängig zu machen",
+    terminateManyConsequence:
+      "Alle Dateien, Datenbanken und Postfächer werden gelöscht, außer von Konten, die ein anderer Dienst nutzt; nicht rückgängig zu machen",
     disk: "Speicherplatz",
     traffic: "Datenverkehr in diesem Monat",
     ofLimit: (used: string, limit: string) => `${used} von ${limit}`,
@@ -340,6 +365,8 @@ export const sales: StaffTexts["sales"] = {
     completesOn: "Vollständig bezahlt ab",
     lastDay: "Endet automatisch am",
     lastDayHint: "Löschung mit allen Daten",
+    /** The price of one that ends with what is paid. */
+    paidUp: "Nichts mehr fällig",
     end: "Dienst beenden",
     changeEnd: "Ende ändern",
     ending: {
@@ -354,6 +381,7 @@ export const sales: StaffTexts["sales"] = {
       deletion: "Daten gelöscht",
       deletionOf: (size: string) => `Daten gelöscht, ${size}`,
       remains: "Kein Panel, Daten bleiben auf dem Server",
+      stays: "Konto bleibt, ein anderer Dienst nutzt es",
       credit: "Guthaben",
     },
     stopDomain: (domain: string) => `${domain} nicht mehr verlängern`,
@@ -367,7 +395,7 @@ export const sales: StaffTexts["sales"] = {
     noProduct: "Anderes",
   },
   transitions: {
-    search: "Kunde, Domain oder Produkt",
+    search: "Kundenkonto, Domain oder Produkt",
     kind: "Art",
     kinds: { change: "Änderung", cancellation: "Kündigung" },
     views: {
@@ -521,7 +549,13 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   domains: {
-    search: "Domainname",
+    search: "Name der Domain oder Kundenname",
+    states: {
+      expiring: (days) => `Läuft in ${days.text} Tagen ab`,
+      late: "Verspätete Verlängerung",
+      differing: "Abweichend beim Registrar",
+    },
+    added: "Erfasst am",
     expiresOn: "Läuft ab am",
     registrar: "Registrar",
   },
@@ -561,7 +595,7 @@ export const sales: StaffTexts["sales"] = {
     premiumRenewal: "Kosten einer Verlängerung beim Registrar",
     nameservers: "Nameserver",
     nameserversHint: "Mindestens zwei, einer je Zeile",
-    registrant: "Domaininhaber",
+    registrant: "Domaininhaber/-in",
     syncedAt: "Zuletzt mit dem Registrar abgeglichen",
     notices: {
       title: "Ablaufhinweise",
@@ -591,7 +625,7 @@ export const sales: StaffTexts["sales"] = {
     unlockConsequence: "Mit dem Transfercode ist ein Umzug der Domain möglich",
     authCode: "Transfercode",
     showAuthCode: "Transfercode anzeigen",
-    mailed: "Per E-Mail an den Domaininhaber gesendet",
+    mailed: "Per E-Mail an die Adresse der Inhaberdaten gesendet",
     editHint: "Beim Registrar ändern sich nur die Zusatzleistungen",
     byHand: "Keiner, von Hand",
     noLanguage: "Keine Angabe",

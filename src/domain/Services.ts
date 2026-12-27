@@ -525,6 +525,11 @@ export const OwnServiceView = Schema.Struct({
   ),
   /** Since when it is suspended, if it is and that is known. */
   suspendedOn: Schema.NullOr(CalendarDate),
+  /**
+   * Whether another service of the customer has the same account at the panel. When this one ends, the account stays with
+   * all that is in it.
+   */
+  isShared: Schema.Boolean,
   /** The day on which it is deleted with all its data if nobody pays for it, once it is suspended for that. */
   deletedOn: Schema.NullOr(CalendarDate),
   /** On which day it ends and why, if that was asked for. */
@@ -662,6 +667,8 @@ export const StaffServiceView = Schema.Struct({
   panel: Schema.NullOr(PanelName),
   /** What was chosen of its account there. Nothing without a panel. */
   account: Schema.NullOr(AccountChoices),
+  /** Another service that has the same account there. When this one ends, the account stays with all that is in it. */
+  sharedWith: Schema.NullOr(ServiceName),
   /** Why it is not set up although that was tried. */
   failedSetup: Schema.NullOr(FailedSetup),
   /** What can be done as it is now, at its panel or without one. */

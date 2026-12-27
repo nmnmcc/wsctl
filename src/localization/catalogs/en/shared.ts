@@ -12,6 +12,18 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "Other services",
+    provider: "Provider",
+    data: "Data",
+    learnt: {
+      visits: "Cookies and pages visited",
+      orders: "Paid orders, without a name",
+      person: "Name and email address",
+    },
+    allow: "Allow",
+    decline: "Decline",
+  },
   siteClosing: {
     title: "Maintenance",
     start: "Start",
@@ -35,7 +47,7 @@ export const shared: SharedMessages = {
   metering,
   network: {
     availability: "Availability over 90 days",
-    fine: "No outage",
+    fine: "No outages",
     on: (state, days) => `${state}: ${days}`,
   },
   objection,

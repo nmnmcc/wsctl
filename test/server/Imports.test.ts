@@ -14,6 +14,7 @@ import type { Permission } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
+import * as Automation from "#server/Automation";
 import * as Books from "#server/Books";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -281,6 +282,9 @@ const paidFor = (payment: string, amount: string, paidOn: string): Records => ({
   payments: [{ id: payment, customer: "7", invoice: "51", gateway: "Cheque", paidOn, amount }],
 });
 
+/** A ticket in which staff have written last. */
+const answered = (id: string) => ({ id, customer: "7", department: "Support", subject: id, status: "Answered" });
+
 /** An invoice that was paid. */
 const issued = (id: string, values: Readonly<Record<string, string>>) => ({
   id,
@@ -361,6 +365,46 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("closes tickets whose time to answer was over there, and says so before", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const now = yield* DateTime.now;
+      const ago = (hours: number) => DateTime.formatIso(DateTime.subtract(now, { hours }));
+      const records = {
+        customers: [customer],
+        tickets: [answered("over"), answered("going on")],
+        messages: [
+          // An hour more than somebody has to answer, so that it would have been closed in the first minute.
+          { id: "m1", ticket: "over", author: "staff", writtenAt: ago(73), message: "Better now?" },
+          { id: "m2", ticket: "going on", author: "staff", writtenAt: ago(71), message: "Better now?" },
+        ],
+      };
+      const tried = yield* run(records, trial);
+      assert.deepEqual(problems(tried), []);
+      assert.deepEqual(
+        Array.map(
+          Array.filter(tried.entries, ({ kind }) => kind === "tickets"),
+          ({ id, remarks }) => [id, Array.map(remarks, Struct.get("_tag"))],
+        ),
+        [
+          ["over", ["Quiet"]],
+          ["going on", []],
+        ],
+      );
+      assert.isTrue((yield* run(records)).isDone);
+      yield* Automation.run;
+      yield* World.work;
+      const { mails } = yield* World.Outside;
+      assert.deepEqual(yield* Ref.get(mails), []);
+      const { read } = yield* Database;
+      const found = yield* read.query.tickets.findMany({ columns: { subject: true, status: true } });
+      assert.deepEqual(Record.fromEntries(Array.map(found, ({ status, subject }) => [subject, status] as const)), {
+        over: "closed",
+        "going on": "answered",
+      });
+    }),
+  );
+
   it.effect("takes over an account that had closed there, and erases it on no day by itself", () =>
     Effect.gen(function* () {
       yield* setUp;
@@ -378,6 +422,9 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       yield* setUp;
       const { calls, mails, waiting } = yield* World.Outside;
       assert.isTrue((yield* run(everything)).isDone);
+      // Neither at once nor by what is done every minute.
+      yield* Automation.run;
+      yield* World.work;
       assert.deepEqual(yield* Ref.get(calls), []);
       assert.deepEqual(yield* Ref.get(mails), []);
       assert.deepEqual(yield* Ref.get(waiting), []);
@@ -906,7 +953,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const paid = yield* known(read.query.invoices.findFirst({ where: { number: "A-50" } }));
       const { content } = yield* inquiry(invoicePdf(paid.id));
       const { sheets } = yield* Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content));
-      assert.strictEqual(sheets[0].introduction, "This is a copy of an invoice that our earlier system issued.");
+      assert.strictEqual(sheets[0].introduction, "This is a copy of an invoice issued by our earlier system.");
       assert.isTrue(
         Array.some(
           sheets[0].sums,

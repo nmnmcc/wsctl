@@ -34,15 +34,15 @@ export class SellingApi extends HttpApiGroup.make("selling")
      * What an order would cost, in the language of whoever asks. Its invoice is written in that of the customer. Nothing
      * is ordered. A product that needs a domain has a price before it has one.
      */
-    HttpApiEndpoint.post("quote", "/customers/:id/order-quotes", {
+    HttpApiEndpoint.post("quoteOrder", "/customers/:id/order-quotes", {
       params,
       query: { language: Language },
       payload: SoldCart,
       success: CartQuote,
       error,
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Orders something for a customer, as staff do on the phone. */
-    HttpApiEndpoint.post("sell", "/customers/:id/orders", {
+    /** Places an order for a customer, as staff do on the phone and a shop of your own does. */
+    HttpApiEndpoint.post("placeOrder", "/customers/:id/orders", {
       params,
       payload: Sale,
       success: Sold,
