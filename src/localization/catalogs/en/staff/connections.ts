@@ -26,6 +26,16 @@ export const connections = {
     cost: "Cost",
     yearly: "Cost per year",
   },
+  /** What an access point has delivered. */
+  carried: {
+    delivered: "Delivered this month",
+    failed: "Failed this month",
+    documents: "Documents",
+    document: "Document",
+    givenAt: "Handed over",
+    took: "Time taken",
+    state: "Status",
+  },
   states: {
     good: "Working",
     unused: "Not used yet",

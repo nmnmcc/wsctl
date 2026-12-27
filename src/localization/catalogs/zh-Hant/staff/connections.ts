@@ -25,6 +25,15 @@ export const connections: StaffTexts["connections"] = {
     cost: "費用",
     yearly: "每年費用",
   },
+  carried: {
+    delivered: "本月送達",
+    failed: "本月失敗",
+    documents: "單據",
+    document: "單據",
+    givenAt: "交出時間",
+    took: "用時",
+    state: "狀態",
+  },
   states: {
     good: "正常",
     unused: "尚未使用",

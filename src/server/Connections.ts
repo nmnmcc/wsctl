@@ -44,6 +44,7 @@ import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import * as Peppol from "./Peppol.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as SignInServices from "./SignInServices.ts";
 
@@ -567,6 +568,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
       secrets: yield* secretsOf(connection, view.secrets),
       formerUntil: yield* Modules.formerUntil(kind, name),
       funds: kind === "registrar" ? yield* Funds.view(name) : null,
+      documents: kind === "accessPoint" ? yield* Peppol.carriedBy(name) : null,
     },
   } satisfies AccountConnection;
 });

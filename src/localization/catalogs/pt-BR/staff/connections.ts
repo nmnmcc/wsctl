@@ -25,6 +25,15 @@ export const connections: StaffTexts["connections"] = {
     cost: "Custo",
     yearly: "Custo por ano",
   },
+  carried: {
+    delivered: "Entregues neste mês",
+    failed: "Falhas neste mês",
+    documents: "Documentos",
+    document: "Documento",
+    givenAt: "Encaminhado",
+    took: "Duração",
+    state: "Status",
+  },
   states: {
     good: "Funcionando",
     unused: "Ainda não usada",
