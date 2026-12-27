@@ -633,6 +633,27 @@ in could change others.
 InterWorx documents no call for the mail that nobody gets, and Enhance does not say in which unit it counts the space of a
 mailbox, so customers look after their mail there in the panel itself.
 
+### Addresses of a website that lead on
+
+A path of a website, such as `example.com/catalogue`, can lead browsers on to another address, or the whole website can.
+Customers set that up on the page **Forwarding** of the domain, if its website runs with them on cPanel, DirectAdmin or
+Virtualmin. The panel does it, so nothing has to be changed in the files of the website, and what somebody made in the panel
+stands in the same list. A test field on the page says where any address goes, and by which entry.
+
+- An entry says that the new address is for good (301) or for now (302). Browsers remember the first kind.
+- What is below the path goes along: `example.com/catalogue/winter` leads to the same page below the new address. With
+  cPanel and Virtualmin, an entry can also be about this path alone.
+- `www.example.com` leads on in the same way.
+- A path has letters from a to z, digits and `.`, `_`, `~`, `-`. The panel can do more, such as patterns, one host name
+  alone, or the status 303. The list leaves these entries out, and wsctl does not touch them.
+- Two entries of one path and an entry that leads back to itself are refused.
+- At Virtualmin, an entry of the whole website leaves out `/.well-known`, so that Let's Encrypt can go on to renew the
+  certificate.
+
+Contacts need the permission **Services: control panel, passwords, mailboxes, backups**. InterWorx
+does not document what it tells of its redirects, and the other panels document no call for paths.
+[Names that the registrar leads on](#dns-records-and-e-mail-forwarding) are in the list as well.
+
 ### The backups of a website
 
 Customers go back to a backup themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. The page **Backups**

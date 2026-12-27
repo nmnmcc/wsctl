@@ -26,7 +26,10 @@ export const SystemView = Schema.Struct({
   what: Schema.TaggedUnion({
     /** Something at a server that takes connections, such as its websites. It is looked at every minute. */
     Server: { id: ServerId, name: Schema.String, check: ServerCheck },
-    /** The panel of a server. Only what wsctl does there shows how it is. */
+    /**
+     * The panel of a server. What wsctl does there shows how it is, and whether it takes connections, if the server is asked
+     * for that every minute.
+     */
     Panel: { id: ServerId, name: Schema.String, module: PanelName },
     Module: cases.Module.fields,
     Mail: cases.Mail.fields,

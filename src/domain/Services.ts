@@ -252,6 +252,8 @@ export const PanelAbilities = Schema.Struct({
   passes: Schema.Boolean,
   /** Whether its mail can be looked after without the panel. */
   mail: Schema.Boolean,
+  /** Whether its addresses can lead on to others without the panel. */
+  redirects: Schema.Boolean,
   /** Whether it can go back to a backup without the panel. */
   backups: Schema.Boolean,
   /** The parts of the panel that it can sign in to directly. */

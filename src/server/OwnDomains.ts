@@ -13,18 +13,26 @@ import * as Domains from "./Domains.ts";
 import { Account, asked } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnServices from "./OwnServices.ts";
+import * as Provisioning from "./Provisioning.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Services from "./Services.ts";
 import * as SiteLeads from "./SiteLeads.ts";
 
 /** A domain of the account, as far as whoever asks may see what belongs to it. */
 export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSession, id: DomainId) {
   const domain = yield* Domains.view(id);
   const lead = mayAccess(session, "services") ? yield* SiteLeads.awaited(id) : null;
+  const website = mayAccess(session, "services") ? yield* OwnServices.websiteOf(domain.name) : null;
+  const leadsOn =
+    website !== null &&
+    mayAccess(session, "services.access") &&
+    (yield* Provisioning.abilitiesOf(yield* Services.serviceOf(website.id))).redirects;
   return {
     ...domain,
     outlook: yield* Outlook.ofDomain(session, id),
     late: yield* Renewals.phases(id),
-    website: mayAccess(session, "services") ? yield* OwnServices.websiteOf(domain.name) : null,
+    website,
+    redirectsAt: leadsOn ? website.id : null,
     goesOnTo: lead === null ? null : Struct.pick(lead, ["mail", "site", "web"]),
     handover:
       isLiveDomain(domain.status) && mayAccess(session, "domains.transfer")

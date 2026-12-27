@@ -176,6 +176,7 @@ export const needsOfEvent = {
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   UnmatchedMailChanged: "services",
+  SiteRedirectsChanged: "services",
   AddressNamed: "services",
   ServiceEdited: "services",
   ServiceEntered: "services",

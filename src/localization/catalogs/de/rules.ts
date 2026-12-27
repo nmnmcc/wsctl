@@ -184,6 +184,8 @@ export const rule: Messages["rule"] = {
   domain_of_website: "Bereits die Domain der Website",
   domain_not_renewable: "Domain außerhalb des Verlängerungszeitraums oder in einem anderen Konto",
   name_not_renewable: "Domain kann hier derzeit nicht verlängert werden",
+  redirect_exists: "Pfad wird bereits weitergeleitet",
+  redirect_in_circle: "Das Ziel führt zu dieser Adresse zurück",
   premium_yearly: "Premium-Domain nur für jeweils ein Jahr",
   domain_ascii_only: "Mit dieser Domainendung nur Buchstaben a bis z, Ziffern und Bindestriche",
   domain_language: "Sprache nur bei Namen mit anderen Buchstaben als a bis z",

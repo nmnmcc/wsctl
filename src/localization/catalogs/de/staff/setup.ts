@@ -567,7 +567,7 @@ export const setup: StaffTexts["setup"] = {
     publicName: "Name für die Kundschaft",
     publicNameHint: "Leer: nicht angezeigt",
     checks: "Prüfungen jede Minute",
-    checksHint: "Ports 443, 993 und 21",
+    checksHint: "Ports 443, 993 und 21 und der des Control Panels",
     statusUrl: "Statusadresse",
     answers: "Erreichbar",
     silent: "Nicht erreichbar",

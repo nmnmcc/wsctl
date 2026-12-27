@@ -12,6 +12,7 @@ import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Sch
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
+import { redirectsOf } from "./Redirects.ts";
 
 /** The domain of a reseller is at the main address of the server, so a product cannot say another. */
 const unaddressedReseller = Schema.makeFilter(
@@ -433,8 +434,11 @@ export const directadmin = Panel.make({
           read("CMD_API_SHOW_USER_CONFIG", { user: username }, Config),
           (found) => found.domain === domain && found.email === owner.email && found.usertype === kind,
         );
+      /** The same connection as the user of an account, for whom whoever manages them may act. */
+      const as = ({ username }: Panel.Held) => connect(http, { ...server, username: `${server.username}|${username}` });
       return {
-        mail: mailOf(({ username }) => connect(http, { ...server, username: `${server.username}|${username}` })),
+        mail: mailOf(as),
+        redirects: redirectsOf(as),
         earlier: Effect.fn("DirectAdmin.earlier")(function* (account) {
           const isThere = Array.contains(yield* namesFrom(command.list), account.username) && (yield* isOf(account));
           return isThere ? Option.some({ username: account.username, data: {} }) : Option.none();

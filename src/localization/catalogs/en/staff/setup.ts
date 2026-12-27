@@ -594,7 +594,7 @@ export const setup = {
     publicName: "Name for customers",
     publicNameHint: "Empty: not shown",
     checks: "Checks every minute",
-    checksHint: "Ports 443, 993 and 21",
+    checksHint: "Ports 443, 993 and 21, and that of the control panel",
     statusUrl: "Status address",
     answers: "Available",
     silent: "Not available",

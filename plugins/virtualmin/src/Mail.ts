@@ -26,7 +26,7 @@ export interface Programs {
 /** The name of the alias that gets everything for which there is nobody. */
 const everything = "*";
 
-const valueOf = ({ values }: Entry, name: string): string | undefined => values[name]?.[0];
+export const valueOf = ({ values }: Entry, name: string): string | undefined => values[name]?.[0];
 
 const readNumber = Schema.decodeOption(Schema.FiniteFromString);
 const megabytesIn = (bytes: string | undefined): number | null =>

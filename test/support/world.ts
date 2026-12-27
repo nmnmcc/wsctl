@@ -90,6 +90,7 @@ import { deviceOf } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
+import type { SiteRedirect } from "#domain/SiteRedirects";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
@@ -248,6 +249,8 @@ export class Outside extends Context.Service<
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
     /** The mail of those accounts in which something of it was changed. */
     readonly siteMails: Ref.Ref<HashMap.HashMap<string, SiteMail>>;
+    /** Where the addresses of the website of every account there lead on to. */
+    readonly redirects: Ref.Ref<ReadonlyArray<SiteRedirect>>;
     /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
     readonly backups: Ref.Ref<{
       readonly backups: ReadonlyArray<SiteBackup>;
@@ -301,6 +304,7 @@ export class Outside extends Context.Service<
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
+      redirects: Ref.make<ReadonlyArray<SiteRedirect>>([]),
       backups: Ref.make<{
         readonly backups: ReadonlyArray<SiteBackup>;
         readonly most: number | null;
@@ -447,6 +451,23 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   backups: backupsAt(outside),
+  redirects: {
+    all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
+    canBeAlone: true,
+    add: ({ domain }, redirect) =>
+      // This panel says itself what it does not take, as every one does.
+      redirect.url.hostname === "refused.example"
+        ? refused("This address is not allowed.")
+        : Effect.andThen(
+            called(outside, `redirect ${domain}${redirect.path}`),
+            Ref.update(outside.redirects, Array.append(redirect)),
+          ),
+    remove: ({ domain }, redirect) =>
+      Effect.andThen(
+        called(outside, `redirect ${domain}${redirect.path} removed`),
+        Ref.update(outside.redirects, (all) => Array.filter(all, (one) => !Equal.equals(one, redirect))),
+      ),
+  },
   mail: {
     mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),
     forwards: (account) => Effect.map(mailAt(outside, account), ({ forwards }) => forwards),
