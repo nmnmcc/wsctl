@@ -1366,6 +1366,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `Entwurf ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "Als Entwurf gespeichert, gilt noch nicht",
+    atOnce: "Speichern und veröffentlichen",
+    holds: "Gespeichert, gilt ab jetzt",
     unused: (count: Count): string =>
       plural(count, {
         one: `${count.text} Einstellung im Entwurf, gilt noch nicht`,

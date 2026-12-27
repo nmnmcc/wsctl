@@ -1441,6 +1441,8 @@ export const setup: StaffTexts["setup"] = {
     drafts: (count: string): string => `Brouillon ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "Enregistré comme brouillon, pas encore en vigueur",
+    atOnce: "Enregistrer et publier",
+    holds: "Enregistré, en vigueur dès maintenant",
     unused: (count: Count): string =>
       plural(count, {
         one: `${count.text} réglage dans le brouillon, pas encore en vigueur`,

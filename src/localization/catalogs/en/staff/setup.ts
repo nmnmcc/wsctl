@@ -1415,6 +1415,9 @@ export const setup = {
     drafts: (count: string): string => `Draft ${count}`,
     /** Said once something is in the draft, where nobody shall think that it holds. */
     waits: "Saved as a draft, not in use yet",
+    /** The way past the draft, beside the one into it, and what is said once it was taken. */
+    atOnce: "Save and publish",
+    holds: "Saved, in use now",
     unused: (count: Count): string =>
       plural(count, {
         one: `${count.text} setting in the draft, not in use yet`,

@@ -240,10 +240,12 @@ export interface Sender<Args, Sent, R> {
   readonly make: (args: Args) => Command.Unmatched<Sent, Failure, R, "Effect">;
 }
 
-interface Options<A, Whole, Subject, Args, Sent, R> {
+interface Options<A, Whole, Subject, Args, Sent, R, RO> {
   /** What is sent. */
   readonly input: Schema.Codec<A, Whole>;
   readonly command: Sender<Args, Sent, R>;
+  /** Another way to do something with the same, for a button of its own, such as one by which it holds at once. */
+  readonly otherwise?: Pick<Sender<Args, unknown, RO>, "make"> | undefined;
   /** What it needs to send it, if that is not what is usual on the page. */
   readonly needs?: Need | undefined;
   /** The form is blank again once it was sent, as befits one that adds something or holds a secret. */
@@ -317,7 +319,7 @@ export const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whol
     },
   );
 
-const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
+const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
   {
@@ -332,7 +334,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     loses = Function.constant<Holding>("page"),
     names,
     needs,
-  }: Options<A, Whole, Subject, Args, Sent, R>,
+    otherwise,
+  }: Options<A, Whole, Subject, Args, Sent, R, RO>,
   args: (input: A, subject: Subject, known: Whole) => Args,
   isNew: boolean,
 ) => {
@@ -345,9 +348,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   const Message = UiSchema.TaggedEnum({
     Changed: Changing.fields,
     Refreshed: { values: Values },
-    /** What goes along with the button, such as another choice than the one that the form shows. */
-    Pressed: { along: Schema.NullOr(Changing) },
+    Pressed: {
+      /** What goes along with the button, such as another choice than the one that the form shows. */
+      along: Schema.NullOr(Changing),
+      isOtherwise: Schema.Boolean,
+    },
     Sent: { result: command.success, values: Values },
+    /** The same was done in the other way. No page has to go on from that. */
+    SentOtherwise: { values: Values },
     /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
     Failed: { failure: Failure },
     Rested: {},
@@ -371,6 +379,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       values: Values,
     },
   });
+  const onFailure = (failure: Failure) => Message.Failed({ failure });
   const decode = Schema.decodeUnknownResult(input, { errors: "all", reportInput: true });
   const problemsOf = (values: unknown): Problem.Problems =>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
@@ -404,6 +413,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       subject,
       /** What is told once it was done, or null if what comes then says it by itself. Otherwise it was saved. */
       success: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      /** The same for the other way. */
+      successOtherwise: Schema.optionalKey(Schema.String),
       /** What the browser has kept of it, or null if it keeps nothing. */
       kept: Schema.optionalKey(Schema.NullOr(Kept)),
     }),
@@ -456,8 +467,21 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           ),
       ];
     },
-    update: ($, message) =>
-      Message.match(message, {
+    update: ($, message) => {
+      /** What was sent is what is known from now on. */
+      const settled = (sent: Whole) => {
+        const { drafts, values } = $.model;
+        const { initial } = $.props;
+        return {
+          values: isOnceOnly ? initial : forget(values),
+          known: isOnceOnly ? initial : forget(sent),
+          // Someone may have gone on typing in the meantime.
+          drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
+          tried: false,
+          submission: done,
+        };
+      };
+      return Message.match(message, {
         Changed: ({ from, to }) => {
           const { drafts, known, submission, values } = $.model;
           const { kept } = $.props;
@@ -484,7 +508,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           return isWhole(merged) ? { ...$.model, values: merged, known: next } : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
-        Pressed: ({ along }) => {
+        Pressed: ({ along, isOtherwise }) => {
           const held = Struct.pick($.model, ["values", "drafts"]);
           const all = along === null ? held : changed(along.from, along.to, held);
           const { values } = isHeld(all) ? all : held;
@@ -493,34 +517,40 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             : Result.match(decode(values), {
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
-                onSuccess: (decoded) =>
-                  $.set({ ...$.model, tried: false, submission: pending })
-                    .send(Purpose, pursued($.reads.unsaved?.title ?? null, names?.(decoded)))
-                    .run(
-                      command.make(args(decoded, $.props.subject, $.model.known)).pipe(
-                        Command.match({
-                          onSuccess: (result) => Message.Sent({ result, values }),
-                          onFailure: (failure) => Message.Failed({ failure }),
-                        }),
-                      ),
-                    ),
+                onSuccess: (decoded) => {
+                  const next = $.set({ ...$.model, tried: false, submission: pending }).send(
+                    Purpose,
+                    pursued($.reads.unsaved?.title ?? null, names?.(decoded)),
+                  );
+                  const given = args(decoded, $.props.subject, $.model.known);
+                  return isOtherwise && otherwise !== undefined
+                    ? next.run(
+                        otherwise
+                          .make(given)
+                          .pipe(Command.match({ onSuccess: () => Message.SentOtherwise({ values }), onFailure })),
+                      )
+                    : next.run(
+                        command
+                          .make(given)
+                          .pipe(Command.match({ onSuccess: (result) => Message.Sent({ result, values }), onFailure })),
+                      );
+                },
               });
         },
         Sent: ({ result, values: sent }) => {
-          const { drafts, values } = $.model;
-          const { initial, kept, success = $.reads.words.messages.common.saved } = $.props;
-          const held = { values: isOnceOnly ? initial : forget(values), known: isOnceOnly ? initial : forget(sent) };
-          const blank = $.set({
-            ...held,
-            // Someone may have gone on typing in the meantime.
-            drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
-            tried: false,
-            submission: done,
-          }).emit(Events.Sent({ result, values: sent }));
+          const { kept, success = $.reads.words.messages.common.saved } = $.props;
+          const held = settled(sent);
+          const blank = $.set(held).emit(Events.Sent({ result, values: sent }));
           const step = isOnceOnly ? blank.run(Untouch.make({ form: Root })) : blank;
           const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
           const said = success === null ? next : next.send(ToastProvider, told(success));
           return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
+        },
+        SentOtherwise: ({ values: sent }) => {
+          const { kept, successOtherwise = $.reads.words.messages.common.saved } = $.props;
+          const held = settled(sent);
+          const next = $.set(held).send(ToastProvider, told(successOtherwise));
+          return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, held.known));
         },
         Failed: ({ failure }) => {
           const { values } = $.model;
@@ -529,7 +559,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           return blamedIn(submission, values) === null ? set : set.run(FormFocusInvalid.make({ ref: Root }));
         },
         Rested: () => ({ ...$.model, submission: idle }),
-      }),
+      });
+    },
     parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole = wholeOf(values);
@@ -589,8 +620,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           b
             .ref(Root)
             .attrs({ method: "post", novalidate: "", [unsentMark]: p.props.kept?.name })
-            .on("submit", Message.Pressed({ along: null }))
-            .onMount(SentByKey().pipe(Mount.map(() => Message.Pressed({ along: null })))),
+            .on("submit", Message.Pressed({ along: null, isOtherwise: false }))
+            .onMount(SentByKey().pipe(Mount.map(() => Message.Pressed({ along: null, isOtherwise: false })))),
         ),
         control: ((h, key, draw) =>
           Control(h, {
@@ -628,10 +659,21 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         }),
         /** Another button that sends the form, with something else in it than it shows. */
         sends: p.part("button", (b, next: Whole) =>
-          b
-            .attr("type", "button")
-            .on("click", Message.Pressed({ along: { from: { values, drafts }, to: { values: next, drafts } } })),
+          b.attr("type", "button").on(
+            "click",
+            Message.Pressed({
+              along: { from: { values, drafts }, to: { values: next, drafts } },
+              isOtherwise: false,
+            }),
+          ),
         ),
+        /** The button for the other way, where there is one. */
+        otherwise:
+          otherwise === undefined
+            ? null
+            : p.part("button", (b) =>
+                b.attr("type", "button").on("click", Message.Pressed({ along: null, isOtherwise: true })),
+              ),
         /**
          * A button that changes what the form holds, such as by a further entry
          * of a list. Entries may change their places, so what is typed and does
@@ -648,19 +690,19 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
 };
 
 /** Makes the form for a schema. The name of the component is only told apart from others at run time. */
-export const make = <A, Whole extends object, Args, Sent, R>(
+export const make = <A, Whole extends object, Args, Sent, R, RO = never>(
   name: string,
-  options: Options<A, Whole, null, Args, Sent, R> & { readonly args: (input: A) => Args },
+  options: Options<A, Whole, null, Args, Sent, R, RO> & { readonly args: (input: A) => Args },
 ) => build(name, Schema.Null, options, options.args, true);
 
 /**
  * Makes a form about something that is there already, such as the service whose ID goes along with what is sent. One that
  * sends only what was changed compares that with what it held at first.
  */
-export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
+export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO = never>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  options: Options<A, Whole, Subject, Args, Sent, R> & {
+  options: Options<A, Whole, Subject, Args, Sent, R, RO> & {
     readonly args: (input: A, subject: Subject, known: Whole) => Args;
   },
 ) => build(name, subject, options, options.args, false);

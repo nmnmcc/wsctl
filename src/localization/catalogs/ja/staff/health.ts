@@ -113,7 +113,7 @@ export const health: StaffTexts["health"] = {
     dailyWork: "最後の日次処理",
     noDailyWork: "未実行",
     database: "データベースの容量",
-    attachments: "添付ファイル",
+    allFiles: "ファイル",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
     jobs: "待機中の処理",
     lastBackup: "最後のバックアップ",

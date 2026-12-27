@@ -314,8 +314,9 @@ for some seconds, and `Z` undoes it.
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
 Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. Whoever saves
-is told so, a line above every page of the settings says how much waits, and **Publish** there leads to the draft. What a page
-works out by the draft, such as the sample calculation of the taxes, says so. The draft has a line for
+is told so, a line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
+draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
+**Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
 **Discard** all of them. The rules with a tick are published together:
 
@@ -423,7 +424,7 @@ The page has three lists:
   day: black if it answered, red if it did not at least once, and grey if wsctl had nothing to ask it. Servers are asked
   every minute, and the others whenever there is something to do there. **Check again** asks all of them at once.
 - **This installation** has what wsctl looks at in itself, what is wrong first, and then the versions of wsctl and PostgreSQL,
-  how large the database and the attachments are, how much of the disk is free, when the daily work ended the last time, when
+  how large the database and all files are, how much of the disk is free, when the daily work ended the last time, when
   wsctl made its last backup, and when it was last [updated](#updates) and from which version. wsctl cannot know of the backups
   that you make [by hand](#backups-by-hand), so tell it that you do.
 
@@ -500,7 +501,7 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 when the daily work ended the last time, how many jobs wait, and what **Operations → Status → Health** finds:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts status'
+wsctl status
 ```
 
 `doctor` tells what wsctl [needs to run](installation.md#check-it), and if it has all of that, the same findings. Neither
@@ -518,7 +519,7 @@ else there is to say goes to the standard error:
 lists what it would do, and for whom:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts work remind --dry-run'
+wsctl work remind --dry-run
 ```
 
 ```text
@@ -829,7 +830,7 @@ From the files of a release, put the new one beside the one that runs:
 ```bash
 cd /opt
 curl --location https://github.com/nmnmcc/wsctl/releases/download/v0.1.1/wsctl-0.1.1.tar.gz | tar --extract --gzip
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl-0.1.1; exec node src/main.ts migrate'
+/opt/wsctl-0.1.1/bin/wsctl migrate
 ln --symbolic --force --no-dereference wsctl-0.1.1 wsctl
 systemctl restart wsctl
 ```
@@ -841,7 +842,7 @@ cd /opt/wsctl
 git pull
 pnpm install --frozen-lockfile
 pnpm build
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts migrate'
+wsctl migrate
 systemctl restart wsctl
 ```
 
@@ -901,7 +902,7 @@ From the files of a release:
 
 ```bash
 systemctl stop wsctl
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts rollback'
+wsctl rollback
 ln --symbolic --force --no-dereference wsctl-0.1.0 /opt/wsctl
 systemctl start wsctl
 ```
@@ -911,7 +912,7 @@ From the source, the commit of the version before stands beside its number:
 ```bash
 systemctl stop wsctl
 cd /opt/wsctl
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts rollback'
+wsctl rollback
 git checkout <commit>
 pnpm install --frozen-lockfile
 pnpm build
@@ -960,7 +961,7 @@ For an update, migrate once, while they run. Each of them then [ends by itself](
 If nobody can sign in any more, because the password, or the authenticator with the recovery codes, is lost:
 
 ```bash
-sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts recover ada@example.com'
+wsctl recover ada@example.com
 ```
 
 This removes two-step sign-in from the administrator with that address and prints a link to choose a new password, which

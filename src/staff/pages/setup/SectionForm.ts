@@ -46,11 +46,13 @@ const changed = (rules: SettingsForm, { section }: typeof About.Type) => ({
 export const SectionForm = Form.about("SectionForm", About, {
   input: SettingsForm,
   command: DraftSettings,
+  otherwise: SaveSettings,
   args: changed,
 });
 export const SafeguardsForm = Form.about("SafeguardsForm", About, {
   input: SettingsForm,
   command: DraftSafeguards,
+  otherwise: SaveSafeguards,
   args: changed,
 });
 /** Without them the first step stays open, so it does not end without them. */

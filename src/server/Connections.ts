@@ -173,7 +173,7 @@ const standingOf = Effect.fnUntraced(function* (
   return {
     ...known,
     what: { ...connection, label },
-    state: !enabled ? "off" : (yield* isMute(kind, name)) ? "good" : stateBy(known),
+    state: !enabled ? "off" : (yield* isMute(kind, name)) ? "on" : stateBy(known),
     answered,
   } satisfies Standing;
 });
@@ -310,6 +310,7 @@ const urgency: Readonly<Record<ConnectionState, number>> = {
   ending: 2,
   good: 3,
   unused: 3,
+  on: 3,
   off: 3,
 };
 
@@ -684,11 +685,13 @@ export const test = Effect.fn("Connections.test")((connection: Connection) =>
   }),
 );
 
-/** Those that can be tested without anybody getting a mail or a message. */
+/** Those that can be tested without anybody getting a mail or a message. Of one that is only `on` nothing can be asked. */
 const quiet = Effect.map(
   standing,
   Array.filterMap(({ state, what }) =>
-    state === "off" || state === "waits" || what._tag === "Hook" ? Result.failVoid : Result.succeed(what),
+    state === "off" || state === "on" || state === "waits" || what._tag === "Hook"
+      ? Result.failVoid
+      : Result.succeed(what),
   ),
 );
 

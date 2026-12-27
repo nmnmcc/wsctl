@@ -25,7 +25,7 @@ import { FlowTimeline, nameOfRenewed } from "./FlowTimeline.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
 import { valueIn } from "./RuleValues.ts";
-import { DraftSettings, filled, saying, SectionForm, type Values } from "./SectionForm.ts";
+import { DraftSettings, filled, SaveSettings, saying, SectionForm, type Values } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
 const read = Schema.decodeOption(SettingsForm);
@@ -220,7 +220,12 @@ export const BillingFlow = Html.component({
                   onNone: () => null,
                   onSome: (currency) =>
                     SectionForm(h, {
-                      props: { subject: { section: "flow" }, initial: known, success: texts.setup.versions.waits },
+                      props: {
+                        subject: { section: "flow" },
+                        initial: known,
+                        success: texts.setup.versions.waits,
+                        successOtherwise: texts.setup.versions.holds,
+                      },
                       view: (form) => {
                         const fields = Fields.of(h, words, form, "rows");
                         const { cell } = fields;
@@ -281,7 +286,7 @@ export const BillingFlow = Html.component({
                                   hint: setup.settings.lateFeeMinimumHint,
                                 }),
                             ),
-                            fields.save(),
+                            fields.save("main", texts.setup.versions.atOnce),
                           ),
                         );
                       },
@@ -294,4 +299,4 @@ export const BillingFlow = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, DraftSettings.layer]));
+  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, DraftSettings.layer, SaveSettings.layer]));

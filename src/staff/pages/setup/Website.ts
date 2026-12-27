@@ -30,7 +30,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
-import { DraftSafeguards, filled, SafeguardsForm, saying } from "./SectionForm.ts";
+import { DraftSafeguards, filled, SafeguardsForm, SaveSafeguards, saying } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
 class ListProducts extends UiHttpApi.QueryService<ListProducts>()("staff/WebsiteProducts", {
@@ -293,5 +293,6 @@ export const Website = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       DraftSafeguards.layer,
+      SaveSafeguards.layer,
     ]),
   );

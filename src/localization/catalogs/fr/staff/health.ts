@@ -181,7 +181,7 @@ export const health: StaffTexts["health"] = {
     dailyWork: "Dernières tâches quotidiennes",
     noDailyWork: "Jamais",
     database: "Taille de la base de données",
-    attachments: "Pièces jointes",
+    allFiles: "Fichiers",
     files: (files: Count, size: string) =>
       plural(files, {
         one: `${files.text} fichier, ${size}`,
