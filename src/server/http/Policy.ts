@@ -5,6 +5,8 @@ import { Array, pipe, Record } from "effect";
 export interface Admitted {
   readonly hosts: ReadonlyArray<string>;
   readonly isStyled: boolean;
+  /** Hosts that a page may only connect to, and from which nothing is loaded into it. */
+  readonly sockets?: ReadonlyArray<string>;
 }
 
 export const nobody: Admitted = { hosts: [], isStyled: false };
@@ -13,6 +15,7 @@ export const nobody: Admitted = { hosts: [], isStyled: false };
 export const alongside = (one: Admitted, other: Admitted): Admitted => ({
   hosts: [...one.hosts, ...other.hosts],
   isStyled: one.isStyled || other.isStyled,
+  sockets: [...(one.sockets ?? []), ...(other.sockets ?? [])],
 });
 
 const written = (directives: Readonly<Record<string, string>>): string =>
@@ -25,7 +28,7 @@ const written = (directives: Readonly<Record<string, string>>): string =>
 /**
  * Only what comes from the site itself and from the hosts that are admitted, and nothing that is written into the page.
  */
-export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string => {
+export const policy = (vite: URL | null, { hosts, isStyled, sockets = [] }: Admitted): string => {
   const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
   const and = (sources: string) => Array.join([sources, ...hosts], " ");
   return written({
@@ -37,7 +40,10 @@ export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string 
     "img-src": and(own),
     "font-src": and(own),
     "manifest-src": "'self'",
-    "connect-src": and(vite === null ? own : `${own} ws://${vite.host}`),
+    "connect-src": Array.join(
+      [and(vite === null ? own : `${own} ws://${vite.host}`), ...Array.map(sockets, (host) => `wss://${host}`)],
+      " ",
+    ),
     "form-action": "'self'",
     // A page may only show a document that is written into it, and what the hosts show.
     "frame-src": and("'self'"),

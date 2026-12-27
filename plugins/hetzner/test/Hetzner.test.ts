@@ -598,6 +598,26 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
     }),
   );
 
+  it.effect("lets somebody to its screen and keyboard, once", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn("POST /servers/42/actions/request_console", {
+          status: 201,
+          data: {
+            wss_url: "wss://console.hetzner.cloud/?server_id=42&token=one",
+            password: "9MQaTg2VAGI0FIpc10k3UpRXcHj2wQ6x",
+            action: action(16, "request_console", "success"),
+          },
+        }),
+      ]);
+      const { password, url } = yield* (yield* Effect.fromNullishOr(hypervisor.console))(account);
+      assert.strictEqual(url.href, "wss://console.hetzner.cloud/?server_id=42&token=one");
+      assert.strictEqual(Redacted.value(password), "9MQaTg2VAGI0FIpc10k3UpRXcHj2wQ6x");
+      yield* assertHeard;
+    }),
+  );
+
   it.effect("is kept as a snapshot, to which it can go back", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([

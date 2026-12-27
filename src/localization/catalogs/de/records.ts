@@ -340,6 +340,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `Dienst ${service} bearbeitet`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
+  ConsoleOpened: ({ service }) => `Konsole von ${service} geöffnet`,
   ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
   MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
   MailboxChanged: ({ service, address }) => `Postfach ${address} von Dienst ${service} geändert`,

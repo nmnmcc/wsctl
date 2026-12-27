@@ -98,6 +98,13 @@ const Image = Schema.Struct({
 });
 const Images = Schema.Struct({ images: Schema.Array(Image) });
 
+/** Where a browser gets to the screen of a machine within a minute, and with which password. */
+const Console = Schema.Struct({
+  wss_url: Schema.URLFromString,
+  password: Schema.RedactedFromValue(Schema.String),
+  action: Action,
+});
+
 /** A new password of root, which counts once the action has succeeded. */
 const Reset = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
 
@@ -309,6 +316,7 @@ export const hetzner = Panel.make({
   options: ["serverType", "image", "location"],
   systems: ["image"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  consoleHosts: ["console.hetzner.cloud"],
   takesKey: Function.constTrue,
   driver: Effect.map(Effect.context<Services>(), (services) => ({
     test: (server) =>
@@ -418,6 +426,12 @@ export const hetzner = Panel.make({
           const { action, root_password } = yield* ask(on(machine, "reset_password"), Reset);
           yield* settle(action);
           return root_password;
+        }),
+        console: Effect.fn("Hetzner.console")(function* (account) {
+          const machine = yield* existing(account);
+          const { action, password, wss_url: url } = yield* ask(on(machine, "request_console"), Console);
+          yield* settle(action);
+          return { url, password };
         }),
         backups: {
           always: ["files"],

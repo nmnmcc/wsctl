@@ -181,6 +181,7 @@ export const hooks = {
     PricesChanged: "New prices scheduled for a customer",
     PriceChangeWithdrawn: "New prices of a customer withdrawn",
     ServicePasswordShown: "Password of a service looked up",
+    ConsoleOpened: "Console of a machine opened",
     ServiceFieldPasswordShown: "Password of a custom field of a service looked up",
     CancellationRequested: "Cancellation requested",
     CancellationDismissed: "Cancellation dismissed",
