@@ -77,9 +77,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/invoices"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* language(page), "en");
       const foot = page.locator("footer").getByRole("navigation", { name: "Language" });
-      yield* asked(() =>
-        Promise.all([page.waitForEvent("load"), foot.getByRole("button", { name: "Français" }).click()]),
-      );
+      yield* asked(() => foot.getByRole("button", { name: "Français" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Factures" }).waitFor());
       assert.strictEqual(new URL(page.url()).pathname, at("/invoices"));
 
