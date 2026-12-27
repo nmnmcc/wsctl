@@ -184,6 +184,11 @@ const withinWebsite = Effect.fnUntraced(function* (session: CustomerSession, cal
   return isTheirs ? undefined : yield* new NotFound();
 });
 
+/** Says that nobody is signed in, or that a program has come with its key where only customers get in. */
+const nobody = Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
+  Effect.fail(new Unauthorized(/^bearer /i.test(headers["authorization"] ?? "") ? { why: "not_for_keys" } : {})),
+);
+
 const customerAccess = Layer.effect(
   CustomerAccess,
   Effect.map(Effect.all([withServices, once]), ([supplied, onlyOnce]) =>
@@ -192,7 +197,7 @@ const customerAccess = Layer.effect(
         Effect.gen(function* () {
           const ip = yield* address;
           const found = yield* supplied(given(token, Sessions.customerOf(token, ip)));
-          if (Option.isNone(found)) return yield* new Unauthorized();
+          if (Option.isNone(found)) return yield* nobody;
           const session = found.value;
           const need = Option.getOrNull(needOfCustomer(called.endpoint.method, annotationsOf(called)));
           if (Predicate.isNull(need)) return yield* new Forbidden({ why: "permission" });
@@ -263,7 +268,7 @@ const userAccess = Layer.effect(
       customerSession: (httpEffect, { credential: token }) =>
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.userOf(token)));
-          if (Option.isNone(found)) return yield* new Unauthorized();
+          if (Option.isNone(found)) return yield* nobody;
           const session = found.value;
           const { id } = session;
           const ip = yield* address;

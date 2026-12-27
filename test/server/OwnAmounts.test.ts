@@ -73,7 +73,7 @@ describe("Amounts in the default currency", () => {
     assert.sameMembers(
       Array.flatMap(places, ({ columns, table }) => Array.map(columns, ({ key }) => `${getTableName(table)}.${key}`)),
       [
-        "affiliates.commission",
+        "affiliate_terms.commission",
         "hooks.conditions",
         "products.commission",
         "servers.monthlyCost",

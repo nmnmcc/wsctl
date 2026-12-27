@@ -27,6 +27,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { OpenLinks } from "../billing/OpenLinks.ts";
+import { OutcomeNotice, outcomeOf } from "../billing/Outcome.ts";
 import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
@@ -123,12 +124,13 @@ export const Order = Html.component({
         const hold = isUnpaid ? (invoice?.hold ?? null) : null;
         /** The last day on which the money of a transfer is waited for. */
         const awaited = hold === "Transfer" ? (invoice?.awaited?.until ?? null) : null;
-        // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-        const isPayable =
-          isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && search.payment !== "pending";
+        const outcome =
+          invoice === null ? null : outcomeOf(search.payment === "begun" ? undefined : search.payment, invoice);
+        // Whoever waits for a payment shall not pay twice without meaning to.
+        const isPayable = isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && outcome !== "pending";
         const isSharing = isPayable && search.edit === "share";
         const failure = isPayable ? Array.head(invoice.failures) : Option.none();
-        const hasFailed = isPayable && (search.payment === "failed" || Option.isSome(failure));
+        const hasFailed = isPayable && (outcome === "failed" || Option.isSome(failure));
         const way = invoice === null ? null : wayOf(invoice);
 
         const state = () => {
@@ -151,7 +153,9 @@ export const Order = Html.component({
           }
           if (!isUnpaid || invoice === null) return null;
           if (hold === "Payment") return h.p.class("notice").children(billing.invoice.awaited);
-          if (search.payment === "pending") return h.p.class("notice notice-warn").children(billing.invoice.pending);
+          if (outcome === "pending") {
+            return OutcomeNotice(h, texts, { outcome, again: CustomerRoute.Order.href({ params }) });
+          }
           return hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(billing.invoice.noWay);
         };
         return Page(h, {

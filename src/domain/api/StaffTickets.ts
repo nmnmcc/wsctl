@@ -162,7 +162,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
-    /** Changes nothing. It says what would come of giving the ticket to that customer or contact. */
+    /** Says what would come of giving the ticket to that customer or contact. It changes nothing. */
     HttpApiEndpoint.post("foreseeMove", "/tickets/:id/people/consequences", {
       params,
       payload: TicketOwner,
@@ -205,7 +205,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.delete",
     ),
-    /** Changes nothing. It says what would be deleted with those tickets. */
+    /** Says what would be deleted with those tickets. It changes nothing. */
     HttpApiEndpoint.post("foreseeRemoval", "/ticket-removals/consequences", {
       payload: SomeTickets,
       success: Consequences,
@@ -294,7 +294,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
-    /** Changes nothing. It says in how many messages and mails those words stand. */
+    /** Says in how many messages and mails those words stand. It changes nothing. */
     HttpApiEndpoint.post("foreseeRedaction", "/tickets/:id/redactions/consequences", {
       params,
       payload: Redaction,
@@ -330,7 +330,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       payload: TicketPlanInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
-    /** Does not do what was planned for a ticket. */
+    /** Cancels what was planned for a ticket. */
     HttpApiEndpoint.delete("dropPlan", "/tickets/:id/plans/:planId", {
       params: { ...params, planId: TicketPlanId },
       error,
@@ -490,9 +490,9 @@ export class DeskApi extends HttpApiGroup.make("desk")
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
     /**
-     * Which of the tickets of the last days a rule would have been about, beside what it is about now, and how many mails
-     * it would have sent. It changes nothing, and nobody gets a mail. Whoever asks sees only the tickets of their
-     * departments.
+     * Says which of the tickets of the last days a rule would have been about, beside what it is about now, and how
+     * many mails it would have sent. It changes nothing, and nobody gets a mail. Whoever asks sees only the tickets of
+     * their departments.
      */
     HttpApiEndpoint.post("tryRule", "/ticket-rule-trials", {
       payload: TicketRuleTrial,

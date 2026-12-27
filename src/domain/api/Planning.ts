@@ -163,7 +163,10 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       success: QueueRefusals,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "any"),
-    /** Whether the one who asks goes through what waits as a list alone, or with the entry that they are at beside it. */
+    /**
+     * Keeps whether the one who asks goes through what waits as a list alone, or with the entry that they are at
+     * beside it.
+     */
     HttpApiEndpoint.put("lookAtQueue", "/queue/look", { payload: Schema.Struct({ look: QueueLook }), error }).annotate(
       NeedsOfStaff,
       "any",
@@ -191,7 +194,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     }).annotate(NeedsOfStaff, "any"),
     /** Deletes a view, and nothing of what is in it. */
     HttpApiEndpoint.delete("removeView", "/views/:id", { params: view, error }).annotate(NeedsOfStaff, "any"),
-    /** How many entries a view would have. It changes nothing. */
+    /** Counts how many entries a view would have. It changes nothing. */
     HttpApiEndpoint.post("matches", "/view-matches", {
       payload: ViewConditions,
       success: ViewMatches,

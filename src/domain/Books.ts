@@ -185,6 +185,7 @@ export type BooksTrial = typeof BooksTrial.Type;
 
 /** Which entries of a month a list has. */
 export const BooksEntryFilter = Schema.Struct({
+  /** Only those that were not handed over yet. */
   only: Schema.optionalKey(Schema.Literal("open")),
   before: Schema.optionalKey(BookedId),
 });

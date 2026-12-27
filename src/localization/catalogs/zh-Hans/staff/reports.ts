@@ -120,6 +120,8 @@ export const reports: StaffTexts["reports"] = {
   exports: {
     empty: "没有导出",
     kind: "导出内容",
+    lastDownload: "上次下载",
+    sent: { regularly: "定期发送", never: "不定期发送" },
     kinds: {
       customers: "客户",
       domains: "域名",

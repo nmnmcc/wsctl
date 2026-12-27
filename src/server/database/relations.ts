@@ -59,6 +59,7 @@ export const relations = defineRelations(schema, (r) => ({
   productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
   taxReturns: { filings: r.many.taxFilings({ from: r.taxReturns.id, to: r.taxFilings.returnId }) },
+  exports: { downloader: r.one.admins({ from: r.exports.downloadedBy, to: r.admins.id }) },
   taxFilings: { admin: r.one.admins({ from: r.taxFilings.adminId, to: r.admins.id }) },
   booksHandovers: { admin: r.one.admins({ from: r.booksHandovers.adminId, to: r.admins.id }) },
   dailyEntries: {
@@ -601,6 +602,10 @@ export const relations = defineRelations(schema, (r) => ({
   affiliates: {
     customer: r.one.customers({ from: r.affiliates.customerId, to: r.customers.id, optional: false }),
     referrals: r.many.referrals(),
+    terms: r.many.affiliateTerms(),
+  },
+  affiliateTerms: {
+    affiliate: r.one.affiliates({ from: r.affiliateTerms.affiliateId, to: r.affiliates.id, optional: false }),
   },
   referrals: {
     affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),

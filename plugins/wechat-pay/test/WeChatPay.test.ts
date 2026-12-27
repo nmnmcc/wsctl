@@ -314,6 +314,23 @@ layer(Layer.merge(crypto, tables), { buildPerTest: true })("WeChat Pay", (test) 
     }),
   );
 
+  test.effect("says that a trade was closed when the customer comes back", () =>
+    Effect.gen(function* () {
+      const { fake, gateway } = yield* opened();
+      yield* gateway.checkout(payable, Testing.computer);
+      const number = yield* numberOf(fake);
+      yield* fake.end(number);
+      const { payableId } = payable;
+      assert.deepStrictEqual(yield* gateway.returned(payable, {}), [
+        { _tag: "Failed", payableId, reference: number, reason: "CLOSED", cause: "abandoned" },
+      ]);
+      // It is told once, and a new one may still be paid.
+      assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
+      yield* gateway.checkout(payable, Testing.computer);
+      assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
+    }),
+  );
+
   test.effect("pays back in parts, once for each key", () =>
     Effect.gen(function* () {
       const { fake, gateway, received } = yield* opened();

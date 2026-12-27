@@ -3,6 +3,7 @@
  * document, and nobody owes it. It only says for which invoices one payment
  * is, each of which gets its part.
  */
+import { eq } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -62,6 +63,30 @@ export const openOf = Effect.fn("Payables.openOf")(function* (id: PayableId) {
   if (Array.isReadonlyArrayNonEmpty(open)) return open;
   const isUnderWay = Array.some(invoices, ({ status }) => status === "unpaid");
   return yield* Ledger.refuse(isUnderWay ? "payment_under_way" : "invoice_not_unpaid");
+});
+
+/** Whether the last attempt to pay it is known to have failed. */
+export const lastFailed = Effect.fn("Payables.lastFailed")(function* (id: PayableId) {
+  const { read } = yield* Database;
+  const columns = { lastFailed: true } as const;
+  const invoice = yield* read.query.invoices.findFirst({ where: { id: InvoiceId.make(id) }, columns });
+  const paid =
+    invoice ?? (yield* read.query.jointPayments.findFirst({ where: { id: JointPaymentId.make(id) }, columns }));
+  return paid?.lastFailed ?? false;
+});
+
+/** Notes whether the last attempt to pay it is known to have failed. An attempt is at what was paid, not at each invoice of it. */
+export const noteAttempt = Effect.fn("Payables.noteAttempt")(function* (id: PayableId, hasFailed: boolean) {
+  const writer = yield* Writer;
+  const { invoices, jointPayments } = tables;
+  yield* writer
+    .update(invoices)
+    .set({ lastFailed: hasFailed })
+    .where(eq(invoices.id, InvoiceId.make(id)));
+  yield* writer
+    .update(jointPayments)
+    .set({ lastFailed: hasFailed })
+    .where(eq(jointPayments.id, JointPaymentId.make(id)));
 });
 
 export const balanceOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.balanceOf>[0]>): Amount.Amount =>

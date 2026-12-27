@@ -205,7 +205,10 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       success: Download,
       error,
     }),
-    /** Without a file and an address it keeps the file that it has. One that another takes the place of is kept for 30 days. */
+    /**
+     * Changes a file for customers and visitors, and what is said of it. Without a file and an address it keeps the
+     * file that it has. One that another takes the place of is kept for 30 days.
+     */
     HttpApiEndpoint.put("editDownload", "/downloads/:id", {
       params: download,
       payload: withFiles(DownloadInput),

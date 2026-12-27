@@ -56,7 +56,6 @@ export const view = Effect.gen(function* () {
         taxRules: read.$count(tables.taxRules),
         projectStatuses: read.$count(tables.projectStatuses),
         taskLists: read.$count(tables.taskLists),
-        affiliates: read.$count(tables.affiliates),
         projects: read.$count(
           tables.projects,
           inArray(

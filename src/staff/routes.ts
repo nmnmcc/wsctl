@@ -28,6 +28,7 @@ import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
+import { ExportKind } from "#domain/Exports";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { FollowUpMailFilter, FollowUpState } from "#domain/FollowUps";
 import { PagePart } from "#domain/Front";
@@ -562,8 +563,8 @@ export const StaffRoute = Route.union({
   Affiliates: Route.make("/admin/affiliates", {
     search: {
       ...AffiliateFilter.fields,
-      /** `pay` is about those that are chosen in the list, and `all` about all of them. */
-      form: Schema.optionalKey(Schema.Literals(["new", "pay", "all"])),
+      /** `pay` is about those that are chosen in the list, `all` about all of them, and `rules` about the programme. */
+      form: Schema.optionalKey(Schema.Literals(["new", "pay", "all", "rules"])),
     },
   }),
   Affiliate: Route.make("/admin/affiliates/:id", {
@@ -1075,7 +1076,14 @@ export const StaffRoute = Route.union({
     search: { ...SpanFilter.fields, ...dispatching },
   }),
   Exports: Route.make("/admin/exports", {
-    search: { do: Schema.optionalKey(Schema.Literal("server")) },
+    search: {
+      /** Part of a name. */
+      search: Schema.optionalKey(OptionalLine),
+      kind: Schema.optionalKey(ExportKind),
+      /** Whether it goes out by itself again and again. */
+      sent: Schema.optionalKey(Schema.Literals(["regularly", "never"])),
+      do: Schema.optionalKey(Schema.Literal("server")),
+    },
   }),
   Books: Route.make("/admin/books", {
     search: {

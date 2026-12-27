@@ -83,8 +83,16 @@ export const SiteView = Schema.Struct({
   /** The custom fields that are asked when someone signs up. */
   signUpFields: Schema.Array(AskedField),
   consent: Schema.Struct({ isAsked: Schema.Boolean, text: inEach(Line) }),
-  /** Whether customers can take part in the affiliate programme, and cancel services. */
-  affiliates: Schema.Boolean,
+  /** The affiliate programme, if there is one. */
+  affiliates: Schema.NullOr(
+    Schema.Struct({
+      /** Whether customers can join it by themselves. */
+      canJoin: Schema.Boolean,
+      /** For how many days whoever followed the link of an affiliate counts as brought by them. */
+      remembersFor: Schema.Int,
+    }),
+  ),
+  /** Whether customers can cancel services. */
   cancellation: Schema.Boolean,
   /** Whether customers can renew services before they are invoiced. */
   renewAhead: Schema.Boolean,

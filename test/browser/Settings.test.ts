@@ -841,4 +841,37 @@ layer(services, {
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect(
+    "can be published right away where their link leads, also if somebody has to say for them who they are",
+    () =>
+      Effect.gen(function* () {
+        const office = yield* Office;
+        const page = yield* opened(office);
+        const problems = listenTo(page);
+        const headers = { "sec-fetch-site": "same-origin" };
+        const draft = at("/api/staff/settings/draft");
+        const wait = (path: string, data: object) =>
+          Effect.map(
+            asked(() => office.request.put(`${draft}${path}`, { headers, data })),
+            (answer) => assert.isTrue(answer.ok()),
+          );
+        const publish = page.getByRole("button", { name: /^Publish \d+ changes?$/ });
+        yield* asked(() => office.request.delete(draft, { headers }));
+        yield* wait("/safeguards", { entryLinks: true });
+        yield* asked(() => page.goto(at("/admin/setup/draft"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByText("Confirmation required").waitFor());
+        assert.strictEqual(yield* asked(() => publish.innerText()), "Publish 1 change");
+
+        // Beside something else it waits to be chosen, as that needs nobody to say who they are.
+        yield* wait("", { firstInvoiceDays: 41 });
+        yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+        const box = (name: string) => page.getByRole("checkbox", { name: `Select ${name}` });
+        assert.isTrue(yield* asked(() => box("Time to pay for an order").isChecked()));
+        assert.isFalse(yield* asked(() => box("Sign-in links for customers").isChecked()));
+        assert.strictEqual(yield* asked(() => publish.innerText()), "Publish 1 change");
+        yield* asked(() => office.request.delete(draft, { headers }));
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
+  );
 });

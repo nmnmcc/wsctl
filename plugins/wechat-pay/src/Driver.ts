@@ -161,9 +161,14 @@ export const make = Effect.fnUntraced(function* (region: Region) {
     Effect.gen(function* () {
       const told = yield* asked("out-trade-no", trade.number);
       if (Option.isNone(told)) return yield* Effect.as(trades.drop(trade), []);
-      if (paid.has(told.value.state)) return yield* booked(told.value);
-      if (ended.has(told.value.state)) yield* trades.drop(trade);
-      return [];
+      const { reference = trade.number, state } = told.value;
+      if (paid.has(state)) return yield* booked(told.value);
+      if (!ended.has(state)) return [];
+      yield* trades.drop(trade);
+      const cause = state === "PAYERROR" ? "declined" : "abandoned";
+      return [
+        { _tag: "Failed", payableId: trade.payableId, reference, reason: state, cause },
+      ] satisfies ReadonlyArray<Gateway.Event>;
     });
 
   /** An older trade is closed, so that it cannot be paid as well. One that is paid, or too new to close, stays. */
@@ -217,7 +222,7 @@ export const make = Effect.fnUntraced(function* (region: Region) {
 
   const returned = (payable: Gateway.Payable) =>
     Effect.flatMap(trades.open(payable.payableId), (open) =>
-      Effect.map(Effect.forEach(open, followed), (events) => events.flat()),
+      Effect.map(Effect.forEach(open, followed), (events) => Gateway.amongAttempts(events.flat())),
     );
 
   const refund = (payment: string, amount: Money.Money, key: string) =>

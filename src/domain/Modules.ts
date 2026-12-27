@@ -74,6 +74,10 @@ export const ModuleName = Schema.String.check(
 );
 export type ModuleName = typeof ModuleName.Type;
 
+/** Who hears of what happens: a plugin by itself, or a connector of one with the settings that staff gave it. */
+export const Listener = Schema.Struct({ as: Schema.Literals(["plugin", "connector"]), name: ModuleName });
+export type Listener = typeof Listener.Type;
+
 /** A payment provider, by the name that its plugin gives it. */
 export const GatewayName = ModuleName;
 export type GatewayName = ModuleName;

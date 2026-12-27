@@ -62,6 +62,23 @@ const customers = Effect.gen(function* () {
 });
 
 layer(World.layer, { buildPerTest: true })("Exports", (test) => {
+  test.effect("say when their file was taken last and by whom, and the log keeps every time", () =>
+    Effect.gen(function* () {
+      const id = yield* keep({ name: "Everybody", kind: "customers", columns: ["customer"], filters: [] });
+      const known = Effect.map(inquiry(Exports.get(id)), ({ downloaded }) => downloaded);
+      assert.isNull(yield* known);
+      const take = operation(Exports.noteDownload(id));
+      yield* Desk.asAdmin(yield* Desk.addAdmin("Ada"))(take);
+      World.isWith((yield* known) ?? undefined, { by: "Ada" });
+      yield* take;
+      World.isWith((yield* known) ?? undefined, { by: null });
+      const { read } = yield* Database;
+      const logged = Array.map(yield* read.query.activities.findMany(), ({ activity }) => activity);
+      const ofDownload = { _tag: "ExportDownloaded", name: "Everybody" } as const;
+      assert.deepStrictEqual(Array.filter(logged, Activity.guards.ExportDownloaded), [ofDownload, ofDownload]);
+    }),
+  );
+
   test.effect("are tables that a spreadsheet of the reader opens as they are meant, and that do nothing in it", () =>
     Effect.gen(function* () {
       yield* customers;

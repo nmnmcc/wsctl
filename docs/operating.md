@@ -324,8 +324,8 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 
 - A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
   be published until one of both is changed, and the others can.
-- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
-  publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
+- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first, unless
+  nothing else waits. Whoever publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
 A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
 first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
@@ -593,7 +593,8 @@ semicolon between the fields where the decimal sign is a comma. Days are written
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
 knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
 
-Saving, changing and removing an export are in the **Activity log**. Downloading it is not. Who may not see the records of a
+Saving, changing, downloading and removing an export are in the **Activity log**, and the list says when each was downloaded last and
+by whom, or that it went out with a [regular report](#regular-reports). Who may not see the records of a
 kind, such as invoices without **View** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
 that part, and the books belong to billing too.
 

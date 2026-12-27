@@ -15,7 +15,7 @@ import {
   sql,
   type SQLWrapper,
 } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import type {
   AffiliateChange,
@@ -88,6 +88,7 @@ export const join = Effect.fn("Affiliates.join")(function* (chosen?: AffiliateCh
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
+  if (!settings.affiliatesJoin && asCustomer(yield* Actor)) return yield* Ledger.refuse("affiliates_invited");
   const code = chosen?.code ?? (yield* Tokens.text(10, Tokens.lettersAndDigits));
   const { id } = yield* known(
     first(
@@ -129,22 +130,36 @@ export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: Affil
   yield* writer.insert(tables.referrals).values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })));
 });
 
-/** What was agreed with an affiliate, or else what affiliates earn in general, which is nothing for renewals. */
-const termsOf = (
-  { commission, recurring }: Pick<typeof tables.affiliates.$inferSelect, "commission" | "recurring">,
-  settings: Pick<Settings, "commission">,
-): AffiliateTerms => ({ commission: commission ?? settings.commission, recurring });
+/** What was agreed with an affiliate and holds on a day, if anything was. */
+const agreedOn = (day: CalendarDate.CalendarDate) =>
+  ({ terms: { where: { startsOn: { lte: day } }, orderBy: { startsOn: "desc" }, limit: 1 } }) as const;
+interface Agreeing {
+  readonly terms: ReadonlyArray<Pick<typeof tables.affiliateTerms.$inferSelect, "commission" | "recurring">>;
+}
+const agreedWith = ({ terms: [agreed] }: Agreeing): AffiliateTerms | null =>
+  agreed === undefined || agreed.commission === null
+    ? null
+    : { commission: agreed.commission, recurring: agreed.recurring };
+
+/** What affiliates earn in general. */
+const usualTerms = (settings: Pick<Settings, "commission" | "commissionRenews">): AffiliateTerms => ({
+  commission: settings.commission,
+  recurring: settings.commissionRenews,
+});
+/** What was agreed with an affiliate, or else what affiliates earn in general. */
+const termsOf = (affiliate: Agreeing, settings: Parameters<typeof usualTerms>[0]): AffiliateTerms =>
+  agreedWith(affiliate) ?? usualTerms(settings);
 
 /**
  * What an affiliate earns with a product, or nothing. What was agreed with them
  * comes first, then what is said of the product, and then what holds in general.
  */
 const termsFor = (
-  affiliate: Parameters<typeof termsOf>[0],
+  affiliate: Agreeing,
   product: { readonly commission: ProductCommission | null } | null,
-  settings: Pick<Settings, "commission">,
+  settings: Parameters<typeof termsOf>[1],
 ): AffiliateTerms | null => {
-  const own = affiliate.commission === null ? (product?.commission ?? null) : null;
+  const own = agreedWith(affiliate) === null ? (product?.commission ?? null) : null;
   if (own === null) return termsOf(affiliate, settings);
   return own._tag === "None" ? null : Struct.pick(own, ["commission", "recurring"]);
 };
@@ -152,7 +167,7 @@ const termsFor = (
 /**
  * Gives the affiliate who brought a service the commission on what is left of
  * its lines on a paid invoice without their taxes, in the currency of the
- * affiliate. Renewals earn only if that was agreed or the product says so.
+ * affiliate. Renewals earn only if that was agreed, or the settings or the product say so.
  */
 export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
   const lines = pipe(
@@ -167,7 +182,7 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
   const referral = yield* writer.query.referrals.findFirst({
     where: { serviceId },
     with: {
-      affiliate: { with: { customer: { with: { money: true } } } },
+      affiliate: { with: { customer: { with: { money: true } }, ...agreedOn(today) } },
       commissions: true,
       service: { columns: {}, with: { product: { columns: { commission: true } } } },
     },
@@ -339,7 +354,10 @@ const select = Effect.fnUntraced(function* ({
         { customer: { RAW: (customer) => given(matching(search, searchable.customer(customer))) } },
       ],
     },
-    with: { customer: { ...ofCustomer, columns: { ...ofCustomer.columns, payoutAccount: true } } },
+    with: {
+      customer: { ...ofCustomer, columns: { ...ofCustomer.columns, payoutAccount: true } },
+      ...agreedOn(today),
+    },
     extras: sums(today),
     orderBy: { id: "desc" },
     limit: size + 1,
@@ -351,13 +369,19 @@ type Found = Effect.Success<ReturnType<typeof select>>[number];
 const payableOf = ({ matured, paidOut, requested }: Pick<Found, "matured" | "paidOut" | "requested">) =>
   Amount.subtract(matured, Amount.sum(paidOut, requested));
 
+/** Whether an affiliate can have commission sent to a bank account. */
+export const isSentToBank = (
+  affiliate: Pick<typeof tables.affiliates.$inferSelect, "toBank"> | undefined,
+  { commissionToBank }: Pick<Settings, "commissionToBank">,
+): boolean => affiliate?.toBank ?? commissionToBank;
+
 /** Whether a transfer between two accounts is one of SEPA. */
 const isSepa = (from: string, to: string, currency: Pick<Money["currency"], "code">) =>
   currency.code === "EUR" && isIban(from) && isIban(to);
 
 const entryOf = (
   { customer: { money: currency, payoutAccount, ...customer }, ...affiliate }: Found,
-  { commissionToBank }: Pick<Settings, "commissionToBank">,
+  settings: Pick<Settings, "commissionToBank">,
   own: BankDetails | null,
 ): AffiliateEntry => ({
   ...Struct.pick(affiliate, ["id", "code", "customers", "visitors"]),
@@ -366,7 +390,7 @@ const entryOf = (
   maturing: { amount: affiliate.maturing, currency },
   paidOut: { amount: affiliate.paidOut, currency },
   account:
-    payoutAccount === null || !commissionToBank
+    payoutAccount === null || !isSentToBank(affiliate, settings)
       ? null
       : { ...endingOf(payoutAccount), isSepa: isSepa(own?.id ?? "", payoutAccount.number, currency) },
 });
@@ -468,11 +492,18 @@ export const staffView = Effect.fn("Affiliates.staffView")(function* (id: Affili
     .groupBy(maturesOn)
     .orderBy(maturesOn)
     .limit(shownDays);
+  const planned = yield* read.query.affiliateTerms.findMany({
+    where: { affiliateId: id, startsOn: { gt: today } },
+    orderBy: { startsOn: "asc" },
+  });
   return {
     ...entryOf(affiliate, settings, yield* OwnAccount.paying(settings)),
     ...termsOf(affiliate, settings),
     link: yield* affiliateLink(affiliate.code),
-    isAgreed: affiliate.commission !== null,
+    isAgreed: agreedWith(affiliate) !== null,
+    planned: Array.map(planned, (terms) => ({ startsOn: terms.startsOn, terms: agreedWith({ terms: [terms] }) })),
+    usual: usualTerms(settings),
+    toBank: affiliate.toBank,
     ahead: Array.map(ahead, ({ amount, on }) => ({ on, amount: { amount, currency: affiliate.customer.money } })),
     createdAt: affiliate.createdAt,
   } satisfies StaffAffiliateView;
@@ -493,18 +524,24 @@ export const current = Effect.gen(function* () {
   return affiliate === undefined ? undefined : entryOf(affiliate, settings, yield* OwnAccount.paying(settings));
 });
 
-/** What the account earns with a product, or with those of which nothing is said. It need not be an affiliate yet. */
-export const termsNow = Effect.gen(function* () {
+/**
+ * What the account earns on a day with a product, or with those of which nothing is said, and whether it can have that
+ * sent to a bank account. It need not be an affiliate yet.
+ */
+export const termsOn = Effect.fn("Affiliates.termsOn")(function* (day: CalendarDate.CalendarDate) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const agreed = (yield* read.query.affiliates.findFirst({
+  const found = yield* read.query.affiliates.findFirst({
     where: { customerId: customer.id },
-    columns: { commission: true, recurring: true },
-  })) ?? { commission: null, recurring: false };
+    columns: { toBank: true },
+    with: agreedOn(day),
+  });
+  const agreeing: Agreeing = found ?? { terms: [] };
   return {
-    usual: termsOf(agreed, settings),
-    withProduct: (product: { readonly commission: ProductCommission | null }) => termsFor(agreed, product, settings),
+    usual: termsOf(agreeing, settings),
+    withProduct: (product: { readonly commission: ProductCommission | null }) => termsFor(agreeing, product, settings),
+    toBank: isSentToBank(found, settings),
   };
 });
 
@@ -710,27 +747,54 @@ export const withEarnerOf =
       return yield* withAffiliate(affiliateId)(effect);
     });
 
-/** Agrees with the affiliate of the account on what they earn from now on. Without terms, it is what all others earn. */
-export const agree = Effect.fn("Affiliates.agree")(function* (terms: AffiliateTerms | null) {
+/**
+ * Agrees with an affiliate on what they earn from a day on, whatever was to begin later. Without terms, it is what all
+ * others earn. Answers whether that is news.
+ */
+const agree = Effect.fnUntraced(function* (
+  affiliateId: AffiliateId,
+  { startsOn, terms }: Pick<AffiliateChange, "startsOn" | "terms">,
+) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const { affiliateTerms } = tables;
+  if (CalendarDate.isBefore(startsOn, today)) return yield* Ledger.refuse("terms_too_early");
+  // The latest one is all that counts from that day on, unless it only begins after it.
+  const latest = yield* writer.query.affiliateTerms.findFirst({
+    where: { affiliateId },
+    orderBy: { startsOn: "desc" },
+  });
+  const isKnown =
+    latest === undefined
+      ? terms === null
+      : !CalendarDate.isBefore(startsOn, latest.startsOn) && Equal.equals(agreedWith({ terms: [latest] }), terms);
+  if (isKnown) return false;
+  yield* writer
+    .delete(affiliateTerms)
+    .where(and(eq(affiliateTerms.affiliateId, affiliateId), gte(affiliateTerms.startsOn, startsOn)));
+  yield* writer
+    .insert(affiliateTerms)
+    .values({ affiliateId, startsOn, ...(terms ?? { commission: null, recurring: false }) });
+  return true;
+});
+
+/** Changes what an affiliate has with the operator: the code of the link, what they earn, and how they can get it. */
+export const change = Effect.fn("Affiliates.change")(function* ({ code, notify, toBank, ...agreed }: AffiliateChange) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { affiliates } = tables;
-  const { code } = yield* known(
-    first(
-      writer
-        .update(affiliates)
-        .set(terms ?? { commission: null, recurring: false })
-        .where(eq(affiliates.customerId, customer.id))
-        .returning({ code: affiliates.code }),
-    ),
-  );
-  yield* auditAccount({ _tag: "RecordSaved", record: "affiliate", name: code });
-});
-
-/** Changes what an affiliate has with the operator: the code of the link, and what they earn. */
-export const change = Effect.fn("Affiliates.change")(function* ({ code, terms }: AffiliateChange) {
   yield* rename({ code });
-  yield* agree(terms);
+  const affiliate = yield* asked(writer.query.affiliates.findFirst({ where: { customerId: customer.id } }));
+  const isNews = yield* agree(affiliate.id, agreed);
+  yield* writer.update(affiliates).set({ toBank }).where(eq(affiliates.id, affiliate.id));
+  if (isNews || toBank !== affiliate.toBank)
+    yield* auditAccount({ _tag: "RecordSaved", record: "affiliate", name: code });
+  if (isNews && notify)
+    yield* mailCustomer(customer.id, {
+      _tag: "AffiliateTerms",
+      affiliateId: affiliate.id,
+      startsOn: agreed.startsOn,
+    });
 });
 
 /** Lets the affiliate have a commission at once, also one that staff have taken back. */
@@ -802,7 +866,7 @@ export const during = (span: Span) =>
 export const untold = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
-  if (!settings.affiliates) return [];
+  if (!settings.affiliates || !settings.affiliatesTold) return [];
   const span = usualSpans(today).last_month;
   const isThen = yield* during(span);
   const { affiliates, commissions, customers, payouts, referrals } = tables;

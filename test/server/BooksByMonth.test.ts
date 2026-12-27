@@ -100,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("The books by month", (test) => {
         id,
         Transactions.receive({
           paidOn: CalendarDate.make("2025-01-31"),
-          gateway: "Bank",
+          gateway: { other: "Bank" },
           reference: "late",
           amount: Amount.Positive.make(500),
           fee: Amount.zero,

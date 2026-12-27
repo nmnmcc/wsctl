@@ -67,7 +67,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
     /** How many rows the file of each of these exports has now. */
     HttpApiEndpoint.get("exportFigures", "/export-figures", { success: Schema.Array(ExportFigure), error }),
-    /** The first rows that an export would have, and how many there are. Nothing is saved. */
+    /** Shows the first rows that an export would have, and how many there are. Nothing is saved. */
     HttpApiEndpoint.post("previewExport", "/exports/preview", {
       payload: ExportContents,
       success: ExportPreview,
@@ -90,7 +90,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       NeedsOfStaff,
       "reports",
     ),
-    /** All rows of an export, in the language of whoever asks. */
+    /** All rows of an export, in the language of whoever asks. The log and the export say who took them. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
     /**
      * What goes out by itself: reports and exports as a mail, how often and to whom. Only those are in it of which the

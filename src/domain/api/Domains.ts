@@ -55,7 +55,7 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     ),
     /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: OwnDomainView, error }),
-    /** The same by its name. If the account had it more than once, the one that goes on. */
+    /** A domain of the account by its name. If the account had it more than once, the one that goes on. */
     HttpApiEndpoint.get("named", "/domains/named/:name", {
       params: { name: HostName },
       success: OwnDomainView,

@@ -39,7 +39,7 @@ export class ConsentsApi extends HttpApiGroup.make("consents")
     HttpApiEndpoint.get("question", "/consent", { query: Question, success: ConsentView, error }),
     /** Allows it, and answers where the browser goes back to the program, with a code. */
     HttpApiEndpoint.post("allow", "/consent", { payload: Question, success: Onward, error }),
-    /** Does not let an application know who somebody is, and answers where the browser goes with that. */
+    /** Refuses an application to know who somebody is, and answers where the browser goes with that. */
     HttpApiEndpoint.post("deny", "/consent/denial", { payload: Question, success: Onward, error }),
   )
   .annotate(NeedsOfCustomer, "self")
@@ -85,7 +85,7 @@ export class ApplicationsApi extends HttpApiGroup.make("applications")
     HttpApiEndpoint.post("replaceKey", "/applications/signing-key", { error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** Whoever signed in there with wsctl has to sign in otherwise. */
+    /** Deletes an application. Whoever signed in there with wsctl has to sign in otherwise. */
     HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }).annotate(NeedsOfStaff, "settings.delete"),
   )
   .annotate(AreaOfStaff, "settings")

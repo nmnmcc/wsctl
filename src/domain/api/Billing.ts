@@ -69,9 +69,9 @@ export class BillingApi extends HttpApiGroup.make("billing")
   .add(
     /** The invoices of the account, the newest first. */
     HttpApiEndpoint.get("invoices", "/invoices", { query: OwnInvoiceFilter, success: Page(OwnInvoiceEntry), error }),
-    /** By what that list can be narrowed down, with the credit and what was paid this year. */
+    /** What the invoices of the account can be narrowed down by, with the credit and what was paid this year. */
     HttpApiEndpoint.get("invoiceSummary", "/invoices/summary", { success: OwnInvoiceSummary, error }),
-    /** The same list for a spreadsheet, all of it at once. */
+    /** The invoices of the account as a file for a spreadsheet, all of them at once. */
     HttpApiEndpoint.get("invoicesFile", "/invoices/file", {
       query: OwnInvoiceSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
@@ -94,7 +94,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
     }),
     /** What the credit notes, the debit notes and the refunds of this year come to. */
     HttpApiEndpoint.get("correctionSummary", "/corrections/summary", { success: OwnCorrectionSummary, error }),
-    /** The same list for a spreadsheet, all of it at once. */
+    /** The credit notes, debit notes and refunds of the account as a file for a spreadsheet, all of them at once. */
     HttpApiEndpoint.get("correctionsFile", "/corrections/file", {
       query: OwnCorrectionSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
@@ -213,7 +213,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("credit", "/credit", { query: OwnCreditFilter, success: Page(OwnCreditEntry), error }),
     /** The credit of the account now, what this year has brought, and how much can be bought in which ways. */
     HttpApiEndpoint.get("creditSummary", "/credit/summary", { success: CreditSummary, error }),
-    /** The same list as a file for a spreadsheet (CSV), all of it at once. */
+    /** The changes of the credit as a file for a spreadsheet (CSV), all of them at once. */
     HttpApiEndpoint.get("creditFile", "/credit/file", {
       query: CreditSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),

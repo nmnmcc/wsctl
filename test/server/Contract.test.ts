@@ -1,7 +1,7 @@
 /** What programs, and those who write them, are told of the API. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Function, Option, type Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, Effect, Function, Option, Predicate, Record, Schema, String, Struct } from "effect";
 import { HttpEffect, HttpRouter } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
@@ -22,7 +22,10 @@ const Operation = Schema.Struct({
   operationId: Schema.String,
   summary: Schema.String,
   description: Schema.String,
-  parameters: Schema.Array(Schema.Struct({ name: Schema.String })),
+  tags: Schema.Array(Schema.String),
+  parameters: Schema.Array(
+    Schema.Struct({ name: Schema.String, in: Schema.String, description: Schema.optionalKey(Schema.String) }),
+  ),
   requestBody: Schema.optionalKey(Body),
   responses: Schema.Record(Schema.String, Body),
 });
@@ -41,6 +44,9 @@ const operationsOf = ({ paths }: typeof Document.Type): ReadonlyArray<Operation>
 
 const namesOf = (operations: ReadonlyArray<Operation>, isMeant: Predicate.Predicate<Operation>) =>
   Array.map(Array.filter(operations, isMeant), ({ operationId }) => operationId);
+
+/** What there is in a part of the document, if it has parts. */
+const partsOf = (value: unknown): Readonly<Record<string, unknown>> => (Predicate.isObject(value) ? { ...value } : {});
 
 /** What a call takes and answers as JSON, if it does well. A file of JSON is none of it. */
 const mediaOf = ({ requestBody, responses }: Operation) =>
@@ -87,6 +93,17 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     }),
   );
 
+  it.effect("begins with what a call does, as a list of calls has no more than that", () =>
+    Effect.gen(function* () {
+      // Each of these says something of another call, or only on which terms it is done.
+      const besides = /^(?:The same|Changes nothing|Does |Only |Refused|Never |Without |Whoever |If )/;
+      assert.deepStrictEqual(
+        namesOf(operationsOf(yield* described), ({ summary }) => besides.test(summary)),
+        [],
+      );
+    }),
+  );
+
   it("says who may make a call that takes somebody who is signed in, as it is closed to everyone otherwise", () => {
     const closed = Array.empty<string>();
     HttpApi.reflect(Api, {
@@ -101,6 +118,24 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     });
     assert.deepStrictEqual(closed, []);
   });
+
+  it.effect("says of everything that a list can be asked for what it means, and in which unit", () =>
+    Effect.gen(function* () {
+      const operations = operationsOf(yield* described);
+      const untold = Array.flatMap(operations, ({ operationId, parameters }) =>
+        Array.map(
+          Array.filter(parameters, (one) => one.in === "query" && (one.description ?? "") === ""),
+          ({ name }) => `${operationId}: ${name}`,
+        ),
+      );
+      assert.deepStrictEqual(untold, [], "Filters.ts has no words for it, and neither has its schema");
+      const counts = Array.findFirst(operations, ({ operationId }) => operationId === "customers.counts");
+      const within = Option.flatMap(counts, ({ parameters }) =>
+        Array.findFirst(parameters, ({ name }) => name === "dueWithin"),
+      );
+      assert.match(Option.getOrThrow(within).description ?? "", /days/);
+    }),
+  );
 
   it.effect("has the words and the names of the source", () =>
     Effect.gen(function* () {
@@ -167,7 +202,42 @@ layer(NodeServices.layer)("The description of the API", (it) => {
           ([, name = ""]) => name,
         );
         assert.sameMembers(Array.dedupe(referred), Record.keys(part.components.schemas));
+        const decoded = yield* Schema.decodeUnknownEffect(Document)(part);
+        const groups = Array.flatMap(operationsOf(decoded), Struct.get("tags"));
+        assert.sameMembers(Array.map(decoded.tags, Struct.get("name")), Array.dedupe(groups));
       }
+    }),
+  );
+
+  it.effect("has a schema for each alternative that has a tag, by which programs find it", () =>
+    Effect.gen(function* () {
+      const { components, paths, webhooks } = yield* Contract.contract(here);
+      const schemas: Readonly<Record<string, unknown>> = components.schemas;
+      const meant = (schema: unknown) => {
+        const { $ref } = partsOf(schema);
+        return partsOf(Predicate.isString($ref) ? schemas[String.replace("#/components/schemas/", "")($ref)] : schema);
+      };
+      const lost = Array.empty<string>();
+      const untold = Array.empty<string>();
+      const look = (value: unknown, at: string): void => {
+        const { anyOf, discriminator } = partsOf(value);
+        const alternatives: ReadonlyArray<unknown> = Array.isArray(anyOf) ? anyOf : [];
+        const tagged = Array.filter(alternatives, (one) => Record.has(partsOf(meant(one)["properties"]), "_tag"));
+        if (!Array.every(tagged, (one) => Record.has(partsOf(one), "$ref"))) lost.push(at);
+        const isTold = discriminator !== undefined;
+        if (isTold !== (tagged.length > 1 && tagged.length === alternatives.length)) untold.push(at);
+        Array.forEach(Record.toEntries(partsOf(value)), ([name, one]) => {
+          look(one, `${at}.${name}`);
+        });
+      };
+      look([components, paths, webhooks], "");
+      assert.deepStrictEqual([lost, untold], [[], []]);
+      assert.deepInclude(schemas["Requester"], {
+        discriminator: {
+          propertyName: "_tag",
+          mapping: { Customer: "#/components/schemas/RequesterCustomer", Guest: "#/components/schemas/RequesterGuest" },
+        },
+      });
     }),
   );
 

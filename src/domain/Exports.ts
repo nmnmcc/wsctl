@@ -405,7 +405,12 @@ export type ExportContents = typeof ExportContents.Type;
 export const ExportInput = Schema.Struct({ name: Line, ...wanted }).check(...ofItsKind);
 export type ExportInput = typeof ExportInput.Type;
 
-export const ExportView = Schema.Struct({ ...ExportInput.fields, id: ExportId });
+export const ExportView = Schema.Struct({
+  ...ExportInput.fields,
+  id: ExportId,
+  /** When somebody took its file last, and the name of the administrator, unless that one is gone. */
+  downloaded: Schema.NullOr(Schema.Struct({ at: Schema.DateTimeUtc, by: Schema.NullOr(Schema.String) })),
+});
 export type ExportView = typeof ExportView.Type;
 
 /** So many rows are shown of what an export would have. */

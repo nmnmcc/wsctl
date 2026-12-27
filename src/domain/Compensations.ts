@@ -18,7 +18,10 @@ export const CompensationInput = Schema.Struct({
 });
 export type CompensationInput = typeof CompensationInput.Type;
 
-export const CompensationQuery = Schema.Struct({ share: CreditedShare });
+export const CompensationQuery = Schema.Struct({
+  /** How much of what each service costs in a month, in thousandths of a percent: `50000` is half of it. */
+  share: CreditedShare,
+});
 
 /** So many of those who would get credit are named. */
 export const mostNamed = 50;

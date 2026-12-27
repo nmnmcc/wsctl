@@ -226,6 +226,9 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.setRules({ affiliates: false });
       yield* World.liveThrough("2025-02-01");
       assert.isEmpty(yield* about("Affiliate programme"));
+      yield* World.setRules({ ...program, affiliatesTold: false });
+      yield* World.liveThrough("2025-02-02");
+      assert.isEmpty(yield* about("Affiliate programme"));
       yield* World.setRules(program);
       yield* World.setDay("2025-02-20");
       yield* World.onAccount(seller, Affiliates.payOut());

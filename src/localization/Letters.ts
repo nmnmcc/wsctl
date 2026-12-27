@@ -59,6 +59,8 @@ type Plain = Extract<
   | "balance"
   | "chargeOn"
   | "closing"
+  | "commission"
+  | "commissionFor"
   | "credit"
   | "customer"
   | "daysLate"
@@ -113,6 +115,7 @@ type Plain = Extract<
   | "restOn"
   | "rule"
   | "server"
+  | "startsOn"
   | "status"
   | "subject"
   | "suspendOn"
@@ -424,6 +427,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PayoutRequested: [rows("amount", "holder", "ending"), say("unknown")],
   PayoutSent: [rows("amount", "holder", "ending", "reference")],
   PayoutDeclined: [rows("amount", "reason"), say("credit_back")],
+  AffiliateTerms: [rows("commission", "commissionFor", "startsOn"), link],
   AffiliateMonthly: [rows("referred", "earned", "paidOut"), rows("payable", "maturing"), link],
   Statement: [rows("period", "closing"), link],
   TaxIdUnknown: [rows("taxId"), say("taxed"), link],

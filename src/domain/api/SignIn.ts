@@ -40,7 +40,7 @@ export const signInEndpoints = [
   HttpApiEndpoint.delete("endSession", "/sign-in/sessions/:id", { params: { id: SessionId }, error }),
   /** Changes the password of whoever is signed in, and ends their other sessions. */
   HttpApiEndpoint.put("changePassword", "/sign-in/password", { payload: PasswordChange, error }).middleware(Confirmed),
-  /** Does without a password, for whoever gets in with something else, and ends their other sessions. */
+  /** Removes the password of somebody who gets in with something else, and ends their other sessions. */
   HttpApiEndpoint.delete("removePassword", "/sign-in/password", { error }).middleware(Confirmed),
   /** Proposes a secret for an authenticator, which counts once a code of it was entered. */
   HttpApiEndpoint.post("proposeTotp", "/sign-in/authenticator/proposal", { success: TotpProposal, error }).middleware(

@@ -7,7 +7,7 @@ import { Array, Cause, Duration, Effect, Option, Schema } from "effect";
 
 import { Refused } from "#domain/Errors";
 import type { ActivityId } from "#domain/Ids";
-import type { ModuleName } from "#domain/Modules";
+import type { Listener as Who } from "#domain/Modules";
 
 import { Database } from "../database/Database.ts";
 import * as Modules from "../Modules.ts";
@@ -28,16 +28,20 @@ const saidOf = (cause: Cause.Cause<unknown>): string => {
     : (Modules.answerIn(cause) ?? "Fault: it stopped by itself");
 };
 
-/** What listens by that name, if it is on: a plugin by itself, or a connector with the settings that staff gave it. */
-const listenerOf = Effect.fnUntraced(function* (name: ModuleName) {
+/** What listens there, if it is on. */
+const listenerOf = Effect.fnUntraced(function* ({ as, name }: Who) {
+  if (as === "connector") return yield* Modules.connector(name);
   const listener = (yield* Listeners).get(name);
-  if (listener === undefined) return yield* Modules.connector(name);
-  return (yield* Modules.isOn(name)) ? Option.some(listener) : Option.none();
+  return listener !== undefined && (yield* Modules.isOn(name)) ? Option.some(listener) : Option.none();
 });
 
+/** What the log of calls says was done, before the name of the event. So it tells a plugin from a connector of its name. */
+export const deeds = { plugin: "hear", connector: "tell" } satisfies Record<Who["as"], string>;
+
 /** Has a plugin or a connector hear of an activity. One that is switched off, or gone since, hears nothing. */
-export const hear = Effect.fn("Listening.hear")(function* (name: ModuleName, id: ActivityId) {
-  const listener: Option.Option<Pick<Listener, "hear">> = yield* listenerOf(name);
+export const hear = Effect.fn("Listening.hear")(function* (who: Who, id: ActivityId) {
+  const { as, name } = who;
+  const listener: Option.Option<Pick<Listener, "hear">> = yield* listenerOf(who);
   if (Option.isNone(listener)) return;
   const { read } = yield* Database;
   const {
@@ -68,7 +72,7 @@ export const hear = Effect.fn("Listening.hear")(function* (name: ModuleName, id:
     }),
     Effect.withSpan("Plugin.hear", { attributes: { plugin: name, activity: activity._tag } }),
     Modules.noted(
-      { module: name, action: "hear", request: activity._tag },
+      { module: name, action: `${deeds[as]} ${activity._tag}`, request: "" },
       { customerId: entry.customerId, matters: [] },
       saidOf,
     ),

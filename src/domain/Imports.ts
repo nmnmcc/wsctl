@@ -9,7 +9,6 @@
 import {
   Array,
   DateTime,
-  Effect,
   Option,
   pipe,
   Predicate,
@@ -44,6 +43,7 @@ import {
   OptionalLine,
   Reading,
 } from "./Text.ts";
+import { usually } from "./Usual.ts";
 import {
   AccountMailKind,
   CustomerStatus,
@@ -550,23 +550,21 @@ export const ImportSource = Schema.String.check(
 /** How the files are read. Without any of it, they have to be as wsctl writes the sample. */
 export const ImportPlan = Schema.Struct({
   source: ImportSource,
-  days: DayOrder.pipe(Schema.withDecodingDefaultKey(Effect.succeed("ymd" as const))),
-  decimal: DecimalMark.pipe(Schema.withDecodingDefaultKey(Effect.succeed("." as const))),
+  days: DayOrder.pipe(usually("ymd")),
+  decimal: DecimalMark.pipe(usually(".")),
   /** The time zone that the times are of. Without one, it is that of the company. */
   timeZone: Schema.optionalKey(Schema.TimeZoneNamedFromString),
   /** What the columns are called in the files, by their names here: `{"customers": {"email": "E-Mail"}}`. */
-  columns: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String)).pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed({})),
-  ),
+  columns: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String)).pipe(usually({})),
   /** What stands in a column is replaced by what it means here: `{"services": {"product": {"Basic 5 GB": "starter"}}}`. */
   values: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String))).pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed({})),
+    usually({}),
   ),
   /**
    * The customers, by their IDs in the other system, who are the same as those here with their address: `["1042"]`. What
    * they have there is added to the account here, which stays as it is otherwise.
    */
-  same: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  same: Schema.Array(Schema.String).pipe(usually([])),
 });
 export type ImportPlan = typeof ImportPlan.Type;
 

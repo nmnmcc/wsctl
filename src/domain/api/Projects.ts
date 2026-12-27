@@ -235,7 +235,7 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.edit",
     ),
-    /** Does not show a ticket in a project any more. The ticket stays. */
+    /** Takes a ticket out of a project. The ticket stays. */
     HttpApiEndpoint.delete("unlinkTicket", "/projects/:id/tickets/:ticketId", {
       params: { ...params, ...TicketLink.fields },
       error,

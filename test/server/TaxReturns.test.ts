@@ -163,7 +163,7 @@ layer(World.layer, { buildPerTest: true })("Tax returns", (test) => {
         late,
         Transactions.receive({
           paidOn: day("2025-01-31"),
-          gateway: "Bank",
+          gateway: { other: "Bank" },
           reference: "late",
           amount: Amount.Positive.make(2380),
           fee: Amount.zero,

@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "386a99b7-f186-44e7-9c3d-607ee9f456a6",
+  "prevIds": [
+    "b40b93c1-05ac-4343-a1d4-27885b5a14fa"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "exports",
+        "downloaded_at"
+      ],
+      "writes": [
+        "s|col|public.exports.downloaded_at",
+        "n|col|public.exports.downloaded_at",
+        "e|col|public.exports.downloaded_at"
+      ],
+      "reads": [
+        "n|tbl|public.exports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "exports",
+        "downloaded_by"
+      ],
+      "writes": [
+        "s|col|public.exports.downloaded_by",
+        "n|col|public.exports.downloaded_by",
+        "e|col|public.exports.downloaded_by"
+      ],
+      "reads": [
+        "n|tbl|public.exports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "exports"
+      ],
+      "writes": [
+        "s|fk|public.exports.exports_downloaded_by_admins_id_fkey",
+        "n|fk|public.exports.exports_downloaded_by_admins_id_fkey",
+        "e|fk|public.exports.exports_downloaded_by_admins_id_fkey",
+        "n|con|public.exports.exports_downloaded_by_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.exports",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.exports.downloaded_by",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exports",
+        "name": "downloaded_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exports",
+        "name": "downloaded_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exports",
+        "name": "exports_downloaded_by_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "downloaded_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

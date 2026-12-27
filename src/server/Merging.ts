@@ -625,7 +625,7 @@ const bringPeople = Effect.fnUntraced(function* (mergerId: MergerId, merged: Cus
 /** An account is one affiliate at most. If both are, what the merged one has earned is earned by the other. */
 const bringAffiliate = Effect.fnUntraced(function* (mergerId: MergerId, mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { affiliates, affiliateVisits, commissions, payouts, referrals } = tables;
+  const { affiliates, affiliateTerms, affiliateVisits, commissions, payouts, referrals } = tables;
   const affiliateOf = (customerId: CustomerId) =>
     first(writer.select().from(affiliates).where(eq(affiliates.customerId, customerId)));
   const from = yield* affiliateOf(mergedId);
@@ -641,6 +641,7 @@ const bringAffiliate = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
     { discard: true },
   );
   yield* putAside(mergerId, affiliateVisits, eq(affiliateVisits.affiliateId, from.id));
+  yield* putAside(mergerId, affiliateTerms, eq(affiliateTerms.affiliateId, from.id));
   yield* putAside(mergerId, affiliates, eq(affiliates.id, from.id));
 });
 

@@ -3,7 +3,7 @@
  * changed here, and a quote and the order that follows from it are priced by
  * the same functions.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   Array,
@@ -373,21 +373,29 @@ export const lockPromotion = Effect.fn("Pricing.lockPromotion")(function* (code:
   yield* writer.select({ id: promotions.id }).from(promotions).where(eq(promotions.code, code)).for("update");
 });
 
+/** Who can use a promotion, and when. */
+interface Conditions
+  extends
+    Promotion,
+    Pick<
+      typeof tables.promotions.$inferSelect,
+      "endsOn" | "isStopped" | "maxUses" | "newCustomersOnly" | "oncePerCustomer" | "presentCustomersOnly" | "startsOn"
+    > {
+  readonly groups: ReadonlyArray<Pick<typeof tables.customerGroups.$inferSelect, "id">>;
+}
+
 /**
- * The promotion with a code, if the buyer can use it with what they want since a
- * day. Whoever has a code is told why they cannot. One that was used often enough
- * is as good as one that does not exist.
+ * A promotion, if the buyer can use it with what they want since a day. Whoever
+ * has a code is told why they cannot. One that was used often enough is as good
+ * as one that does not exist.
  */
-const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
-  code: PromotionCode,
-  buyer: Buyer,
+export const expectUsable = Effect.fn("Pricing.expectUsable")(function* <Judged extends Conditions>(
+  promotion: Judged,
+  buyer: Pick<Buyer, "currency" | "id">,
   on: CalendarDate.CalendarDate,
 ) {
   const { read } = yield* Database;
-  const promotion = yield* findPromotion({ code });
-  if (promotion === undefined || !Discount.isIn(promotion.discount, buyer.currency)) {
-    return yield* refuse("promotion_not_valid");
-  }
+  if (!Discount.isIn(promotion.discount, buyer.currency)) return yield* refuse("promotion_not_valid");
   const { endsOn, startsOn } = promotion;
   if (Predicate.isNotNull(startsOn) && CalendarDate.isBefore(on, startsOn)) {
     return yield* refuse("promotion_not_begun");
@@ -396,8 +404,13 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
     return yield* refuse("promotion_over");
   }
   const { orders } = tables;
-  const uses = yield* read.$count(orders, and(standing, eq(orders.promotionId, promotion.id)));
-  if (Predicate.isNotNull(promotion.maxUses) && uses >= promotion.maxUses) return yield* refuse("promotion_not_valid");
+  // Nobody has used what is only thought about.
+  const usesOf = (which?: SQL) =>
+    promotion.id === null
+      ? Effect.succeed(0)
+      : read.$count(orders, and(standing, eq(orders.promotionId, promotion.id), which));
+  if (Predicate.isNotNull(promotion.maxUses) && (yield* usesOf()) >= promotion.maxUses)
+    return yield* refuse("promotion_not_valid");
   if (Predicate.isNull(buyer.id)) {
     // Whoever is not signed in may be one of them, and has to show that first.
     if (promotion.presentCustomersOnly) return yield* refuse("promotion_present_customers");
@@ -416,8 +429,8 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
       .from(tables.customers)
       .innerJoin(buying, eq(buying.ownerId, tables.customers.ownerId))
       .where(eq(buying.id, buyer.id));
-    const own = and(standing, inArray(orders.customerId, accounts));
-    if (promotion.newCustomersOnly && (yield* read.$count(orders, own)) > 0) {
+    const own = inArray(orders.customerId, accounts);
+    if (promotion.newCustomersOnly && (yield* read.$count(orders, and(standing, own))) > 0) {
       return yield* refuse("promotion_new_customers");
     }
     const { services } = tables;
@@ -425,11 +438,20 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
     if (promotion.presentCustomersOnly && (yield* read.$count(services, running)) === 0) {
       return yield* refuse("promotion_present_customers");
     }
-    if (promotion.oncePerCustomer && (yield* read.$count(orders, and(own, eq(orders.promotionId, promotion.id)))) > 0) {
-      return yield* refuse("promotion_once");
-    }
+    if (promotion.oncePerCustomer && (yield* usesOf(own)) > 0) return yield* refuse("promotion_once");
   }
   return promotion;
+});
+
+/** The promotion with a code, if the buyer can use it. */
+const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
+  code: PromotionCode,
+  buyer: Buyer,
+  on: CalendarDate.CalendarDate,
+) {
+  const promotion = yield* findPromotion({ code });
+  if (promotion === undefined) return yield* refuse("promotion_not_valid");
+  return yield* expectUsable(promotion, buyer, on);
 });
 
 /** What a promotion takes off one renewal of a service. They are counted from 1. */
@@ -851,7 +873,7 @@ export const about =
     );
 
 /** Keeps why it is refused beside what is not, so that the rest of a cart has its price all the same. */
-const judged =
+export const judged =
   (part: string) =>
   <A, R>(effect: Effect.Effect<A, Failure | Refused, R>): Effect.Effect<Result.Result<A, Refused>, Failure, R> =>
     effect.pipe(

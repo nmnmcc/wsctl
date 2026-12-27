@@ -2,7 +2,7 @@
  * The plugins of the installation: what each brings, where it comes from and whether it is on, more about one of them,
  * and what plugins that are gone left behind.
  */
-import { Array, Option, Order, pipe, Result, Schema } from "effect";
+import { Array, Option, Order, pipe, Result, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -128,7 +128,15 @@ export const Plugins = Html.component({
                     ),
                   ),
             ],
-            [own.hears, format.list(Array.map(hears, (event) => texts.hooks.name[event]))],
+            [
+              own.hears,
+              format.list(
+                Array.map(
+                  Array.dedupe([...hears, ...Array.flatMap(modules, Struct.get("hears"))]),
+                  (event) => texts.hooks.name[event],
+                ),
+              ),
+            ],
             [
               own.failedAt,
               Array.isReadonlyArrayEmpty(failedAt)

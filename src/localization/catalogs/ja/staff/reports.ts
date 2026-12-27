@@ -120,6 +120,8 @@ export const reports: StaffTexts["reports"] = {
   exports: {
     empty: "エクスポートなし",
     kind: "対象",
+    lastDownload: "最終ダウンロード",
+    sent: { regularly: "定期送信あり", never: "定期送信なし" },
     kinds: {
       customers: "顧客",
       domains: "ドメイン",

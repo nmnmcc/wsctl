@@ -132,7 +132,11 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("CustomFields", StaffRoute.CustomFields, "edit"),
       place("Admins", StaffRoute.Admins, "team"),
       place("Roles", StaffRoute.Roles, "shield"),
-      rules("features", "handshake"),
+      rules("projects", "board"),
+      withRules("affiliates", {
+        ...place("Affiliates", StaffRoute.Affiliates, "handshake"),
+        href: () => StaffRoute.Affiliates.href({ search: { form: "rules" } }),
+      }),
       place("SiteClosing", StaffRoute.SiteClosing, "suspend"),
     ],
   },

@@ -11,25 +11,31 @@ import type { LookupFunction } from "node:net";
 import Undici, { type buildConnector } from "@effect/platform-node/Undici";
 import { Array, Data, Option } from "effect";
 
-import { type Admits, isBarred } from "../security/Reach.ts";
+import { type Admits, hindranceAt, type Hindrance, hindranceOfHost } from "../security/Reach.ts";
 
 /** Why there is no connection. */
-export const barring = "the address is not one on the internet, and WSCTL_REACHABLE_NETWORKS does not name it";
+export const barring = {
+  address_not_encrypted: "the address has no https://, without which nothing goes through the internet",
+  address_out_of_reach: "the address is not one on the internet, and WSCTL_REACHABLE_NETWORKS does not name it",
+} satisfies Record<Hindrance, string>;
 
 /** The same, in the place where Node.js has its codes. */
-class Barred extends Data.TaggedError("Barred") {
-  readonly code = barring;
-}
+class Barred extends Data.TaggedError("Barred")<{ readonly code: string }> {}
+
+const barred = (why: Hindrance) => new Barred({ code: barring[why] });
 
 /** Looks up a name as usual, and keeps the addresses that the rule admits. */
 export const lookingUp =
   (admits: Admits, isEncrypted: boolean): LookupFunction =>
   (hostname, options, callback) => {
     lookup(hostname, { ...options, all: true }, (error, found: ReadonlyArray<LookupAddress>) => {
-      const admitted = Array.filter(found ?? [], ({ address }) => admits(address, isEncrypted));
+      const all = found ?? [];
+      const admitted = Array.filter(all, ({ address }) => admits(address, isEncrypted));
       Option.match(Array.head(admitted), {
         onNone: () => {
-          callback(error ?? new Barred(), [], 0);
+          const [first] = all;
+          const why = first === undefined ? null : hindranceAt(admits, first.address, isEncrypted);
+          callback(error ?? barred(why ?? "address_out_of_reach"), [], 0);
         },
         onSome: ({ address, family }) => {
           if (options.all === true) callback(null, admitted);
@@ -51,7 +57,8 @@ export const connector = (admits: Admits, built: buildConnector.BuildOptions = {
   };
   return (options, callback) => {
     const isEncrypted = options.protocol === "https:";
-    if (isBarred(admits, options.hostname, isEncrypted)) callback(new Barred(), null);
+    const why = hindranceOfHost(admits, options.hostname, isEncrypted);
+    if (why !== null) callback(barred(why), null);
     else connectors[isEncrypted ? "encrypted" : "open"](options, callback);
   };
 };

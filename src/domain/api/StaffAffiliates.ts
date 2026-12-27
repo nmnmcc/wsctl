@@ -52,7 +52,7 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/xml" }),
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** The same transfers as a table for a spreadsheet, in any currency and to any account. */
+    /** The transfers of commission as a table for a spreadsheet, in any currency and to any account. */
     HttpApiEndpoint.get("transfersTable", "/affiliates/transfers/table", {
       query: TransferFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),

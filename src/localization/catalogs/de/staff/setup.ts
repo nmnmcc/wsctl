@@ -163,6 +163,7 @@ export const setup: StaffTexts["setup"] = {
       news: "Neuigkeiten und Angebote",
       panel: "Links in Control Panels",
       payout: "Auszahlung",
+      joining: "Teilnahme",
       projectWork: "Abrechnung und Anzeige",
       colors: "Farben",
       sheet: "Stylesheet",
@@ -229,11 +230,8 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} von ${all} eingerichtet`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) => plural(count, { one: `${count.text} Partnerkonto`, other: `${count.text} Partnerkonten` }),
-      projects: (count) =>
-        plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
-    },
+    openProjects: (count) =>
+      plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Hinweis zum Ablauf",
@@ -761,7 +759,7 @@ export const setup: StaffTexts["setup"] = {
     alsoConverted: "Weitere umgerechnete Beträge",
     count: "Anzahl",
     places: {
-      affiliates: "Partnerkonten mit eigener Provision",
+      affiliate_terms: "Im Partnerprogramm vereinbarte Provisionen",
       hooks: "Event-Hooks mit Mindestbetrag",
       products: "Produkte mit fester Provision",
       servers: "Server mit Kosten",
@@ -1136,6 +1134,8 @@ export const setup: StaffTexts["setup"] = {
       chargeOn: "Abbuchung am",
       code: "Code",
       closing: "Endsaldo",
+      commission: "Provision",
+      commissionFor: "Zahlungen mit Provision",
       company: "Unternehmen",
       count: "Anzahl",
       credit: "Guthaben",
@@ -1215,6 +1215,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Server",
       serviceFields: "Felder des Dienstes",
       signInService: "Dienst für die Anmeldung",
+      startsOn: "Erster Tag",
       services: "Dienste",
       share: "Verbrauchter Anteil",
       signature: "Grußformel",

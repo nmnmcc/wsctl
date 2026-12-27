@@ -1,16 +1,18 @@
 /** What banks tell of the operator's own accounts: the money that came, and which payments of customers it was. */
-import { Array, Effect, Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { Positive } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { BankAccountId, BankEntryId, CustomerId, InvoiceId, TransactionId } from "./Ids.ts";
 import { DayOrder, DecimalMark } from "./Imports.ts";
+import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementName } from "./Settlements.ts";
 import { some } from "./Several.ts";
-import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, OptionalLine } from "./Text.ts";
+import { usually } from "./Usual.ts";
 
 /**
  * How a bank writes its statements: as ISO 20022 has them in XML, of a day, of the day so far or of bookings, as SWIFT has
@@ -101,8 +103,8 @@ export type StatementTable = typeof StatementTable.Type;
 
 /** What is done with the money that a file tells of. */
 export const StatementReading = Schema.Struct({
-  /** The way to pay as which the money is entered into the books. */
-  gateway: Line,
+  /** The payment provider as which the money is entered into the books, such as `banktransfer`. */
+  gateway: GatewayName,
   /**
    * Whether money is matched by itself if everything agrees: its text has the numbers of unpaid invoices, whoever paid is
    * known to be their customer, and the amount is what is left to pay of them.
@@ -115,7 +117,7 @@ export type StatementReading = typeof StatementReading.Type;
 export const StatementInput = Schema.Struct({
   ...StatementReading.fields,
   /** How the file is read if it is a table. It is known for the next one with the same columns then. */
-  layout: Schema.NullOr(StatementLayout).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  layout: Schema.NullOr(StatementLayout).pipe(usually(null)),
 });
 export type StatementInput = typeof StatementInput.Type;
 

@@ -1309,6 +1309,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
   gateway: null,
   hasProjects: false,
   hasPayMethods: false,
+  isAffiliate: false,
 });
 
 /** Adds an account as it is kept, with the area of its address known. */
@@ -1582,9 +1583,9 @@ export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type
   yield* Payments.notified("stripe", { url, headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
 });
 
-/** Has Stripe of the world opened with some of it changed, such as the currencies that it takes. */
-export const stripeWith =
-  (changes: Partial<Gateway.Gateway>) =>
+/** Has Stripe of the world opened as something else, such as one that lacks what a plugin may leave out. */
+export const stripeAs =
+  (change: (opened: Gateway.Gateway) => Gateway.Gateway) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(Registry, (modules) =>
       Effect.flatMap(Effect.orDie(Effect.fromNullishOr(modules.gateway.get("stripe"))), (stripe) =>
@@ -1592,11 +1593,14 @@ export const stripeWith =
           ...modules,
           gateway: new Map(modules.gateway).set("stripe", {
             ...stripe,
-            open: (stored) => Effect.map(stripe.open(stored), (opened) => ({ ...opened, ...changes })),
+            open: (stored) => Effect.map(stripe.open(stored), change),
           }),
         }),
       ),
     );
+
+/** The same with some of it changed, such as the currencies that it takes. */
+export const stripeWith = (changes: Partial<Gateway.Gateway>) => stripeAs((opened) => ({ ...opened, ...changes }));
 
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) =>

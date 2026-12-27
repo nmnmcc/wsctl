@@ -86,6 +86,8 @@ export const SharedPayment = Schema.TaggedUnion({
     shares: Schema.NullOr(Shares),
     /** The ways to pay. Nothing while a payment is under way. */
     ways: Schema.NullOr(Schema.Array(OfferedWay)),
+    /** Whether the last attempt to pay with the link is known to have failed, so that nobody waits for it. */
+    lastFailed: Schema.Boolean,
     /** The way by which somebody says that the money is on its way. What they were told of it can be looked up there. */
     transfer: Schema.NullOr(GatewayName),
     /** To which address the link was sent. */

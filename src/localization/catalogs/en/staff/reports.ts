@@ -137,6 +137,8 @@ export const reports = {
   exports: {
     empty: "No exports",
     kind: "Contents",
+    lastDownload: "Last download",
+    sent: { regularly: "Sent regularly", never: "Not sent regularly" },
     kinds: {
       customers: "Customers",
       domains: "Domains",

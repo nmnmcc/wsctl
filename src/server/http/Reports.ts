@@ -9,6 +9,7 @@ import { grants } from "#domain/Permission";
 import { type ReportName, TalliedReport } from "#domain/Reports";
 
 import * as BooksByMonth from "../BooksByMonth.ts";
+import { beyond } from "../database/Changes.ts";
 import * as DeliveryServer from "../DeliveryServer.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Exports from "../Exports.ts";
@@ -61,7 +62,7 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
       ),
     exportFile: ({ params }) =>
       Effect.andThen(
-        kept(params.id),
+        Effect.all([kept(params.id), beyond, operation(Exports.noteDownload(params.id))]),
         Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.file(params.id, session)), send)),
       ),
     dispatches: () => inquiry(Dispatches.list),

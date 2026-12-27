@@ -1,5 +1,5 @@
 /** How customers pay, and how money goes back to them. */
-import { Array, Schema, String, Struct } from "effect";
+import { Array, Predicate, Schema, String, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount, max, min, Positive, Price, subtract, sumAll, zero } from "./Amount.ts";
@@ -484,10 +484,21 @@ export type TransactionFilter = typeof TransactionFilter.Type;
 export const TransactionSums = Schema.Struct({ received: Money, paidOut: Money, fees: Money });
 export type TransactionSums = typeof TransactionSums.Type;
 
+/**
+ * How some money moved: through one of the payment providers that there are, by its name such as `banktransfer`, or in another way,
+ * which staff name themselves, such as `{ "other": "Cash" }`.
+ */
+export const MoneyWay = Schema.Union([GatewayName, Schema.Struct({ other: Line })]);
+export type MoneyWay = typeof MoneyWay.Type;
+
+/** The same in one word, as the books have it. */
+export const nameOfWay = (way: typeof MoneyWay.Encoded): string => (Predicate.isString(way) ? way : way.other);
+
 /** What staff note of money that moved without a processor telling so. */
 const noted = {
   paidOn: CalendarDate,
-  gateway: Line,
+  /** How it moved: the name of a payment provider, or another way in the words of the staff. */
+  gateway: MoneyWay,
   /** Without one, it gets a number that nothing else has. */
   reference: OptionalLine,
   fee: Price,

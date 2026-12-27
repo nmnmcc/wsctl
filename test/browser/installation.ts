@@ -191,6 +191,12 @@ const offered = Effect.fnUntraced(function* (gateway: string) {
     UPDATE settings SET value = jsonb_set(value, '{enabled}', 'true') WHERE key = ${`gateway:${gateway}`}`;
 });
 
+/** Has the last attempt to pay an invoice fail, as when a provider tells of that by itself. */
+const declined = Effect.fnUntraced(function* (invoice: string) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`UPDATE invoices SET last_failed = true WHERE id = ${invoice}`;
+});
+
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
@@ -216,6 +222,8 @@ export class Installation extends Context.Service<
     readonly confirmationOf: (email: string) => Effect.Effect<string>;
     /** Offers a payment provider that is set up, without asking it. */
     readonly offer: (gateway: string) => Effect.Effect<void>;
+    /** Declines the payment that somebody has begun for an invoice. */
+    readonly decline: (invoice: string) => Effect.Effect<void>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
     readonly serveAlso: (url: string, port: number) => Effect.Effect<void, never, Scope.Scope>;
   }
@@ -303,6 +311,7 @@ export class Installation extends Context.Service<
       const methodLinkTo = (email: string) => Effect.orDie(within(name, linkIn("method_links", email)));
       const confirmationOf = (email: string) => Effect.orDie(within(name, confirming(email)));
       const offer = (gateway: string) => Effect.orDie(within(name, offered(gateway)));
+      const decline = (invoice: string) => Effect.orDie(within(name, declined(invoice)));
       return Installation.of({
         url,
         database: database.href,
@@ -313,6 +322,7 @@ export class Installation extends Context.Service<
         forwardTo,
         methodLinkTo,
         confirmationOf,
+        decline,
         offer,
         serveAlso: serve,
       });
