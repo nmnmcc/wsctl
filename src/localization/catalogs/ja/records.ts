@@ -631,6 +631,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   IssueTold: ({ name, status }) => `ネットワーク障害情報「${name}」：${vocabulary.issueStatus[status]}`,
+  IssueCompensated: ({ customers, name, share }) =>
+    `ネットワーク障害情報「${name}」の補償：月額料金の ${format.rate(share)}、顧客 ${format.number(customers)} 件`,
   FollowingChanged: () => "ネットワークの通知設定を変更",
   NameWatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を設定`,
   NameUnwatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を解除`,

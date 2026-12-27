@@ -694,6 +694,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Tarefa “${todo}” excluída`,
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de rede “${name}”: ${vocabulary.issueStatus[status]}`,
+  IssueCompensated: ({ customers, name, share }) =>
+    `Crédito pelo incidente de rede “${name}”: ${format.rate(share)} do preço mensal, clientes: ${format.number(customers)}`,
   FollowingChanged: () => "Notificações sobre a rede alteradas",
   NameWatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} iniciado`,
   NameUnwatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} encerrado`,

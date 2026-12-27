@@ -260,6 +260,9 @@ export const sales: StaffTexts["sales"] = {
     /** One that its panel could not set up. */
     failed: {
       attempts: "Versuche",
+      accountAt: (username) => (username === "" ? "Konto" : `Konto ${username}`),
+      missing: "Noch nicht vorhanden",
+      found: "Bereits vorhanden",
       all: (count: string) => `Alle ${count}`,
       last: "Letzter Versuch",
       answer: "Antwort",

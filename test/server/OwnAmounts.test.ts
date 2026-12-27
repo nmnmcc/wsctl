@@ -44,6 +44,7 @@ const withPlain: Readonly<Record<WithPlain, PgTable>> = {
   domains: tables.domains,
   invoiceItems: tables.invoiceItems,
   invoices: tables.invoices,
+  issueCredits: tables.issueCredits,
   meters: tables.meters,
   monthlyFigures: tables.monthlyFigures,
   orders: tables.orders,

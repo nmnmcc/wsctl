@@ -597,6 +597,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `Network issue “${name}”: ${vocabulary.issueStatus[status]}`,
+  IssueCompensated: ({ customers, name, share }) =>
+    `Credit for network issue “${name}”: ${format.rate(share)} of the monthly price, customers: ${format.number(customers)}`,
   FollowingChanged: () => "Changed the notifications about the network",
   NameWatched: ({ domain }) => `Started watching the domain ${format.host(domain)}`,
   NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,

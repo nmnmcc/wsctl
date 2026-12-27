@@ -383,7 +383,8 @@ begun names it.
 **Customers → Mailings** has all mails to many in one list: first what is on its way or planned, then the follow-ups, then the
 drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
 
-A campaign is a draft until you send it, and until then you can change everything on its page. Its figures say how many customers
+A campaign is a draft until you send it, and until then you can change everything on its page. **Begin with a template** puts the
+words of one of your templates, or of a message of wsctl, in the place of the text. Its figures say how many customers
 the conditions match, and how many of them get no mail:
 
 - **Skipped** are those who want no news, or have had their one of this quarter, if the mail is one, and those whose last mail [came back](#mails-that-come-back).

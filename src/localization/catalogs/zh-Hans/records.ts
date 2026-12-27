@@ -612,6 +612,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `网络事件“${name}”：${vocabulary.issueStatus[status]}`,
+  IssueCompensated: ({ customers, name, share }) =>
+    `网络事件“${name}”的余额补偿：月费的 ${format.rate(share)}，客户 ${format.number(customers)} 位`,
   FollowingChanged: () => "更改网络通知设置",
   NameWatched: ({ domain }) => `开启域名 ${format.host(domain)} 的可注册通知`,
   NameUnwatched: ({ domain }) => `关闭域名 ${format.host(domain)} 的可注册通知`,

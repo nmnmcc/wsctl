@@ -16,21 +16,16 @@ import { ServiceId } from "#domain/Ids";
 import { Billing, ServiceEdit } from "#domain/Services";
 import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
 
-import { commands, outside } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Trouble } from "../setup/ServerConnection.ts";
-import { GetService } from "./GetService.ts";
+import { GetAccount, GetService } from "./GetService.ts";
 import { RecordTable } from "./RecordTable.ts";
 import { ListPlaces, ServiceFields } from "./ServiceFields.ts";
 
-class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetServiceAccount", {
-  ...outside,
-  group: "staffServices",
-  endpoint: "account",
-}) {}
 class ChangeRecord extends UiHttpApi.CommandService<ChangeRecord>()("staff/EditService", {
   ...commands,
   group: "staffServices",

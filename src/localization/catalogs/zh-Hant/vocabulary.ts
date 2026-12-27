@@ -653,6 +653,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "刪除試開通的帳戶",
     publish: "發布產品的變更",
     handOver: "移交員工的工作",
+    compensate: "網路事件後補償餘額",
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",

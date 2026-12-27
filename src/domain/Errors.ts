@@ -284,6 +284,8 @@ export const ProgramRule = Schema.Literals([
   "project_without_price",
   "fee_closed",
   "end_before_begin",
+  "issue_hits_nobody",
+  "issue_compensated",
   "agreed_limit",
   "in_progress",
   "ticket_without_customer",

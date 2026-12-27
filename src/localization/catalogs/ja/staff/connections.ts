@@ -16,6 +16,15 @@ export const connections: StaffTexts["connections"] = {
     authority: "税務当局",
     connector: "その他のシステム",
   },
+  funds: {
+    balance: "残高",
+    renewals: "30 日以内の更新",
+    unknown: "費用が不明な更新",
+    expiresOn: "有効期限",
+    autoRenew: "自動更新",
+    cost: "費用",
+    yearly: "年間費用",
+  },
   states: {
     good: "正常",
     unused: "未使用",

@@ -106,6 +106,8 @@ export const rule: Messages["rule"] = {
   project_without_price: "プロジェクトの料金がありません",
   fee_closed: "提案の受付は終了しています",
   end_before_begin: "終了が開始より前です",
+  issue_hits_nobody: "この障害のサーバーに有料サービスがありません",
+  issue_compensated: "この障害の補償は付与済みです",
   agreed_limit: "顧客と合意した金額を超えています",
   ticket_without_customer: "お問い合わせに顧客が割り当てられていません",
   projects_disabled: "プロジェクト機能はオフになっています",

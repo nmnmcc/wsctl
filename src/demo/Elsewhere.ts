@@ -317,6 +317,7 @@ const registry = Effect.map(Elsewhere, ({ domainNames, domains }) => ({
   journey,
   isTaken: (name: HostName) => String.split(".")(name)[0].length <= longestTaken,
   costs,
+  balance: Effect.succeed(dollars("250.00")),
 }));
 
 /** What the payment provider of the demo holds in a currency of the sample. */

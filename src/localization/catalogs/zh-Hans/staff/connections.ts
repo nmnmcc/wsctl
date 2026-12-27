@@ -16,6 +16,15 @@ export const connections: StaffTexts["connections"] = {
     authority: "税务机关",
     connector: "其他系统",
   },
+  funds: {
+    balance: "余额",
+    renewals: "30 天内的续费",
+    unknown: "费用未知的续费",
+    expiresOn: "到期日",
+    autoRenew: "自动续费",
+    cost: "费用",
+    yearly: "每年费用",
+  },
   states: {
     good: "正常",
     unused: "尚未使用",

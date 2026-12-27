@@ -263,6 +263,7 @@ export const hooks = {
     ArticlePublished: "Help article published",
     TranslationRemoved: "Translation of a help article deleted",
     IssueTold: "Network issue updated",
+    IssueCompensated: "Credit given after a network issue",
     FollowingChanged: "Notifications about the network changed",
     NameWatched: "Domain watched",
     NameUnwatched: "Domain no longer watched",

@@ -759,8 +759,10 @@ export const setup: StaffTexts["setup"] = {
   files: {
     homes: "保存先",
     here: "このサーバー",
-    held: (count: Count) => plural(count, { other: `${count.text} 件のファイル` }),
-    moving: (count: Count, moving: Count) => `${count.text} 件のファイル（未移動：${moving.text} 件）`,
+    kind: "種類",
+    size: "サイズ",
+    location: "保存先",
+    toMove: "未移動",
     saved: "保存しました（既存のファイルは移動中）",
     moveAgain: "再度移動",
     movingAgain: "ファイルを移動中",

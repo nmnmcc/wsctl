@@ -26,6 +26,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Compensate, Compensated, Compensating } from "./Compensating.ts";
 import {
   Audience,
   issueFields,
@@ -218,7 +219,7 @@ export const NetworkIssue = Html.component({
 
       return LoadedPage(h, words, h.queries.issue, (issue) => {
         const { endsAt, failures, kind, mails, nextAt, parts, priority, server, stage, startsAt } = issue;
-        const { status, summary, tickets, updates } = issue;
+        const { compensation, status, summary, tickets, updates } = issue;
         const title = translate(issue.title);
         const isOver = stage === "over";
         const now = AsyncResult.isSuccess(h.queries.issue)
@@ -246,9 +247,18 @@ export const NetworkIssue = Html.component({
           edit: { name: own.edit, form: () => editing(issue) },
           summary: { name: own.summary, form: () => summarizing(issue) },
           tell: { name: own.next, form: () => telling(issue, blank, false) },
+          credit: {
+            name: own.giveCredit,
+            form: () => Compensating(h, words, texts, { id, note: title, back }, Message.Saved()),
+          },
         } as const;
+        /** It is given once, and only for what customers know of. */
+        const canCredit = server !== null && status !== null && compensation === null && visit.may("billing.change");
         // Whoever comes back to the address finds what is over closed.
-        const front = search.do === undefined || (search.do === "close" && isOver) ? null : fronts[search.do];
+        const front =
+          search.do === undefined || (search.do === "close" && isOver) || (search.do === "credit" && !canCredit)
+            ? null
+            : fronts[search.do];
 
         return Page(h, {
           props: { title },
@@ -275,6 +285,7 @@ export const NetworkIssue = Html.component({
                           icon: "add",
                           href: StaffRoute.NewAnnouncement.href({ search: { networkIssue: id } }),
                         },
+                        canCredit && { label: own.giveCredit, icon: "payment", href: at("credit") },
                         summary !== null &&
                           visit.may("content.change") && { label: own.summary, icon: "edit", href: at("summary") },
                         {
@@ -323,6 +334,7 @@ export const NetworkIssue = Html.component({
                         Array.map(parts, (part) => ({ key: part, name: vocabulary.serverPart[part] })),
                       ),
                     ),
+                  compensation !== null && Compensated(h, words, texts, compensation),
                   wasMailed &&
                     Part(
                       h,
@@ -456,6 +468,7 @@ export const NetworkIssue = Html.component({
       ListAffectedServers.layer,
       EditNetworkIssue.layer,
       TellOfNetworkIssue.layer,
+      Compensate.layer,
       SummarizeNetworkIssue.layer,
       RemoveNetworkIssue.layer,
     ]),

@@ -14,6 +14,7 @@ import {
   InvoiceId,
   MailAccountId,
   MailId,
+  NetworkIssueId,
   PayMethodId,
   ProductId,
   QuoteId,
@@ -174,6 +175,8 @@ export const Job = Schema.TaggedUnion({
   },
   /** Gives the work of a colleague who has left to others, by the word of another. */
   HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
+  /** Gives a customer the credit that is theirs for trouble with a server. */
+  Compensate: { issueId: NetworkIssueId, customerId: CustomerId },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -210,6 +213,7 @@ export const Task = Schema.Literals([
   "endTrial",
   "publish",
   "handOver",
+  "compensate",
   "daily",
   "look",
   "watchedNames",
@@ -243,6 +247,7 @@ export const taskOf = Job.match({
   EndTrial: (): Task => "endTrial",
   Publish: (): Task => "publish",
   HandOver: (): Task => "handOver",
+  Compensate: (): Task => "compensate",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   WatchedNames: (): Task => "watchedNames",
@@ -278,6 +283,7 @@ export const matterOf = Job.match({
   EndTrial: () => null,
   Publish: () => null,
   HandOver: () => null,
+  Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

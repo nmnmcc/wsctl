@@ -1,6 +1,6 @@
 /** How staff tell of an outage: from a draft that nobody else sees to the summary of what was learned. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, String } from "effect";
+import { DateTime, Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, signIn } from "#demo/Browser";
@@ -100,5 +100,48 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
         yield* asked(() => main.getByRole("link", { name: "Mails arrive late" }).first().waitFor());
         yield* looksRight;
       }).pipe(Effect.scoped),
+  );
+
+  it.effect("can bring those whom it has hit some credit, once", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const client = yield* open(url);
+      yield* signIn(client, "staff", staffEmail);
+      const [server] = yield* client.staff.setup.servers();
+      const { id: serverId } = yield* Effect.fromNullishOr(server);
+      const id = yield* client.staff.staffContent.addNetworkIssue({
+        payload: {
+          title: { en: "Websites are down" },
+          kind: "outage",
+          serverId,
+          parts: ["web"],
+          priority: "high",
+          startsAt: yield* DateTime.now,
+          update: {
+            status: "investigating",
+            body: { en: "We look for the cause." },
+            endsAt: null,
+            nextAt: null,
+            isMailed: false,
+          },
+        },
+      });
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.getByRole("main");
+      const front = page.locator("dialog[open]");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/network-issues/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.locator(".head .menu > button").click());
+      yield* asked(() => entryIn(page, "Give credit").click());
+      yield* asked(() => front.getByText("Total", { exact: true }).waitFor());
+      yield* looks(page, problems);
+      yield* press(page, "Give credit");
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* heading(page, "Credit");
+      yield* asked(() => main.locator(".head .menu > button").click());
+      yield* asked(() => entryIn(page, "Delete").waitFor());
+      assert.strictEqual(yield* asked(() => entryIn(page, "Give credit").count()), 0);
+    }).pipe(Effect.scoped),
   );
 });

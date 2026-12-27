@@ -38,7 +38,7 @@ import { TestClock } from "effect/testing";
 
 import * as Internet from "#demo/Internet";
 import type { Websites } from "#demo/Internet";
-import { play, priceList, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
+import { dollars as cost, play, priceList, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
 import type { CustomerSession, Realm } from "#domain/Access";
 import type { Registration as SigningUp } from "#domain/Accounts";
 import type { Whereabouts } from "#domain/Address";
@@ -47,6 +47,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Closure } from "#domain/Closing";
 import { allRights, type Rights } from "#domain/ContactRights";
+import type { Cost } from "#domain/Costs";
 import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
@@ -257,6 +258,8 @@ export class Outside extends Context.Service<
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
     /** What the registrar asks for each extension. */
     readonly costs: Ref.Ref<ReadonlyArray<ExtensionCosts>>;
+    /** What the operator has left there. */
+    readonly balance: Ref.Ref<Cost>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
@@ -305,6 +308,7 @@ export class Outside extends Context.Service<
       packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
+      balance: Ref.make(cost("100.00")),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
@@ -618,6 +622,7 @@ const registry = (outside: Outer) => ({
   journey: null,
   isTaken: () => false,
   costs: Ref.get(outside.costs),
+  balance: Ref.get(outside.balance),
 });
 
 const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({

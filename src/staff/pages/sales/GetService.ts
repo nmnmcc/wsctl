@@ -1,7 +1,7 @@
 /** A service and its course, for its own page and for the others that are about it. */
 import { UiHttpApi } from "effect/ui";
 
-import { queries } from "../../Client.ts";
+import { outside, queries } from "../../Client.ts";
 
 const group = "staffServices";
 
@@ -16,4 +16,11 @@ export class GetCourse extends UiHttpApi.QueryService<GetCourse>()("staff/GetSer
   ...queries,
   group,
   endpoint: "course",
+}) {}
+
+/** What the panel has as the account of the service. */
+export class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetServiceAccount", {
+  ...outside,
+  group: "staffServices",
+  endpoint: "account",
 }) {}

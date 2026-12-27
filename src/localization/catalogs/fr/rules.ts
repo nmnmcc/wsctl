@@ -107,6 +107,8 @@ export const rule: Messages["rule"] = {
   project_without_price: "Prix du projet manquant",
   fee_closed: "Proposition plus ouverte",
   end_before_begin: "Fin antérieure au début",
+  issue_hits_nobody: "Aucun service payant sur le serveur de cet incident",
+  issue_compensated: "Crédit déjà accordé pour cet incident",
   agreed_limit: "Plus que ce qui est convenu avec le client",
   ticket_without_customer: "Demande sans client",
   projects_disabled: "Projets désactivés",

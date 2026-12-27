@@ -270,6 +270,10 @@ export const sales = {
     /** One that its panel could not set up. */
     failed: {
       attempts: "Attempts",
+      /** The account at the panel, and whether it is there. */
+      accountAt: (username: string) => (username === "" ? "Account" : `Account ${username}`),
+      missing: "Not there yet",
+      found: "Already there",
       all: (count: string) => `All ${count}`,
       last: "Last attempt",
       answer: "Response",

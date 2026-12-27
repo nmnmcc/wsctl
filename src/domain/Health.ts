@@ -6,6 +6,7 @@ import { Connection } from "./Connections.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
 import { SenderProof } from "./MailAccounts.ts";
+import { RegistrarName } from "./Modules.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** What was sealed: accounts at other systems, passwords of services, what people sign in with, and all else. */
@@ -66,6 +67,8 @@ export const Finding = Schema.TaggedUnion({
   SecretEnding: { connection: Connection, name: Schema.String, endsOn: CalendarDate, hasEnded: Schema.Boolean },
   /** wsctl does not believe the web server in front of it, so that all visitors seem to be one. */
   ProxyUnknown: {},
+  /** Less is left at a registrar than the renewals of the next 30 days cost, so that some of them would fail. */
+  FundsShort: { registrar: RegistrarName },
   /** The clocks of wsctl and of its database do not agree, by so many seconds. */
   ClocksApart: { seconds: Schema.Int },
   /** A registrar or payment provider that is in use but does nothing real. */

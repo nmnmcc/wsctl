@@ -703,6 +703,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Aufgabe „${todo}“ gelöscht`,
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   IssueTold: ({ name, status }) => `Netzwerkmeldung „${name}“: ${vocabulary.issueStatus[status]}`,
+  IssueCompensated: ({ customers, name, share }) =>
+    `Guthaben zur Netzwerkmeldung „${name}“: ${format.rate(share)} des Monatspreises, Konten: ${format.number(customers)}`,
   FollowingChanged: () => "Benachrichtigungen zum Netzwerk geändert",
   NameWatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} begonnen`,
   NameUnwatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} beendet`,

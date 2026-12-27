@@ -26,6 +26,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Downloads from "./Downloads.ts";
 import { Footing } from "./Footing.ts";
+import * as Funds from "./Funds.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTwoStep } from "./Logins.ts";
 import * as MailSending from "./MailSending.ts";
@@ -181,6 +182,7 @@ const looked = Effect.gen(function* () {
   const lead = Math.round(Math.abs(yield* footing.clockLead));
   const { senders, server } = yield* post;
   const secrets = yield* SealedSecrets.lost;
+  const funds = yield* Funds.short;
   const found: Looked = {
     SecretsLost: Array.isReadonlyArrayNonEmpty(secrets) ? [{ _tag: "SecretsLost", secrets }] : [],
     BackupLate:
@@ -220,6 +222,7 @@ const looked = Effect.gen(function* () {
     ),
     KeyEnding: Array.map(keys, (key) => ({ _tag: "KeyEnding", ...key })),
     SecretEnding: Array.map(yield* Connections.ending, (secret) => ({ _tag: "SecretEnding", ...secret })),
+    FundsShort: funds === null ? null : Array.map(funds, (registrar) => ({ _tag: "FundsShort", registrar })),
     ProxyUnknown: footing.isProxyKnown === null ? null : footing.isProxyKnown ? [] : [{ _tag: "ProxyUnknown" }],
     ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),

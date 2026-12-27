@@ -13,6 +13,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
+import { panelKeys } from "./PanelKeys.ts";
 import { choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
 
 /** What a product says to a panel before anyone has filled in anything. */
@@ -20,6 +21,9 @@ export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, se
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>
   Array.map(values, (value) => ({ value, label: names[value] }));
+
+/** Stands for a setting that no panel names, such as a feature of cPanel. */
+const another = "~another";
 
 /** What is set up without an account of its own. */
 const withoutPanel = {
@@ -106,8 +110,20 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         delivery: { ...chosen, feature: { ...chosen.feature, [key]: text } },
       }),
     });
+    const { key } = chosen.feature;
+    // One plan can be given by one add-on.
+    const known = panelKeys(words, texts, panels, [], 1);
+    const isKnown = Array.some(known, ({ value }) => value === key);
     return [
-      fields.text(cell("key"), { label: own.featureKey, hint: own.featureKeyHint }),
+      fields.select(
+        {
+          path: "delivery.feature.known",
+          value: isKnown ? key : another,
+          set: (picked) => cell("key").set(picked === another ? "" : picked),
+        },
+        { label: own.featureKey, options: [...known, { value: another, label: own.featureOther }] },
+      ),
+      !isKnown && fields.text(cell("key"), { label: own.featureName, hint: own.featureKeyHint }),
       fields.text(cell("value"), { label: own.featureValue, hint: own.featureValueHint }),
     ];
   };

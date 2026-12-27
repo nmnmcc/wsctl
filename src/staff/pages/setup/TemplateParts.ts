@@ -46,17 +46,20 @@ export class ListBeginnings extends UiHttpApi.QueryService<ListBeginnings>()("st
   endpoint: "beginnings",
 }) {}
 
-/** The messages of wsctl with whose words a mail about a topic can begin. */
+/** The messages of wsctl with whose words a mail about a topic can begin, and the templates of the operator. */
 export const Beginnings = Html.component({
   name: "Beginnings",
   props: Schema.Struct({ topic: Topic }),
   model: Schema.Null,
   message: Schema.Never,
-  queries: { found: { query: ListBeginnings, args: ({ props: { topic } }) => ({ query: { topic } }) } },
+  queries: {
+    found: { query: ListBeginnings, args: ({ props: { topic } }) => ({ query: { topic } }) },
+    templates: { query: ListOwnTemplates, args: () => ({}) },
+  },
 }).make({
   init: () => null,
   update: ($) => $.model,
-  parts: (p) => ({ found: p.queries.found }),
+  parts: (p) => ({ found: p.queries.found, templates: p.queries.templates }),
 });
 
 /** Who wrote something, and when. */

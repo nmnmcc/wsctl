@@ -45,6 +45,7 @@ export const findingText = (
       own.KeyEnding[hasEnded ? "over" : "soon"](name, owner, format.instant(expiresAt)),
     SecretEnding: ({ endsOn, hasEnded, name }) =>
       own.SecretEnding[hasEnded ? "over" : "soon"](name, format.day(endsOn)),
+    FundsShort: ({ registrar }) => own.FundsShort(moduleName(registrar, naming)),
     ProxyUnknown: () => own.ProxyUnknown,
     ClocksApart: ({ seconds }) => own.ClocksApart(format.count(seconds)),
     TestMode: ({ module }) => own.TestMode(moduleName(module, naming)),

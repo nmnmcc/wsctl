@@ -675,6 +675,7 @@ export const vocabulary: Messages["vocabulary"] = {
     endTrial: "Konto eines Einrichtungstests löschen",
     publish: "Änderungen eines Produkts veröffentlichen",
     handOver: "Arbeit eines Teammitglieds übergeben",
+    compensate: "Guthaben nach einer Netzwerkmeldung geben",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",

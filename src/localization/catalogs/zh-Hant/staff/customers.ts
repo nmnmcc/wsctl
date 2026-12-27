@@ -493,6 +493,7 @@ export const customers: StaffTexts["customers"] = {
     template: "範本",
     noTemplate: "無",
     templateHint: "取代下方內容",
+    fromTemplate: "從範本開始",
     wsctl: (name: string) => `${name}（wsctl）`,
     people: "帳戶中的收件人",
     outsider: "此人在帳戶中看不到這封郵件所涉及的內容",

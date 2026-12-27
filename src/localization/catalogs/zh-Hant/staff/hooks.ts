@@ -256,6 +256,7 @@ export const hooks: StaffTexts["hooks"] = {
     ArticlePublished: "說明文章已發布",
     TranslationRemoved: "說明文章的譯文已刪除",
     IssueTold: "網路事件有新進展",
+    IssueCompensated: "網路事件後補償了餘額",
     FollowingChanged: "已變更網路通知設定",
     NameWatched: "已開啟網域可註冊通知",
     NameUnwatched: "已關閉網域可註冊通知",
