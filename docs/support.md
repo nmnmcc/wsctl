@@ -171,7 +171,7 @@ the form says which one it is. In an answer such a word stays as you typed it.
 
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits. Beside a list, the
-ticket stays.
+ticket stays, and keeps its place in the list with its new status until you open another one: `J` goes on to the one below it.
 
 Below the text you say which status the ticket gets with the answer and who takes care of it from then on. **Send and close**
 closes it. A note changes neither. Whoever is about to leave a page on which something would be lost that is typed and not

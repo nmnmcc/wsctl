@@ -30,6 +30,32 @@ export const nextAfter = <A extends Entry>(entries: ReadonlyArray<A>, open: stri
     Option.orElse(Array.get(entries, index + 1), () => Array.get(entries, index - 1)),
   );
 
+/** An entry and where it stands in the list. */
+export interface Standing<A> {
+  readonly entry: A;
+  readonly place: number;
+}
+
+/** Where the one that is open stands now, if the list has it. */
+export const standingOf = <A extends Entry>(entries: ReadonlyArray<A>, open: string | undefined) =>
+  Option.map(
+    Option.all({ place: placeOf(entries, open), entry: Array.findFirst(entries, ({ id }) => id === open) }),
+    (standing): Standing<A> => standing,
+  );
+
+/**
+ * The list with the one that is open where it stood. What somebody does to it may take it out of the list, and whoever is
+ * still at it sees it there, and goes on from there, until they open another one.
+ */
+export const withStanding = <A extends Entry>(
+  entries: ReadonlyArray<A>,
+  open: string | undefined,
+  stood: Standing<A> | null,
+): ReadonlyArray<A> =>
+  stood === null || stood.entry.id !== open || Option.isSome(placeOf(entries, open))
+    ? entries
+    : [...Array.take(entries, stood.place), stood.entry, ...Array.drop(entries, stood.place)];
+
 /** The keys that go through the list while one of its entries is open. */
 export const turning = <M>(turned: (by: number) => M) =>
   HtmlSubscription.shortcuts([

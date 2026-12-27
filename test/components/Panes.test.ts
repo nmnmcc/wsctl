@@ -2,7 +2,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
 
-import { nextAfter, turnedBy } from "#components/Panes";
+import { nextAfter, standingOf, turnedBy, withStanding } from "#components/Panes";
 
 const entries = [{ id: "a" }, { id: "b" }, { id: "c" }];
 const nobody = Option.none();
@@ -18,6 +18,18 @@ describe("A list beside what is open of it", () => {
   it("begins at the top once the one that was open is not in it any more", () => {
     assert.deepStrictEqual(turnedBy(entries, "gone", 1), Option.some({ id: "a" }));
     assert.deepStrictEqual(turnedBy([], "gone", 1), nobody);
+  });
+
+  it("keeps the place of the one that is open and has left it, until another one is open", () => {
+    const stood = Option.getOrNull(standingOf(entries, "b"));
+    const left = [{ id: "a" }, { id: "c" }, { id: "d" }];
+    const kept = withStanding(left, "b", stood);
+    assert.deepStrictEqual(kept, [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]);
+    assert.deepStrictEqual(turnedBy(kept, "b", 1), Option.some({ id: "c" }));
+    assert.deepStrictEqual(withStanding(left, "c", stood), left);
+    assert.deepStrictEqual(withStanding(entries, "b", stood), entries, "it is not there twice");
+    assert.deepStrictEqual(withStanding([], "b", stood), [{ id: "b" }]);
+    assert.isNull(Option.getOrNull(standingOf(entries, "gone")));
   });
 
   it("knows with which one to go on: the one after it, or before the last one", () => {

@@ -801,17 +801,19 @@ layer(services, {
       yield* asked(() => rows.nth(0).getByRole("link", { name: subjects[0] }).waitFor());
       yield* asked(() => rows.nth(0).getByText("High priority").waitFor());
 
-      // What has left the list stays open, so that nobody loses what they look at.
+      // What belongs in the list no more stays where it was, so that nobody loses what they look at, until they go on.
       yield* asked(() => page.goto(at("/admin/tickets?status=pending&search=queue"), { waitUntil: "networkidle" }));
       const [first] = yield* asked(() => rows.getByRole("link").allInnerTexts());
       assert.isDefined(first);
       yield* shows(first);
       yield* asked(() => page.waitForURL(/[?&]open=/u));
       yield* asked(() => filing.getByRole("combobox", { name: "Status" }).selectOption({ label: "Closed" }));
-      yield* asked(() => rows.getByRole("link", { name: first }).waitFor({ state: "detached" }));
+      const closed = rows.filter({ hasText: first });
+      yield* asked(() => closed.getByText("Closed").waitFor());
       yield* shows(first);
       yield* press("j");
       yield* asked(() => entry.getByRole("heading", { name: first, exact: true }).waitFor({ state: "detached" }));
+      yield* asked(() => closed.waitFor({ state: "detached" }));
 
       yield* asked(() => page.getByRole("link", { name: "Table", exact: true }).click());
       yield* asked(() => page.getByRole("row").getByRole("checkbox").first().waitFor());
@@ -824,6 +826,22 @@ layer(services, {
       yield* asked(() => rows.getByRole("link", { name: subjects[0] }).click());
       yield* asked(() => page.waitForURL(/\/admin\/tickets\/[^?/]+$/u));
       assert.deepStrictEqual(problems, []);
+
+      // An answer counts as given in the list while it can still be taken back.
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/tickets?search=Umlaute"), { waitUntil: "networkidle" }));
+      const asking = rows.filter({ hasText: "Umlaute im Domainnamen" });
+      yield* asked(() => asking.waitFor());
+      const answered = asking.getByText(/^Answered/u);
+      assert.strictEqual(yield* asked(() => answered.count()), 0);
+      const write = entry.getByRole("region", { name: "Write" });
+      yield* asked(() => write.getByRole("radio", { name: "Reply" }).click());
+      yield* asked(() => write.getByRole("textbox").first().fill("In a minute."));
+      yield* asked(() => write.getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => answered.waitFor());
+      yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => answered.waitFor({ state: "detached" }));
+      yield* asked(() => write.getByRole("textbox").first().fill(""));
     }).pipe(Effect.scoped),
   );
 
