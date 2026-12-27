@@ -265,6 +265,7 @@ export const BillingFlow = Html.component({
                               "rules",
                               { label: own.rules },
                               fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
+                              fields.checkbox(cell("sparesUnreached"), said("sparesUnreached")),
                               fee.value !== null &&
                                 ChargeFields(h, texts, fields, Form.at({ ...fee, value: fee.value }, "fee"), currency),
                               // A share of a small invoice may be less than what it costs to ask for it.

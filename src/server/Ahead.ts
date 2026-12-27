@@ -17,6 +17,7 @@ import type { Planned } from "#domain/Simulation";
 import { isLiveDomain, isLiveService, isRunningService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
+import type * as tables from "./database/schema/index.ts";
 import { quietUntil, serviceIn } from "./LateServices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Mergers from "./Mergers.ts";
@@ -24,6 +25,7 @@ import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { movedBy, ofPostponements } from "./Postponements.ts";
 import * as Services from "./Services.ts";
+import { isUnreached } from "./Unreached.ts";
 import * as Ways from "./Ways.ts";
 
 const ofLate = {
@@ -45,6 +47,7 @@ const ofDebtor = {
     noticeExempt: true,
     overdueExempt: true,
   },
+  extras: { isUnreached: ({ id }: Pick<typeof tables.customers, "id">) => isUnreached(id) },
   with: {
     group: { columns: { overdueExempt: true } },
     payMethods: { ...Payments.inTurn, columns: { id: true, gateway: true, label: true, expires: true } },
@@ -61,6 +64,7 @@ export const find = Effect.fnUntraced(function* (
     | { readonly customerId: { readonly in: Array<CustomerId> } },
 ) {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
   const found = yield* read.query.invoices.findMany({
     where: { ...which, status: "unpaid" },
     with: {
@@ -86,6 +90,7 @@ export const find = Effect.fnUntraced(function* (
     ...invoice,
     customer: {
       ...invoice.customer,
+      isUnreached: settings.sparesUnreached && invoice.customer.isUnreached,
       payMethods: Array.filter(invoice.customer.payMethods, ({ id }) => pays(invoice.customerId, id, invoice.id)),
     },
   }));
@@ -115,9 +120,12 @@ export const lateServices = ({ dueOn, items }: Pick<Pursued, "dueOn" | "items">)
     return Predicate.isNull(since) ? [] : [{ service, since }];
   });
 
-/** Whether nothing of a customer is suspended because it is not paid. */
-const isSpared = ({ customer: { group, overdueExempt } }: Pick<Pursued, "customer">) =>
+/** Whether nothing of a customer is ever suspended because it is not paid. */
+const isExempt = ({ customer: { group, overdueExempt } }: Pick<Pursued, "customer">) =>
   overdueExempt || group?.overdueExempt === true;
+
+/** The same as long as they have not got what was written to them. */
+const isSpared = ({ customer }: Pick<Pursued, "customer">) => customer.isUnreached || isExempt({ customer });
 
 /** What staff have suspended themselves they also end themselves. */
 const isSuspended = ({ status, suspension }: Service) => status === "suspended" && suspension?._tag === "Overdue";
@@ -157,7 +165,7 @@ const suspensions = (invoice: Pursued, suspendAfter: number | null): ReadonlyArr
       });
 
 const terminations = (invoice: Pursued, terminateAfter: number | null): ReadonlyArray<Stop> =>
-  terminateAfter === null
+  terminateAfter === null || invoice.customer.isUnreached
     ? []
     : Array.flatMap(lateServices(invoice), ({ service, since }) =>
         isSuspended(service)
@@ -400,7 +408,11 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     }),
   );
   const pays = yield* Mergers.payingFor(whose.id);
-  const customer = { ...kept, payMethods: Array.filter(kept.payMethods, (method) => pays(method.id, id)) };
+  const customer = {
+    ...kept,
+    isUnreached: settings.sparesUnreached && kept.isUnreached,
+    payMethods: Array.filter(kept.payMethods, (method) => pays(method.id, id)),
+  };
   const invoices = Array.sortWith(yield* find({ customerId: { in: [whose.id] } }), Struct.get("dueOn"), Order.String);
   const unpaid = Array.findFirst(invoices, ({ items }) => Array.some(items, (item) => serviceIn(item)?.id === id));
   const next = (each: Coming): Pursued => ({
@@ -444,7 +456,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
       onEmpty: () => service.nextDue,
       onNonEmpty: (days) => Array.min(days, Order.String),
     }),
-    suspendAfter: service.overdueExempt || isSpared({ customer }) ? null : settings.suspendAfter,
+    suspendAfter: service.overdueExempt || isExempt({ customer }) ? null : settings.suspendAfter,
     unpaid: Option.getOrNull(unpaid),
     steps: Option.match(invoice, {
       onNone: () => [],

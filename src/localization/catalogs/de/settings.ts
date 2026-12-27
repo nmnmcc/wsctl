@@ -135,6 +135,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Unbezahlte Dienste sperren" },
     unsuspendWhenPaid: { label: "Nach Zahlung entsperren" },
+    sparesUnreached: {
+      label: "Kundenkonten ohne zugestellte Rechnungs-E-Mail überspringen",
+      help: "Keine Sperrung oder Löschung, bis eine zugestellt ist",
+    },
     terminateAfter: { label: "Unbezahlte Dienste löschen", help: "Mit allen Daten" },
     cancelOrdersAfter: { label: "Unbezahlte Bestellungen stornieren" },
     remindLastDay: { label: "An den letzten Tag eines Dienstes erinnern" },

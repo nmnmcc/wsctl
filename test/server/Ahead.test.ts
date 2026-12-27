@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Record, Result, String } from "effect";
+import { Array, DateTime, Effect, Option, Record, Result, String } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -7,7 +7,10 @@ import type { DailyTask } from "#domain/DailyWork";
 import type { HoldInput } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { PursuitStep } from "#domain/Pursuit";
+import { Email } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import { Writer } from "#server/database/Database";
+import { emailLogs } from "#server/database/schema/index";
 import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
@@ -15,6 +18,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Simulation from "#server/Simulation";
 
+import { mailOf } from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 /** Which task of the daily work does what is said to come next. A domain ends without it. */
@@ -78,6 +82,27 @@ const invoiceFor = (customerId: CustomerId) =>
     ),
   );
 
+/** Has the log know of a mail about an invoice that was sent to a customer, and perhaps came back. */
+const logged = (customerId: CustomerId, number: number, returned: string | null) =>
+  operation(
+    Writer.use((writer) =>
+      writer.insert(emailLogs).values({
+        customerId,
+        isOwn: true,
+        mailId: mailOf(number),
+        message: "InvoiceOverdue",
+        kind: "invoice",
+        names: [],
+        recipient: Email.make("ada@example.com"),
+        language: "en",
+        subject: "Overdue",
+        body: "",
+        sentAt: DateTime.makeUnsafe("2025-02-01T12:00:00Z"),
+        returned,
+      }),
+    ),
+  );
+
 layer(World.layer, { buildPerTest: true })("What comes next for an unpaid invoice", (test) => {
   test.effect("is what the daily work does about a renewal on that day, until the service is gone", () =>
     Effect.gen(function* () {
@@ -123,6 +148,42 @@ layer(World.layer, { buildPerTest: true })("What comes next for an unpaid invoic
         Array.dedupe(Array.map(planned, ({ on }) => on)),
         Array.map(lived, (line) => CalendarDate.make(String.takeLeft(line, 10))),
       );
+    }),
+  );
+
+  test.effect("spares whom the last mail about an invoice did not reach, until the next one does", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(
+        customerId,
+        yield* World.addProduct({ prices: { monthly: 1000 } }),
+      );
+      yield* World.liveThrough("2025-02-01");
+      const [invoice] = yield* World.unpaid(customerId);
+      const { id } = yield* known(Effect.succeed(invoice));
+      const status = Effect.map(World.serviceNow(serviceId), (service) => service.status);
+      yield* logged(customerId, 1, "No such mailbox");
+      // Without the rule, that makes no difference.
+      const suspendedOn = Effect.map(inquiry(Simulation.simulateInvoice(id)), ({ now }) =>
+        Array.flatMap(now, ({ on, step }) => (step === "suspension" ? [on] : [])),
+      );
+      assert.deepStrictEqual(yield* suspendedOn, [CalendarDate.make("2025-02-18")]);
+
+      yield* World.setRules({ sparesUnreached: true, terminateAfter: 12 });
+      assert.isEmpty(yield* suspendedOn);
+      assert.deepStrictEqual(yield* isKept(id, 20), ["2025-02-08 reminder", "2025-02-16 notice", "2025-02-18 notice"]);
+      assert.strictEqual(yield* status, "active");
+      yield* logged(customerId, 2, null);
+      yield* World.liveThrough("2025-02-21");
+      assert.strictEqual(yield* status, "suspended");
+
+      // Its data stay as well. That somebody is spared does not have their service run again.
+      yield* logged(customerId, 3, "Mailbox full");
+      yield* World.liveThrough("2025-02-28");
+      assert.strictEqual(yield* status, "suspended");
+      yield* logged(customerId, 4, null);
+      yield* World.liveThrough("2025-03-01");
+      assert.strictEqual(yield* status, "terminated");
     }),
   );
 

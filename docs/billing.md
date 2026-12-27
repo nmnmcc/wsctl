@@ -40,6 +40,11 @@ and where it is now is hollow. Before you publish it, look at what it would do:
 
 Neither sends a mail, charges anything or suspends a service.
 
+**Skip customers who did not get the last invoice email** spares whoever may not know what they owe: as long as the last mail about an
+invoice [came back](mail.md#mails-that-come-back) or was not taken by their mail server, nothing of theirs is suspended or ended. The next
+one that is not refused lets it go on. So after you have corrected the address, send them a reminder, as the daily work may suspend
+what is late for long on the day after. wsctl can only know of mails that come back if it reads the mailbox to which they do.
+
 ## What an invoice is
 
 An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is

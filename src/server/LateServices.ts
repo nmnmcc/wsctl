@@ -8,10 +8,12 @@ import { Array, Order } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { InvoiceId } from "#domain/Ids";
+import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import type { relations } from "./database/relations.ts";
-import type { invoices, services } from "./database/schema/index.ts";
+import type { customers, invoices, services } from "./database/schema/index.ts";
+import { isUnreached } from "./Unreached.ts";
 
 /** What the database is asked of invoices. */
 export type Condition = RelationsFilter<typeof relations.invoices, typeof relations>;
@@ -69,6 +71,11 @@ interface Line<Service> extends About<Service> {
 export const serviceIn = <Service>({ meter, service, upgrade }: Line<Service>): Service | null =>
   service ?? upgrade?.service ?? meter?.service ?? null;
 
+/** What is true of customers who got the last mail about an invoice. */
+export const isReached = {
+  RAW: ({ id }: Pick<typeof customers, "id">) => sql`not ${isUnreached(id)}`,
+};
+
 type Spared = Pick<typeof services.$inferSelect, "remindsWhileSpared" | "spareUntil">;
 
 /**
@@ -85,12 +92,13 @@ export const quietUntil = (lines: ReadonlyArray<Spared | null>): CalendarDate.Ca
 /**
  * What is true of a service that runs and is suspended for what it is late with since so many days, or for an add-on
  * without which it does not run. Whom staff have exempted is not among them, nor, on the day itself, what they spare
- * until a later one, nor that for which money is waited for.
+ * until a later one, nor that for which money is waited for, nor who was not reached.
  */
 export const suspendedAfter = (
   days: number,
   today: CalendarDate.CalendarDate,
   released: ReadonlyArray<InvoiceId> | null,
+  { sparesUnreached }: Pick<Settings, "sparesUnreached">,
 ): ServiceCondition => {
   const isToday = released !== null;
   const isLate = {
@@ -107,6 +115,7 @@ export const suspendedAfter = (
     customer: {
       overdueExempt: false,
       OR: [{ groupId: { isNull: true } } as const, { group: { overdueExempt: false } }],
+      ...(isToday && sparesUnreached ? isReached : {}),
     },
   };
 };

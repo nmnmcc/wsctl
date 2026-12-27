@@ -129,6 +129,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspend unpaid services" },
     unsuspendWhenPaid: { label: "Resume after payment" },
+    sparesUnreached: {
+      label: "Skip customers who did not get the last invoice email",
+      help: "No suspension or termination until one is delivered",
+    },
     terminateAfter: { label: "Terminate unpaid services", help: "With all their data" },
     cancelOrdersAfter: { label: "Cancel unpaid orders" },
     remindLastDay: { label: "Remind about the last day of a service" },
