@@ -112,7 +112,10 @@ export const reports: StaffTexts["reports"] = {
       atMost: "höchstens",
       from: "am oder nach dem",
       until: "am oder vor dem",
+      last: "in den letzten",
+      next: "in den nächsten",
     },
+    days: (days: Count) => plural(days, { one: "Tag", other: "Tagen" }),
     value: "Wert",
     amountHint: "In der Währung der jeweiligen Zeile",
     download: "Herunterladen (CSV)",
@@ -124,6 +127,18 @@ export const reports: StaffTexts["reports"] = {
       atMost: (column: string, value: string) => `${column} höchstens ${value}`,
       from: (column: string, value: string) => `${column} ab ${value}`,
       until: (column: string, value: string) => `${column} bis ${value}`,
+    },
+    around: {
+      last: (column: string, days: Count) =>
+        plural(days, {
+          one: `${column} am letzten Tag`,
+          other: `${column} in den letzten ${days.text} Tagen`,
+        }),
+      next: (column: string, days: Count) =>
+        plural(days, {
+          one: `${column} am nächsten Tag`,
+          other: `${column} in den nächsten ${days.text} Tagen`,
+        }),
     },
     rows: "Zeilen",
     order: "Reihenfolge in der Datei",

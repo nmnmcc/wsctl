@@ -481,6 +481,9 @@ password could have given it to an address of their own:
 - Whoever they have [let into a control panel](integrations.md#somebody-else-in-the-control-panel) for a while gets in no more.
 - Colleagues whom one of the staff has invited, or whose invitation they had sent to another address, cannot join any more. Invite
   them again in **Settings → Administrators**.
+- What one of the staff has [planned to be published](operating.md#changing-the-settings), settings or changes of a product, waits in
+  the draft without a time, until somebody publishes it. If only the role of whoever planned it does not include that any more when
+  the time comes, it stands under **Failed jobs** and nothing is published.
 
 What was accepted before stays. So look at who is among the **Members** of the account, or among the administrators.
 
@@ -735,7 +738,10 @@ permission. **Decline** leaves your role as it is, and you can ask again.
 they have done. **Lock account** is there for whoever leaves:
 
 - Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys nor their iCal address let anybody in.
-  With a time wsctl does it then. Until it comes, **Cancel locking** has them stay.
+  With a time wsctl does it then. Until it comes, **Cancel locking** has them stay. It only happens if whoever said so may still
+  do that by then. Once that one is signed out everywhere, such as with a new password or when they are locked themselves, it does not
+  happen at all, as somebody else may have planned it with their account. Then it stands under **Failed jobs**, and you decide
+  anew.
 - Whoever they have invited and who has not joined yet cannot do so any more, as a colleague who leaves may have invited
   themselves. Invite them again if they are to come. Look as well at who has joined by their invitation.
 - Under **Hand over** you choose who goes on with their open tickets, their to-dos, their projects with the tasks in them, and what

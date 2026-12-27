@@ -334,6 +334,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* seen(page, "Dropped");
       assert.strictEqual(yield* asked(() => page.getByText("Last renewal", { exact: true }).count()), 0);
 
+      // Another one begins with the terms of the one that was withdrawn.
+      yield* follow(page, "Schedule again");
+      assert.strictEqual(yield* asked(() => page.getByLabel("Percentage", { exact: true }).inputValue()), "10");
+
       // A product becomes dearer in the store too, although nobody has it.
       yield* go(page, "/admin/products");
       yield* follow(page, "Business");

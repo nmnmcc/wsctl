@@ -47,6 +47,7 @@ export const change =
 export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
+    terms: () => inquiry(Accounts.terms),
     counts: ({ query }) =>
       inquiry(
         Effect.zipWith(Accounts.counts(query), Duplicates.count(query), (counts, duplicates) => ({

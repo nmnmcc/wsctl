@@ -63,6 +63,10 @@ const BillingRequest = Schema.Struct({
   }),
 });
 
+/** The companies of the operator there, for which money is collected. */
+const Creditors = Schema.Struct({
+  creditors: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+});
 const Flow = Schema.Struct({ billing_request_flows: Schema.Struct({ authorisation_url: Gateway.Page }) });
 
 const PaymentFields = Schema.Struct({
@@ -424,6 +428,10 @@ export const gocardless = Gateway.make({
 
       trial: Effect.asVoid(get(Schema.Struct({ events: Schema.Array(Schema.Struct({})) }), "/events")).pipe(
         Effect.withSpan("GoCardless.trial"),
+      ),
+      // The newest one comes first. The oldest stays the same when there are more later.
+      merchant: Effect.map(get(Creditors, "/creditors?limit=500"), ({ creditors }) =>
+        Option.getOrNull(Array.last(creditors)),
       ),
 
       paysFromKept: true,

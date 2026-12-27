@@ -191,6 +191,18 @@ layer(database())("GoCardless", (it) => {
     }),
   );
 
+  it.effect("says whose account it is by the company that was there first", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(gocardless, settings, {
+        "GET /creditors": {
+          status: 200,
+          body: '{"creditors":[{"id":"CR2","name":"Aoi Studio"},{"id":"CR1","name":"Aoi Hosting"}]}',
+        },
+      });
+      assert.deepStrictEqual(yield* gateway.merchant, { id: "CR1", name: "Aoi Hosting" });
+    }),
+  );
+
   it.effect("takes no mandate from somebody who pays for the customer", () =>
     Effect.gen(function* () {
       const { calls, gateway, offered } = yield* play(gocardless, settings, {});

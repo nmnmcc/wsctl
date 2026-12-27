@@ -249,6 +249,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "メール", charges: "決済", services: "サービス" },
       daysBefore: (count: Count) => plural(count, { other: `日前` }),
       daysAfter: (count: Count) => plural(count, { other: `日後` }),
+      except: (customers: Count) => plural(customers, { other: `顧客${customers.text}名を除く` }),
       addNotice: "督促を追加",
       removeNotice: "督促を削除",
       always: "常時",

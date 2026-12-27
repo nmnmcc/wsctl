@@ -1,13 +1,20 @@
 /** What of the rules waits, what holds, and what once did. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Effect, Record, Struct } from "effect";
 
 import { OwnAmount } from "#domain/OwnAmount";
+import type { SettingsPlan } from "#domain/SettingsVersions";
 import { CurrencyCode } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
+import { Writer } from "#server/database/Database";
+import { admins } from "#server/database/schema/index";
+import * as Departures from "#server/Departures";
 import { inquiry, office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Settings from "#server/Settings";
+import * as SettingsPlans from "#server/SettingsPlans";
+import * as Staff from "#server/Staff";
 
 import { answerOf } from "../support/desk.ts";
 import * as Desk from "../support/desk.ts";
@@ -16,7 +23,14 @@ import * as World from "../support/world.ts";
 const save = (rules: Parameters<typeof Settings.save>[0]) => operation(Settings.save(rules));
 const draft = (rules: Parameters<typeof Settings.draft>[0]) => operation(Settings.draft(rules));
 
+const plan = (what: SettingsPlan) => operation(SettingsPlans.plan(what));
+const soon = DateTime.makeUnsafe("2025-01-20T12:00:00Z");
+
 const drafted = inquiry(Settings.drafted);
+/** What each rule that waits waits for, by its name. */
+const times = Effect.map(drafted, ({ changes }) =>
+  Record.fromEntries(Array.map(changes, ({ publishAt, rule }) => [rule, publishAt])),
+);
 const waiting = Effect.map(drafted, ({ rules }) => rules);
 const versions = Effect.map(inquiry(Settings.versions({})), ({ entries }) => entries);
 const version = (number: number) => inquiry(Settings.version(number));
@@ -121,6 +135,115 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
       assert.deepStrictEqual(yield* waiting, { suspendAfter: null });
       yield* operation(Settings.undo(null));
       assert.deepStrictEqual(yield* waiting, {});
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("Rules that hold from a time on", (test) => {
+  test.effect("become one version then, by whoever wanted that", () =>
+    Effect.gen(function* () {
+      const [ada, ben] = [yield* Desk.addAdmin("Ada"), yield* Desk.addAdmin("Ben")];
+      yield* draft({ suspendAfter: 9, companyName: "Aoi", firstInvoiceDays: 33 }).pipe(Desk.asAdmin(ben));
+      yield* plan({ rules: ["suspendAfter", "companyName"], at: soon, note: "New year" }).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* times, { suspendAfter: soon, companyName: soon, firstInvoiceDays: null });
+      // What has its time waits for nobody.
+      World.isWith(yield* inquiry(Reports.overview), { settingDrafts: 1 });
+
+      yield* SettingsPlans.order;
+      assert.isEmpty(yield* World.waiting);
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      // It is ordered once, however long that takes.
+      yield* SettingsPlans.order;
+      assert.deepStrictEqual(yield* World.waiting, ["publishRules"]);
+      yield* World.work;
+      World.isWith((yield* office).settings, { suspendAfter: 9, companyName: "Aoi" });
+      assert.deepStrictEqual(yield* waiting, { firstInvoiceDays: 33 });
+      const [newest] = yield* versions;
+      World.isWith(newest, { number: 2, admin: "Ada", note: "New year" });
+    }),
+  );
+
+  test.effect("wait without one once somebody changes them again, or takes it back", () =>
+    Effect.gen(function* () {
+      yield* draft({ suspendAfter: 9, companyName: "Aoi", firstInvoiceDays: 33 });
+      yield* plan({ rules: ["suspendAfter", "companyName", "firstInvoiceDays"], at: soon });
+      yield* plan({ rules: ["companyName"], at: null });
+      // Who saves the same again has changed nothing.
+      yield* draft({ suspendAfter: 10, firstInvoiceDays: 33 });
+      assert.deepStrictEqual(yield* times, { suspendAfter: null, companyName: null, firstInvoiceDays: soon });
+
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      // The worker comes to it only after this.
+      yield* World.setDay("2025-01-22");
+      yield* draft({ firstInvoiceDays: 34 });
+      yield* World.work;
+      assert.deepStrictEqual(yield* waiting, { suspendAfter: 10, companyName: "Aoi", firstInvoiceDays: 34 });
+      assert.lengthOf(yield* versions, 1);
+      assert.strictEqual(yield* answerOf(plan({ rules: ["terminateAfter"], at: soon })), "NotFound");
+    }),
+  );
+
+  test.effect("wait without one once whoever planned that is signed out everywhere or leaves", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const [ben, cleo] = [yield* Desk.addAdmin("Ben"), yield* Desk.addAdmin("Cleo")];
+      yield* draft({ suspendAfter: 9, companyName: "Aoi", firstInvoiceDays: 33 });
+      yield* plan({ rules: ["suspendAfter"], at: soon }).pipe(Desk.asAdmin(ben));
+      yield* plan({ rules: ["companyName"], at: soon }).pipe(Desk.asAdmin(cleo));
+      yield* plan({ rules: ["firstInvoiceDays"], at: soon });
+
+      yield* operation(Staff.endSessions(ben, null));
+      assert.deepStrictEqual(yield* times, { suspendAfter: null, companyName: soon, firstInvoiceDays: soon });
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      // It is ordered already when Cleo leaves, and does not happen even so.
+      const heirs = { tickets: null, todos: null, projects: null, waiting: null };
+      yield* operation(Departures.leave(cleo, { at: null, heirs, removesKeys: true }));
+      yield* World.work;
+      assert.deepStrictEqual(yield* waiting, { suspendAfter: 9, companyName: "Aoi" });
+      assert.isEmpty(yield* World.failures);
+    }),
+  );
+
+  test.effect("do not hold in the name of somebody who may not change them any more", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const ben = yield* Desk.addClerk("Ben", ["settings.change"]);
+      yield* draft({ suspendAfter: 9 });
+      yield* plan({ rules: ["suspendAfter"], at: soon }).pipe(Desk.asAdmin(ben));
+      const roleId = yield* operation(Staff.addRole({ name: "Readers", permissions: ["settings"], leavesOut: [] }));
+      yield* operation(Writer.use((writer) => writer.update(admins).set({ roleId }).where(eq(admins.id, ben))));
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      yield* World.work;
+      const [failure, ...others] = yield* World.failures;
+      assert.isEmpty(others);
+      World.isWith(failure, { task: "publishRules", trouble: { _tag: "Rule", rule: "permission_lost", detail: null } });
+      assert.deepStrictEqual(yield* times, { suspendAfter: null });
+      assert.lengthOf(yield* versions, 1);
+    }),
+  );
+
+  test.effect("have to fit when they are planned, and are told to staff if they do not any more", () =>
+    Effect.gen(function* () {
+      yield* draft({ terminateAfter: 1 });
+      const terminate = plan({ rules: ["terminateAfter"], at: soon });
+      assert.strictEqual(yield* answerOf(terminate), "termination_before_suspension");
+      yield* draft({ terminateAfter: 5 });
+      yield* terminate;
+      yield* save({ suspendAfter: 9 });
+      yield* World.setDay("2025-01-21");
+      yield* SettingsPlans.order;
+      yield* World.work;
+      const [failure, ...others] = yield* World.failures;
+      assert.isEmpty(others);
+      World.isWith(failure, {
+        task: "publishRules",
+        trouble: { _tag: "Rule", rule: "termination_before_suspension", detail: null },
+      });
+      assert.deepStrictEqual(yield* times, { terminateAfter: null });
     }),
   );
 });

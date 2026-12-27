@@ -229,6 +229,7 @@ export const rule: Messages["rule"] = {
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
   module_settings_incomplete: "設定または秘密の値が入力されていません",
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
+  merchant_differs: "新しい値は別のアカウントのもの",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
@@ -283,6 +284,8 @@ export const rule: Messages["rule"] = {
   transfers_not_sepa: "SEPA は IBAN 口座間のユーロのみ",
   note_not_yours: "メモの作成者だけに許可されています",
   permission_not_yours: "ご自身の役割にない権限です",
+  permission_lost: "予定した担当者に権限がなくなっています",
+  planner_signed_out: "予定した担当者がその後すべての端末からサインアウトされています",
   copies_not_yours: "これらのメールの内容を閲覧する権限がありません",
   copies_beyond_website: "範囲が 1 つのウェブサイトの場合、アカウント全体に関するメールは選択できません",
   permission_beyond_website: "範囲が 1 つのウェブサイトの場合、アカウント全体に関する権限は申請できません",

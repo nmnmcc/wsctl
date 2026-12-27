@@ -423,5 +423,9 @@ export type PayableId = typeof PayableId.Type;
 export const BackupRunId = id().pipe(Schema.brand("BackupRunId"));
 export type BackupRunId = typeof BackupRunId.Type;
 
+/** Rules of the operator that are to hold from the same time on. */
+export const SettingsPlanId = id().pipe(Schema.brand("SettingsPlanId"));
+export type SettingsPlanId = typeof SettingsPlanId.Type;
+
 export const TrialId = id().pipe(Schema.brand("TrialId"));
 export type TrialId = typeof TrialId.Type;

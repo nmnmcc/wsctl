@@ -254,6 +254,11 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-Mails", charges: "Abbuchungen", services: "Dienste" },
       daysBefore: (count: Count) => plural(count, { one: `Tag davor`, other: `Tage davor` }),
       daysAfter: (count: Count) => plural(count, { one: `Tag danach`, other: `Tage danach` }),
+      except: (customers: Count) =>
+        plural(customers, {
+          one: `Außer ${customers.text} Kundenkonto`,
+          other: `Außer ${customers.text} Kundenkonten`,
+        }),
       addNotice: "Mahnung hinzufügen",
       removeNotice: "Mahnung entfernen",
       always: "Immer",

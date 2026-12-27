@@ -511,6 +511,7 @@ export const sales: StaffTexts["sales"] = {
     store: "ストアの料金",
     withdraw: "取り消す",
     withdrawing: "料金の変更を取り消す",
+    again: "もう一度予定する",
     kept: "料金は現在のまま、メールの送信なし",
     unreached: "未達",
     told: "メール",

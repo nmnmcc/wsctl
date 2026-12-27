@@ -5,12 +5,14 @@ import { Price, zero } from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
 import type { ProductChange } from "#domain/Products";
 import { Slug } from "#domain/Text";
+import * as Departures from "#server/Departures";
 import { inquiry, Office, operation } from "#server/Operation";
 import * as ProductDrafts from "#server/ProductDrafts";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as ProductVersions from "#server/ProductVersions";
 import * as Selling from "#server/Selling";
+import * as Staff from "#server/Staff";
 import * as Store from "#server/Store";
 
 import { addAdmin, asAdmin } from "../support/desk.ts";
@@ -151,6 +153,31 @@ layer(World.layer, { buildPerTest: true })("Changes of a product with a time", (
       yield* World.work;
       assert.sameMembers(yield* waiting(id), ["name", "taxable", "quantities"]);
     }),
+  );
+
+  test.effect(
+    "lose it once whoever wanted it is signed out everywhere, and never hold in the name of one who left",
+    () =>
+      Effect.gen(function* () {
+        const id = yield* World.addProduct({ prices: { monthly: 1000 } });
+        yield* addAdmin("Ada");
+        const [ben, cleo] = [yield* addAdmin("Ben"), yield* addAdmin("Cleo")];
+        yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false }));
+        yield* schedule(id, "name").pipe(asAdmin(ben));
+        yield* schedule(id, "taxable").pipe(asAdmin(cleo));
+        yield* operation(Staff.endSessions(ben, null));
+        assert.deepStrictEqual(yield* times(id), { name: null, taxable: soon });
+
+        yield* World.setDay("2025-01-21");
+        yield* Products.orderPublications;
+        const heirs = { tickets: null, todos: null, projects: null, waiting: null };
+        yield* operation(Departures.leave(cleo, { at: null, heirs, removesKeys: true }));
+        yield* World.work;
+        const [failure, ...others] = yield* World.failures;
+        assert.isEmpty(others);
+        World.isWith(failure, { task: "publish", trouble: { _tag: "Rule", rule: "permission_lost", detail: null } });
+        assert.sameMembers(yield* waiting(id), ["name", "taxable"]);
+      }),
   );
 
   test.effect("are told to staff if they need what is gone by then", () =>

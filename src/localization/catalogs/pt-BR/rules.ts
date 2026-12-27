@@ -231,6 +231,7 @@ export const rule: Messages["rule"] = {
     "Recusado pelo painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema",
   module_settings_incomplete: "Falta uma configuração ou chave secreta",
   module_unavailable: "Sem suporte do painel, registrador, servidor de e-mail ou armazenamento",
+  merchant_differs: "O novo valor pertence a outra conta",
   module_unreachable:
     "Painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema inacessível",
   plugin_refused: "Recusado por um plugin; nada alterado",
@@ -285,6 +286,8 @@ export const rule: Messages["rule"] = {
   transfers_not_sepa: "SEPA apenas para euros de IBAN a IBAN",
   note_not_yours: "Reservado a quem escreveu a nota",
   permission_not_yours: "Permissão ausente na própria função",
+  permission_lost: "Programado por alguém que não tem mais a permissão",
+  planner_signed_out: "Programado por alguém que desde então foi desconectado de todos os lugares",
   copies_not_yours: "Sem permissão para ver o conteúdo destes e-mails",
   copies_beyond_website: "E-mails sobre a conta inteira indisponíveis para quem está limitado a um site",
   permission_beyond_website: "Permissões sobre a conta inteira indisponíveis para quem está limitado a um site",

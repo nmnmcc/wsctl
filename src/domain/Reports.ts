@@ -648,7 +648,7 @@ export const Overview = Schema.Struct({
   /** For whoever may read the logs, as what the daily work has done. */
   failures: Schema.optionalKey(Schema.Int),
   daily: Schema.optionalKey(DailyState),
-  /** Settings that are saved in the draft and not in use yet. For whoever may see the settings. */
+  /** Settings that wait in the draft until somebody publishes them. For whoever may see the settings. */
   settingDrafts: Schema.optionalKey(Schema.Int),
 });
 export type Overview = typeof Overview.Type;

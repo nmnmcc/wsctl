@@ -35,6 +35,7 @@ import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 import { Actor, inPerson, system } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
 import { freeSlug, logged, savePrices, shownPrice } from "./Catalog.ts";
+import * as Colleagues from "./Colleagues.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -483,6 +484,7 @@ export const publishDue = ({ adminId, dueAt, parts, productId }: Extract<Job, { 
         ({ changedAt, part }) => Array.contains(parts, part) && DateTime.isLessThanOrEqualTo(changedAt, dueAt),
       );
       if (Array.isReadonlyArrayEmpty(due)) return;
+      if (adminId !== null) yield* Colleagues.requireStill(adminId, "catalog.change");
       yield* publish(productId, { parts: Array.map(due, Struct.get("part")), at: null }).pipe(
         // The product is there, so it is something that a part names.
         Effect.catchTag("NotFound", () => refuse("reference_missing")),

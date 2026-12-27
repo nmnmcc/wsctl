@@ -20,6 +20,7 @@ import {
   QuoteId,
   ServerId,
   ServiceId,
+  SettingsPlanId,
   TrialId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -29,7 +30,7 @@ import { AuthorityName, GatewayName, ModuleName, RegistrarName } from "./Modules
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
-import { Heirs } from "./Staff.ts";
+import { Departure, Heirs } from "./Staff.ts";
 import { FileKind } from "./Stores.ts";
 import { Email, HostName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
@@ -173,6 +174,16 @@ export const Job = Schema.TaggedUnion({
     dueAt: Schema.DateTimeUtc,
     adminId: Schema.NullOr(AdminId),
   },
+  /** Has rules of the operator hold whose time has come, for whoever wanted that. */
+  PublishRules: { planId: SettingsPlanId },
+  /** Shuts a colleague out whose time has come, by the word of another. */
+  Leave: {
+    leaverId: AdminId,
+    ...Departure.fields,
+    byId: Schema.NullOr(AdminId),
+    /** Whether that word counts no more, as whoever gave it was signed out everywhere since. Staff see then that nothing came of it. */
+    isTakenBack: Schema.Boolean,
+  },
   /** Gives the work of a colleague who has left to others, by the word of another. */
   HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
   /** Gives a customer the credit that is theirs for trouble with a server. */
@@ -212,6 +223,8 @@ export const Task = Schema.Literals([
   "compare",
   "endTrial",
   "publish",
+  "publishRules",
+  "leave",
   "handOver",
   "compensate",
   "daily",
@@ -246,6 +259,8 @@ export const taskOf = Job.match({
   Compare: (): Task => "compare",
   EndTrial: (): Task => "endTrial",
   Publish: (): Task => "publish",
+  PublishRules: (): Task => "publishRules",
+  Leave: (): Task => "leave",
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
   Daily: (): Task => "daily",
@@ -282,6 +297,8 @@ export const matterOf = Job.match({
   Compare: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
   EndTrial: () => null,
   Publish: () => null,
+  PublishRules: () => null,
+  Leave: () => null,
   HandOver: () => null,
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   Daily: () => null,

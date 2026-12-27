@@ -1,5 +1,5 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, between, eq, lt, lte, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, between, eq, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Match, Option, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -249,8 +249,18 @@ export const overview = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const may = yield* permitted;
-  const { cancelRequests, customers, domainFindings, domains, failures, invoices, orders, services, settingDrafts } =
-    tables;
+  const {
+    cancelRequests,
+    customers,
+    domainFindings,
+    domains,
+    failures,
+    invoices,
+    orders,
+    services,
+    settingDrafts,
+    settingPlans,
+  } = tables;
   const [ofOrders, ofBilling, ofServices, ofCustomers, ofLogs, ofSettings] = yield* Effect.all(
     [
       may("orders") ? Effect.all({ pendingOrders: read.$count(orders, eq(orders.status, "pending")) }) : nothing,
@@ -272,7 +282,20 @@ export const overview = Effect.gen(function* () {
         ? Effect.all({ activeCustomers: read.$count(customers, eq(customers.status, "active")) })
         : nothing,
       may("logs") ? Effect.all({ failures: read.$count(failures), daily: DailyHistory.state }) : nothing,
-      may("settings") ? Effect.all({ settingDrafts: read.$count(settingDrafts) }) : nothing,
+      may("settings")
+        ? Effect.all({
+            settingDrafts: read.$count(
+              settingDrafts,
+              // What has its time waits for nobody.
+              notExists(
+                read
+                  .select()
+                  .from(settingPlans)
+                  .where(and(eq(settingPlans.id, settingDrafts.planId), eq(settingPlans.isOrdered, false))),
+              ),
+            ),
+          })
+        : nothing,
     ],
     { concurrency: 3 },
   );

@@ -13,11 +13,12 @@ import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import { Empty, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
+import { told } from "#components/Toasts";
 import { undoable } from "#components/Undo";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { misfits, sectionOf } from "#domain/Settings";
-import { RuleName, VersionNumber } from "#domain/SettingsVersions";
+import { PlannedRule, RuleName, SettingsPlan, VersionNumber } from "#domain/SettingsVersions";
 
 import { commands } from "../../Client.ts";
 import { addressOfRules } from "../../Navigation.ts";
@@ -42,14 +43,31 @@ class DiscardDraft extends UiHttpApi.CommandService<DiscardDraft>()("staff/Disca
   endpoint: "discardDraft",
 }) {}
 
+class PlanSettings extends UiHttpApi.CommandService<PlanSettings>()("staff/PlanSettings", {
+  ...commands,
+  group: "setup",
+  endpoint: "planSettings",
+}) {}
+
+/** Has rules hold by themselves from a time on, or not any more. */
+const Plan = Action.make("PlanSettings", SettingsPlan, {
+  command: PlanSettings,
+  args: (payload) => ({ payload }),
+  needs: "settings.change",
+});
+
 const Undo = Action.make("UndoDraft", RuleName, { command: UndoDraft, args: (rule) => ({ params: { rule } }) });
 const Discard = Action.make("DiscardDraft", Schema.Null, { command: DiscardDraft, args: () => ({}) });
 
 const { SettingsVersions: versions } = Router.navigable(StaffRoute);
 
+const isPlanned = Schema.is(PlannedRule);
+
 const Message = UiSchema.TaggedEnum({
   Chose: { rules: Schema.Array(RuleName) },
   Noted: { note: Schema.String },
+  Timed: { at: Schema.String },
+  Planned: {},
   Published: { rules: Schema.Array(RuleName), number: VersionNumber },
 });
 
@@ -57,9 +75,14 @@ export const SettingsDraft = Html.component({
   name: "SettingsDraft",
   props: Schema.Struct({ route: StaffRoute.subset(["SettingsDraft"]) }),
   model: Schema.Struct({
-    /** Until somebody chooses, it is all that is right and that nobody has to be asked for who they are. */
+    /**
+     * Until somebody chooses, it is all that is right, that nobody has to be asked for who they are, and that has no time
+     * yet.
+     */
     chosen: Schema.NullOr(Schema.Array(RuleName)),
     note: Schema.String,
+    /** When they are to hold, as it stands in the field. Without that it is now. */
+    at: Schema.String,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -71,10 +94,13 @@ export const SettingsDraft = Html.component({
   },
 })
   .make({
-    init: () => ({ chosen: null, note: "" }),
+    init: () => ({ chosen: null, note: "", at: "" }),
     update: {
       Chose: ($, { rules }) => ({ ...$.model, chosen: rules }),
       Noted: ($, { note }) => ({ ...$.model, note }),
+      Timed: ($, { at }) => ({ ...$.model, at }),
+      Planned: ($) =>
+        $.set({ chosen: null, note: "", at: "" }).send(ToastProvider, told($.reads.texts.catalog.products.scheduled)),
       Published: ($, { number, rules }) => {
         const { texts, words } = $.reads;
         return Array.some(rules, isLook)
@@ -85,12 +111,14 @@ export const SettingsDraft = Html.component({
             );
       },
     },
-    view: (h, { chosen, note }) => {
+    view: (h, { at, chosen, note }) => {
       const { texts, visit, words } = h.reads;
       const { settings, setup, titles } = texts;
       const { versions: own } = setup;
+      const { products: planning } = texts.catalog;
       const { common } = words.messages;
-      const { count, number } = words.format;
+      const { count, instant, number, parseLocalTime } = words.format;
+      const time = Option.getOrNull(parseLocalTime(at));
       const problem = common.problem(words.format);
       const { view } = h.props.route.search;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
@@ -102,8 +130,8 @@ export const SettingsDraft = Html.component({
         const waits = (rule: RuleName) => Array.some(changes, (change) => change.rule === rule);
         // What is wrong is told at the rule that people would change, if it is in the draft at all.
         const wrong = Array.flatMap(misfits(next), ({ others, rule, shape }) =>
-          Array.map(waits(rule) ? [rule] : Array.filter(others, waits), (at) => ({
-            rule: at,
+          Array.map(waits(rule) ? [rule] : Array.filter(others, waits), (one) => ({
+            rule: one,
             text: problem.Misshapen({ _tag: "Misshapen", shape }),
           })),
         );
@@ -115,16 +143,19 @@ export const SettingsDraft = Html.component({
             stateOf(rule) === kind ? Result.succeed({ rule, state: kind }) : Result.failVoid,
           ),
         );
-        const isOff = (rule: RuleName) => stateOf(rule) === "errors" || !visit.may(needOf(rule));
+        const madeBy = (rule: RuleName) => Array.findFirst(changes, (change) => change.rule === rule);
+        const timeOf = (rule: RuleName) =>
+          Option.getOrNull(Option.flatMapNullishOr(madeBy(rule), Struct.get("publishAt")));
+        const isOff = (rule: RuleName) =>
+          stateOf(rule) === "errors" || !visit.may(needOf(rule)) || (time !== null && !isPlanned(rule));
         const names = Array.map(all, ({ rule }) => rule);
         const ready = Array.filter(
-          chosen ?? Array.filter(names, (rule) => stateOf(rule) === "valid"),
+          chosen ?? Array.filter(names, (rule) => stateOf(rule) === "valid" && timeOf(rule) === null),
           (rule) => waits(rule) && !isOff(rule),
         );
         const compare = comparisonIn(words, texts, { currencies: visit.site.currencies, departments });
         const current = state.version.number;
         const publishing = Struct.pick(rules, ready);
-        const madeBy = (rule: RuleName) => Array.findFirst(changes, (change) => change.rule === rule);
         const views = Array.filter(
           Array.map(["errors", "reserved", "valid"] as const, (name) => ({
             name,
@@ -140,7 +171,19 @@ export const SettingsDraft = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 actions: [
-                  Array.isReadonlyArrayNonEmpty(ready) &&
+                  time !== null &&
+                    Array.isReadonlyArrayNonEmpty(ready) &&
+                    Plan(h, {
+                      key: "plan",
+                      props: {
+                        subject: { rules: Array.filter(ready, isPlanned), at: time, note },
+                        label: planning.schedule(count(ready.length)),
+                        look: "main",
+                      },
+                      onEmit: { Done: () => Message.Planned() },
+                    }),
+                  time === null &&
+                    Array.isReadonlyArrayNonEmpty(ready) &&
                     publishButton(publishing)(h, {
                       key: "publish",
                       props: {
@@ -227,10 +270,25 @@ export const SettingsDraft = Html.component({
                           cell: (rule) =>
                             Option.match(problemOf(rule), {
                               onSome: ({ text }) => Status(h, "bad", text),
-                              onNone: () =>
-                                isGuardedRule(rule)
+                              onNone: () => {
+                                const due = timeOf(rule);
+                                if (due !== null && isPlanned(rule)) {
+                                  return h.div.children(
+                                    Status(h, "quiet", planning.planned(instant(due))),
+                                    Plan(h, {
+                                      key: `time ${rule}`,
+                                      props: {
+                                        subject: { rules: [rule], at: null },
+                                        label: planning.unschedule,
+                                        look: "text",
+                                      },
+                                    }),
+                                  );
+                                }
+                                return isGuardedRule(rule)
                                   ? Status(h, "warn", visit.may("all") ? own.confirmed : own.beyond)
-                                  : Status(h, "good", own.valid),
+                                  : Status(h, "good", own.valid);
+                              },
                             }),
                         },
                         {
@@ -245,8 +303,19 @@ export const SettingsDraft = Html.component({
                       ],
                     }),
                   ),
-              Array.isReadonlyArrayNonEmpty(ready) &&
-                h.div.class("card").children(
+              // A time leaves out what cannot wait for one, so it stays in reach when nothing is left.
+              (time !== null || Array.isReadonlyArrayNonEmpty(ready)) &&
+                h.div.class("card columns").children(
+                  TextField(h, words, {
+                    id: h.id("at"),
+                    name: "at",
+                    type: "datetime-local",
+                    label: planning.publishAt,
+                    hint: planning.publishAtHint,
+                    value: at,
+                    isRequired: false,
+                    onUpdate: (text) => Message.Timed({ at: text }),
+                  }),
                   TextField(h, words, {
                     id: h.id("note"),
                     name: "note",
@@ -269,6 +338,7 @@ export const SettingsDraft = Html.component({
       ListDepartments.layer,
       SaveSettings.layer,
       SaveSafeguards.layer,
+      PlanSettings.layer,
       UndoDraft.layer,
       DiscardDraft.layer,
     ]),

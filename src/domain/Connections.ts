@@ -9,6 +9,7 @@ import { ProviderView } from "./Identities.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailAccountView, MailServiceName, SenderRecord } from "./MailAccounts.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
+import { CarriedDocuments } from "./Peppol.ts";
 import { ProviderKind } from "./Vocabulary.ts";
 
 /** One of them, by what it is. */
@@ -143,6 +144,8 @@ export const AccountStanding = Schema.Struct({
   formerUntil: Schema.NullOr(Schema.DateTimeUtc),
   /** What a registrar holds, and what is to be paid from it. */
   funds: Schema.NullOr(RegistrarFunds),
+  /** What an access point has delivered. */
+  documents: Schema.NullOr(CarriedDocuments),
 });
 export type AccountStanding = typeof AccountStanding.Type;
 
