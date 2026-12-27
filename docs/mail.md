@@ -347,8 +347,9 @@ which products have it.
 
 ### News and offers
 
-Mark the mail with **News or offer** if it is one. Then only those get it who have said that they want such mails, and
-each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
+**Category** says what a mail is: a **Notice** of something that concerns its readers, such as works on their server, **News**, or
+an **Offer**. A notice goes to everybody whom you mean. News and offers go only to those who have said that they want such
+mails, and each has a link to unsubscribe. Customers choose once, for both together. Closed accounts never get any of these mails.
 
 Customers choose how many they want: **All**, **One per quarter** or **None**. The link in each mail leads to that choice without
 signing in, and it is in their profile and in yours of them. The button with which a mail program unsubscribes ends all of them
@@ -383,7 +384,8 @@ begun names it.
 ### Campaigns
 
 **Customers → Mailings** has all mails to many in one list: first what is on its way or planned, then the follow-ups, then the
-drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
+drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed. You can narrow it
+down to a category or to those that one of you has written.
 
 A campaign is a draft until you send it, and until then you can change everything on its page. It saves itself once you stop
 typing for two seconds. **Begin with a template** puts the

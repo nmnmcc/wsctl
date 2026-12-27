@@ -8,7 +8,7 @@ import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, OrderId, Quo
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
-import { kinds, letsIn, type Message, needsOfMail, purposeOf } from "#domain/Message";
+import { kinds, letsIn, type Message, needsConsent, needsOfMail, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
@@ -138,7 +138,7 @@ const hasCopies = ({ copies }: Pick<Contact, "copies">, message: Message) =>
 /** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
 const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
   const { contacts, customer } = yield* accountOf(id);
-  if (message._tag === "Custom" && message.isMarketing) {
+  if (message._tag === "Custom" && needsConsent(message.kind)) {
     return customer.marketing !== "none" && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
   const { settings } = yield* Office;
@@ -188,11 +188,12 @@ const ofChosen = Effect.fnUntraced(function* (
   message: Message,
 ) {
   const { contacts, customer } = yield* accountOf(id);
-  const isMarketing = message._tag === "Custom" && message.isMarketing;
-  const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing !== "none");
+  const isForThoseWhoAgreed = message._tag === "Custom" && needsConsent(message.kind);
+  const isOwner =
+    Array.some(to, ({ _tag }) => _tag === "Owner") && (!isForThoseWhoAgreed || customer.marketing !== "none");
   const chosen = Array.filter(
     contacts,
-    (contact) => !isMarketing && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),
+    (contact) => !isForThoseWhoAgreed && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),
   );
   return [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))];
 });

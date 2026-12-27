@@ -5,7 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { ReceiptState } from "./Campaigns.ts";
 import { CustomerConditions, ServiceConditions } from "./Conditions.ts";
 import { EmailLogId, FollowUpId, MailId } from "./Ids.ts";
-import { Sender, type Topic, TranslatedDraft } from "./Message.ts";
+import { MailingKind, Sender, type Topic, TranslatedDraft } from "./Message.ts";
 import { TicketAnswer } from "./Receipts.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { Line } from "./Text.ts";
@@ -45,8 +45,8 @@ export const FollowUpInput = Schema.Struct({
   sender: Sender,
   conditions: FollowUpConditions,
   draft: TranslatedDraft,
-  /** News and offers, which only those get who want them. */
-  isMarketing: Schema.Boolean,
+  /** Whether it is news or an offer, which only those get who want them. */
+  kind: MailingKind,
 });
 export type FollowUpInput = typeof FollowUpInput.Type;
 
@@ -57,6 +57,9 @@ export const FollowUpEntry = Schema.Struct({
   moment: Moment,
   /** Which customers get it at that moment. */
   conditions: CustomerConditions,
+  kind: MailingKind,
+  /** Who of the staff has written it, as long as they are there. */
+  by: Schema.NullOr(Schema.String),
   /** How often it was sent, and when for the last time. */
   sent: Schema.Int,
   lastSentAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -68,7 +71,7 @@ export const daysAhead = 60;
 
 /** Whom to look ahead for: a mail as it stands in a form, and the one that it changes unless it is new. */
 export const Outlook = Schema.Struct({
-  ...Struct.pick(FollowUpInput.fields, ["conditions", "isMarketing"]),
+  ...Struct.pick(FollowUpInput.fields, ["conditions", "kind"]),
   id: Schema.NullOr(FollowUpId),
 });
 export type Outlook = typeof Outlook.Type;
@@ -125,6 +128,8 @@ export type FollowUpMailFilter = typeof FollowUpMailFilter.Type;
 export const FollowUpView = Schema.Struct({
   ...FollowUpInput.fields,
   id: FollowUpId,
+  /** Who of the staff has written it, as long as they are there. */
+  by: Schema.NullOr(Schema.String),
   /** Since when it is on. What was before is not made up for. */
   since: CalendarDate,
   /** What became of the mails so far, and how many of them were answered. */

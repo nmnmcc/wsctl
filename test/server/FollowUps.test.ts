@@ -21,7 +21,7 @@ const input = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUpInp
   conditions: { moment, customers: anyCustomer },
   draft: { en: { subject: "News", body: "{{greeting}}\n\nSomething is new." } },
   sender: usualSender,
-  isMarketing: false,
+  kind: "notice",
   ...values,
 });
 
@@ -72,8 +72,8 @@ layer(Post.layer, { buildPerTest: true })("The plan of a follow-up", (test) => {
     Effect.gen(function* () {
       yield* World.addCustomer("Grace", at("2025-01-14"));
       const outlook = (days: number, id: FollowUpId | null) => {
-        const { conditions, isMarketing } = registered(days);
-        return Effect.map(inquiry(FollowUps.outlook({ conditions, isMarketing, id })), said);
+        const { conditions, kind } = registered(days);
+        return Effect.map(inquiry(FollowUps.outlook({ conditions, kind, id })), said);
       };
       assert.deepStrictEqual(yield* outlook(2, null), ["2025-01-16 Grace"]);
       assert.isEmpty(yield* outlook(90, null), "nobody looks further than sixty days");

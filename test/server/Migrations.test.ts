@@ -1,9 +1,10 @@
 /** What happens to the tables of an installation that holds something. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Path, Record, String } from "effect";
+import { Array, Effect, FileSystem, Layer, Path, Record, Schema, String } from "effect";
 import { SqlClient } from "effect/sql";
 
+import { type MailingKind, Message } from "#domain/Message";
 import * as Postgres from "#server/database/Postgres";
 
 import * as TestDatabase from "../support/database.ts";
@@ -92,6 +93,53 @@ layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test
           [],
         );
         assert.deepStrictEqual(yield* sql`select count(*)::int as count from affiliates`, [{ count: 3 }]);
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+      }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+    }),
+  );
+
+  test.effect("never make a notice of news and offers, in a mailing or in the log", () =>
+    Effect.gen(function* () {
+      const former = yield* before("20261227180801_mailing_kinds");
+      const database = yield* TestDatabase.empty;
+
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: former }));
+        const draft = `{ "en": { "subject": "Hello", "body": "Hello" } }`;
+        yield* sql`insert into campaigns (name, conditions, draft, is_marketing, portion, minutes)
+          values ('Works', '{}', ${draft}::jsonb, false, 50, 5), ('Sale', '{}', ${draft}::jsonb, true, 50, 5)`;
+        yield* sql`insert into follow_ups (name, enabled, conditions, draft, is_marketing, since)
+          values ('Care', true, '{}', ${draft}::jsonb, false, now()), ('More', true, '{}', ${draft}::jsonb, true, now())`;
+        yield* sql`with account as (insert into currencies (code, decimals) values ('EUR', 2) returning code),
+          owner as (insert into users (email, name, language) values ('ada@example.org', 'Ada', 'en') returning id),
+          customer as (insert into customers (owner_id, email, name, language, currency)
+            select id, 'ada@example.org', 'Ada', 'en', code from owner, account returning id)
+          insert into email_logs (customer_id, is_own, mail_id, message, kind, names, recipient, language, subject, body, content)
+            select id, true, uuidv7(), 'Custom', 'other', '[]', 'ada@example.org', 'en', said, 'Hello',
+              jsonb_build_object('_tag', 'Custom', 'draft', ${draft}::jsonb, 'templateId', null, 'isMarketing', said = 'Sale',
+                'about', jsonb_build_object('_tag', 'Customer', 'id', id))
+            from customer, unnest(array['Sale', 'Works']) as said`;
+
+        yield* sql.withTransaction(Postgres.migrations);
+        const offers: ReadonlyArray<{ readonly name: string; readonly kind: MailingKind | null }> = [
+          { name: "Sale", kind: "offer" },
+          { name: "Works", kind: "notice" },
+        ];
+        assert.deepStrictEqual(yield* sql`select name, kind from campaigns order by name`, offers);
+        assert.deepStrictEqual(yield* sql`select name, kind from follow_ups order by name`, [
+          { name: "Care", kind: "notice" },
+          { name: "More", kind: "offer" },
+        ]);
+        const logged = yield* sql<{ readonly name: string; readonly content: unknown }>`
+          select subject as name, content from email_logs order by subject`;
+        const read = yield* Effect.forEach(logged, ({ content, name }) =>
+          Effect.map(Schema.decodeUnknownEffect(Schema.toCodecJson(Message))(content), (message) => ({
+            name,
+            kind: message._tag === "Custom" ? message.kind : null,
+          })),
+        );
+        assert.deepStrictEqual(read, offers);
         // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
       }).pipe(Effect.provide(TestDatabase.layerOf(database)));
     }),

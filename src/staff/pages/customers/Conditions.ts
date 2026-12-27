@@ -28,6 +28,7 @@ import { shownOf } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
 import { ConditionSetId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
+import { needsConsent } from "#domain/Message";
 import { CustomerStatus, DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { choiceLabel, shownText } from "#localization/Shown";
@@ -224,7 +225,7 @@ const Earlier = Html.component({
   message: Schema.Never,
   queries: {
     campaigns: { query: ListCampaigns, args: () => ({ query: {} }) },
-    followUps: { query: ListFollowUps, args: () => ({}) },
+    followUps: { query: ListFollowUps, args: () => ({ query: {} }) },
   },
 }).make({
   init: () => null,
@@ -577,15 +578,19 @@ export const ConditionsLine = <M>(
         );
 };
 
-/** Which customers are meant, in words. */
+/** Which customers are meant by a mail to many, in words. News and offers ask by themselves for those who want them. */
 export const CustomerFacts = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
-  conditions: CustomerConditions,
+  { conditions, kind }: typeof Reach.Type,
   choices: Choices,
 ) => {
-  const asked = askedOf(words, texts, conditions, choices);
+  const { fields, mailing } = texts.customers;
+  const asked = [
+    ...askedOf(words, texts, conditions, choices),
+    ...(needsConsent(kind) ? [[mailing.agreed, fields.consents] as const] : []),
+  ];
   return Array.isReadonlyArrayEmpty(asked)
     ? h.p(texts.campaigns.everyone)
     : h.dl.class("facts").children(

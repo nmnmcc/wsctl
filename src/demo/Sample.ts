@@ -1484,7 +1484,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
           body: "{{greeting}}\n\nDrei Dinge, die unsere Kundschaft nützlich findet: tägliche Sicherungen, die Statusseite und die Hilfeartikel.\n\n{{signature}}",
         },
       },
-      isMarketing: false,
+      kind: "notice",
     }),
   });
   yield* staff.followUps.add({
@@ -1502,7 +1502,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
           body: "{{greeting}}\n\nIf it has become too small, Business has five times the storage.\n\n{{signature}}",
         },
       },
-      isMarketing: true,
+      kind: "offer",
     }),
   });
   yield* staff.campaigns.add({
@@ -1516,7 +1516,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
           body: "{{greeting}}\n\nOn the first Sunday of next month, between two and four in the morning, your site moves. You need not do anything.\n\n{{signature}}",
         },
       },
-      isMarketing: false,
+      kind: "notice",
       portion: 50,
       minutes: 5,
       failureLimit: 10,

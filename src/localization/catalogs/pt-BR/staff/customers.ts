@@ -521,8 +521,10 @@ export const customers: StaffTexts["customers"] = {
     kept: "Salvo como modelo",
     files: "Arquivos anexados:",
     copied: "Cópias para:",
-    marketing: "Novidade ou oferta",
-    marketingHint: "Só para quem consentiu, com link para cancelar",
+    kind: "Categoria",
+    kinds: { notice: "Aviso", news: "Novidade", offer: "Oferta" },
+    consentHint: "Só para quem consentiu, com link para cancelar",
+    agreed: "Consentimento para",
     nobody: "Nenhum destinatário",
     reach: (count: Count) =>
       plural(count, {

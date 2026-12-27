@@ -16,6 +16,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit } from "./Conditions.ts";
 import { FromTemplate } from "./FromTemplate.ts";
+import { KindInput } from "./Kinds.ts";
 import { SenderInput } from "./Senders.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
@@ -82,10 +83,10 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   writing: Writes<M>,
   isNew: boolean,
 ) => {
-  const { campaigns: own, customers } = texts;
+  const { campaigns: own } = texts;
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
-  const isMarketing = fields.cell("isMarketing");
+  const kind = fields.cell("kind");
   const promotion = fields.cell("promotionId");
   const substitute = fields.cell("substitute");
   // Only a language that has a text can stand in for another one.
@@ -93,9 +94,10 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   return fields.sections(
     h.div.class("columns columns-l").children(
       h.div.class("stack").children(
-        fields.text(fields.cell("name"), { label: own.name }),
+        h.div
+          .class("columns columns-s")
+          .children(fields.text(fields.cell("name"), { label: own.name }), KindInput(texts, fields, kind)),
         SenderInput(h, texts, fields, fields.cell("sender")),
-        fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
         Array.isReadonlyArrayNonEmpty(choices.promotions) &&
           fields.optionalSelect(
             { ...promotion, value: promotion.value ?? null },
@@ -109,7 +111,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
       ),
       h.div.class("stack").children(
         CustomerInputs(h, words, texts, fields, conditions, choices),
-        Option.match(readReach({ conditions: conditions.value, isMarketing: isMarketing.value }), {
+        Option.match(readReach({ conditions: conditions.value, kind: kind.value }), {
           onNone: () => null,
           onSome: (reach) => Fit(h, { props: reach }),
         }),

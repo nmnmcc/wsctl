@@ -13,7 +13,16 @@ import type { Job } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MailPreview } from "#domain/Mailings";
 import type { AccountMatter } from "#domain/Matter";
-import { canWait, type Drafts, isAnswerable, isOpen, kinds, type Message, purposeOf } from "#domain/Message";
+import {
+  canWait,
+  type Drafts,
+  isAnswerable,
+  isOpen,
+  kinds,
+  type Message,
+  needsConsent,
+  purposeOf,
+} from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -57,7 +66,7 @@ type Draft = Omit<Mail, "id">;
 
 /** Who can end the mails to which a message belongs without signing in. */
 const subscriberOf = ({ message, recipient }: Draft, { address, customerId }: Reader) => {
-  if (message._tag === "Custom" && message.isMarketing && customerId !== null) {
+  if (message._tag === "Custom" && needsConsent(message.kind) && customerId !== null) {
     return { _tag: "Customer", id: customerId, email: address } as const;
   }
   return recipient._tag === "Follower" && message._tag !== "FollowerInvited" ? recipient : null;
