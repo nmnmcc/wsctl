@@ -310,6 +310,35 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
     }),
   );
 
+  test.effect("book the tax of a rate on an account of its own, if it has one", () =>
+    Effect.gen(function* () {
+      const germany = CountryCode.make("DE");
+      const austria = CountryCode.make("AT");
+      yield* World.setRules({
+        bookAccounts: {
+          ...accounts,
+          revenue: [
+            { rate: 19_000, account: "8400" },
+            { rate: 20_000, country: "AT", account: "8320", tax: "1767" },
+          ],
+        },
+      });
+      const { id } = yield* customerInEuros;
+      yield* taxedInvoice(id, [line(10_000)], at(19_000), { country: germany });
+      yield* taxedInvoice(id, [line(10_000)], at(20_000), { country: austria });
+      const taxes = Array.filter(String.split(yield* journalOf(january), "\r\n"), (row) =>
+        /,(?:1767|1776),/u.test(row),
+      );
+      assert.deepStrictEqual(
+        Array.map(taxes, (row) => Array.drop(String.split(row, ","), 4).slice(0, 2)),
+        [
+          ["1776", "19.00"],
+          ["1767", "20.00"],
+        ],
+      );
+    }),
+  );
+
   test.effect("say what is missing before they can be made", () =>
     Effect.gen(function* () {
       const { id } = yield* customerInEuros;

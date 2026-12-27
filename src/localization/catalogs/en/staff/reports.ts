@@ -250,6 +250,21 @@ export const reports = {
   present: (value: string) => `As of ${value}`,
   download: "CSV",
   incomplete: (value: string) => `First ${value} rows; all in the file`,
+  /** The figures above some reports, and what stands beside each. */
+  headlines: {
+    recurring: { label: "Per month", beside: (value: string) => `Last month: ${value}` },
+    recurring_begun: { label: "New this month", beside: (value: string) => `Items: ${value}` },
+    recurring_ended: { label: "Lost this month", beside: (value: string) => `Items: ${value}` },
+    recurring_next: { label: "Next month", beside: (value: string) => `Scheduled: ${value}` },
+    ended: { label: "Ended", beside: (value: string) => `Per month: ${value}` },
+    requested: { label: "Cancellation requested", beside: (value: string) => `Per month: ${value}` },
+    ended_this_year: { label: "Ended this year", beside: (value: string) => `Per month: ${value}` },
+    expiring: { label: "Expiring in 30 days", beside: (value: string) => value },
+    first_reply: { label: "Median first reply", beside: (value: string) => value },
+    tickets: { label: "New", beside: (value: string) => value },
+    still_open: { label: "Not closed", beside: (value: string) => value },
+    rating: { label: "Rating", beside: (value: string) => `Ratings: ${value}` },
+  },
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,
     largest: (value: string) => `Largest ${value}; all in the table`,

@@ -217,6 +217,11 @@ interface Revenue {
   readonly abroad: Abroad | null;
 }
 
+/** The same of all that a document taxes, with the account of its tax. */
+interface Taxed extends Revenue {
+  readonly tax: string;
+}
+
 /** The account for revenue that is taxed at a rate and sold to a country. One for that country comes before one for any. */
 export const revenueAt = ({ revenue }: BookAccounts, rate: Rate.Rate, country: CountryCode | null) => {
   const ofRate = Array.filter(revenue, (each) => each.rate === rate);
@@ -237,11 +242,18 @@ const revenueAccount = Effect.fnUntraced(function* (
   if (document.reverseCharge) {
     const buyer = Option.filter(TaxId.read(document.taxId), ({ country }) => isAbroad(country));
     const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
-    return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad) } satisfies Revenue;
+    return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad), tax: accounts.tax } satisfies Taxed;
   }
-  if (document.rate === Rate.zero) return { account: accounts.untaxed, abroad: null } satisfies Revenue;
+  if (document.rate === Rate.zero) {
+    return { account: accounts.untaxed, abroad: null, tax: accounts.tax } satisfies Taxed;
+  }
   const found = revenueAt(accounts, document.rate, document.country ?? null);
-  const { account, country, rate } = yield* Effect.fromOption(found).pipe(
+  const {
+    account,
+    country,
+    rate,
+    tax = accounts.tax,
+  } = yield* Effect.fromOption(found).pipe(
     Effect.mapError(
       () =>
         new Refused({
@@ -251,7 +263,7 @@ const revenueAccount = Effect.fnUntraced(function* (
     ),
   );
   const abroad = country !== undefined && isAbroad(country) ? { place: TaxId.prefixOf(country), rate } : null;
-  return { account, abroad } satisfies Revenue;
+  return { account, abroad, tax } satisfies Taxed;
 });
 
 /**
@@ -266,7 +278,7 @@ const partsOf = Effect.fnUntraced(function* (
   isGross: boolean,
   format: Words["format"],
 ) {
-  const revenue = yield* revenueAccount(accounts, document, format);
+  const { tax, ...revenue } = yield* revenueAccount(accounts, document, format);
   const charged = Amount.subtract(Amount.subtract(document.total, document.funds), document.untaxed);
   const untaxed = { account: accounts.untaxed, abroad: null };
   const parts: ReadonlyArray<readonly [Revenue, Amount.Amount]> = isGross
@@ -276,7 +288,7 @@ const partsOf = Effect.fnUntraced(function* (
       ]
     : [
         [revenue, Amount.subtract(charged, document.tax)],
-        [{ account: accounts.tax, abroad: null }, document.tax],
+        [{ account: tax, abroad: null }, document.tax],
         [untaxed, document.untaxed],
       ];
   return parts;

@@ -6,7 +6,7 @@ import { type Connection, ConnectionView, daysShown } from "#domain/Connections"
 import { Finding } from "#domain/Health";
 import { Destination, unconditional } from "#domain/Hooks";
 import type { MailAccountInput } from "#domain/MailAccounts";
-import { type Merchant, ModuleName } from "#domain/Modules";
+import { type Merchant, ModuleName, type ModuleSettings } from "#domain/Modules";
 import { Email } from "#domain/Text";
 import * as Connections from "#server/Connections";
 import { Writer } from "#server/database/Database";
@@ -122,6 +122,10 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       yield* World.setDay("2025-01-16");
       yield* fail(true);
       World.isWith(yield* Connections.test(reseller), { _tag: "Fails" });
+      const { standing } = yield* inquiry(Connections.account("registrar", ModuleName.make("resellerclub"))).pipe(
+        asAdmin(yield* addAdmin("Dora")),
+      );
+      World.isWith(standing?.test?.steps[0], { step: "access", trouble: standing?.test?.trouble ?? null });
       assert.deepStrictEqual((yield* states)[0], ["resellerclub", "failing"]);
       yield* World.setDay("2025-01-17");
       yield* fail(false);
@@ -202,6 +206,18 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const tested = yield* Connections.test({ _tag: "Mail", id: mail }).pipe(asAdmin(yield* addAdmin("Ben")));
       assert.deepStrictEqual(tested, { _tag: "Works" });
       assert.lengthOf(yield* World.Outside.use(({ letters }) => Ref.get(letters)), 1);
+      const steps = Effect.map(inquiry(Connections.mail(mail)), ({ standing }) =>
+        Array.map(standing.test?.steps ?? [], ({ step, trouble }) => [step, trouble === null]),
+      );
+      assert.deepStrictEqual(yield* steps, [
+        ["send", true],
+        ["mail", true],
+      ]);
+      // What comes after the step that did not work is not tried any more.
+      yield* World.setDay("2025-01-18");
+      yield* fail(true);
+      yield* Connections.test({ _tag: "Mail", id: mail }).pipe(asAdmin(yield* addAdmin("Cleo")));
+      assert.deepStrictEqual(yield* steps, [["send", false]]);
     }),
   );
 
@@ -276,12 +292,55 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const settings = { secretKey, webhookSecret: Redacted.make("whsec"), keepMethods: true, publishableKey: "" };
       yield* Payments.saveGateway({ name, enabled: true, settings }).pipe(as(studio));
       assert.strictEqual(yield* merchant, "Aoi Studio");
+      yield* Connections.test({ _tag: "Module", kind: "gateway", name }).pipe(as(studio));
+      const { standing } = yield* inquiry(Connections.account("gateway", name));
+      assert.deepStrictEqual(
+        Array.map(standing?.test?.steps ?? [], ({ said, step }) => [step, said]),
+        [
+          ["access", null],
+          ["account", { _tag: "Text", text: "Aoi Studio" }],
+        ],
+      );
       // One that is not in use is not asked, so that nobody knows whose another key is.
       yield* Payments.saveGateway({ name, enabled: false, settings });
       assert.strictEqual(yield* merchant, "Aoi Studio");
       const other = { ...settings, secretKey: Redacted.make("third") };
       yield* Payments.saveGateway({ name, enabled: false, settings: other });
       assert.isNull(yield* merchant);
+    }),
+  );
+
+  test.effect("can be tested as somebody has just filled them in, and nothing of that is stored", () =>
+    Effect.gen(function* () {
+      const name = ModuleName.make("stripe");
+      const merchant = { id: "acct_1", name: "Aoi Hosting" };
+      const attempt = (values: ModuleSettings) => Connections.attempt("gateway", name, values).pipe(as(merchant));
+      const settings = {
+        secretKey: Redacted.make("another"),
+        webhookSecret: Redacted.make("whsec"),
+        keepMethods: true,
+      };
+      const before = yield* inquiry(Connections.account("gateway", name));
+      const { steps, trial } = yield* attempt({ ...settings, publishableKey: "" });
+      assert.deepStrictEqual(trial, { _tag: "Works" });
+      assert.deepStrictEqual(
+        Array.map(steps, ({ said, step }) => [step, said]),
+        [
+          ["access", null],
+          ["account", { _tag: "Text", text: "Aoi Hosting" }],
+        ],
+      );
+      assert.deepStrictEqual(yield* inquiry(Connections.account("gateway", name)), before);
+      // What the form leaves out of the secrets is what is stored.
+      World.isWith((yield* attempt({ keepMethods: true, publishableKey: "" })).trial, { _tag: "Works" });
+
+      yield* fail(true);
+      const reseller = Connections.attempt("registrar", ModuleName.make("resellerclub"), {});
+      World.isWith((yield* reseller).trial, { _tag: "Fails" });
+      yield* fail(false);
+      World.isWith(yield* Effect.flip(Connections.attempt("registrar", ModuleName.make("nobody"), {})), {
+        _tag: "NotFound",
+      });
     }),
   );
 

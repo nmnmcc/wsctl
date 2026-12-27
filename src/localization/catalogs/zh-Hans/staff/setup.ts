@@ -207,6 +207,8 @@ export const setup: StaffTexts["setup"] = {
       revenue: "按税率划分的收入",
       rate: "税率",
       account: "科目",
+      taxAccount: "税款科目",
+      taxAccountHint: "留空：使用通用税款科目",
       addRate: "添加税率",
       untaxed: "免税收入",
       reverseCharge: "反向征收",

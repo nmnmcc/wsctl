@@ -18,7 +18,7 @@ import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
 import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { ReportFigure, ReportName, ReportView } from "../Reports.ts";
+import { Headline, ReportFigure, ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -49,6 +49,13 @@ export class ReportsApi extends HttpApiGroup.make("reports")
      * about taxes or tickets, and about this year if it compares months.
      */
     HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
+    /** The few figures that say the most about a report, for the same days. Most reports have none but the sums of their columns. */
+    HttpApiEndpoint.get("headlines", "/reports/:name/headlines", {
+      params,
+      query: SpanFilter,
+      success: Schema.Array(Headline),
+      error,
+    }),
     /** The whole report for a spreadsheet, for the same days, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/reports/:name/file", {
       params,

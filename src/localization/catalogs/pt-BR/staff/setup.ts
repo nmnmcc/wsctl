@@ -243,6 +243,8 @@ export const setup: StaffTexts["setup"] = {
       revenue: "Receita por alíquota",
       rate: "Alíquota",
       account: "Conta",
+      taxAccount: "Conta do imposto",
+      taxAccountHint: "Vazio: a de todos os impostos",
       addRate: "Adicionar alíquota",
       untaxed: "Receita não tributada",
       reverseCharge: "Inversão do sujeito passivo",

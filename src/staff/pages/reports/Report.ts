@@ -1,7 +1,7 @@
 /** One report: what its figures add up to, a picture where it says more, all of them as a table and as a file, and what belongs to it. */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -17,7 +17,7 @@ import { addressIn } from "#domain/Site";
 import { before, type Span, spanOf } from "#domain/Spans";
 
 import { Change } from "../../Change.ts";
-import { addresses } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -38,6 +38,12 @@ import {
 import { GetReport, ReportPart } from "./ReportPart.ts";
 import { Drawing, ReportTable, writtenIn } from "./ReportTable.ts";
 import { ReturnsPart } from "./ReturnsPart.ts";
+
+class GetHeadlines extends UiHttpApi.QueryService<GetHeadlines>()("staff/GetHeadlines", {
+  ...queries,
+  group: "reports",
+  endpoint: "headlines",
+}) {}
 
 /** The days that the page is about. A report about the present has none. */
 const daysOf = (
@@ -73,6 +79,10 @@ export const Report = Html.component({
           ? { params: route.params, query: before(span) }
           : undefined;
       },
+    },
+    headlines: {
+      query: GetHeadlines,
+      args: ({ props: { route } }) => ({ params: route.params, query: Struct.omit(route.search, ["do"]) }),
     },
     /** The months around, if the page is about too few of them to draw. */
     course: {
@@ -135,6 +145,25 @@ export const Report = Html.component({
           ),
         );
 
+      const headlines = Option.getOrElse(AsyncResult.value(h.queries.headlines), () => []);
+      const tiles = () =>
+        h.ul.class("tiles").children(
+          ...Array.map(headlines, ({ beside, name: figure, value }) =>
+            h.li
+              .key(figure)
+              .class("tile")
+              .children(
+                h.span.class("faint").children(own.headlines[figure].label),
+                h.div
+                  .class("figure")
+                  .children(
+                    figure === "first_reply" && value._tag === "Decimal" ? format.hours(value.value) : written(value),
+                  ),
+                beside !== null && h.span.class("faint").children(own.headlines[figure].beside(written(beside))),
+              ),
+          ),
+        );
+
       const drawn = (rows: ReadonlyArray<Row>) => {
         const pictures = Array.filter(picturesOf(name, rows), isTelling);
         if (pictures.length === 0) return null;
@@ -187,12 +216,16 @@ export const Report = Html.component({
                 .class("faint")
                 .children(
                   span === null ? own.present(format.day(today)) : format.span(span),
-                  span !== null && Option.isSome(earlier) && [" ", own.change.against(format.span(before(span)))],
+                  span !== null &&
+                    Array.isReadonlyArrayEmpty(headlines) &&
+                    Option.isSome(earlier) && [" ", own.change.against(format.span(before(span)))],
                 ),
             ),
             Loaded(h, words, h.queries.report, ({ isComplete, rows }) =>
               h.div.class("stack stack-l").children(
-                isComplete && Array.isReadonlyArrayNonEmpty(summed) && rows.length > 0 && sums(rows),
+                Array.isReadonlyArrayNonEmpty(headlines)
+                  ? tiles()
+                  : isComplete && Array.isReadonlyArrayNonEmpty(summed) && rows.length > 0 && sums(rows),
                 isDrawnAround
                   ? Option.match(around, {
                       onNone: () => null,
@@ -241,4 +274,4 @@ export const Report = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetReport.layer));
+  .pipe(Component.provide([GetReport.layer, GetHeadlines.layer]));

@@ -14,6 +14,7 @@ import type { RegistrarName } from "#domain/Modules";
 import { type Money, usualDecimals } from "#domain/Money";
 import { grants } from "#domain/Permission";
 
+import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
@@ -41,7 +42,11 @@ export const read = Effect.fn("Funds.read")(function* (name: RegistrarName) {
   if (!Array.contains((yield* abilitiesOf(name)) ?? [], "balance")) return;
   const registrar = yield* Modules.registrar(name);
   const ask = yield* offered(registrar.balance);
-  const balance = yield* ask.pipe(Modules.logged(name, "balance", "", Modules.nothing));
+  const balance = yield* ConnectionTests.step(
+    "balance",
+    ask.pipe(Modules.logged(name, "balance", "", Modules.nothing)),
+    (left) => ({ _tag: "Money", money: held(left) }),
+  );
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c1250f56-b49c-4a35-93dc-fa75f5b05b4c",
+  "prevIds": [
+    "76122e02-4f8f-43e0-9134-c8d42d9743cc"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "connection_tests",
+        "steps"
+      ],
+      "writes": [
+        "s|col|public.connection_tests.steps",
+        "n|col|public.connection_tests.steps",
+        "e|col|public.connection_tests.steps"
+      ],
+      "reads": [
+        "n|tbl|public.connection_tests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_tests",
+        "name": "steps",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

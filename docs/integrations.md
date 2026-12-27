@@ -34,11 +34,15 @@ Neither sends a mail or a message to anybody. So notifications are not among the
 that were sent. Bank transfer has nothing that could be tested: it is **On**, and that is all that wsctl
 knows of it.
 
-**New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
+**New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form. **Test** in a form
+asks the other system with what you have just filled in, and saves nothing of it. A secret that you leave empty is then the one that is
+stored, unless you have entered another address for it to go to.
 
 The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
-the account is one for tests where the provider tells, the last test, the settings, and the last calls. That of a registrar
+the account is one for tests where the provider tells, the last test, the settings, and the last calls. The test has a line for
+each thing that was asked, with how long it took: whether wsctl is let in, whose account it is at a payment provider that
+tells, and what is left at a registrar. Only the first decides whether the connection works. That of a registrar
 also says [what is left there](#what-is-left-at-a-registrar).
 
 ### Replace a key

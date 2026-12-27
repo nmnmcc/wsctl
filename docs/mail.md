@@ -462,7 +462,8 @@ An account can do both. The form begins with the address: from the DNS of its do
 keeps the mailbox, or which servers the domain names for it, and fills in what it can. You can change all of it.
 
 Before an account is saved, wsctl signs in at its servers, so that one which does not work is not there.
-**Test** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox.
+**Test** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox. The page lists each of
+these steps with how long it took, so that you see at which of them it ended.
 As links to sign in go out through these accounts, only a role with **Everything** changes them.
 
 | Provider                      | What you enter                                                                                                                                           |

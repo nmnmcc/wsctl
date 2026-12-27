@@ -11,6 +11,7 @@ import { cellText } from "#localization/Cells";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
+import * as Headlines from "#server/Headlines";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import { inquiry, Office, operation } from "#server/Operation";
@@ -37,6 +38,17 @@ const tableOf = (name: ReportName, filter = {}) =>
       const { rows } = yield* Reports.view(name, filter);
       const text = yield* written;
       return Array.map(rows, (cells) => Array.join(Array.map(cells, text), " | "));
+    }),
+  );
+
+/** The figures above a report, as an English reader sees them, each with what stands beside it. */
+const headlinesOf = (name: ReportName, filter = {}) =>
+  inquiry(
+    Effect.gen(function* () {
+      const text = yield* written;
+      return Array.map(yield* Headlines.of(name, filter), ({ beside, name: figure, value }) =>
+        Array.join([figure, text(value), ...(beside === null ? [] : [text(beside)])], " | "),
+      );
     }),
   );
 
@@ -119,6 +131,12 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         "December 2024 | 1 | 0 | 0%",
         "January 2025 | 1 | 1 | 100%",
       ]);
+      assert.deepStrictEqual(yield* headlinesOf("leaving", past), [
+        "ended | 1 | -$1.00",
+        "requested | 0 | $0.00",
+        "expiring | 0",
+        "ended_this_year | 2 | -$9.00",
+      ]);
       assert.deepStrictEqual(yield* figuresOf("leaving", "causes", "churn"), { leaving: "3", causes: "3", churn: "1" });
     }),
   );
@@ -166,6 +184,13 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         ],
         "a service that began and changed counts as what it began with",
       );
+      assert.deepStrictEqual(yield* headlinesOf("recurring"), [
+        "recurring | $26.00",
+        "recurring_begun | $36.00 | 4",
+        "recurring_ended | -$10.00 | 1",
+        // The order can be paid any time, and the service ends in the next month.
+        "recurring_next | $26.00 | $0.00",
+      ]);
     }),
   );
 
@@ -191,6 +216,8 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
       ]);
       const [february] = yield* tableOf("recurring_months", { from: CalendarDate.make("2025-02-20") });
       assert.strictEqual(february, "February 2025 | USD | $20.00", "a day of the month is enough to ask for it");
+      // Whoever has not paid is suspended by now. Beside that stands what it was at the end of January.
+      assert.deepStrictEqual(Array.take(yield* headlinesOf("recurring"), 1), ["recurring | $10.00 | $20.00"]);
       const [late] = yield* World.unpaid(bob);
       yield* writing((writer) =>
         writer.insert(tables.emailLogs).values(

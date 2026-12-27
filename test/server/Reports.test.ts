@@ -17,6 +17,7 @@ import { cellText } from "#localization/Cells";
 import * as Corrections from "#server/Corrections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Headlines from "#server/Headlines";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
@@ -596,6 +597,16 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       ]);
       const [desks] = yield* tableOf("support", { from: World.begin, until: CalendarDate.make("2099-12-31") });
       assert.match(desks ?? "", /^Desk \| 2 \| .* \| 3$/);
+      const whole = yield* inquiry(
+        Headlines.of("support", { from: World.begin, until: CalendarDate.make("2099-12-31") }),
+      );
+      World.isWith(whole[1], { name: "tickets", value: { _tag: "Count", value: 2 } });
+      World.isWith(whole[3], {
+        name: "rating",
+        value: { _tag: "Decimal", value: 3 },
+        beside: { _tag: "Count", value: 2 },
+      });
+      assert.deepStrictEqual(yield* inquiry(Headlines.of("tags", {})), []);
       // The log says since when, by the clock of the database, as the credit says when it was given.
       const [suspended, ...more] = yield* tableOf("suspended");
       assert.match(suspended ?? "", /^\w+ \d+, \d{4} \| Ada \| Plan 1 \| example\.com \| Spam$/u);

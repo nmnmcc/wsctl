@@ -221,6 +221,8 @@ export const setup = {
       revenue: "Revenue by tax rate",
       rate: "Tax rate",
       account: "Account",
+      taxAccount: "Tax account",
+      taxAccountHint: "Empty: the one for all tax",
       addRate: "Add rate",
       untaxed: "Untaxed revenue",
       reverseCharge: "Reverse charge",
