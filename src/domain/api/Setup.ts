@@ -21,6 +21,7 @@ import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSen
 import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { Network } from "../Network.ts";
 import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbering.ts";
+import { OutgoingRequests } from "../Outgoing.ts";
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
@@ -153,6 +154,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
 
     /** How many administrators and how many customers have set up a second step for signing in. */
     HttpApiEndpoint.get("secondSteps", "/setup/second-steps", { success: SecondStepShares, error }),
+
+    /** What wsctl asks of others by itself: which servers and how many names, and when it did so last. */
+    HttpApiEndpoint.get("outgoing", "/setup/outgoing-requests", { success: OutgoingRequests, error }),
 
     /** The own websites whose pages may ask the store, and whether they do. */
     HttpApiEndpoint.get("websites", "/websites", { success: Schema.Array(WebsiteView), error }),

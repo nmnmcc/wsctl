@@ -66,6 +66,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "制限なし",
   isOn: "有効",
   isOff: "無効",
+  requests: {
+    whom: "接続先",
+    every: "間隔",
+    last: "前回",
+    onPassword: "パスワードの設定時",
+    names: (count) => plural(count, { other: `${count.text} 件の名前` }),
+  },
   statuses: {
     add: "新しいステータス",
     edit: "ステータスを編集",

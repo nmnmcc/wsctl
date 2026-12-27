@@ -24,7 +24,10 @@ const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
   operation(Staff.addRole({ name, permissions, leavesOut: [] }));
 
 const told = (id: AdminId) =>
-  inquiry(Notices.all).pipe(Desk.asAdmin(id), Effect.provideService(Releases, { newest: Effect.succeedNone }));
+  inquiry(Notices.all).pipe(
+    Desk.asAdmin(id),
+    Effect.provideService(Releases, { newest: Effect.succeedNone, askedAt: Effect.succeed(null) }),
+  );
 
 const settle = (admin: AdminId, until: DateTime.Utc, release: string | null = null) =>
   operation(Notices.settle({ until, release })).pipe(Desk.asAdmin(admin));
@@ -231,7 +234,7 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
       const systemOf = (id: AdminId) =>
         inquiry(Notices.all).pipe(
           Desk.asAdmin(id),
-          Effect.provideService(Releases, { newest: Effect.succeedSome(release) }),
+          Effect.provideService(Releases, { newest: Effect.succeedSome(release), askedAt: Effect.succeed(null) }),
           Effect.map(Array.map(({ _tag, isUnread }) => [_tag, isUnread] as const)),
         );
       assert.deepStrictEqual(yield* systemOf(grace), [["DailyWork", true]]);

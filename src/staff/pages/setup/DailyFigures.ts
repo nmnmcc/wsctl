@@ -13,7 +13,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GetDailyPlan } from "../logs/Daily.ts";
 
-class GetDailyLatest extends UiHttpApi.QueryService<GetDailyLatest>()("staff/GetDailyLatest", {
+export class GetDailyLatest extends UiHttpApi.QueryService<GetDailyLatest>()("staff/GetDailyLatest", {
   ...queries,
   group: "logs",
   endpoint: "dailyLatest",

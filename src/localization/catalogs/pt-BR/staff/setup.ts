@@ -93,6 +93,14 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Sem limite",
   isOn: "Ativado",
   isOff: "Desativado",
+  requests: {
+    whom: "Destino",
+    every: "Intervalo",
+    last: "Última consulta",
+    onPassword: "Ao definir uma senha",
+    names: (count) =>
+      plural(count, { one: `${count.text} nome`, many: `${count.text} de nomes`, other: `${count.text} nomes` }),
+  },
   statuses: {
     add: "Novo status",
     edit: "Editar status",

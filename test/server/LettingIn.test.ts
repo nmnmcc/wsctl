@@ -258,7 +258,7 @@ const shows = (token: Redacted.Redacted) =>
 const toldOf = (who: AdminId) =>
   inquiry(Notices.all).pipe(
     as(who),
-    Effect.provideService(Releases, { newest: Effect.succeedNone }),
+    Effect.provideService(Releases, { newest: Effect.succeedNone, askedAt: Effect.succeed(null) }),
     Effect.map(Array.filter(Notice.guards.LettingIn)),
     Effect.map(Array.map(({ admin }) => admin)),
   );

@@ -15,7 +15,6 @@ import { languages, OwnZoneField } from "#components/Profile";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { bookCharts } from "#domain/BookCharts";
-import { LimitedTask } from "#domain/DailyWork";
 import { DomainRules } from "#domain/DomainDays";
 import { Format, Untaxed } from "#domain/Electronic";
 import { MachineAction } from "#domain/Modules";
@@ -41,11 +40,12 @@ import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
+import { RequestTable, TaskTable } from "./AutomationTables.ts";
 import { BooksTrial } from "./BooksTrial.ts";
 import { ChargeFields } from "./ChargeFields.ts";
 import { ConsentPreview } from "./ConsentPreview.ts";
 import { Letterhead } from "./Consequences.ts";
-import { DailyFigures } from "./DailyFigures.ts";
+import { DailyFigures, GetDailyLatest } from "./DailyFigures.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
 import { DomainTimeline } from "./DomainTimeline.ts";
@@ -75,6 +75,11 @@ class GetSecondSteps extends UiHttpApi.QueryService<GetSecondSteps>()("staff/Get
   ...queries,
   group: "setup",
   endpoint: "secondSteps",
+}) {}
+class GetOutgoing extends UiHttpApi.QueryService<GetOutgoing>()("staff/GetOutgoing", {
+  ...queries,
+  group: "setup",
+  endpoint: "outgoing",
 }) {}
 class GetRetention extends UiHttpApi.QueryService<GetRetention>()("staff/GetRetention", {
   ...queries,
@@ -164,6 +169,11 @@ export const Settings = Html.component({
     },
     secondSteps: { query: GetSecondSteps, args: ({ props }) => (props.section === "security" ? {} : undefined) },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
+    outgoing: { query: GetOutgoing, args: ({ props }) => (props.section === "automation" ? {} : undefined) },
+    latest: {
+      query: GetDailyLatest,
+      args: ({ props, reads }) => (props.section === "automation" && reads.visit.may("logs") ? {} : undefined),
+    },
     departments: { query: ListDepartments, args: () => ({}) },
   },
 })
@@ -179,6 +189,8 @@ export const Settings = Html.component({
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
+      const outgoing = AsyncResult.value(h.queries.outgoing);
+      const latest = Option.getOrNull(AsyncResult.value(h.queries.latest));
       const used = Option.match(AsyncResult.value(h.queries.state), {
         onNone: () => ({ affiliates: null, projects: null }),
         onSome: ({ affiliates, projects }) => ({
@@ -708,23 +720,27 @@ export const Settings = Html.component({
                 },
               ),
             ),
-            group(
-              "limits",
-              h.p.class("small faint").children(said("taskLimits").hint),
-              ...Array.map(LimitedTask.literals, (task) =>
-                fields.optionalInteger(Form.at(cell("taskLimits"), task), {
-                  label: vocabulary.scheduledTask[task],
-                  none: texts.logs.daily.unlimited,
-                }),
+            h.section
+              .class("card stack")
+              .attr("id", anchorOf("limits"))
+              .key("limits")
+              .children(
+                h.h2(texts.logs.daily.parts),
+                h.p.class("small faint").children(said("taskLimits").hint),
+                TaskTable(h, words, texts, fields, latest),
               ),
-            ),
-
-            group(
-              "outside",
-              fields.checkbox(cell("watchServers"), said("watchServers")),
-              fields.checkbox(cell("lookAtDomains"), said("lookAtDomains")),
-              fields.checkbox(cell("askForReleases"), { ...said("askForReleases"), hint: hostOf(Outgoing.releases) }),
-            ),
+            Option.match(outgoing, {
+              onNone: () => null,
+              onSome: (requests) =>
+                h.section
+                  .class("card stack")
+                  .attr("id", anchorOf("outside"))
+                  .key("outside")
+                  .children(
+                    h.h2(own.groups.outside),
+                    RequestTable(h, words, texts, fields, form.whole.value, requests),
+                  ),
+            }),
           ],
           retention: () => [
             Option.match(kept, {
@@ -919,6 +935,8 @@ export const Settings = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
+      GetOutgoing.layer,
+      GetDailyLatest.layer,
       GetSetupState.layer,
       GetSecondSteps.layer,
       ListFields.layer,

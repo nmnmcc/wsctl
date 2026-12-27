@@ -66,6 +66,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "不限",
   isOn: "已启用",
   isOff: "已停用",
+  requests: {
+    whom: "目标",
+    every: "间隔",
+    last: "最近一次",
+    onPassword: "设置密码时",
+    names: (count) => plural(count, { other: `${count.text} 个名称` }),
+  },
   statuses: {
     add: "新建状态",
     edit: "编辑状态",

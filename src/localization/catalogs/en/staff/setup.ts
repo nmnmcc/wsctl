@@ -78,6 +78,14 @@ export const setup = {
   unlimited: "No limit",
   isOn: "On",
   isOff: "Off",
+  /** What wsctl asks of others by itself. */
+  requests: {
+    whom: "Destination",
+    every: "Interval",
+    last: "Last request",
+    onPassword: "When a password is set",
+    names: (count: Count) => plural(count, { one: `${count.text} name`, other: `${count.text} names` }),
+  },
   /** What the statuses have that the operator keeps, such as those of tickets and of projects. */
   statuses: {
     add: "New status",

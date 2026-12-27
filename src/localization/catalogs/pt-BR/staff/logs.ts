@@ -144,6 +144,7 @@ export const logs: StaffTexts["logs"] = {
   },
   daily: {
     parts: "Tarefas",
+    place: "Nº",
     next: "Próxima execução",
     /** Each as something to do. */
     tasks: {

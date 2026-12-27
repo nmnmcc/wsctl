@@ -122,8 +122,9 @@ setting was put right, and shows what comes of it.
 ### Limits
 
 A rule with a mistake in it, or a payment provider that has not told of any payment for days, can make a task do too much:
-suspend everybody in one night. **Settings → Automation** has a **Limit per run** for suspending, deleting, erasing accounts,
-and cancelling invoices and orders. If there is more to do than that, none of it is done. The task waits for your approval, the page
+suspend everybody in one night. **Settings → Automation** lists all tasks in the order in which they are done, with what each did
+the last time and how long it took, and has a **Limit per run** for suspending, deleting, erasing accounts, and cancelling
+invoices and orders. If there is more to do than that, none of it is done. The task waits for your approval, the page
 **Operations → Status → Health** says so, and so does the summary by mail. Look at the records on the page of the task. If they are right,
 **Run task** does it for all of them. **Run all tasks** keeps to the limits.
 
@@ -930,6 +931,9 @@ The database has to belong to the user of wsctl, as [installed](installation.md#
 version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
 `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
 installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Check GitHub for new releases** in **Settings → Automation**: from the next question on, no request is made at all.
+
+**Outgoing requests** on the same page has everything that wsctl asks of others without anybody waiting for it: whom, how often,
+when it did so last, and a switch for each or the way to it.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.
