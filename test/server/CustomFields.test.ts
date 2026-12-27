@@ -8,6 +8,7 @@ import type { CartProduct } from "#domain/Cart";
 import { anyCustomer, type FieldCondition } from "#domain/Conditions";
 import { type Answers, FieldInput, FieldKey, type FieldOwner, type NewField } from "#domain/CustomFields";
 import type { AdminId, CustomerId, FieldId, ProductId, ServiceId } from "#domain/Ids";
+import { usualSender } from "#domain/Message";
 import { Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import * as Campaigns from "#server/Campaigns";
@@ -292,6 +293,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
           name: "Offices",
           conditions,
           draft,
+          sender: usualSender,
           isMarketing: false,
           portion: 10,
           minutes: 1,

@@ -24,6 +24,7 @@ import { CampaignSending } from "./CampaignSending.ts";
 import { conditionLayers, CustomerFacts } from "./Conditions.ts";
 import { writingLayers } from "./FromTemplate.ts";
 import { CampaignBadge, Halted } from "./Progress.ts";
+import { ListSenders, SenderFact } from "./Senders.ts";
 import { Opened, Written } from "./Writing.ts";
 
 const Message = UiSchema.TaggedEnum({ Chosen: { language: Language } });
@@ -115,7 +116,12 @@ export const CampaignDraft = Html.component({
                         CustomerFacts(h, words, texts, campaign.conditions, choices),
                         campaign.isMarketing && h.p(customers.mailing.marketingHint),
                       ),
-                      Part(h, { title: own.mail }, ...Written(h, campaign.draft)),
+                      Part(
+                        h,
+                        { title: own.mail },
+                        SenderFact(h, { props: { sender: campaign.sender } }),
+                        ...Written(h, campaign.draft),
+                      ),
                     ),
               Front(h, {
                 props: { name: "form", title: front?.title ?? null },
@@ -126,4 +132,12 @@ export const CampaignDraft = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetReadership.layer, EditCampaign.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(
+    Component.provide([
+      GetReadership.layer,
+      EditCampaign.layer,
+      ListSenders.layer,
+      ...conditionLayers,
+      ...writingLayers,
+    ]),
+  );

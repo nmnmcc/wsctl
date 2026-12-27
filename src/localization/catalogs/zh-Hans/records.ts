@@ -139,6 +139,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "便笺",
   calendarEvent: "日程",
   campaign: "邮件活动",
+  conditionSet: "常用条件",
   cannedReply: "预设回复",
   category: "分类",
   contact: "联系人",

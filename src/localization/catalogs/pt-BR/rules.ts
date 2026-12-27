@@ -142,6 +142,7 @@ export const rule: Messages["rule"] = {
   picture_used: "Imagem em uso",
   auth_code_required: "Falta o código de transferência",
   campaign_not_in_state: "Não permitido na situação da campanha",
+  sender_not_offered: "Nenhum modelo de e-mail usa este remetente",
   block_own_address: "Endereço atual dentro desta rede",
   books_month_running: "O mês ainda não terminou",
   tax_period_running: "O período ainda está em curso",

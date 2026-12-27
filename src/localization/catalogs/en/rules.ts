@@ -142,6 +142,7 @@ export const rule: Messages["rule"] = {
   picture_used: "Picture in use",
   auth_code_required: "Transfer code missing",
   campaign_not_in_state: "Not possible with the current status of the campaign",
+  sender_not_offered: "No email template uses this sender",
   block_own_address: "Own address in this network",
   books_month_running: "Month not over yet",
   tax_period_running: "The period is still running",

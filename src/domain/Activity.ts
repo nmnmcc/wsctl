@@ -130,6 +130,7 @@ export const RecordKind = Schema.Literals([
   "authority",
   "calendarEvent",
   "campaign",
+  "conditionSet",
   "cannedReply",
   "category",
   "contact",

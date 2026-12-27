@@ -143,6 +143,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "note",
   calendarEvent: "événement",
   campaign: "campagne",
+  conditionSet: "conditions enregistrées",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",

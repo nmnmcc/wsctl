@@ -26,6 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { conditionLayers, CustomerFacts, GetChoices, serviceFacts } from "./Conditions.ts";
 import { GetFollowUp } from "./FollowUpForm.ts";
 import { ReceiptBadge } from "./Progress.ts";
+import { ListSenders, SenderFact } from "./Senders.ts";
 import { Written } from "./Writing.ts";
 
 const group = "followUps";
@@ -309,7 +310,12 @@ export const FollowUp = Html.component({
                     ),
                   ],
                 },
-                Part(h, { title: campaigns.mail }, ...Written(h, followUp.draft)),
+                Part(
+                  h,
+                  { title: campaigns.mail },
+                  SenderFact(h, { props: { sender: followUp.sender } }),
+                  ...Written(h, followUp.draft),
+                ),
               ),
           });
         },
@@ -325,6 +331,7 @@ export const FollowUp = Html.component({
       SkipMail.layer,
       RestoreMail.layer,
       RemoveFollowUp.layer,
+      ListSenders.layer,
       ...conditionLayers,
     ]),
   );

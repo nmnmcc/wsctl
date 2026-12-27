@@ -1,11 +1,14 @@
 /** Conditions on customers and on what they have: how staff enter them, and how they read them back. */
-import { Array, Equal, Option, pipe, Schema } from "effect";
+import { Array, Equal, Option, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi } from "effect/ui";
+import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
+import { TextField } from "#components/Control";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import * as More from "#components/More";
 import { Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Words, type Wording } from "#components/Words";
@@ -14,7 +17,8 @@ import {
   anyCustomer,
   anyService,
   type Choices,
-  type CustomerConditions,
+  ConditionSetInput,
+  CustomerConditions,
   type DomainsOwned,
   type FieldCondition,
   type ServiceConditions,
@@ -22,12 +26,13 @@ import {
 } from "#domain/Conditions";
 import { shownOf } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
+import { ConditionSetId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { CustomerStatus, DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { choiceLabel, shownText } from "#localization/Shown";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 
 export class GetChoices extends UiHttpApi.QueryService<GetChoices>()("staff/GetConditionChoices", {
@@ -54,8 +59,34 @@ export class ListFollowUps extends UiHttpApi.QueryService<ListFollowUps>()("staf
   endpoint: "list",
 }) {}
 
+class ListConditionSets extends UiHttpApi.QueryService<ListConditionSets>()("staff/ListConditionSets", {
+  ...queries,
+  group: "campaigns",
+  endpoint: "conditionSets",
+}) {}
+class KeepConditions extends UiHttpApi.CommandService<KeepConditions>()("staff/KeepConditions", {
+  ...commands,
+  group: "campaigns",
+  endpoint: "keepConditions",
+}) {}
+class RemoveConditions extends UiHttpApi.CommandService<RemoveConditions>()("staff/RemoveConditions", {
+  ...commands,
+  group: "campaigns",
+  endpoint: "removeConditions",
+}) {}
+
 /** Pages with conditions provide this. */
-export const conditionLayers = [GetChoices.layer, CountReach.layer, ListCampaigns.layer, ListFollowUps.layer] as const;
+export const conditionLayers = [
+  GetChoices.layer,
+  CountReach.layer,
+  ListCampaigns.layer,
+  ListFollowUps.layer,
+  ListConditionSets.layer,
+  KeepConditions.layer,
+  RemoveConditions.layer,
+] as const;
+
+const needs = "customers.change";
 
 type Offers<A extends string> = ReadonlyArray<{ readonly value: A; readonly label: string }>;
 
@@ -206,6 +237,70 @@ const Earlier = Html.component({
   }),
 });
 
+const KeepButton = Action.make("KeepConditions", ConditionSetInput, {
+  command: KeepConditions,
+  args: (payload) => ({ payload }),
+  needs,
+});
+const SetMenu = More.make("ConditionSetMenu", ConditionSetId, {
+  remove: More.doing({ command: RemoveConditions, args: (id) => ({ params: { id } }), needs }),
+});
+
+const readConditions = Schema.decodeOption(CustomerConditions);
+const readSet = Schema.decodeUnknownOption(ConditionSetInput);
+const Naming = UiSchema.TaggedEnum({ Named: { name: Schema.String }, Stayed: {} });
+
+/** Keeps the conditions of a form under a name. It stands within the form, which is not sent by it. */
+const Keeping = Html.component({
+  name: "KeepingConditions",
+  props: Schema.Struct({ conditions: CustomerConditions }),
+  model: Schema.Struct({ name: Schema.String }),
+  message: Naming,
+  reads: { words: Words, texts: Texts },
+  queries: { sets: { query: ListConditionSets, args: () => ({}) } },
+}).make({
+  init: () => ({ name: "" }),
+  update: { Named: (_, { name }) => ({ name }), Stayed: ($) => $.model },
+  view: (h, { name }) => {
+    const { texts, words } = h.reads;
+    const { sets: own } = texts.campaigns;
+    const sets = Option.getOrElse(AsyncResult.value(h.queries.sets), () => []);
+    const isThere = Array.some(sets, (set) => set.name === String.trim(name));
+    return Unfold(
+      h,
+      own.keep,
+      h.div.class("stack").children(
+        TextField(h, words, {
+          id: "keep-conditions",
+          label: own.name,
+          name: "keep-conditions",
+          hint: isThere ? own.replaces : undefined,
+          isRequired: true,
+          problem: undefined,
+          value: name,
+          onUpdate: (text) => Naming.Named({ name: text }),
+        }).on("keydown", ({ key }) => (key === "Enter" ? Naming.Stayed() : undefined), { preventDefault: true }),
+        Option.match(readSet({ name, conditions: h.props.conditions }), {
+          onNone: () => null,
+          onSome: (set) => KeepButton(h, { props: { subject: set, label: own.keep, look: "side" } }),
+        }),
+      ),
+    );
+  },
+});
+
+/** The conditions that staff have kept. */
+const Sets = Html.component({
+  name: "ConditionSets",
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: { sets: { query: ListConditionSets, args: () => ({}) } },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  parts: ({ queries: { sets } }) => ({ sets: Option.getOrElse(AsyncResult.value(sets), () => []) }),
+});
+
 const blankServices: typeof ServicesOwned.Encoded = { ...anyService, statuses: ["active"], atLeast: 1, atMost: null };
 const blankDomains: typeof DomainsOwned.Encoded = { extensions: [], statuses: ["active"], atLeast: 1, atMost: null };
 
@@ -224,28 +319,78 @@ export const CustomerInputs = <M, Whole extends object>(
   const of = <K extends keyof TypedCustomers>(key: K) => Form.at(conditions, key);
   const quantity = <A extends { readonly atLeast: number; readonly atMost: number | null }>(
     each: Form.Cell<A, Whole>,
-  ) =>
-    h.div.class("row").children(
-      fields.integer(
+  ) => {
+    const isWithout = each.value.atMost === 0;
+    return h.div.class("stack").children(
+      fields.checkbox(
         {
-          path: `${each.path}.atLeast`,
-          value: each.value.atLeast,
-          set: (atLeast) => each.set({ ...each.value, atLeast }),
+          path: `${each.path}.without`,
+          value: isWithout,
+          set: (without) =>
+            each.set({ ...each.value, ...(without ? { atLeast: 0, atMost: 0 } : { atLeast: 1, atMost: null }) }),
         },
-        { label: own.atLeast },
+        { label: own.without },
       ),
-      fields.optionalInteger(
-        {
-          path: `${each.path}.atMost`,
-          value: each.value.atMost,
-          set: (atMost) => each.set({ ...each.value, atMost }),
-        },
-        { label: own.atMost, none: own.noLimit },
-      ),
+      !isWithout &&
+        h.div.class("row").children(
+          fields.integer(
+            {
+              path: `${each.path}.atLeast`,
+              value: each.value.atLeast,
+              set: (atLeast) => each.set({ ...each.value, atLeast }),
+            },
+            { label: own.atLeast },
+          ),
+          fields.optionalInteger(
+            {
+              path: `${each.path}.atMost`,
+              value: each.value.atMost,
+              set: (atMost) => each.set({ ...each.value, atMost }),
+            },
+            { label: own.atMost, none: own.noLimit },
+          ),
+        ),
     );
+  };
   return fields.group(
     conditions.path,
     { label: own.conditions },
+    Sets(h, {
+      view: ({ sets }) =>
+        h.div.children(
+          Array.isReadonlyArrayNonEmpty(sets) &&
+            Unfold(
+              h,
+              h.span(own.sets.title, ` · ${words.format.number(sets.length)}`),
+              h.p.class("faint small").children(own.replacesConditions),
+              h.ul.class("stack stack-s").children(
+                ...Array.map(sets, (set) =>
+                  h.li
+                    .key(set.id)
+                    .class("row-apart")
+                    .children(
+                      fields.changes(set.name, conditions.set(set.conditions)),
+                      SetMenu(h, {
+                        props: {
+                          subject: set.id,
+                          about: set.name,
+                          entries: [
+                            {
+                              name: "remove",
+                              label: words.messages.common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.sets.question(set.name), consequence: own.sets.consequence },
+                            },
+                          ],
+                        },
+                      }),
+                    ),
+                ),
+              ),
+            ),
+        ),
+    }),
     Earlier(h, {
       view: ({ mailings }) => {
         // What several of them have in common is there once, by the name of the last one.
@@ -283,7 +428,6 @@ export const CustomerInputs = <M, Whole extends object>(
       ),
     fields.entries(of("services"), {
       label: own.services,
-      hint: own.quantityHint,
       add: own.addService,
       blank: blankServices,
       entry: (each) =>
@@ -303,7 +447,6 @@ export const CustomerInputs = <M, Whole extends object>(
     }),
     fields.entries(of("domains"), {
       label: own.domains,
-      hint: own.quantityHint,
       add: own.addDomain,
       blank: blankDomains,
       entry: (each) =>
@@ -326,6 +469,11 @@ export const CustomerInputs = <M, Whole extends object>(
           entry: (each) => FieldInputs(h, words, own, fields, each, choices.fields),
         }),
     }),
+    // To mean everybody is nothing to keep.
+    Option.match(readConditions(conditions.value), {
+      onNone: () => null,
+      onSome: (whole) => !Equal.equals(whole, anyCustomer) && Keeping(h, { props: { conditions: whole } }),
+    }),
   );
 };
 
@@ -334,11 +482,13 @@ const between = (
   { format }: Wording,
   own: StaffTexts["campaigns"],
   { atLeast, atMost }: Pick<ServicesOwned, "atLeast" | "atMost">,
-) =>
-  [
+) => {
+  if (atMost === 0) return [[own.number, own.nothing]] as const;
+  return [
     [own.atLeast, atLeast === 1 && atMost === null ? "" : format.number(atLeast)],
     [own.atMost, atMost === null ? (atLeast === 1 ? "" : own.noLimit) : format.number(atMost)],
   ] as const;
+};
 
 /** What services are meant, in words. */
 export const serviceFacts = (

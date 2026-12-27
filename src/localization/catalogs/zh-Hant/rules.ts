@@ -141,6 +141,7 @@ export const rule: Messages["rule"] = {
   picture_used: "圖片使用中",
   auth_code_required: "缺少轉移碼",
   campaign_not_in_state: "活動目前狀態不允許此操作",
+  sender_not_offered: "沒有郵件範本使用此寄件者",
   block_own_address: "目前使用的位址在此網路中",
   books_month_running: "該月尚未結束",
   tax_period_running: "期間尚未結束",

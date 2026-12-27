@@ -141,6 +141,7 @@ export const rule: Messages["rule"] = {
   picture_used: "使用中の画像です",
   auth_code_required: "認証コードがありません",
   campaign_not_in_state: "キャンペーンの現在の状態では操作できません",
+  sender_not_offered: "この差出人を使うメールテンプレートがありません",
   block_own_address: "現在使用中のアドレスがこのネットワークに含まれています",
   books_month_running: "月がまだ終わっていません",
   tax_period_running: "期間がまだ終わっていません",

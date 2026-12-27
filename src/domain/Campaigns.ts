@@ -4,7 +4,7 @@ import { Duration, Schema } from "effect";
 import { CustomerConditions } from "./Conditions.ts";
 import { CampaignId, CustomerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { TranslatedDraft } from "./Message.ts";
+import { Sender, TranslatedDraft } from "./Message.ts";
 import { Email, Line } from "./Text.ts";
 import { Halt } from "./Trouble.ts";
 
@@ -28,6 +28,8 @@ export const CampaignPace = Schema.Struct(pace);
 export const CampaignInput = Schema.Struct({
   /** For the staff alone. */
   name: Line,
+  /** One of those that wsctl offers. */
+  sender: Sender,
   conditions: CustomerConditions,
   draft: TranslatedDraft,
   /** News and offers, which only those get who want them. */
@@ -151,6 +153,14 @@ export const CampaignView = Schema.Struct({
   nextAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type CampaignView = typeof CampaignView.Type;
+
+/** A sender that a mailing can have, as its readers see it. Without a mail account nobody knows the usual address. */
+export const OfferedSender = Schema.Struct({
+  sender: Sender,
+  name: Schema.String,
+  address: Schema.NullOr(Email),
+});
+export type OfferedSender = typeof OfferedSender.Type;
 
 /** Whom conditions mean now. */
 export const Reach = Schema.Struct({ conditions: CustomerConditions, isMarketing: Schema.Boolean });

@@ -50,6 +50,7 @@ import { admit, isReader } from "./News.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
+import * as Senders from "./Senders.ts";
 
 const { customers, followUpMails: mails, followUps, orders, services } = tables;
 
@@ -190,6 +191,7 @@ const saved = (name: string) => audit({ _tag: "RecordSaved", record: "followUp",
 export const add = Effect.fn("FollowUps.add")(function* (input: FollowUpInput) {
   const writer = yield* Writer;
   const { today } = yield* Office;
+  yield* Senders.check(input.sender);
   yield* checkAll(input.draft, variablesOf(topics[input.conditions.moment._tag]));
   const { id } = yield* known(
     first(
@@ -225,6 +227,7 @@ const change = Effect.fnUntraced(function* (
 
 export const edit = Effect.fn("FollowUps.edit")(function* (id: FollowUpId, input: FollowUpInput) {
   const followUp = yield* held(id);
+  yield* Senders.check(input.sender, followUp.sender);
   yield* checkAll(input.draft, variablesOf(topics[input.conditions.moment._tag]));
   yield* change(followUp, input);
 });
@@ -444,7 +447,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
 }: Effect.Success<typeof due>[number]) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
-  const { draft, id, isMarketing } = followUp;
+  const { draft, id, isMarketing, sender } = followUp;
   const made = yield* writer
     .insert(mails)
     .values({ followUpId: id, customerId, event, dueOn, sentAt: now })
@@ -460,7 +463,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
       }
       const about: About =
         serviceId === null ? { _tag: "Customer", id: customerId } : { _tag: "Service", id: serviceId };
-      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, isMarketing });
+      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, sender, isMarketing });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
       yield* audit({ _tag: "MessageSent", subject, purpose: about._tag, customers: 1 }, customerId);
     }),
