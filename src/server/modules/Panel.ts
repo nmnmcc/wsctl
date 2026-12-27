@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import type { DateTime, Effect, Option, Redacted, Schema } from "effect";
+import type { Array, DateTime, Effect, Option, Redacted, Schema } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
@@ -11,6 +11,7 @@ import type { Language } from "#domain/Language";
 import type { MachineState } from "#domain/Machines";
 import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
+import type { ArrivalCheck } from "#domain/Relocations";
 import type { Fingerprint } from "#domain/Servers";
 import type { Usage } from "#domain/Services";
 import type { BackupPart, SiteBackup } from "#domain/SiteBackups";
@@ -177,6 +178,59 @@ export interface PanelBackups {
   readonly restored: (account: Held, id: string, since: DateTime.Utc) => Effect.Effect<RestoreState, ModuleError>;
 }
 
+/** The server that has an account which another one is to get. */
+export interface Origin {
+  readonly hostname: HostName;
+  /** The port on which it takes SSH. */
+  readonly sshPort: number;
+}
+
+/** Whether a server has an account, whether it is suspended there, and the address that it has. */
+export interface Presence {
+  readonly state: "none" | "running" | "suspended";
+  readonly ip: string;
+}
+
+/** How far a server is with an account that it fetches. */
+export type Fetched =
+  | { readonly _tag: "Running" }
+  /** The panel has said of this very account that all of it is there. */
+  | { readonly _tag: "Done" }
+  | { readonly _tag: "Failed"; readonly reason: string };
+
+/**
+ * Takes accounts to another server of the panel. The new server fetches the account by itself, so each call goes to one
+ * server only: the one for which the panel was opened.
+ */
+export interface PanelRelocation {
+  /**
+   * What the server needs that is to get the account, of which `megabytes` are used now, if that is known. Changes
+   * nothing.
+   */
+  readonly arrival: (
+    account: Account,
+    megabytes: number | null,
+  ) => Effect.Effect<Array.NonEmptyReadonlyArray<ArrivalCheck>, ModuleError>;
+  /** Has the new server get ready, and answers what the work is called there. Nothing is copied before `fetch`. */
+  readonly prepare: (account: Account, from: Origin) => Effect.Effect<string, ModuleError>;
+  /**
+   * Has the new server do that work. Once all of the account is there, the old server is told to suspend it, and to send
+   * its visitors and its mail on. A repeated call does not begin it a second time.
+   */
+  readonly fetch: (work: string) => Effect.Effect<void, ModuleError>;
+  /** Tells the new server to stop. It may take a while, and `fetched` says when it has, or that it was done before. */
+  readonly stop: (work: string) => Effect.Effect<void, ModuleError>;
+  /** What has become of it. Whatever the panel does not say clearly is not done. */
+  readonly fetched: (account: Held, work: string) => Effect.Effect<Fetched, ModuleError>;
+  /** How a server has this very account. One of the same name is not it. */
+  readonly presence: (account: Held) => Effect.Effect<Presence, ModuleError>;
+  /**
+   * Deletes the account at the server that it has left. Whoever still asks that server for the domain gets an answer, as
+   * its zone stays. It refuses an account that is not suspended, as somebody uses it. One that is gone is deleted.
+   */
+  readonly leave: (account: Held) => Effect.Effect<void, ModuleError>;
+}
+
 /** Whether a panel still brings something back, or what has become of that. */
 export type RestoreState = "running" | "done" | "failed";
 
@@ -207,6 +261,8 @@ export interface Panel {
   readonly mail?: PanelMail;
   /** The backups of the account, if it can go back to one here. */
   readonly backups?: PanelBackups;
+  /** Takes the account to another server of the panel, if the panel can do that. */
+  readonly relocation?: PanelRelocation;
   /**
    * What the account uses of its server. A product can have a price for it. So
    * traffic is what a counter of the panel shows, which grows until it begins

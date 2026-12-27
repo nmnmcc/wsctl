@@ -30,6 +30,7 @@ import { logged } from "./Modules.ts";
 import { asked, auditAccount, inquiry, ofAccount, operation, withAccount } from "./Operation.ts";
 import { about, heldOf, running, type Subject } from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
+import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
 /** The mail of a running service at its panel, and how the log keeps what the panel is asked. */
@@ -115,6 +116,7 @@ const letters: Limits.Limit = { limit: 10, window: "1 hour" };
 
 /** Makes a mailbox for the domain of a service. */
 export const addMailbox = Effect.fn("SiteMail.addMailbox")(function* (subject: Subject, made: NewMailbox) {
+  yield* inquiry(requireAtRest([subject.id]));
   const { domain, held, keeping, mail, service } = yield* mailOf(subject);
   const { customerId, id: serviceId } = subject;
   const { tells } = made;
@@ -146,6 +148,7 @@ export const editMailbox = Effect.fn("SiteMail.editMailbox")(function* (
   address: string,
   edit: MailboxEdit,
 ) {
+  yield* inquiry(requireAtRest([subject.id]));
   const { held, keeping, mail, service } = yield* withMailbox(subject, address);
   yield* mail.editMailbox(held, address, edit).pipe(keeping("mailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxChanged", ...reference, address }));
@@ -153,6 +156,7 @@ export const editMailbox = Effect.fn("SiteMail.editMailbox")(function* (
 
 /** Deletes a mailbox with all that is in it. */
 export const removeMailbox = Effect.fn("SiteMail.removeMailbox")(function* (subject: Subject, address: string) {
+  yield* inquiry(requireAtRest([subject.id]));
   const { held, keeping, mail, service } = yield* withMailbox(subject, address);
   yield* mail.removeMailbox(held, address).pipe(keeping("removeMailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxRemoved", ...reference, address }));
@@ -166,6 +170,7 @@ const writeForwards = Effect.fnUntraced(function* (
   asks: boolean,
   wanted: (all: Passages<SiteForward>) => Effect.Effect<SiteForwardsChange, NotFound>,
 ) {
+  yield* inquiry(requireAtRest([subject.id]));
   const { customerId, id } = subject;
   const place = ForwardConsents.atService(id);
   const { held, keeping, mail, service } = yield* mailOf(subject);
@@ -202,6 +207,7 @@ export const passAgreed = Effect.fn("SiteMail.passAgreed")(function* (subject: S
 
 /** Says what becomes of mail to an address that nobody has. Only a mailbox of the service can get it. */
 export const setUnmatched = Effect.fn("SiteMail.setUnmatched")(function* (subject: Subject, unmatched: Unmatched) {
+  yield* inquiry(requireAtRest([subject.id]));
   const { held, keeping, mail, service } = yield* unmatched._tag === "Kept"
     ? withMailbox(subject, unmatched.mailbox)
     : mailOf(subject);

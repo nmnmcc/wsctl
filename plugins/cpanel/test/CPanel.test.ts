@@ -1,7 +1,7 @@
-import { assert, layer } from "@effect/vitest";
+import { assert, describe, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String } from "effect";
 
 import { cpanel } from "../src/CPanel.ts";
 
@@ -16,13 +16,15 @@ const denied = (reason: string): Reply => ({
 
 const nobody = accepted('{"acct":[]}');
 const listed = (email: string, suspended: 0 | 1) =>
-  accepted(`{"acct":[{"user":"joshop","domain":"example.com","email":"${email}","suspended":${suspended}}]}`);
+  accepted(
+    `{"acct":[{"user":"joshop","domain":"example.com","email":"${email}","ip":"192.0.2.10","suspended":${suspended}}]}`,
+  );
 const active = listed("jo@example.org", 0);
 const suspended = listed("jo@example.org", 1);
 
 const lookup = [
   "listaccts",
-  { searchtype: "user", searchmethod: "exact", search: "joshop", want: "user,domain,email,suspended" },
+  { searchtype: "user", searchmethod: "exact", search: "joshop", want: "user,domain,email,ip,suspended" },
 ] as const;
 
 const product = {
@@ -59,6 +61,9 @@ const backupsOf = ({ backups }: Panel.Panel) =>
 
 const mailOf = ({ mail }: Panel.Panel) => (mail === undefined ? Effect.die("There is no mail.") : Effect.succeed(mail));
 
+const relocationOf = ({ relocation }: Panel.Panel) =>
+  relocation === undefined ? Effect.die("Accounts stay where they are.") : Effect.succeed(relocation);
+
 const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
   Effect.gen(function* () {
     const { calls, driver } = yield* play(cpanel, answers);
@@ -71,6 +76,87 @@ const saidOf = (language: Domain.Language) =>
     const { calls, panel } = yield* open({ createacct: accepted() });
     yield* panel.create({ ...account, owner: { ...account.owner, language } });
     return Array.map(yield* calls, ([, parameters]) => parameters["language"]);
+  });
+
+// oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
+const json = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+const session = "tokyo1copya20261227094121abcd";
+const inState = (state: string) => accepted(`{"state_name":"${state}"}`);
+/** The log of a transfer, a line for each of these. */
+const logOf = (...lines: ReadonlyArray<object>) =>
+  accepted(
+    json({
+      log: Array.join(
+        Array.map(lines, (contents) => json({ type: "control", pid: 1, contents })),
+        "\n",
+      ),
+    }),
+  );
+const item = (action: string, queue: string, msg: object = { size: 1 }, name = "joshop") => ({
+  action,
+  queue,
+  item: name,
+  item_type: "AccountRemoteRoot",
+  msg,
+});
+const begun = { action: "start", time: 1, child_number: 0 };
+const copied = item("success-item", "TRANSFER", { warnings: 0, message: null });
+const restored = item("success-item", "RESTORE", { warnings: 2, message: null });
+const ready = {
+  listpkgs: accepted('{"pkg":[{"name":"reseller_basic"},{"name":"default"}]}'),
+  getdiskusage: accepted(
+    '{"partition":[{"mount":"/","available":1048576},{"mount":"/home","available":10485760},{"mount":"/boot","available":1}]}',
+  ),
+  listsshkeys: accepted('{"keys":[{"file":"wsctl","private":1,"authorized":0,"comment":"","ctime":1,"mtime":1}]}'),
+  verify_new_username_for_restore: accepted(),
+};
+
+/** Whether a transfer in a state is begun. */
+const begins = (state: string) =>
+  Effect.gen(function* () {
+    const { calls, panel } = yield* open({
+      get_transfer_session_state: inState(state),
+      start_transfer_session: accepted('{"pid":1}'),
+    });
+    yield* (yield* relocationOf(panel)).fetch(session);
+    return Array.some(yield* calls, ([name]) => name === "start_transfer_session");
+  });
+
+/** Whether one is stopped. */
+const stops = (state: string) =>
+  Effect.gen(function* () {
+    const { calls, panel } = yield* open({
+      get_transfer_session_state: inState(state),
+      abort_transfer_session: accepted(),
+    });
+    yield* (yield* relocationOf(panel)).stop(session);
+    return Array.some(yield* calls, ([name]) => name === "abort_transfer_session");
+  });
+
+/** What is said of one with this in its log. */
+const saidOfTransfer = (state: string, ...lines: ReadonlyArray<object>) =>
+  Effect.gen(function* () {
+    const { panel } = yield* open({
+      get_transfer_session_state: inState(state),
+      fetch_transfer_session_log: logOf(begun, ...lines),
+    });
+    return yield* (yield* relocationOf(panel)).fetched(account, session);
+  });
+
+const failed = (reason: string) => ({ _tag: "Failed" as const, reason });
+
+/** What becomes of the old account that WHM lists so. */
+const leaving = (reply: Reply) =>
+  Effect.gen(function* () {
+    const { calls, panel } = yield* open({ listaccts: reply, removeacct: accepted() });
+    const { leave, presence } = yield* relocationOf(panel);
+    const there = yield* presence(account);
+    const isRefused = yield* Effect.isFailure(leave(account));
+    const removed = Array.filterMap(yield* calls, ([name, parameters]) =>
+      name === "removeacct" ? Result.succeed(parameters) : Result.failVoid,
+    );
+    return { there, isRefused, removed };
   });
 
 layer(database())("cPanel", (it) => {
@@ -693,4 +779,149 @@ layer(database())("cPanel", (it) => {
       ]);
     }),
   );
+
+  describe("takes an account to another server", () => {
+    it.effect("once it has all that it needs, and asks for no private key to know that", () =>
+      Effect.gen(function* () {
+        const { calls, panel } = yield* open(ready);
+        const { arrival } = yield* relocationOf(panel);
+        assert.deepStrictEqual(yield* arrival(account, 4000.2), [
+          { _tag: "Plan", name: "reseller_basic", isMet: true },
+          { _tag: "Space", needed: 8002, free: 10_240, isMet: true },
+          { _tag: "Username", name: "joshop", isMet: true },
+          { _tag: "Key", name: "wsctl", isMet: true },
+        ]);
+        const asked = Array.findFirst(yield* calls, ([name]) => name === "listsshkeys");
+        assert.deepStrictEqual(
+          asked,
+          Option.some(["listsshkeys", { files: "wsctl", private: "1", private_texts: "0", public_texts: "0" }]),
+        );
+      }),
+    );
+
+    it.effect("not while something is missing, or nobody knows whether it is", () =>
+      Effect.gen(function* () {
+        const { panel } = yield* open({
+          listpkgs: accepted('{"pkg":[{"name":"default"}]}'),
+          getdiskusage: accepted('{"partition":[{"mount":"/","available":1024}]}'),
+          listsshkeys: accepted('{"keys":[{"file":"wsctl","private":0}]}'),
+          verify_new_username_for_restore: denied("The name joshop is taken."),
+        });
+        const { arrival } = yield* relocationOf(panel);
+        const met = (megabytes: number | null) =>
+          Effect.map(
+            arrival(account, megabytes),
+            Array.map(({ _tag, isMet }) => `${_tag} ${isMet}`),
+          );
+        assert.deepStrictEqual(yield* met(4000), ["Plan false", "Space false", "Username false", "Key false"]);
+        assert.include(yield* met(null), "Space false");
+      }),
+    );
+
+    it.effect("without a password, and with the old server sending everybody on at the end", () =>
+      Effect.gen(function* () {
+        const { calls, panel } = yield* open({
+          create_remote_root_transfer_session: accepted(`{"transfer_session_id":"${session}"}`),
+          enqueue_transfer_item: accepted(),
+        });
+        const { prepare } = yield* relocationOf(panel);
+        const from = { hostname: Domain.HostName.make("tokyo1.example.net"), sshPort: 2222 };
+        assert.strictEqual(yield* prepare(account, from), session);
+        const [create, enqueue, ...more] = yield* calls;
+        assert.lengthOf(more, 0, "nothing has begun");
+        const { password, root_password: rootPassword, ...asked } = create?.[1] ?? {};
+        assert.isUndefined(password ?? rootPassword);
+        assert.include(asked, {
+          host: "tokyo1.example.net",
+          port: "2222",
+          user: "root",
+          sshkey_name: "wsctl",
+          unencrypted: "0",
+          unrestricted_restore: "0",
+        });
+        assert.strictEqual(enqueue?.[0], "enqueue_transfer_item");
+        assert.include(enqueue?.[1], {
+          transfer_session_id: session,
+          module: "AccountRemoteRoot",
+          user: "joshop",
+          localuser: "joshop",
+          domain: "example.com",
+          live_transfer: "1",
+          force: "0",
+          overwrite_with_delete: "0",
+        });
+      }),
+    );
+
+    it.effect("beginning once, however often it is asked", () =>
+      Effect.gen(function* () {
+        assert.isTrue(yield* begins("PENDING"));
+        assert.isTrue(yield* begins("PAUSED"));
+        assert.isFalse(yield* begins("TRANSFER_INPROGRESS"));
+        assert.isFalse(yield* begins("COMPLETED"));
+      }),
+    );
+
+    it.effect("stopping what is not over yet", () =>
+      Effect.gen(function* () {
+        assert.isTrue(yield* stops("RESTORE_INPROGRESS"));
+        assert.isFalse(yield* stops("COMPLETED"));
+      }),
+    );
+
+    it.effect("and takes it for done only if the panel says so of this account", () =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(yield* saidOfTransfer("RESTORE_INPROGRESS", copied), { _tag: "Running" });
+        assert.deepStrictEqual(yield* saidOfTransfer("COMPLETED", copied, restored), { _tag: "Done" });
+        assert.deepStrictEqual(yield* saidOfTransfer("COMPLETED"), failed("COMPLETED"));
+        assert.deepStrictEqual(yield* saidOfTransfer("COMPLETED", copied), failed("COMPLETED"), "it is only copied");
+        assert.deepStrictEqual(
+          yield* saidOfTransfer("COMPLETED", item("success-item", "RESTORE", {}, "other")),
+          failed("COMPLETED"),
+          "that is another account",
+        );
+        assert.deepStrictEqual(yield* saidOfTransfer("ABORTED", copied, restored), failed("ABORTED"));
+        const reason = "The account “joshop” already exists.";
+        assert.deepStrictEqual(
+          yield* saidOfTransfer("COMPLETED", copied, item("failed-item", "RESTORE", { size: 1, failure: reason })),
+          failed(reason),
+        );
+      }),
+    );
+
+    it.effect("and deletes the old one only if it is this one, and suspended", () =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(yield* leaving(suspended), {
+          there: { state: "suspended", ip: "192.0.2.10" },
+          isRefused: false,
+          removed: [{ username: "joshop", keepdns: "1" }],
+        });
+        assert.deepStrictEqual(yield* leaving(active), {
+          there: { state: "running", ip: "192.0.2.10" },
+          isRefused: true,
+          removed: [],
+        });
+        const foreign = accepted(
+          '{"acct":[{"user":"joshop","domain":"other.example","email":"jo@example.org","ip":"192.0.2.10","suspended":1}]}',
+        );
+        assert.deepStrictEqual(yield* leaving(foreign), {
+          there: { state: "none", ip: "" },
+          isRefused: true,
+          removed: [],
+        });
+        assert.deepStrictEqual(yield* leaving(nobody), {
+          there: { state: "none", ip: "" },
+          isRefused: false,
+          removed: [],
+        });
+      }),
+    );
+
+    it.effect("unless it is a reseller, whose accounts would stay behind", () =>
+      Effect.gen(function* () {
+        const { panel } = yield* open({}, { ...product, reseller: true });
+        assert.isUndefined(panel.relocation);
+      }),
+    );
+  });
 });

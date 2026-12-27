@@ -88,6 +88,7 @@ import * as PasswordLinks from "./PasswordLinks.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Reach from "./Reach.ts";
+import * as RelocationRecords from "./RelocationRecords.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -205,7 +206,7 @@ export const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Serv
 });
 
 /** The account of a service as its panel has to make it. */
-const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+export const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const vault = yield* Vault;
@@ -325,7 +326,9 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
     const errand = yield* operation(
       withAccount(customerId)(
         Effect.gen(function* () {
-          yield* begin(yield* Services.serviceOf(id));
+          const service = yield* Services.serviceOf(id);
+          yield* RelocationRecords.requireAtRest([id, ...Array.fromNullishOr(service.parentId)]);
+          yield* begin(service);
           return yield* errandOf(id, action);
         }),
       ),

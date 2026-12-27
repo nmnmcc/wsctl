@@ -5,6 +5,7 @@
 import { and, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { Effect, Predicate } from "effect";
 
+import type { ServerId } from "#domain/Ids";
 import { isLiveService, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -24,6 +25,20 @@ export const hasOneUser = Effect.fn("SharedAccounts.hasOneUser")(function* ({
   const product = yield* read.query.products.findFirst({ where: { id: productId }, columns: { module: true } });
   if (Predicate.isNullish(product?.module)) return false;
   return (yield* panelOf(product.module)).nature.oneUser;
+});
+
+/** Whether any service stands for an account at a server, whosever it is and however it is there. */
+export const isHeld = Effect.fn("SharedAccounts.isHeld")(function* (serverId: ServerId, username: string) {
+  const { read } = yield* Database;
+  const holder = yield* read.query.services.findFirst({
+    columns: { id: true },
+    where: {
+      serverId,
+      username,
+      OR: [{ status: { in: [...OpenServiceStatus.literals] } }, { keptUntil: { isNotNull: true } }],
+    },
+  });
+  return holder !== undefined;
 });
 
 /** Another service that stands for the account that one has, for which that stays when this one ends. */

@@ -64,6 +64,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     MailboxSettings: "Configurações de uma caixa de e-mail",
     ServiceSuspended: "Serviço suspenso",
     ServiceUnsuspended: "Serviço reativado",
+    ServiceMoved: "Serviço em novo servidor",
     ServiceChanged: "Serviço alterado",
     PricesChanged: "Novos preços",
     UsageWarning: "Quantidade incluída consumida",

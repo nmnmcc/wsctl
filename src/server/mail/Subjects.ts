@@ -579,6 +579,16 @@ const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
 });
 
 /** Everything with which someone gets to a service. */
+/** Where a service is, as programs and other providers have to be told. */
+const placeIn = (
+  service: { readonly ip: string },
+  server: Pick<typeof tables.servers.$inferSelect, "hostname" | "ip" | "nameservers"> | null | undefined,
+) => ({
+  server: server?.hostname ?? "",
+  ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
+  nameservers: Array.join(server?.nameservers ?? [], "\n"),
+});
+
 const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
   Effect.fnUntraced(function* (id: ServiceId) {
     const vault = yield* Vault;
@@ -595,9 +605,7 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
       ...factsOf(wording),
       renewsOn: renewsOn === null ? "" : wording.format.day(renewsOn),
       price: renewsOn === null ? "" : price(wording),
-      server: server?.hostname ?? "",
-      ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
-      nameservers: Array.join(server?.nameservers ?? [], "\n"),
+      ...placeIn(service, server),
       username: service.username,
       password: getsIn ? password : hidden(password),
       serviceFields,
@@ -1427,6 +1435,11 @@ const abouts = {
   }),
   ServiceUnsuspended: ({ serviceId }) =>
     Effect.map(aboutService(...RunningServiceStatus.literals)(serviceId), ({ factsOf }) => ({ facts: factsOf })),
+  ServiceMoved: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const way = placeIn(service, yield* wayIn(service));
+    return { facts: (wording) => ({ ...factsOf(wording), ...way }) };
+  }),
   ServiceChanged: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
     const price = yield* priceOf(service);

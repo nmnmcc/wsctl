@@ -9,6 +9,7 @@ import {
   DateTime,
   Effect,
   Option,
+  pipe,
   Predicate,
   Record,
   Redacted,
@@ -76,6 +77,7 @@ const Accounts = Schema.Struct({
         user: Schema.String,
         domain: Schema.String,
         email: Schema.String,
+        ip: Schema.String,
         suspended: Schema.Literals([0, 1]),
       }),
     ),
@@ -262,6 +264,56 @@ const Finished = Schema.Struct({
   }),
 });
 
+/**
+ * The name of the SSH key with which a server gets into the one that has an account. The operator makes it in WHM, as
+ * wsctl has no way into the shell of a server and wants none.
+ */
+const accessKey = "wsctl";
+
+/** Of keys only their names are asked for: WHM would send the private ones along. */
+const Keys = Schema.Struct({
+  data: Schema.Struct({
+    keys: Schema.Array(Schema.Struct({ file: Schema.String, private: Schema.Literals([0, 1]) })),
+  }),
+});
+
+/** Free space in kilobytes, by the directory at which a disk is mounted. */
+const Disks = Schema.Struct({
+  data: Schema.Struct({ partition: Schema.Array(Schema.Struct({ mount: Schema.String, available: Schema.Finite })) }),
+});
+
+/** An account stands on the disk for homes, or on the only one if there is none for them. */
+const freeIn = (disks: (typeof Disks.Type)["data"]["partition"]): number | null =>
+  Option.getOrNull(
+    Option.map(
+      Option.orElse(
+        Array.findFirst(disks, ({ mount }) => mount === "/home"),
+        () => Array.findFirst(disks, ({ mount }) => mount === "/"),
+      ),
+      ({ available }) => Math.floor(available / 1024),
+    ),
+  );
+
+const TransferSession = Schema.Struct({
+  data: Schema.Struct({ transfer_session_id: Schema.NonEmptyString }),
+});
+const TransferState = Schema.Struct({ data: Schema.Struct({ state_name: Schema.String }) });
+/** Whether nothing more happens in a session. */
+const isSettled = (state: string) => Array.contains(["COMPLETED", "FAILED", "ABORTED"], state);
+const TransferLog = Schema.Struct({ data: Schema.Struct({ log: Schema.String }) });
+
+/** A line of the log of a transfer that says how it went with an account. The others say other things. */
+const TransferLine = Schema.fromJsonString(
+  Schema.Struct({
+    contents: Schema.Struct({
+      action: Schema.Literals(["success-item", "failed-item"]),
+      queue: Schema.Literals(["TRANSFER", "RESTORE"]),
+      item: Schema.String,
+      msg: Schema.Struct({ failure: Schema.optional(Schema.NullOr(Schema.String)) }),
+    }),
+  }),
+);
+
 /** What `modifyacct` calls the limits that are not sizes. */
 const counted = {
   domains: "MAXADDON",
@@ -341,7 +393,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const find = (username: string) =>
     ask(
       "listaccts",
-      { searchtype: "user", searchmethod: "exact", search: username, want: "user,domain,email,suspended" },
+      { searchtype: "user", searchmethod: "exact", search: username, want: "user,domain,email,ip,suspended" },
       Accounts,
     ).pipe(Effect.map(({ data }) => Array.findFirst(data.acct, ({ user }) => user === username)));
 
@@ -454,6 +506,12 @@ export const cpanel = Panel.make({
       ),
     open: (server, settings) => {
       const { ask, change, earlier, find, isWaiting, limit, run } = connect(http, server);
+      /** The account of a service at this server. One of the same name with another domain is somebody else's. */
+      const own = ({ domain, username }: Panel.Held) =>
+        Effect.map(
+          find(username),
+          Option.filter((found) => found.domain === domain),
+        );
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;
       const oversold = settings.oversell ? 1 : 0;
       // What a reseller may have in all, set again at every change as the product may have new limits.
@@ -679,6 +737,159 @@ export const cpanel = Panel.make({
             );
           }),
         },
+        // The accounts that a reseller has made would stay behind.
+        ...(!settings.reseller && {
+          relocation: {
+            arrival: Effect.fn("CPanel.arrival")(function* (account, used) {
+              const name = packageOf(account);
+              const { username } = account;
+              const { data: packages } = yield* ask("listpkgs", {}, Packages);
+              const { data: disks } = yield* ask("getdiskusage", {}, Disks);
+              const { data: keys } = yield* ask(
+                "listsshkeys",
+                { files: accessKey, private: 1, private_texts: 0, public_texts: 0 },
+                Keys,
+              );
+              const isFree = yield* run("verify_new_username_for_restore", { user: username }).pipe(
+                Effect.as(true),
+                Effect.catchIf(Failure.isRefusal, () => Effect.succeed(false)),
+              );
+              const free = freeIn(disks.partition);
+              // WHM packs the account before it unpacks it.
+              const needed = used === null ? null : Math.ceil(used) * 2;
+              return [
+                { _tag: "Plan", name, isMet: Array.some(packages.pkg, (each) => each.name === name) },
+                { _tag: "Space", needed, free, isMet: needed !== null && free !== null && free >= needed },
+                { _tag: "Username", name: username, isMet: isFree },
+                {
+                  _tag: "Key",
+                  name: accessKey,
+                  isMet: Array.some(keys.keys, ({ file, private: isPrivate }) => file === accessKey && isPrivate === 1),
+                },
+              ];
+            }),
+            prepare: Effect.fn("CPanel.prepare")(function* ({ domain, username }, { hostname, sshPort }) {
+              const { data } = yield* ask(
+                "create_remote_root_transfer_session",
+                {
+                  host: hostname,
+                  port: sshPort,
+                  user: "root",
+                  sshkey_name: accessKey,
+                  comm_transport: "ssh",
+                  unencrypted: 0,
+                  compressed: 1,
+                  low_priority: 1,
+                  transfer_threads: 1,
+                  restore_threads: 1,
+                  // What customers have put into their accounts does not get around the checks of WHM.
+                  unrestricted_restore: 0,
+                  copy_reseller_privs: 0,
+                  enable_custom_pkgacct: 0,
+                  use_backups: 0,
+                },
+                TransferSession,
+              );
+              const session = data.transfer_session_id;
+              yield* run("enqueue_transfer_item", {
+                transfer_session_id: session,
+                module: "AccountRemoteRoot",
+                user: username,
+                localuser: username,
+                detected_remote_user: username,
+                domain: domain ?? undefined,
+                ip: settings.dedicatedIp ? 1 : 0,
+                replaceip: "all",
+                reseller: 0,
+                skipres: 1,
+                // Nothing is overwritten that the server has already.
+                force: 0,
+                overwrite_with_delete: 0,
+                overwrite_sameowner_dbs: 0,
+                overwrite_sameowner_dbusers: 0,
+                skipaccount: 0,
+                skipacctdb: 0,
+                skipbwdata: 0,
+                skiphomedir: 0,
+                shared_mysql_server: 0,
+                // With it the old server sends visitors and mail on, and copies the mailboxes once more at the end.
+                live_transfer: 1,
+                xferpoint: 1,
+              });
+              return session;
+            }),
+            fetch: Effect.fn("CPanel.fetch")(function* (session) {
+              const { data } = yield* ask(
+                "get_transfer_session_state",
+                { transfer_session_id: session },
+                TransferState,
+              );
+              if (Array.contains(["PENDING", "PAUSED"], data.state_name)) {
+                yield* run("start_transfer_session", { transfer_session_id: session });
+              }
+            }),
+            stop: Effect.fn("CPanel.stop")(function* (session) {
+              const { data } = yield* ask(
+                "get_transfer_session_state",
+                { transfer_session_id: session },
+                TransferState,
+              );
+              if (!isSettled(data.state_name)) yield* run("abort_transfer_session", { transfer_session_id: session });
+            }),
+            fetched: Effect.fn("CPanel.fetched")(function* ({ username }, session) {
+              const { data } = yield* ask(
+                "get_transfer_session_state",
+                { transfer_session_id: session },
+                TransferState,
+              );
+              const state = data.state_name;
+              if (!isSettled(state)) return { _tag: "Running" };
+              const { data: told } = yield* ask(
+                "fetch_transfer_session_log",
+                { transfer_session_id: session, logfile: "master.log" },
+                TransferLog,
+              );
+              const lines = pipe(
+                Array.map(String.split(told.log, "\n"), (line) => Schema.decodeOption(TransferLine)(line)),
+                Array.getSomes,
+                Array.map(({ contents }) => contents),
+                Array.filter(({ item }) => item === username),
+              );
+              const failure = Array.findFirst(lines, ({ action }) => action === "failed-item");
+              if (Option.isSome(failure)) return { _tag: "Failed", reason: failure.value.msg.failure ?? state };
+              // A session is completed too that has restored nothing.
+              const isRestored = Array.some(
+                lines,
+                ({ action, queue }) => action === "success-item" && queue === "RESTORE",
+              );
+              return state === "COMPLETED" && isRestored ? { _tag: "Done" } : { _tag: "Failed", reason: state };
+            }),
+            presence: (account) =>
+              Effect.map(
+                own(account),
+                Option.match({
+                  onNone: (): Panel.Presence => ({ state: "none", ip: "" }),
+                  onSome: ({ ip, suspended }) => ({ state: suspended === 1 ? "suspended" : "running", ip }),
+                }),
+              ),
+            leave: ({ domain, username }) =>
+              Effect.flatMap(
+                find(username),
+                Option.match({
+                  onNone: () => Effect.void,
+                  onSome: (found) =>
+                    found.domain !== domain
+                      ? Failure.refused("Another account has this name at the server.")
+                      : found.suspended === 0
+                        ? Failure.refused("The account at the server is not suspended.")
+                        : Panel.once(
+                            run("removeacct", { username, keepdns: 1 }),
+                            Effect.map(find(username), Option.isNone),
+                          ),
+                }),
+              ),
+          } satisfies Panel.PanelRelocation,
+        }),
         links: Effect.fn("CPanel.links")(function* ({ id, username }, links) {
           const { data } = yield* ask("list_integration_links", { user: username }, Links);
           const wanted = Array.map(links, ({ name }) => `${ours}${name}`);

@@ -314,6 +314,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestoreOrdered: ({ madeAt, service }) => `開始從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
   SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)}的備份還原服務 ${service} 失敗`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `安排服務 ${service} 於 ${format.instant(startsAt)}從 ${from} 移至 ${to}`,
+  ServiceRelocated: ({ from, service, to }) => `服務 ${service} 已從 ${from} 移至 ${to}`,
+  RelocationFailed: ({ from, service, to }) => `服務 ${service} 未能從 ${from} 移至 ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `已取消服務 ${service} 從 ${from} 到 ${to} 的遷移`,
+  FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   AddressNamed: ({ address, name, service }) =>
     name === null

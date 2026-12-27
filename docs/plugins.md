@@ -396,6 +396,7 @@ before they order. The `driver` does the rest:
 | `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call            |
 | `machine`                       | tells what a machine does at the moment, if the panel can: whether it is on, its addresses, and what it uses of its processors, its memory and its disk. What it does not tell is `null`                                |
 | `backups`                       | lists the backups of an account, restores parts of one, and has one made, if the panel can. All of it only begins there: `restored` says later what has become of it                                                    |
+| `relocation`                    | takes an account to another server of the panel, if the panel can. The new server gets it by itself, and `fetched` says later what has become of it. An account is only `Done` if the panel says so of this very one    |
 | `nameAddress`                   | has an address of a machine lead back to a name, or without one to that which it had at first, if the panel can. It refuses an address that is not one of the machine                                                   |
 | `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                       |
 

@@ -351,6 +351,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} wiederhergestellt`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Wiederherstellung von Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} fehlgeschlagen`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `Umzug des Dienstes ${service} von ${from} zu ${to} für ${format.instant(startsAt)} angeordnet`,
+  ServiceRelocated: ({ from, service, to }) => `Dienst ${service} von ${from} zu ${to} umgezogen`,
+  RelocationFailed: ({ from, service, to }) => `Dienst ${service} nicht von ${from} zu ${to} umgezogen`,
+  RelocationCancelled: ({ from, service, to }) => `Umzug des Dienstes ${service} von ${from} zu ${to} abgebrochen`,
+  FormerAccountDeleted: ({ server, service }) => `Früheres Konto des Dienstes ${service} auf ${server} gelöscht`,
   UnmatchedMailChanged: ({ service }) => `Umgang mit E-Mails an unbekannte Adressen von Dienst ${service} geändert`,
   AddressNamed: ({ address, name, service }) =>
     name === null

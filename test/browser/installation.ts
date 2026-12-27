@@ -191,6 +191,8 @@ export class Installation extends Context.Service<
     readonly recover: (email: string) => Effect.Effect<string>;
     /** Where its database is. */
     readonly database: string;
+    /** The port of a second server of its panel, which nobody has added yet. */
+    readonly otherPort: number;
     /** Has somebody new make an account. */
     readonly signUp: (person: typeof Introduction.Encoded) => Effect.Effect<void>;
     /** The address of the page to which the mail leads that has invited somebody. */
@@ -266,7 +268,8 @@ export class Installation extends Context.Service<
       yield* within(name, Effect.all([disputed, entrance, kept, late], { discard: true }));
       const office = yield* open(url);
       yield* signIn(office, "staff", staffEmail);
-      yield* answered(office, yield* Whm);
+      const whm = yield* Whm;
+      yield* answered(office, whm);
       yield* placeHosting(office);
       yield* puzzle(office);
       yield* tried(office);
@@ -292,6 +295,7 @@ export class Installation extends Context.Service<
       return Installation.of({
         url,
         database: database.href,
+        otherPort: whm.otherPort,
         recover,
         signUp: newcomer,
         invitationTo,

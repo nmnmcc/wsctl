@@ -353,6 +353,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Échec de la restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `Déplacement du service ${service} de ${from} vers ${to} prévu le ${format.instant(startsAt)}`,
+  ServiceRelocated: ({ from, service, to }) => `Service ${service} déplacé de ${from} vers ${to}`,
+  RelocationFailed: ({ from, service, to }) => `Service ${service} non déplacé de ${from} vers ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `Déplacement du service ${service} de ${from} vers ${to} annulé`,
+  FormerAccountDeleted: ({ server, service }) => `Ancien compte du service ${service} supprimé sur ${server}`,
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   AddressNamed: ({ address, name, service }) =>

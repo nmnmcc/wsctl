@@ -24,6 +24,7 @@ import type { PanelModule } from "./modules/Panel.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 import { accountsAt, hasAccount } from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
+import * as RelocationRecords from "./RelocationRecords.ts";
 import { changedSecret } from "./security/Kept.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -192,6 +193,7 @@ export const remove = Effect.fn("Servers.remove")(function* (id: ServerId) {
     .update(services)
     .set({ serverId: null })
     .where(and(eq(services.serverId, id), not(hasAccount)));
+  yield* RelocationRecords.forget({ serverId: id });
   yield* writer.delete(productTrials).where(and(eq(productTrials.serverId, id), isNotNull(productTrials.goneAt)));
   const { name } = yield* asked(
     first(writer.delete(servers).where(eq(servers.id, id)).returning({ name: servers.name })),

@@ -324,6 +324,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `サービス ${service} の ${from} から ${to} への移行を予約（${format.instant(startsAt)}）`,
+  ServiceRelocated: ({ from, service, to }) => `サービス ${service} を ${from} から ${to} へ移行`,
+  RelocationFailed: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行に失敗`,
+  RelocationCancelled: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行を中止`,
+  FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   AddressNamed: ({ address, name, service }) =>
     name === null

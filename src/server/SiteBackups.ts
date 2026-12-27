@@ -30,6 +30,7 @@ import * as Machines from "./Machines.ts";
 import { logged } from "./Modules.ts";
 import { auditAccount, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import { about, type Anew, heldOf, mayDo, panelOf, running, type Subject } from "./Provisioning.ts";
+import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
 type Run = typeof siteBackupRuns.$inferSelect;
@@ -109,6 +110,7 @@ const begin = (
         const writer = yield* Writer;
         const { now } = yield* Office;
         const service = yield* Services.serviceOf(id);
+        yield* requireAtRest([id]);
         const run = { ...ordered, reinstalls, startedAt: now, askedAt: null, nextAt: now, endedAt: null };
         const begun = yield* first(
           writer

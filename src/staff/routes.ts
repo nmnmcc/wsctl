@@ -429,7 +429,7 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "reading", "limit"]),
+        Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "server", "reading", "limit"]),
       ),
     },
   }),

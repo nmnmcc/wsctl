@@ -95,6 +95,7 @@ import { Prospect, QuoteStep, QuoteWish } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
+import { type LeavingDoubt, Relocation, type RelocationStep } from "#domain/Relocations";
 import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
 import { WebLead } from "#domain/SiteLeads";
@@ -658,6 +659,65 @@ export const siteBackupRuns = snakeCase.table(
       .where(sql`${t.nextAt} is not null`),
     check("site_backup_runs_ended", sql`num_nonnulls(${t.nextAt}, ${t.endedAt}) = 1`),
     check("site_backup_runs_step", sql`(${t.step} in ('done', 'failed')) = (${t.endedAt} is not null)`),
+  ],
+);
+
+/**
+ * The last move of a service to another server of its panel. The service is at the other server from the moment on that
+ * `moved_at` says, and never before. Only then is there an old account that could be deleted. As long as it is not over,
+ * neither the service nor one of the servers is deleted from the records, or nobody would know of that account.
+ */
+export const relocations = snakeCase.table(
+  "relocations",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id),
+    step: text().$type<RelocationStep>().notNull(),
+    fromId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id),
+    toId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id),
+    /** The account as it was when the move was ordered, by which the old one is found later. */
+    username: text().notNull(),
+    domain: text().$type<HostName>(),
+    sshPort: integer().notNull(),
+    keptFor: integer().notNull(),
+    isMailed: boolean().notNull(),
+    startsAt: instant().notNull(),
+    /** What the panel of the other server calls the work. */
+    work: text(),
+    /** When that server was told of it. */
+    begunAt: instant(),
+    movedAt: instant(),
+    failure: json(Relocation.fields.failure),
+    doubt: text().$type<LeavingDoubt>(),
+    /** When it goes on, or is looked after, until it is over. */
+    nextAt: instant(),
+    endedAt: instant(),
+  },
+  (t) => [
+    index()
+      .on(t.nextAt)
+      .where(sql`${t.nextAt} is not null`),
+    index().on(t.fromId),
+    index().on(t.toId),
+    check("relocations_elsewhere", sql`${t.fromId} <> ${t.toId}`),
+    check("relocations_ended", sql`num_nonnulls(${t.nextAt}, ${t.endedAt}) = 1`),
+    check("relocations_step", sql`(${t.step} in ('done', 'failed', 'cancelled')) = (${t.endedAt} is not null)`),
+    // An account is only deleted at a server that the service has left.
+    check("relocations_moved", sql`(${t.step} in ('left', 'done')) = (${t.movedAt} is not null)`),
+    check(
+      "relocations_fetched",
+      sql`${t.step} not in ('fetching', 'stopping', 'left', 'done') or ${t.work} is not null`,
+    ),
+    // One that is stopped fails for a reason that is known already, or is cancelled.
+    check("relocations_failure", sql`${t.step} = 'stopping' or (${t.step} = 'failed') = (${t.failure} is not null)`),
   ],
 );
 
