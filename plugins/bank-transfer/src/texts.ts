@@ -53,7 +53,7 @@ export const texts = Plugin.texts({
       account: { label: "口座番号", hint: "普通・当座の別と番号、または IBAN" },
       bank: { label: "銀行", hint: "支店名まで" },
       bic: { label: "BIC", hint: "海外からの振込で必要な場合" },
-      instructions: { label: "その他のご案内", hint: "ほかにお客様に伝えること" },
+      instructions: { label: "その他のご案内", hint: "ほかに顧客に伝えること" },
     },
   }),
   de: words({

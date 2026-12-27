@@ -152,6 +152,7 @@ export const health: StaffTexts["health"] = {
     part: "Componente",
     unasked: "Ainda não verificado",
     day: "Últimas 24 horas",
+    steady: "Todas as verificações respondidas nas últimas 24 horas",
     silent: (slots: Count) =>
       plural(slots, {
         one: `Sem resposta em ${slots.text} meia hora das últimas 24 horas`,

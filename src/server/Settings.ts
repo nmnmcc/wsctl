@@ -151,11 +151,17 @@ const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSet
 });
 
 /** A change of the rules, with areas of their countries in its addresses, and with files of the look that are there. */
-const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: RulesChange) {
+const placed = Effect.fnUntraced(function* ({
+  companyAddress,
+  companyAddressAbroad,
+  domainContact,
+  ...given
+}: RulesChange) {
   return {
     ...given,
     ...(yield* Look.named(given)),
     ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyOwn(companyAddress) }),
+    ...(companyAddressAbroad === undefined ? {} : { companyAddressAbroad: yield* verifyOwn(companyAddressAbroad) }),
     ...(domainContact === undefined
       ? {}
       : { domainContact: domainContact === null ? null : yield* verifyRegistrant(domainContact) }),

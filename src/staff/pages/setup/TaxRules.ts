@@ -198,7 +198,7 @@ export const TaxRules = Html.component({
                   key: id,
                   props: {
                     subject: id,
-                    label: translate(name),
+                    about: translate(name),
                     entries: [
                       {
                         name: "remove",

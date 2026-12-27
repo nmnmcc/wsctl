@@ -223,6 +223,17 @@ export const vocabulary: Messages["vocabulary"] = {
   feeStanding: { offered: "待接受", accepted: "已接受", declined: "已拒绝", withdrawn: "已撤回", expired: "已过期" },
   payoutState: { waiting: "待汇款", paid: "已汇款", declined: "已拒绝", withdrawn: "已撤回" },
   disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },
+  disputeCause: {
+    unauthorized: "未经授权的付款",
+    unrecognized: "不认识的付款",
+    not_received: "未收到产品",
+    not_as_described: "产品与描述不符",
+    duplicate: "重复扣款",
+    wrong_amount: "金额错误",
+    not_refunded: "未收到退款",
+    cancelled: "付款前已取消",
+    debit_returned: "银行退回扣款",
+  },
   restart: { never: "连续编号", yearly: "每年从 1 开始", monthly: "每月从 1 开始" },
   quoteStage: {
     draft: "草稿",
@@ -495,6 +506,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   profileField: {
     name: "姓名",
+    reading: "姓名假名",
     company: "公司",
     address: "地址",
     phone: "电话",

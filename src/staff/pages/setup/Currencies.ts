@@ -218,7 +218,7 @@ export const Currencies = Html.component({
                   key: code,
                   props: {
                     subject: code,
-                    label: format.currency(code),
+                    about: format.currency(code),
                     entries: [
                       {
                         name: "remove",

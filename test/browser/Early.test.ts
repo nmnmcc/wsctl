@@ -60,7 +60,7 @@ const signedIn = Effect.fnUntraced(function* (context: BrowserContext, address: 
   return page;
 });
 
-const notice = "Page loading, action noted";
+const notice = "Page loading, action queued";
 const stuck = "JavaScript missing or turned off";
 
 /** The page is taken over once what it tells before that is gone. */

@@ -63,7 +63,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.getByRole("link", { name: "Set up: Application", exact: true }).click());
       yield* asked(() => page.getByLabel("Name", { exact: true }).fill("Status page"));
       yield* asked(() => page.getByLabel("Address", { exact: true }).fill("https://status.example"));
-      yield* asked(() => page.getByLabel("Return addresses").fill("http://localhost:3000/back"));
+      yield* asked(() => page.getByLabel("Redirect URLs").fill("http://localhost:3000/back"));
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* seen(page, "Shown only once");
       yield* asked(() => page.getByRole("link", { name: "Continue", exact: true }).click());
@@ -72,7 +72,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const secrets = page.locator("section").filter({ hasText: "Client secret" }).locator("tbody tr");
       yield* asked(() => page.getByRole("link", { name: "Replace", exact: true }).click());
       const front = page.locator("dialog[open]");
-      yield* asked(() => front.getByLabel("Former secret").selectOption({ value: "30" }));
+      yield* asked(() => front.getByLabel("Previous secret").selectOption({ value: "30" }));
       yield* asked(() => front.getByRole("button", { name: "Replace", exact: true }).click());
       yield* asked(() => front.getByText("Shown only once", { exact: true }).waitFor());
       yield* asked(() => front.getByRole("button", { name: "Done", exact: true }).click());
@@ -127,11 +127,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       yield* go(page, "/admin/mail-accounts/new");
-      yield* asked(() => page.getByLabel("E-mail address").fill("letters@nowhere.example"));
+      yield* asked(() => page.getByLabel("Email address").fill("letters@nowhere.example"));
       yield* asked(() => page.getByRole("button", { name: "Continue", exact: true }).click());
       // Nobody can tell who keeps it, so somebody has to say so.
       yield* asked(() => page.getByLabel("Provider").selectOption({ label: "SendGrid" }));
-      assert.strictEqual(yield* asked(() => page.getByLabel("E-mail address").inputValue()), "letters@nowhere.example");
+      assert.strictEqual(yield* asked(() => page.getByLabel("Email address").inputValue()), "letters@nowhere.example");
       yield* asked(() => page.getByLabel("API key").fill("first"));
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.getByRole("heading", { name: "letters@nowhere.example", level: 1 }).waitFor());
@@ -190,18 +190,18 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => box("Orders and tickets: Payment received").click());
       yield* asked(() => row.locator(".late").waitFor({ state: "detached" }));
       // Two events of one topic have one box.
-      yield* asked(() => box("Ada: Failed tasks").click());
+      yield* asked(() => box("Ada: Failed jobs").click());
       yield* seen(page, "2 changes");
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* seen(page, "Saved");
 
       yield* go(page, "/admin/notifications?find=backup");
       yield* asked(() => page.getByRole("link", { name: "All events" }).last().click());
-      yield* asked(() => page.getByRole("row").filter({ hasText: "Backup made" }).waitFor());
+      yield* asked(() => page.getByRole("row").filter({ hasText: "Backup created" }).waitFor());
       assert.include(page.url(), "view=all");
       yield* go(page, "/admin/notifications");
       assert.isTrue(yield* isTicked("Orders and tickets: Payment received"));
-      assert.isFalse(yield* isTicked("Ada: Failed tasks"));
+      assert.isFalse(yield* isTicked("Ada: Failed jobs"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -223,9 +223,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const row = page.getByRole("row").filter({ hasText: "Webhook signing secret" });
       yield* asked(() => row.getByRole("link", { name: "Replace", exact: true }).click());
       yield* asked(() => page.getByLabel("New value").fill("whsec_2"));
-      yield* asked(() => page.getByLabel("Former value").selectOption({ label: "Valid for 1 day" }));
+      yield* asked(() => page.getByLabel("Previous value").selectOption({ label: "Valid for 1 day" }));
       yield* save("Replace");
-      yield* asked(() => page.getByText(/^Former value valid until/u).waitFor());
+      yield* asked(() => page.getByText(/^Previous value valid until/u).waitFor());
       assert.isFalse(String.includes("secret=")(page.url()));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

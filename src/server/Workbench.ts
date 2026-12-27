@@ -194,7 +194,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       text: searchable.transaction(transactions),
       since: disputes.createdAt,
       at: disputes.dueBy,
-      said: sql`'reason', ${disputes.reason}`,
+      said: sql`'reason', ${disputes.reason}, 'cause', ${disputes.cause}`,
     },
     Payout: {
       id: payoutRequests.id,

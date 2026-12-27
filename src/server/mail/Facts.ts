@@ -23,7 +23,11 @@ const itemsAs = (kind: Items["kind"], rows: ReadonlyArray<Row>, { mail }: Messag
   new Items({
     kind,
     text: Array.join(
-      Array.map(rows, ({ label, value }) => mail.item(label, value)),
+      Array.flatMap(rows, ({ label, value }) => {
+        // What was chosen for something stands below its name, and costs nothing by itself.
+        const [name, ...details] = String.split(label, "\n");
+        return [mail.item(name, value), ...details];
+      }),
       "\n",
     ),
     rows,

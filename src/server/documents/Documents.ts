@@ -134,8 +134,9 @@ const letterhead = Effect.fnUntraced(function* ({
     header:
       translate(documentHeader) || Array.join([url.host, ...(companyEmail === null ? [] : [companyEmail])], "   "),
     seller: sender,
+    // Only whom the letter is for is addressed: the person, or else the company.
     buyer: written(buyer, [
-      ...(company === "" ? [] : [addressed(company, "company")]),
+      ...(company === "" ? [] : [name === "" ? addressed(company, "company") : company]),
       ...(name === "" ? [] : [addressed(name, "person")]),
     ]),
     foot: Array.filter(
@@ -544,7 +545,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
   return {
     ...(yield* letterhead({
       buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
-      seller: Issuing.sellerOf(settings),
+      seller: Issuing.sellerOf(settings, language),
       language,
       settings,
       wording,
@@ -726,7 +727,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
   return {
     ...(yield* letterhead({
       buyer: party,
-      seller: Issuing.sellerOf(settings),
+      seller: Issuing.sellerOf(settings, buyer.language),
       language: buyer.language,
       settings,
       wording,
@@ -809,7 +810,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   return yield* publish(null, {
     ...(yield* letterhead({
       buyer,
-      seller: Issuing.sellerOf(settings),
+      seller: Issuing.sellerOf(settings, customer.language),
       language: customer.language,
       settings,
       wording,
@@ -897,7 +898,7 @@ export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: Trans
   const rest = Amount.subtract(amount, Amount.sumAll(Array.map(allocations, Struct.get("amount"))));
   const isCredit = Array.isReadonlyArrayNonEmpty(credit);
   return yield* publish(null, {
-    ...(yield* letterhead({ buyer, seller: Issuing.sellerOf(settings), language, settings, wording })),
+    ...(yield* letterhead({ buyer, seller: Issuing.sellerOf(settings, language), language, settings, wording })),
     day: paidOn,
     title: document.receipt,
     number: reference,
@@ -952,7 +953,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
   const { format, messages, translate } = wording;
   const { document, vocabulary } = messages;
   const asks = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
-  const seller = Issuing.sellerOf(settings);
+  const seller = Issuing.sellerOf(settings, language);
   const shared = Array.filter(ticket.replies, ({ held, internal }) => !held && !internal);
   // The operator can have the latest first on the pages, but paper is read from the top.
   const said = Array.sortWith(shared, ({ id: reply }) => reply, String.Order);

@@ -22,6 +22,7 @@ import {
   type PermissionSet,
   PermissionSet as Sets,
 } from "#domain/Vocabulary";
+import { taxIdField } from "#localization/TaxId";
 
 import { AddressFields, blankAddress, OptionalAddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
@@ -264,7 +265,7 @@ export const DetailFields = <M, Whole extends object>(
             fields.optionalText(phone, { label: labels.phone, ...dialled(words, phone.value, address.value) }),
           ),
       ),
-    fields.text(Form.at(whole, "taxId"), { label: labels.taxId }),
+    fields.text(Form.at(whole, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
   ] as const;
 };
 

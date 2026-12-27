@@ -4,7 +4,8 @@ import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String
 import { addressesIn } from "#domain/Links";
 import { titled } from "#domain/MailText";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
-import type { Settings } from "#domain/Settings";
+import { inOneLine } from "#domain/Places";
+import { companyCountry, type Settings } from "#domain/Settings";
 import { pageAt } from "#domain/Site";
 import { taggedNumber, ticketTag } from "#domain/Support";
 import { actionOf, type FootPage, pages, type Rendition, TemplateName } from "#domain/Templates";
@@ -65,15 +66,27 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
 
 /** What is below every mail to customers: who sends it, what else the operator wants there, and where to go. */
 const footerOf = (
-  { companyAddress, companyName, footerLinks, mailFooter }: Settings,
-  { messages, translate }: Wording,
+  settings: Settings,
+  { format, language, messages, translate }: Wording,
   foot: Words["foot"],
-  home: { readonly url: string },
+  /** Where the pages here are. */
+  at: { readonly url: string },
 ) => {
-  const company = Array.join([companyName, ...companyLines({ companyAddress })], " · ");
+  const { companyName, footerLinks, mailFooter } = settings;
+  const home = companyCountry(settings);
+  const place = inOneLine(companyLines(settings, language));
+  const company = Array.join(
+    [
+      companyName,
+      ...(place === "" ? [] : [place]),
+      // The country is told to those who are in another one, or may be.
+      ...(home === null || home === format.region ? [] : [format.country(home)]),
+    ],
+    " · ",
+  );
   const own = translate(mailFooter);
   const links = [
-    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: pageAt(home, url) })),
+    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: pageAt(at, url) })),
     ...Array.map(foot, ({ page, what }) => ({ label: messages.mail.foot[what], address: page.href })),
   ];
   return {

@@ -2,6 +2,7 @@
 import { Array, Equal, Option, pipe, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { CalledByHeading } from "#components/Called";
 import { Part } from "#components/Record";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
@@ -50,41 +51,40 @@ export const FirstYear = <M>(
     Part(
       h,
       { title: own.span },
-      h.div
-        .class("scroll")
-        .children(
-          h.table
-            .class("list list-fixed")
-            .children(
-              h.thead(
-                h.tr(
-                  h.th.attr("scope", "col").children(own.item),
-                  ...Array.map(all, ({ cycle }) =>
-                    h.th.key(cycle).attr("scope", "col").class("number").children(vocabulary.cycle[cycle]),
-                  ),
+      h.div.class("scroll").children(
+        h.table
+          .class("list list-fixed")
+          .onMount(CalledByHeading())
+          .children(
+            h.thead(
+              h.tr(
+                h.th.attr("scope", "col").children(own.item),
+                ...Array.map(all, ({ cycle }) =>
+                  h.th.key(cycle).attr("scope", "col").class("number").children(vocabulary.cycle[cycle]),
                 ),
               ),
-              h.tbody(
-                ...Array.map(chosen.quote.year.items, ({ name }, index) =>
-                  line(`${index}`, name, ({ quote }) =>
-                    amountOf(Array.findFirst(quote.year.items, (item) => item.name === name)),
-                  ),
+            ),
+            h.tbody(
+              ...Array.map(chosen.quote.year.items, ({ name }, index) =>
+                line(`${index}`, name, ({ quote }) =>
+                  amountOf(Array.findFirst(quote.year.items, (item) => item.name === name)),
                 ),
-                chosen.quote.year.off > 0 &&
-                  line("off", document.discount, ({ quote }) => Option.some(Amount.negate(quote.year.off))),
-                ...Array.map(chosen.quote.year.taxes, (tax, index) =>
-                  line(`tax ${index}`, taxName(words, texts, chosen.quote, tax), ({ quote }) =>
-                    amountOf(
-                      Array.findFirst(quote.year.taxes, (other) =>
-                        Equal.equals([other.name, other.rate], [tax.name, tax.rate]),
-                      ),
+              ),
+              chosen.quote.year.off > 0 &&
+                line("off", document.discount, ({ quote }) => Option.some(Amount.negate(quote.year.off))),
+              ...Array.map(chosen.quote.year.taxes, (tax, index) =>
+                line(`tax ${index}`, taxName(words, texts, chosen.quote, tax), ({ quote }) =>
+                  amountOf(
+                    Array.findFirst(quote.year.taxes, (other) =>
+                      Equal.equals([other.name, other.rate], [tax.name, tax.rate]),
                     ),
                   ),
                 ),
               ),
-              h.tfoot(line("total", document.total, ({ quote }) => Option.some(quote.year.total)).class("totals")),
             ),
-        ),
+            h.tfoot(line("total", document.total, ({ quote }) => Option.some(quote.year.total)).class("totals")),
+          ),
+      ),
     ),
     pipe(
       payments,

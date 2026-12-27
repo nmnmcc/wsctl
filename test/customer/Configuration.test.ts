@@ -9,7 +9,8 @@ import type { Quantities } from "#domain/Vocabulary";
 const which = {
   productId: ProductId.make("0198f000-0000-7000-8000-000000000001"),
   waitId: StockWaitId.make("0198f000-0000-7000-8000-000000000002"),
-};
+  look: { language: "en" },
+} as const;
 
 const server = (quantities: Quantities): Parameters<typeof usual>[0] => ({
   addons: [],

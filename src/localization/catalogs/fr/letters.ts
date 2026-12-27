@@ -151,13 +151,13 @@ export const letters: LetterWords = {
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Trop de connexions échouées avec {{email}}",
     StaffDomains: "Écarts avec les bureaux d’enregistrement",
-    StaffKeyEnding: "La clé d’API « {{description}} » expire le {{until}}",
+    StaffKeyEnding: "La clé d’API « {{description}} » expire le {{until}}",
   },
   title: {
     TicketOpened: "Demande {{ticket}} reçue",
     TicketReplied: "Demande {{ticket}}, nouvelle réponse",
     TicketLink: "Demande {{ticket}}, nouveau lien",
-    TicketFee: "Demande {{ticket}}, travail payant",
+    TicketFee: "Demande {{ticket}}, prestation payante",
     TicketClosed: "Demande {{ticket}} close",
     StaffTicket: "Demande {{ticket}}, message de {{customer}}",
     StaffHeldMail: "Demande {{ticket}}, message retenu",
@@ -192,6 +192,7 @@ export const letters: LetterWords = {
     deposit: "Acompte",
     device: "Appareil",
     domain: "Domaine",
+    doneBy: "À faire au plus tard le",
     dueBy: "Réponse attendue pour le",
     dueOn: "Échéance",
     earned: "Commission gagnée",
@@ -281,7 +282,7 @@ export const letters: LetterWords = {
     apart: "dans un e-mail à part, affiché une seule fois",
     ask_code:
       "Le code ne fonctionne que dans le navigateur où il a été demandé. Personne chez {{company}} ne le demande : ne le communiquez à personne.",
-    beyond: "Ce qui dépasse la quantité incluse est facturé aux prix de l’offre.",
+    beyond: "Ce qui dépasse la quantité incluse est facturé aux prix de la formule.",
     blocked:
       "Jusque-là, personne ne peut se connecter avec un mot de passe depuis ce réseau. Si ce n’était ni vous ni un membre de l’équipe, bloquez le réseau plus longtemps.",
     closed: "Plus personne ne peut se connecter au compte, et rien n’est prélevé. {{company}} peut le rouvrir.",

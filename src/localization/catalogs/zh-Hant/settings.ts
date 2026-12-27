@@ -30,6 +30,7 @@ export const settings: Messages["settings"] = {
     companyName: { label: "公司名稱" },
     companyEmail: { label: "公司電子郵件地址" },
     companyAddress: { label: "公司地址" },
+    companyAddressAbroad: { label: "公司地址（拉丁字母）", help: "向其他語言的讀者顯示" },
     companyTaxId: { label: "稅務編號" },
     language: { label: "預設語言" },
     offeredLanguages: { label: "提供給客戶的語言", help: "一律包含預設語言" },
@@ -73,11 +74,8 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "形式帳單" },
     creditNoteNumbers: { label: "貸項通知單編號" },
     debitNoteNumbers: { label: "借項通知單編號" },
-    invoiceDaysBefore: { label: "為續約開立帳單" },
-    onlyOneUnpaid: {
-      label: "每項服務僅一張未付帳單",
-      help: "有未付帳單時不再為該服務開新帳單，付清後補開",
-    },
+    invoiceDaysBefore: { label: "為續費開立帳單" },
+    onlyOneUnpaid: { label: "每項服務僅一張未付帳單", help: "有未付帳單時不再為該服務開新帳單，付清後補開" },
     remindDaysBefore: { label: "在到期日前提醒" },
     remindQuotes: { label: "提醒未答覆的報價單" },
     billOnRegistrationDay: {

@@ -170,6 +170,8 @@ export const customers = snakeCase.table(
     email: text().$type<Email>(),
     /** The whole name, written as its bearer writes it. */
     name: text().notNull(),
+    /** How it is read, in katakana. */
+    reading: text().notNull().default(""),
     company: text().notNull().default(""),
     address: json(Whereabouts).$type<Placed<Whereabouts>>(),
     phone: text().$type<Phone>(),

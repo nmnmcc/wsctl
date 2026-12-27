@@ -3,6 +3,7 @@ import { Array, Option, pipe, Schema, String } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { CalledByHeading } from "#components/Called";
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Icon } from "#components/Icon";
@@ -110,39 +111,42 @@ export const Roles = Html.component({
                 Array.isReadonlyArrayEmpty(shown)
                   ? Empty(h, { text: common.nothing })
                   : h.div.class("scroll").children(
-                      h.table.class("list list-fixed matrix").children(
-                        h.thead(
-                          h.tr(
-                            h.th.attr("scope", "col").children(permissions.name),
-                            ...Array.map(compared, ({ admins, id, name }) =>
-                              h.th
-                                .key(id)
-                                .attr("scope", "col")
+                      h.table
+                        .class("list list-fixed matrix")
+                        .onMount(CalledByHeading())
+                        .children(
+                          h.thead(
+                            h.tr(
+                              h.th.attr("scope", "col").children(permissions.name),
+                              ...Array.map(compared, ({ admins, id, name }) =>
+                                h.th
+                                  .key(id)
+                                  .attr("scope", "col")
+                                  .children(
+                                    h.div
+                                      .class("faint small")
+                                      .children(
+                                        Array.isReadonlyArrayEmpty(admins)
+                                          ? "–"
+                                          : words.format.list(Array.map(admins, (admin) => admin.name)),
+                                      ),
+                                    h.a.attr("href", StaffRoute.Role.href({ params: { id } })).children(name),
+                                  ),
+                              ),
+                            ),
+                          ),
+                          h.tbody(
+                            ...Array.map(shown, (row) =>
+                              h.tr
+                                .key(row.single ?? row.rights.area)
+                                .class(row.single !== null && "matrix-single")
                                 .children(
-                                  h.div
-                                    .class("faint small")
-                                    .children(
-                                      Array.isReadonlyArrayEmpty(admins)
-                                        ? "–"
-                                        : words.format.list(Array.map(admins, (admin) => admin.name)),
-                                    ),
-                                  h.a.attr("href", StaffRoute.Role.href({ params: { id } })).children(name),
+                                  h.th.attr("scope", "row").children(named(row)),
+                                  ...Array.map(compared, (role) => h.td.key(role.id).children(reached(role, row))),
                                 ),
                             ),
                           ),
                         ),
-                        h.tbody(
-                          ...Array.map(shown, (row) =>
-                            h.tr
-                              .key(row.single ?? row.rights.area)
-                              .class(row.single !== null && "matrix-single")
-                              .children(
-                                h.th.attr("scope", "row").children(named(row)),
-                                ...Array.map(compared, (role) => h.td.key(role.id).children(reached(role, row))),
-                              ),
-                          ),
-                        ),
-                      ),
                     ),
               );
             }),

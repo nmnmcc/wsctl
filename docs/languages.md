@@ -9,8 +9,10 @@ traditional characters. All of them are complete. [Contributing](contributing.md
 
 ## Who gets which language
 
-A customer who is signed in gets the language of their account, on the pages and in mails and documents. A visitor gets the
-first of these that wsctl has:
+Whoever is signed in reads the pages in a language of their own. They choose it at the foot of every page, or on the page
+**Sign-in and security** of their account, and have it wherever they sign in. Mails and documents of an account, such as invoices
+and quotes, are in the language of the account, which its **Profile** has: several people can work in one account, each in
+another language. A visitor gets the first of these that wsctl has:
 
 1. the one that they chose on the page, which the browser keeps for a year,
 2. the one that the browser asks for,
@@ -55,8 +57,14 @@ Mail templates are different: each language that you leave alone keeps the text 
 
 ## Names and addresses
 
+Documents and mails name your own address in one line or several, as it is usual where you are, and tell your country to
+readers in another one. If your address is not in Latin letters, **Settings → Company** has a second field for it, **Address
+in Latin letters**: readers of any other language than that of your country get that one, on new invoices too.
+
 A name is one field. People write it as they do, in any script, and with one part or with five. Only for domains do
-registrars want two parts, so wsctl proposes them there and lets the customer correct that.
+registrars want two parts, so wsctl proposes them there and lets the customer correct that. Whoever has an address in Japan
+is asked for the name in kana too, and may leave it empty. The list of customers is in the order of that where there is
+one, and the search finds it, typed in hiragana or in katakana.
 
 An address has the parts that are usual in its country, under the names that people use there, and in their order: a
 prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since

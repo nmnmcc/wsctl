@@ -12,7 +12,7 @@ export const planning = {
     addressHint: "Readable without signing in",
     endAddress: "Revoke address",
     endQuestion: "Revoke the iCal address",
-    endConsequence: "Calendar programs that use it get no more events",
+    endConsequence: "Calendar apps that use it no longer receive events",
     edit: "Edit event",
     views: {
       month: "Month",
@@ -58,12 +58,12 @@ export const planning = {
       quarterly: "Every three months",
       yearly: "Every year",
     },
-    until: "Last time on",
+    until: "Repeats until",
     server: "Server",
     noServer: "None",
     publish: "Publish under “Network status”",
     question: (title: string) => `Delete “${title}”`,
-    consequence: "Gone for everyone, with all repetitions",
+    consequence: "Deleted for everyone, with all repetitions",
   },
   todos: {
     edit: "Edit to-do",
@@ -91,7 +91,7 @@ export const planning = {
     reopen: "Mark as not done",
     tick: (title: string) => `Done: ${title}`,
     question: (title: string) => `Delete “${title}”`,
-    consequence: "Gone for everyone",
+    consequence: "Deleted for everyone",
   },
   notes: {
     edit: "Edit note",
@@ -126,6 +126,6 @@ export const planning = {
     question: (title: string) => `Delete “${title}”`,
     removal: ({ text, ...count }: Count) =>
       plural({ text, ...count }, { one: `Delete ${text} note`, other: `Delete ${text} notes` }),
-    consequence: "Gone for everyone, with all versions",
+    consequence: "Deleted for everyone, with all versions",
   },
 };

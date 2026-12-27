@@ -266,7 +266,7 @@ export const BooksMonth = Html.component({
                     key: handover.id,
                     props: {
                       subject: handover.id,
-                      label: format.day(format.dayOf(handover.handedAt)),
+                      about: format.day(format.dayOf(handover.handedAt)),
                       entries: [
                         {
                           name: "takeBack",

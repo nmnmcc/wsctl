@@ -400,7 +400,7 @@ export const money = Effect.fn("Money.money")(function* (
         dueOn,
         paidOn: status === "paid" || status === "refunded" ? (record.paidOn ?? lastPaid) : null,
         language: owner.language,
-        seller: Issuing.sellerOf(settings),
+        seller: Issuing.sellerOf(settings, owner.language),
         buyer: Issuing.buyerOf(owner),
         subtotal,
         tax1,

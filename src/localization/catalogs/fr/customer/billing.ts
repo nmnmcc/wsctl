@@ -92,7 +92,7 @@ export const billing: CustomerTexts["billing"] = {
       title: "Demander une correction",
       item: "Ligne",
       whole: "Facture entière",
-      billed: (amount: string) => `Montant facturé : ${amount}`,
+      billed: (amount: string) => `Montant facturé : ${amount}`,
       paused: "Rappels et prélèvements suspendus",
       until: (day: string) => `jusqu’au ${day}`,
     },

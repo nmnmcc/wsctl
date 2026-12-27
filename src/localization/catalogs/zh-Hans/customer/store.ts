@@ -24,7 +24,7 @@ export const store: CustomerTexts["store"] = {
   orderOne: (name: string): string => `订购 ${name}`,
   all: "全部",
   name: "名称",
-  category: "类别",
+  category: "分类",
   currency: "货币",
   specifications: "规格",
   trait: (name: string, value: string): string => `${name}：${value}`,

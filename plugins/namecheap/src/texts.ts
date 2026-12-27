@@ -94,7 +94,7 @@ export const texts = Plugin.texts({
       apiUser: { label: "Utilisateur de l’API" },
       account: {
         label: "Compte",
-        hint: "Vide : compte de l’utilisateur de l’API",
+        hint: "Vide : compte de l’utilisateur de l’API",
       },
       clientIp: {
         label: "Adresse IP de ce serveur",

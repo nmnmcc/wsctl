@@ -5,10 +5,10 @@ import { TestClock } from "effect/testing";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import { staffCookie } from "#domain/api/Access";
+import { customerCookie, staffCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { SiteClosingInput } from "#domain/SiteClosings";
-import { CountryCode, Slug } from "#domain/Text";
+import { CountryCode, Email, Slug } from "#domain/Text";
 import { invoicePdf } from "#server/documents/Documents";
 import * as Front from "#server/Front";
 import { Assets } from "#server/http/Assets";
@@ -184,6 +184,18 @@ layer(services)("What visitors find", (test) => {
       assert.include(yield* asked("/?language=ja", "ja"), "Moin</h1>");
       assert.include(yield* asked("/admin/login", "ja"), 'hreflang="ja"');
 
+      // Whoever has another keeps it, and can go over to one on offer.
+      const { token } = yield* World.signUp(
+        { email: Email.make("lena@example.com"), password: Redacted.make("correct horse battery") },
+        { language: "en" },
+      );
+      yield* World.setRules({ language: "de", offeredLanguages: ["fr"] });
+      const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
+      const { text: theirs } = yield* answered("/help", { cookie });
+      assert.include(theirs, '<html lang="en"');
+      for (const name of ["English", "Deutsch", "Français"]) assert.include(theirs, `${name}</`);
+      assert.notInclude(theirs, "日本語");
+
       yield* World.setRules({ language: "de", offeredLanguages: ["de"] });
       assert.notInclude(yield* asked("/", "en"), 'class="languages" aria-label="Sprache"');
     }),
@@ -303,7 +315,7 @@ layer(services)("What visitors find", (test) => {
       assert.include(page.text, "stats.example");
       assert.include(page.text, "Paid orders, without a name");
       assert.include(page.text, "*.chat.example");
-      assert.include(page.text, "Name and e-mail address");
+      assert.include(page.text, "Name and email address");
       assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
       assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
       // On the pages for customers too they could act as staff who are signed in, and read what an address lets into.

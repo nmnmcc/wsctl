@@ -28,6 +28,15 @@ export const newsChoices = ({ messages }: Wording) =>
 export const currencies = (words: Wording, codes: ReadonlyArray<{ readonly code: CurrencyCode }>) =>
   Array.map(codes, ({ code }) => ({ value: code, label: `${words.format.currency(code)} (${code})` }));
 
+/** How a name is read. In Japan everybody is asked for that, and elsewhere only who has said it already. */
+export const ReadingField = <M, Whole extends object>(
+  fields: Fields<M, Whole>,
+  cell: Form.Cell<string | undefined, Whole>,
+  address: { readonly country: string } | null,
+  texts: { readonly label: string; readonly hint: string },
+  said = "",
+) => (said !== "" || address?.country === "JP") && fields.text({ ...cell, value: cell.value ?? "" }, texts);
+
 const Zones = Html.component({
   name: "Zones",
   props: Schema.Struct({}),

@@ -233,7 +233,7 @@ layer(services, {
       yield* find("network status");
       yield* asked(() => page.getByRole("link", { name: "1 setting", exact: true }).click());
       yield* asked(() =>
-        page.getByRole("combobox", { name: "Visibility of the network status" }).selectOption({ label: "Only staff" }),
+        page.getByRole("combobox", { name: "Visibility of the network status" }).selectOption({ label: "Staff only" }),
       );
       // What was changed stays while something else is looked for.
       yield* find("unpaid orders");
@@ -298,20 +298,20 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/numbers"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Debit note", exact: true }).click());
       const form = page.getByRole("dialog");
-      yield* asked(() => form.getByLabel("Begins anew").selectOption({ label: "From 1 each year" }));
-      yield* asked(() => form.getByText("Given twice").first().waitFor());
+      yield* asked(() => form.getByLabel("Numbering").selectOption({ label: "Restarts every year" }));
+      yield* asked(() => form.getByText("Used twice").first().waitFor());
       yield* asked(() => form.getByLabel("Format").fill("D-{NUMBER}-"));
       yield* asked(() => form.getByRole("button", { name: "{YEAR}" }).click());
-      yield* asked(() => form.getByText("Given twice").first().waitFor({ state: "detached" }));
+      yield* asked(() => form.getByText("Used twice").first().waitFor({ state: "detached" }));
       yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.getByRole("row").filter({ hasText: "D-{NUMBER}-{YEAR}" }).waitFor());
 
       // What has no numbers of its own counts with the invoices, and stands in the list all the same.
-      const own = page.getByRole("switch", { name: "Own numbers: Credit note" });
+      const own = page.getByRole("switch", { name: "Separate numbers: Credit note" });
       yield* asked(() => own.click());
-      yield* asked(() => page.getByText("Counted with the invoices").waitFor());
+      yield* asked(() => page.getByText("Numbered with the invoices").waitFor());
       yield* asked(() => own.click());
-      yield* asked(() => page.getByText("Counted with the invoices").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("Numbered with the invoices").waitFor({ state: "detached" }));
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -374,7 +374,7 @@ layer(services, {
       // One passage of two goes back to what comes with wsctl.
       yield* asked(() => page.getByRole("textbox", { name: "Title" }).fill("Good day"));
       yield* press("Save");
-      yield* asked(() => page.getByRole("heading", { name: "Earlier texts" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Earlier versions" }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "Compare with default text" }).click());
       const row = (passage: string) => page.getByRole("row").filter({ hasText: passage });
       yield* asked(() => row("Sundays").getByText("Removed").waitFor());
@@ -449,7 +449,7 @@ layer(services, {
       yield* asked(() => other.locator("main [name=password]").fill(password));
       yield* asked(() => other.locator("main form button[type=submit]").click());
       yield* asked(() => other.getByRole("link", { name: "Recover sign-in" }).click());
-      yield* asked(() => other.getByRole("button", { name: "Ask to be let in" }).click());
+      yield* asked(() => other.getByRole("button", { name: "Request approval" }).click());
       const number = yield* asked(() => other.locator(".waiting-number").innerText());
       yield* asked(() => other.getByRole("rowheader", { name: "Ada" }).waitFor());
       yield* asked(() => other.getByText(`recover ${colleagueEmail}`).waitFor());
@@ -458,19 +458,19 @@ layer(services, {
       // The bell leads there.
       yield* come("/admin/admins");
       yield* asked(() => page.getByRole("button", { name: "Notifications" }).click());
-      yield* asked(() => page.getByRole("link", { name: "Let in Grace Hopper" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Approve sign-in of Grace Hopper" }).click());
       yield* asked(() => page.waitForURL(/\/recovery$/u));
       const main = page.locator("main");
-      yield* asked(() => main.getByText("Waiting to be let in").waitFor());
+      yield* asked(() => main.getByText("Waiting for approval").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => main.locator("label", { hasText: number }).click());
-      yield* asked(() => main.getByRole("button", { name: "Let in", exact: true }).click());
+      yield* asked(() => main.getByRole("button", { name: "Approve", exact: true }).click());
       yield* asked(() => main.getByRole("status").filter({ hasText: "has to be set up again" }).waitFor());
       yield* asked(() => other.waitForURL(/\/admin$/u));
 
       // There is no other step any more, nor anybody who waits.
-      yield* asked(() => main.getByText("Nobody waits").waitFor({ state: "detached" }));
+      yield* asked(() => main.getByText("Nobody waiting").waitFor({ state: "detached" }));
       yield* come("/admin/admins");
       const row = page.getByRole("row", { name: /Grace Hopper/u });
       const without = row.getByRole("cell", { name: "No", exact: true });
@@ -482,14 +482,14 @@ layer(services, {
       yield* asked(() => row.getByRole("cell", { name: "Yes", exact: true }).waitFor());
       yield* asked(() => row.getByRole("link", { name: "Grace Hopper" }).click());
       yield* asked(() => page.locator("main .head").getByRole("button", { name: "Grace Hopper" }).click());
-      yield* asked(() => page.getByRole("link", { name: "Let in", exact: true }).click());
-      yield* asked(() => main.getByText("Nobody waits").waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Approve", exact: true }).click());
+      yield* asked(() => main.getByText("Nobody waiting").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
-      const lesser = main.getByRole("button", { name: "Switch off two-step sign-in" });
+      const lesser = main.getByRole("button", { name: "Turn off two-step sign-in" });
       yield* asked(() => lesser.click());
       yield* asked(() => page.locator("dialog[open]").getByText("the password alone is enough").waitFor());
-      yield* asked(() => page.locator("dialog[open] button", { hasText: "Switch off two-step sign-in" }).click());
+      yield* asked(() => page.locator("dialog[open] button", { hasText: "Turn off two-step sign-in" }).click());
       yield* asked(() => lesser.waitFor({ state: "detached" }));
       yield* come("/admin/admins");
       yield* asked(() => without.waitFor());
@@ -504,7 +504,7 @@ layer(services, {
       const problems = listenTo(page);
       const list = page.locator("section table").last();
       const form = page.locator("dialog[open]");
-      const whom = form.getByLabel("Network or mail domain");
+      const whom = form.getByLabel("Network or email domain");
       const save = asked(() => form.getByRole("button", { name: "Save" }).click());
 
       // One field takes both, letter by letter, and only a network has something closed to it.

@@ -53,7 +53,7 @@ export const texts = Plugin.texts({
     pay: "使用卡片或銀行帳戶付款",
     settings: {
       keepMethods: {
-        label: "儲存付款方式以供續約",
+        label: "儲存付款方式以供續費",
       },
       publishableKey: {
         label: "可發布金鑰",
@@ -85,7 +85,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Stripe",
-    about: "Karten und weitere Zahlungsarten, Verlängerungen über die gespeicherte Karte",
+    about: "Karten und weitere Zahlungsmittel, Verlängerungen über die gespeicherte Karte",
     pay: "Mit Karte oder Bankkonto bezahlen",
     settings: {
       keepMethods: {

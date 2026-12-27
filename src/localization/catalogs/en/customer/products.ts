@@ -23,7 +23,7 @@ export const products = {
   turnOn: "Turn on auto-renewal",
   turnOff: "Turn off auto-renewal",
   /** What follows when several do not renew themselves any more. */
-  turnedOff: "Each ends with the term that is paid for",
+  turnedOff: "Each ends at the end of its paid term",
   domainSettings: "Domain settings",
   /** What a domain costs that is renewed for several years at once. */
   perYears: (price: string, years: string) => `${price} / ${years} years`,

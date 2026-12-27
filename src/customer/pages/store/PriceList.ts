@@ -63,13 +63,13 @@ const Costs = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, currency: Cur
   );
 
 /** What one has with a product in a few words: how much of the first things that its section compares, or what it is for. */
-const inShort = ({ format }: Wording, texts: StoreTexts, { description, group, traits }: Listed): string => {
+const inShort = (texts: StoreTexts, { description, group, traits }: Listed): string => {
   const had = Array.flatMap(group.traits, ({ id, name }) =>
     Option.toArray(
       Option.map(Record.get(traits, id), (value) => (value === null ? name.text : texts.trait(name.text, value.text))),
     ),
   );
-  return Array.isReadonlyArrayNonEmpty(had) ? format.list(Array.take(had, 3)) : beginningOf(description.text);
+  return Array.isReadonlyArrayNonEmpty(had) ? Array.join(Array.take(had, 3), " · ") : beginningOf(description.text);
 };
 
 export const PriceList = <M>(
@@ -93,7 +93,7 @@ export const PriceList = <M>(
         name: store.category,
         cell: ({ group }) => h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
       },
-      { name: store.specifications, cell: (row) => inShort(words, store, row) },
+      { name: store.specifications, cell: (row) => inShort(store, row) },
       {
         name: cycle.monthly,
         isNumber: true,

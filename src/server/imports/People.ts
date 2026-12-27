@@ -177,6 +177,7 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
               record.status === "closed" ? { closesOn: today, erasesOn: null, cause: "other", isMailed: false } : null,
             email,
             name: record.name,
+            reading: record.reading ?? "",
             company: record.company ?? "",
             address: address.value,
             phone: phone.value,

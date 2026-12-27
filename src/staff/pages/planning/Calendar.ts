@@ -5,6 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton, LinkIconButton } from "#components/Button";
+import { CalledByHeading } from "#components/Called";
 import { Check } from "#components/Control";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -176,26 +177,29 @@ export const Calendar = Html.component({
       const first = startOfWeek(from, firstWeekday);
       const weeks = Math.ceil((daysUntil(first, to) + 1) / 7);
       const month = () =>
-        h.table.class("calendar-month").children(
-          h.thead(
-            h.tr(
-              ...Array.makeBy(7, (index) => {
-                const on = addDays(first, index);
-                return h.th.key(on).attr("scope", "col").children(format.weekday(on, "short"));
-              }),
-            ),
-          ),
-          h.tbody(
-            ...Array.makeBy(weeks, (week) =>
-              h.tr.key(`${week}`).children(
+        h.table
+          .class("calendar-month")
+          .onMount(CalledByHeading())
+          .children(
+            h.thead(
+              h.tr(
                 ...Array.makeBy(7, (index) => {
-                  const on = addDays(first, 7 * week + index);
-                  return monthOf(on) === monthOf(day) ? cell(on) : h.td.key(on).class("calendar-beyond");
+                  const on = addDays(first, index);
+                  return h.th.key(on).attr("scope", "col").children(format.weekday(on, "short"));
                 }),
               ),
             ),
-          ),
-        );
+            h.tbody(
+              ...Array.makeBy(weeks, (week) =>
+                h.tr.key(`${week}`).children(
+                  ...Array.makeBy(7, (index) => {
+                    const on = addDays(first, 7 * week + index);
+                    return monthOf(on) === monthOf(day) ? cell(on) : h.td.key(on).class("calendar-beyond");
+                  }),
+                ),
+              ),
+            ),
+          );
 
       const choice = Part(
         h,

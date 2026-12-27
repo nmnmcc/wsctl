@@ -83,7 +83,7 @@ export const connections: StaffTexts["connections"] = {
   endsOn: "Valable jusqu’au",
   validUntil: (day: string) => `Identifiants valables jusqu’au ${day}`,
   replace: "Remplacer",
-  replacing: (secret: string) => `Remplacer : ${secret}`,
+  replacing: (secret: string) => `Remplacer : ${secret}`,
   newSecret: "Nouvelle valeur",
   shared: {
     signing: "Secret de signature",

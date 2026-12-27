@@ -4,7 +4,7 @@ description: How pages, mails, invoices and quotes get your colour, your logo, y
 order: 7.5
 ---
 
-Customers should see your company, not the program that it uses. What makes the difference is in **Settings → Look**.
+Customers should see your company, not the program that it uses. What makes the difference is in **Settings → Branding**.
 
 ## Colour, shades and corners
 
@@ -20,13 +20,13 @@ time of a maintenance, are shown beside their forms in the same way.
 
 ## Logos, icon and typeface
 
-| File                            | Where it is seen                                                       | Types          |
-| ------------------------------- | ---------------------------------------------------------------------- | -------------- |
-| **Logo**                        | At the top of the pages, in the place of your name                     | SVG, PNG, JPEG |
-| **Logo on dark pages**          | The same place, for whoever reads light text on a dark page            | SVG, PNG, JPEG |
-| **Logo in mails and documents** | At the top of mails, invoices and quotes                               | PNG, JPEG      |
-| **Icon**                        | In the tab of the browser, and on the telephone of who keeps the pages | SVG, PNG       |
-| **Typeface**                    | All pages                                                              | WOFF2          |
+| File                             | Where it is seen                                                       | Types          |
+| -------------------------------- | ---------------------------------------------------------------------- | -------------- |
+| **Logo**                         | At the top of the pages, in the place of your name                     | SVG, PNG, JPEG |
+| **Logo on dark pages**           | The same place, for whoever reads light text on a dark page            | SVG, PNG, JPEG |
+| **Logo in emails and documents** | At the top of mails, invoices and quotes                               | PNG, JPEG      |
+| **Icon**                         | In the tab of the browser, and on the telephone of who keeps the pages | SVG, PNG       |
+| **Typeface**                     | All pages                                                              | WOFF2          |
 
 None of them is necessary. Without a logo your name stands there, and the icon is its first letter in your colour. A file has at
 most one megabyte. The logo is shown up to 40 pixels high, so a PNG should have at least 80.
@@ -42,7 +42,7 @@ The files are in the [directory for attachments](configuration.md), and belong i
 
 ## A style sheet of your own
 
-If that is not enough, your **Own style sheet** takes CSS. It is served by your installation as a file of its own, and comes after
+If that is not enough, your **Custom style sheet** takes CSS. It is served by your installation as a file of its own, and comes after
 everything else, so it has the last word without `!important`. The colours and fonts are custom properties such as
 `--main`, which you can read and set. The names of the classes are no promise: an update may
 change them, so look at your pages after one.
@@ -67,7 +67,7 @@ These stand around every page:
   If you have no other website, write the text as a [help article](content.md#articles) and enter `/help/terms`, or whatever
   the end of its address is. Whoever follows it reads the article in their own language.
 - **Social accounts**: each shows as the sign of its network.
-- **Text at the foot** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
+- **Footer text** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
   what it is, letters.
 
 The start page is what visitors see first who are not signed in. Drag its parts into the order that you want: your headline and text,
@@ -145,7 +145,7 @@ order, and wsctl turns it down otherwise. A text that depends on a number is the
 has, such as "1 year" and "2 years".
 
 The page has two languages beside each other: the default one of your company and another. Whoever changes a text writes it in
-all languages at once, and an empty field keeps the default text. Besides **Own** there are views for texts that lack your words in one
+all languages at once, and an empty field keeps the default text. Besides **Custom** there are views for texts that lack your words in one
 of the two languages, for those whose default text has changed since you wrote yours, as an update of wsctl can do, and
 for those whose places no longer match.
 
@@ -192,8 +192,7 @@ Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, whic
 
 A **Third-party script**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it,
 and the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else.
-If it writes styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Pass on name
-and e-mail address**, a chat can greet customers by name: its code finds the name in
+If it writes styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Pass on name and email address**, a chat can greet customers by name: its code finds the name in
 `document.currentScript.dataset.wsctlName` and the e-mail address of the account in
 `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
 
@@ -242,17 +241,17 @@ every page has your name, address, tax number, number in the trade register and 
   countries of Central and South America, and A4 for all others.
 - **Width of the logo** in millimetres. The logo is the one for mails and documents, or that of the pages if it is no SVG.
   It is made narrower if it would be higher than 25 mm. Without a logo your name stands there.
-- **Text at the top**, on the first page beside the logo. Without one the address of your installation and your e-mail
+- **Header text**, on the first page beside the logo. Without one the address of your installation and your e-mail
   address stand there.
-- **Text at the foot** of every page, below your tax number. Many countries want the court of registration or the
+- **Footer text** of every page, below your tax number. Many countries want the court of registration or the
   directors on the letters of a company. That belongs there.
 - **Bank account on documents**: as long as something is to be paid, an invoice says beside its total where to send the money
   and what to write on the transfer, with a QR code for the apps of banks if it is in euros. Corrections and statements say it at
   their foot. The account is the one of [bank transfers](integrations.md#bank-transfer). Whoever has chosen another way to pay,
   or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company**: that one is
   always named.
-- **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
-- **PDF attached to mails**, or only a link to the page.
+- **File name**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
+- **PDF attached to emails**, or only a link to the page.
 
 Each text can be written in several languages, and the document takes the one it is written in. Whatever you change here
 shows on all documents, also on those of the past, since wsctl keeps what an invoice says and draws it when somebody asks

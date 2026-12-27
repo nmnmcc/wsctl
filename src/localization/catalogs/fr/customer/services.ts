@@ -18,7 +18,7 @@ export const services: CustomerTexts["services"] = {
     backups: "Sauvegardes",
     usage: "Utilisation",
     access: "Accès",
-    plan: "Offre",
+    plan: "Formule",
   },
   service: {
     visit: "Ouvrir le site",
@@ -79,7 +79,7 @@ export const services: CustomerTexts["services"] = {
         many: `${n.text} boîtes aux lettres, ${used}`,
         other: `${n.text} boîtes aux lettres, ${used}`,
       }),
-    changePlan: "Changer d’offre",
+    changePlan: "Changer de formule",
     show: "Afficher",
     open: "Ouvrir",
     check: "Vérifier",
@@ -122,6 +122,7 @@ export const services: CustomerTexts["services"] = {
   },
   passes: {
     title: "Accès temporaire",
+    none: "Aucun accès temporaire",
     email: "Adresse e-mail",
     hint: "Ouvre tout le panneau de contrôle ; ce qui y est créé reste",
     duration: "Durée",
@@ -271,14 +272,14 @@ export const services: CustomerTexts["services"] = {
   plan: {
     difference: "Différence",
     unchanged: "Aucune modification",
-    newPlan: (period: string) => `Nouvelle offre, ${period}`,
-    unused: "Ancienne offre, non utilisée",
+    newPlan: (period: string) => `Nouvelle formule, ${period}`,
+    unused: "Ancienne formule, non utilisée",
     price: "Nouveau prix",
     invoice: "Facture",
     credit: "Crédit",
     from: (day: string, cycle: string) => `${cycle} à partir du ${day}`,
     apply: "Modifier",
-    changed: "Offre modifiée",
+    changed: "Formule modifiée",
     oncePaid: "Effectif dès le paiement",
   },
 };

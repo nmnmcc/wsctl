@@ -3,7 +3,8 @@ import { Array, Effect, Option, Struct } from "effect";
 
 import { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
-import { areaOf } from "#domain/Places";
+import type { Language } from "#domain/Language";
+import { areaOf, inOneLine } from "#domain/Places";
 import { onlyRegistrant } from "#domain/Registrant";
 import { CountryCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
@@ -11,7 +12,7 @@ import { Database } from "#server/database/Database";
 import * as Management from "#server/Management";
 import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { placeOf, readAddress, verifyArea } from "#server/Places";
+import { companyLines, placeOf, readAddress, verifyArea } from "#server/Places";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -60,6 +61,24 @@ describe("The area of an address", () => {
       areaOf(address, placeOf(address.country)),
     );
     assert.deepStrictEqual(areas, ["東京都", "Tokyo", "CA", ""]);
+  });
+});
+
+describe("The postcode", () => {
+  it("has the name that people of a country have for it", () => {
+    const names = Array.map(["BR", "US", "IN", "DE"], (code) => placeOf(CountryCode.make(code)).names.postcode);
+    assert.deepStrictEqual(names, ["cep", "zip", "pin", "postal"]);
+  });
+});
+
+describe("The address of the company", () => {
+  it("is in Latin letters for readers of other languages than that of its place, if it was written so", () => {
+    const abroad = { ...tokyo("13"), locality: "Chiyoda-ku", lines: ["1-1-1 Marunouchi"] };
+    const linesFor = (language: Language, companyAddressAbroad: Address | null) =>
+      inOneLine(companyLines({ companyAddress: tokyo("13"), companyAddressAbroad }, language));
+    assert.strictEqual(linesFor("ja", abroad), "〒100-0005 東京都千代田区丸の内1-1-1");
+    assert.strictEqual(linesFor("de", null), "〒100-0005 東京都千代田区丸の内1-1-1");
+    assert.strictEqual(linesFor("de", abroad), "1-1-1 Marunouchi, Chiyoda-ku, Tokyo, 100-0005");
   });
 });
 

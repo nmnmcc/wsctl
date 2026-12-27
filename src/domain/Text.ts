@@ -9,6 +9,7 @@
 import { Array, DateTime, Option, pipe, Schema, SchemaTransformation, String } from "effect";
 import punycode from "punycode/punycode.js";
 
+import type { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { normalized } from "./Unicode.ts";
 
@@ -31,10 +32,38 @@ export const OptionalLine = Schema.String.pipe(Schema.decode(cleaned)).check(
   single,
 );
 
+const half = (text: string): string => String.trim(normalized("NFKC")(text));
+
+/** Each letter of hiragana stands as far before the same one of katakana in Unicode. */
+const kanaApart = 0x60;
+const inKatakana = (text: string): string =>
+  Array.join(
+    Array.map(Array.fromIterable(text), (letter) =>
+      /[ぁ-ゖ]/u.test(letter)
+        ? Option.match(String.codePointAt(0)(letter), {
+            onNone: () => letter,
+            onSome: (code) => globalThis.String.fromCodePoint(code + kanaApart),
+          })
+        : letter,
+    ),
+    "",
+  );
+
+/**
+ * How a name is read, as people in Japan write it beside the name, whose characters do not tell it. It is kept in katakana,
+ * and may be typed in hiragana or in half its width.
+ */
+export const Reading = Schema.String.pipe(
+  Schema.decode(
+    SchemaTransformation.transform<string, string>({
+      decode: (text) => inKatakana(half(text)),
+      encode: (text) => text,
+    }),
+  ),
+).check(wellFormed, Schema.isMaxLength(200), single);
+
 /** One line that is not empty, such as a name or a subject. */
 export const Line = OptionalLine.check(Schema.isNonEmpty());
-
-const half = (text: string): string => String.trim(normalized("NFKC")(text));
 
 /** What is a code rather than prose, however wide its characters were typed. */
 export const Code = Schema.String.pipe(
@@ -301,16 +330,35 @@ const scripts: ReadonlyArray<readonly [RegExp, NameLanguage]> = [
   [/[çéèêëàâîïôûœ]/u, "fr"],
 ];
 
-/** The language that a name is most likely in, for people to correct. Nothing for one in letters a to z, or if nothing tells. */
-export const likelyLanguage = (name: HostName): NameLanguage | null => {
+/** What each language of wsctl is written with beside the letters a to z. Several of them share letters. */
+const letters: Readonly<Record<Language, readonly [RegExp, NameLanguage]>> = {
+  en: [/[^\s\S]/u, "en"],
+  de: [/[äöüß]/u, "de"],
+  fr: [/[àâæçéèêëîïôœùû]/u, "fr"],
+  "pt-BR": [/[áàâãçéêíóôõú]/u, "pt"],
+  ja: [/[\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Han}]/u, "ja"],
+  "zh-Hans": [/\p{Script_Extensions=Han}/u, "zh"],
+  "zh-Hant": [/\p{Script_Extensions=Han}/u, "zh"],
+};
+
+/**
+ * The language that a name is most likely in, for people to correct: that of
+ * whoever asks if it is written with all of its letters, as 日本語 is Japanese
+ * for one reader and Chinese for another. Nothing for a name in letters a to z,
+ * or if nothing tells.
+ */
+export const likelyLanguage = (name: HostName, reader: Language): NameLanguage | null => {
+  if (!isInternational(name)) return null;
   const written = punycode.toUnicode(name);
-  return isInternational(name)
-    ? pipe(
-        Array.findFirst(scripts, ([letters]) => letters.test(written)),
-        Option.map(([, language]) => language),
+  const beyond = Array.fromIterable(String.replaceAll(/[a-z\d.-]/gu, "")(written));
+  const [own, language] = letters[reader];
+  return Array.every(beyond, (letter) => own.test(letter))
+    ? language
+    : pipe(
+        Array.findFirst(scripts, ([some]) => some.test(written)),
+        Option.map(([, one]) => one),
         Option.getOrNull,
-      )
-    : null;
+      );
 };
 
 /** A domain extension with its dot, such as `.co.uk`, in ASCII form. It may be typed without the dot. */

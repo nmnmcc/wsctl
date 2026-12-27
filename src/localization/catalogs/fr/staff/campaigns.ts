@@ -30,9 +30,9 @@ export const campaigns: StaffTexts["campaigns"] = {
   addField: "Ajouter une condition de champ",
   field: "Champ",
   fieldIs: "Valeur",
-  fieldsHint: "Vide : toute valeur",
+  fieldsHint: "Vide : toute valeur",
   filledIn: "renseigné",
-  quantityHint: "0 à 0 : clients n’en ayant aucun",
+  quantityHint: "0 à 0 : clients n’en ayant aucun",
   atLeast: "Au moins",
   atMost: "Au plus",
   noLimit: "sans limite",
@@ -50,7 +50,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   minutes: "Minutes entre les lots",
   failureLimit: "Seuil d’échecs",
   failureHint: "Mise en pause dès que cette part des e-mails n’arrive pas",
-  overLimit: (failed: string, of: string, limit: string) => `${failed} e-mails sur ${of} en échec ; seuil ${limit}`,
+  overLimit: (failed: string, of: string, limit: string) => `${failed} e-mails sur ${of} en échec ; seuil ${limit}`,
   matching: "Correspondants",
   excluded: "Exclus",
   leaveOut: "Exclure",
@@ -65,7 +65,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   text: "Texte en",
   duration: "Durée",
   at: "Début",
-  atHint: "Vide : dans 2 minutes, annulable d’ici là",
+  atHint: "Vide : dans 2 minutes, annulable d’ici là",
   send: (count: Count) =>
     plural(count, {
       one: `Envoyer ${count.text} e-mail`,
@@ -75,9 +75,9 @@ export const campaigns: StaffTexts["campaigns"] = {
   inPortion: "Lot",
   portionOf: (number: string, count: Count) =>
     plural(count, {
-      one: `Lot ${number} : ${count.text} e-mail`,
-      many: `Lot ${number} : ${count.text} d’e-mails`,
-      other: `Lot ${number} : ${count.text} e-mails`,
+      one: `Lot ${number} : ${count.text} e-mail`,
+      many: `Lot ${number} : ${count.text} d’e-mails`,
+      other: `Lot ${number} : ${count.text} e-mails`,
     }),
   steps: {
     withdraw: "Repasser en brouillon",
@@ -87,7 +87,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     retry: "Renvoyer les e-mails en échec",
   },
   cancelQuestion: "Arrêter la campagne avant la fin",
-  cancelConsequence: "Aucun e-mail aux destinataires restants ; action définitive",
+  cancelConsequence: "Aucun e-mail aux destinataires restants ; action définitive",
   progress: "Avancement",
   receipts: {
     waiting: "En attente",
@@ -105,7 +105,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   mail: "E-mail",
   copy: "Dupliquer",
   question: (name: string) => `Supprimer ${name}`,
-  consequence: "Liste des destinataires supprimée ; les e-mails envoyés restent dans le journal",
+  consequence: "Liste des destinataires supprimée ; les e-mails envoyés restent dans le journal",
   followUps: {
     add: "Nouveau message de suivi",
     enabled: "Activé",
@@ -161,6 +161,6 @@ export const campaigns: StaffTexts["campaigns"] = {
       }),
     further: (count: Count) =>
       plural(count, { one: `${count.text} de plus`, many: `${count.text} de plus`, other: `${count.text} de plus` }),
-    consequence: "Plus aucun envoi ; les e-mails envoyés restent dans le journal",
+    consequence: "Plus aucun envoi ; les e-mails envoyés restent dans le journal",
   },
 };

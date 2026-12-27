@@ -32,7 +32,18 @@ import { NextNumber } from "./Numbering.ts";
 import { Problem } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Terms } from "./Terms.ts";
-import { Body, CountryCode, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import {
+  Body,
+  CountryCode,
+  CurrencyCode,
+  Email,
+  HostName,
+  Line,
+  Notes,
+  OptionalCode,
+  OptionalLine,
+  Reading,
+} from "./Text.ts";
 import {
   AccountMailKind,
   CustomerStatus,
@@ -242,6 +253,8 @@ export const columnsFor = (writing: Writing) => {
       /** Where everything about the account is sent. */
       email: Email,
       name: Line,
+      /** How the name is read, for customers in Japan. */
+      reading: maybe(Reading),
       company: maybe(OptionalLine),
       ...address,
       phone: maybe(OptionalLine),

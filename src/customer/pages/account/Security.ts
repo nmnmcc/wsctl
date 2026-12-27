@@ -31,6 +31,7 @@ import * as Entrance from "#entrance/Security";
 import { make as makeSheets } from "#entrance/Sheets";
 
 import { commands, CustomerClient, queries } from "../../Client.ts";
+import { EditSelf } from "../../OwnLanguage.ts";
 import { CustomerRoute, type SecurityPart } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -41,11 +42,6 @@ class GetSelf extends UiHttpApi.QueryService<GetSelf>()("customer/GetSelf", {
   ...queries,
   group,
   endpoint: "get",
-}) {}
-class EditSelf extends UiHttpApi.CommandService<EditSelf>()("customer/EditSelf", {
-  ...commands,
-  group,
-  endpoint: "edit",
 }) {}
 class GetPhonePin extends UiHttpApi.QueryService<GetPhonePin>()("customer/GetPhonePin", {
   ...queries,
@@ -242,6 +238,8 @@ const RemovalButton = Action.make("RemovalButton", Schema.Null, { command: Remov
 
 const Message = UiSchema.TaggedEnum({
   Finished: {},
+  /** They are called otherwise, or read another language. */
+  Renamed: {},
   Opened: { part: SignInPart },
   Renewed: {},
   Removed: {},
@@ -283,6 +281,8 @@ export const Security = Html.component({
     init: () => ({ pins: 0 }),
     update: {
       Finished: ($) => $.run(address.push().pipe(Command.asNoop)),
+      // The name and the texts of every page came with the first one.
+      Renamed: ($) => $.run(Leave.make({ to: back }).pipe(Command.asNoop)),
       Opened: ($, { part }) => $.run(address.push({ search: { edit: part } }).pipe(Command.asNoop)),
       Renewed: ({ model }) => ({ pins: model.pins + 1 }),
       Removed: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
@@ -290,10 +290,10 @@ export const Security = Html.component({
     },
     view: (h, { pins }) => {
       const { texts, visit, words } = h.reads;
-      const { applications: programs, email, identities, person: own, phonePin, profile } = texts.account;
+      const { applications: programs, email, identities, person: own, phonePin } = texts.account;
       const { format, messages } = words;
       const { edit } = h.props.route.search;
-      const { mail, password, ways } = messages.entrance.security;
+      const { mail, ways } = messages.entrance.security;
 
       const person = (self: UserProfile) =>
         Part(
@@ -301,12 +301,13 @@ export const Security = Html.component({
           { title: own.title },
           PersonForm(h, {
             props: { subject: null, initial: filled(self) },
+            onEmit: { Sent: () => Message.Renamed() },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.text(fields.cell("name"), { label: own.name, autocomplete: "name" }),
                 fields.select(fields.cell("language"), {
-                  label: profile.language,
+                  label: own.language,
                   hint: own.languageHint,
                   options: languagesFor(visit.site, self.language),
                 }),
@@ -380,7 +381,7 @@ export const Security = Html.component({
             ...(mailCodes === true ? { doubt: { question: mail.question, consequence: mail.consequence } } : {}),
           },
         }),
-        change: Entrance.ChangeLink(h, password.change, email.title, linkTo("email")),
+        change: Entrance.ChangeLink(h, words, email.title, linkTo("email")),
       });
 
       const connectedTo = (onlyWay: SignInView["onlyWay"], { email: theirs, lastUsedAt, name, slug }: IdentityView) => {

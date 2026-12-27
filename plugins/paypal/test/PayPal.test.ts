@@ -747,6 +747,7 @@ layer(database())("Disputes at PayPal", (it) => {
         reference: "PP-D-1",
         amount: money(123_45, "USD", 2),
         reason: "MERCHANDISE_OR_SERVICE_NOT_RECEIVED",
+        cause: "not_received",
         state: "answer",
         dueBy: DateTime.makeUnsafe("2026-11-12T10:00:00.000Z"),
         fee: null,

@@ -70,7 +70,7 @@ export const document: Messages["document"] = {
   balance: "Noch zu zahlen",
   payments: "Zahlungen",
   day: "Datum",
-  method: "Zahlungsart",
+  method: "Zahlungsmittel",
   moved: (kind, way) => `${kind} (${way})`,
   ticked: "Ja",
   field: naming("de"),
@@ -78,7 +78,7 @@ export const document: Messages["document"] = {
   notes: "Anmerkungen",
   payTo: "Zahlbar an",
   transfer: {
-    holder: "Kontoinhaber",
+    holder: "Kontoinhaber/-in",
     iban: "IBAN",
     account: "Kontonummer",
     bank: "Bank",

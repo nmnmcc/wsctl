@@ -1,4 +1,4 @@
-/** Rules for tickets: how staff say what they are about, try them, put them in order and have them rest. */
+/** Ticket rules: how staff say what they are about, try them, put them in order and have them rest. */
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Struct } from "effect";
 
@@ -10,7 +10,7 @@ import { at, Office, services } from "./walk.ts";
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
-})("Rules for tickets", (it) => {
+})("Ticket rules", (it) => {
   it.effect("are made on a page that tries them, and put in order in the list", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -50,11 +50,11 @@ layer(services, {
 
       // It is tried before anybody saves it.
       yield* press("Try");
-      yield* asked(() => page.getByText("Mails", { exact: true }).waitFor());
+      yield* asked(() => page.getByText("Emails", { exact: true }).waitFor());
       assert.lengthOf(yield* rules, 1);
 
       yield* press("Save");
-      yield* asked(() => page.getByRole("heading", { level: 1, name: "Rules for tickets" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Ticket rules" }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "Long wait" }).waitFor());
       const [, made] = yield* rules;
       assert.deepStrictEqual<unknown>(made?.conditions, {
@@ -87,7 +87,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       yield* press("Delete");
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: "Rules for tickets" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Ticket rules" }).waitFor());
       assert.deepStrictEqual(Array.map(yield* rules, Struct.get("name")), [first]);
       assert.deepStrictEqual(problems, []);
     }),

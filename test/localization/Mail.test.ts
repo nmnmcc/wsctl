@@ -75,6 +75,15 @@ describe("The templates of mails", () => {
     }
   });
 
+  it("speak of a payment that is due only where there is something to pay", () => {
+    for (const { at, draft, language, name } of all) {
+      const isAboutMoney = Array.some(["balance", "deposit", "total"] as const, (fact) =>
+        Array.contains<Variable>(facts[name], fact),
+      );
+      if (!isAboutMoney) assert.notInclude(draft.body, catalogs[language].document.dueOn, at);
+    }
+  });
+
   it("say nothing of what is not there", () => {
     for (const { at, draft, name } of all) {
       const left = Record.map(marks, (mark, variable) => (Array.contains(optional(name), variable) ? "" : mark));

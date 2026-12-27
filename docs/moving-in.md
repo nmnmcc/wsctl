@@ -20,7 +20,7 @@ An import
 - is done **at once or not at all**, in one transaction,
 - **never changes what is there**. A record that came before stays as it is here, whatever the files say of it now,
 - **tells nobody**. It sends no mail and no notification, writes no invoice, and calls no panel and no registrar. A ticket whose
-  time to answer is over under **Settings → Support → Close silent tickets** is closed here at once, and the trial says so of each,
+  time to answer is over under **Settings → Support → Close inactive tickets** is closed here at once, and the trial says so of each,
 - says of **every record** what became of it.
 
 **Until wsctl is 1.0.0, no update promises to keep your data.** A new version may want an empty database. So keep the files of
@@ -99,6 +99,7 @@ is not as `yes` or `no`. The [plan](#the-plan) can say otherwise.
 | Column                                                                                                                            | What it is                                                                                                    |
 | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **`id`**, **`email`**, **`name`**                                                                                                 | Every customer has them. A name is one field, with the given name and the family name in their order          |
+| `reading`                                                                                                                         | How the name is read, in kana, for customers in Japan                                                         |
 | `company`, `taxId`, `phone`                                                                                                       | A telephone number without the code of its country is read as one of the country of the address               |
 | `address1` to `address3`, `district`, `city`, `area`, `postcode`, `country`                                                       | The country is a code of ISO 3166 such as `DE`. The area is a code or a name                                  |
 | `currency`                                                                                                                        | A currency that you have here. Without it, the one of the company                                             |
@@ -246,7 +247,7 @@ in the plan. Then their services, domains, invoices, tickets and credit from the
 about them there becomes a note. The account itself stays as it is, with its name, its address and its password.
 
 That can only be said of an account whose owner has [shown that the address is theirs](security.md#whose-an-address-is), since
-anybody could have signed up with the address of a customer of yours. Until then the page says **E-mail address not confirmed**.
+anybody could have signed up with the address of a customer of yours. Until then the page says **Email address not confirmed**.
 
 ## Passwords
 

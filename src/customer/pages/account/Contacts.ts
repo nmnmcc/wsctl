@@ -242,7 +242,7 @@ export const Contacts = Html.component({
               key: contact.id,
               props: {
                 subject: contact.id,
-                label: name,
+                about: name,
                 entries: [
                   contact.isChangeable && {
                     label: common.edit,

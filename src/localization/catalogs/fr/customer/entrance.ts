@@ -82,8 +82,8 @@ export const entrance: CustomerTexts["entrance"] = {
     by: "Réponse jusqu’au",
     agree: "Accepter",
     decline: "Refuser",
-    agreed: "Accepté ; les e-mails arrivent désormais",
-    declined: "Refusé ; aucun e-mail n’est redirigé",
+    agreed: "Accepté ; les e-mails arrivent désormais",
+    declined: "Refusé ; aucun e-mail n’est redirigé",
   },
   unsubscribe: {
     others: "Autres e-mails",

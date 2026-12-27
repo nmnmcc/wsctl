@@ -357,7 +357,7 @@ export const rule: Messages["rule"] = {
   server_full: "没有可容纳此服务的服务器",
   totp_wrong: "验证码错误或已使用",
   upgrade_not_offered: "服务不提供此变更",
-  upgrade_paid_ahead: "已付金额高于此套餐价格；只能在周期结束时变更",
+  upgrade_paid_ahead: "已付金额高于此方案价格；只能在周期结束时变更",
   usage_price_missing: "有阶梯缺少默认货币的价格",
   view_for_others: "为他人创建视图需要更改设置的权限",
   not_for_assignee: "该同事无权查看",

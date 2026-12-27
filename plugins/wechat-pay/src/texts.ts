@@ -88,9 +88,9 @@ export const texts = Plugin.texts({
     customers: {
       scan: "Scan the code with WeChat.",
       elsewhere:
-        "Scan the code with WeChat on another device, or open this page on a computer and scan it with your telephone.",
+        "Scan the code with WeChat on another device, or open this page on a computer and scan it with your phone.",
       inWeChat:
-        "To pay with WeChat Pay, open this page in the browser of your telephone: tap ··· at the top right and choose to open it in the browser.",
+        "To pay with WeChat Pay, open this page in the browser of your phone: tap ··· at the top right and choose to open it in the browser.",
     },
   },
   "zh-Hans": {
@@ -137,7 +137,7 @@ export const texts = Plugin.texts({
           },
           currency: {
             label: "标价货币",
-            hint: "商户号的定价币种",
+            hint: "商户号的定价货币",
           },
           merchantCategoryCode: { label: "商户类别码（MCC）", hint: "4 位数字" },
           h5: {
@@ -196,7 +196,7 @@ export const texts = Plugin.texts({
           },
           currency: {
             label: "標價貨幣",
-            hint: "商戶號的定價幣別",
+            hint: "商戶號的定價貨幣",
           },
           merchantCategoryCode: { label: "商戶類別碼（MCC）", hint: "4 位數字" },
           h5: {

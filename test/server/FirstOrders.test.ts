@@ -36,6 +36,7 @@ const here = Effect.provideService(Actor, { _tag: "Guest", ip: "198.51.100.7" } 
 
 const account: FirstAccount = {
   name: "Mia Journey",
+  reading: "",
   company: "",
   address,
   phone,
