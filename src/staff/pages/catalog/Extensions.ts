@@ -22,10 +22,11 @@ import type { Yearly } from "#domain/Costs";
 import type { ExtensionEntry, UnsoldExtension } from "#domain/ExtensionPrices";
 import { SomeExtensions } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
+import { addressIn } from "#domain/Site";
 import type { Extension } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { type ExtensionsShown, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -297,6 +298,15 @@ export const Extensions = Html.component({
                 Opening(h, { props: { ...add, needs: "catalog.change" } }),
                 LinkButton(h, { label: titles.ExtensionCosts, href: StaffRoute.ExtensionCosts.href() }),
                 LinkButton(h, { label: titles.ExtensionCategories, href: StaffRoute.ExtensionCategories.href() }),
+                LinkButton(h, {
+                  label: texts.reports.exports.export,
+                  icon: "download",
+                  look: "side",
+                  href: addressIn(
+                    visit.site,
+                    addresses.catalog.extensionsFile({ query: Struct.pick(search, ["currency", "years"]) }),
+                  ),
+                }).attrs({ rel: "external", download: "" }),
               ],
             }),
             Front(h, {

@@ -4,31 +4,35 @@
  * that its prices can follow once a registrar asks something else.
  */
 import { and, count, desc, eq, ilike, inArray, isNull, lt, max, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, Predicate, Record, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type Asked, Kind, marginOf, mostUsed, type PriceRule, stepsOf, type Yearly } from "#domain/Costs";
 import { NotFound } from "#domain/Errors";
-import type {
-  CostChange,
-  CostChangeFilter,
-  CostState,
-  ExtensionEntry,
-  ExtensionLook,
-  ExtensionOffers,
-  ExtensionPricing,
-  PriceProposal,
-  UnsoldExtension,
+import {
+  type CostChange,
+  type CostChangeFilter,
+  type CostState,
+  type ExtensionEntry,
+  type ExtensionLook,
+  type ExtensionOffers,
+  type ExtensionPricing,
+  type PriceProposal,
+  type UnsoldExtension,
+  ExtensionColumn,
 } from "#domain/ExtensionPrices";
 import { type ExtensionStarts, overYears, type WantedExtensions } from "#domain/Extensions";
 import type { RegistrarName } from "#domain/Modules";
 import { convert } from "#domain/Money";
 import { type OwnAmount, worth } from "#domain/OwnAmount";
 import { pageOf, size } from "#domain/Page";
+import type { Cell } from "#domain/Reports";
+import { companyCountry } from "#domain/Settings";
 import type { CurrencyCode, Extension } from "#domain/Text";
 import { type DomainExtra, LiveDomainStatus } from "#domain/Vocabulary";
 
 import * as Costs from "./Costs.ts";
+import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last } from "./database/Position.ts";
@@ -36,8 +40,10 @@ import { costChanges, domainExtras, domains, registrarCosts, tldPrices, tlds } f
 import { containing } from "./database/Search.ts";
 import * as Extensions from "./Extensions.ts";
 import { refuse } from "./Ledger.ts";
-import { audit, operation } from "./Operation.ts";
+import * as Modules from "./Modules.ts";
+import { audit, Office, operation } from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
+import { type Reads, wordingFor } from "./Wording.ts";
 
 /** What is needed to compare costs with prices. */
 const books = Effect.gen(function* () {
@@ -267,6 +273,46 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
       extras: { idProtection: had("idProtection"), records: had("records"), forwards: had("forwards") },
     };
   });
+});
+
+/** The same as a file for the spreadsheet of whoever asks. */
+export const file = Effect.fn("ExtensionPrices.file")(function* (look: ExtensionLook, reader: Omit<Reads, "region">) {
+  const { settings, today } = yield* Office;
+  const wording = wordingFor({ ...reader, region: companyCountry(settings) }, settings);
+  const { code, decimals } = yield* Currencies.chosen(look.currency);
+  const money = (amount: Amount.Amount | null): Cell =>
+    amount === null ? { _tag: "Nothing" } : { _tag: "Money", value: { amount, currency: { code, decimals } } };
+  const { years = 1 } = look;
+  const rows = Array.map(yield* list(look), (entry) => {
+    const { costs, extension, margins, prices, registrar } = entry;
+    const cells: Readonly<Record<ExtensionColumn, Cell>> = {
+      extension: { _tag: "Text", value: wording.format.host(extension) },
+      registrar: registrar === null ? { _tag: "Nothing" } : { _tag: "Registrar", value: registrar },
+      years: { _tag: "Count", value: years },
+      currency: { _tag: "Text", value: code },
+      registerCost: money(costs.register),
+      registerPrice: money(prices.register),
+      registerMargin: money(margins.register),
+      renewCost: money(costs.renew),
+      renewPrice: money(prices.renew),
+      renewMargin: money(margins.renew),
+      transferCost: money(costs.transfer),
+      transferPrice: money(prices.transfer),
+      transferMargin: money(margins.transfer),
+      domainsHeld: { _tag: "Count", value: entry.domains },
+    };
+    return Array.map(ExtensionColumn.literals, (column) => cells[column]);
+  });
+  return {
+    name: `extensions ${today}.csv`,
+    type: "text/csv; charset=utf-8",
+    content: encode(
+      Array.map(ExtensionColumn.literals, (column) => wording.messages.report.column[column]),
+      Stream.fromIterable(rows),
+      wording,
+      yield* Modules.named,
+    ),
+  };
 });
 
 /** What is known about the costs of extensions, and the taxes that prices contain. */

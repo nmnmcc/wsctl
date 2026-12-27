@@ -1,6 +1,6 @@
 /** Everything that is on sale, for staff who edit it. Each thing is read and saved as a whole, with its prices. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { ProductCommissionChoice } from "../Affiliates.ts";
 import { CatalogChoices } from "../Catalog.ts";
@@ -72,6 +72,7 @@ import { TranslationView } from "../Translations.ts";
 import { SoldProductStatus } from "../Vocabulary.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const error = [Refused, NotFound];
 const group = { id: ProductGroupId };
 const product = { id: ProductId };
@@ -395,6 +396,11 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: Schema.Array(ExtensionEntry),
       error,
     }),
+    /**
+     * The same as a file for a spreadsheet, a row for each extension with what a registration, a renewal and a transfer
+     * cost, what customers pay for them, and what is left.
+     */
+    HttpApiEndpoint.get("extensionsFile", "/extension-file", { query: ExtensionLook, success: csv, error }),
     /** Begins to sell domains with an extension. */
     HttpApiEndpoint.post("addExtension", "/extensions", { payload: ExtensionInput, error }).annotate(
       NeedsOfStaff,

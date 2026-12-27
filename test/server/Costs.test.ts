@@ -1,10 +1,10 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Ref, Struct } from "effect";
+import { Array, Effect, Option, Ref, Stream, String, Struct } from "effect";
 
 import { dollars, priceList } from "#demo/Registry";
 import { Amount } from "#domain/Amount";
 import { Markup, type PriceRule } from "#domain/Costs";
-import type { CostChangeFilter, ExtensionPricing } from "#domain/ExtensionPrices";
+import type { CostChangeFilter, ExtensionLook, ExtensionPricing } from "#domain/ExtensionPrices";
 import type { ExtensionStart } from "#domain/Extensions";
 import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
@@ -215,6 +215,22 @@ layer(World.layer, { buildPerTest: true })("A rule for prices", (test) => {
         costs: { register: 850 + 1180, transfer: null, renew: 2 * 1180, redemption: 7000 },
         prices: { register: 1095 + 1495, transfer: null, renew: 2 * 1495, redemption: 8495 },
       });
+    }),
+  );
+
+  test.effect("is in a file with what customers pay and what is left, as the reader writes numbers", () =>
+    Effect.gen(function* () {
+      yield* read;
+      const linesOf = Effect.fnUntraced(function* (look: ExtensionLook, language: "de" | "en") {
+        const { content } = yield* inquiry(ExtensionPrices.file(look, { language, timeZone: null }));
+        return String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n");
+      });
+      const [head, first] = yield* linesOf({}, "de");
+      assert.include(head, "Endung;Registrar;Jahre;Währung;Registrierung, Kosten;Registrierung, Preis;");
+      const year = "10,44;12,00;1,56";
+      assert.strictEqual(first, `.com;NameSilo;1;USD;${year};${year};${year};0`);
+      const [, inYen] = yield* linesOf({ currency: jpy, years: 2 }, "en");
+      assert.match(inYen ?? "", /^\.com,NameSilo,2,JPY,\d+,/u);
     }),
   );
 
