@@ -10,8 +10,10 @@ import {
   Layer,
   Option,
   Predicate,
+  Record,
   Redacted,
   Schema,
+  SchemaAST,
   String,
 } from "effect";
 import { HttpServer } from "effect/http";
@@ -52,6 +54,8 @@ interface Called {
   readonly name: string;
   readonly method: string;
   readonly path: string;
+  /** The names of what its address can ask for. */
+  readonly asks: ReadonlyArray<string>;
   /** What it needs in an account, if it is for customers. */
   readonly need: ReturnType<typeof needOfCustomer>;
   readonly way: Option.Option<(typeof WithinWebsite)["Service"]>;
@@ -60,11 +64,15 @@ interface Called {
 const all = Array.empty<Called>();
 HttpApi.reflect(Api, {
   onGroup: Function.constVoid,
-  onEndpoint: ({ endpoint: { identifier, method, path }, group, mergedAnnotations: annotations }) =>
+  onEndpoint: ({ endpoint: { identifier, method, path, query }, group, mergedAnnotations: annotations }) =>
     void all.push({
       name: `${group.identifier}.${identifier}`,
       method,
       path,
+      asks:
+        query !== undefined && SchemaAST.isObjects(query.ast)
+          ? Array.map(query.ast.propertySignatures, ({ name }) => globalThis.String(name))
+          : [],
       need: needOfCustomer(method, annotations),
       way: Context.getOption(annotations, WithinWebsite),
     }),
@@ -199,7 +207,12 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       );
       const seen = yield* Effect.forEach(lists, (called) =>
         Effect.gen(function* () {
-          const about = (of: Website) => ({ ...called, path: `${called.path}?language=en&about=${of.service}` });
+          const about = (of: Website) => {
+            const asked = Record.filter({ language: "en", about: of.service }, (_, name) =>
+              Array.contains(called.asks, name),
+            );
+            return { ...called, path: `${called.path}?${new URLSearchParams(asked)}` };
+          };
           const { status, text } = yield* answerOf(about(theirs), theirs);
           assert.strictEqual(status, 200, called.name);
           const shown = `${text} ${(yield* answerOf(about(other), other)).text}`;
@@ -278,7 +291,7 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
         customerId,
         Support.open({ ...Desk.question, departmentId, serviceId: null }, []),
       ).pipe(asMember(member), Effect.provideService(Reach.OnlyWebsite, { website: one, contactId: member.id }));
-      const status = Effect.map(send(`/api/tickets/${number}?language=en`, { headers }), (answer) => answer.status);
+      const status = Effect.map(send(`/api/tickets/${number}`, { headers }), (answer) => answer.status);
       assert.strictEqual(yield* status, 200);
       // Staff find that it is about the other website.
       yield* operation(

@@ -4,7 +4,7 @@
  * asked for, and keeps its settings and tables.
  */
 import { and, eq, inArray, max, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { NotFound } from "#domain/Errors";
@@ -49,11 +49,14 @@ export const list = Effect.gen(function* () {
   const found = yield* Plugins;
   const registry = yield* Registry;
   const listeners = yield* Listeners;
-  const names = Array.flatMap(found, ({ modules }) => Array.map(modules, ({ name }) => name));
+  const names = Array.flatMap(found, ({ modules, name }) => [name, ...Array.map(modules, Struct.get("name"))]);
+  // A plugin and a module of it can have one name. What it was told of is of the plugin then, as no connector shares its name.
+  const isHeard = sql<boolean>`${tables.moduleLogs.action} = 'hear'`;
   const failures = yield* Effect.orDie(
     read
       .select({
         module: tables.moduleLogs.module,
+        isHeard,
         at: max(tables.moduleLogs.createdAt),
         lately:
           sql`count(*) filter (where ${tables.moduleLogs.createdAt} > ${DateTime.formatIso(DateTime.subtract(now, { days: 30 }))})`.mapWith(
@@ -62,18 +65,24 @@ export const list = Effect.gen(function* () {
       })
       .from(tables.moduleLogs)
       .where(and(eq(tables.moduleLogs.failed, true), inArray(tables.moduleLogs.module, names)))
-      .groupBy(tables.moduleLogs.module),
+      .groupBy(tables.moduleLogs.module, isHeard),
   );
-  const failed = Record.fromEntries(Array.map(failures, ({ at, lately, module }) => [module, { at, lately }] as const));
+  const failedOf = (name: ModuleName, wasTold: boolean) => {
+    const own = Array.findFirst(failures, (one) => one.module === name && one.isHeard === wasTold);
+    return {
+      failedAt: Option.getOrNull(Option.flatMapNullishOr(own, ({ at }) => at)),
+      failures: Option.match(own, { onNone: () => 0, onSome: ({ lately }) => lately }),
+    };
+  };
   const plugins = yield* Effect.forEach(found, (plugin) =>
     Effect.map(Modules.isOn(plugin.name), (enabled) => ({
       ...plugin,
       enabled,
       hears: listeners.get(plugin.name)?.hears ?? [],
+      hearing: failedOf(plugin.name, true),
       modules: Array.map(plugin.modules, (module) => ({
         ...module,
-        failedAt: failed[module.name]?.at ?? null,
-        failures: failed[module.name]?.lately ?? 0,
+        ...failedOf(module.name, module.kind === "connector"),
       })),
     })),
   );

@@ -29,6 +29,7 @@ import { refusalText } from "#localization/Refusals";
 import { complaintOf } from "#server/database/Database";
 import { ModuleError } from "#server/modules/ModuleError";
 import { NotEnrolled } from "#server/plugins/Enrolment";
+import { NotInstalled } from "#server/plugins/Installed";
 import { Unready } from "#server/Requirements";
 import { NoWayBack, Unchanged } from "#server/Versions";
 
@@ -116,6 +117,14 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
           error.backup === null
             ? "There was no version before this one, so there is no way back."
             : `The backup ${error.backup} is not in WSCTL_DATA_DIR any more, so there is no way back but another backup.`,
+      }),
+    );
+  }
+  if (error instanceof NotInstalled) {
+    return Option.some(
+      new Ended({
+        code: codes.refused,
+        says: `pnpm could not install ${Array.join(error.packages, ", ")}. What it says stands above. Look whether WSCTL_PLUGINS names what you mean.`,
       }),
     );
   }

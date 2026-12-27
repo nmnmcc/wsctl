@@ -213,7 +213,8 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Nur eine Rechnung je Zahlung",
   nothing_to_invoice: "Nichts zu berechnen",
   link_expired: "Link abgelaufen oder bereits verwendet",
-  entry_links_off: "Anmeldelinks für dieses Konto ausgeschaltet",
+  entry_links_off: "Anmeldelinks für alle ausgeschaltet (Einstellungen → Anmeldung und Sicherheit)",
+  entry_links_refused: "Anmeldelinks für dieses Konto von Kundenseite nicht erlaubt",
   sign_in_expired: "Anmeldung abgelaufen oder in einem anderen Browser begonnen",
   not_let_in: "Noch nicht zugelassen oder zu spät",
   elsewhere_failed: "Identität vom Dienst nicht bestätigt",
@@ -221,12 +222,13 @@ export const rule: Messages["rule"] = {
   application_unknown: "Anwendung hier nicht eingerichtet oder Rücksprungadresse nicht hinterlegt",
   phone_pin_off: "Telefon-PINs ausgeschaltet",
   phone_pin_wrong: "Telefon-PIN falsch",
-  module_refused: "Vom Panel, Registrar, Zahlungsanbieter, Mailserver oder Speicher abgelehnt",
+  module_refused: "Vom Panel, Registrar, Zahlungsanbieter, Mailserver, Speicher oder einem anderen System abgelehnt",
   module_settings_incomplete: "Einstellung oder geheimer Wert fehlt",
   module_unavailable: "Vom Panel, Registrar, Mailserver oder Speicher nicht unterstützt",
-  module_unreachable: "Panel, Registrar, Zahlungsanbieter, Mailserver oder Speicher nicht erreichbar",
+  module_unreachable: "Panel, Registrar, Zahlungsanbieter, Mailserver, Speicher oder anderes System nicht erreichbar",
   plugin_refused: "Von einer Erweiterung abgelehnt; nichts geändert",
   hook_not_encrypted: "Adresse ohne https://",
+  hook_out_of_reach: "Adresse außerhalb des Internets, nicht in WSCTL_REACHABLE_NETWORKS",
   only_staff: "Nur durch das Team möglich",
   number_given: "Nummer nicht höher als die zuletzt vergebene",
   numbers_alike: "Gleiches Nummernformat für zwei Dokumentarten",
@@ -258,7 +260,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "Zahlung abgelehnt",
   payment_by_processor: "Zahlung vom Zahlungsanbieter gemeldet; nur der Vermerk ist änderbar",
   payment_handed_over: "Zahlung bereits an die Buchhaltung übergeben; nur der Vermerk ist änderbar",
-  payment_in_future: "Zahlungsdatum in der Zukunft",
+  payment_in_future: "Zahlungsdatum nach dem heutigen Tag",
   payment_refunded: "Ein Teil der Zahlung wurde erstattet; der Betrag steht fest",
   payment_without_reference: "Referenz der Bank oder des Zahlungsanbieters fehlt",
   payment_under_way: "Zahlung für diese Rechnung bereits unterwegs",
@@ -384,7 +386,7 @@ export const rule: Messages["rule"] = {
 };
 
 export const denial: Messages["denial"] = {
-  missing: "Nicht mehr vorhanden",
+  missing: "Nicht vorhanden",
   reused: "Idempotency-Key bereits für eine andere Anfrage verwendet",
   unauthorized: {
     unknown: "Nicht angemeldet",

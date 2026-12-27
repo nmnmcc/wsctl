@@ -19,9 +19,13 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   /** The certificate that a server showed in place of the one that staff trust. */
   certificate: Schema.optionalKey(Fingerprint),
 }) {
-  /** What the log says of it. */
-  override readonly message = `${this.reason}: ${this.detail}`;
+  /** What the log says of it, which knows an error by nothing else. */
+  override get message() {
+    return `${this.reason}: ${this.detail}`;
+  }
 }
+
+export const isModuleError = Schema.is(ModuleError);
 
 const rules = {
   Unsupported: "module_unavailable",

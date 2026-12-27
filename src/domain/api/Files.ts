@@ -18,12 +18,18 @@ export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit, { requir
 /** What the files of an endpoint are for, which decides what is accepted. They come with messages if it does not say. */
 export const FilesFor = Context.Reference<FilePurpose>("wsctl/api/FilesFor", { defaultValue: () => "messages" });
 
-/** A form with two fields: `input` is JSON, and `files` is there once for each file. */
+/**
+ * What may come with files: a form with two fields, of which `input` is JSON, and `files` is there once for each file. Whoever has
+ * none sends the same as JSON, `{ "input": … }`.
+ */
 export const withFiles = <S extends Schema.Constraint>(input: S) =>
-  Schema.Struct({
-    input: besideFiles(input),
-    files: Schema.optionalKey(Multipart.FilesSchema),
-  }).pipe(HttpApiSchema.asMultipart());
+  [
+    Schema.Struct({ input }),
+    Schema.Struct({
+      input: besideFiles(input),
+      files: Schema.optionalKey(Multipart.FilesSchema),
+    }).pipe(HttpApiSchema.asMultipart()),
+  ] as const;
 
 /** A form with nothing but files. */
 export const OnlyFiles = Schema.Struct({ files: Multipart.FilesSchema }).pipe(HttpApiSchema.asMultipart());

@@ -4,8 +4,11 @@ Calls [wsctl](https://nmnmcc.github.io/wsctl/), which is open-source billing and
 programs in TypeScript and JavaScript. Every call of the API is there with its types, made with
 [Effect](https://effect.website) from the same contract as wsctl itself.
 
+Each [release of wsctl](https://github.com/nmnmcc/wsctl/releases) has the package as a file, which npm takes together with
+Effect. It is not in the registry of npm:
+
 ```bash
-npm install @nmnmcc/wsctl-client effect
+npm install https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/nmnmcc-wsctl-client-0.1.0.tgz effect
 ```
 
 ```ts
@@ -23,7 +26,7 @@ await Effect.runPromise(program);
 
 An administrator makes the key under **Personal API keys**. [The guide](https://nmnmcc.github.io/wsctl/docs/api/#typescript) says
 how to go on, and [the reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists the calls. `wsctl.staffBilling.invoices` is
-the one that stands there as **Invoices** under **Billing**.
+the one that stands there as **Invoices** under **Billing**, with its name in the client beside it.
 
 ## What it does by itself
 
@@ -33,8 +36,43 @@ the one that stands there as **Invoices** under **Billing**.
 
 ## Values
 
-What is sent and answered are the types of wsctl. The modules that make them, check them and calculate with them are below
-`@nmnmcc/wsctl-client/domain/`, such as `Amount`, `CalendarDate` and `Errors`.
+What is sent and answered are the types of wsctl, so that a day is no text and an address no name. If TypeScript says that a
+`string` is no `string & Brand<"Email">`, make it one with the schema of that name:
+
+```ts
+import { Amount, CalendarDate, Email } from "@nmnmcc/wsctl-client/values";
+
+export const known = {
+  email: Email.make("kim@example.com"),
+  due: CalendarDate.make("2030-01-31"),
+  amount: Amount.make(18000),
+};
+```
+
+`make` stops at a value that is not right. `Schema.decodeEffect(Email)` tidies up what somebody has typed in, and fails with what is
+wrong. The modules below `@nmnmcc/wsctl-client/domain/` have the schemas of whole records, and calculate with amounts and days.
+
+## Files
+
+A call that takes files, such as `staffTickets.openFor`, takes `payload: { input }` without any. With some, `Client.form` makes the
+payload, and knows what the call wants:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import type { TicketForCustomerInput } from "@nmnmcc/wsctl-client/domain/Support";
+import type { CustomerId } from "@nmnmcc/wsctl-client/values";
+import { Effect } from "effect";
+
+export const open = Effect.fn(function* (
+  wsctl: Client.Client,
+  id: CustomerId,
+  input: TicketForCustomerInput,
+  files: ReadonlyArray<File>,
+) {
+  const payload = yield* Client.form("staffTickets", "openFor", { input, files });
+  return yield* wsctl.staffTickets.openFor({ params: { id }, payload });
+});
+```
 
 ## Versions
 

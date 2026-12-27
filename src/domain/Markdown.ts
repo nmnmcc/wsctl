@@ -57,7 +57,7 @@ const spelled = (content: ReadonlyArray<Markdown.Inline>): string =>
     "",
   );
 
-const plainIn = (blocks: ReadonlyArray<Markdown.Block>, between: string): string =>
+export const plainIn = (blocks: ReadonlyArray<Markdown.Block>, between: string): string =>
   Array.join(Array.map(blocks, plainBlock), between);
 
 const plainBlock = (block: Markdown.Block): string =>

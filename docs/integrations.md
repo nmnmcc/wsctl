@@ -14,7 +14,8 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 ## Whether a connection works
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
-mail accounts, notifications, services to sign in with, your own applications, access points and tax authorities. What does not work, or waits for
+mail accounts, notifications, services to sign in with, your own applications, access points, tax authorities, and the other systems of
+yours that [a plugin](plugins.md#a-connector) tells of what happens. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
 
@@ -24,7 +25,8 @@ connection has
 - **Test**, which asks the other system for something that changes nothing. A mail account that sends writes you a mail, and
   the receiver of a notification gets an event that is only a test.
 
-A connection fails when the other system does not answer, or when a test shows that it does not let wsctl in, and until
+**Not used yet** means that nothing has gone well there so far, nor wrong: a notification that has not been sent, for example. A connection
+fails when the other system does not answer, or when a test shows that it does not let wsctl in, and until
 something goes well again. A card that is declined and a domain name that is taken are answers, so they do not count.
 
 wsctl tests every connection that is on once a day, and whenever you save its settings. **Test all** does it at once.
@@ -33,7 +35,7 @@ that were sent. Bank transfer has nothing that could be tested.
 
 **New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
 
-The page of an account at a payment provider, a registrar, an access point or a tax authority shows more: the last 30
+The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
 the account is one for tests where the provider tells, the last test, the settings, and the last calls.
 

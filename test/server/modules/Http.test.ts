@@ -128,7 +128,8 @@ const reaching = (networks: ReadonlyArray<string>) =>
     NodeHttpServer.layerTest,
   );
 
-const barred = "could not be asked (the address is not one that wsctl goes to).";
+const barred =
+  "could not be asked (the address is not one on the internet, and WSCTL_REACHABLE_NETWORKS does not name it).";
 
 layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed in", (test) => {
   test.effect("do not lead into the own network, whatever they are written like", () =>

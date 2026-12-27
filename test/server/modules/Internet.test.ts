@@ -46,7 +46,8 @@ const listening = Effect.acquireRelease(
 
 const name = HostName.make("example.com");
 
-const barred = "could not be asked (the address is not one that wsctl goes to).";
+const barred =
+  "could not be asked (the address is not one on the internet, and WSCTL_REACHABLE_NETWORKS does not name it).";
 
 /** An RDAP server on this machine that sends whoever asks about a name to another address. */
 const sending = Effect.acquireRelease(

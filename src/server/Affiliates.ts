@@ -876,8 +876,7 @@ export const note = Effect.fn("Affiliates.note")(function* ({
   reference,
 }: Pick<CommissionPayout, "amount"> & Pick<CommissionPayouts, "paidOn" | "reference">) {
   const writer = yield* Writer;
-  const { today } = yield* Office;
-  if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
+  yield* Ledger.notAhead(paidOn);
   const { affiliateId, payable } = yield* payableNow;
   if (amount > payable) return yield* Ledger.refuse("payout_exceeds_commission");
   yield* writer.insert(tables.payouts).values({ affiliateId, amount, reference, paidOn });
