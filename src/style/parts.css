@@ -1608,8 +1608,13 @@ div.empty {
       margin-inline-start: 0;
     }
     & tfoot {
+      /* Amounts in several currencies take several lines before the name of them does. */
       & tr {
+        grid-template-columns: minmax(min-content, 1fr) minmax(0, auto);
         padding-block: 0.375rem;
+      }
+      & th {
+        overflow-wrap: break-word;
       }
       & .total {
         align-items: baseline;

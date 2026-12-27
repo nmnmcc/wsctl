@@ -259,8 +259,8 @@ export const brokenWords = (page: Page) =>
         for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
           if (text.parentElement?.closest(".glimpse") !== null) continue;
           // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.@_]+/gu)) {
-            if (/[@_]|\p{L}\.\p{L}/u.test(word)) continue;
+          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
+            if (/[@_]|\p{L}\.\p{L}|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
             const range = document.createRange();
             range.setStart(text, index);
             range.setEnd(text, index + word.length);
