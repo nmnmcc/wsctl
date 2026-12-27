@@ -384,12 +384,48 @@ const unreadable = Effect.fnUntraced(function* (page: Page) {
   return [...(yield* cuts(page)), ...broken];
 });
 
-/** What is cut off or broken on a small screen, where `obstacles` leaves a page, and on a wide one. */
+/** The widths of phones and tablets, and some between them, at which a list may just have too little room. */
+const widths = [320, 340, 360, 375, 390, 412, 430, 480, 540, 600, 700, 768, 820, 912, 1024, 1180];
+
+/**
+ * The lists that are wider than their place at one of these widths. Only their places are made narrower, as that is all
+ * that decides what a list looks like, and a page has too many of them to look at each at every width.
+ */
+const overflowing = `(async () => {
+  const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const lists = [...document.querySelectorAll(":is(.scroll:not(.scroll-moved), .records):has(> .list:not(.list-fixed))")]
+    .filter((place) => place.checkVisibility())
+    .map((place) => ({ place, width: place.clientWidth, style: place.getAttribute("style") }));
+  const found = new Set();
+  if (lists.length === 0) return [];
+  for (const width of [${Array.join(
+    Array.map(widths, (width) => `${width}`),
+    ", ",
+  )}]) {
+    const narrower = lists.filter((list) => list.width > width);
+    if (narrower.length === 0) break;
+    for (const { place } of narrower) place.style.inlineSize = width + "px";
+    await drawn();
+    for (const { place } of narrower) {
+      if (place.querySelector(":scope > .list").offsetWidth <= place.clientWidth + 1) continue;
+      const words = place.innerText.trim().replaceAll(/\\s+/g, " ").slice(0, 60);
+      found.add("a list does not fit at a width of " + width + ": " + words);
+    }
+  }
+  for (const { place, style } of lists) place.setAttribute("style", style);
+  return [...found];
+})()`;
+
+/** What is cut off or broken on a small screen, where `obstacles` leaves a page, on a wide one, and in lists in between. */
 export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
   const narrowly = yield* unreadable(page);
   yield* asked(() => page.setViewportSize(wide));
   yield* settled(page);
-  return [...narrowly, ...(yield* unreadable(page))];
+  const between = yield* asked(() => page.evaluate(overflowing)).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
+  return [...narrowly, ...between, ...(yield* unreadable(page))];
 });
 
 /** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */

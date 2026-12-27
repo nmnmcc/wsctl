@@ -125,6 +125,8 @@ export const CodeStep = Html.component({
         slots: {
           step: h.div.class("stack").children(
             Whose(h, { props: { ...params, email } }),
+            // The answer does not tell whether there is an account, so whoever has mistyped theirs waits for nothing.
+            purpose !== "account" && h.p.class("faint").children(own.onlyKnown),
             CodeForm(h, {
               // One that was sent again is another one.
               key: `${DateTime.toEpochMillis(sentAt)}`,

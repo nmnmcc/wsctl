@@ -31,6 +31,29 @@ const invite = Effect.fn("invite")(function* (email: string) {
 }, Effect.scoped);
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is invited into an account", (it) => {
+  it.effect("is offered nothing that they may not do, and told what they lack for it", () =>
+    Effect.gen(function* () {
+      const { invitationTo, url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "de" }));
+      const problems = listenTo(page);
+      // Jonas sees the services, but gets into none of them.
+      const link = yield* invitationTo("jonas@example.com");
+      yield* asked(() => page.goto(link, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("radio", { name: "Passwort" }).check());
+      yield* asked(() => page.locator("main [name=password]").fill(password));
+      yield* asked(() => page.getByRole("button", { name: "Annehmen" }).click());
+      yield* asked(() => page.waitForURL((address) => !String.includes("/invitation/")(address.pathname)));
+      yield* asked(() => page.goto(at("/"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "toechter.example" }).first().waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Verwaltungsoberfläche" }).count()), 0);
+      yield* asked(() => page.goto(at("/sites/toechter.example/mail"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByText("Keine Berechtigung").waitFor());
+      yield* asked(() => page.getByText("Recht anfragen").first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("reads whose it is and what they may do there, and comes in with a passkey", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

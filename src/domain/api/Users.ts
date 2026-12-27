@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AccountOpening } from "../Accounts.ts";
-import { AddressProof, EmailChange, LinkToken, MailCodesChoice } from "../Credentials.ts";
+import { EmailChange, MailCodesChoice } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
 import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../LettingIn.ts";
@@ -79,20 +79,6 @@ export class SelfApi extends HttpApiGroup.make("self")
     HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error: limited }).middleware(Confirmed),
     /** Sends the mail again in which somebody confirms the address with which they sign in. */
     HttpApiEndpoint.post("requestVerification", "/self/verification", { error: limited }),
-    /** What the link does that was sent to an address. `null` if it does not work any more, or is not theirs. */
-    HttpApiEndpoint.get("verificationLink", "/self/verification", {
-      query: { token: LinkToken },
-      success: Schema.NullOr(AddressProof),
-      error,
-    }),
-    /**
-     * Shows with the link that the address is theirs, and has them sign in with it from now on. The one before gets a
-     * link with which that is taken back within seven days.
-     */
-    HttpApiEndpoint.put("verifyEmail", "/self/verification", {
-      payload: Schema.Struct({ token: LinkToken }),
-      error,
-    }),
     /** Whether they have a PIN for the phone. */
     HttpApiEndpoint.get("phonePin", "/self/phone-pin", {
       success: Schema.Struct({ isMade: Schema.Boolean }),

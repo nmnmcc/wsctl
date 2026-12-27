@@ -254,7 +254,7 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
 };
 
 /** The page of the one thing that a page is a part of. */
-const whole = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRoute): ReadonlyArray<Step> =>
+const whole = ({ format }: Wording, route: CustomerRoute): ReadonlyArray<Step> =>
   route._tag === "SitePart" || route._tag === "NewSiteDomain"
     ? [
         {
@@ -269,9 +269,7 @@ const whole = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRo
             href: CustomerRoute.Domain.href({ params: { name: route.params.name } }),
           },
         ]
-      : route._tag === "ServicePart"
-        ? [{ label: titles.Service, href: CustomerRoute.Service.href({ params: { id: route.params.id } }) }]
-        : [];
+      : [];
 
 /** The pages above one that has no place in the menu itself. */
 export const above = (
@@ -298,14 +296,15 @@ export const above = (
         [
           { label: frame.areas[here.area], href: here.href },
           { label: titles[page.tag], href: page.href() },
-          ...whole(words, texts, route),
+          ...whole(words, route),
         ],
         (one, other) => one.label === other.label,
       );
 };
 
 /** Whether a page says itself where it stands, as it knows more of that than the menu. */
-export const isPlaced = ({ _tag }: CustomerRoute): boolean => _tag === "Article" || _tag === "HelpCategory";
+export const isPlaced = ({ _tag }: CustomerRoute): boolean =>
+  _tag === "Article" || _tag === "HelpCategory" || _tag === "ServicePart";
 
 /**
  * The pages before the door: they have a form and the name of the company, and no way around them. Most of them are where

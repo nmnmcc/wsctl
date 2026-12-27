@@ -39,7 +39,7 @@ import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Payer from "./Payer.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyChange, verifyPlace } from "./Places.ts";
 import * as Users from "./Users.ts";
 
 const { contacts, domains, handovers, services } = tables;
@@ -178,7 +178,7 @@ export const add = Effect.fn("Contacts.add")(function* (input: ContactInput) {
   yield* requireCopied(input);
   yield* requireOffered(input.language);
   if (Predicate.isNotNull(input.rights)) yield* requireGrantable(input.rights);
-  const address = yield* verifyArea(input.address);
+  const address = yield* verifyPlace(input.address);
   const contact = yield* known(
     first(
       writer
@@ -224,7 +224,7 @@ const describe = Effect.fnUntraced(function* (before: Contact, input: Omit<Conta
   const { customer } = yield* Account;
   yield* requireOwn({ copies: input.copies, rights: before.rights });
   yield* requireOffered(input.language, before.language);
-  const address = yield* verifyArea(input.address);
+  const address = yield* verifyChange(input.address, before.address);
   if (customer.payerId === before.id) {
     if (Predicate.isNull(address)) return yield* refuse("payer_without_address");
     if (!Equal.equals(Accounts.written(before), Accounts.written(input))) yield* requireUnlocked;

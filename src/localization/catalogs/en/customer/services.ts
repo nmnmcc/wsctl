@@ -283,6 +283,7 @@ export const services = {
   },
   cancel: {
     title: "Cancel service",
+    of: (name: string) => `Cancel ${name}`,
     unpaid: "Unpaid invoice",
     end: "End",
     endOfTerm: (day: string) => `${day}, end of the term`,

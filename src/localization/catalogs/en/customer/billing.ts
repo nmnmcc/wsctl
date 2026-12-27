@@ -105,7 +105,7 @@ export const billing = {
       /** What does not happen until a day, as the money is waited for. */
       spared: "No reminder, charge or suspension until",
       withdraw: "Withdraw the announcement",
-      until: "Payable until",
+      until: "Transfer awaited until",
       details: "Transfer details",
       otherWays: "Other payment methods",
     },

@@ -384,6 +384,8 @@ export const OwnServiceEntry = Schema.Struct({
   certificate: Schema.NullOr(Schema.Struct({ state: CertificateState, validUntil: Schema.NullOr(Schema.DateTimeUtc) })),
   /** On which day it ends, if that was asked for. */
   cancellation: Schema.NullOr(OwnEnding),
+  /** On which day it ends by itself, as a trial does, and whether it can go on with another plan. */
+  lastDay: Schema.NullOr(Schema.Struct({ day: CalendarDate, hasOtherPlans: Schema.Boolean })),
   /** Whether its panel can be signed in to from here. */
   signsIn: Schema.Boolean,
 });
@@ -534,7 +536,10 @@ export const OwnServiceView = Schema.Struct({
    * all that is in it.
    */
   isShared: Schema.Boolean,
-  /** The day on which it is deleted with all its data if nobody pays for it, once it is suspended for that. */
+  /**
+   * The day on which it is deleted with all its data: after its end, or if nobody pays for it, once it is suspended for
+   * that.
+   */
   deletedOn: Schema.NullOr(CalendarDate),
   /** On which day it ends and why, if that was asked for. */
   cancellation: Schema.NullOr(

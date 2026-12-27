@@ -375,7 +375,7 @@ describe("Domains at their registrar", () => {
         const { address } = World.registrant;
         const nowhere = {
           ...person("new@example.com"),
-          address: { ...address, country: CountryCode.make("US"), area: "Nowhere" },
+          address: { ...address, country: CountryCode.make("US"), area: "Nowhere", postcode: "94607" },
         };
         assert.strictEqual(yield* ruleOf(give(nowhere)), "address_area_unknown");
         assert.deepStrictEqual(yield* known, before);

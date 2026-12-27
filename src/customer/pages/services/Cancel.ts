@@ -45,7 +45,7 @@ export const Cancel = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
-      const { cancel: own, list, service: common, times, title } = texts.services;
+      const { cancel: own, list, service: common, times } = texts.services;
       const { service } = h.props;
       const { domain, id, nextDue, owed, recurring, registration } = service;
       const { may } = rightsOf(visit, service);
@@ -95,7 +95,8 @@ export const Cancel = Html.component({
       ];
 
       return Page(h, {
-        props: { title: own.title, headTitle: title(own.title, name), isPrivate: true },
+        // Whoever is about to delete something reads what.
+        props: { title: own.of(name), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),

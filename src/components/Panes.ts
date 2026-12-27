@@ -63,14 +63,6 @@ export const turning = <M>(turned: (by: number) => M) =>
     { key: "k", message: turned(-1), repeat: true },
   ]);
 
-/** A link to an entry that stays on the page and says so. Whoever wants another tab or window gets it. */
-export const opensBeside = <M>(link: Html.H<M>["a"], opened: () => M) =>
-  link.on(
-    "click",
-    ({ alt, button, ctrl, meta, shift }) => (button === 0 && !alt && !ctrl && !meta && !shift ? opened() : undefined),
-    { preventDefault: true },
-  );
-
 const Message = UiSchema.TaggedEnum({ Measured: { isWide: Schema.Boolean } });
 
 /**

@@ -98,7 +98,7 @@ import {
   Office,
   operation,
 } from "./Operation.ts";
-import { isWhole, postalOf, verifyArea } from "./Places.ts";
+import { isWhole, postalOf, verifyChange, verifyPlace } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
@@ -136,7 +136,7 @@ const insert = Effect.fnUntraced(function* (
   asking: CustomFields.Asking,
 ) {
   const writer = yield* Writer;
-  const address = yield* verifyArea(values.address);
+  const address = yield* verifyPlace(values.address);
   yield* currencyOf(values.currency);
   const { id } = yield* known(
     first(
@@ -328,7 +328,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
   const kept = Array.filter(settings.requiredFields, (field) => isTold(customer, field));
   yield* requireComplete(profile, kept);
   yield* requireOffered(profile.language, customer.language);
-  const facts = { ...profile, receiving, address: yield* verifyArea(profile.address) };
+  const facts = { ...profile, receiving, address: yield* verifyChange(profile.address, customer.address) };
   yield* update(facts);
   yield* noteChanges(
     facts,
@@ -387,7 +387,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers = {
   if (currency !== undefined) yield* currencyOf(currency);
   const facts = {
     ...values,
-    ...(address === undefined ? {} : { address: yield* verifyArea(address) }),
+    ...(address === undefined ? {} : { address: yield* verifyChange(address, customer.address) }),
     // It is so much of the former currency.
     ...(currency === undefined || currency === customer.currency ? {} : { chargeLimit: null }),
   };

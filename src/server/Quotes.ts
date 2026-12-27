@@ -68,7 +68,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyPlace } from "./Places.ts";
 import { ofCustomer, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
@@ -153,7 +153,7 @@ const valuesOf = Effect.fnUntraced(function* ({
       ? { customerId: recipient.id, prospect: null, currency: null }
       : {
           customerId: null,
-          prospect: { ...recipient.prospect, address: yield* verifyArea(recipient.prospect.address) },
+          prospect: { ...recipient.prospect, address: yield* verifyPlace(recipient.prospect.address) },
           currency: recipient.currency,
         }),
   };

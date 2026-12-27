@@ -261,6 +261,7 @@ export const services: CustomerTexts["services"] = {
   },
   cancel: {
     title: "サービスを解約",
+    of: (name: string) => `${name} の解約`,
     unpaid: "未払いの請求書",
     end: "終了日",
     endOfTerm: (day: string) => `${day}、期間満了`,

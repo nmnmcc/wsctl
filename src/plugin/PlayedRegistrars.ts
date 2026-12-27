@@ -15,7 +15,7 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { RegistryValues } from "#domain/RegistryFields";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Contacts, Registration, Transfer } from "#server/modules/Registrar";
-import { type PlacedRegistrant, verifyArea } from "#server/Places";
+import { type PlacedRegistrant, verifyPlace } from "#server/Places";
 
 import type { RegistrarKind } from "./Kinds.ts";
 import { type Received, type Reply, services, simulate } from "./Systems.ts";
@@ -28,7 +28,7 @@ import { type Received, type Reply, services, simulate } from "./Systems.ts";
  * @since 0.1.0
  */
 export const placed = (registrant: Registrant): PlacedRegistrant =>
-  Effect.runSync(Effect.orDie(Effect.map(verifyArea(registrant.address), (address) => ({ ...registrant, address }))));
+  Effect.runSync(Effect.orDie(Effect.map(verifyPlace(registrant.address), (address) => ({ ...registrant, address }))));
 
 /**
  * The registrant of the domain, at a company in London.

@@ -279,6 +279,7 @@ export const services: CustomerTexts["services"] = {
   },
   cancel: {
     title: "Cancelar o serviço",
+    of: (name: string) => `Cancelar ${name}`,
     unpaid: "Fatura em aberto",
     end: "Término",
     endOfTerm: (day: string) => `${day}, fim do prazo`,

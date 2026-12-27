@@ -2,7 +2,7 @@
 import { Array, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { choosing } from "#components/Searching";
+import { choosing, staying } from "#components/Searching";
 import type { Wording } from "#components/Words";
 import type { CustomerVisit } from "#domain/Site";
 
@@ -14,6 +14,7 @@ export const Currencies = <M>(
   { currency }: StoreTexts,
   { reading, site: { currencies } }: CustomerVisit,
   path: string,
+  chosen: (code: string) => M,
 ) => {
   const current = pipe(
     Array.findFirst(currencies, ({ code }) => code === reading.currency),
@@ -29,9 +30,9 @@ export const Currencies = <M>(
         h.ul.children(
           ...Array.map(currencies, ({ code }) =>
             h.li.key(code).children(
-              h.a
+              staying(h.a, () => chosen(code))
                 .attrs({
-                  // The prices come from the server, which has them in this currency only.
+                  // Before the scripts have started, the server makes the page with these prices.
                   rel: "external",
                   href: choosing(path, "currency", code),
                   title: format.currency(code),

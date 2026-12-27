@@ -3,7 +3,7 @@
  * its own formatter refuses addresses that it thinks are wrong, and people know their address better.
  */
 import countryToCurrency from "country-to-currency";
-import { Array, Brand, Effect, Function, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Brand, Effect, Equal, Function, Option, pipe, Record, Result, Schema, String } from "effect";
 
 import { Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
@@ -131,16 +131,16 @@ interface Located {
 
 /**
  * An area that is one of those of the country beside it, by its code, where the country has a list of them. Elsewhere
- * it is written freely, and it may be left out. Only `verifyArea` makes one of what somebody sends.
+ * it is written freely, and it may be left out. Only `verifyPlace` makes one of what somebody sends.
  */
 export type KnownArea = Brand.Branded<string, "KnownArea">;
 const knownArea = Brand.nominal<KnownArea>();
 
-/** A country that `verifyArea` saw with the area beside it, so that neither of them changes alone. */
+/** A country that `verifyPlace` saw with the area beside it, so that neither of them changes alone. */
 export type KnownCountry = Brand.Branded<CountryCode, "KnownCountry">;
 const knownCountry = Brand.nominal<KnownCountry>();
 
-/** An area as it was saved. The database gives it back as `verifyArea` made it, so it is not checked again. */
+/** An area as it was saved. The database gives it back as `verifyPlace` made it, so it is not checked again. */
 export const KeptArea = OptionalLine.pipe(Schema.brand("KnownArea"));
 
 /** A country as it was saved, beside its area. */
@@ -157,26 +157,32 @@ const isKnown = ({ area, country }: Located): boolean => {
   return area === "" || Array.isReadonlyArrayEmpty(areas) || Array.some(areas, ({ key }) => key === area);
 };
 
-/** Answers a place whose area is one of its country, or refuses an area that its country does not have. */
-export function verifyArea<A extends Located>(place: A): Effect.Effect<Placed<A>, Refused>;
-export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused>;
-export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused> {
+/** Whether a postcode looks like those of its country, as far as it is known how these look. None at all is left to whoever needs one. */
+const hasFormat = ({ country, postcode = "" }: Located & Partial<Pick<Address, "postcode">>): boolean => {
+  const pattern = dataOf(country)?.zip;
+  return postcode === "" || pattern === undefined || new RegExp(`^(?:${pattern})$`, "iu").test(postcode);
+};
+
+/** Answers a place whose area and postcode can be of its country, or refuses what its country does not have. */
+export function verifyPlace<A extends Located>(place: A): Effect.Effect<Placed<A>, Refused>;
+export function verifyPlace<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused>;
+export function verifyPlace<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused> {
   if (place === null) return Effect.succeed(null);
+  if (!hasFormat(place)) return Effect.fail(new Refused({ rule: "address_postcode_unknown" }));
   return isKnown(place)
     ? Effect.succeed({ ...place, country: knownCountry(place.country), area: knownArea(place.area) })
     : Effect.fail(new Refused({ rule: "address_area_unknown" }));
 }
 
-/** The same of the company, whose address stands on every invoice: the postcode has to be one of its country as well. */
-export function verifyOwn(address: Address): Effect.Effect<Placed<Address>, Refused>;
-export function verifyOwn(address: Address | null): Effect.Effect<Placed<Address> | null, Refused>;
-export function verifyOwn(address: Address | null): Effect.Effect<Placed<Address> | null, Refused> {
-  if (address === null) return Effect.succeed(null);
-  const pattern = dataOf(address.country)?.zip;
-  const isRight =
-    address.postcode === "" || pattern === undefined || new RegExp(`^(?:${pattern})$`, "iu").test(address.postcode);
-  return isRight ? verifyArea(address) : Effect.fail(new Refused({ rule: "address_postcode_unknown" }));
-}
+/**
+ * The same for what takes the place of an address. The one that was there before stays if nobody has changed it, also if
+ * it came from another system and would be refused by now: it is in the way of no other change.
+ */
+export const verifyChange = <A extends Located>(
+  place: A | null,
+  before: Placed<A> | null,
+): Effect.Effect<Placed<A> | null, Refused> =>
+  Equal.equals(place, before) ? Effect.succeed(before) : verifyPlace(place);
 
 const folded = (name: string): string => String.toLowerCase(String.trim(name));
 
@@ -207,5 +213,5 @@ export const isWhole = (address: Address): boolean => hasUsualParts(address, pla
  */
 export const verifyRegistrant = (registrant: Registrant): Effect.Effect<PlacedRegistrant, Refused> =>
   isWhole(registrant.address)
-    ? Effect.map(verifyArea(registrant.address), (address) => ({ ...registrant, address }))
+    ? Effect.map(verifyPlace(registrant.address), (address) => ({ ...registrant, address }))
     : Effect.fail(new Refused({ rule: "address_part_missing" }));

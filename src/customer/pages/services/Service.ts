@@ -5,19 +5,24 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Missing } from "#components/Missing";
+import { Path } from "#components/Place";
 import { Words } from "#components/Words";
 import { OwnServiceView } from "#domain/Services";
 
+import * as Navigation from "../../Navigation.ts";
+import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ServiceRoute } from "./Address.ts";
+import { Denied } from "../account/Denied.ts";
+import { hrefOf, ServiceRoute } from "./Address.ts";
 import { Backups } from "./Backups.ts";
 import { Cancel } from "./Cancel.ts";
+import { titleOf } from "./Frame.ts";
 import { MachineConsole } from "./MachineConsole.ts";
 import { Mailboxes } from "./Mailboxes.ts";
 import { Panel } from "./Panel.ts";
 import { Plan } from "./Plan.ts";
 import { GetService, GetSite } from "./Queries.ts";
-import { partsOf, rightsOf } from "./Rights.ts";
+import { lackedFor, partsOf, rightsOf } from "./Rights.ts";
 import { Setup } from "./Setup.ts";
 import { Summary } from "./Summary.ts";
 import { UsagePage } from "./Usage.ts";
@@ -28,21 +33,30 @@ const Asked = Html.component({
   props: Schema.Struct({ route: ServiceRoute, service: OwnServiceView }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { visit: Visit },
+  reads: { texts: Texts, visit: Visit, words: Words },
 }).make({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
     const { route, service } = h.props;
+    const { texts, visit, words } = h.reads;
     const props = { service };
     if (route._tag === "Service" || route._tag === "Site") {
       const deeds = route._tag === "Service" ? route.search : {};
       return service.status === "pending" ? Setup(h, { props }) : Summary(h, { props: { service, deeds } });
     }
     const { params, search } = route;
+    const needed = lackedFor(visit, service, params.part);
+    if (needed !== null)
+      return Denied(h, {
+        props: {
+          title: params.part === "cancel" ? texts.services.cancel.title : texts.services.parts[params.part],
+          needed,
+        },
+      });
     // Whoever comes to a page that says nothing about this service learns that there is none.
-    if (!Array.contains(partsOf(rightsOf(h.reads.visit, service), service), params.part)) return Missing(h, {});
-    return {
+    if (!Array.contains(partsOf(rightsOf(visit, service), service), params.part)) return Missing(h, {});
+    const page = {
       mail: () => Mailboxes(h, { props: { service, search } }),
       backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
@@ -51,6 +65,18 @@ const Asked = Html.component({
       plan: () => Plan(h, { props }),
       cancel: () => Cancel(h, { props }),
     }[params.part]();
+    // The address of a website has its name, and that of anything else only what it is known by here.
+    return route._tag === "SitePart" || visit.session === null
+      ? page
+      : h.div
+          .class("stack stack-l")
+          .children(
+            Path(h, words, [
+              ...Navigation.above(words, texts, Navigation.placesFor(visit.session, visit.site, route), route),
+              { label: titleOf(words, service), href: hrefOf(service) },
+            ]),
+            page,
+          );
   },
 });
 

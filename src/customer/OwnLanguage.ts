@@ -5,10 +5,10 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { InEachLanguage } from "#components/Languages";
-import { Leave } from "#components/Leave";
+import { Choose } from "#components/Rereading";
 import { Words } from "#components/Words";
 import { UserSession } from "#domain/Access";
-import { endonyms } from "#domain/Language";
+import { endonyms, Language } from "#domain/Language";
 import { UserProfile } from "#domain/Users";
 
 import { commands } from "./Client.ts";
@@ -25,23 +25,21 @@ const LanguageButton = Action.make("LanguageButton", UserProfile, {
   args: (payload) => ({ payload }),
 });
 
-const Message = UiSchema.TaggedEnum({ Chosen: {} });
+const Message = UiSchema.TaggedEnum({ Chosen: { language: Language } });
 
 export const OwnLanguage = Html.component({
   name: "OwnLanguage",
-  props: Schema.Struct({
-    person: UserSession,
-    /** The page that they are at. */
-    here: Schema.String,
-  }),
+  props: Schema.Struct({ person: UserSession }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, visit: Visit },
 })
   .make({
     init: () => null,
-    // The texts came with the page, in one language.
-    update: { Chosen: ($) => $.run(Leave.make({ to: $.props.here }).pipe(Command.asNoop)) },
+    // The page came in one language. After they have signed out, this browser goes on in the one that they chose last.
+    update: {
+      Chosen: ($, { language }) => $.run(Choose.make({ choice: "language", value: language }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { person } = h.props;
       const { visit, words } = h.reads;
@@ -49,9 +47,9 @@ export const OwnLanguage = Html.component({
         LanguageButton(h, {
           key: language,
           props: { subject: { ...Struct.pick(person, ["name"]), language }, label: endonyms[language], look: "text" },
-          onEmit: { Done: () => Message.Chosen() },
+          onEmit: { Done: () => Message.Chosen({ language }) },
         }),
       );
     },
   })
-  .pipe(Component.provide(EditSelf.layer));
+  .pipe(Component.provide([EditSelf.layer, Choose.layer]));

@@ -94,7 +94,7 @@ const address = (country: string) => ({
   area: "",
   locality: "Somewhere",
   district: "",
-  postcode: "1000",
+  postcode: "",
   sortingCode: "",
   lines: ["1 Main Road"],
 });

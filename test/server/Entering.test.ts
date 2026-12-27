@@ -162,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("What staff enter without an order", 
       World.isWith(yield* World.domainNow(entered), { status: "active", nextDue: "2025-03-01", orderId: null });
       yield* refusal(enterDomain(id), { rule: "domains_name_taken" });
       yield* refusal(enterDomain(id, { name: "ada.unknown" }), { rule: "domain_not_offered" });
-      const tokyo = { ...World.registrant.address, country: "JP", area: "JP-13" };
+      const tokyo = { ...World.registrant.address, country: "JP", area: "JP-13", postcode: "100-0005" };
       yield* refusal(enterDomain(id, { name: "grace.com", registrant: { ...World.registrant, address: tokyo } }), {
         rule: "address_area_unknown",
       });

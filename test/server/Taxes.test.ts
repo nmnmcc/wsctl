@@ -15,7 +15,7 @@ import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as OwnServices from "#server/OwnServices";
-import { type KnownArea, type KnownCountry, verifyArea } from "#server/Places";
+import { type KnownArea, type KnownCountry, verifyPlace } from "#server/Places";
 import * as Reports from "#server/Reports";
 import * as Store from "#server/Store";
 import * as TaxRules from "#server/TaxRules";
@@ -304,7 +304,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       const values = { level: 1 as const, name: { en: "VAT" }, rate: Rate.make(0), follows: CountryCode.make("ES") };
       const write = (place: { readonly country: KnownCountry | null; readonly area: KnownArea | null }) =>
         Effect.exit(operation(Writer.use((writer) => writer.insert(tables.taxRules).values({ ...values, ...place }))));
-      assert.isTrue(Exit.isFailure(yield* write(yield* verifyArea({ country: CountryCode.make("ES"), area: "GC" }))));
+      assert.isTrue(Exit.isFailure(yield* write(yield* verifyPlace({ country: CountryCode.make("ES"), area: "GC" }))));
       assert.isTrue(Exit.isSuccess(yield* write({ country: null, area: null })));
     }),
   );

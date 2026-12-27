@@ -17,6 +17,7 @@ export const entrance: Entrance = {
   code: {
     digit: (digit, of) => `Ziffer ${digit} von ${of}`,
     send: "Code senden",
+    onlyKnown: "Einen Code erhalten nur Adressen mit einem Konto",
     change: "Ändern",
     goOn: "Weiter",
     valid: "Gültigkeit",

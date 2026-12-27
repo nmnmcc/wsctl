@@ -98,7 +98,7 @@ export const billing: CustomerTexts["billing"] = {
       onceAnnounced: (button: string): string => `Nach „${button}“`,
       spared: "Keine Mahnung, Abbuchung oder Sperrung bis",
       withdraw: "Ankündigung zurücknehmen",
-      until: "Zahlbar bis",
+      until: "Überweisung erwartet bis",
       details: "Angaben zur Überweisung",
       otherWays: "Anders bezahlen",
     },

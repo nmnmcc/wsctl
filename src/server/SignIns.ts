@@ -5,7 +5,7 @@
  * nobody goes on with what somebody else has begun: a code from a mail is worth
  * nothing without the token, and neither is what a copy of the database holds.
  */
-import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, not, or, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
 
 import { codeTries } from "#domain/Credentials";
@@ -21,7 +21,7 @@ import { first, Office } from "./Operation.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { signIns, tokens } = tables;
+const { signIns, tokens, users } = tables;
 
 export type SignIn = typeof signIns.$inferSelect;
 
@@ -187,6 +187,10 @@ export const end = Effect.fn("SignIns.end")(function* (token: Redacted.Redacted)
 export const endAll = (person: Person) =>
   Writer.use((writer) => writer.delete(signIns).where(Logins.isOf(signIns, person)));
 
+/** The links that confirm the address with which somebody signs in after that was shown. They only say so. */
+const isSettled = sql`${tokens.purpose} = 'verify' and exists (select from ${users} where ${users.id} = ${tokens.userId}
+  and ${users.email} = ${tokens.email} and ${users.verifiedAt} is not null)`;
+
 /**
  * Voids the links that were made for someone, and what they or others have begun to sign in as them. One into an account
  * that was used says with what somebody came in, and lets nobody in any more.
@@ -197,6 +201,6 @@ export const voidLinks = Effect.fnUntraced(function* (person: Person) {
     inArray(tokens.purpose, ["phone", "reset", "verify"]),
     and(eq(tokens.purpose, "enter"), isNull(tokens.usedAt)),
   );
-  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), letsIn));
+  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), letsIn, not(isSettled)));
   yield* endAll(person);
 });

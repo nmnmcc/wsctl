@@ -341,8 +341,8 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
 });
 
 /** Whoever makes an account at an address, or pays for a customer, of whom nothing else is known. */
-const ofStranger = (address: Email, language: Language): ReadonlyArray<Reader> => [
-  { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
+const ofStranger = (address: Email, language: Language, timeZone: string | null = null): ReadonlyArray<Reader> => [
+  { address, name: null, reads: { language, region: null, timeZone }, customerId: null, getsIn: false },
 ];
 
 /** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
@@ -516,7 +516,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
         ofPerson(person),
         Array.map((reader) => ({ ...reader, address })),
       ),
-    Newcomer: ({ email, language }) => Effect.succeed(ofStranger(email, language)),
+    Newcomer: ({ email, language, timeZone }) => Effect.succeed(ofStranger(email, language, timeZone)),
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
     Payer: ({ language, to }) => Effect.succeed(ofStranger(to, language)),

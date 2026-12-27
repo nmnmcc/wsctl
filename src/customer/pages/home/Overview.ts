@@ -26,13 +26,9 @@ import { OrderState } from "../orders/OrderState.ts";
 import { GetOutlook } from "../renewals/Queries.ts";
 import { RenewalTable } from "../renewals/RenewalTable.ts";
 import { OwnTable } from "../services/OwnTable.ts";
+import { ListServices } from "../services/Queries.ts";
 import { ListTickets } from "../support/Queries.ts";
 
-class ListOwn extends UiHttpApi.QueryService<ListOwn>()("customer/home/ListOwn", {
-  ...queries,
-  group: "services",
-  endpoint: "list",
-}) {}
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("customer/home/ListOrders", {
   ...queries,
   group: "orders",
@@ -64,7 +60,7 @@ export const Overview = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     services: {
-      query: ListOwn,
+      query: ListServices,
       args: ({ reads: { visit } }) => permitted(visit.session, "services", { query: {} }),
     },
     owed: { query: GetOwed, args: ({ reads: { visit } }) => permitted(visit.session, "billing", {}) },
@@ -113,14 +109,15 @@ export const Overview = Html.component({
               .children(own.allOffers);
 
       const ownServices = () => {
-        const title = Option.exists(AsyncResult.value(services), ({ entries }) =>
+        const hasOthers = Option.exists(AsyncResult.value(services), ({ entries }) =>
           Array.some(entries, ({ isWebsite }) => !isWebsite),
-        )
-          ? own.websitesAndServices
-          : own.websites;
+        );
+        const title = hasOthers ? own.websitesAndServices : own.websites;
+        // Each of the two has a list of its own, and only that of all products has both.
+        const list = hasOthers ? CustomerRoute.Products : CustomerRoute.Sites;
         return Part(
           h,
-          { title, more: all(CustomerRoute.Services.href(), title) },
+          { title, more: all(list.href(), title) },
           Loaded(h, words, services, ({ entries }) =>
             OwnTable(h, words, texts, visit, Array.take(entries, most), {
               text: own.noWebsites,
@@ -307,7 +304,7 @@ export const Overview = Html.component({
   })
   .pipe(
     Component.provide([
-      ListOwn.layer,
+      ListServices.layer,
       GetOwed.layer,
       ListTickets.layer,
       GetOutlook.layer,
