@@ -119,7 +119,7 @@ export const report: Messages["report"] = {
       about: "Endereços e certificados dos domínios hospedados na última verificação, problemas primeiro",
     },
     servers: {
-      title: "Carga dos servidores",
+      title: "Servidores: receita e custo",
       about: "Serviços, receita e custo por mês por servidor, na moeda padrão",
     },
     usage: {
@@ -375,7 +375,6 @@ export const report: Messages["report"] = {
     renewal: "Próxima renovação",
     end: "Encerramento solicitado",
   },
-  answer: { yes: "Sim", no: "Não" },
   unanswered: "Sem resposta",
   everyYears: (years) =>
     plural(years, { one: "Anual", many: `A cada ${years.text} anos`, other: `A cada ${years.text} anos` }),

@@ -208,7 +208,7 @@ what nobody has touched for 90 days is deleted. In the API it is `PUT /api/staff
 
 ## Taking an answer back
 
-An answer waits for half a minute before it is sent. Until then **Undo** takes it back, on whatever page you are by then, and the
+An answer waits for half a minute before it is sent, and wsctl says so. Until then **Undo** takes it back, on whatever page you are by then, and the
 text is in the field again. Files have to be added once more. You can close the page in the meantime, and give the ticket to
 somebody else: the answer goes out all the same. If somebody files the ticket differently while the answer waits, it stays as
 they have filed it. A note stands in the ticket at once.
@@ -335,8 +335,8 @@ At the top of a closed ticket stands how long the first answer took, how long th
 somebody said so, and on which day it is deleted if **Data retention** has an age for tickets. **Reopen** opens it again, and
 so does any answer of the customer.
 
-With a keyboard, `W` watches a ticket, `P` pins it, `S` plans an action, `M` merges it with another one, and `B` makes a new
-billable item. The menu of the ticket shows them.
+With a keyboard, `R` leads to the field for your answer. `W` watches a ticket, `P` pins it, `S` plans an action, `M` merges it
+with another one, and `B` makes a new billable item. The menu of the ticket shows them, and `Ctrl+/` lists them.
 
 ## Statuses
 

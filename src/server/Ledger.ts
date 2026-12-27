@@ -172,9 +172,14 @@ const move = Effect.fn("Ledger.move")(function* (
   if (amount === 0) return invoice;
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  yield* writer
-    .insert(tables.creditEntries)
-    .values({ customerId: customer.id, invoiceId: invoice.id, correctionId, amount: Amount.negate(amount), reason });
+  yield* writer.insert(tables.creditEntries).values({
+    customerId: customer.id,
+    invoiceId: invoice.id,
+    correctionId,
+    adminId: yield* actingAdmin,
+    amount: Amount.negate(amount),
+    reason,
+  });
   return yield* again(invoice);
 });
 

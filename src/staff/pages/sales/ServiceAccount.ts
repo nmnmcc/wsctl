@@ -89,7 +89,7 @@ export const ServiceAccount = Html.component({
       const { catalog, sales, titles } = texts;
       const own = sales.service;
       const { abilities, service } = h.props;
-      const { account, hasPassword, id, ip, panel, server, serverId, sshKey, username } = service;
+      const { account, hasPassword, id, ip, panel, server, serverId, serverName, sshKey, username } = service;
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
       const isEmpty =
         server === null && ip === "" && username === "" && !hasPassword && sshKey === null && look === null;
@@ -98,7 +98,6 @@ export const ServiceAccount = Html.component({
         panel !== null && visit.may("services.commands") && Array.contains(service.actions, "change");
       if (isEmpty && !isApplicable && !abilities.usage) return h.span.attr("hidden", "");
 
-      const hostname = server === null ? null : format.host(server.hostname);
       const size = (megabytes: number) => format.fileSize(megabytes * 2 ** 20);
       const meter = (label: string, value: number | null, most: number | null) =>
         value !== null &&
@@ -130,8 +129,8 @@ export const ServiceAccount = Html.component({
             [
               titles.Server,
               serverId !== null && visit.sees("Server")
-                ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(hostname)
-                : hostname,
+                ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(serverName)
+                : serverName,
             ],
             [catalog.packages.package, account === null ? null : (account.packageName ?? account.usualPackage) || null],
             [sales.username, username === "" ? null : h.code(username)],

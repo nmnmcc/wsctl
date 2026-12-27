@@ -39,6 +39,7 @@ export const sales: StaffTexts["sales"] = {
     here: "登記",
     result: "結果",
     same: "一致",
+    shared: "共用位址",
     differs: "不一致",
     adopt: "採用",
     again: "重新讀取",
@@ -427,6 +428,8 @@ export const sales: StaffTexts["sales"] = {
     day: "付款日",
     per: (cycle: string) => `${cycle}價格`,
     difference: "差價",
+    taxed: "含稅差價",
+    untaxed: "未稅價格",
     starts: "生效",
     paid: "付款後",
     renewal: (day: string) => `續約時，${day}`,
@@ -553,7 +556,7 @@ export const sales: StaffTexts["sales"] = {
   },
   whois: {
     name: "網域",
-    record: "註冊局紀錄",
+    record: "註冊局資料（WHOIS）",
   },
   hosted: {
     show: "顯示",

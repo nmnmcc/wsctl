@@ -125,7 +125,8 @@ const Frame = Html.component({
     /** Who works here. Whoever came in by a link for one account can still sign in. */
     const whose = person !== null || errand !== null ? (session ?? person) : null;
 
-    const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
+    // The browser follows it by itself, as only it takes the focus along.
+    const skip = h.a.class("skip").attrs({ href: "#content", rel: "external" }).children(common.skip);
     const brand = Brand(h, site, CustomerRoute.Home.href());
     /** What the operator has above or below every page. */
     const around = (part: FramePart, text: Found | null) =>
@@ -204,7 +205,7 @@ const Frame = Html.component({
         SecondStepEnding(h, { props: { at: person.secondStepsEndAt } }),
     ] as const;
 
-    const main = h.main.class("content").id("content");
+    const main = h.main.class("content").attrs({ id: "content", tabindex: "-1" });
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     // An address that lets in whoever has it is not handed on.

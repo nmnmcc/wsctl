@@ -13,6 +13,7 @@ import { Combobox } from "effect/ui/kit";
 import { Icon } from "#components/Icon";
 import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
+import { TimelineKind } from "#domain/Logs";
 import { isEnough } from "#domain/Search";
 import { normalized } from "#domain/Unicode";
 
@@ -20,6 +21,7 @@ import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
 import { HitBadge, iconOfHit, kindNames, shown, summaryOf } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
+import { reportsFor } from "./pages/reports/Listed.ts";
 import { StaffRoute } from "./routes.ts";
 import { withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
@@ -89,7 +91,7 @@ export const SearchField = Html.component({
   view: (h, { isOpen, text }) => {
     const { texts, visit, words } = h.reads;
     const { common } = words.messages;
-    const own = texts.search;
+    const { search: own, titles } = texts;
     const { found } = h.queries;
     const fits = has(text);
     const typed = String.trim(text);
@@ -118,6 +120,20 @@ export const SearchField = Html.component({
                   about: texts.frame.areas.setup,
                 })),
               ),
+              ...Array.map(reportsFor(visit), (name) => ({
+                href: () => StaffRoute.Report.href({ params: { name } }),
+                icon: "report" as const,
+                label: texts.report.report[name].title,
+                about: titles.Reports,
+              })),
+              ...(visit.sees("Log")
+                ? Array.map(TimelineKind.literals, (kind) => ({
+                    href: () => StaffRoute.Log.href({ search: { kind } }),
+                    icon: "note" as const,
+                    label: texts.logs.views[kind],
+                    about: titles.Log,
+                  }))
+                : []),
               ...Array.map(Navigation.ownFor(visit.session), ({ href, icon, tag }) => ({
                 href,
                 icon,
@@ -205,7 +221,9 @@ export const SearchField = Html.component({
                     Icon(h, "search"),
                     combobox.input(
                       h.input.attrs({
-                        type: "search",
+                        // As a field of the type for searches it would take the key that closes the window to become empty.
+                        type: "text",
+                        inputmode: "search",
                         name: "q",
                         "aria-label": own.label,
                         autofocus: isOpen ? "" : undefined,
@@ -245,6 +263,8 @@ export const SearchField = Html.component({
                     .status(h.div.class("unseen"))
                     .children(typed === "" ? null : own.found(words.format.count(items.length))),
                   isEnough(text) &&
+                    // Where nothing is found, the page with all results has none either.
+                    (found.waiting || Array.isReadonlyArrayNonEmpty(items)) &&
                     h.button
                       .class("palette-all")
                       .attr("type", "submit")

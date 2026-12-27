@@ -97,7 +97,7 @@ for the rest, with the IP address already in it, and with the name servers if th
 
 Servers with the same **Group** share the work: a product names the group, and below the list of servers each group
 either fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With
-its **Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against
+its **Cost per month** in your currency, the report **Servers: income and cost** under **Reports** sets what a server costs against
 what its running services bring in a month, at your exchange rates, and says from how many services on the cost is earned
 and what a full server would leave.
 

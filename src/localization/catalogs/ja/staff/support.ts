@@ -23,9 +23,6 @@ export const support: StaffTexts["support"] = {
     unread: "未読",
     waitsSince: (moment) => `${moment}から待機`,
     urgency: { high: "優先度：高", low: "優先度：低" },
-    high: "優先度：高",
-    of: (name) => `${name} のお問い合わせ`,
-    ofOne: "顧客 1 件分のお問い合わせ",
     tag: "タグ",
     tagged: "追加",
     untagged: "外す",
@@ -165,7 +162,7 @@ export const support: StaffTexts["support"] = {
   },
   composer: {
     sendAndClose: "送信して終了",
-    sent: "送信しました",
+    goesOut: (delay) => `${delay}後に送信`,
     draft: "下書き",
     draftAt: (at: string): string => `下書き ${at}`,
     lost: "未保存",

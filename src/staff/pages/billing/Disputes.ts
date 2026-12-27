@@ -62,7 +62,9 @@ export const Disputes = Html.component({
                 })),
               }),
             ),
-            Selection(h, texts, [search.customerId, search.invoiceId], StaffRoute.Disputes.href()),
+            Selection(h, {
+              props: { customerId: search.customerId, by: [search.invoiceId], whole: StaffRoute.Disputes.href() },
+            }),
             Loaded(h, words, h.queries.disputes, (disputes) =>
               h.div.class("stack").children(
                 Table(h, words, {

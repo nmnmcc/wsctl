@@ -19,7 +19,8 @@ export interface Telling {
 }
 
 /** What happened, with the modules of plugins by the names that they have. */
-export const tellingOf = (event: Event, { format, messages, translate }: Wording, modules: NamedModules): Telling => {
+export const tellingOf = (event: Event, wording: Wording, modules: NamedModules): Telling => {
+  const { format, messages, translate } = wording;
   const { activity, by, customer, domain, invoice, order, quote, service, ticket } = event;
   const { event: own, vocabulary } = messages;
   const { department, assignee } = ticket ?? {};
@@ -44,7 +45,7 @@ export const tellingOf = (event: Event, { format, messages, translate }: Wording
     [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), ", ")],
   ] as const;
   return {
-    title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText({ format, messages, naming: { modules, translate } }, activity)}`,
+    title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText({ ...wording, naming: { modules, translate } }, activity)}`,
     facts: Array.flatMap(facts, ([name, value]) => (value ? [{ name, value }] : [])),
     link: event.link === null ? null : { label: own.open, href: event.link },
   };

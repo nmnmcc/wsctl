@@ -196,8 +196,12 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
         {
           _tag: "ProfileChanged",
           changes: [
-            { field: "company", from: null, to: "Engines Ltd" },
-            { field: "language", from: "English", to: "German" },
+            { field: "company", from: null, to: World.written("Engines Ltd") },
+            {
+              field: "language",
+              from: { _tag: "Language", language: "en" },
+              to: { _tag: "Language", language: "de" },
+            },
           ],
         },
         { _tag: "ReceivingChosen" },

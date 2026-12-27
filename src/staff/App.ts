@@ -43,7 +43,7 @@ import { SetupColumn } from "./SetupColumn.ts";
 import { caps, KeyList, leadingFor, withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
-import { CountQueue, CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
+import { CountQueue, GetCounts, waitingOf } from "./Waiting.ts";
 
 const Area = Schema.Literals(Navigation.areas);
 
@@ -104,7 +104,6 @@ const Frame = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     counts: { query: GetCounts, args: ({ props: { visit } }) => (visit.session === null ? undefined : {}) },
-    tickets: { query: CountTickets, args: ({ reads: { visit } }) => (visit.sees("Tickets") ? {} : undefined) },
     queue: {
       query: CountQueue,
       args: ({ reads: { visit } }) => (visit.sees("Queue") ? { query: { assignee: "mine" as const } } : undefined),
@@ -145,13 +144,16 @@ const Frame = Html.component({
   subscriptions: ({ model, props: { visit } }) => [
     Router.subscription(StaffRoute, model.route, (route) => Message.ChangedRoute({ route })),
     visit.session !== null &&
-      HtmlSubscription.keySequences([
-        { key: "/", mod: true, whileTyping: true, message: Message.ToggledKeys({ isOpen: true }) },
-        ...Array.map(leadingFor(visit.session, model.route), ({ keys, tag }) => ({
-          keys,
-          message: Message.Pressed({ tag }),
-        })),
-      ]),
+      HtmlSubscription.keySequences(
+        [
+          { key: "/", mod: true, whileTyping: true, message: Message.ToggledKeys({ isOpen: true }) },
+          ...Array.map(leadingFor(visit.session, model.route), ({ keys, tag }) => ({
+            keys,
+            message: Message.Pressed({ tag }),
+          })),
+        ],
+        { timeout: "3 seconds" },
+      ),
   ],
   head: ({ model: { mode }, props: { visit } }) => [
     titledBy(visit.site.companyName),
@@ -165,8 +167,9 @@ const Frame = Html.component({
     const { common } = words.messages;
     const { frame, titles } = texts;
     const path = StaffRoute.printPath(route);
-    const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
-    const main = h.main.class("content").id("content");
+    // The browser follows it by itself, as only it takes the focus along.
+    const skip = h.a.class("skip").attrs({ href: "#content", rel: "external" }).children(common.skip);
+    const main = h.main.class("content").attrs({ id: "content", tabindex: "-1" });
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (session === null) {
@@ -193,22 +196,10 @@ const Frame = Html.component({
 
     const sections = Navigation.sectionsFor(session, site);
     const here = Navigation.hereIn(sections, route);
-    const waiting: Record.ReadonlyRecord<string, number> = {
-      ...Option.match(AsyncResult.value(h.queries.counts), {
-        onNone: () => ({}),
-        onSome: (counts) =>
-          waitingOf(
-            counts,
-            Option.getOrElse(AsyncResult.value(h.queries.tickets), () => ({ waiting: 0 })),
-          ),
-      }),
-      Queue: Number.sumAll(
-        Array.map(
-          Option.getOrElse(AsyncResult.value(h.queries.queue), () => []),
-          ({ entries }) => entries,
-        ),
-      ),
-    };
+    const waiting = waitingOf(
+      Option.getOrElse(AsyncResult.value(h.queries.counts), () => ({})),
+      Option.getOrElse(AsyncResult.value(h.queries.queue), Array.empty),
+    );
     /** How much waits on some pages. */
     const countOf = (pages: ReadonlyArray<Pick<Navigation.Entry, "tag">>) =>
       Number.sumAll(Array.getSomes(Array.map(pages, ({ tag }) => Record.get(waiting, tag))));
@@ -457,7 +448,6 @@ const Provided = Component.provide(Frame, [
   Address.layer,
   GetCounts.layer,
   CountQueue.layer,
-  CountTickets.layer,
   FindEverything.layer,
   LookNormally.layer,
   Answering.layer.pipe(Layer.provideMerge(Undo.layer)),

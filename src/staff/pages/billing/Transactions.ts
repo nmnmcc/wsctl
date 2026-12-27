@@ -133,7 +133,9 @@ export const Transactions = Html.component({
                 options: Array.map(Direction.literals, (value) => ({ value, label: own.directions[value] })),
               }),
             ),
-            Selection(h, texts, [filter.customerId, filter.invoiceId], StaffRoute.Transactions.href()),
+            Selection(h, {
+              props: { customerId: filter.customerId, by: [filter.invoiceId], whole: StaffRoute.Transactions.href() },
+            }),
             Loaded(h, words, h.queries.transactions, (transactions) =>
               h.div.class("stack").children(
                 Several(

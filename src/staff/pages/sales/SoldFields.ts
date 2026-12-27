@@ -107,6 +107,7 @@ export const AddProduct = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,
   { path, set, value }: Form.Cell<ReadonlyArray<WrittenItem>, Whole>,
   products: ReadonlyArray<SellableProduct>,
+  isDemanded: boolean,
 ) => {
   const own = texts.sales.sell;
   const adding: Form.Cell<string, Whole> = {
@@ -125,6 +126,7 @@ export const AddProduct = <M, Whole extends object>(
   const sought = Array.filter(String.split(/\s+/)(fields.looking(adding)), String.isNonEmpty);
   return fields.lookup(adding, {
     label: own.addProduct,
+    isDemanded,
     found: pipe(
       products,
       Array.map((each) => ({ value: each.id, label: productName(words, texts, each) })),

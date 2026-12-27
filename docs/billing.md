@@ -1540,8 +1540,8 @@ Days are those of your time zone.
 
 ### Totals of a customer
 
-**Totals** on the page of a customer count their invoices by standing, with the sums that they were issued for: paid,
-unpaid and not due yet, overdue, drafts, cancelled and refunded. Below them are the money received, paid back and kept by
+**Totals** on the page of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
+cancelled and refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for. Below them are the money received, paid back and kept by
 payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
 What a payment provider kept of a payment that a dispute took back, and what it kept for the dispute, stay among the fees.
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months

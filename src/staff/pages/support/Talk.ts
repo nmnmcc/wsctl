@@ -540,7 +540,7 @@ export const Talk = Html.component({
               .class("row")
               .children(
                 TicketBadge(h, words, status),
-                filing.priority === "high" && Status(h, "bad", tickets.high),
+                filing.priority === "high" && Status(h, "bad", tickets.urgency.high),
                 filing.pinned && Status(h, "warn", tickets.pinned),
                 ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
                   writes === null

@@ -9,7 +9,6 @@
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 
-import { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
 import type {
   DisputeEntry,
@@ -24,6 +23,7 @@ import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import type { CustomerName } from "#domain/Reference";
+import { activityText } from "#localization/ActivityText";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -247,8 +247,8 @@ const find = (id: DisputeId) =>
  */
 const accessBy = Effect.fnUntraced(function* (customerId: CustomerId) {
   const { read } = yield* Database;
-  const { format, messages } = yield* officeWording;
-  const texts = messages.activity(format);
+  const wording = yield* officeWording;
+  const naming = { modules: yield* Modules.named, translate: wording.translate };
   const found = yield* read.query.activities.findMany({
     where: { customerId, actor: "customer", ip: { ne: "" } },
     columns: { activity: true, createdAt: true, ip: true },
@@ -256,7 +256,7 @@ const accessBy = Effect.fnUntraced(function* (customerId: CustomerId) {
     limit: 100,
   });
   return Array.reduce(found, "", (told, { activity, createdAt, ip }) => {
-    const line = `${DateTime.formatIso(createdAt)}, ${ip}, ${Activity.match(activity, texts)}\n`;
+    const line = `${DateTime.formatIso(createdAt)}, ${ip}, ${activityText({ ...wording, naming }, activity)}\n`;
     return told.length + line.length > 20_000 ? told : told + line;
   });
 });

@@ -227,7 +227,7 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
 
       yield* refund(noted, 700);
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
-      yield* refund(credited, 400);
+      yield* refund(credited, 400).pipe(asStaff);
       assert.strictEqual(yield* World.creditOf(customerId), 600);
       const { related, ...view } = yield* viewOf(credited);
       World.isWith(view, { credit: 1000, refundable: 600 });
@@ -242,6 +242,14 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
         Array.map(entries, ({ reason }) => reason._tag),
         ["RefundTaken", "Received"],
       );
+      const kept = yield* Database.use(({ read }) =>
+        read.query.creditEntries.findFirst({
+          where: { customerId },
+          orderBy: { id: "desc" },
+          columns: { adminId: true },
+        }),
+      );
+      assert.isString(kept?.adminId, "whoever gave the money back has changed the credit");
     }),
   );
 

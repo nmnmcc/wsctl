@@ -138,6 +138,7 @@ import { isAfter } from "./database/Paging.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as Fees from "./Fees.ts";
 import * as GuestKeys from "./GuestKeys.ts";
 import { mail, mailAdmin, mailColleague, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -1361,7 +1362,7 @@ const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly nam
     departmentId,
   }: Pick<Extract<Activity, { readonly _tag: "TicketEdited" }>, "changes" | "departmentId">) => [
     ...Array.flatMap(changes, ({ field, to }): ReadonlyArray<TicketStep> =>
-      field === "assignee" && to !== null ? [{ _tag: "Assigned", name: to }] : [],
+      field === "assignee" && to?._tag === "Text" ? [{ _tag: "Assigned", name: to.text }] : [],
     ),
     ...Array.flatMap(places, ({ id, name }): ReadonlyArray<TicketStep> =>
       id === departmentId ? [{ _tag: "Moved", department: name }] : [],
@@ -1743,11 +1744,11 @@ const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, 
   const called = (who: AdminId | null) =>
     pipe(
       Array.findFirst(both, (one) => one.id === who),
-      Option.map(({ name }) => name),
+      Option.map(({ name }) => Described.text(name)),
       Option.getOrNull,
     );
   yield* update(id, { assigneeId: taker });
-  const changes = [{ field: "assignee", from: called(ticket.assigneeId), to: called(taker) }] as const;
+  const changes = [{ field: "assignee", from: called(ticket.assigneeId), to: called(taker) } as const];
   // Those who watch the ticket hear of the answer already.
   yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket), changes, departmentId: null });
   if (Predicate.isNotNull(taker) && taker !== adminId) yield* tellAssignee(id, taker);

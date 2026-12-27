@@ -313,12 +313,13 @@ export const Orders = Html.component({
               const pager = Pager(h, words, search.before, next ?? undefined, (more) =>
                 StaffRoute.Orders.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
               );
-              const selection = Selection(
-                h,
-                texts,
-                [search.customerId, search.network === undefined ? undefined : "network"],
-                StaffRoute.Orders.href({ search: Struct.omit(filter, ["before", "customerId", "network"]) }),
-              );
+              const selection = Selection(h, {
+                props: {
+                  customerId: search.customerId,
+                  by: [search.network === undefined ? undefined : "network"],
+                  whole: StaffRoute.Orders.href({ search: Struct.omit(filter, ["before", "customerId", "network"]) }),
+                },
+              });
               if (!isQueue) {
                 return h.div.class("stack").children(
                   filters,

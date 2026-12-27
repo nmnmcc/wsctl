@@ -640,6 +640,8 @@ export const StaffServiceView = Schema.Struct({
   ),
   customer: CustomerName,
   serverId: Schema.NullOr(ServerId),
+  /** What staff call that server. */
+  serverName: Schema.NullOr(Schema.String),
   item: Item,
   /** What the first period cost. */
   first: Money,

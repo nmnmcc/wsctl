@@ -126,6 +126,8 @@ const Rows = Html.component({
     assign: Schema.optionalKey(Schema.String),
     /** The row that is open beside the list. Without that, nothing opens there. */
     open: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    /** Whether it has so many columns that they need much room. */
+    isBroad: Schema.Boolean,
     draw: Schema.declare((draw): draw is Draw => Predicate.isFunction(draw)),
   }),
   /** The row with the focus, and the one that was chosen last. */
@@ -213,7 +215,10 @@ const Rows = Html.component({
     // Beside a list with an entry that is open, the page itself hears of the keys.
     subscriptions: ({ props: { open } }) => [open === undefined && enters],
     view: (h) =>
-      h.div.class("records").on("keydown", keys, { preventDefault: true }).children(h.props.draw(h, h.reads.chosen)),
+      h.div
+        .class("records", h.props.isBroad && "scroll-broad")
+        .on("keydown", keys, { preventDefault: true })
+        .children(h.props.draw(h, h.reads.chosen)),
   })
   .pipe(Component.provide(PatchAddress.layer));
 
@@ -447,6 +452,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
       ids,
       choosable,
       draw,
+      isBroad: columns.length > 5,
       ...(open === undefined ? {} : { open }),
       ...(assign === undefined ? {} : { assign }),
     },

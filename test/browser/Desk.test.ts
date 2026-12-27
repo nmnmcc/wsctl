@@ -1732,6 +1732,9 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
       const composer = page.locator(".composer").first();
+      yield* asked(() => page.keyboard.press("r"));
+      const isWriting = () => page.evaluate(() => document.activeElement?.tagName);
+      assert.strictEqual(yield* asked(isWriting), "TEXTAREA", "the key leads to the answer");
       yield* asked(() => composer.getByRole("radio", { name: "Internal note" }).check());
       const field = composer.getByRole("textbox", { name: "Internal note" });
       yield* asked(() => field.pressSequentially("Does @Gr"));

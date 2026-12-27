@@ -99,19 +99,25 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null ? name : `${name}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
-const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
-const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+type Said = Parameters<Messages["activity"]>[1];
+const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null
+    ? name
+    : `${name}：${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
+const changed = (said: Said) => (change: TicketChange) =>
+  changeText(said, vocabulary.ticketField[change.field], change);
+const projectChanged = (said: Said) => (change: ProjectChange) =>
+  changeText(said, vocabulary.projectField[change.field], change);
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  said: Said,
   deed: string,
   nameOf: (change: Change) => string,
   changes: ReadonlyArray<Change> = [],
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}：${Array.join(
-        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
         "；",
       )}`
     : deed;
@@ -195,7 +201,7 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
-export const activity: Messages["activity"] = (format) => ({
+export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
   DraftDeleted: ({ total }) => `删除账单草稿，金额 ${format.money(total)}`,
   DraftEdited: () => "修改账单草稿",
@@ -294,7 +300,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCredited: ({ invoice: number, order, amount }) =>
     `撤销订单 ${order}，将账单 ${number} 中的 ${format.money(amount)} 转为余额`,
   ServiceEdited: ({ changes, service }) =>
-    different(`修改服务 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
+    different(inWords, `修改服务 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服务 ${service} 的“${field}”中的密码`,
   MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
@@ -354,7 +360,7 @@ export const activity: Messages["activity"] = (format) => ({
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `撤回 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}自 ${format.day(day)} 起的新价格`,
   DomainEdited: ({ changes, domain }) =>
-    different(`修改域名 ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
+    different(inWords, `修改域名 ${format.host(domain)}`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `填写了域名 ${format.host(domain)} 的转移码`,
   DomainEntered: ({ domain }) => `手动录入域名 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `将域名 ${format.host(domain)} 从 ${from} 转移至 ${to}`,
@@ -428,7 +434,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
   ProjectCreated: ({ project }) => `创建项目“${project}”`,
   ProjectEdited: ({ changes, project }) =>
-    `修改项目“${project}”：${Array.join(Array.map(changes, projectChanged), "；")}`,
+    `修改项目“${project}”：${Array.join(Array.map(changes, projectChanged(inWords)), "；")}`,
   ProjectDeleted: ({ project }) => `删除项目“${project}”`,
   TaskAdded: ({ project, projectTask: task }) => `为项目“${project}”添加任务“${task}”`,
   TaskEdited: ({ project, projectTask: task }) => `修改项目“${project}”的任务“${task}”`,
@@ -461,7 +467,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `为工单 ${ticket} 添加内部备注`,
   TicketMailAdmitted: ({ sender, ticket }) => `接受工单 ${ticket} 中来自 ${sender} 的邮件`,
   TicketMailDismissed: ({ sender, ticket }) => `拒绝工单 ${ticket} 中来自 ${sender} 的邮件`,
-  TicketEdited: ({ ticket, changes }) => `修改工单 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketEdited: ({ ticket, changes }) =>
+    `修改工单 ${ticket}：${Array.join(Array.map(changes, changed(inWords)), "；")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `修改工单 ${ticket} 的${format.list(Array.map(fields, (name) => `“${name}”`))}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工单 ${ticket} 的“${field}”中的密码`,
@@ -513,7 +520,8 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `取消向 ${name} 转让账户`,
   OfferDeclined: ({ name }) => `拒绝接受账户转让：${name}`,
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
-  ProfileChanged: ({ changes }) => different("修改账户资料", ({ field }) => vocabulary.profileField[field], changes),
+  ProfileChanged: ({ changes }) =>
+    different(inWords, "修改账户资料", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) => (on ? `约定：${vocabulary.term[term]}` : `取消约定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "将客户移出客户组" : `将客户加入客户组“${group}”`),
   FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,

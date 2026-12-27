@@ -160,7 +160,8 @@ export const ChangingPlan = Html.component({
       const { service } = h.props;
       const { cycle, id, product: present, productId, quantity } = service;
 
-      const changing = (offers: Array.NonEmptyReadonlyArray<Offer>, { renewal, traits }: StaffPlans) => {
+      const changing = (offers: Array.NonEmptyReadonlyArray<Offer>, { areTaxesAdded, renewal, traits }: StaffPlans) => {
+        const difference = areTaxesAdded ? own.taxed : own.difference;
         /** A plan in the term, or in another one if it is not sold in that. */
         const offerOf = (chosen: Pick<Written, "cycle" | "productId">) => {
           const same = Array.filter(offers, ({ product }) => product.id === chosen.productId);
@@ -272,12 +273,12 @@ export const ChangingPlan = Html.component({
                                 }),
                             })),
                             {
-                              name: own.difference,
+                              name: difference,
                               cell: ({ offer: { due: costing } }) => (costing === null ? "–" : format.money(costing)),
                               isNumber: true,
                             },
                             {
-                              name: texts.sales.price,
+                              name: areTaxesAdded ? own.untaxed : texts.sales.price,
                               cell: ({ offer: one }) =>
                                 one.cycle === offer.cycle
                                   ? format.money(one.recurring)
@@ -301,7 +302,7 @@ export const ChangingPlan = Html.component({
                           { ...starts, value: start },
                           {
                             label: own.starts,
-                            ends: own.difference,
+                            ends: difference,
                             options: [
                               ...(isPayable ? [{ value: "paid" as const, label: own.paid, ...costs(due) }] : []),
                               ...(renewal === null
@@ -322,7 +323,7 @@ export const ChangingPlan = Html.component({
                     h.div.class("stack stack-l").children(
                       Part(
                         h,
-                        { title: own.difference },
+                        { title: difference },
                         change === null
                           ? h.p.class("faint").children(messages.rule.upgrade_changes_nothing)
                           : h.div.attr("aria-live", "polite").children(

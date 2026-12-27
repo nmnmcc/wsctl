@@ -1,6 +1,7 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  answer: { yes: "Yes", no: "No" },
   dataPart: {
     profile: "Profile and contacts",
     orders: "Orders",

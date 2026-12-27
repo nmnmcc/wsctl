@@ -103,19 +103,25 @@ export const credit: Messages["credit"] = () => ({
 });
 
 /** What was there before is named if there was something. */
-const changeText = (name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null ? name : `${name}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
-const changed = (change: TicketChange) => changeText(vocabulary.ticketField[change.field], change);
-const projectChanged = (change: ProjectChange) => changeText(vocabulary.projectField[change.field], change);
+type Said = Parameters<Messages["activity"]>[1];
+const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null
+    ? name
+    : `${name}: ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
+const changed = (said: Said) => (change: TicketChange) =>
+  changeText(said, vocabulary.ticketField[change.field], change);
+const projectChanged = (said: Said) => (change: ProjectChange) =>
+  changeText(said, vocabulary.projectField[change.field], change);
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
+  said: Said,
   deed: string,
   nameOf: (change: Change) => string,
   changes: ReadonlyArray<Change> = [],
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}: ${Array.join(
-        Array.map(changes, (change) => changeText(nameOf(change), change)),
+        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
         "; ",
       )}`
     : deed;
@@ -201,7 +207,7 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
-export const activity: Messages["activity"] = (format) => ({
+export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
   DraftDeleted: ({ total }) => `Rascunho de fatura de ${format.money(total)} excluído`,
   DraftEdited: () => "Rascunho de fatura editado",
@@ -327,7 +333,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCredited: ({ invoice: number, order, amount }) =>
     `${format.money(amount)} da fatura ${number} convertido em crédito: pedido ${order} cancelado`,
   ServiceEdited: ({ changes, service }) =>
-    different(`Serviço ${service} editado`, ({ field }) => vocabulary.serviceField[field], changes),
+    different(inWords, `Serviço ${service} editado`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
   ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
@@ -412,7 +418,7 @@ export const activity: Messages["activity"] = (format) => ({
           other: `Novos preços de ${format.number(count)} domínios a partir de ${format.day(day)} retirados`,
         }),
   DomainEdited: ({ changes, domain }) =>
-    different(`Domínio ${format.host(domain)} editado`, ({ field }) => vocabulary.domainField[field], changes),
+    different(inWords, `Domínio ${format.host(domain)} editado`, ({ field }) => vocabulary.domainField[field], changes),
   TransferPrepared: ({ domain }) => `Código de transferência de ${format.host(domain)} informado`,
   DomainEntered: ({ domain }) => `Domínio ${format.host(domain)} cadastrado manualmente`,
   DomainHandedOver: ({ domain, from, to }) => `Domínio ${format.host(domain)} transferido de ${from} para ${to}`,
@@ -490,7 +496,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteWithdrawn: ({ quote }) => `Orçamento ${quote} retirado`,
   ProjectCreated: ({ project }) => `Projeto “${project}” criado`,
   ProjectEdited: ({ changes, project }) =>
-    `Projeto “${project}” editado: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
+    `Projeto “${project}” editado: ${Array.join(Array.map(changes, projectChanged(inWords)), "; ")}`,
   ProjectDeleted: ({ project }) => `Projeto “${project}” excluído`,
   TaskAdded: ({ project, projectTask: task }) => `Tarefa “${task}” adicionada ao projeto “${project}”`,
   TaskEdited: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” editada`,
@@ -530,7 +536,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Nota interna adicionada ao chamado ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} aceito no chamado ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} recusado no chamado ${ticket}`,
-  TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketEdited: ({ ticket, changes }) =>
+    `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed(inWords)), "; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Alteração de ${format.list(Array.map(fields, (name) => `“${name}”`))} no chamado ${ticket}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `Senha em “${field}” no chamado ${ticket} consultada`,
@@ -585,7 +592,7 @@ export const activity: Messages["activity"] = (format) => ({
   OfferDeclined: ({ name }) => `Oferta da conta recusada: ${name}`,
   OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
   ProfileChanged: ({ changes }) =>
-    different("Dados da conta alterados", ({ field }) => vocabulary.profileField[field], changes),
+    different(inWords, "Dados da conta alterados", ({ field }) => vocabulary.profileField[field], changes),
   TermChanged: ({ on, term }) =>
     on ? `Condição combinada: ${vocabulary.term[term]}` : `Condição retirada: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "Cliente retirado do grupo" : `Cliente incluído no grupo ${group}`),

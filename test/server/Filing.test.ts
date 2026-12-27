@@ -95,11 +95,15 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const filed = yield* staffView(admin, ticket.id);
       World.isWith(filed, { departmentId: sales, pinned: true, priority: "medium", subject: "Lost" });
       assert.deepStrictEqual(changesOf(filed), [
-        [{ field: "subject", from: null, to: "Lost" }],
+        [{ field: "subject", from: null, to: World.written("Lost") }],
         [
-          { field: "subject", from: null, to: "My password is in here" },
-          { field: "department", from: "Desk", to: "Sales" },
-          { field: "pinned", from: null, to: "Yes" },
+          { field: "subject", from: null, to: World.written("My password is in here") },
+          {
+            field: "department",
+            from: { _tag: "Name", name: { en: "Desk" } },
+            to: { _tag: "Name", name: { en: "Sales" } },
+          },
+          { field: "pinned", from: null, to: { _tag: "Answer", isSo: true } },
         ],
         [],
       ]);
@@ -174,7 +178,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       yield* answer(other, ticket.id);
       const answered = yield* staffView(admin, ticket.id);
       World.isWith(answered, { assignee: { id: admin, name: "Grace" } });
-      assert.deepStrictEqual(Array.flatten(changesOf(answered)), [{ field: "assignee", from: null, to: "Grace" }]);
+      assert.deepStrictEqual(Array.flatten(changesOf(answered)), [
+        { field: "assignee", from: null, to: World.written("Grace") },
+      ]);
     }),
   );
 

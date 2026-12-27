@@ -95,6 +95,29 @@ export const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({
   name: nameOf({ admin, user }),
 });
 
+/**
+ * The same entries, those about tickets with whoever asked there. The log itself has them without a customer, as most of
+ * what staff do in a ticket is not for the account.
+ */
+const ofTickets = Effect.fnUntraced(function* (entries: ReadonlyArray<ActivityEntry>) {
+  const { read } = yield* Database;
+  const ids = Array.flatMap(entries, ({ activity, customer }) =>
+    customer === null && "ticketId" in activity ? [activity.ticketId] : [],
+  );
+  if (!Array.isReadonlyArrayNonEmpty(ids)) return entries;
+  const found = yield* read.query.tickets.findMany({
+    where: { id: { in: ids } },
+    columns: { id: true },
+    with: { customer: ofName },
+  });
+  const askers = new Map(Array.map(found, ({ customer, id }) => [id, customer] as const));
+  return Array.map(entries, (shown) =>
+    shown.customer === null && "ticketId" in shown.activity
+      ? { ...shown, customer: askers.get(shown.activity.ticketId) ?? null }
+      : shown,
+  );
+});
+
 /** What can be asked of what was done. */
 type ActivityFilter = LogFilter &
   Pick<TimelineFilter, "actor" | "adminId" | "area" | "before" | "event" | "network" | "program">;
@@ -129,7 +152,7 @@ export const activities = Effect.fn("Logs.activities")(function* (
     },
     limit: size + 1,
   });
-  return pageOf(Array.map(found, entryOf));
+  return pageOf(yield* ofTickets(Array.map(found, entryOf)));
 });
 
 /** One thing that was done. */
@@ -142,7 +165,9 @@ export const activityOf = Effect.fn("Logs.activityOf")(function* (id: RecordId) 
       where: { id: ActivityId.make(id) },
     }),
   );
-  return { occasion, entry: entryOf(found) };
+  const said = entryOf(found);
+  const [shown = said] = yield* ofTickets([said]);
+  return { occasion, entry: shown };
 });
 
 /** Some entries by their IDs, the latest first. */

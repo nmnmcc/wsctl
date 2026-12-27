@@ -136,15 +136,22 @@ export const NewOrder = Html.component({
               }),
             };
             const chosen = fields.cell("products");
+            // An order has a product or a domain. As long as it has neither, both are asked for.
+            const isEmpty = Array.isReadonlyArrayEmpty(whole.products) && Array.isReadonlyArrayEmpty(whole.domains);
             const parts = [
               Array.isReadonlyArrayNonEmpty(products) &&
                 fields.added(
                   chosen,
-                  { label: titles.Products, entry: (item) => ProductFields(h, scene, fields, item, products) },
-                  AddProduct(scene, fields, chosen, products),
+                  {
+                    label: titles.Products,
+                    isDemanded: isEmpty,
+                    entry: (item) => ProductFields(h, scene, fields, item, products),
+                  },
+                  AddProduct(scene, fields, chosen, products, isEmpty),
                 ),
               fields.entries(domains, {
                 label: titles.Domains,
+                isDemanded: isEmpty,
                 add: own.addDomain,
                 blank: blankDomain,
                 entry: (domain) => SoldDomainFields(h, scene, fields, domain),

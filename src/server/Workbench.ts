@@ -334,12 +334,14 @@ const gathered = Effect.map(
   ({ code, decimals, rate }) => sql`
     select id, about, assignee_id, at, day, due, since, what from waiting where kind <> 'Invoice'
     union all
-    select (array_agg(id order by due, id))[1], null, assignee_id, null, min(day), min(due), min(since),
-      jsonb_build_object(
+    -- A single one is there as itself.
+    select (array_agg(id order by due, id))[1], case when count(*) = 1 then (array_agg(about))[1] end, assignee_id,
+      null, min(day), min(due), min(since),
+      case when count(*) = 1 then jsonb_build_object('_tag', 'Invoice') else jsonb_build_object(
         '_tag', 'Invoices', 'count', count(*), 'customers', count(distinct customer_id),
         'total', jsonb_build_object(
           'amount', round(sum(worth) * ${rate}::numeric * 10 ^ ${decimals}::int),
-          'currency', jsonb_build_object('code', ${code}::text, 'decimals', ${decimals}::int)))
+          'currency', jsonb_build_object('code', ${code}::text, 'decimals', ${decimals}::int))) end
     from waiting where kind = 'Invoice' group by assignee_id`,
 );
 

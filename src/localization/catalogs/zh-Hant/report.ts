@@ -75,7 +75,7 @@ export const report: Messages["report"] = {
       title: "代管的網域",
       about: "上次檢查時代管網域的位址和憑證，有問題的排在前面",
     },
-    servers: { title: "伺服器負載", about: "每台伺服器的服務數、每月收入和成本，以預設貨幣計" },
+    servers: { title: "伺服器收入與成本", about: "每台伺服器的服務數、每月收入和成本，以預設貨幣計" },
     usage: {
       title: "用量最高的帳戶",
       about: "過去一週內最近一次查詢時運作中服務的用量，以 MB 和限額比例計",
@@ -305,7 +305,6 @@ export const report: Messages["report"] = {
   expiring: { domain: "網域", card: "信用卡" },
   movement: { new: "新增", changed: "更換方案", ended: "終止" },
   awaited: { payment: "付款", review: "審核", setup: "開通", renewal: "下次續費", end: "已申請的終止" },
-  answer: { yes: "是", no: "否" },
   unanswered: "未回答",
   everyYears: (years) => `每 ${years.text} 年`,
   perCurrency: "金額依貨幣分列，不相加",

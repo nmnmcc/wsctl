@@ -508,6 +508,69 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("find the logs and the reports by their names, close the search by one key, and skip the menu", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      const search = page.locator("dialog[open]");
+      const type = (text: string) => asked(() => search.getByRole("combobox").fill(text));
+      yield* asked(() => page.keyboard.press("/"));
+      yield* type("activity log");
+      yield* asked(() => page.getByRole("option", { name: /^Activity log/u }).waitFor());
+      yield* type("churn");
+      yield* asked(() =>
+        page
+          .getByRole("option", { name: /Reports/u })
+          .first()
+          .waitFor(),
+      );
+      // What finds nothing leads to no page with all of it.
+      yield* type("qqzzy");
+      yield* asked(() => search.getByText("No results").waitFor());
+      yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor({ state: "detached" }));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => search.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      yield* asked(() => page.keyboard.press("Tab"));
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.keyboard.press("Tab"));
+      assert.isTrue(yield* asked(() => page.evaluate(() => document.activeElement?.closest("main") !== null)));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "say whose things a list has that a customer has led to, and do for them on each of their pages what they ask",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        yield* asked(() => page.setViewportSize(wide));
+        yield* asked(() => page.goto(at("/admin/customers?search=lena"), { waitUntil: "networkidle" }));
+        const main = page.getByRole("main");
+        yield* asked(() => main.getByRole("link", { name: "Lena Schmidt" }).first().click());
+        yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
+        const own = page.url();
+        const invoices = main.getByRole("heading", { name: "Invoices", exact: true }).locator("..");
+        yield* asked(() => invoices.getByRole("link", { name: "All", exact: true }).click());
+        yield* asked(() => page.waitForURL("**/admin/invoices?customerId=*"));
+        yield* asked(() => main.locator(".notice").getByRole("link", { name: "Lena Schmidt" }).click());
+        yield* asked(() => page.waitForURL(own));
+
+        yield* asked(() => page.goto(`${own}/notes`, { waitUntil: "networkidle" }));
+        yield* asked(() => main.getByRole("link", { name: "New order" }).waitFor());
+        yield* asked(() => main.locator(".head").getByRole("button", { name: "More" }).click());
+        yield* asked(() => page.getByRole("button", { name: "Send link for new password" }).click());
+        yield* asked(() => page.getByText("Link sent").waitFor());
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("name the keys as the keyboard of whoever looks has them", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

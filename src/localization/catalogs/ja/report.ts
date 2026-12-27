@@ -94,7 +94,7 @@ export const report: Messages["report"] = {
       about: "前回の確認時の接続先と証明書（問題のあるものが先頭）",
     },
     servers: {
-      title: "サーバーの利用状況",
+      title: "サーバー別の収入と費用",
       about: "サーバー別のサービス数、月間の収入と費用（既定の通貨）",
     },
     usage: {
@@ -335,7 +335,6 @@ export const report: Messages["report"] = {
   expiring: { domain: "ドメイン", card: "カード" },
   movement: { new: "新規", changed: "プラン変更", ended: "終了" },
   awaited: { payment: "支払い", review: "審査", setup: "設定", renewal: "次回更新", end: "申請済みの解約" },
-  answer: { yes: "はい", no: "いいえ" },
   unanswered: "回答なし",
   everyYears: (years) => `${years.text} 年ごと`,
   perCurrency: "金額は通貨ごと、合算なし",
