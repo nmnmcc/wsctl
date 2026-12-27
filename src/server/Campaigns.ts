@@ -25,7 +25,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Stream, Struct } from "effect";
 
 import {
   type CampaignEntry,
@@ -53,7 +53,7 @@ import {
 import { eachOf } from "#domain/Conditions";
 import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import type { Receipt, ReceiptFilter } from "#domain/Receipts";
+import type { Receipt, ReceiptFilter, ReceiptSelection } from "#domain/Receipts";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
 
@@ -437,6 +437,16 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
     ),
   };
 });
+
+/** The same one after the other. */
+export const allReceipts = (id: CampaignId, filter: ReceiptSelection) =>
+  Stream.paginate(undefined, (before: CustomerId | undefined) =>
+    Effect.map(
+      receipts(id, { ...filter, ...(before === undefined ? {} : { before }) }),
+      ({ entries, isLast }) =>
+        [entries, isLast ? Option.none() : Option.map(Array.last(entries), (receipt) => receipt.id)] as const,
+    ),
+  );
 
 const saved = (name: string) => audit({ _tag: "RecordSaved", record: "campaign", name });
 

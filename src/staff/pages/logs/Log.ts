@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -13,9 +14,11 @@ import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type TimelineFilter, TimelineKind } from "#domain/Logs";
+import { addressIn } from "#domain/Site";
 import { ActorKind } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
+import { addresses } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -73,7 +76,17 @@ export const Log = Html.component({
         props: { title: titles.Log },
         view: (page) =>
           h.section.class("stack").children(
-            Head(h, { title: page.title(h.h1) }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                LinkButton(h, {
+                  label: h.reads.texts.reports.exports.export,
+                  icon: "download",
+                  look: "side",
+                  href: addressIn(visit.site, addresses.logs.timelineFile({ query: filter })),
+                }).attrs({ rel: "external", download: "" }),
+              ],
+            }),
             Views(h, titles.Log, [
               view(undefined, words.messages.common.all),
               ...pipe(

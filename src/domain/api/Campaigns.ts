@@ -1,6 +1,6 @@
 /** Mails to many customers: campaigns, and those that go out by themselves. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   CampaignEntry,
@@ -30,12 +30,13 @@ import {
 } from "../FollowUps.ts";
 import { CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { Receipt, ReceiptFilter } from "../Receipts.ts";
+import { Receipt, ReceiptFilter, ReceiptSelection } from "../Receipts.ts";
 import { Line } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const campaign = { id: CampaignId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const followUp = { id: FollowUpId };
 
 /** Mails that go to many customers at once. */
@@ -54,6 +55,13 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       params: campaign,
       query: ReceiptFilter.fields,
       success: Page(Receipt),
+      error,
+    }),
+    /** The same as a file for a spreadsheet, with all of them. */
+    HttpApiEndpoint.get("receiptsFile", "/campaigns/:id/recipients/file", {
+      params: campaign,
+      query: ReceiptSelection,
+      success: csv,
       error,
     }),
     /** How many customers a campaign would go to now, how many it passes over, and which languages they read. */

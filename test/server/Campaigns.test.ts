@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Order, String, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Order, Stream, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -17,6 +17,7 @@ import { choices } from "#server/Conditions";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as FollowUps from "#server/FollowUps";
+import { receiptsFile } from "#server/http/ReceiptsFile";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
 
@@ -576,6 +577,12 @@ layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => 
         Array.map(ended.entries, ({ customer, endedNewsAt }) => [customer.name, endedNewsAt !== null]),
         [["Alan", true]],
       );
+
+      // The file has them all, in the words of whoever asks.
+      const { content } = yield* inquiry(receiptsFile(id, {}, { language: "de", timeZone: null }));
+      const lines = String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n");
+      assert.lengthOf(Array.filter(lines, String.isNonEmpty), 3);
+      assert.isTrue(Array.some(lines, String.startsWith("Alan;Gesendet;;;2025-01-20 ")));
 
       // What somebody wants a month later says nothing of this mail.
       yield* doneOn("2025-02-20");

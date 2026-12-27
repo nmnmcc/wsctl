@@ -1,5 +1,5 @@
 /** What became of a mail to many at each of its readers. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Reaction, ReceiptState } from "./Campaigns.ts";
 import { CustomerId, EmailLogId, TicketId } from "./Ids.ts";
@@ -44,3 +44,7 @@ export const ReceiptFilter = Schema.Struct({
   only: Schema.optionalKey(Reaction),
 });
 export type ReceiptFilter = typeof ReceiptFilter.Type;
+
+/** The same for all of them at once. */
+export const ReceiptSelection = Schema.Struct(Struct.omit(ReceiptFilter.fields, ["before"]));
+export type ReceiptSelection = typeof ReceiptSelection.Type;
