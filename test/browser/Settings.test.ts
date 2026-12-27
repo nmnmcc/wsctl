@@ -299,6 +299,35 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show around the expiry of a domain what happens when, each with its day and its mail", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/settings/domains"), { waitUntil: "networkidle" }));
+      const line = page.getByRole("group", { name: "Domains", exact: true });
+      const notices = page.getByLabel("Expiry notice", { exact: true });
+      const enough = page.getByText("Notices as required by ICANN", { exact: true });
+      const before = yield* asked(() => notices.count());
+      yield* asked(() => enough.waitFor());
+
+      // The line and what ICANN demands follow what is typed.
+      yield* asked(() => page.getByRole("button", { name: "Add notice after expiry" }).click());
+      yield* asked(() => notices.last().fill("12"));
+      yield* asked(() => line.getByText("+12 days", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Remove expiry notice" }).first().click());
+      yield* asked(() => page.getByText("Fewer notices than required by ICANN", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => notices.count()), before);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).last().click());
+      yield* asked(() => enough.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show on a line when an unpaid invoice is pursued, and what the draft would change of it", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

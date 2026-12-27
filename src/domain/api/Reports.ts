@@ -7,6 +7,7 @@ import {
   BooksEntryFilter,
   BooksFilter,
   BooksMonthView,
+  BooksTrial,
   BooksView,
   BooksYear,
   BooksYearFilter,
@@ -140,6 +141,11 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       success: Page(BooksEntry),
       error,
     }).annotate(NeedsOfStaff, "billing"),
+    /**
+     * What the accounts that wait in the draft lead to: the rates of the last twelve months that have none, and how the
+     * newest invoice would be booked. Entries that your accountant has already are left out.
+     */
+    HttpApiEndpoint.get("booksTrial", "/books/trial", { success: BooksTrial, error }).annotate(NeedsOfStaff, "billing"),
     /**
      * Notes that your accountant has everything of a month now. What is booked for these days later is then apart from
      * it, with a file of its own, so that nothing is imported twice. The month has to be over.

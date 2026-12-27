@@ -135,6 +135,7 @@ export const logs: StaffTexts["logs"] = {
   },
   daily: {
     parts: "工作項目",
+    place: "順序",
     next: "下次執行",
     tasks: vocabulary.dailyTask,
     some: (count: Count) => plural(count, { other: `${count.text} 項工作` }),
