@@ -270,6 +270,7 @@ export const hooks: StaffTexts["hooks"] = {
     ArticlePublished: "Article d’aide publié",
     TranslationRemoved: "Traduction d’un article d’aide supprimée",
     IssueTold: "Incident réseau mis à jour",
+    IssueCompensated: "Crédit accordé après un incident réseau",
     FollowingChanged: "Notifications sur le réseau modifiées",
     NameWatched: "Surveillance d’un domaine commencée",
     NameUnwatched: "Surveillance d’un domaine arrêtée",

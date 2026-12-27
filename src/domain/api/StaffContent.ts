@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { ArticleTextInput } from "../ArticleTexts.ts";
+import { CompensationInput, CompensationOutlook, CompensationQuery } from "../Compensations.ts";
 import {
   AnnouncementFigures,
   AnnouncementInput,
@@ -289,6 +290,22 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       payload: IssueUpdateInput,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** Who would get credit for a disturbance, and how much, if each got a share of what their services cost in a month. */
+    HttpApiEndpoint.get("foreseeCompensation", "/network-issues/:id/compensation", {
+      params: networkIssue,
+      query: CompensationQuery,
+      success: CompensationOutlook,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Gives those credit whose services run on the server that had trouble and were there before it was over: a share of
+     * what each costs in a month. It is given once for a disturbance, to one customer after the other.
+     */
+    HttpApiEndpoint.post("compensate", "/network-issues/:id/compensation", {
+      params: networkIssue,
+      payload: CompensationInput,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Writes what was learned from a disturbance. Customers read it once it is published. */
     HttpApiEndpoint.put("summarizeNetworkIssue", "/network-issues/:id/summary", {
       params: networkIssue,

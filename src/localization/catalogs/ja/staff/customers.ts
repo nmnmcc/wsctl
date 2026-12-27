@@ -494,6 +494,7 @@ export const customers: StaffTexts["customers"] = {
     template: "テンプレート",
     noTemplate: "なし",
     templateHint: "下の文章を置き換え",
+    fromTemplate: "テンプレートから書き始める",
     wsctl: (name: string) => `${name}（wsctl）`,
     people: "アカウント内の受信者",
     outsider: "アカウント内でこのメールの内容を閲覧できない人です",

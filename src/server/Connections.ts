@@ -35,6 +35,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Footing } from "./Footing.ts";
+import * as Funds from "./Funds.ts";
 import * as Hooks from "./hooks/Hooks.ts";
 import * as Identities from "./Identities.ts";
 import { unread } from "./Incoming.ts";
@@ -565,6 +566,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
       ...(yield* calledLately(name)),
       secrets: yield* secretsOf(connection, view.secrets),
       formerUntil: yield* Modules.formerUntil(kind, name),
+      funds: kind === "registrar" ? yield* Funds.view(name) : null,
     },
   } satisfies AccountConnection;
 });
@@ -677,7 +679,13 @@ const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | Mo
 /** Tests a connection. A mail account that sends writes to whoever asks, and a hook is told of an event. */
 export const test = Effect.fn("Connections.test")((connection: Connection) =>
   Connection.match(connection, {
-    Module: ({ kind, name }) => kept(connection, inquiry(Modules.test(kind, name))),
+    Module: ({ kind, name }) =>
+      kept(connection, inquiry(Modules.test(kind, name))).pipe(
+        // A registrar that works also tells what is left there. That it does not is no trouble of the connection.
+        Effect.tap(({ _tag }) =>
+          kind === "registrar" && _tag === "Works" ? Effect.ignore(Funds.read(name)) : Effect.void,
+        ),
+      ),
     Mail: ({ id }) => kept(connection, Effect.as(inquiry(MailAccounts.test(id)), true)),
     Hook: ({ id }) => Effect.as(operation(Hooks.test(id)), { _tag: "Sent" } satisfies ConnectionTrial),
     SignIn: ({ id }) => kept(connection, Effect.as(inquiry(Identities.check(id)), true)),

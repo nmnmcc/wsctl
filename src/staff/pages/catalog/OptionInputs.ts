@@ -10,13 +10,13 @@ import { Within } from "#components/Views";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
-import { addonPrefix, isLimit } from "#domain/Modules";
 import type { OptionGroupInput, OptionGroupView, OptionInput, ValueInput } from "#domain/Options";
 import { PaidCycle } from "#domain/Prices";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
 import { TextTabs } from "../setup/Drafts.ts";
+import { panelKeys } from "./PanelKeys.ts";
 import { ProductChecks, type Shelves } from "./Parts.ts";
 import { ExtraPriceFields, inAllCurrencies, PriceCell, type PricePlace } from "./PriceFields.ts";
 
@@ -54,7 +54,7 @@ export const OptionInputs = <M>(
 ) => {
   const fields = Fields.of(h, words, form);
   const { format, messages, translate } = words;
-  const { catalog, modules, titles } = texts;
+  const { catalog, titles } = texts;
   const own = catalog.options;
   const at = (next: typeof search) =>
     StaffRoute.OptionGroup.href({ params: { id: group.id }, search: { ...search, ...next } });
@@ -217,31 +217,7 @@ export const OptionInputs = <M>(
       Array.flatMap(({ module }) => (module === null ? [] : [module])),
       Array.dedupe,
     );
-    const offered = pipe(
-      others.panels,
-      Array.filter(({ enabled, name }) =>
-        Array.isReadonlyArrayNonEmpty(chosen) ? Array.contains(chosen, name) : enabled,
-      ),
-      Array.flatMap(({ fields: settings, options: taken }) =>
-        Array.map(taken, (name) => ({
-          name,
-          // Two panels may have a setting of one name. The first of them says what it is.
-          label: Option.map(
-            Array.findFirst(settings, (setting) => setting.name === name),
-            ({ label }) => translate(label),
-          ),
-        })),
-      ),
-      Array.dedupeWith((one, other) => one.name === other.name),
-      Array.flatMap(({ label, name }) =>
-        name === addonPrefix
-          ? Array.makeBy(options.value.length, (index) => ({
-              value: `${addonPrefix}${index + 1}`,
-              label: `${modules.addons} ${format.number(index + 1)}`,
-            }))
-          : [{ value: name, label: isLimit(name) ? modules.limit[name] : Option.getOrElse(label, () => name) }],
-      ),
-    );
+    const offered = panelKeys(words, texts, others.panels, chosen, options.value.length);
     // A name that was given before stays possible.
     const kept = current === "" || Array.some(offered, (offer) => offer.value === current) ? [] : [current];
     return [

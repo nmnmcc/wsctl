@@ -27,6 +27,7 @@ export const health: StaffTexts["health"] = {
       DiskFull: "Espaço em disco",
       MailServerClosed: "Acesso ao servidor de e-mail",
       SenderUnproven: "SPF e DMARC",
+      FundsShort: "Saldo nos registradores",
       ProxyUnknown: "Servidor web à frente do wsctl",
       ClocksApart: "Relógios",
       OneStepOnly: "Acesso em duas etapas com acesso total",
@@ -136,6 +137,7 @@ export const health: StaffTexts["health"] = {
     DiskFull: (free: string, size: string) => `Só ${free} livres de ${size} no disco com os arquivos do wsctl`,
     MailServerClosed: (server: string, detail: string) => `Sem acesso ao servidor de e-mail ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Nenhum registro de ${records} no DNS de ${domain}`,
+    FundsShort: (registrar: string) => `Saldo em ${registrar} insuficiente para as renovações dos próximos 30 dias`,
     ProxyUnknown:
       "Servidor web à frente do wsctl ausente em WSCTL_TRUSTED_PROXIES; todas as visitas têm o mesmo endereço",
     ClocksApart: (seconds: Count) =>

@@ -284,6 +284,9 @@ export const sales: StaffTexts["sales"] = {
     /** One that its panel could not set up. */
     failed: {
       attempts: "Tentatives",
+      accountAt: (username) => (username === "" ? "Compte" : `Compte ${username}`),
+      missing: "Pas encore présent",
+      found: "Déjà présent",
       all: (count: string) => `Toutes (${count})`,
       last: "Dernière tentative",
       answer: "Réponse",

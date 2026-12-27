@@ -1729,7 +1729,8 @@ takes its time away, as you have not seen what it says now.
 | **Discontinued** | cannot be ordered by anybody; the services that exist go on and are renewed            |
 
 To end the sale, choose **Discontinue** in the menu of its page. **Discontinued from** is the first day on which nobody can
-order it, today or later. Until that day its page says so, and **Keep on sale** takes it back. With a **Replacement**, the
+order it, today or later. The form says how many services continue, how many orders wait to be accepted, and how many
+promotions name the product: all of them stay as they are. Until that day its page says so, and **Keep on sale** takes it back. With a **Replacement**, the
 address of the product in the store leads to that one from then on, so that links and search results go on working. **Put
 on sale** brings a discontinued product back.
 

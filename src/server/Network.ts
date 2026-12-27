@@ -28,6 +28,7 @@ import { type IssueStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
+import * as Compensations from "./Compensations.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import { emailLogs, issueSummaries, issueUpdates, networkIssues } from "./database/schema/index.ts";
@@ -350,6 +351,7 @@ export const issueRecord = Effect.fn("Network.issueRecord")(function* (id: Netwo
     ...(Predicate.isNull(server)
       ? { failures: [], tickets: [] }
       : yield* meanwhile(server.id, issue.startsAt, issue.stage === "over" ? issue.endsAt : null)),
+    compensation: grants((yield* self).permissions, "billing") ? yield* Compensations.view(id) : null,
   } satisfies NetworkIssueDetail;
 });
 

@@ -158,6 +158,8 @@ export interface Extras {
   readonly inventory: Effect.Effect<ReadonlyArray<Holding>, ModuleError>;
   /** What the operator pays for each extension. */
   readonly prices: Effect.Effect<ReadonlyArray<ExtensionCosts>, ModuleError>;
+  /** What is left of what the operator has paid in, from which registrations and renewals are paid. */
+  readonly balance: Effect.Effect<Cost, ModuleError>;
   /** Names that are free and come near to some words, at most so many, and only below the extensions. */
   readonly suggestions: (
     words: string,

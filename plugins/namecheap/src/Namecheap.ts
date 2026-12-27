@@ -185,6 +185,11 @@ const PriceOfYear = Schema.Struct({
   currency: Domain.CurrencyCode,
 });
 
+/** What has been paid in and is not spent or held back for something else. */
+const Balances = Schema.Tuple([
+  Schema.Struct({ currency: Domain.CurrencyCode, availablebalance: Schema.BigDecimalFromString }),
+]);
+
 const noReason = "Namecheap did not do it and gives no reason.";
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
@@ -699,7 +704,18 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
 
 export const namecheap = Registrar.make({
   settings: Settings,
-  abilities: ["contacts", "forwards", "idProtection", "hosts", "restore", "inventory", "prices", "premium", "idn"],
+  abilities: [
+    "contacts",
+    "forwards",
+    "idProtection",
+    "hosts",
+    "restore",
+    "inventory",
+    "prices",
+    "balance",
+    "premium",
+    "idn",
+  ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "Redirect", "Frame"],
   fields: Registrar.Attributes.askedIn(attributes),
   open: (settings) =>
@@ -965,6 +981,13 @@ export const namecheap = Registrar.make({
               total: total?.text,
             };
           }),
+        ),
+        balance: Effect.map(
+          Effect.flatMap(
+            run("users.getBalances", {}),
+            elements(["CommandResponse", "UserGetBalancesResult"], Balances),
+          ),
+          ([{ availablebalance: amount, currency }]) => ({ amount, currency }),
         ),
         prices: Effect.map(
           Effect.all({

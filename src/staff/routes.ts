@@ -740,7 +740,7 @@ export const StaffRoute = Route.union({
   /** With what staff do with it in front of it. */
   NetworkIssue: Route.make("/admin/network-issues/:id", {
     params: { id: NetworkIssueId },
-    search: { do: Schema.optionalKey(Schema.Literals(["close", "edit", "summary", "tell"])) },
+    search: { do: Schema.optionalKey(Schema.Literals(["close", "credit", "edit", "summary", "tell"])) },
   }),
 
   Products: Route.make("/admin/products", {

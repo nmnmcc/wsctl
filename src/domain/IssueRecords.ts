@@ -3,6 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { MailState } from "./Campaigns.ts";
+import { CompensationView } from "./Compensations.ts";
 import { IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { FailureEntry } from "./Logs.ts";
@@ -95,6 +96,8 @@ export const NetworkIssueDetail = Schema.Struct({
   failures: Schema.Array(FailureEntry),
   /** What customers with a service on the server asked in that time, the latest first, for whoever may see the tickets. */
   tickets: Schema.Array(IssueTicket),
+  /** The credit that was given for it, for whoever may see what customers pay. */
+  compensation: Schema.NullOr(CompensationView),
 });
 export type NetworkIssueDetail = typeof NetworkIssueDetail.Type;
 

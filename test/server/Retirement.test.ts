@@ -4,9 +4,12 @@ import { Effect, Option } from "effect";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ProductId } from "#domain/Ids";
 import type { Retirement } from "#domain/Products";
+import { PromotionCode, type PromotionInput } from "#domain/Promotions";
+import { Rate } from "#domain/Rate";
 import { Slug } from "#domain/Text";
 import { inquiry, operation } from "#server/Operation";
 import * as Products from "#server/Products";
+import * as Promotions from "#server/Promotions";
 import * as Store from "#server/Store";
 
 import * as World from "../support/world.ts";
@@ -24,6 +27,23 @@ const at = (slug: string) =>
 
 const plan = World.addProduct({ prices: { monthly: 1000 } });
 
+const promotion: Omit<PromotionInput, "code"> = {
+  discount: { _tag: "Percent", rate: Rate.make(10_000) },
+  recurring: false,
+  renewals: null,
+  cycles: [],
+  products: [],
+  domains: null,
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  oncePerCustomer: false,
+  newCustomersOnly: false,
+  presentCustomersOnly: false,
+  groups: [],
+  notes: "",
+};
+
 layer(World.layer, { buildPerTest: true })("The end of the sale of a product", (test) => {
   test.effect("comes on its day, and its address then leads to what stands in for it", () =>
     Effect.gen(function* () {
@@ -39,6 +59,23 @@ layer(World.layer, { buildPerTest: true })("The end of the sale of a product", (
       World.isWith(yield* inquiry(Products.view(old)), { status: "retired" });
       assert.strictEqual(yield* at("plan-1"), next);
       assert.strictEqual(yield* at("plan-2"), next);
+    }),
+  );
+
+  test.effect("leaves what there is of it, of which staff read before", () =>
+    Effect.gen(function* () {
+      const [id, other] = [yield* plan, yield* plan];
+      const { id: customer } = yield* World.addCustomer();
+      yield* World.order(customer, { products: [World.cartProduct(id)] });
+      yield* World.order(customer, { products: [World.cartProduct(other)] });
+      const named = { ...promotion, products: [id] };
+      yield* operation(Promotions.add({ ...named, code: PromotionCode.make("NOW") }));
+      yield* operation(
+        Promotions.add({ ...named, code: PromotionCode.make("OVER"), endsOn: CalendarDate.addDays(World.begin, -1) }),
+      );
+      // One for every product goes on without it.
+      yield* operation(Promotions.add({ ...promotion, code: PromotionCode.make("ALL") }));
+      assert.deepStrictEqual(yield* inquiry(Products.outlook(id)), { pendingOrders: 1, promotions: 1 });
     }),
   );
 

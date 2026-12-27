@@ -846,6 +846,16 @@ export const costReadings = snakeCase.table("cost_readings", {
   readAt: instant().notNull(),
 });
 
+/** What was left at a registrar when it told that the last time. */
+export const registrarBalances = snakeCase.table("registrar_balances", {
+  registrar: text()
+    .$type<RegistrarName>()
+    .primaryKey()
+    .references(() => registrars.name),
+  balance: json(Cost).notNull(),
+  readAt: instant().notNull(),
+});
+
 /** A cost that a registrar has changed. What it tells for the first time is no change. */
 export const costChanges = snakeCase.table(
   "cost_changes",

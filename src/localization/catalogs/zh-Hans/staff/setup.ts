@@ -759,8 +759,10 @@ export const setup: StaffTexts["setup"] = {
   files: {
     homes: "存放位置",
     here: "本服务器",
-    held: (count: Count) => plural(count, { other: `${count.text} 个文件` }),
-    moving: (count: Count, moving: Count) => `${count.text} 个文件（待迁移：${moving.text} 个）`,
+    kind: "类别",
+    size: "大小",
+    location: "位置",
+    toMove: "待迁移",
     saved: "已保存；正在迁移已有文件",
     moveAgain: "重新迁移",
     movingAgain: "正在迁移文件",
