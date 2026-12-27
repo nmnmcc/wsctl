@@ -19,6 +19,13 @@ import { cannedReplyList, colleague, sighted, speaking } from "./Support.ts";
 /** How much of an article staff see before they send a link to it. */
 const glimpse = 600;
 
+/** What the placeholders stand for in a ticket that the one who acts can see. */
+export const factsOf = Effect.fn("ReadyTexts.factsOf")(function* (ticketId: TicketId) {
+  const who = yield* colleague;
+  const { facts } = yield* speaking(yield* sighted(who, ticketId), who.adminId);
+  return facts;
+});
+
 /** What can go into an answer in a ticket. Those come first of which the name has every word that is looked for. */
 export const find = Effect.fn("ReadyTexts.find")(function* (ticketId: TicketId, { search = "" }: ReadyFilter) {
   const { read } = yield* Database;

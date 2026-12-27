@@ -889,6 +889,10 @@ export const CannedReplyView = Schema.Struct({
   id: CannedReplyId,
   /** In how many messages of the last 30 days it was put. */
   uses: Schema.Int,
+  /** In how many of them its text was changed before they were sent. */
+  rewrites: Schema.Int,
+  /** When it was changed last, and the name of who did. Nothing for one that is older than that is written down. */
+  changed: Schema.NullOr(Schema.Struct({ at: Schema.DateTimeUtc, by: Schema.NullOr(Schema.String) })),
 });
 export type CannedReplyView = typeof CannedReplyView.Type;
 

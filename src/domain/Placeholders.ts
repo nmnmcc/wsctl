@@ -22,11 +22,25 @@ const ofFields = "fields.";
 /** What a custom field of the ticket or of its customer is called among them, such as `fields.server_name`. */
 export const fieldPlaceholder = (key: string): string => `${ofFields}${key}`;
 
-/** What the placeholders stand for in one text. */
-export interface Facts extends Readonly<Record<Placeholder, string>> {
-  /** The values of the custom fields that can be named, by their keys. One that is not filled in is an empty text. */
-  readonly fields: Readonly<Record<string, string>>;
-}
+/** What the placeholders stand for in one text. What there is nothing for is an empty text. */
+export const Facts = Schema.Struct({
+  /** Whoever asked. */
+  name: Schema.String,
+  /** The number of the ticket. */
+  ticket: Schema.String,
+  subject: Schema.String,
+  department: Schema.String,
+  /** The service that the ticket is about, and its domain. */
+  product: Schema.String,
+  domain: Schema.String,
+  /** Whoever answers. */
+  staff: Schema.String,
+  /** The operator. */
+  company: Schema.String,
+  /** The values of the custom fields that can be named, by their keys. */
+  fields: Schema.Record(Schema.String, Schema.String),
+});
+export type Facts = typeof Facts.Type;
 
 /**
  * Code in a text with marks, or else a word in double braces. Code begins with all the marks that stand together, as in

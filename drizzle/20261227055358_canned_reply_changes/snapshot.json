@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0c3a8941-1426-4f4c-be72-20365d630bbb",
+  "prevIds": [
+    "e9919131-7029-482c-aebd-14d640d1b6e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "canned_replies",
+        "changed_at"
+      ],
+      "writes": [
+        "s|col|public.canned_replies.changed_at",
+        "n|col|public.canned_replies.changed_at",
+        "e|col|public.canned_replies.changed_at"
+      ],
+      "reads": [
+        "n|tbl|public.canned_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "canned_replies",
+        "changed_by_id"
+      ],
+      "writes": [
+        "s|col|public.canned_replies.changed_by_id",
+        "n|col|public.canned_replies.changed_by_id",
+        "e|col|public.canned_replies.changed_by_id"
+      ],
+      "reads": [
+        "n|tbl|public.canned_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "canned_reply_uses",
+        "is_rewritten"
+      ],
+      "writes": [
+        "s|col|public.canned_reply_uses.is_rewritten",
+        "n|col|public.canned_reply_uses.is_rewritten",
+        "e|col|public.canned_reply_uses.is_rewritten"
+      ],
+      "reads": [
+        "n|tbl|public.canned_reply_uses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_replies"
+      ],
+      "writes": [
+        "s|fk|public.canned_replies.canned_replies_changed_by_id_admins_id_fkey",
+        "n|fk|public.canned_replies.canned_replies_changed_by_id_admins_id_fkey",
+        "e|fk|public.canned_replies.canned_replies_changed_by_id_admins_id_fkey",
+        "n|con|public.canned_replies.canned_replies_changed_by_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.canned_replies",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.canned_replies.changed_by_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_replies",
+        "name": "changed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_replies",
+        "name": "changed_by_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "is_rewritten",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_replies",
+        "name": "canned_replies_changed_by_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "changed_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

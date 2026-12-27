@@ -148,8 +148,12 @@ and texts. Beside what it finds, you see what goes into the answer:
 - An article becomes a link to it. Only those are found that the requester can open. Before you type anything, you see the ones
   that are read most.
 
-The arrow keys go through the list, and Enter puts what you see where the cursor was. The page **Canned replies** counts how often
-each was used.
+The arrow keys go through the list, and Enter puts what you see where the cursor was.
+
+The page **Canned replies** has them beside the one that is open, those first that are used most. The number is in how many
+messages of the last 30 days each was put. Below its text, which has a tab for each language, a **Preview** shows how it reads in
+a ticket that you choose, while you write. **Changed before sending** says how often somebody had to change the text in an answer:
+if that is often, change it here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
 You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. In

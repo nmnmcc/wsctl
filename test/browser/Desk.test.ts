@@ -26,7 +26,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, firstOf, look, send, boxOf, services } from "./walk.ts";
+import { at, Office, firstOf, look, looks, send, boxOf, services } from "./walk.ts";
 
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
@@ -283,6 +283,40 @@ layer(services, {
       yield* asked(() => field.waitFor());
       assert.deepStrictEqual(problems, []);
     }),
+  );
+
+  it.effect("write a canned reply in its languages, and see how it reads in a ticket while they do", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/canned-replies"), { waitUntil: "networkidle" }));
+      const main = page.locator("main");
+      const list = main.getByRole("list", { name: "Canned replies" });
+      const link = (name: string) => asked(() => page.getByRole("link", { name, exact: true }).click());
+      yield* asked(() => page.getByLabel("Name, category or text").fill("ADRESSE"));
+      yield* asked(() => list.getByRole("link", { name: "Domains with umlauts" }).waitFor({ state: "detached" }));
+      yield* link("Ask for the address");
+
+      // The facts of the ticket are put in as somebody writes.
+      const text = main.getByRole("textbox", { name: "Text", exact: true });
+      const preview = main.locator(".ready-text");
+      yield* link("Français");
+      yield* asked(() => text.fill("Bonjour {{name}}, votre demande {{ticket}}"));
+      yield* asked(() => preview.locator("mark").nth(1).waitFor());
+      const [name, number] = yield* asked(() => preview.locator("mark").allTextContents());
+      assert.strictEqual(
+        yield* asked(() => preview.innerText()),
+        `Bonjour ${name ?? ""}, votre demande ${number ?? ""}`,
+      );
+      const other = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      yield* asked(() => main.getByRole("combobox", { name: "Ticket" }).selectOption(other.id));
+      yield* asked(() => preview.getByText("Lena Schmidt").waitFor());
+      assert.strictEqual(yield* asked(() => text.inputValue()), "Bonjour {{name}}, votre demande {{ticket}}");
+      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => list.getByText("4 languages").waitFor());
+      yield* looks(page, problems);
+    }).pipe(Effect.scoped),
   );
 
   it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>
