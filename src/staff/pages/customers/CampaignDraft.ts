@@ -1,5 +1,5 @@
 /** A campaign that is not sent yet: the form for all of it, whom it is for now, and what is asked before it goes out. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -28,6 +28,12 @@ import { ListSenders, SenderFact } from "./Senders.ts";
 import { Opened, Written } from "./Writing.ts";
 
 const Message = UiSchema.TaggedEnum({ Chosen: { language: Language } });
+
+/** What a mailing tells of can be chosen in it, also when that is over by now. */
+const withPromotion = (choices: Choices, { promotion }: Pick<CampaignView, "promotion">): Choices =>
+  promotion === null || Array.some(choices.promotions, ({ id }) => id === promotion.id)
+    ? choices
+    : { ...choices, promotions: [promotion, ...choices.promotions] };
 
 export const CampaignDraft = Html.component({
   name: "CampaignDraft",
@@ -105,7 +111,8 @@ export const CampaignDraft = Html.component({
               mayChange
                 ? EditForm(h, {
                     props: { subject: id, initial: filled(Struct.omit(campaign, ["id"])) },
-                    view: (parts) => CampaignInputs(h, words, texts, parts, choices, writes, false),
+                    view: (parts) =>
+                      CampaignInputs(h, words, texts, parts, withPromotion(choices, campaign), writes, false),
                   })
                 : h.div
                     .class("stack stack-l")

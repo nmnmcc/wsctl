@@ -11,6 +11,7 @@ export const receiptsFile = (id: CampaignId, filter: ReceiptSelection, reader: F
     [own.customer, ({ customer }) => customer.name],
     [own.state, ({ state }) => own.receipts[state]],
     [own.error, ({ error }) => error],
+    [own.reactions.ordered, ({ order }) => order?.number ?? null],
     [own.answer, ({ answer }) => answer?.number ?? null],
     [own.reactions.ended, ({ endedNewsAt }) => (endedNewsAt === null ? null : timeOf(endedNewsAt))],
     [own.language, ({ language }) => endonyms[language]],

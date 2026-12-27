@@ -1,5 +1,5 @@
 /** What promotions bring in: how much orders with a code are worth, what was taken off, and what was ordered when. */
-import { and, count, countDistinct, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate } from "effect";
 
@@ -71,6 +71,22 @@ export const incomes = Effect.fn("PromotionSales.incomes")(function* (filter: Pr
   return Array.flatMap(found, ({ id, income, off }) =>
     Predicate.isNull(id) ? [] : [{ id, income: money(income ?? 0), off: money(off ?? 0) }],
   ) satisfies ReadonlyArray<PromotionIncome>;
+});
+
+/** What some orders have brought in. */
+export const incomeOf = Effect.fn("PromotionSales.incomeOf")(function* (which: SQL | undefined) {
+  const { read } = yield* Database;
+  const money = yield* inOwn;
+  const lines = yield* sold;
+  const [found] = yield* read
+    .select({ income: sql`coalesce(sum(${worth(sql`${lines.amount}`)}) filter (where ${isPaid}), 0)`.mapWith(Number) })
+    .from(orders)
+    .innerJoin(lines, eq(lines.orderId, orders.id))
+    .innerJoin(customers, eq(customers.id, orders.customerId))
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
+    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
+    .where(and(Promotions.standing, which));
+  return money(found?.income ?? 0);
 });
 
 /** So many days are shown one by one. More of them are added up by months. */
