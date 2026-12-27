@@ -916,7 +916,15 @@ const testOf = Effect.fnUntraced(function* <Nature, Opened>(
 ) {
   const module = yield* moduleIn(modules, name);
   const { settings } = yield* Effect.fromOption(yield* settingsOf(`${record}:${name}`), () => new NotFound());
-  const opened = yield* module.open(settings);
+  return yield* stepsOf(yield* module.open(settings), trialOf, merchantOf);
+});
+
+/** Asks an account that is open whether it works, and whose it is if it says so. Answers whether there was something to ask. */
+const stepsOf = Effect.fnUntraced(function* <Opened>(
+  opened: Opened,
+  trialOf: TrialOf<Opened>,
+  merchantOf: MerchantOf<Opened>,
+) {
   const isTried = yield* tried(trialOf(opened));
   const merchant = merchantOf(opened);
   // Whoever does not say whose account it is works all the same.
@@ -930,11 +938,38 @@ const testOf = Effect.fnUntraced(function* <Nature, Opened>(
   return isTried;
 });
 
+/** Tries settings as a form has them, and stores none of them. Of what it leaves out, the stored ones are taken. */
+export const attempt = Effect.fn("Modules.attempt")(function* (
+  kind: AccountKind,
+  name: ModuleName,
+  entered: ModuleSettings,
+) {
+  const registry = yield* Registry;
+  const given = yield* jsonOf(entered);
+  const those = Effect.fnUntraced(function* <Nature, Opened>(
+    modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+    trialOf: TrialOf<Opened>,
+    merchantOf: MerchantOf<Opened> = nobodySays,
+  ) {
+    const module = yield* moduleIn(modules, name);
+    const settings = yield* completed(yield* settingsOf(`${kind}:${name}`), given, module);
+    return yield* stepsOf(yield* module.open(settings), trialOf, merchantOf);
+  });
+  const attempts = {
+    gateway: () => those(registry.gateway, trials.gateway, Struct.get("merchant")),
+    registrar: () => those(registry.registrar, trials.registrar),
+    authority: () => those(registry.authority, trials.authority),
+    accessPoint: () => those(registry.accessPoint, trials.accessPoint),
+    connector: () => those(registry.connector, trials.connector),
+  };
+  return yield* attempts[kind]();
+});
+
 /** Tries an account as it is stored, in use or not. Says whether there was something to try. */
 export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name: ModuleName) {
   const registry = yield* Registry;
   const tests = {
-    gateway: () => testOf(kind, registry.gateway, name, trials.gateway, ({ merchant }) => merchant),
+    gateway: () => testOf(kind, registry.gateway, name, trials.gateway, Struct.get("merchant")),
     registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
     authority: () => testOf(kind, registry.authority, name, trials.authority),
     accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),

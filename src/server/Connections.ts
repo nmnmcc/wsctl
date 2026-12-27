@@ -12,6 +12,7 @@ import {
   type ConnectionDay,
   type ConnectionState,
   type ConnectionTrial,
+  type SettingsTrial,
   ConnectionView,
   daysShown,
   type HookConnection,
@@ -24,7 +25,7 @@ import {
 import type { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { isByConsent } from "#domain/MailAccounts";
-import type { AccountKind, ModuleInput, ModuleName, ModuleView } from "#domain/Modules";
+import type { AccountKind, ModuleInput, ModuleName, ModuleSettings, ModuleView } from "#domain/Modules";
 import { mailDomainOf } from "#domain/Text";
 
 import * as Applications from "./Applications.ts";
@@ -662,6 +663,20 @@ const saves = {
 
 /** Sets up an account, or changes it. */
 export const save = Effect.fn("Connections.save")((kind: AccountKind, input: ModuleInput) => saves[kind](input));
+
+/** Tests settings that a form has, without a word of it in the log of the tests, as nobody uses them yet. */
+export const attempt = Effect.fn("Connections.attempt")(function* (
+  kind: AccountKind,
+  name: ModuleName,
+  settings: ModuleSettings,
+) {
+  const { result, steps } = yield* ConnectionTests.inSteps(Modules.attempt(kind, name, settings));
+  if (Result.isSuccess(result)) {
+    return { trial: { _tag: result.success ? "Works" : "Untried" }, steps } satisfies SettingsTrial;
+  }
+  if (!Schema.is(ModuleError)(result.failure)) return yield* result.failure;
+  return { trial: { _tag: "Fails", detail: ConnectionTests.against(result.failure) }, steps } satisfies SettingsTrial;
+});
 
 /** Keeps what a test has shown. What the other system says against it is a finding, and no failure of the test. */
 const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | ModuleError, R>) =>

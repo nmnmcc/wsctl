@@ -4,7 +4,13 @@ import type { Html } from "effect/ui/html";
 
 import { Day, type Mood, Moment, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { type AccountStanding, type ConnectionDay, type ConnectionState, ConnectionView } from "#domain/Connections";
+import {
+  type AccountStanding,
+  type ConnectionDay,
+  type ConnectionState,
+  ConnectionView,
+  type TakenStep,
+} from "#domain/Connections";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { modulePlace } from "../../Links.ts";
@@ -72,6 +78,33 @@ export const State = <M>(
       h.div.class("faint small").children(own.validUntil(format.day(secretEndsOn))),
   );
 
+/** What a test has asked, one after the other, with what came of it and how long it took. */
+export const Steps = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  own: StaffTexts["connections"],
+  steps: ReadonlyArray<TakenStep>,
+) =>
+  h.ul.class("stack stack-s").children(
+    ...Array.map(steps, ({ said, step, took, trouble }) =>
+      h.li
+        .key(step)
+        .class("row-apart")
+        .children(
+          h.div.children(
+            Status(h, trouble === null ? "good" : "bad", own.steps[step]),
+            (trouble !== null || said !== null) &&
+              h.div
+                .class("faint small")
+                .children(
+                  trouble ?? (said === null ? "" : said._tag === "Text" ? said.text : format.money(said.money)),
+                ),
+          ),
+          h.span.class("faint small").children(format.duration(Duration.millis(took))),
+        ),
+    ),
+  );
+
 /** What the last test has shown, and how long it took. */
 export const LastTest = <M>(
   h: Html.H<M>,
@@ -92,28 +125,7 @@ export const LastTest = <M>(
             h.span.class("faint small").children(words.format.duration(Duration.millis(test.took))),
           ),
     // One alone says no more than the test.
-    test !== null &&
-      test.steps.length > 1 &&
-      h.ul.class("stack stack-s").children(
-        ...Array.map(test.steps, ({ said, step, took, trouble }) =>
-          h.li
-            .key(step)
-            .class("row-apart")
-            .children(
-              h.div.children(
-                Status(h, trouble === null ? "good" : "bad", own.steps[step]),
-                (trouble !== null || said !== null) &&
-                  h.div
-                    .class("faint small")
-                    .children(
-                      trouble ??
-                        (said === null ? "" : said._tag === "Text" ? said.text : words.format.money(said.money)),
-                    ),
-              ),
-              h.span.class("faint small").children(words.format.duration(Duration.millis(took))),
-            ),
-        ),
-      ),
+    test !== null && test.steps.length > 1 && Steps(h, words, own, test.steps),
   );
 
 /** A moment in two lines, for the narrow column of a list with many. */

@@ -255,3 +255,7 @@ export const ConnectionTrial = Schema.TaggedUnion({
   Fails: { detail: Schema.String },
 });
 export type ConnectionTrial = typeof ConnectionTrial.Type;
+
+/** What a test of settings has shown that nobody has saved. */
+export const SettingsTrial = Schema.Struct({ trial: ConnectionTrial, steps: Schema.Array(TakenStep) });
+export type SettingsTrial = typeof SettingsTrial.Type;

@@ -2,9 +2,9 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AccountConnection, Connection, ConnectionTrial, ConnectionView } from "../Connections.ts";
+import { AccountConnection, Connection, ConnectionTrial, ConnectionView, SettingsTrial } from "../Connections.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AccountInput, AccountKind, ModuleName, SecretInput } from "../Modules.ts";
+import { AccountInput, AccountKind, ModuleName, ModuleSettings, SecretInput } from "../Modules.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -35,6 +35,18 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
      * it works.
      */
     HttpApiEndpoint.put("saveAccount", "/connections/:kind/:name", { params: account, payload: AccountInput, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /**
+     * Tests settings as they would be saved, and saves nothing. A secret that is left out is the one that is stored, unless
+     * an address to which it goes is another one.
+     */
+    HttpApiEndpoint.post("trySettings", "/connections/:kind/:name/trial", {
+      params: account,
+      payload: Schema.Struct({ settings: ModuleSettings }),
+      success: SettingsTrial,
+      error,
+    })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /**
