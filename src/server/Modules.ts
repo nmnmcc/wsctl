@@ -205,7 +205,7 @@ const nobodySays = () => undefined;
 
 /** Says whether there was something to try. */
 const tried = (trial: Effect.Effect<void, ModuleError> | undefined): Effect.Effect<boolean, ModuleError> =>
-  trial === undefined ? Effect.succeed(false) : Effect.as(trial, true);
+  trial === undefined ? Effect.succeed(false) : Effect.as(ConnectionTests.step("access", trial), true);
 
 const nothingMore = () => Effect.void;
 
@@ -912,17 +912,29 @@ const testOf = Effect.fnUntraced(function* <Nature, Opened>(
   modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
   name: ModuleName,
   trialOf: TrialOf<Opened>,
+  merchantOf: MerchantOf<Opened> = nobodySays,
 ) {
   const module = yield* moduleIn(modules, name);
   const { settings } = yield* Effect.fromOption(yield* settingsOf(`${record}:${name}`), () => new NotFound());
-  return yield* Effect.flatMap(module.open(settings), (opened) => tried(trialOf(opened)));
+  const opened = yield* module.open(settings);
+  const isTried = yield* tried(trialOf(opened));
+  const merchant = merchantOf(opened);
+  // Whoever does not say whose account it is works all the same.
+  if (isTried && merchant !== undefined) {
+    yield* Effect.ignore(
+      ConnectionTests.step("account", merchant, (found) =>
+        found === null ? null : { _tag: "Text", text: found.name },
+      ),
+    );
+  }
+  return isTried;
 });
 
 /** Tries an account as it is stored, in use or not. Says whether there was something to try. */
 export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name: ModuleName) {
   const registry = yield* Registry;
   const tests = {
-    gateway: () => testOf(kind, registry.gateway, name, trials.gateway),
+    gateway: () => testOf(kind, registry.gateway, name, trials.gateway, ({ merchant }) => merchant),
     registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
     authority: () => testOf(kind, registry.authority, name, trials.authority),
     accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),

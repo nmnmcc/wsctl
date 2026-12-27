@@ -122,6 +122,10 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       yield* World.setDay("2025-01-16");
       yield* fail(true);
       World.isWith(yield* Connections.test(reseller), { _tag: "Fails" });
+      const { standing } = yield* inquiry(Connections.account("registrar", ModuleName.make("resellerclub"))).pipe(
+        asAdmin(yield* addAdmin("Dora")),
+      );
+      World.isWith(standing?.test?.steps[0], { step: "access", trouble: standing?.test?.trouble ?? null });
       assert.deepStrictEqual((yield* states)[0], ["resellerclub", "failing"]);
       yield* World.setDay("2025-01-17");
       yield* fail(false);
@@ -202,6 +206,18 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const tested = yield* Connections.test({ _tag: "Mail", id: mail }).pipe(asAdmin(yield* addAdmin("Ben")));
       assert.deepStrictEqual(tested, { _tag: "Works" });
       assert.lengthOf(yield* World.Outside.use(({ letters }) => Ref.get(letters)), 1);
+      const steps = Effect.map(inquiry(Connections.mail(mail)), ({ standing }) =>
+        Array.map(standing.test?.steps ?? [], ({ step, trouble }) => [step, trouble === null]),
+      );
+      assert.deepStrictEqual(yield* steps, [
+        ["send", true],
+        ["mail", true],
+      ]);
+      // What comes after the step that did not work is not tried any more.
+      yield* World.setDay("2025-01-18");
+      yield* fail(true);
+      yield* Connections.test({ _tag: "Mail", id: mail }).pipe(asAdmin(yield* addAdmin("Cleo")));
+      assert.deepStrictEqual(yield* steps, [["send", false]]);
     }),
   );
 
@@ -276,6 +292,15 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const settings = { secretKey, webhookSecret: Redacted.make("whsec"), keepMethods: true, publishableKey: "" };
       yield* Payments.saveGateway({ name, enabled: true, settings }).pipe(as(studio));
       assert.strictEqual(yield* merchant, "Aoi Studio");
+      yield* Connections.test({ _tag: "Module", kind: "gateway", name }).pipe(as(studio));
+      const { standing } = yield* inquiry(Connections.account("gateway", name));
+      assert.deepStrictEqual(
+        Array.map(standing?.test?.steps ?? [], ({ said, step }) => [step, said]),
+        [
+          ["access", null],
+          ["account", { _tag: "Text", text: "Aoi Studio" }],
+        ],
+      );
       // One that is not in use is not asked, so that nobody knows whose another key is.
       yield* Payments.saveGateway({ name, enabled: false, settings });
       assert.strictEqual(yield* merchant, "Aoi Studio");

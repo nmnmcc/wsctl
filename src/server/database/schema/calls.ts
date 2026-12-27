@@ -8,6 +8,7 @@ import { boolean, check, index, integer, primaryKey, snakeCase, text, uniqueInde
 import { Schema } from "effect";
 
 import type { SignInEnd } from "#domain/Applications";
+import { TakenStep } from "#domain/Connections";
 import type {
   AdminId,
   ApplicationId,
@@ -77,6 +78,8 @@ export const connectionTests = snakeCase.table(
     trouble: text(),
     /** How many milliseconds it took. */
     took: integer().notNull(),
+    /** Each thing that was asked. Whoever only saves a connection learns of no steps. */
+    steps: json(Schema.Array(TakenStep)).notNull().default([]),
     createdAt: instant().notNull(),
   },
   (t) => [index().on(t.createdAt)],

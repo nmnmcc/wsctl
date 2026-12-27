@@ -80,6 +80,16 @@ export const connections = {
   mode: "Mode",
   modes: { live: "Live", test: "Test" },
   lastTest: "Last test",
+  /** What a test has asked. */
+  steps: {
+    access: "Access",
+    send: "Sending",
+    receive: "Receiving",
+    mail: "Test email",
+    mailbox: "Mailbox",
+    account: "Account",
+    balance: "Balance",
+  },
   passed: "Passed",
   untested: "No test yet",
   configuration: "Configuration",

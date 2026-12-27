@@ -79,21 +79,42 @@ export const LastTest = <M>(
   { connections: own }: StaffTexts,
   test: AccountStanding["test"],
 ) =>
-  h.section
-    .class("card stack")
-    .children(
-      h.div
-        .class("row-apart")
-        .children(h.h2(own.lastTest), test !== null && h.span.class("faint small").children(Moment(h, words, test.at))),
-      test === null
-        ? h.p.class("faint").children(own.untested)
-        : h.div
+  h.section.class("card stack").children(
+    h.div
+      .class("row-apart")
+      .children(h.h2(own.lastTest), test !== null && h.span.class("faint small").children(Moment(h, words, test.at))),
+    test === null
+      ? h.p.class("faint").children(own.untested)
+      : h.div
+          .class("row-apart")
+          .children(
+            test.trouble === null ? Status(h, "good", own.passed) : Status(h, "bad", test.trouble),
+            h.span.class("faint small").children(words.format.duration(Duration.millis(test.took))),
+          ),
+    // One alone says no more than the test.
+    test !== null &&
+      test.steps.length > 1 &&
+      h.ul.class("stack stack-s").children(
+        ...Array.map(test.steps, ({ said, step, took, trouble }) =>
+          h.li
+            .key(step)
             .class("row-apart")
             .children(
-              test.trouble === null ? Status(h, "good", own.passed) : Status(h, "bad", test.trouble),
-              h.span.class("faint small").children(words.format.duration(Duration.millis(test.took))),
+              h.div.children(
+                Status(h, trouble === null ? "good" : "bad", own.steps[step]),
+                (trouble !== null || said !== null) &&
+                  h.div
+                    .class("faint small")
+                    .children(
+                      trouble ??
+                        (said === null ? "" : said._tag === "Text" ? said.text : words.format.money(said.money)),
+                    ),
+              ),
+              h.span.class("faint small").children(words.format.duration(Duration.millis(took))),
             ),
-    );
+        ),
+      ),
+  );
 
 /** A moment in two lines, for the narrow column of a list with many. */
 export const At = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =>
