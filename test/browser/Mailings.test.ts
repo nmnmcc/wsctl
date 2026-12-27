@@ -26,6 +26,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => page.getByRole("heading", { name: "Works in January", level: 1 }).waitFor());
       yield* asked(() => send.waitFor());
 
+      // What it brings is told by the code of the promotion that it is about.
+      yield* asked(() => page.getByLabel("Promotion").selectOption({ label: "WELCOME" }));
+      yield* asked(() => send.waitFor({ state: "detached" }));
+      yield* asked(() => send.waitFor());
+
       // The only one whom the conditions mean is left out by hand, and taken in again.
       yield* asked(() => figure("Recipients").click());
       yield* asked(() => inFront.getByRole("button", { name: "Exclude" }).click());

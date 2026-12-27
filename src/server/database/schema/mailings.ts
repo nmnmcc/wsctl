@@ -5,11 +5,12 @@ import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, un
 import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions, PassedOver } from "#domain/FollowUps";
-import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
+import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId, PromotionId } from "#domain/Ids";
 import { Sender, TranslatedDraft, usualSender } from "#domain/Message";
 import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
+import { promotions } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
@@ -35,6 +36,10 @@ export const campaigns = snakeCase.table(
     portion: integer().notNull(),
     minutes: integer().notNull(),
     failureLimit: integer(),
+    /** The promotion that it tells of. By its code it is known what the mails have brought. */
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .references(() => promotions.id, { onDelete: "set null" }),
     /** Who has written it. */
     adminId: uuid()
       .$type<AdminId>()

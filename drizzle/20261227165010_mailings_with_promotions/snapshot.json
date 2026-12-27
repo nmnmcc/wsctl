@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d18005d2-e207-4baf-b620-bf23cabe434e",
+  "prevIds": [
+    "763c4cdb-485a-4f18-ab66-edd04b1101f2",
+    "386a99b7-f186-44e7-9c3d-607ee9f456a6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "promotion_id"
+      ],
+      "writes": [
+        "s|col|public.campaigns.promotion_id",
+        "n|col|public.campaigns.promotion_id",
+        "e|col|public.campaigns.promotion_id"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "campaigns"
+      ],
+      "writes": [
+        "s|fk|public.campaigns.campaigns_promotion_id_promotions_id_fkey",
+        "n|fk|public.campaigns.campaigns_promotion_id_promotions_id_fkey",
+        "e|fk|public.campaigns.campaigns_promotion_id_promotions_id_fkey",
+        "n|con|public.campaigns.campaigns_promotion_id_promotions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public",
+        "n|tbl|public.promotions",
+        "n|sch|public",
+        "n|col|public.campaigns.promotion_id",
+        "n|col|public.promotions.id",
+        "e|uniqueness|public.promotions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "promotion_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "campaigns_promotion_id_promotions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "promotion_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "promotions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

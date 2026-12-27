@@ -1,5 +1,5 @@
 /** What the pages for writing a campaign share. */
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -85,16 +85,24 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
   const isMarketing = fields.cell("isMarketing");
+  const promotion = fields.cell("promotionId");
   return fields.sections(
     h.div.class("columns columns-l").children(
-      h.div
-        .class("stack")
-        .children(
-          fields.text(fields.cell("name"), { label: own.name }),
-          SenderInput(h, texts, fields, fields.cell("sender")),
-          fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
-          Part(h, { title: own.portions }, PaceInputs(h, texts, fields)),
-        ),
+      h.div.class("stack").children(
+        fields.text(fields.cell("name"), { label: own.name }),
+        SenderInput(h, texts, fields, fields.cell("sender")),
+        fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
+        Array.isReadonlyArrayNonEmpty(choices.promotions) &&
+          fields.optionalSelect(
+            { ...promotion, value: promotion.value ?? null },
+            {
+              label: texts.titles.Promotion,
+              hint: own.promotionHint,
+              options: Array.map(choices.promotions, ({ code, id }) => ({ value: id, label: code })),
+            },
+          ),
+        Part(h, { title: own.portions }, PaceInputs(h, texts, fields)),
+      ),
       h.div.class("stack").children(
         CustomerInputs(h, words, texts, fields, conditions, choices),
         Option.match(readReach({ conditions: conditions.value, isMarketing: isMarketing.value }), {
