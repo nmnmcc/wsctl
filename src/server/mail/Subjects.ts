@@ -46,7 +46,7 @@ import {
   type WordedName,
 } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
-import type { Currency } from "#domain/Money";
+import type { Currency, Money } from "#domain/Money";
 import { WithdrawnStatus } from "#domain/Orders";
 import { keyOf } from "#domain/Purchases";
 import type { QuoteView } from "#domain/Quotes";
@@ -548,13 +548,31 @@ const deletedOn = Effect.fnUntraced(function* (
   return ({ format }: Wording) => (day === null ? "" : format.day(day));
 });
 
+/**
+ * Says of every price that a mail names whether the taxes are in it, as the lists of the pages do. Where the operator
+ * charges none, there is nothing to say of them.
+ */
+const saysTaxes = Effect.map(Office, ({ settings: { taxes, taxInclusive } }) => {
+  const saidWith =
+    (are: "in" | "out") =>
+    ({ format, messages }: Wording, price: Money): string =>
+      taxes ? messages.mail.taxes[are](format.money(price)) : format.money(price);
+  return {
+    /** What a customer pays in the end. */
+    whole: saidWith("in"),
+    /** What is written as the operator writes prices, such as what has been used, and the limit that a customer sets for that. */
+    written: saidWith(taxInclusive ? "in" : "out"),
+  };
+});
+
 /** What a service costs from now on, and with the taxes that its customer pays. Nothing if it costs nothing. */
 const priceOf = Effect.fnUntraced(function* ({
   customer,
   ...service
 }: Effect.Success<ReturnType<ReturnType<typeof aboutService>>>["service"]) {
-  const price = payerFrom(customer, yield* Taxes.now).due(service.recurringAmount, itemTaxable(service));
-  return ({ format }: Wording) => (price.amount > 0 ? format.money(price) : "");
+  const price = payerFrom(customer, yield* Taxes.now).whole(service.recurringAmount, itemTaxable(service));
+  const says = yield* saysTaxes;
+  return (wording: Wording) => (price.amount > 0 ? says.whole(wording, price) : "");
 });
 
 /** The end of a service that was asked for, also one that has come before the mail about it is written. */
@@ -639,9 +657,10 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const prices = { currency: payer.money.code, groupId: payer.groupId };
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(domain.name);
-    const { due } = payerFrom(payer, yield* Taxes.now);
+    const { whole } = payerFrom(payer, yield* Taxes.now);
     const agreed = agreedFor(domain.recurringAmount, domain.planned, domain.nextDue);
-    const renewal = due(agreed, { taxable: settings.taxDomains });
+    const renewal = whole(agreed, { taxable: settings.taxDomains });
+    const says = yield* saysTaxes;
     // One that is to be paid says itself what it costs.
     const invoice = yield* read.query.invoices.findFirst({
       where: { customerId: domain.customerId, status: "unpaid", items: { domainId: id } },
@@ -666,7 +685,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
           domain: format.host(domain.name),
           expiresOn: day(domain.expiresOn),
           renewableUntil: day(domain.expiresOn && addDays(domain.expiresOn, daysOf(late))),
-          renewal: prospectOf(domain, format.money(renewal), messages.mail),
+          renewal: prospectOf(domain, says.whole(wording, renewal), messages.mail),
           link: isTheirs ? href : "",
         };
       },
@@ -1441,7 +1460,8 @@ const abouts = {
   PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
     const { settings } = yield* Office;
     const { day, items, reason } = yield* PriceChanges.toldOf(changeId, customerId);
-    const { due } = payerFrom(items[0].customer, yield* Taxes.now);
+    const { whole } = payerFrom(items[0].customer, yield* Taxes.now);
+    const says = yield* saysTaxes;
     const { href } = yield* Site.servicesPage;
     return {
       facts: (wording) => {
@@ -1450,7 +1470,11 @@ const abouts = {
         const lines = Array.flatMap(items, ({ domain, months, next, now, service }) => {
           const line = (description: string, what: Taxable, cycle: string | null) => ({
             description,
-            amount: mail.repriced({ now: format.money(due(now, what)), next: format.money(due(next, what)), cycle }),
+            amount: mail.repriced({
+              now: format.money(whole(now, what)),
+              next: says.whole(wording, whole(next, what)),
+              cycle,
+            }),
           });
           if (service !== null) {
             const description = namedFor(wording, wording.translate(itemName(service)), service);
@@ -1491,11 +1515,12 @@ const abouts = {
     // The customer may have thought better of it.
     if (usageLimit === null) return yield* new NotFound();
     const { cost } = yield* ofAccount(service.customerId)(Metering.overview(serviceId));
+    const says = yield* saysTaxes;
     return {
       facts: (wording) => ({
         ...factsOf(wording),
-        amount: wording.format.money(cost),
-        limit: wording.format.money({ ...cost, amount: usageLimit.amount }),
+        amount: says.written(wording, cost),
+        limit: says.written(wording, { ...cost, amount: usageLimit.amount }),
       }),
     };
   }),

@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, String, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -9,6 +9,7 @@ import type { Recipient } from "#domain/Job";
 import type { TimelineFilter } from "#domain/Logs";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
+import { PriceChangeOrder } from "#domain/PriceChanges";
 import type { QuoteInput } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
@@ -26,6 +27,7 @@ import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, operation } from "#server/Operation";
+import * as PriceChanges from "#server/PriceChanges";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
 import * as Services from "#server/Services";
@@ -938,6 +940,44 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.deliver(toCustomer(id), { _tag: "ServiceChanged", serviceId });
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "Service: Plan 1 · example.com\nPrice: US$9.00 · Monthly\n");
+    }),
+  );
+
+  test.effect("name one price for a thing, the one that is charged, and say that the taxes are in it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* World.addTax(null, 19_000);
+      const { customer, domain } = yield* World.holding();
+      const { id } = customer;
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const order = yield* Schema.decodeEffect(PriceChangeOrder)({
+        change: {
+          _tag: "Held",
+          of: { _tag: "Services", products: [], cycles: [], statuses: [] },
+          currency: "USD",
+          present: null,
+          price: { _tag: "Exactly", amount: 1100 },
+        },
+        count: 1,
+        day: "2025-02-15",
+        sparesUnlisted: false,
+        sparesPromoted: false,
+        notice: { on: World.begin, reason: { en: "Electricity costs more." } },
+      });
+      const changeId = yield* operation(PriceChanges.plan(order));
+      const said = (message: Message) =>
+        Effect.gen(function* () {
+          yield* Post.clear;
+          yield* Post.deliver(toCustomer(id), message);
+          return (yield* Post.onlyLetter).text;
+        });
+      assert.include(yield* said({ _tag: "ServiceChanged", serviceId }), "Price: US$11.90 incl. tax · Monthly\n");
+      assert.include(yield* said({ _tag: "ServiceWelcome", serviceId }), " · US$11.90 incl. tax\n");
+      const repriced = yield* said({ _tag: "PricesChanged", customerId: id, changeId });
+      assert.include(repriced, "US$13.09 incl. tax instead of US$11.90 (Monthly)");
+      const renewal = Amount.format(Amount.Amount.make((domain.recurringAmount * 119) / 100), 2);
+      const expiring = yield* said({ _tag: "DomainExpiring", domainId: domain.id });
+      assert.include(expiring, `Auto-renewal: On, US$${renewal} incl. tax\n`);
     }),
   );
 
