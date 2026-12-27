@@ -371,8 +371,9 @@ one list one has to apply:
 - domains: with which extensions, in which statuses, and how many,
 - [custom fields](fields.md) of customers: that one is filled in or ticked, or has one of some values.
 
-Every condition must apply. To mean those who have Starter and no Business, add two conditions on services. Below the
-conditions stands how many customers they mean at the moment.
+Every condition must apply. **Take conditions from a mailing** begins with those of one that you have written before. To mean those who have Starter and no Business, add two conditions on services. Below the
+conditions stands how many customers they mean at the moment, and with several of them how many each leaves of those before it,
+so you see which one leaves out too many.
 
 A group, a product, an add-on, a server or a custom field that a condition names cannot be deleted while a follow-up or a campaign that has not
 begun names it.

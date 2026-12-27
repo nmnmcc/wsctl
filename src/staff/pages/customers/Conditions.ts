@@ -1,15 +1,17 @@
 /** Conditions on customers and on what they have: how staff enter them, and how they read them back. */
-import { Array, Option, Schema } from "effect";
+import { Array, Equal, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Words, type Wording } from "#components/Words";
-import { Reach } from "#domain/Campaigns";
+import { Reach, type ReachedInSteps } from "#domain/Campaigns";
 import {
+  anyCustomer,
   anyService,
   type Choices,
   type CustomerConditions,
@@ -39,8 +41,21 @@ class CountReach extends UiHttpApi.QueryService<CountReach>()("staff/CountReach"
   endpoint: "reach",
 }) {}
 
+export class ListCampaigns extends UiHttpApi.QueryService<ListCampaigns>()("staff/ListCampaigns", {
+  ...queries,
+  group: "campaigns",
+  endpoint: "list",
+  // What is on its way is seen to go on.
+  refetchInterval: "15 seconds",
+}) {}
+export class ListFollowUps extends UiHttpApi.QueryService<ListFollowUps>()("staff/ListFollowUps", {
+  ...queries,
+  group: "followUps",
+  endpoint: "list",
+}) {}
+
 /** Pages with conditions provide this. */
-export const conditionLayers = [GetChoices.layer, CountReach.layer] as const;
+export const conditionLayers = [GetChoices.layer, CountReach.layer, ListCampaigns.layer, ListFollowUps.layer] as const;
 
 type Offers<A extends string> = ReadonlyArray<{ readonly value: A; readonly label: string }>;
 
@@ -171,6 +186,26 @@ const FieldInputs = <M, Whole extends object>(
   );
 };
 
+/** The mailings that were written last, whose conditions another one can have too. */
+const Earlier = Html.component({
+  name: "EarlierMailings",
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: {
+    campaigns: { query: ListCampaigns, args: () => ({ query: {} }) },
+    followUps: { query: ListFollowUps, args: () => ({}) },
+  },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  parts: ({ queries: { campaigns, followUps } }) => ({
+    mailings: [
+      ...Option.match(AsyncResult.value(campaigns), { onNone: () => [], onSome: ({ entries }) => entries }),
+      ...Option.getOrElse(AsyncResult.value(followUps), () => []),
+    ],
+  }),
+});
+
 const blankServices: typeof ServicesOwned.Encoded = { ...anyService, statuses: ["active"], atLeast: 1, atMost: null };
 const blankDomains: typeof DomainsOwned.Encoded = { extensions: [], statuses: ["active"], atLeast: 1, atMost: null };
 
@@ -211,6 +246,31 @@ export const CustomerInputs = <M, Whole extends object>(
   return fields.group(
     conditions.path,
     { label: own.conditions },
+    Earlier(h, {
+      view: ({ mailings }) => {
+        // What several of them have in common is there once, by the name of the last one.
+        const others = pipe(
+          mailings,
+          Array.filter((mailing) => !Equal.equals(mailing.conditions, anyCustomer)),
+          Array.dedupeWith((one, other) => Equal.equals(one.conditions, other.conditions)),
+        );
+        return h.div.children(
+          Array.isReadonlyArrayNonEmpty(others) &&
+            Unfold(
+              h,
+              own.fromMailing,
+              h.p.class("faint small").children(own.replacesConditions),
+              h.div
+                .class("row")
+                .children(
+                  ...Array.map(others, (mailing) =>
+                    h.div.key(mailing.id).children(fields.changes(mailing.name, conditions.set(mailing.conditions))),
+                  ),
+                ),
+            ),
+        );
+      },
+    }),
     facet(of("statuses"), own.status, offers.statuses),
     facet(of("groups"), titles.CustomerGroups, offers.groups),
     facet(of("countries"), own.countries, offers.countries),
@@ -387,6 +447,9 @@ export const CustomerFacts = <M>(
       );
 };
 
+/** Two conditions can be alike, so that only their place tells them apart. */
+const numbered = (steps: ReachedInSteps["steps"]) => Array.map(steps, (step, index) => ({ ...step, key: `${index}` }));
+
 /** How many customers some conditions mean at the moment. */
 export const Fit = Html.component({
   name: "Fit",
@@ -394,28 +457,51 @@ export const Fit = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { reach: { query: CountReach, args: ({ props }) => ({ payload: props }), debounce: "400 millis" } },
+  queries: {
+    reach: { query: CountReach, args: ({ props }) => ({ payload: props }), debounce: "400 millis" },
+    choices: { query: GetChoices, args: () => ({}) },
+  },
 }).make({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
     const { texts, words } = h.reads;
-    return h.p.attr("role", "status").children(
-      Option.match(AsyncResult.value(h.queries.reach), {
-        onNone: () => words.messages.common.loading,
-        onSome: ({ customers, skipped }) =>
-          h.span
-            .class("asked")
-            .children(
-              h.span(texts.campaigns.fit(words.format.count(customers))),
-              skipped > 0 &&
-                h.span(
-                  h.span.class("faint").children(texts.campaigns.receipts.skipped),
-                  " ",
-                  words.format.number(skipped),
-                ),
-            ),
+    const { fit, left, receipts } = texts.campaigns;
+    const reach = AsyncResult.value(h.queries.reach);
+    const known = Option.all({ choices: AsyncResult.value(h.queries.choices), reach });
+    return h.div.class("stack").children(
+      Option.match(known, {
+        onNone: () => null,
+        onSome: ({ choices, reach: { steps } }) =>
+          // One condition alone leaves what all of them do.
+          steps.length > 1 &&
+          Table(h, words, {
+            rows: numbered(steps),
+            key: ({ key }) => key,
+            empty: { add: null },
+            isNarrow: true,
+            columns: [
+              {
+                name: texts.campaigns.conditions,
+                cell: ({ condition }) => ConditionsLine(h, words, texts, condition, choices),
+              },
+              { name: left, isNumber: true, cell: ({ customers }) => words.format.number(customers) },
+            ],
+          }),
       }),
+      h.p.attr("role", "status").children(
+        Option.match(reach, {
+          onNone: () => words.messages.common.loading,
+          onSome: ({ customers, skipped }) =>
+            h.span
+              .class("asked")
+              .children(
+                h.span(fit(words.format.count(customers))),
+                skipped > 0 &&
+                  h.span(h.span.class("faint").children(receipts.skipped), " ", words.format.number(skipped)),
+              ),
+        }),
+      ),
     );
   },
 });

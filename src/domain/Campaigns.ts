@@ -164,6 +164,14 @@ export const Reached = Schema.Struct({
 });
 export type Reached = typeof Reached.Type;
 
+/** The same with what each condition leaves. */
+export const ReachedInSteps = Schema.Struct({
+  ...Reached.fields,
+  /** Each condition by itself, with how many customers meet it and all before it, whether or not they get the mail. */
+  steps: Schema.Array(Schema.Struct({ condition: CustomerConditions, customers: Schema.Int })),
+});
+export type ReachedInSteps = typeof ReachedInSteps.Type;
+
 /** Why somebody who is meant gets no mail: they want no news, or the last mail to their address came back. */
 export const SkipReason = Schema.Literals(["news", "quarter", "returned"]);
 export type SkipReason = typeof SkipReason.Type;

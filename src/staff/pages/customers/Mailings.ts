@@ -1,7 +1,7 @@
 /** The mails to many: the campaigns, and those that go out by themselves. What is on its way comes first. */
 import { Array, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -16,25 +16,11 @@ import { Words } from "#components/Words";
 import { type CampaignEntry, stageOf } from "#domain/Campaigns";
 import type { FollowUpEntry } from "#domain/FollowUps";
 
-import { queries } from "../../Client.ts";
 import { type MailingView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ConditionsLine, conditionLayers, GetChoices } from "./Conditions.ts";
+import { ConditionsLine, conditionLayers, GetChoices, ListCampaigns, ListFollowUps } from "./Conditions.ts";
 import { CampaignBadge } from "./Progress.ts";
-
-class ListCampaigns extends UiHttpApi.QueryService<ListCampaigns>()("staff/ListCampaigns", {
-  ...queries,
-  group: "campaigns",
-  endpoint: "list",
-  // What is on its way is seen to go on.
-  refetchInterval: "15 seconds",
-}) {}
-class ListFollowUps extends UiHttpApi.QueryService<ListFollowUps>()("staff/ListFollowUps", {
-  ...queries,
-  group: "followUps",
-  endpoint: "list",
-}) {}
 
 type Row =
   | { readonly _tag: "Campaign"; readonly entry: CampaignEntry }
@@ -228,4 +214,4 @@ export const Mailings = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCampaigns.layer, ListFollowUps.layer, ...conditionLayers]));
+  .pipe(Component.provide(conditionLayers));
