@@ -31,6 +31,7 @@ export type { PanelPackage as Package } from "#domain/Packages";
 export type { Usage } from "#domain/Services";
 export type { BackupPart, BackupTime, SiteBackup } from "#domain/SiteBackups";
 export {
+  type Fate,
   type Mailbox,
   type MailboxEdit,
   type NewMailbox,
@@ -45,6 +46,7 @@ export type {
   Link,
   LinkKind,
   Listed,
+  Mailed,
   Owner,
   Panel,
   PanelBackups,
@@ -55,6 +57,7 @@ export type {
   Server,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
+export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from "#server/modules/panels/Forwards";
 export { type Limits, limitsOf } from "#server/modules/panels/Limits";
 export { once } from "#server/modules/panels/Once";
 export { notTheirs, personAt, personFor } from "#server/modules/panels/Person";

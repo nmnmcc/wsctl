@@ -75,11 +75,11 @@ export const services: CustomerTexts["services"] = {
     backups: "Sauvegardes",
     addon: "Option supplémentaire",
     plan: (plan: string, used: string) => `${plan}, ${used}`,
-    mailboxes: (n: Count, used: string) =>
+    mailboxes: (n: Count, used: string | null) =>
       plural(n, {
-        one: `${n.text} boîte aux lettres, ${used}`,
-        many: `${n.text} boîtes aux lettres, ${used}`,
-        other: `${n.text} boîtes aux lettres, ${used}`,
+        one: `${n.text} boîte aux lettres${used === null ? "" : `, ${used}`}`,
+        many: `${n.text} boîtes aux lettres${used === null ? "" : `, ${used}`}`,
+        other: `${n.text} boîtes aux lettres${used === null ? "" : `, ${used}`}`,
       }),
     changePlan: "Changer de formule",
     show: "Afficher",

@@ -12,6 +12,9 @@ import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, Strin
 import { Base64, type Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
+import { mailOf } from "./Mail.ts";
+import { textsAt, within } from "./Reading.ts";
+
 /** A reseller is made without a website, so a product cannot say its address. */
 const unaddressedReseller = Schema.makeFilter(
   ({ ip, reseller }: { readonly ip: string; readonly reseller: boolean }) =>
@@ -81,15 +84,14 @@ const written = (packet: Xml.Element): Effect.Effect<string, Failure.ModuleError
     Failure.refused("The account has characters that Plesk cannot be told."),
   );
 
+/** The results of an operation, some of which have others within. */
+const resultsIn = (operation: Xml.Element): ReadonlyArray<Xml.Element> =>
+  Array.flatMap(Elements.elementsIn(operation), (one) => (one.name === "result" ? [one] : resultsIn(one)));
+
 /** The outcomes in a packet. What is wrong with the request as a whole is said in `system`. */
 const outcomesIn = (packet: Xml.Element): ReadonlyArray<Xml.Element> =>
   Array.flatMap(Elements.elementsIn(packet), (operator) =>
-    operator.name === "system"
-      ? [operator]
-      : Array.filter(
-          Array.flatMap(Elements.elementsIn(operator), Elements.elementsIn),
-          ({ name }) => name === "result",
-        ),
+    operator.name === "system" ? [operator] : Array.flatMap(Elements.elementsIn(operator), resultsIn),
   );
 
 const nonsense = Failure.unreachable("The answer makes no sense.");
@@ -228,23 +230,6 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 };
 
 type Connection = ReturnType<typeof connect>;
-
-/** The elements at a path within another one. */
-const within = (parent: Xml.Element, ...path: ReadonlyArray<string>): ReadonlyArray<Xml.Element> =>
-  Array.reduce(path, Array.of(parent), (parents: ReadonlyArray<Xml.Element>, name) =>
-    Array.flatMap(parents, (one) => Array.filter(Elements.elementsIn(one), (child) => child.name === name)),
-  );
-
-/** The texts within an element by their names, such as everything in `gen_info`. What has elements within is left out. */
-const textsAt = (parent: Xml.Element, ...path: ReadonlyArray<string>): Readonly<Record<string, string>> =>
-  Record.fromEntries(
-    Array.flatMap(Array.take(within(parent, ...path), 1), (found) =>
-      Array.flatMap(Elements.elementsIn(found), (child) => {
-        const content = Elements.contentOf(child);
-        return Predicate.isString(content) ? [[child.name, content] as const] : [];
-      }),
-    ),
-  );
 
 /** What a service plan allows. Plesk writes -1 where there is no limit, and sizes in bytes. */
 const packageOf = (plan: Xml.Element): Panel.Package => {
@@ -391,7 +376,7 @@ const addonsOf = ({ options }: Panel.Account): Option.Option<ReadonlyArray<strin
  */
 const webspaceFor = Effect.fn("Plesk.webspaceFor")(function* (
   { list }: Connection,
-  { data: { webspaceId }, domain, username }: Panel.Account,
+  { data: { webspaceId }, domain, username }: Panel.Held,
 ) {
   if (webspaceId !== undefined) return Option.some(having("id", webspaceId));
   if (domain === null) return yield* Failure.refused("The service has neither a subscription nor a domain.");
@@ -546,10 +531,10 @@ export const plesk = Panel.make({
       const connection = connect(http, server);
       const planOf = ({ options }: Panel.Account): string => options["plan"] || settings.plan;
       if (settings.reseller) return resellers(connection, planOf);
-      const { add, all, find, localeOf, one, read, remove } = connection;
+      const { add, all, find, list, localeOf, one, read, remove } = connection;
       const ip = settings.ip || server.ip;
 
-      const webspaceOf = (account: Panel.Account) =>
+      const webspaceOf = (account: Panel.Held) =>
         Effect.flatMap(
           webspaceFor(connection, account),
           Option.match({
@@ -596,7 +581,26 @@ export const plesk = Panel.make({
         yield* Effect.forEach(Array.difference(current, wanted), subscribe("remove-subscription"), { discard: true });
       });
 
+      /** The website that a subscription has for the domain of the service. */
+      const siteOf = Effect.fn("Plesk.siteOf")(function* (account: Panel.Mailed) {
+        const { id: webspace } = textsAt(yield* webspaceOf(account));
+        const sites = yield* list(
+          "site",
+          having("name", account.domain),
+          Elements.element("dataset", Elements.element("gen_info")),
+        );
+        const own = Array.findFirst(sites, (site) =>
+          textsAt(site, "data", "gen_info")["webspace-id"] === webspace
+            ? Option.fromUndefinedOr(textsAt(site)["id"])
+            : Option.none(),
+        );
+        return Option.isSome(own)
+          ? own.value
+          : yield* Failure.refused(`The subscription at Plesk has no website ${account.domain}.`);
+      });
+
       return {
+        mail: mailOf({ one, read }, siteOf),
         // The customer may be there without the subscription.
         earlier: Effect.fn("Plesk.earlier")(function* ({ id, username }) {
           const customerId = Option.getOrUndefined(yield* find("customer", id));

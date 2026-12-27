@@ -551,7 +551,7 @@ export const cpanel = Panel.make({
               ),
             ),
           forwards: ({ domain, username }) =>
-            change(username, "list_forwarders", { domain: domain ?? undefined }).pipe(
+            change(username, "list_forwarders", { domain }).pipe(
               Effect.flatMap(Http.json(Forwarders)),
               Effect.map(({ data: { uapi } }) =>
                 Array.getSomes(
@@ -575,7 +575,7 @@ export const cpanel = Panel.make({
             Effect.asVoid(
               change(username, "add_pop", {
                 email: name,
-                domain: domain ?? undefined,
+                domain,
                 password: Redacted.value(password),
                 quota: quotaMegabytes ?? undefined,
               }),
@@ -593,7 +593,7 @@ export const cpanel = Panel.make({
               added,
               ({ mailbox, target }) =>
                 change(username, "add_forwarder", {
-                  domain: domain ?? undefined,
+                  domain,
                   email: mailbox,
                   fwdopt: "fwd",
                   fwdemail: target,
@@ -607,10 +607,11 @@ export const cpanel = Panel.make({
               { discard: true },
             );
           }),
+          fates: ["Refused", "Discarded", "Kept"],
           setUnmatched: ({ domain, username }, unmatched) =>
             Effect.asVoid(
               change(username, "set_default_address", {
-                domain: domain ?? undefined,
+                domain,
                 ...Panel.Unmatched.match(unmatched, {
                   Refused: () => ({ fwdopt: "fail", failmsgs: "No such person at this address" }),
                   Discarded: () => ({ fwdopt: "blackhole" }),

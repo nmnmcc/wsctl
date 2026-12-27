@@ -40,7 +40,8 @@ const Megabytes = Schema.Finite;
 /** A mailbox in the account of a service, as its panel tells. */
 export const Mailbox = Schema.Struct({
   address: Schema.String,
-  usedMegabytes: Megabytes,
+  /** Nothing if the panel does not tell. */
+  usedMegabytes: Schema.NullOr(Megabytes),
   /** Nothing if there is no limit. */
   quotaMegabytes: Schema.NullOr(Megabytes),
   /** Whether it can neither be signed in to nor receive mail. */
@@ -83,12 +84,17 @@ export const Unmatched = Schema.TaggedUnion({
 });
 export type Unmatched = typeof Unmatched.Type;
 
+const Fate = Schema.Literals(["Refused", "Discarded", "Kept"]);
+export type Fate = typeof Fate.Type;
+
 /** All of that together. */
 export const SiteMail = Schema.Struct({
   mailboxes: Schema.Array(Mailbox),
   forwards: Schema.Array(SiteForward),
   /** Nothing if the panel does something else with it, such as handing it to a program. */
   unmatched: Schema.NullOr(Unmatched),
+  /** What the panel can be told to do with it. */
+  fates: Schema.Array(Fate),
 });
 export type SiteMail = typeof SiteMail.Type;
 
