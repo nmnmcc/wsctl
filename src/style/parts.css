@@ -1170,11 +1170,18 @@ div.empty {
   & :is(th, td):first-child {
     padding-inline-start: 1rem;
   }
-  /* A number is never broken, and needs no more than it has. */
-  & tbody td:not(:where(.number, .cell-box, .tick, .grip)) {
+  /* A number is never broken, and needs no more than it has, as what stands under no name. */
+  & tbody td:where([data-name]):not(:where(.number, .cell-box)) {
     min-inline-size: calc(var(--least, 0) * 1rem);
   }
+  /* So do the words of what can be done there. */
+  & tbody td:where(:not([data-name])) {
+    overflow-wrap: break-word;
+  }
   /* A day stays whole. What has a time as well may have it in a second line. */
+  & time {
+    overflow-wrap: break-word;
+  }
   & time:not([datetime*="T"]) {
     white-space: nowrap;
   }

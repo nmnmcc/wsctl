@@ -218,7 +218,7 @@ export const EndCustomer = Html.component({
           empty: { text: own.none, add: null },
           columns: [
             { name: own.item, cell: ({ item }) => item },
-            { name: own.kind, cell: ({ kind }) => kind },
+            { name: own.kind, cell: ({ kind }) => kind, room: 5 },
             { name: sales.state, cell: ({ state: standing }) => standing },
             { name: own.until, cell: ({ until }) => until },
             { name: null, cell: ({ next }) => next },
