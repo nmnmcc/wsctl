@@ -30,7 +30,7 @@ describe("The menu of staff", () => {
   it("has a connection below those of its kind, or below all if only a plugin brings the kind", () => {
     assert.deepStrictEqual(
       aboveAt("/admin/connections/gateway/stripe"),
-      Option.some(["Settings", "Connections", "Payments"]),
+      Option.some(["Settings", "Connections", "Payment providers"]),
     );
     assert.deepStrictEqual(
       aboveAt("/admin/connections/connector/our-crm"),
