@@ -11,6 +11,7 @@ import type { Money } from "#domain/Money";
 import type { Sorting } from "#domain/Page";
 
 import { BareCheck } from "./Control.ts";
+import { Fitting } from "./Fitting.ts";
 import { Icon } from "./Icon.ts";
 import { opening } from "./Panes.ts";
 import { PatchAddress, staying } from "./Searching.ts";
@@ -226,6 +227,7 @@ const Rows = Html.component({
       h.div
         .class("records")
         .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
+        .onMount(Fitting())
         .on("keydown", keys, { preventDefault: true })
         .children(h.props.draw(h, h.reads.chosen)),
   })

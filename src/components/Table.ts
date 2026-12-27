@@ -7,6 +7,7 @@ import type { Sum } from "#localization/Sums";
 
 import { CalledByHeading } from "./Called.ts";
 import { BareCheck } from "./Control.ts";
+import { Fitting } from "./Fitting.ts";
 import { Empty, type Nothing } from "./Show.ts";
 import { TotalRow } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
@@ -62,17 +63,22 @@ export interface Sorting<M, A> {
 /** What a bold letter needs. */
 const widthOf = (letter: string): number => (/[fijlrtI.,:]/u.test(letter) ? 0.35 : /[mwMW%]/u.test(letter) ? 0.9 : 0.6);
 
+/** What a text needs that stays in one line. */
+const spanOf = (text: string): number => Number.sumAll(Array.map(Array.fromIterable(text), widthOf));
+
 /** What a word of a heading needs. One in Chinese or Japanese goes on in another line after some letters. */
 const lengthOf = (word: string): number =>
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word)
-    ? Math.min(word.length, 4)
-    : Number.sumAll(Array.map(Array.fromIterable(word), widthOf));
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word) ? Math.min(word.length, 4) : spanOf(word);
+
+/** What the sums below the last column need. What all of them come to is written twice as large. */
+const summedIn = (sums: ReadonlyArray<Sum>): number =>
+  Math.max(0, ...Array.map(sums, ({ isTotal, value }) => spanOf(value) * (isTotal ? 2 : 1)));
 
 /**
  * How much room the columns need, so that no word is broken in two: that of the longest word of their heads, and what is
- * usual for what they hold. There is some to spare for days, states and amounts, which stay whole: more where there are many
+ * usual for what they hold, or what is summed up below them. There is some to spare for days, states and amounts, which stay whole: more where there are many
  * columns, as each has less then. A column that says itself what it needs has nothing to spare. It is counted in the letters of the page, so that it grows with these. A list that has
- * less turns into blocks (`parts.css`).
+ * less turns into blocks (`parts.css`). What it holds may turn out to need more (`Fitting.ts`).
  */
 export const roomFor = (
   columns: ReadonlyArray<Pick<Column<never, never>, "isBox" | "isNumber" | "name" | "room">>,
@@ -80,7 +86,13 @@ export const roomFor = (
     hasGrips = false,
     hasTicks = false,
     naming = 0,
-  }: { readonly hasGrips?: boolean; readonly hasTicks?: boolean; readonly naming?: number },
+    sums = [],
+  }: {
+    readonly hasGrips?: boolean;
+    readonly hasTicks?: boolean;
+    readonly naming?: number;
+    readonly sums?: ReadonlyArray<Sum>;
+  },
 ) => {
   const { least, spare, way } =
     columns.length > 5 ? { least: 5.5, spare: 0.5, way: 4.5 } : { least: 7.25, spare: 0.125, way: 7.5 };
@@ -94,7 +106,8 @@ export const roomFor = (
       const words = Array.map(String.split(/[\s-]+/u)(name ?? ""), lengthOf);
       // Numbers keep their distance from words that follow them.
       const isApart = isNumber && Option.exists(Array.get(columns, index + 1), (next) => next.isNumber !== true);
-      return sum + Math.max(usual, ...words) + (isApart ? 2.5 : 1) + (own === undefined ? spare : 0);
+      const summed = index === columns.length - 1 ? summedIn(sums) : 0;
+      return sum + Math.max(usual, summed, ...words) + (isApart ? 2.5 : 1) + (own === undefined ? spare : 0);
     },
   );
   return { "--room": `${Number.round(room, 1)}`, "--least": `${least}` };
@@ -185,13 +198,13 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  const around = h.div
-    .class("scroll", moved !== undefined && "scroll-moved")
-    .style(
-      isFixed || moved !== undefined
-        ? {}
-        : roomFor(all, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined, naming }),
-    );
+  const around =
+    isFixed || moved !== undefined
+      ? h.div.class("scroll", moved !== undefined && "scroll-moved")
+      : h.div
+          .class("scroll")
+          .style(roomFor(all, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined, naming, sums }))
+          .onMount(Fitting());
   return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
     h.table
       .class("list", isFixed && "list-fixed")
