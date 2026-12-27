@@ -35,6 +35,7 @@ import { queries, type Question } from "./ReportQueries.ts";
 import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
+import { converted as convertedThen, worths } from "./Worths.ts";
 
 /** Reports that say what customers pay again and again. */
 const ofRecurring: ReadonlyArray<ReportName> = [
@@ -326,46 +327,59 @@ export const income = Effect.gen(function* () {
   const { amount, createdAt, paidOn } = transactions;
   const own = yield* Currencies.standard;
   const here = DateTime.setZone(now, settings.timeZone);
-  const sumOf = (isIn: SQL | undefined) => sql`coalesce(sum(${amount}) filter (where ${isIn}), 0)`.mapWith(amount);
   /** On the last day before counts what was there by this time, as today is not over either. */
   const compared = (
     then: DateTime.Zoned,
     beginningOf: (day: CalendarDate.CalendarDate) => CalendarDate.CalendarDate,
   ) => {
     const day = CalendarDate.ofInstant(then);
-    return {
-      now: sumOf(between(paidOn, beginningOf(today), today)),
-      before: sumOf(
-        and(between(paidOn, beginningOf(day), day), or(lt(paidOn, day), lte(createdAt, DateTime.toUtc(then)))),
-      ),
+    const isNow = between(paidOn, beginningOf(today), today);
+    const wasBefore = and(
+      between(paidOn, beginningOf(day), day),
+      or(lt(paidOn, day), lte(createdAt, DateTime.toUtc(then))),
+    );
+    return (what: SQL) => {
+      const sumOf = (isIn: SQL | undefined) => sql`coalesce(sum(${what}) filter (where ${isIn}), 0)`.mapWith(amount);
+      return { now: sumOf(isNow), before: sumOf(wasBefore) };
     };
   };
   const yearBefore = DateTime.subtract(here, { years: 1 });
+  const isMeant = and(
+    eq(transactions.isPast, false),
+    between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today),
+  );
+  const ofToday = compared(DateTime.subtract(here, { days: 1 }), (day) => day);
+  const ofMonth = compared(DateTime.subtract(here, { months: 1 }), (day) => CalendarDate.addMonths(day, 0, 1));
+  const ofYear = compared(yearBefore, CalendarDate.startOfYear);
+  const worth = convertedThen(sql`${amount}`);
+  const days = worths(
+    sql`select ${paidOn} as day, ${customers.currency} as currency
+      from ${transactions} join ${customers} on ${customers.id} = ${transactions.customerId} where ${isMeant}`,
+    DateTime.zoneToString(settings.timeZone),
+  );
   const found = yield* read
     .select({
       currency: { code: currencies.code, decimals: currencies.decimals, rate: currencies.rate },
-      today: compared(DateTime.subtract(here, { days: 1 }), (day) => day),
-      month: compared(DateTime.subtract(here, { months: 1 }), (day) => CalendarDate.addMonths(day, 0, 1)),
-      year: compared(yearBefore, CalendarDate.startOfYear),
+      today: ofToday(sql`${amount}`),
+      month: ofMonth(sql`${amount}`),
+      year: ofYear(sql`${amount}`),
+      ownToday: ofToday(worth),
+      ownMonth: ofMonth(worth),
+      ownYear: ofYear(worth),
     })
     .from(transactions)
     .innerJoin(customers, eq(customers.id, transactions.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .where(
-      and(
-        eq(transactions.isPast, false),
-        between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today),
-      ),
-    )
+    .innerJoin(sql`(${days}) as worths`, sql`worths.day = ${paidOn} and worths.currency = ${customers.currency}`)
+    .where(isMeant)
     .groupBy(currencies.code)
     .orderBy(currencies.code);
-  const totalOf = (span: keyof Earned) => {
-    const summed = (time: "before" | "now") =>
-      Amount.sumAll(Array.map(found, ({ currency, ...sums }) => convert(sums[span][time], currency, own)));
-    return { now: summed("now"), before: summed("before") };
+  const totalOf = (span: "ownMonth" | "ownToday" | "ownYear") => {
+    const all = (time: "before" | "now") => Amount.sumAll(Array.map(found, ({ [span]: sum }) => sum[time]));
+    return { now: all("now"), before: all("before") };
   };
   return {
-    total: earned(own, { today: totalOf("today"), month: totalOf("month"), year: totalOf("year") }),
+    total: earned(own, { today: totalOf("ownToday"), month: totalOf("ownMonth"), year: totalOf("ownYear") }),
     isConverted: Array.some(found, ({ currency }) => currency.code !== own.code),
     currencies: Array.map(found, ({ currency, ...sums }) => earned(currency, sums)),
   } satisfies Income;

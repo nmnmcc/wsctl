@@ -17,6 +17,7 @@ import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import type { Relieved } from "./Taxes.ts";
+import { converted, ownCurrency, worths } from "./Worths.ts";
 
 const {
   activities,
@@ -132,7 +133,7 @@ const movements = (question: Question) =>
   sql`movements as (
     select date_trunc('month', ${transactions.paidOn})::date as month, ${customers.currency} as currency,
       ${customers.id} as customer_id, ${transactions.gateway} as gateway,
-      ${transactions.amount} as amount, ${transactions.fee} as fee,
+      ${transactions.amount} as amount, ${transactions.fee} as fee, ${transactions.paidOn} as day,
       (${transactions.amount} > 0) = (${transactions.strikeOf} is null) as is_income,
       case when ${transactions.strikeOf} is null then 1 else -1 end as count
     from ${transactions}
@@ -146,6 +147,28 @@ const flows = {
   refunded: money(sql`-sum(movements.amount) filter (where not movements.is_income)`),
   fees: money(sql`sum(movements.fee)`),
   net: money(sql`sum(movements.amount - movements.fee)`),
+};
+
+const moneyInOwn = (amount: SQL) =>
+  sql`jsonb_build_object('amount', coalesce(${amount}, 0)::bigint, 'currency', ${ownCurrency})`;
+
+/** The same movements in the currency of the operator, by the rates of their days, and how many were in another one. */
+export const incomeAsWhole = (question: Question) => {
+  const amount = converted(sql`movements.amount`);
+  const fee = converted(sql`movements.fee`);
+  return {
+    given: sql`${movements(question)}, worths as (${worths(sql`select day, currency from movements`, question.zone)})`,
+    columns: {
+      received: moneyInOwn(sql`sum(${amount}) filter (where movements.is_income)`),
+      refunded: moneyInOwn(sql`-sum(${amount}) filter (where not movements.is_income)`),
+      fees: moneyInOwn(sql`sum(${fee})`),
+      net: moneyInOwn(sql`sum(${amount} - ${fee})`),
+      foreign: sql`count(*) filter (where not its.is_default)`,
+    },
+    from: sql`from movements
+      join worths using (day, currency)
+      join ${currencies} as its on its.code = movements.currency`,
+  };
 };
 
 /**
@@ -481,6 +504,13 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${currencies.code}, sum(movements.amount) desc, movements.gateway`,
   }),
   payments: (question) => ({
+    given: sql`worths as (${worths(
+      sql`select ${transactions.paidOn} as day, ${customers.currency} as currency
+        from ${transactions}
+        join ${customers} on ${customers.id} = ${transactions.customerId}
+        where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}`,
+      question.zone,
+    )})`,
     columns: {
       customer: theCustomer,
       day: transactions.paidOn,
@@ -498,10 +528,12 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       received: money(sql`${transactions.amount}`),
       fees: money(sql`${transactions.fee}`),
       net: money(sql`${transactions.amount} - ${transactions.fee}`),
+      converted: sql`case when not ${currencies.isDefault} then ${moneyInOwn(converted(sql`${transactions.amount}`))} end`,
     },
     from: sql`from ${transactions}
       join ${customers} on ${customers.id} = ${transactions.customerId}
       join ${currencies} on ${currencies.code} = ${customers.currency}
+      join worths on worths.day = ${transactions.paidOn} and worths.currency = ${customers.currency}
       where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}
       order by ${transactions.paidOn} desc, ${transactions.id} desc`,
   }),

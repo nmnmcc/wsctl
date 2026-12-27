@@ -2433,6 +2433,11 @@ each unpaid invoice with the day of its last reminder, and what was overdue at t
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
 
+Amounts in several currencies are never added up in a table. Above **Income** stands what all of them come to in your default
+currency, beside the time before, and the list of payments says it of each payment in another one. That goes by the rate that
+the [currency](#several-currencies) had at the end of the day on which the money moved, so it stays as it was when the rates change.
+`GET /api/staff/income` and `GET /api/staff/trend` of the [API](api.md) count the same way. Of days before the first rate that wsctl has kept, that first one holds.
+
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
 and a refund lowers those of the month in which it was given. What [came from another
