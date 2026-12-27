@@ -21,7 +21,7 @@ import type { ConnectionView } from "#domain/Connections";
 import { memberStates } from "#domain/EuropeanUnion";
 import { TaxRuleId } from "#domain/Ids";
 import type { ModuleView } from "#domain/Modules";
-import type { SettingsForm as Rules } from "#domain/Settings";
+import { type SettingsForm as Rules, sectionOf } from "#domain/Settings";
 import type { TaxRuleView } from "#domain/TaxRules";
 
 import { commands } from "../../Client.ts";
@@ -218,7 +218,7 @@ export const TaxRules = Html.component({
 
       const calculation = (now: Rules) =>
         SectionForm(h, {
-          props: { subject: { section: "taxes" }, initial: filledRules(now) },
+          props: { subject: { section: "taxes" }, initial: filledRules(now), success: texts.setup.versions.waits },
           view: (form) => {
             const fields = Fields.of(h, words, form, "rows");
             const { cell } = fields;
@@ -387,6 +387,7 @@ export const TaxRules = Html.component({
                             home: { country: companyAddress.country, area: companyAddress.area },
                             currency,
                             calculation: now,
+                            isDrafted: Array.some(changes, ({ rule }) => sectionOf[rule] === "taxes"),
                             rules,
                             ...(product === undefined ? {} : { product }),
                             ...(country === undefined ? {} : { country }),

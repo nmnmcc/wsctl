@@ -121,7 +121,7 @@ export const Home = Html.component({
             h.div
               .class("wide stack")
               .children(
-                h.h2.class("display").children(titles.Domains),
+                h.h2.children(titles.Domains),
                 SearchForm(h, words, texts, {}),
                 ExtensionPrices(h, words, sold.value),
               ),
@@ -130,7 +130,7 @@ export const Home = Html.component({
             h.div
               .class("wide stack")
               .children(
-                h.h2.class("display").children(titles.ProductGroup),
+                h.h2.children(titles.ProductGroup),
                 PriceList(h, words, texts, listed.value),
                 TaxNote(h, words, store, listed.value.taxes),
               ),

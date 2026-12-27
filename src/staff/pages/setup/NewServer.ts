@@ -1,4 +1,7 @@
-/** A server is tried before it is added: what is asked beyond the way in comes only once wsctl was let in. */
+/**
+ * A server is tried before it is added: what is asked beyond the way in comes once wsctl was let in. One that cannot answer
+ * yet, such as behind a firewall that opens tomorrow, is added all the same, but nothing is set up there until staff say so.
+ */
 import { Array, Option, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -34,6 +37,8 @@ const { Server: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({
   Tried: Tried.fields,
+  /** It is to be added although wsctl did not get in. */
+  Settled: {},
   /** The way in is to be another one after all. */
   Reopened: {},
   Added: { id: ServerId },
@@ -62,6 +67,7 @@ export const NewServer = Html.component({
     init: () => ({ tried: null, isSettled: false }),
     update: {
       Tried: (_, tried) => ({ tried, isSettled: tried.trial.trouble === null }),
+      Settled: ($) => ({ ...$.model, isSettled: true }),
       Reopened: ($) => ({ ...$.model, isSettled: false }),
       Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
     },
@@ -100,7 +106,7 @@ export const NewServer = Html.component({
                     Button(h, { label: texted.change, onPress: Message.Reopened() }),
                   ),
                   AddForm(h, {
-                    props: { subject: access, initial: foundPlace(trial) },
+                    props: { subject: access, initial: { ...foundPlace(trial), disabled: trial.trouble !== null } },
                     onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                     // The first currency is the default one, in which the operator thinks.
                     view: (form) =>
@@ -120,10 +126,13 @@ export const NewServer = Html.component({
                     TryInputs(h, words, texts, form, panels, tried && TrialState(h, words, texts, tried.trial)),
                 }),
                 tried &&
-                  TrialResult(h, {
-                    props: tried,
-                    onEmit: { Tried: (again) => Message.Tried({ access: again.access, trial: again.trial }) },
-                  }),
+                  h.div.class("stack stack-l").children(
+                    TrialResult(h, {
+                      props: tried,
+                      onEmit: { Tried: (again) => Message.Tried({ access: again.access, trial: again.trial }) },
+                    }),
+                    Button(h, { label: texted.anyway, onPress: Message.Settled() }),
+                  ),
               );
             }),
           ),

@@ -33,7 +33,6 @@ import * as tables from "./database/schema/index.ts";
 import { after, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
-import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import * as Objections from "./Objections.ts";
@@ -140,17 +139,13 @@ export const paymentsOf = Effect.fn("OwnInvoices.paymentsOf")(function* (id: Inv
 /** What a customer is told of an invoice wherever it is listed. */
 const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<typeof select>>[number]) {
   const { customer } = yield* Account;
-  const chargedFor = yield* Payments.charged;
-  const { gateway, items, status } = invoice;
-  const day = status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
-  const entry = Billing.entryOf(invoice);
-  const [method, next = null] = chargedFor(gateway, entry.balance.amount, entry.id);
+  const { items, status } = invoice;
   const billed = Array.filter(items, ({ standing }) => standing === "billed");
   return {
-    ...Struct.omit(entry, ["customer"]),
+    ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
     about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
     ...paidWith(invoice),
-    charge: day === null || method === undefined ? null : { day, method, next },
+    charge: yield* Payments.chargeOf(invoice),
     suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
   } satisfies OwnInvoiceEntry;
 });

@@ -24,7 +24,7 @@ import { HttpClientRequest } from "effect/http";
 import { ImportFile, type ImportPlan } from "#domain/Imports";
 
 import { exchange, Http, json } from "../modules/Http.ts";
-import { isRefusal, refused, unreachable } from "../modules/ModuleError.ts";
+import { isRefusal, ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
 import { fileOf, type Lines } from "./Reading.ts";
 
 /** How somebody gets in: with a pair of API credentials, and with a key if the addresses that may ask are limited. */
@@ -133,7 +133,17 @@ const asking = ({ accessKey, address, identifier, secret }: Access) =>
         responsetype: "json",
       }),
     );
-    const answer = unfolded(yield* Effect.flatMap(exchange(verifying, request), json(Answer)));
+    const told = yield* exchange(verifying, request);
+    const answer = unfolded(
+      yield* Effect.mapError(
+        json(Answer)(told),
+        () =>
+          new ModuleError({
+            reason: "Unreachable",
+            detail: `No WHMCS answers at ${url.href} (status ${told.status}).`,
+          }),
+      ),
+    );
     if (text(answer, "result") === "success") return answer;
     return yield* refused(`${action}: ${text(answer, "message") || "It did not say why."}`);
   });

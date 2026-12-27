@@ -89,11 +89,6 @@ export const billing: CustomerTexts["billing"] = {
       until: (day: string) => `${day} まで`,
     },
     transfer: {
-      holder: "口座名義",
-      iban: "IBAN",
-      account: "口座番号",
-      bank: "銀行",
-      reference: "振込時の記載事項",
       code: "銀行アプリ用の QR コード",
       announce: "振込を連絡する",
       withdraw: "連絡を取り消す",

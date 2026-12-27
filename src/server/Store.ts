@@ -85,6 +85,8 @@ export interface Visitor extends ListLook {
   readonly customerId: CustomerId | null;
   /** What decides the taxes of somebody without one, as far as they have said it. */
   readonly stranger?: Taxed;
+  /** Whether they may know of the credit of the account. */
+  readonly seesCredit?: boolean;
   /** What an authority has just said of the number of that one. */
   readonly finding?: Finding | null;
 }
@@ -849,9 +851,9 @@ export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (car
 export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
   yield* limitCodes(cart);
   const { buyer, currency } = yield* shopperOf(visitor);
-  const { customerId, finding = null, stranger = unknown } = visitor;
+  const { customerId, finding = null, seesCredit = false, stranger = unknown } = visitor;
   const taxId = yield* customerId === null
     ? TaxIdStates.ofStranger(stranger, finding)
     : ofAccount(customerId)(TaxIdStates.ofPayer);
-  return yield* CartQuotes.quoteOf(cart, yield* Renewals.quoted(cart, buyer), buyer, currency, taxId);
+  return yield* CartQuotes.quoteOf(cart, yield* Renewals.quoted(cart, buyer), buyer, currency, taxId, seesCredit);
 });

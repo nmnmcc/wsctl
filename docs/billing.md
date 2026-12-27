@@ -119,18 +119,24 @@ the first one on, everything goes by itself, in all accounts of that person.
 
 ### What customers see after ordering
 
-What the customer chose at the checkout is paid at once: with a kept payment method, or on the page of the payment
+If the account has credit and [new invoices take it](#credit), the checkout says how much of the order that pays, and asks only for
+the rest. That is paid at once in the way that the customer chose: with a kept payment method, or on the page of the payment
 provider. Then they are on the page of their order, which shows what is left to do:
 
-- **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. wsctl
-  waits for the transfer as if the customer had announced it. They can still change the payment method or cancel the order.
+- **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. Above
+  that stands what happens next: the order is carried out as soon as the money is there, and until which day wsctl waits for
+  it, as if the customer had announced the transfer. They can still change the payment method or cancel the order.
 - **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
   "Insufficient funds or no credit left". What the provider said exactly stands in the history that staff see.
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
-  Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
+
+Somebody new, who has neither a password nor a passkey yet, finds there how to get one. Until then a code by e-mail lets them
+in, which the page for signing in says as well. They get a mail that asks them to confirm their address, and **Account created**
+once they have.
 
 As long as a service is not set up, its own page has what is left to do as well: to pay, to review the order and to set it
-up, each with who does it. For a website whose domain is registered elsewhere it also says to which address or name
+up, each with who does it. If wsctl has failed at it, the page says that it takes longer and that you know of it, and nothing of
+the reason, which [you see](operating.md#work-in-the-background). For a website whose domain is registered elsewhere it also says to which address or name
 servers the domain has to lead, and whether it does.
 
 Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link or quote** at the
@@ -561,8 +567,8 @@ their browser tells, and at the checkout goes by what they enter there.
 - A credit note takes back the taxes of what it takes back, at the rates of the invoice. Several of them together never take
   back more or less than the invoice charged, to the last cent.
 - A rule with a rate of 0 % stands on the invoice with its name. That is a place for the reason why no tax is due.
-- Products and add-ons are taxed if they are marked as **Taxable**. Domains and late fees have settings of their own,
-  **Tax domains** and **Tax late fees**, which are off at first.
+- Products and add-ons are taxed if they are marked as **Taxable**. **Tax domains** does the same for all domains, and is on at
+  first. **Tax late fees** is off at first, as many countries see a late fee as damages, on which there is no tax.
 - A line that staff write on an invoice or a quote has a box **Taxed** too. **Tax manually added lines** says whether it is
   ticked at first.
 - Buying credit is never taxed. The invoice that is paid from it is.
@@ -606,7 +612,7 @@ of these are true:
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 
-wsctl asks the authorities that are switched on in **Settings → Tax**. It asks as soon as a number is
+wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
 customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
 get a mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
@@ -1018,7 +1024,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
-can announce the transfer: the invoice then shows **Transfer announced**, and wsctl waits as many days as **Wait for announced
+can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 
@@ -1662,8 +1668,9 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company**: the number in the trade register, a contact with telephone, and the bank
-account to transfer to, with its holder if that is not your company. **Settings → E-invoices** has what e-invoices call
+What it says of you is in **Settings → Company**: the number in the trade register, and a contact with telephone. The bank
+account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
+commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
 anything is missing, with a link to where it is set, and how many customers receive it. How to
 pay follows the [way to pay](#how-customers-see-the-ways-to-pay) of the invoice: through the provider, or by a transfer
@@ -2518,7 +2525,7 @@ them it pays those. Each gets it in a way of their own:
 | Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail |
 
 wsctl moves no money itself. For the transfers the form has a file with exactly the amounts that it shows, before you book
-them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, yours in the settings
+them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, [yours](integrations.md#bank-transfer)
 included, have an IBAN, and otherwise a **Table of transfers**. The reference and the day that you enter stand in the file,
 on the page of the affiliate, and in the mail. Whoever cannot be paid any more, such as because they have turned it into
 credit meanwhile, stays in the list with the reason, and the others are paid.

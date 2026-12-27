@@ -24,22 +24,34 @@ export const strangerOf = ({ address: { area, country }, taxId }: OpeningWritten
   Option.getOrNull(readStranger({ country, area, taxId }));
 
 /**
+ * Where somebody is taken to be until they say it: in the country whose prices they have chosen to see, or in that of the
+ * operator if their browser is from there. Everybody else sees the prices of the operator's country in the store. Nobody
+ * shall find another sum at the checkout, so no other country is proposed there, and they say it themselves.
+ */
+export const countryOf = ({
+  reading: { country, region },
+  site: { companyCountry },
+}: Pick<CustomerVisit, "reading" | "site">) => country ?? (region === companyCountry ? region : null);
+
+/**
  * What is asked of an account that is made with the order. A registry wants to know how to reach whoever a domain is for,
  * and the invoice of a company has its address.
  */
 export const asking = (
-  visit: CustomerVisit,
+  { reading, ...visited }: CustomerVisit,
   { domains }: { readonly domains: ReadonlyArray<unknown> },
   { isCompany, registrant }: { readonly registrant: unknown; readonly isCompany: boolean } = {
     registrant: null,
     isCompany: false,
   },
-): CustomerVisit =>
-  Array.isReadonlyArrayNonEmpty(domains) && registrant === null
+): CustomerVisit => {
+  const visit = { ...visited, reading: { ...reading, region: countryOf({ ...visited, reading }) } };
+  return Array.isReadonlyArrayNonEmpty(domains) && registrant === null
     ? demanding(visit, ["address", "phone"])
     : isCompany
       ? demanding(visit, ["address"])
       : visit;
+};
 
 /**
  * What the form of an account begins with, with what an authority tells of the number that somebody has written into it.
@@ -90,8 +102,8 @@ export class PriceBasket extends Query.Service<PriceBasket>()("customer/PriceBas
 
 /**
  * What to ask for a basket. For whoever has no account yet, that is also where they say that they are, or at first where
- * their browser is, as in the form of the checkout. So the cart costs there what it cost before. Nothing if the cart
- * cannot be ordered as it is.
+ * the store takes them to be, as in the form of the checkout. So the cart costs there what it cost before. Nothing if the
+ * cart cannot be ordered as it is.
  */
 export const inquiryOf = (visit: CustomerVisit, contents: Contents, said?: Stranger | null) =>
   Result.match(cartOf(contents), {

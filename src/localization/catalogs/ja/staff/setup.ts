@@ -598,6 +598,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `${from} から ${until}`,
       isSame: "サーバー上のフィンガープリントと一致",
       change: "接続を変更",
+      anyway: "接続せずに追加",
     },
   },
   sending: {
@@ -766,6 +767,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "バックアップの設定",
     place: "保存先",
     nowhere: "なし",
+    elsewhere: "別の方法",
     sftp: "SFTP サーバー",
     inBucket: "ファイルの保存先のバケット",
     bucket: "バケット",
@@ -1069,6 +1071,7 @@ export const setup: StaffTexts["setup"] = {
     title: "見出し",
     values: "項目",
     addValue: "項目を追加",
+    textAbove: "先頭のテキスト",
     valueName: "名前",
     value: "値",
     shown: "表示",
@@ -1182,6 +1185,7 @@ export const setup: StaffTexts["setup"] = {
       time: "有効な期間",
       todo: "タスク",
       total: "合計",
+      transfer: "振込先の情報",
       unpaid: "未払いの合計",
       until: "終了日時",
       used: "使用量",
@@ -1333,6 +1337,12 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `バージョン ${number}`,
     drafts: (count: string): string => `下書き ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "下書きとして保存（未適用）",
+    unused: (count: Count): string => plural(count, { other: `下書きに未適用の設定 ${count.text} 件` }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "下書きの設定による",
+    justNow: "1 分未満",
     publish: (count: Count): string => `${count.text} 件の変更を公開`,
     published: (number: string): string => `バージョン ${number} を公開しました`,
     savedAt: (time: string): string => `下書き（${time} 保存）`,

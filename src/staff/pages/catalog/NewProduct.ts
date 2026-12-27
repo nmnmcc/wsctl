@@ -33,6 +33,7 @@ import {
   type Shelves,
 } from "./Parts.ts";
 import { choosingPackage, ListPackageServers, serversOf } from "./ServerPackages.ts";
+import { TaxNote } from "./TaxNote.ts";
 
 class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
   ...commands,
@@ -163,6 +164,7 @@ const StartInputs = <M>(
           words,
           texts,
         )),
+    TaxNote(h, { props: {} }),
     h.div.class("columns").children(
       fields.amount(cell("price"), currency, {
         label: common.prices.price,

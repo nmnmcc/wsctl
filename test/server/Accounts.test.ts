@@ -9,6 +9,7 @@ import type { SignIn } from "#domain/Credentials";
 import { receivesAsUsual } from "#domain/Electronic";
 import { Refused } from "#domain/Errors";
 import { type AdminId, type CustomerId, RoleId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
@@ -174,6 +175,24 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* change({ timeZone: "Europe/Paris" }), "done");
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("StaffProfileChanged"), 1);
+    }),
+  );
+
+  test.effect("have one of the languages that the operator offers, or the one that they had before", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ language: "en", offeredLanguages: ["de"] });
+      assert.strictEqual(yield* answer(register({ language: "ja" })), "language_not_offered");
+      yield* register({ language: "de" });
+      const { id } = yield* customer;
+      const theirs = { _tag: "User", id: (yield* person).id, contactId: null, ip: here } as const;
+      const choose = (language: Language) => answer(changeProfile(id, { language }).pipe(as(theirs)));
+      assert.strictEqual(yield* choose("fr"), "language_not_offered");
+      assert.strictEqual(yield* choose("en"), "done");
+      // Staff write down what somebody speaks, whom nobody then takes it from.
+      const staff = yield* Desk.addAdmin("Ada");
+      assert.strictEqual(yield* answer(changeProfile(id, { language: "ja" }).pipe(as(inPerson(staff)))), "done");
+      assert.strictEqual(yield* choose("ja"), "done");
+      assert.strictEqual(yield* choose("fr"), "language_not_offered");
     }),
   );
 

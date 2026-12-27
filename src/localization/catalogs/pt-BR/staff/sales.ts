@@ -639,6 +639,8 @@ export const sales: StaffTexts["sales"] = {
     },
     section: "No registrador",
     noRegistrar: "Sem registrador; registro e renovação manuais",
+    recorded: { register: "Registrado", transfer: "Transferido", renew: "Renovado" },
+    expiryHint: "Como informado pelo registrador",
     register: "Registrar",
     transfer: "Iniciar transferência",
     renew: "Renovar",

@@ -74,6 +74,13 @@ export const document: Messages["document"] = {
   reference: "取引番号",
   notes: "備考",
   payTo: "お支払い先",
+  transfer: {
+    holder: "口座名義",
+    iban: "IBAN",
+    account: "口座番号",
+    bank: "銀行",
+    reference: "振込時の記載事項",
+  },
   page: (page, pages) => `${page} / ${pages} ページ`,
   ticket: "お問い合わせ",
   openedAt: "受付日時",

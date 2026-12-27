@@ -7,6 +7,7 @@ export const entrance: StaffTexts["entrance"] = {
     pagesIn: "后台语言",
     vat: "增值税",
     noVat: "无",
+    prices: { label: "价格", included: "含税", added: "不含税" },
     setUp: "完成设置",
     left: (time) => `链接剩余 ${time}`,
     expired: "链接已过期",

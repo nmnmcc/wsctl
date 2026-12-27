@@ -2,9 +2,9 @@
  * The plan of an import as a form holds it. What the files call or write otherwise is a list there, and an entry of it can
  * wait for somebody to say what it means here.
  */
-import { Array, Option, pipe, Predicate, Record, Result, Schema, SchemaTransformation, String } from "effect";
+import { Array, pipe, Predicate, Record, Result, Schema, SchemaTransformation } from "effect";
 
-import { choiceIn, DayOrder, DecimalMark, ImportFile, ImportPlan, type ImportReport } from "#domain/Imports";
+import { DayOrder, DecimalMark, ImportFile, ImportPlan, type ImportReport } from "#domain/Imports";
 
 /** A column of a file, and what it is called here. Nothing is read from it as long as it is called nothing. */
 const Column = Schema.Struct({ file: ImportFile, there: Schema.String, here: Schema.NullOr(Schema.String) });
@@ -22,6 +22,8 @@ const Held = Schema.Struct({
   timeZone: Schema.NullOr(Schema.String),
   columns: Schema.Array(Column),
   values: Schema.Array(Value),
+  /** The customers who are the same as those here, by their IDs there. */
+  same: Schema.Array(Schema.String),
 });
 type Held = typeof Held.Type;
 
@@ -66,11 +68,12 @@ const ofFiles = <A, B>(
     Array.flatMap(Record.toEntries(said?.[file] ?? {}), ([name, what]) => make(file, name, what)),
   );
 
-const heldOf = ({ columns, days = "ymd", decimal = ".", source, timeZone, values }: Written): Held => ({
+const heldOf = ({ columns, days = "ymd", decimal = ".", same = [], source, timeZone, values }: Written): Held => ({
   source,
   days,
   decimal,
   timeZone: timeZone ?? null,
+  same,
   columns: ofFiles(columns, (file, here, there) => [{ file, there, here }]),
   values: ofFiles(values, (file, column, meanings) =>
     Array.map(Record.toEntries(meanings), ([there, here]) => ({ file, column, there, here })),
@@ -86,16 +89,6 @@ export type PlanValues = typeof PlanInput.Encoded;
 const once = <Entry extends Column>(entries: ReadonlyArray<Entry>, nameOf: (entry: Entry) => string) =>
   Array.dedupeWith(entries, (one, other) => one.file === other.file && nameOf(one) === nameOf(other));
 
-/** The word that a value is with other capitals, such as `Monthly`. */
-const alike = (file: ImportFile, column: string, value: string): string | null =>
-  Option.getOrNull(
-    Option.flatMap(choiceIn(file, column), (choice) =>
-      choice._tag === "Words"
-        ? Array.findFirst(choice.words, (word) => String.toLowerCase(word) === String.toLowerCase(value))
-        : Option.none(),
-    ),
-  );
-
 /** The same plan, with a place for all that a report has found and nobody knows. */
 export const withUnknown = (
   { columns, values, ...plan }: PlanValues,
@@ -107,15 +100,7 @@ export const withUnknown = (
     ({ there }) => there,
   ),
   values: once(
-    [
-      ...values,
-      ...Array.map(unassigned, ({ column, file, value }) => ({
-        file,
-        column,
-        there: value,
-        here: alike(file, column, value),
-      })),
-    ],
+    [...values, ...Array.map(unassigned, ({ column, file, value }) => ({ file, column, there: value, here: null }))],
     ({ column, there }) => `${column}.${there}`,
   ),
 });

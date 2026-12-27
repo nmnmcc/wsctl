@@ -9,6 +9,10 @@ export const orders: CustomerTexts["orders"] = {
   contents: "内容",
   product: "产品",
   placed: "订购",
+  /** Said on the day of the order. */
+  received: "订单已收到",
+  /** What the money of a transfer is waited for. */
+  afterTransfer: (amount: string): string => `收到 ${amount} 后处理`,
   cycle: "周期",
   invoice: "账单",
   empty: "没有订单",

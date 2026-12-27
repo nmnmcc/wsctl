@@ -119,7 +119,7 @@ export const TransferDetails = Html.component({
                   ),
               ],
             },
-            h.div.class("card").children(Payee(h, words, texts, transfer)),
+            h.div.class("card").children(Payee(h, words, transfer)),
             Remarks(h, words, transfer),
             Part(
               h,

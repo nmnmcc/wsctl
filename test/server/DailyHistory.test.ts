@@ -115,6 +115,12 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      // The first time comes with the setup, and there is nothing to tell of it.
+      yield* World.setDay("2025-02-09");
+      yield* Daily.orderOnTime;
+      yield* World.work;
+      yield* World.liveThrough("2025-02-09");
+      assert.strictEqual(yield* World.mailsOf("StaffSummary"), 0);
       yield* World.setDay("2025-02-10");
       yield* Daily.orderOnTime;
       yield* World.work;

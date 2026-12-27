@@ -167,6 +167,17 @@ export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Pl
     : Effect.fail(new Refused({ rule: "address_area_unknown" }));
 }
 
+/** The same of the company, whose address stands on every invoice: the postcode has to be one of its country as well. */
+export function verifyOwn(address: Address): Effect.Effect<Placed<Address>, Refused>;
+export function verifyOwn(address: Address | null): Effect.Effect<Placed<Address> | null, Refused>;
+export function verifyOwn(address: Address | null): Effect.Effect<Placed<Address> | null, Refused> {
+  if (address === null) return Effect.succeed(null);
+  const pattern = dataOf(address.country)?.zip;
+  const isRight =
+    address.postcode === "" || pattern === undefined || new RegExp(`^(?:${pattern})$`, "iu").test(address.postcode);
+  return isRight ? verifyArea(address) : Effect.fail(new Refused({ rule: "address_postcode_unknown" }));
+}
+
 const folded = (name: string): string => String.toLowerCase(String.trim(name));
 
 /**

@@ -93,7 +93,10 @@ export const ShareForm = Html.component({
             !hasUnconfirmedAddress(visit) &&
               fields.optionalText(fields.cell("recipient"), { label: own.recipient, type: "email" }),
             NoteField(words, texts, fields, fields.cell("note")),
-            TermsFields(h, words, texts, fields, { days: fields.cell("days"), language: fields.cell("language") }),
+            TermsFields(h, words, texts, fields, visit.site, {
+              days: fields.cell("days"),
+              language: fields.cell("language"),
+            }),
             to !== null && fields.checkbox(fields.cell("isEnclosed"), { label: own.enclose }),
             Effects(h, words, [
               ...(to === null ? [] : [{ icon: "mail" as const, name: own.mail, end: to }]),

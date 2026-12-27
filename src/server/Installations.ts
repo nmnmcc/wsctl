@@ -46,7 +46,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { first, inquiry, known, Office, operation, settingsKey } from "./Operation.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyOwn } from "./Places.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
@@ -58,7 +58,8 @@ const newId = Effect.flatMap(SecureRandom.SecureRandom, (random) =>
   Effect.map(random.uuidV7(), (id) => AdminId.make(id)),
 );
 
-type Given = Omit<Installation, "administrator"> & Pick<Settings, "companyAddress" | "taxes">;
+type Given = Omit<Installation, "administrator"> &
+  Pick<Settings, "companyAddress" | "companyEmail" | "taxes" | "taxInclusive">;
 
 /** The first administrator as they are kept. Who has no password signs in with the passkey that is kept next. */
 type First = Omit<Administrator, "password"> & { readonly id: AdminId; readonly passwordHash: string | null };
@@ -132,7 +133,7 @@ export const install = Effect.fn("Installations.install")(function* ({
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   const id = yield* newId;
   return yield* furnish(
-    { ...company, companyAddress: null, taxes: false },
+    { ...company, companyAddress: null, companyEmail: null, taxes: false, taxInclusive: false },
     { ...administrator, id, passwordHash },
     ({ id: made }) => Effect.succeed(made),
   );
@@ -208,7 +209,7 @@ export const follow = Effect.fn("Installations.follow")(function* ({
 }: InstallationByLink) {
   yield* requireOpen(token);
   const { ip } = columns(yield* Actor);
-  const place = yield* verifyArea(companyAddress);
+  const place = yield* verifyOwn(companyAddress);
   const { created, ...holder } = yield* keyOf(key);
   const done = yield* furnish(
     { ...company, companyAddress: place, taxes: vatRate !== null },

@@ -191,6 +191,8 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     removeRecord: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
+    recordWork: ({ params, payload }) =>
+      operation(Domains.withOwnerOf(params.id)(Registration.recordWork(params.id, payload))),
     ...atRegistrar(subjectOf, explained),
     changeMany: ({ payload }) =>
       Effect.flatMap(inquiry(Domains.subjectsOf(payload.ids)), (domains) =>

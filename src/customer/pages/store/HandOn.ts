@@ -25,6 +25,7 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
+import { Visit } from "../../Visit.ts";
 import { linkTerms, NoteField, TermsFields, usualTerms } from "../billing/LinkFields.ts";
 import { OrderPart } from "./OrderPart.ts";
 
@@ -112,13 +113,13 @@ export const HandOnForm = Html.component({
   model: Schema.Null,
   message: UiSchema.TaggedEnum({ Chosen: { handedOn: HandedOn } }),
   events: UiSchema.TaggedEnum({ Chosen: { handedOn: HandedOn } }),
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Chosen: ($, { handedOn }) => $.emit({ _tag: "Chosen", handedOn }) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { back, handedOn, total, ways } = h.props;
       const { share } = texts.billing;
       const isForOwner = Array.isReadonlyArrayEmpty(ways);
@@ -160,7 +161,10 @@ export const HandOnForm = Html.component({
                   { label: share.recipient, type: "email", isDemanded: true },
                 ),
             NoteField(words, texts, fields, fields.cell("note")),
-            TermsFields(h, words, texts, fields, { days: fields.cell("days"), language: fields.cell("language") }),
+            TermsFields(h, words, texts, fields, visit.site, {
+              days: fields.cell("days"),
+              language: fields.cell("language"),
+            }),
             way.value === "Link" && fields.checkbox(fields.cell("isEnclosed"), { label: share.enclose }),
             Effects(h, words, [
               { icon: "mail", name: share.mail, end: named.value ?? words.messages.rights.owner },

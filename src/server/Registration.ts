@@ -26,12 +26,12 @@ import {
 import * as CalendarDate from "#domain/CalendarDate";
 import type { PremiumCosts } from "#domain/Costs";
 import { type Ideas, inTurns, namesNear, type WantedDomain } from "#domain/DomainIdeas";
-import type { DomainFacts, Information } from "#domain/Domains";
-import type { DomainJob } from "#domain/Job";
+import type { DomainFacts, Information, WorkDone } from "#domain/Domains";
+import type { DomainId } from "#domain/Ids";
+import type { DomainJob, HandWork } from "#domain/Job";
 import type { RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { type Extension, extensionOf, type HostName } from "#domain/Text";
-import type { HandWork } from "#domain/Todos";
 import { ComingDomainStatus, isComingDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -46,7 +46,7 @@ import * as Management from "./Management.ts";
 import * as Modules from "./Modules.ts";
 import { isRefusal, ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Premium } from "./modules/Registrar.ts";
-import { inquiry, Office, operation } from "./Operation.ts";
+import { auditAccount, inquiry, Office, operation } from "./Operation.ts";
 import { registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
@@ -216,13 +216,13 @@ const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: 
   if (kind === "transfer") yield* mailCustomer(customerId, { _tag: "DomainTransferFailed", domainId: id, reason });
 });
 
+/** What the customer is told once something is done for a domain. */
+const news = { register: "DomainRegistered", transfer: "DomainTransferred", renew: "DomainRenewed" } as const;
+
 const hasCome = Effect.fnUntraced(function* ({ customerId, id, kind }: Domains.Domain) {
   const { settings } = yield* Office;
   yield* Domains.update(id, { status: "active" });
-  yield* mailCustomer(customerId, {
-    _tag: kind === "transfer" ? "DomainTransferred" : "DomainRegistered",
-    domainId: id,
-  });
+  yield* mailCustomer(customerId, { _tag: news[kind], domainId: id });
   yield* SiteLeads.begin(id);
   // Not every registrar takes more than the registrant with a transfer.
   if (kind === "transfer" && Predicate.isNotNull(settings.domainContact)) yield* orderWork(id, "contacts");
@@ -351,6 +351,24 @@ export const leave = Effect.fnUntraced(function* (subject: Subject, work: HandWo
   const domain = yield* domainAt(subject);
   yield* inState(work)(domain);
   yield* operation(DomainWork.leave(domain, work));
+});
+
+/** Records what staff have done for a domain by hand, as if a registrar had answered. */
+export const recordWork = Effect.fn("Registration.recordWork")(function* (id: DomainId, { expiresOn, work }: WorkDone) {
+  const { today } = yield* Office;
+  const domain = yield* Domains.domainOf(id);
+  yield* inState(work)(domain);
+  yield* Domains.update(id, {
+    ...Domains.expiring(domain, expiresOn),
+    status: "active",
+    orderedFrom: null,
+    transferFailure: null,
+    ...(work === "register" ? { registeredOn: today } : {}),
+  });
+  yield* Failures.settleRegistration(id);
+  yield* Domains.settle(id);
+  yield* mailCustomer(domain.customerId, { _tag: news[work], domainId: id });
+  yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: work });
 });
 
 /** What the registrar knows of a domain at this moment, which whoever has it may always know. */

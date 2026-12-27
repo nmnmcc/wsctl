@@ -139,6 +139,8 @@ export const PasswordStep = Html.component({
                   onPress: Message.CodeWanted({ typed: form.whole.value.email }),
                 }),
             ),
+            // Whoever has ordered without an account has never chosen one.
+            realm === "customer" && h.p.class("faint small").children(signIn.mailCodeHint),
           );
         },
       });

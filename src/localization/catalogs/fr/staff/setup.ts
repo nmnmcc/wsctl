@@ -661,6 +661,7 @@ export const setup: StaffTexts["setup"] = {
       between: (from: string, until: string) => `du ${from} au ${until}`,
       isSame: "Empreinte identique à celle du serveur",
       change: "Modifier la connexion",
+      anyway: "Ajouter sans connexion",
     },
   },
   sending: {
@@ -835,6 +836,7 @@ export const setup: StaffTexts["setup"] = {
     settings: "Paramètres des sauvegardes",
     place: "Destination",
     nowhere: "Aucune",
+    elsewhere: "Par un autre moyen",
     sftp: "Serveur SFTP",
     inBucket: "Compartiment du stockage des fichiers",
     bucket: "Compartiment",
@@ -1149,6 +1151,7 @@ export const setup: StaffTexts["setup"] = {
     title: "Titre",
     values: "Valeurs",
     addValue: "Ajouter une valeur",
+    textAbove: "Texte en haut",
     valueName: "Nom",
     value: "Valeur",
     shown: "Affichage",
@@ -1262,6 +1265,7 @@ export const setup: StaffTexts["setup"] = {
       time: "Durée",
       todo: "Tâche",
       total: "Total",
+      transfer: "Détails du virement",
       unpaid: "Total impayé",
       until: "Jusqu’à",
       used: "Consommation",
@@ -1423,6 +1427,17 @@ export const setup: StaffTexts["setup"] = {
   versions: {
     version: (number: string): string => `Version\u00a0${number}`,
     drafts: (count: string): string => `Brouillon ${count}`,
+    /** Said once something is in the draft, where nobody shall think that it holds. */
+    waits: "Enregistré comme brouillon, pas encore en vigueur",
+    unused: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} réglage dans le brouillon, pas encore en vigueur`,
+        many: `${count.text} réglages dans le brouillon, pas encore en vigueur`,
+        other: `${count.text} réglages dans le brouillon, pas encore en vigueur`,
+      }),
+    /** Beside what is worked out by the rules in the draft. */
+    byDraft: "Selon le brouillon",
+    justNow: "Moins d’une minute",
     publish: (count: Count): string =>
       plural(count, {
         one: `Publier ${count.text} modification`,

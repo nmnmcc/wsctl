@@ -468,7 +468,7 @@ export const catalog = {
     never: "Not yet",
     stop: "Take off sale",
     sell: "Put on sale",
-    nothing: "No such extensions",
+    nothing: "No extensions",
     costs: {
       on: "Date",
       sold: "Sold here",

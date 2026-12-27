@@ -99,7 +99,8 @@ const Version = Html.component({
         const isOff = (rule: RuleName) => !visit.may(needOf(rule));
         const ready = Array.filter(Array.isReadonlyArrayEmpty(chosen) ? others : chosen, (rule) => !isOff(rule));
         const restoring = Struct.pick(values, ready);
-        const lasted = DateTime.distance(publishedAt, until ?? words.openedAt);
+        const end = until ?? words.openedAt;
+        const lasted = DateTime.distance(publishedAt, end);
         const previous = { ...values, ...before };
 
         return h.section.class("stack stack-l").children(
@@ -122,9 +123,12 @@ const Version = Html.component({
             [setup.roles.staff, admin ?? "–"],
             [
               own.lasted,
-              Duration.isLessThan(lasted, Duration.days(1))
-                ? format.duration(lasted)
-                : format.days(Math.floor(Duration.toDays(lasted))),
+              // A page that was opened before it was published knows no later moment.
+              DateTime.isLessThan(end, DateTime.addDuration(publishedAt, "1 minute"))
+                ? own.justNow
+                : Duration.isLessThan(lasted, Duration.days(1))
+                  ? format.duration(lasted)
+                  : format.days(Math.floor(Duration.toDays(lasted))),
             ],
             [own.changes, format.number(rules.length)],
           ]),

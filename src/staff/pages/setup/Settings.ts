@@ -303,6 +303,7 @@ export const Settings = Html.component({
                   ),
                 OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
                 fields.select(cell("language"), { ...said("language"), options: languages }),
+                fields.checks(cell("offeredLanguages"), { ...said("offeredLanguages"), options: languages }),
               ),
               group(
                 "registration",
@@ -849,7 +850,7 @@ export const Settings = Html.component({
                   onSome: (currency) =>
                     (isGuarded(section) ? SafeguardsForm : SectionForm)(h, {
                       key: section,
-                      props: { subject: { section }, initial: filled(now) },
+                      props: { subject: { section }, initial: filled(now), success: setup.versions.waits },
                       view: (form) => {
                         const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
                         const aside = besides(form.whole.value);

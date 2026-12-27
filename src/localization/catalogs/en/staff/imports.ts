@@ -56,6 +56,9 @@ export const imports = {
   here: "In wsctl",
   unread: "Not read",
   unassigned: "Not assigned",
+  /** Customers of the files whose address an account here has. */
+  met: "Already here",
+  isSame: "Same customer",
   tryIt: "Try",
   trial: "Trial",
   state: {
@@ -72,7 +75,7 @@ export const imports = {
   undone: "Cannot be undone",
   rest: "Rejected records are left out, with everything that belongs to them; cannot be undone",
   outcome: { added: "New", known: "Unchanged", changed: "Changed in the source", refused: "Rejected" },
-  sum: { invoiced: "Invoiced", paid: "Paid", open: "Open", credit: "Credit" },
+  sum: { invoiced: "Invoiced", paid: "Paid", open: "Open", credit: "Credit", recurring: "Recurring per year" },
   amount: "Amount",
   thereSum: "In the file",
   hereSum: "In wsctl",
@@ -84,6 +87,8 @@ export const imports = {
   problem: "Problem",
   more: (count: string) => `${count} more`,
   one,
+  /** What is wrong with something that stands in the files. */
+  written: (value: string, problem: string) => `“${value}”: ${problem}`,
   /** What is wrong, apart from what a rule or the check of a field says. */
   fault: (format: Format): Cases<Exclude<ImportFault, { readonly _tag: "Field" | "Rule" }>> => ({
     NotUtf8: () => "Not in UTF-8",
@@ -109,6 +114,7 @@ export const imports = {
     Unallotted: ({ amount }) => `${format.money(amount)} not on any invoice`,
     NoLines: () => "One line created from the total",
     Quiet: () => "Closed without an email, as nobody answered for too long",
+    Joined: () => "Added to the customer who is here already",
     Unbilled: ({ since }) => `Paid until ${format.day(since)}, then invoiced by the daily work`,
   }),
 };

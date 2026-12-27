@@ -8,10 +8,11 @@ import { endonyms, Language } from "#domain/Language";
 import { choosing } from "./Searching.ts";
 import type { Wording } from "./Words.ts";
 
-/** The names of all languages, of which the others than that of the page can be chosen. */
+/** The names of the languages on offer and of the one of the page, of which the others can be chosen. */
 export const InEachLanguage = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   { language, messages }: Wording,
+  offered: ReadonlyArray<Language>,
   way: (other: Language) => C,
 ) =>
   h.nav
@@ -19,17 +20,21 @@ export const InEachLanguage = <M, C extends View.Children<M>[number]>(
     .attr("aria-label", messages.common.language)
     .children(
       h.ul.children(
-        ...Array.map(Language.literals, (other) =>
-          h.li
-            .key(other)
-            .attr("lang", other)
-            .children(other === language ? h.span.attr("aria-current", "true").children(endonyms[other]) : way(other)),
+        ...Array.map(
+          Array.filter(Language.literals, (one) => one === language || Array.contains(offered, one)),
+          (other) =>
+            h.li
+              .key(other)
+              .attr("lang", other)
+              .children(
+                other === language ? h.span.attr("aria-current", "true").children(endonyms[other]) : way(other),
+              ),
         ),
       ),
     );
 
-export const Languages = <M>(h: Html.H<M>, words: Wording, path: string) =>
-  InEachLanguage(h, words, (other) =>
+export const Languages = <M>(h: Html.H<M>, words: Wording, path: string, offered: ReadonlyArray<Language>) =>
+  InEachLanguage(h, words, offered, (other) =>
     // The texts come from the server, which has them in this language only.
     h.a.attrs({ rel: "external", href: choosing(path, "language", other), hreflang: other }).children(endonyms[other]),
   );

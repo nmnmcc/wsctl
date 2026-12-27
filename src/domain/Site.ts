@@ -1,5 +1,5 @@
 /** What every page shows of the installation, and to whom. */
-import { Schema } from "effect";
+import { Schema, String, Struct } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
 import { AskedField } from "./CustomFields.ts";
@@ -57,7 +57,8 @@ export const SiteView = Schema.Struct({
   timeZone: Schema.TimeZoneNamedFromString,
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
-  termsUrl: Schema.NullOr(Schema.String),
+  /** Those that customers can choose. */
+  languages: Schema.Array(Language),
   /** Whether the store sells domains. */
   domains: Schema.Boolean,
   /** Whether only staff see the pages for customers at the moment. */
@@ -111,6 +112,10 @@ export const SiteView = Schema.Struct({
 export type SiteView = typeof SiteView.Type;
 
 /** The whole address of something that the installation has at a path, wherever the installation itself is. */
+/** The whole address of a page that the operator leads to, which can be one here. */
+export const pageAt = (site: Pick<SiteView, "url">, address: string): string =>
+  String.startsWith("/")(address) ? addressIn(site, address) : new URL(address).href;
+
 export const addressIn = ({ url }: Pick<SiteView, "url">, path: string): string => new URL(`.${path}`, url).href;
 
 const visit = {
@@ -144,7 +149,12 @@ const office = {
   taxWrittenLines: Schema.Boolean,
   /** Whether what they send about invoices has these as files at first. */
   mailsCarryDocuments: Schema.Boolean,
+  /** Whether taxes are charged at all, and whether prices are written with them. */
+  taxes: Schema.Boolean,
+  taxInclusive: Schema.Boolean,
 };
+/** The rules of the operator that these are. */
+export const officeRules = Struct.keys(office);
 
 /** Someone looks at a page for staff. */
 export const StaffVisit = Schema.Struct({ ...visit, ...office, session: Schema.NullOr(StaffSession) });

@@ -910,7 +910,8 @@ layer(services, {
       yield* asked(() => keyboard.press("Enter"));
       yield* asked(() => keyboard.type(", in all "));
       // Whoever does not know a name finds it in the list of all.
-      yield* asked(() => page.getByRole("button", { name: "Insert variable" }).last().click());
+      const added = page.locator(".mail-value").last();
+      yield* asked(() => added.getByRole("button", { name: "Insert variable" }).click());
       yield* asked(() => page.getByRole("option", { name: /^Total/u }).click());
       assert.strictEqual(yield* asked(() => value.inputValue()), "by {{dueOn}}, in all {{total}}");
       // What has been typed is not lost between the keys, and shows at once how it arrives.

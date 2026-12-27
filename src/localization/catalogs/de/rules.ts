@@ -87,6 +87,7 @@ export const rule: Messages["rule"] = {
   accounts_currency_differs: "Konten mit verschiedenen Währungen",
   action_in_progress: "Bereits in Bearbeitung",
   address_area_unknown: "Bundesland, Provinz oder Region nicht im Land der Adresse",
+  address_postcode_unknown: "Postleitzahl nicht im Land der Adresse",
   address_unknown: "Konto ohne E-Mail-Adresse und Domain; kein Kundenkonto gefunden",
   address_unproven: "E-Mail-Adresse dieser Person nicht bestätigt",
   addon_not_offered: "Zusatzleistung für den Dienst nicht verfügbar",
@@ -167,6 +168,7 @@ export const rule: Messages["rule"] = {
   handover_day_out_of_reach: "Tag nicht innerhalb der nächsten 30 Tage",
   domain_not_available: "Domain nicht mehr verfügbar",
   domain_not_in_state: "Im Status der Domain nicht möglich",
+  todo_ends_with_domain: "Endet erst, wenn die Domain als erledigt eingetragen ist",
   domain_key_unseen: "Die Nameserver signieren nicht mit diesem Schlüssel",
   domain_signed:
     "Neue Nameserver ohne den Schlüssel der Domain; erst DNSSEC ausschalten, einen Tag später die Nameserver ändern",
@@ -185,6 +187,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Entwurf ohne Posten",
   billable_recurs: "Posten mit eigenen Rechnungstagen",
   email_not_verified: "E-Mail-Adresse nicht bestätigt",
+  language_not_offered: "Sprache hier nicht angeboten",
   gateway_disabled: "Zahlungsmittel nicht verfügbar",
   gateway_currency: "Zahlungsmittel in der Währung der Rechnung nicht verfügbar",
   gateway_currencies: "Keine Währung vorhanden, die der Anbieter annimmt",

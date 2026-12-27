@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Html } from "effect/ui/html";
 
 import { endonyms, Language } from "#domain/Language";
+import type { SiteView } from "#domain/Site";
 import type { CurrencyCode } from "#domain/Text";
 import { NewsChoice } from "#domain/Vocabulary";
 import { timeZones } from "#localization/Names";
@@ -15,6 +16,10 @@ import type { Wording } from "./Words.ts";
 
 /** The languages to choose from, each by its own name. */
 export const languages = Array.map(Language.literals, (value) => ({ value, label: endonyms[value] }));
+
+/** Those that customers can choose, and the one that somebody has already. */
+export const languagesFor = ({ languages: offered }: Pick<SiteView, "languages">, current: Language) =>
+  Array.filter(languages, ({ value }) => value === current || Array.contains(offered, value));
 
 /** How many mails with news and offers somebody can want. */
 export const newsChoices = ({ messages }: Wording) =>
@@ -47,7 +52,11 @@ const Zones = Html.component({
 
 /** The one that was chosen stays a choice, even before the list is there. */
 const zonesWith = (words: Wording, zones: ReadonlyArray<string>, chosen: string | null) =>
-  timeZones(words.format, chosen === null || Array.contains(zones, chosen) ? zones : [chosen]);
+  timeZones(
+    words.format,
+    chosen === null || Array.contains(zones, chosen) ? zones : [chosen, ...zones],
+    words.openedAt,
+  );
 
 /** The time zone of something that needs one. */
 export const OwnZoneField = <M, Whole extends object>(

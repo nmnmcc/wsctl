@@ -637,6 +637,8 @@ export const sales: StaffTexts["sales"] = {
     },
     section: "Chez le bureau d’enregistrement",
     noRegistrar: "Pas de bureau d’enregistrement ; enregistrement et renouvellement manuels",
+    recorded: { register: "Enregistré", transfer: "Transféré", renew: "Renouvelé" },
+    expiryHint: "Comme indiqué par le bureau d’enregistrement",
     register: "Enregistrer",
     transfer: "Lancer le transfert",
     renew: "Renouveler",

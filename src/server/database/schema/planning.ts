@@ -31,10 +31,10 @@ import type {
   TodoId,
   TodoStepId,
 } from "#domain/Ids";
+import { HandWork } from "#domain/Job";
 import { Related, Watchable } from "#domain/Matter";
 import { ReaderKind } from "#domain/Reader";
 import { ViewConditions } from "#domain/SavedViews";
-import { HandWork } from "#domain/Todos";
 import { QueueKind } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";

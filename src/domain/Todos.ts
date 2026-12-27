@@ -4,18 +4,13 @@ import { Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DueBy } from "./DueBy.ts";
 import { AdminId, TodoId, TodoStepId } from "./Ids.ts";
-import { DomainJob } from "./Job.ts";
+import { HandWork } from "./Job.ts";
 import { RecordId, Related } from "./Matter.ts";
 import { Hit } from "./Search.ts";
 import { some } from "./Several.ts";
 import { Colleague } from "./Support.ts";
 import { Line, Notes, OptionalLine } from "./Text.ts";
 import { WhoseWork } from "./Workbench.ts";
-
-/** What somebody has to do about a domain if no registrar does it. */
-export const HandWork = DomainJob.pick(["register", "transfer", "renew"]);
-export type HandWork = typeof HandWork.Type;
-export const isHandWork = Schema.is(HandWork);
 
 /** One of the things that a to-do consists of. One that is new has no ID yet. */
 export const TodoStepInput = Schema.Struct({ id: Schema.optionalKey(TodoStepId), title: Line });
@@ -52,8 +47,11 @@ export const TodoView = Schema.Struct({
   assignee: Schema.NullOr(Colleague),
   /** What it is about, as far as the one who asks may see that. */
   about: Schema.NullOr(Hit),
-  /** Whether wsctl wrote this down, because it cannot do it itself. */
-  isLeft: Schema.Boolean,
+  /**
+   * What wsctl left to the staff about a domain, because no registrar does it. Such a to-do is done once the domain is
+   * recorded as done, and not before.
+   */
+  work: Schema.NullOr(HandWork),
   /** Who wrote it down, if that was somebody who is still there. */
   author: Schema.NullOr(Colleague),
   steps: Schema.Array(TodoStep),

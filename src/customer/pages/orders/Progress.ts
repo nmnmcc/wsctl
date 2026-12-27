@@ -31,6 +31,7 @@ export const Progress = <M>(
   { progress: own, services: { list } }: CustomerTexts,
   {
     directions = [],
+    isDelayed = false,
     last,
     missing = null,
     operator,
@@ -46,6 +47,8 @@ export const Progress = <M>(
     readonly what: string;
     /** What the customer still has to say for it. */
     readonly missing?: string | null;
+    /** Whether the operator has failed at it, and knows that. */
+    readonly isDelayed?: boolean;
     /** What has to change where they have their domain. The name servers or the address will do. */
     readonly directions?: ReadonlyArray<DomainDirection>;
   },
@@ -89,7 +92,13 @@ export const Progress = <M>(
             state: () => Status(h, "warn", own.missing),
           },
         ]),
-    { key: "setup", what, by: operator, state: stage === "setup" && missing === null ? underWay : waiting },
+    {
+      key: "setup",
+      what,
+      by: operator,
+      state:
+        stage !== "setup" || missing !== null ? waiting : isDelayed ? () => Status(h, "warn", own.delayed) : underWay,
+    },
     ...Option.match(Array.last(directions), {
       onNone: () => [],
       onSome: ({ target }) => [
@@ -107,6 +116,7 @@ export const Progress = <M>(
     }),
   ];
   return h.div.class("as-is").children(
+    isDelayed && h.p.class("notice notice-warn").attr("role", "status").children(own.delayedBy(operator)),
     order !== null &&
       Stages(
         h,

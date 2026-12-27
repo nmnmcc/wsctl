@@ -162,7 +162,7 @@ layer(services, {
 
       // What waits is there without the form as well, and nobody else sees it.
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
-      yield* asked(() => page.getByText("Saved", { exact: true }).first().waitFor());
+      yield* asked(() => page.getByText("Saved as a draft, not in use yet", { exact: true }).first().waitFor());
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       yield* becomes("Light", "rgb(10, 101, 73) 5px");
       const { url } = yield* Installation;
@@ -241,7 +241,7 @@ layer(services, {
       yield* asked(() => row("Cancel unpaid orders").getByRole("button", { name: "Undo" }).waitFor());
       yield* seen("2 changes");
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
-      yield* seen("Saved");
+      yield* seen("Saved as a draft, not in use yet");
       const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
       const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
         yield* asked(() => response.json()),
@@ -273,7 +273,7 @@ layer(services, {
       yield* asked(() => notices.last().fill("21"));
       yield* asked(() => on("+21 days").getByText("Overdue notice").waitFor());
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => page.getByText("Saved", { exact: true }).waitFor());
+      yield* asked(() => page.getByText("Saved as a draft, not in use yet", { exact: true }).waitFor());
 
       yield* asked(() => page.getByRole("link", { name: "Simulation" }).click());
       yield* asked(() => page.getByRole("link", { name: "By date" }).click());
@@ -360,13 +360,14 @@ layer(services, {
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
       const saved = asked(() => page.getByText("Saved", { exact: true }).waitFor());
       const add = page.getByRole("button", { name: "Text", exact: true });
+      // The last one is there already, and says where the money goes.
       const text = page.getByRole("textbox", { name: "Text", exact: true });
 
       // The way that leads there is the one of an invoice.
       yield* asked(() => page.goto(at("/admin/mail-templates"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Payment reminder" }).click());
       yield* asked(() => add.click());
-      yield* asked(() => text.fill("We are closed on Sundays."));
+      yield* asked(() => text.last().fill("We are closed on Sundays."));
       yield* press("Save");
       yield* saved;
 
@@ -384,7 +385,7 @@ layer(services, {
       yield* asked(() => row("Sundays").getByRole("checkbox").check());
       yield* press("Save");
       yield* asked(() => page.waitForURL((url) => url.searchParams.get("form") === null));
-      yield* asked(() => text.waitFor({ state: "detached" }));
+      yield* asked(() => text.nth(1).waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => page.getByRole("textbox", { name: "Title" }).inputValue()), "Good day");
 
       // It is known by whom it was changed, and all of it can be taken back at once.

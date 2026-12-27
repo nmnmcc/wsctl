@@ -58,16 +58,19 @@ const people = Effect.fnUntraced(function* ({ contacts, customers }: Judged) {
   const { contacts: contactRows, creditEntries, customerNotes, customers: customerRows, users } = tables;
   const accounts = valuesOf(customers);
   yield* inParts(customers.users, (some) => writer.insert(users).values(some));
-  yield* inParts(accounts, (some) => writer.insert(customerRows).values(Array.map(some, ({ customer }) => customer)));
   yield* inParts(
-    Array.flatMap(accounts, ({ customer, notes }) =>
-      notes === undefined ? [] : [{ customerId: customer.id, text: notes, sticky: false }],
+    Array.flatMap(accounts, ({ added }) => (added === null ? [] : [added.customer])),
+    (some) => writer.insert(customerRows).values(some),
+  );
+  yield* inParts(
+    Array.flatMap(accounts, ({ notes, owner }) =>
+      notes === undefined ? [] : [{ customerId: owner.id, text: notes, sticky: false }],
     ),
     (some) => writer.insert(customerNotes).values(some),
   );
   yield* inParts(
-    Array.flatMap(accounts, ({ credit, customer }) =>
-      credit === 0 ? [] : [{ customerId: customer.id, amount: credit, reason: imported }],
+    Array.flatMap(accounts, ({ credit, owner }) =>
+      credit === 0 ? [] : [{ customerId: owner.id, amount: credit, reason: imported }],
     ),
     (some) => writer.insert(creditEntries).values(some),
   );
@@ -273,7 +276,7 @@ export const remember = Effect.fn("Writing.remember")(function* (
   const writer = yield* Writer;
   const { id: importId } = yield* known(first(writer.insert(tables.imports).values(done).returning()));
   const kept = [
-    ...originsOf("customers", customers, ({ customer: { id } }) => ({ id, customerId: id })),
+    ...originsOf("customers", customers, ({ owner: { id } }) => ({ id, customerId: id })),
     ...originsOf("contacts", contacts, Function.identity),
     ...originsOf("services", services, ({ service }) => service),
     ...originsOf("domains", domains, Function.identity),

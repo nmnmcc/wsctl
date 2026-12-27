@@ -4,6 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
@@ -189,8 +190,10 @@ export const Todo = Html.component({
       );
 
       return LoadedPage(h, words, h.queries.todo, (todo) => {
-        const { about, assignee, doneAt, id, isLeft, steps, text, title } = todo;
+        const { about, assignee, doneAt, id, steps, text, title, work } = todo;
         const isDone = doneAt !== null;
+        // What wsctl left to the staff ends with its domain, where the day of its expiry is entered.
+        const isBound = work !== null && !isDone;
         return Page(h, {
           props: { title },
           view: (page) =>
@@ -201,20 +204,27 @@ export const Todo = Html.component({
                   title: page.title(h.h1),
                   about: isDone ? own.done : own.open,
                   actions: [
-                    SettleButton(h, {
-                      key: `${isDone}`,
-                      props: {
-                        subject: { id, isDone: !isDone },
-                        label: isDone ? own.reopen : texts.overview.queue.finish,
-                        look: isDone ? "side" : "main",
-                      },
-                    }),
+                    isBound
+                      ? about?._tag === "Domain" &&
+                        LinkButton(h, {
+                          label: texts.sales.domain.recorded[work],
+                          href: StaffRoute.Domain.href({ params: { id: about.id }, search: { form: "done" } }),
+                          look: "main",
+                        })
+                      : SettleButton(h, {
+                          key: `${isDone}`,
+                          props: {
+                            subject: { id, isDone: !isDone },
+                            label: isDone ? own.reopen : texts.overview.queue.finish,
+                            look: isDone ? "side" : "main",
+                          },
+                        }),
                     Opening(h, { key: "edit", props: { label: common.edit, href: edit } }),
                     Entries(h, {
                       props: {
                         subject: id,
                         entries: [
-                          {
+                          !isBound && {
                             name: "remove",
                             label: common.remove,
                             icon: "delete",
@@ -252,7 +262,7 @@ export const Todo = Html.component({
                             view: (form) =>
                               TodoForm(h, h.reads, form, {
                                 back,
-                                isLeft,
+                                work,
                                 // Somebody who cannot sign in any more may still have it.
                                 colleagues: Array.dedupeWith(
                                   [...colleagues, ...Array.fromNullishOr(assignee)],

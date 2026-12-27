@@ -630,6 +630,8 @@ export const sales = {
     },
     section: "At the registrar",
     noRegistrar: "No registrar; manual registration and renewal",
+    recorded: { register: "Registered", transfer: "Transferred", renew: "Renewed" },
+    expiryHint: "As stated by the registrar",
     register: "Register",
     transfer: "Start transfer",
     renew: "Renew",

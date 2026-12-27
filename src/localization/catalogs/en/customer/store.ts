@@ -106,6 +106,8 @@ export const store = {
     hostnamesHint: (most: string): string => `One server per line, ${most} at most`,
     temporaryHint: (least: string, most: string): string => `${least} to ${most} characters: a–z, 0–9 and hyphens`,
     wanted: "Name or words",
+    /** Something was typed, and none of what was found for it was taken. */
+    chooseOne: "Choose a name",
     state: "Status",
     /** While its registry has not answered yet. */
     asking: "Being checked",
@@ -270,6 +272,7 @@ export const store = {
     notes: "Notes",
     orderFree: "Order",
     pay: (amount: string): string => `Order and pay ${amount}`,
+    payFromCredit: (amount: string): string => `Order and pay ${amount} from credit`,
     sendLink: "Order and send payment link",
     handOn: "Payment link or quote",
     sendQuote: "Send quote",

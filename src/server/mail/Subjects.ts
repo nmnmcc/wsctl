@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -35,6 +35,7 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { Language } from "#domain/Language";
+import { plainOf } from "#domain/Markdown";
 import {
   About as Matter,
   type GivenService,
@@ -79,6 +80,7 @@ import { shown } from "#localization/Sums";
 import * as Affiliates from "../Affiliates.ts";
 import * as Ahead from "../Ahead.ts";
 import type { StoredFile } from "../Attachments.ts";
+import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
 import * as CustomFields from "../CustomFields.ts";
@@ -185,18 +187,27 @@ const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency
 
 /** On which day an unpaid invoice is charged by itself, and with what. Nothing if that does not happen. */
 const chargeOf = Effect.fnUntraced(function* (
-  invoice: Pick<
-    Invoice,
-    "chargesTried" | "credit" | "customerId" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "paid" | "payable"
-  >,
+  invoice: Pick<Invoice, "customerId"> & Parameters<typeof Payments.chargeOf>[0],
 ) {
-  const day = Invoices.nextCharge(invoice, yield* Office);
-  const chargedFor = yield* ofAccount(invoice.customerId)(Payments.charged);
-  const [method] = chargedFor(invoice.gateway, balanceOf(invoice), invoice.id);
+  const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
   return ({ format }: Wording) =>
-    day === null || method === undefined
+    charge === null
       ? { chargeOn: "", payMethod: "" }
-      : { chargeOn: format.day(day), payMethod: method.label };
+      : { chargeOn: format.day(charge.day), payMethod: charge.method.label };
+});
+
+/** Where the money for something goes, if it is the customer who sends it. */
+const transferOf = Effect.fnUntraced(function* (id: PayableId, customerId: CustomerId) {
+  const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
+  return (wording: Wording): { readonly transfer: Fact } => {
+    if (Option.isNone(expected)) return { transfer: "" };
+    const { messages, translate } = wording;
+    const note = String.replace(/\s+/gu, " ")(plainOf(translate(expected.value.text)));
+    const rows = BankTransfers.rowsOf(expected.value, wording);
+    return {
+      transfer: valuesOf(note === "" ? rows : [...rows, { label: messages.document.notes, value: note }], messages),
+    };
+  };
 });
 
 /** When an invoice was paid, and with what. */
@@ -261,7 +272,8 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
 const aboutUnpaid = Effect.fnUntraced(function* (message: { readonly invoiceId: InvoiceId }) {
   const { facts, invoice } = yield* aboutInvoice("unpaid")(message);
   const charge = yield* chargeOf(invoice);
-  return { facts: (wording: Wording) => ({ ...facts(wording), ...charge(wording) }) };
+  const transfer = yield* transferOf(invoice.id, invoice.customerId);
+  return { facts: (wording: Wording) => ({ ...facts(wording), ...charge(wording), ...transfer(wording) }) };
 });
 
 /** A quote that its reader can accept. */
@@ -432,16 +444,21 @@ const aboutCorrection = Effect.fnUntraced(function* ({ correctionId: id }: { rea
   );
   const currency = invoice.customer.money;
   const { href: link } = yield* Site.invoicePage(invoice.id);
+  const transfer = yield* transferOf(invoice.id, invoice.customerId);
   return {
-    facts: ({ format }: Wording) => ({
-      note: number,
-      invoice: invoice.number ?? "",
-      reason,
-      total: format.money(money(total, currency)),
-      balance: format.money(money(balanceOf(invoice), currency)),
-      dueOn: format.day(invoice.dueOn),
-      link,
-    }),
+    facts: (wording: Wording) => {
+      const { format } = wording;
+      return {
+        note: number,
+        invoice: invoice.number ?? "",
+        reason,
+        total: format.money(money(total, currency)),
+        balance: format.money(money(balanceOf(invoice), currency)),
+        dueOn: format.day(invoice.dueOn),
+        ...transfer(wording),
+        link,
+      };
+    },
   };
 });
 
@@ -1125,9 +1142,11 @@ const abouts = {
     if (invoice.dueOn >= today) return yield* new NotFound();
     const suspendOn = yield* Ahead.suspensionOf(invoice);
     const holdings = yield* holdingsOn(invoice.items);
+    const transfer = yield* transferOf(invoiceId, invoice.customerId);
     return {
       facts: (wording) => ({
         ...facts(wording),
+        ...transfer(wording),
         daysLate: wording.format.days(daysUntil(invoice.dueOn, today)),
         notice: wording.format.number(notice),
         holdings: holdings(wording),
@@ -1214,19 +1233,28 @@ const abouts = {
     });
     if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* new NotFound();
     const [{ customer, dueOn, hold }] = invoices;
+    const transfer = payableId === null ? null : yield* transferOf(payableId, customer.id);
     const link = payableId === null ? "" : (yield* Payables.pageOf({ id: payableId })).href;
     return {
-      facts: ({ format }) => ({
-        invoice: format.list(Array.map(invoices, nameOf)),
-        balance: format.money(money(Payables.balanceOf(invoices), customer.money)),
-        dueOn: format.day(dueOn),
-        daysLate: dueOn < today ? format.days(daysUntil(dueOn, today)) : "",
-        awaitedUntil: hold?._tag === "Promise" ? format.day(hold.until) : "",
-        link,
-      }),
+      facts: (wording) => {
+        const { format } = wording;
+        return {
+          invoice: format.list(Array.map(invoices, nameOf)),
+          balance: format.money(money(Payables.balanceOf(invoices), customer.money)),
+          dueOn: format.day(dueOn),
+          daysLate: dueOn < today ? format.days(daysUntil(dueOn, today)) : "",
+          awaitedUntil: hold?._tag === "Promise" ? format.day(hold.until) : "",
+          transfer: transfer === null ? "" : transfer(wording).transfer,
+          link,
+        };
+      },
     };
   }),
-  PaymentRequested: aboutPayable,
+  PaymentRequested: Effect.fnUntraced(function* ({ payableId }) {
+    const { facts, invoices } = yield* aboutPayable({ payableId });
+    const transfer = yield* transferOf(payableId, invoices[0].customerId);
+    return { facts: (wording) => ({ ...facts(wording), ...transfer(wording) }) };
+  }),
   PaymentShared: Effect.fnUntraced(function* ({ link, linkId }) {
     const { facts } = yield* aboutPayable({ payableId: linkId });
     const { customer, note, until } = yield* aboutLink(linkId);
@@ -2313,7 +2341,10 @@ const aboutMatter = {
   Invoice: Effect.fnUntraced(function* ({ id }) {
     const { facts, invoice } = yield* aboutInvoice(...IssuedStatus.literals)({ invoiceId: id });
     const settled = yield* invoice.status === "unpaid" ? chargeOf(invoice) : paymentOf(invoice);
-    return { facts: (wording) => ({ paidOn: "", chargeOn: "", ...facts(wording), ...settled(wording) }) };
+    const transfer = yield* transferOf(invoice.id, invoice.customerId);
+    return {
+      facts: (wording) => ({ paidOn: "", chargeOn: "", ...facts(wording), ...settled(wording), ...transfer(wording) }),
+    };
   }),
   Project: ({ id }) => aboutProject(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };

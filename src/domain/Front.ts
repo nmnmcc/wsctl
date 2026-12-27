@@ -3,7 +3,7 @@ import { Array, Schema } from "effect";
 
 import { Network } from "./Networks.ts";
 import { expects } from "./Problem.ts";
-import { WebAddress } from "./Text.ts";
+import { PageAddress, WebAddress } from "./Text.ts";
 import { FoundText, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 /** The pages that everyone may see, to which a menu can lead. */
@@ -11,7 +11,7 @@ export const MenuPage = Schema.Literals(["Store", "DomainSearch", "Help", "News"
 export type MenuPage = typeof MenuPage.Type;
 
 /** A link to a page of the operator, wherever that is. */
-export const OwnLink = Schema.Struct({ label: TranslatedLine, url: WebAddress });
+export const OwnLink = Schema.Struct({ label: TranslatedLine, url: PageAddress });
 
 /** What a menu leads to, in the order in which it stands there. */
 export const MenuEntry = Schema.TaggedUnion({ Page: { page: MenuPage }, Link: OwnLink.fields });
@@ -83,7 +83,7 @@ export type StartContents = typeof StartContents.Type;
 export const StartPanel = Schema.Struct({
   title: TranslatedLine,
   text: TranslatedNotes,
-  url: Schema.NullOr(WebAddress),
+  url: Schema.NullOr(PageAddress),
 });
 
 /** What a visitor reads on the first page, in their language. */
@@ -108,6 +108,8 @@ export const FrameView = Schema.Struct({
   links: Schema.Array(LinkView),
   /** Each with the name of its network, and the line by which that is drawn. */
   accounts: Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String, icon: Schema.String })),
+  /** The rules of the operator that whoever orders or becomes a customer accepts, and what is done with their data. */
+  termsUrl: Schema.NullOr(Schema.String),
   privacyUrl: Schema.NullOr(Schema.String),
 });
 export type FrameView = typeof FrameView.Type;

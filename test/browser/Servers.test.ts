@@ -1,4 +1,4 @@
-/** How staff add a server: nothing is saved before wsctl has got in. */
+/** How staff add a server, which wsctl tries before anything is saved. */
 import { assert, layer } from "@effect/vitest";
 import { Effect } from "effect";
 import type { Page } from "playwright-core";
@@ -6,6 +6,7 @@ import type { Page } from "playwright-core";
 import { open, signIn } from "#demo/Browser";
 import { staffEmail } from "#demo/Sample";
 
+import { freePort } from "../support/program.ts";
 import { Installation } from "./installation.ts";
 import { asked, cutOff, listenTo, narrow, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
@@ -104,6 +105,33 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
       yield* press(page, "Apply 1 change");
       yield* seen(page, "No differences");
       yield* looks(page, problems);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("can be entered before it answers, and takes nothing new until staff say so", () =>
+    Effect.gen(function* () {
+      const port = yield* freePort;
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.getByRole("main");
+      const field = (name: RegExp) => main.getByRole("textbox", { name });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/servers/new")));
+      yield* asked(() => main.getByLabel("Panel", { exact: true }).selectOption({ label: "cPanel & WHM" }));
+      yield* asked(() => field(/^Host name/u).fill("127.0.0.1"));
+      yield* asked(() => field(/^Port/u).fill(`${port}`));
+      yield* asked(() => field(/^Username/u).fill("root"));
+      yield* asked(() => main.getByLabel("API token", { exact: true }).fill("token"));
+      yield* press(page, "Test connection");
+      yield* seen(page, "Not run");
+      yield* looks(page, problems);
+      yield* press(page, "Add without connection");
+      yield* asked(() => field(/^Name$/u).fill("Yokohama 1"));
+      assert.isFalse(yield* asked(() => page.getByLabel("Accept new services").isChecked()));
+      yield* looks(page, problems);
+      yield* press(page, "Save");
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Yokohama 1" }).waitFor());
+      assert.isFalse(yield* asked(() => page.getByRole("switch", { name: "Accept new services" }).isChecked()));
     }).pipe(Effect.scoped),
   );
 });

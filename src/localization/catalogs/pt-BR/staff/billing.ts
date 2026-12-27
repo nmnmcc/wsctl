@@ -94,7 +94,7 @@ export const billing: StaffTexts["billing"] = {
     await: "Aguardar pagamento",
     awaitHint: "Sem lembretes, multas ou suspensões até o pagamento chegar",
     transferHint: (day: string) =>
-      `Transferência avisada pelo cliente; sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
+      `Transferência aguardada; sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
     postponedHint: (day: string) => `Cobrança adiada pelo cliente; sem lembretes ou suspensões até ${day}, inclusive`,
     objectionHint: (day: string) =>
       `Contestada pelo cliente; sem lembretes, cobranças ou suspensões até ${day}, inclusive`,

@@ -118,6 +118,12 @@ export const appliesCredit = Effect.gen(function* () {
   return customer.appliesCredit ?? settings.applyCredit;
 });
 
+/** How much of a new invoice the credit of the account pays by itself. */
+export const creditAtOnce = Effect.fnUntraced(function* (total: Amount.Amount) {
+  const { customer } = yield* Account;
+  return (yield* appliesCredit) ? Amount.min(customer.credit, total) : Amount.zero;
+});
+
 /**
  * Pays an invoice from the customer's credit as far as it goes, if that is
  * wanted for all. What is meant for this invoice is used in any case.

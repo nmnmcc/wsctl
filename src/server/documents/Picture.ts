@@ -42,6 +42,7 @@ const blank: Canvas = {
   widthOf: () => 0,
   write: () => undefined,
   rule: () => undefined,
+  shape: () => undefined,
   picture: () => undefined,
 };
 
@@ -105,6 +106,9 @@ const pictureOf = (
     },
     rule: ({ color, width }, x, until, y) => {
       mark({ color, stroke: width, outlines: `M${x} ${y}H${until}` });
+    },
+    shape: (outlines, color) => {
+      mark({ color, stroke: null, outlines });
     },
     picture: (_, x, y, width, height) => {
       if (isFirst()) MutableRef.set(logo, { x, y, width, height });

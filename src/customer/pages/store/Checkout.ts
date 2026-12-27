@@ -30,6 +30,7 @@ import type { Newcomer } from "#domain/Identities";
 import { QuoteId } from "#domain/Ids";
 import { Placed } from "#domain/Orders";
 import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
+import { dueOf } from "#domain/Store";
 import { HostName } from "#domain/Text";
 import { GetBegun } from "#entrance/Begun";
 import { PasswordStep } from "#entrance/PasswordStep";
@@ -55,7 +56,7 @@ import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
-import { OrderSum } from "./OrderSum.ts";
+import { OrderSum, payLabel } from "./OrderSum.ts";
 import { PlaceOrder, wantedFrom } from "./PlaceOrder.ts";
 import { asking, beginningWith, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
 import { GetBuyer, ListExtensions, lookOf } from "./Queries.ts";
@@ -374,7 +375,7 @@ export const Checkout = Html.component({
             }),
         );
       const mayOrder = session === null || mayAccess(session, "orders");
-      const ways = quote === null ? [] : waysOn(visit, quote.total);
+      const ways = quote === null ? [] : waysOn(visit, dueOf(quote));
       /** Whoever may not order has the owner of the account decide. */
       const goesTo = mayOrder
         ? handedOn !== null && Array.contains(ways, handedOn._tag)
@@ -382,13 +383,11 @@ export const Checkout = Html.component({
           : null
         : (handedOn ?? forOwner(words));
       const isForQuote = goesTo?._tag === "Quote";
-      const payLabel = isForQuote
+      const orderLabel = isForQuote
         ? own.sendQuote
-        : quote === null || quote.total === 0
-          ? own.orderFree
-          : goesTo === null
-            ? own.pay(money(quote.total))
-            : own.sendLink;
+        : goesTo === null || quote === null || dueOf(quote) === 0
+          ? payLabel(words, store, quote)
+          : own.sendLink;
 
       /** What keeps the order from being placed, with what can take its place. */
       const changes =
@@ -492,7 +491,10 @@ export const Checkout = Html.component({
               success: null,
               subject: { ...subjectOf(priced, paidBy), handedOn: goesTo },
               initial: {
-                order: goingOn(beginningOrder(priced, paidBy, { gateway: reader.gateway, isForQuote, site }), begun),
+                order: goingOn(
+                  beginningOrder(priced, paidBy, { gateway: reader.gateway, isForQuote, frame: visit.frame }),
+                  begun,
+                ),
               },
             },
             onEmit: {
@@ -555,8 +557,9 @@ export const Checkout = Html.component({
                   view: () =>
                     card(
                       submission,
-                      payLabel,
-                      !isForQuote && Agreement(texts, fields, Form.at(order, "isAgreed"), site),
+                      orderLabel,
+                      !isForQuote &&
+                        Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     ),
                 }),
               );
@@ -581,7 +584,7 @@ export const Checkout = Html.component({
                   currency: priced.quote.currency.code,
                 },
                 email: newcomer?.email ?? "",
-                order: beginningOrder(priced, paidBy, { site }),
+                order: beginningOrder(priced, paidBy, { frame: visit.frame }),
               },
             },
             onEmit: {
@@ -622,7 +625,12 @@ export const Checkout = Html.component({
                     },
                   },
                   onEmit: { Said: Message.Said },
-                  view: () => card(submission, payLabel, Agreement(texts, fields, Form.at(order, "isAgreed"), site)),
+                  view: () =>
+                    card(
+                      submission,
+                      orderLabel,
+                      Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                    ),
                 }),
               );
             },
@@ -649,7 +657,7 @@ export const Checkout = Html.component({
               isWaiting,
               toEdit: cartHref,
             },
-            Button(h, { label: payLabel, isOff: true }),
+            Button(h, { label: orderLabel, isOff: true }),
           ),
         );
 
@@ -800,7 +808,7 @@ export const Checkout = Html.component({
           props: {
             handedOn: goesTo,
             ways,
-            total: quote === null ? "" : money(quote.total),
+            total: quote === null ? "" : money(dueOf(quote)),
             back: here,
           },
           onEmit: { Chosen: (chosen) => Message.HandedOn(chosen) },
