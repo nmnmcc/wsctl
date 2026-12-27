@@ -182,6 +182,17 @@ export const domains = {
     rule: "Rule",
     result: "Result",
     noRule: "No forward for this address",
+    /** The parts of a website that lead elsewhere, by the path behind its name. */
+    site: "Website path",
+    path: "Path",
+    pathHint: "Such as /catalogue; / for the whole website",
+    reach: "Applies to",
+    withRest: "Path and all below it",
+    alone: "This path only",
+    code: "Type",
+    ways: { permanent: "Permanent (301)", temporary: "Temporary (302)" },
+    lostWeb: "The address is no longer forwarded",
+    saved: "Forward saved",
     /** What follows for a target outside the account. */
     asks: "Consent requested by email",
   },

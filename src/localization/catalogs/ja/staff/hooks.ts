@@ -162,6 +162,7 @@ export const hooks: StaffTexts["hooks"] = {
     SiteRestored: "バックアップからのサービスの復元",
     SiteRestoreFailed: "サービスの復元の失敗",
     UnmatchedMailChanged: "サービスの未登録アドレス宛てメールの扱いの変更",
+    SiteRedirectsChanged: "サービスの Web 転送の変更",
     AddressNamed: "マシンの逆引き DNS の変更",
     ServiceEdited: "スタッフによるサービスの編集",
     ServiceEntered: "サービスの手動登録",

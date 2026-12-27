@@ -409,7 +409,7 @@ This is so for
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
-  account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards,
+  account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards or where its addresses lead on to,
   [let somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel), restore a backup, reinstall a
   server or cancel,
 - **customers and staff** who see or change the password of a service, who give a domain away, with an offer to another customer, its registrant, its

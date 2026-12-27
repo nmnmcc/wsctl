@@ -198,6 +198,19 @@ const Pops = telling(
 /** From where to where mail is forwarded. The target can also be a program, or a failure with its text. */
 const Forwarders = telling(Schema.Array(Schema.Struct({ dest: Schema.String, forward: Schema.String })));
 
+/** The redirects of all domains of an account, some of which people have written themselves. */
+const Redirects = telling(
+  Schema.Array(
+    Schema.Struct({
+      domain: Schema.String,
+      sourceurl: Schema.String,
+      targeturl: Schema.String,
+      type: Schema.String,
+      wildcard: Schema.Literals([0, 1]),
+    }),
+  ),
+);
+
 /** What each domain does with the rest: `:fail:` with a text, `:blackhole:`, an address, or the name of the account. */
 const DefaultAddresses = telling(Schema.Array(Schema.Struct({ domain: Schema.String, defaultaddress: Schema.String })));
 
@@ -321,15 +334,16 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const ask = <S extends Schema.Constraint>(name: string, parameters: UrlParams.Input, schema: S) =>
     Effect.flatMap(run(name, parameters), Http.json(schema));
 
-  /** Has cPanel itself do something with the mail of an account, as its user. */
-  const change = Effect.fn("CPanel.mail")(function* (
+  /** Has cPanel itself do something in an account, as its user: mostly with the mail. */
+  const change = Effect.fn("CPanel.change")(function* (
     username: string,
     name: string,
     parameters: Readonly<Record<string, string | number | undefined>>,
+    module: "Email" | "Mime" = "Email",
   ) {
     const answer = yield* run("uapi_cpanel", {
       "cpanel.user": username,
-      "cpanel.module": "Email",
+      "cpanel.module": module,
       "cpanel.function": name,
       ...parameters,
     });
@@ -619,6 +633,46 @@ export const cpanel = Panel.make({
                 }),
               }),
             ),
+        },
+        redirects: {
+          all: ({ domain, username }) =>
+            change(username, "list_redirects", {}, "Mime").pipe(
+              Effect.flatMap(Http.json(Redirects)),
+              Effect.map(({ data: { uapi } }) =>
+                Array.getSomes(
+                  Array.map(
+                    Array.filter(uapi.data, (one) => one.domain === domain),
+                    ({ sourceurl, targeturl, type, wildcard }) =>
+                      Schema.decodeOption(Panel.SiteRedirect)({
+                        path: sourceurl,
+                        url: targeturl,
+                        isPermanent: type === "permanent",
+                        withRest: wildcard === 1,
+                      }),
+                  ),
+                ),
+              ),
+            ),
+          canBeAlone: true,
+          add: ({ domain, username }, { isPermanent, withRest, path, url }) =>
+            Effect.asVoid(
+              change(
+                username,
+                "add_redirect",
+                {
+                  domain,
+                  src: path,
+                  redirect: url.href,
+                  type: isPermanent ? "permanent" : "temp",
+                  redirect_wildcard: withRest ? 1 : 0,
+                  // With and without www.
+                  redirect_www: 0,
+                },
+                "Mime",
+              ),
+            ),
+          remove: ({ domain, username }, { path }) =>
+            Effect.asVoid(change(username, "delete_redirect", { domain, src: path }, "Mime")),
         },
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {

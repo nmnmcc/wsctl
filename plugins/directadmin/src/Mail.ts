@@ -7,7 +7,7 @@ import { Failure, Panel } from "@nmnmcc/wsctl/plugin";
 import { Array, Effect, Predicate, Record, Redacted, Schema, String } from "effect";
 import type { UrlParams } from "effect/http";
 
-/** What the mail is asked for and changed with, as the user of an account. */
+/** What is asked for and changed as the user of an account. */
 export interface Acting {
   readonly read: <S extends Schema.Constraint>(
     command: string,
@@ -24,7 +24,7 @@ const commands = {
 } as const;
 
 /** A text for each name before the @. */
-const Named = Schema.Record(Schema.String, Schema.String);
+export const Named = Schema.Record(Schema.String, Schema.String);
 
 /** Sizes are in megabytes. What is used is left out where DirectAdmin does not count it. */
 const Pop = Schema.fromURLSearchParams(

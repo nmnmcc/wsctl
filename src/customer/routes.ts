@@ -89,7 +89,7 @@ export const ServiceDeeds = Schema.Struct(serviceDeeds);
 /** The pages about a domain beside its first one. */
 const domainPart = {
   /** What is entered in front of the page. */
-  form: Schema.optionalKey(Schema.Literals(["new", "import", "mail", "web"])),
+  form: Schema.optionalKey(Schema.Literals(["new", "import", "mail", "web", "site"])),
   /** The record or the forward that is changed there. */
   record: Schema.optionalKey(Schema.String),
   /** What narrows the records down. */

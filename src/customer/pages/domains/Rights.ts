@@ -21,11 +21,11 @@ export const isSwitched = ({ extra, yearly }: { readonly extra: DomainExtra; rea
 /** The pages beside the first one that have something to do. */
 export const partsOf = (
   { can }: Pick<DomainRights, "can">,
-  { extras, handover }: Pick<OwnDomainView, "extras" | "handover">,
+  { extras, handover, redirectsAt }: Pick<OwnDomainView, "extras" | "handover" | "redirectsAt">,
 ): ReadonlyArray<OwnDomainPart> => {
   const there: Readonly<Record<OwnDomainPart, boolean>> = {
     dns: can("records") || can("nameservers"),
-    forwarding: can("forwards") || can("records"),
+    forwarding: can("forwards") || can("records") || redirectsAt !== null,
     contacts: can("contacts"),
     security: can("lock") || can("sign") || Array.some(extras, ({ extra }) => extra === "idProtection"),
     transfer: can("authCode") || can("release") || can("removal") || handover !== null,

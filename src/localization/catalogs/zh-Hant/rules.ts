@@ -179,6 +179,8 @@ export const rule: Messages["rule"] = {
   domain_of_website: "已是該網站的網域",
   domain_not_renewable: "網域不在可續費期間內，或屬於其他帳戶",
   name_not_renewable: "網域目前無法在此續費",
+  redirect_exists: "此路徑已有轉寄",
+  redirect_in_circle: "目標會返回到此位址",
   premium_yearly: "溢價網域每次僅限一年",
   domain_ascii_only: "此網域後綴僅限字母 a 至 z、數字和連字號",
   domain_language: "僅含 a 至 z 以外字母的名稱有語言",

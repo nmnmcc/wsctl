@@ -181,6 +181,8 @@ export const rule: Messages["rule"] = {
   domain_of_website: "Already the domain of the website",
   domain_not_renewable: "Domain outside its renewal period or in another account",
   name_not_renewable: "Domain cannot be renewed here at present",
+  redirect_exists: "Path already forwarded elsewhere",
+  redirect_in_circle: "The target leads back to this address",
   premium_yearly: "Premium domain only for one year at a time",
   domain_ascii_only: "Only letters a to z, digits and hyphens with this extension",
   domain_language: "Language only for names with characters other than a to z",

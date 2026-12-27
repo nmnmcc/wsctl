@@ -353,6 +353,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Wiederherstellung von Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} fehlgeschlagen`,
   UnmatchedMailChanged: ({ service }) => `Umgang mit E-Mails an unbekannte Adressen von Dienst ${service} geändert`,
+  SiteRedirectsChanged: ({ service }) => `Webweiterleitungen von Dienst ${service} geändert`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Reverse DNS von ${address} von Dienst ${service} zurückgesetzt`
