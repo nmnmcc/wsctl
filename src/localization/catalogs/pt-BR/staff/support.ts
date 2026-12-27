@@ -313,6 +313,14 @@ export const support: StaffTexts["support"] = {
     name: "Nome",
     message: "Texto",
     question: (name) => `Excluir “${name}”`,
+    search: "Nome, categoria ou texto",
+    languages: (count) =>
+      plural(count, { one: `${count.text} idioma`, many: `${count.text} de idiomas`, other: `${count.text} idiomas` }),
+    preview: "Prévia",
+    usage: "Uso",
+    used: (days) => `Últimos ${days.text} dias`,
+    rewritten: "Alterada antes do envio",
+    changed: "Última alteração",
   },
   succession: {
     successor: "Substituto",

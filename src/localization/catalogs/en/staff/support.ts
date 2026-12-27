@@ -274,6 +274,14 @@ export const support = {
     name: "Name",
     message: "Text",
     question: (name: string): string => `Delete “${name}”`,
+    search: "Name, category or text",
+    languages: (count: Count): string =>
+      plural(count, { one: `${count.text} language`, other: `${count.text} languages` }),
+    preview: "Preview",
+    usage: "Usage",
+    used: (days: Count): string => `Last ${days.text} days`,
+    rewritten: "Changed before sending",
+    changed: "Last changed",
   },
   succession: {
     successor: "Replacement",

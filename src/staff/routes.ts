@@ -644,7 +644,19 @@ export const StaffRoute = Route.union({
       before: Schema.optionalKey(ActivityId),
     },
   }),
-  CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
+  /** `language` is the one of the text that is open, and `ticket` the one whose facts the preview has. */
+  CannedReplies: Route.make("/admin/canned-replies", {
+    search: {
+      edit: editing(CannedReplyId),
+      language: Schema.optionalKey(Language),
+      ticket: Schema.optionalKey(TicketId),
+      search: Schema.optionalKey(OptionalLine),
+      category: Schema.optionalKey(Schema.String),
+      /** Only those that have a text in this language. */
+      written: Schema.optionalKey(Language),
+      order: Schema.optionalKey(Schema.Literal("name")),
+    },
+  }),
   Website: Route.make("/admin/website", {
     search: {
       widget: Schema.optionalKey(WidgetKind),

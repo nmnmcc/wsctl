@@ -72,6 +72,21 @@ layer(World.layer, { buildPerTest: true })("What is ready to go into an answer",
     }),
   );
 
+  test.effect("tells what the placeholders stand for only to who can see the ticket", () =>
+    Effect.gen(function* () {
+      const { ada, ticket } = yield* asked;
+      const facts = (who: AdminId) => inquiry(ReadyTexts.factsOf(ticket.id)).pipe(Desk.asAdmin(who));
+      World.isWith(yield* facts(ada), {
+        name: "Lena *Schmidt*",
+        department: "Desk",
+        staff: "Ada",
+        ticket: ticket.number,
+      });
+      const bo = yield* Desk.addAdmin("Bo", [yield* Desk.addDepartment("Billing")]);
+      assert.strictEqual((yield* Effect.flip(facts(bo)))._tag, "NotFound");
+    }),
+  );
+
   test.effect("is found by its name, its category and its text, and by the name first", () =>
     Effect.gen(function* () {
       const { ada, ticket } = yield* asked;

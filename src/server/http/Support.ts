@@ -135,6 +135,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     drafts: ({ params }) => inquiry(Drafts.view(params.id)),
     saveDraft: ({ params, payload }) => operation(Drafts.save(params.id, payload)),
     readyTexts: ({ params, query }) => inquiry(ReadyTexts.find(params.id, query)),
+    facts: ({ params }) => inquiry(ReadyTexts.factsOf(params.id)),
     takeDraft: ({ params, payload }) => operation(Drafts.take(params.id, payload.adminId)),
     arrive: ({ params }) => operation(Drafts.arrive(params.id)),
     leave: ({ params }) => operation(Drafts.leave(params.id)),

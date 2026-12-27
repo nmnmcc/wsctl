@@ -8,6 +8,7 @@ import { Email, Tag } from "#domain/Text";
 import * as Drafts from "#server/Drafts";
 import * as Filing from "#server/Filing";
 import { inquiry, operation, withAccount } from "#server/Operation";
+import * as ReadyTexts from "#server/ReadyTexts";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 
@@ -138,6 +139,38 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
       assert.deepStrictEqual(yield* uses, [2]);
       yield* TestClock.adjust("31 days");
       assert.deepStrictEqual(yield* uses, [0]);
+    }),
+  );
+
+  test.effect("says of a canned reply how often it had to be changed, and who changed it last", () =>
+    Effect.gen(function* () {
+      const { ada, bo, customerId, departmentId } = yield* asked;
+      const message = { en: "Hello {{name}},\n\nplease send us the receipt." };
+      const ready = yield* operation(Support.addCannedReply({ category: "", name: "Receipt", message })).pipe(
+        Desk.asAdmin(ada),
+      );
+      const list = inquiry(Support.cannedReplyList);
+      const answer = (text: string) =>
+        Effect.flatMap(Desk.open(customerId, departmentId), ({ id }) =>
+          Desk.answer(ada, id, { message: text, canned: [ready] }),
+        );
+      const added = yield* DateTime.now;
+      World.isWith((yield* list)[0] ?? {}, { uses: 0, rewrites: 0, changed: { at: added, by: "Ada" } });
+
+      // Something may stand around it, and its lines may be wrapped in another way.
+      const { id: other } = yield* Desk.open(customerId, departmentId);
+      const facts = yield* inquiry(ReadyTexts.factsOf(other)).pipe(Desk.asAdmin(ada));
+      yield* answer(`Hello ${facts.name},\nplease send us  the receipt.\n\nThank you!`);
+      World.isWith((yield* list)[0] ?? {}, { uses: 1, rewrites: 0 });
+      yield* answer(`Hello ${facts.name},\n\nplease send us the invoice.`);
+      World.isWith((yield* list)[0] ?? {}, { uses: 2, rewrites: 1 });
+
+      yield* TestClock.adjust("1 day");
+      yield* operation(Support.editCannedReply(ready, { category: "Billing", name: "Receipt", message })).pipe(
+        Desk.asAdmin(bo),
+      );
+      const changed = yield* DateTime.now;
+      World.isWith((yield* list)[0] ?? {}, { category: "Billing", changed: { at: changed, by: "Bo" } });
     }),
   );
 });

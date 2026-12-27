@@ -42,6 +42,15 @@ interface Offer {
   readonly cannedId: CannedReplyId | null;
 }
 
+/** A text as it reads in a ticket. What was put in for the placeholders stands out, also where there is nothing. */
+export const FilledText = <M>(h: Html.H<M>, parts: ReadonlyArray<FilledPart>, language: Language | undefined) =>
+  h.p
+    .class("ready-text")
+    .attr("lang", language)
+    .children(
+      ...Array.map(parts, ({ isFact, text }, index) => (isFact ? h.mark.key(`${index}`).children(text) : text)),
+    );
+
 /** The text with what was chosen in it, and the canned reply that it was. */
 export const chosen = { text: Schema.String, cannedId: Schema.NullOr(CannedReplyId) };
 
@@ -259,15 +268,7 @@ export const ReadyTexts = Html.component({
                         ? common.loading
                         : common.notFound
                       : h.h2.attr("lang", current.nameIn).children(current.name),
-                    current !== undefined &&
-                      h.p
-                        .class("ready-text")
-                        .attr("lang", current.textIn)
-                        .children(
-                          ...Array.map(current.parts, ({ isFact, text: part }, index) =>
-                            isFact ? h.mark.key(`${index}`).children(part) : part,
-                          ),
-                        ),
+                    current !== undefined && FilledText(h, current.parts, current.textIn),
                     current !== undefined &&
                       h.div
                         .class("row")

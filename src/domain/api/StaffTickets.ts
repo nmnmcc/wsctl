@@ -26,6 +26,7 @@ import {
 import { TicketFromMail } from "../Incoming.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { Facts } from "../Placeholders.ts";
 import { Redaction } from "../Redaction.ts";
 import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
 import {
@@ -261,6 +262,8 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       success: ReadyTexts,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** What the placeholders stand for in a text for this ticket, if the one who asks writes it. */
+    HttpApiEndpoint.get("facts", "/tickets/:id/facts", { params, success: Facts, error }),
     /**
      * Goes on with what a colleague has begun, who has no draft any more then. It comes below what the one who asks has
      * written, and is a note if one of the two was.

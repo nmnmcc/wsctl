@@ -26,7 +26,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, firstOf, look, send, boxOf, services } from "./walk.ts";
+import { at, Office, firstOf, look, looks, send, boxOf, services } from "./walk.ts";
 
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
@@ -283,6 +283,40 @@ layer(services, {
       yield* asked(() => field.waitFor());
       assert.deepStrictEqual(problems, []);
     }),
+  );
+
+  it.effect("write a canned reply in its languages, and see how it reads in a ticket while they do", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/canned-replies"), { waitUntil: "networkidle" }));
+      const main = page.locator("main");
+      const list = main.getByRole("list", { name: "Canned replies" });
+      const link = (name: string) => asked(() => page.getByRole("link", { name, exact: true }).click());
+      yield* asked(() => page.getByLabel("Name, category or text").fill("ADRESSE"));
+      yield* asked(() => list.getByRole("link", { name: "Domains with umlauts" }).waitFor({ state: "detached" }));
+      yield* link("Ask for the address");
+
+      // The facts of the ticket are put in as somebody writes.
+      const text = main.getByRole("textbox", { name: "Text", exact: true });
+      const preview = main.locator(".ready-text");
+      yield* link("Français");
+      yield* asked(() => text.fill("Bonjour {{name}}, votre demande {{ticket}}"));
+      yield* asked(() => preview.locator("mark").nth(1).waitFor());
+      const [name, number] = yield* asked(() => preview.locator("mark").allTextContents());
+      assert.strictEqual(
+        yield* asked(() => preview.innerText()),
+        `Bonjour ${name ?? ""}, votre demande ${number ?? ""}`,
+      );
+      const other = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      yield* asked(() => main.getByRole("combobox", { name: "Ticket" }).selectOption(other.id));
+      yield* asked(() => preview.getByText("Lena Schmidt").waitFor());
+      assert.strictEqual(yield* asked(() => text.inputValue()), "Bonjour {{name}}, votre demande {{ticket}}");
+      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => list.getByText("4 languages").waitFor());
+      yield* looks(page, problems);
+    }).pipe(Effect.scoped),
   );
 
   it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>
@@ -767,17 +801,19 @@ layer(services, {
       yield* asked(() => rows.nth(0).getByRole("link", { name: subjects[0] }).waitFor());
       yield* asked(() => rows.nth(0).getByText("High priority").waitFor());
 
-      // What has left the list stays open, so that nobody loses what they look at.
+      // What belongs in the list no more stays where it was, so that nobody loses what they look at, until they go on.
       yield* asked(() => page.goto(at("/admin/tickets?status=pending&search=queue"), { waitUntil: "networkidle" }));
       const [first] = yield* asked(() => rows.getByRole("link").allInnerTexts());
       assert.isDefined(first);
       yield* shows(first);
       yield* asked(() => page.waitForURL(/[?&]open=/u));
       yield* asked(() => filing.getByRole("combobox", { name: "Status" }).selectOption({ label: "Closed" }));
-      yield* asked(() => rows.getByRole("link", { name: first }).waitFor({ state: "detached" }));
+      const closed = rows.filter({ hasText: first });
+      yield* asked(() => closed.getByText("Closed").waitFor());
       yield* shows(first);
       yield* press("j");
       yield* asked(() => entry.getByRole("heading", { name: first, exact: true }).waitFor({ state: "detached" }));
+      yield* asked(() => closed.waitFor({ state: "detached" }));
 
       yield* asked(() => page.getByRole("link", { name: "Table", exact: true }).click());
       yield* asked(() => page.getByRole("row").getByRole("checkbox").first().waitFor());
@@ -790,6 +826,22 @@ layer(services, {
       yield* asked(() => rows.getByRole("link", { name: subjects[0] }).click());
       yield* asked(() => page.waitForURL(/\/admin\/tickets\/[^?/]+$/u));
       assert.deepStrictEqual(problems, []);
+
+      // An answer counts as given in the list while it can still be taken back.
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/tickets?search=Umlaute"), { waitUntil: "networkidle" }));
+      const asking = rows.filter({ hasText: "Umlaute im Domainnamen" });
+      yield* asked(() => asking.waitFor());
+      const answered = asking.getByText(/^Answered/u);
+      assert.strictEqual(yield* asked(() => answered.count()), 0);
+      const write = entry.getByRole("region", { name: "Write" });
+      yield* asked(() => write.getByRole("radio", { name: "Reply" }).click());
+      yield* asked(() => write.getByRole("textbox").first().fill("In a minute."));
+      yield* asked(() => write.getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => answered.waitFor());
+      yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => answered.waitFor({ state: "detached" }));
+      yield* asked(() => write.getByRole("textbox").first().fill(""));
     }).pipe(Effect.scoped),
   );
 
@@ -1735,8 +1787,8 @@ layer(services, {
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
       const composer = page.locator(".composer").first();
       yield* asked(() => page.keyboard.press("r"));
-      const isWriting = () => page.evaluate(() => document.activeElement?.tagName);
-      assert.strictEqual(yield* asked(isWriting), "TEXTAREA", "the key leads to the answer");
+      // The key leads to the answer, also if it was pressed before the scripts of the page were there.
+      yield* asked(() => composer.locator("textarea:focus").waitFor());
       yield* asked(() => composer.getByRole("radio", { name: "Internal note" }).check());
       const field = composer.getByRole("textbox", { name: "Internal note" });
       yield* asked(() => field.pressSequentially("Does @Gr"));
