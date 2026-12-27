@@ -186,6 +186,10 @@ When [a server does not answer](#how-the-servers-are), its page has **New networ
 it does not answer, and since when. Nobody but staff is told anything before you publish it. **Draft for staff only** keeps an
 issue without an update, until its first one is published on its page.
 
+If a server has not answered for 10 minutes and nobody has begun an issue about it, wsctl begins one as such a draft. It is
+called by what does not answer, in every language, and has the server and the time since when. Publish its first update, or
+delete it. There is only one for each outage, and none while you have told of work on that server.
+
 Work that you plan can come from the [calendar](operating.md#calendar) as well: an event at a server is published there, and stays in
 the calendar as this issue.
 

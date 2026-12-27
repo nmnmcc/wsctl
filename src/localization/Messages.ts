@@ -548,6 +548,8 @@ interface FeedWords {
   readonly due: (what: string, name: string) => string;
   /** An entry about the network, with how far it is. */
   readonly issue: (title: string, status: string) => string;
+  /** What an outage is called that wsctl has found itself, until staff call it something else. */
+  readonly outage: (parts: string) => string;
 }
 
 /** The words of reports, which only staff read. */

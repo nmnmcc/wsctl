@@ -1,0 +1,1 @@
+ALTER TABLE "server_checks" ADD COLUMN "has_issue" boolean DEFAULT false NOT NULL;

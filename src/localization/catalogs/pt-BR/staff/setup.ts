@@ -295,6 +295,12 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-mails", charges: "Cobranças", services: "Serviços" },
       daysBefore: (count: Count) => plural(count, { one: `dia antes`, many: `de dias antes`, other: `dias antes` }),
       daysAfter: (count: Count) => plural(count, { one: `dia depois`, many: `de dias depois`, other: `dias depois` }),
+      except: (customers: Count) =>
+        plural(customers, {
+          one: `Exceto ${customers.text} cliente`,
+          many: `Exceto ${customers.text} de clientes`,
+          other: `Exceto ${customers.text} clientes`,
+        }),
       addNotice: "Adicionar aviso de atraso",
       removeNotice: "Remover aviso de atraso",
       always: "Sempre",

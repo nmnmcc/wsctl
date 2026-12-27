@@ -18,7 +18,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, type Redacted, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Record, Schema, Struct, type Redacted } from "effect";
 
 import {
   type AccountOpening,
@@ -53,7 +53,7 @@ import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { size } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
-import { Term, type TermsChange } from "#domain/Terms";
+import { GroupTerm, Term, type TermCounts, Terms, type TermsChange } from "#domain/Terms";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import {
@@ -588,8 +588,25 @@ export const present = Effect.gen(function* () {
 
 type CustomerSelection = Omit<CustomerFilter, "before" | "order">;
 
+const isGroupTerm = Schema.is(GroupTerm);
 const running = inArray(services.status, LiveServiceStatus.literals);
 const held = inArray(domains.status, LiveDomainStatus.literals);
+
+/** Whether something is agreed with a customer, for themselves or for their group. */
+const isAgreed = (term: Term) =>
+  isGroupTerm(term)
+    ? sql`(${customers[term]} or exists (
+        select from ${customerGroups} where ${customerGroups.id} = ${customers.groupId} and ${customerGroups[term]}
+      ))`
+    : sql`${customers[term]}`;
+
+/** With how many customers each of the terms is agreed. */
+export const terms = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const isOpen = inArray(customers.status, OpenCustomerStatus.literals);
+  const counted = Record.map(Terms.fields, (_, term) => read.$count(customers, and(isOpen, isAgreed(term))));
+  return (yield* Effect.all(counted, { concurrency: 3 })) satisfies TermCounts;
+}).pipe(Effect.withSpan("Accounts.terms"));
 
 /**
  * The customers that match, with what they have to pay on a day. Whoever may not see what customers owe or have finds
@@ -598,7 +615,7 @@ const held = inArray(domains.status, LiveDomainStatus.literals);
 const meant = Effect.fnUntraced(function* (filter: CustomerSelection) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
-  const { country, dueWithin, groupId, joinedWithin, owing, productId, renewal, search, status } = filter;
+  const { country, dueWithin, groupId, joinedWithin, owing, productId, renewal, search, status, term } = filter;
   const joinedOn = dayIn(customers.createdAt, DateTime.zoneToString(settings.timeZone));
   const may = yield* permitted;
   const [seesMoney, seesHoldings] = [sql`${may("billing")}::boolean`, sql`${may("services")}::boolean`];
@@ -642,6 +659,7 @@ const meant = Effect.fnUntraced(function* (filter: CustomerSelection) {
             naming(lte(domains.nextDue, addDays(today, dueWithin))),
           ),
       renewal === undefined ? undefined : naming(eq(domains.autoRenew, false)),
+      term === undefined ? undefined : isAgreed(term),
       pattern === undefined
         ? undefined
         : or(

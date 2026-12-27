@@ -20,7 +20,7 @@ import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
-import { GroupTerm, GroupTerms, Terms } from "./Terms.ts";
+import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
 import {
   CountryCode,
   CurrencyCode,
@@ -345,6 +345,8 @@ const described = {
   dueWithin: Schema.optionalKey(someDays),
   /** Those with a domain that is not renewed by itself. */
   renewal: Schema.optionalKey(Schema.Literal("off")),
+  /** Those with whom this is agreed, for themselves or for their group. */
+  term: Schema.optionalKey(Term),
 };
 
 /** Nobody is found by what whoever asks may not see: what is owed by those who see no billing, or services and domains. */

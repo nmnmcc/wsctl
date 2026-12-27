@@ -28,7 +28,8 @@ next daily work does what is left, and a customer who missed several notices get
 
 **Settings → Billing flow** has all these days on one page. A line shows each step at its distance from the due date, and
 below it every step has its days, the mail that goes with it and a switch. There can be as many overdue notices as you add, up
-to twenty. What you save waits in the [draft](operating.md#changing-the-settings): on the line a step of the draft is filled,
+to twenty. Below the name of a step stands with how many customers it is agreed that it is not done, for themselves or for their
+group, such as **No suspension when overdue**, and leads to them. What you save waits in the [draft](operating.md#changing-the-settings): on the line a step of the draft is filled,
 and where it is now is hollow. Before you publish it, look at what it would do:
 
 - **Invoices with another suspension date** lists the unpaid invoices whose services would be suspended earlier, later or not

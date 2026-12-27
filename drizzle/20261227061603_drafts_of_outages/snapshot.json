@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7865ce0e-df0f-483e-b6f0-fbc120d53dba",
+  "prevIds": [
+    "ff2c8318-a49d-4c87-a9ed-78c7ac960a3d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_checks",
+        "has_issue"
+      ],
+      "writes": [
+        "s|col|public.server_checks.has_issue",
+        "n|col|public.server_checks.has_issue",
+        "e|col|public.server_checks.has_issue"
+      ],
+      "reads": [
+        "n|tbl|public.server_checks",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "has_issue",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
