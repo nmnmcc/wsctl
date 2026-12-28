@@ -176,7 +176,10 @@ export const WriteMail = Html.component({
           const topic = topicOf(audience.value._tag);
           const { value: values } = form.whole;
           const matter = Schema.decodeUnknownOption(About)(values.audience);
-          const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
+          const ofAccount = (
+            key: "people" | "files",
+            draw: (found: Belongings) => ReturnType<typeof fields.checks> | false,
+          ) =>
             Belonging(h, {
               key,
               props: { about: matter },
@@ -210,6 +213,7 @@ export const WriteMail = Html.component({
             );
           };
           const along = ({ files }: Belongings) =>
+            Array.isReadonlyArrayNonEmpty(files) &&
             fields.checks(
               {
                 path: `${audience.path}.files`,

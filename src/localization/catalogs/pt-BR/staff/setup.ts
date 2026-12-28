@@ -179,7 +179,7 @@ export const setup: StaffTexts["setup"] = {
       customers: "Ações dos clientes",
       tickets: "Chamados",
       files: "Arquivos",
-      sending: "Envio",
+      sending: "Remetente e cópias",
       around: "Início e fim de cada e-mail",
       daily: "Diariamente",
       limits: "Limite por execução",
@@ -291,12 +291,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-mails", charges: "Cobranças", services: "Serviços" },
       daysBefore: (count: Count) => plural(count, { one: `dia antes`, many: `de dias antes`, other: `dias antes` }),
       daysAfter: (count: Count) => plural(count, { one: `dia depois`, many: `de dias depois`, other: `dias depois` }),
-      beforeDeletion: (count: Count) =>
-        plural(count, {
-          one: `dia antes da exclusão`,
-          many: `de dias antes da exclusão`,
-          other: `dias antes da exclusão`,
-        }),
+      fromDeletion: "Contados a partir da exclusão",
       except: (customers: Count) =>
         plural(customers, {
           one: `Exceto ${customers.text} cliente`,
