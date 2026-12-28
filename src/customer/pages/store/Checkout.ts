@@ -2,7 +2,7 @@
  * The order itself on one page for everybody: who it is from, what is asked about what is in it, how it is paid, and beside
  * that what it comes to with the button that places it. Somebody new says who they are in place of signing in.
  */
-import { Array, Effect, Match, Option, Result, Schema, String, Struct } from "effect";
+import { Array, Effect, Equal, Match, Option, Result, Schema, String, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema, type View } from "effect/ui";
@@ -240,7 +240,9 @@ export const Checkout = Html.component({
         const next = { ...$.model, said };
         const to = (form: "signIn" | "registrant") =>
           $.set(next).run(Here.Checkout.push({ search: { form } }).pipe(Command.asNoop));
-        const remedy = remedyOf(said.failure);
+        // It stays while they write, and is news only once: whoever has come back from the sign-in is not led there again.
+        const isNews = !Equal.equals(said.failure, $.model.said?.failure ?? null);
+        const remedy = isNews ? remedyOf(said.failure) : null;
         return remedy === null
           ? next
           : Match.valueTags(remedy, {

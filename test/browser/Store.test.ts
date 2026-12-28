@@ -159,6 +159,13 @@ layer(services, {
       const own = page.locator("main form:visible");
       yield* asked(() => own.locator("[name=password]").waitFor());
       assert.strictEqual(yield* asked(() => own.locator("[name=email]").inputValue()), lena);
+      // Whoever goes back stays there while they write, and is led here again only if they order with that address again.
+      yield* asked(() => page.locator("main").getByRole("link", { name: "New account" }).click());
+      yield* asked(() => fieldOf(page, "order.notes").fill("As before, please, and soon."));
+      yield* asked(() => fieldOf(page, "order.notes").fill("As before, please."));
+      yield* settled(page);
+      assert.strictEqual(new URL(page.url()).search, "");
+      yield* send(page, {}, `**${at("/checkout?form=signIn")}`);
       yield* asked(() => own.locator("[name=password]").fill(password));
       yield* asked(() => own.locator("button[type=submit]").click());
       // What was filled in for a new account is not needed any more, and what belongs to the order stays.
@@ -424,6 +431,43 @@ layer(services, {
       assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
       yield* asked(() => place.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask a customer for whom a domain is if their account does not say it, and only once", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
+      // What costs nothing needs no address, so the account has none.
+      yield* asked(() => page.goto(at("/store/web-hosting/trial")));
+      yield* asked(() => page.locator("main [name='configuration.domain.name']").fill("moreau"));
+      yield* send(
+        page,
+        { "newcomer.email": "nora@example.com", "newcomer.account.name": "Nora Moreau" },
+        "**/orders/*",
+      );
+      yield* asked(() => page.goto(at("/store/web-hosting/business"), { waitUntil: "networkidle" }));
+      yield* asked(() => fieldOf(page, "domain.wanted").fill("moreau-cuisine"));
+      const found = page.getByRole("row", { name: /moreau-cuisine\.com/u });
+      yield* asked(() => found.getByRole("button", { name: "Select" }).click());
+      yield* asked(() => page.locator("main .order-ways button[type=submit]").click());
+      yield* asked(() => page.waitForURL(`**${at("/checkout")}`));
+      yield* send(page, {}, `**${at("/checkout?form=registrant")}`);
+      const sheet = page.getByRole("dialog", { name: "Registrant of the domains" });
+      const person = { givenName: "Nora", familyName: "Moreau", phone: "+49301234567" };
+      yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
+        asked(() => sheet.locator(`[name="${name}"]`).fill(value)),
+      );
+      yield* asked(() => sheet.locator('[name="address.country"]').selectOption("DE"));
+      yield* asked(() => sheet.locator("textarea").first().fill("Marktplatz 9"));
+      yield* asked(() => sheet.locator('[name="address.locality"]').fill("Hamburg"));
+      yield* asked(() => sheet.locator('[name="address.postcode"]').fill("20095"));
+      yield* asked(() => sheet.locator("button[type=submit]").click());
+      yield* asked(() => sheet.waitFor({ state: "detached" }));
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => sheet.count()), 0);
+      assert.strictEqual(new URL(page.url()).search, "");
+      yield* send(page, {}, "**/orders/*");
     }).pipe(Effect.scoped),
   );
 
