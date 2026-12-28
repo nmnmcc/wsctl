@@ -42,7 +42,7 @@ import type { Line } from "./Lines.ts";
 import { NameEntry } from "./NameEntry.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { PurchaseOrder, WaysPart } from "./OrderFields.ts";
-import { beginningOrder, OrderWay, orderWays, wayIn } from "./Ordering.ts";
+import { beginningOrder, ChosenWay, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { Due, OrderSum, payLabel } from "./OrderSum.ts";
 import { OrderForm, PlaceOrder } from "./PlaceOrder.ts";
@@ -55,7 +55,7 @@ const Message = UiSchema.TaggedEnum({
   Removed: { name: HostName },
   Chosen: { name: HostName, years: Schema.String },
   Said: { said: Said },
-  Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
+  Ordered: { placed: Placed, way: Schema.NullOr(ChosenWay) },
   Led: { placed: Placed, onward: Onward },
 });
 
@@ -326,13 +326,13 @@ export const RenewNames = Html.component({
         return OrderForm(h, {
           props: {
             success: null,
-            subject: { ...subjectOf(priced, paidBy), handedOn: null },
+            subject: { ...subjectOf(priced, paidBy), handedOn: null, leadsTo: null },
             initial: { order: beginningOrder(priced, paidBy, { gateway: reader.gateway, frame: visit.frame }) },
           },
           onEmit: {
             Sent: ({ result, values }) =>
               result._tag === "Ordered"
-                ? Message.Ordered({ placed: result.placed, way: wayIn(paidBy, values.order.way) })
+                ? Message.Ordered({ placed: result.placed, way: wayChosen(paidBy, values.order) })
                 : undefined,
           },
           view: (form) => {
@@ -384,7 +384,7 @@ export const RenewNames = Html.component({
             },
           },
           onEmit: {
-            Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(paidBy, values.order.way) }),
+            Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayChosen(paidBy, values.order) }),
           },
           view: (form) => {
             const fields = Fields.of(h, words, form);

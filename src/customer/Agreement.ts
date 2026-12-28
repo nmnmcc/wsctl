@@ -11,6 +11,9 @@ const isTrue = (value: boolean): boolean => value;
 /** Whether they are accepted, without which nothing is sent. */
 export const Agreed = Schema.Boolean.check(Schema.makeFilter(isTrue, expects("terms_accepted")));
 
+/** Whether somebody else has agreed whose data is given away here. */
+export const Allowed = Schema.Boolean.check(Schema.makeFilter(isTrue, expects("consent_given")));
+
 export const Agreement = <M, Whole extends object>(
   { frame }: CustomerTexts,
   fields: Fields<M, Whole>,

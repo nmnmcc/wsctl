@@ -926,12 +926,12 @@ export const stripe = Gateway.make({
         );
       }),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
-        const { amount, cancelUrl, description, holder, payableId, payer, returnUrl } = payable;
+        const { amount, cancelUrl, description, holder, keeps, payableId, payer, returnUrl } = payable;
         const units = yield* toStripe(amount);
         const currency = String.toLowerCase(amount.currency.code);
         if (isEmbedded) {
           const paidBy =
-            keepMethods && holder !== null
+            keepMethods && keeps && holder !== null
               ? { customer: yield* customerOf(holder), payment_method_options: keeping }
               : { receipt_email: payer.email };
           const intent = yield* post(Secret, "/payment_intents", {
@@ -948,7 +948,7 @@ export const stripe = Gateway.make({
         // Only methods that can be charged again are asked to be kept. Asked
         // of every way to pay, Stripe would hide the others.
         const paidBy =
-          keepMethods && holder !== null
+          keepMethods && keeps && holder !== null
             ? { customer: yield* customerOf(holder), payment_method_options: keeping }
             : { customer_email: payer.email };
         const { url } = yield* post(Schema.Struct({ url: Gateway.Page }), "/checkout/sessions", {

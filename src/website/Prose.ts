@@ -25,6 +25,9 @@ const resolve = (page: Page, files: Files, to: To, url: string): string => {
   });
 };
 
+/** A name in code of so many signs finds room in a line of a telephone. */
+const mostInLine = 24;
+
 export const Prose = (
   h: Markup,
   to: To,
@@ -54,6 +57,7 @@ export const Prose = (
                 ),
             }),
           ),
+        InlineCode: (_, { value }) => h.code.class(value.length <= mostInLine ? "short" : "").children(value),
         Link: (_, { url }, content) => h.a.attr("href", resolve(page, files, to, url)).children(...content),
         CodeBlock: (_, { language, value }) =>
           h.div.class("code").children(

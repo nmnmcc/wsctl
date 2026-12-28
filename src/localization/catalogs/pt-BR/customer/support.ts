@@ -12,7 +12,6 @@ export const support: CustomerTexts["support"] = {
     search: "Número, assunto ou texto",
   },
   question: {
-    articles: "Artigos de ajuda relacionados",
     department: "Departamento",
     service: "Serviço",
     noService: "Nenhum",
@@ -32,7 +31,6 @@ export const support: CustomerTexts["support"] = {
   fee: {
     title: "Trabalho pago",
     accept: "Aceitar trabalho pago",
-    acceptFor: (amount) => `Aceitar ${amount}`,
     decline: "Recusar",
     work: "Trabalho",
     details: "Conteúdo",

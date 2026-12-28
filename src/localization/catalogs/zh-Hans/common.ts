@@ -83,6 +83,7 @@ const shape: Readonly<Record<Shape, string>> = {
   statement_columns: "需要日期列和金额列",
   termination_after_suspension: "删除早于暂停",
   terms_accepted: "未接受服务条款",
+  consent_given: "未取得注册人同意",
   ticket_number: "邮件中的工单编号",
   dkim_selector: "DKIM 选择器，例如 selector1",
   totp_code: "六位数字",
@@ -205,6 +206,16 @@ export const common: Common = {
     year: "年",
     address: "单独的账单地址",
     keep: "保存",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "保存用于以后付款",
+      charged: "保存用于自动扣款",
+    },
+    /** How soon the money is there that is paid with it. */
+    arrives: {
+      atOnce: "即时",
+      within: (n: Count) => `${n.text} 个工作日内`,
+    },
     add: "新建付款方式",
     addWith: (provider: string) => `通过 ${provider} 添加`,
     edit: "编辑付款方式",

@@ -72,7 +72,12 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     issues: ({ query }) => readOwn(Effect.flatMap(Network.issuesOfServices(query.language), reached)),
     downloads: ({ params, query }) =>
       own((id) =>
-        inquiry(Downloads.ofService(params.id, { language: query.language, customer: { id, seesServices: true } })),
+        inquiry(
+          Downloads.ofService(params.id, {
+            language: query.language,
+            customer: { id, seesServices: true, seesMoney: false },
+          }),
+        ),
       ),
     cancel: ({ params, payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>

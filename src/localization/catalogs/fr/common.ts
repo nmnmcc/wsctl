@@ -85,6 +85,7 @@ const shape: Readonly<Record<Shape, string>> = {
   statement_columns: "Colonnes de date et de montant obligatoires",
   termination_after_suspension: "Suppression avant la suspension",
   terms_accepted: "Conditions générales non acceptées",
+  consent_given: "Accord du titulaire manquant",
   ticket_number: "Numéro de la demande, tel qu’il figure dans les e-mails",
   dkim_selector: "Un sélecteur DKIM, comme selector1",
   totp_code: "Six chiffres",
@@ -212,6 +213,17 @@ export const common: Common = {
     year: "Année",
     address: "Adresse de facturation propre",
     keep: "Enregistrer",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "Enregistrer pour les prochains paiements",
+      charged: "Enregistrer pour les prélèvements automatiques",
+    },
+    /** How soon the money is there that is paid with it. */
+    arrives: {
+      atOnce: "Immédiat",
+      within: (n: Count) =>
+        `Sous ${plural(n, { one: `${n.text} jour ouvré`, many: `${n.text} jours ouvrés`, other: `${n.text} jours ouvrés` })}`,
+    },
     add: "Nouveau moyen de paiement",
     addWith: (provider: string) => `Ajouter avec ${provider}`,
     edit: "Modifier le moyen de paiement",

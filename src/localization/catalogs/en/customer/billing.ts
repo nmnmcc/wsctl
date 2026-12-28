@@ -55,6 +55,7 @@ export const billing = {
     valid: "Valid",
     unknown: "Unknown to the tax authority",
     checked: "Checked",
+    next: "Next check",
     name: "Registered name",
   },
   invoice: {
@@ -110,6 +111,7 @@ export const billing = {
     },
     scan: {
       label: "Payment code",
+      copy: "Copy payment code",
       until: (time: string) => `Valid until ${time}`,
     },
   },
@@ -196,6 +198,11 @@ export const billing = {
     was: "Before",
     change: "Correction",
     now: "After",
+  },
+  /** What the buttons say with which somebody owes money from then on: how much, or the most that it can come to. */
+  owing: {
+    whole: (amount: string): string => `Accept, ${amount} payable`,
+    most: (amount: string): string => `Accept, up to ${amount} payable`,
   },
   quotes: {
     subject: "Subject",

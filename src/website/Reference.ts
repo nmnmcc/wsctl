@@ -233,7 +233,8 @@ const pageOf = (group: string, about: string, members: Array.NonEmptyReadonlyArr
     entries: Array.map(calls, ([{ names, said, title: called }, { id }]) => ({
       title: called,
       id,
-      within: title,
+      // Both sides have calls of the same name.
+      within: `${title} (${sides[side]})`,
       names,
       said,
     })),

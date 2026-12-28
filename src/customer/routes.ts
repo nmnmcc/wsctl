@@ -62,9 +62,9 @@ export type SecurityPart = typeof SecurityPart.Type;
 
 /**
  * What came of the payment of an order: what a processor says to whoever comes back unpaid, or that it goes on with what
- * was chosen at the checkout.
+ * was chosen at the checkout, where they may have wanted what they pay with to be kept.
  */
-export const OrderPayment = Schema.Literals([...Unpaid.literals, "begun"]);
+export const OrderPayment = Schema.Literals([...Unpaid.literals, "begun", "begun_keeping"]);
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
 const servicePart = {
@@ -375,6 +375,8 @@ export const CustomerRoute = Route.union({
   NewTicket: Route.make("/tickets/new", {
     search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
   }),
+  /** Whoever has written without an account and has lost the link gets another one there. */
+  LostTicket: Route.make("/tickets/link"),
   /**
    * Guests have the key of their ticket in the link. In front of it there is the form that changes a part with `edit`, and
    * paid work that staff have proposed with `fee`.
@@ -435,6 +437,7 @@ const open: ReadonlyArray<Name> = [
   "SharedTransfer",
   "MethodLink",
   "NewTicket",
+  "LostTicket",
   "Ticket",
   "Help",
   "HelpCategory",

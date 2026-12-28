@@ -162,6 +162,7 @@ export const entrance: Entrance = {
       device: "端末",
       network: "ネットワークアドレス",
       since: "ログイン",
+      until: "有効期限",
       isHere: "この端末",
       others: "ほかをログアウト",
       question: "ほかの端末をログアウト",

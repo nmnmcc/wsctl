@@ -858,7 +858,8 @@ Customers with more than one unpaid invoice pay all of them with one click, on t
 tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
-each tax of all of them, as long as nothing of any was paid or corrected.
+each tax of all of them, as long as nothing of any was paid or corrected. It also lists the payments that have come for them, and
+says which one is on its way, so that nobody pays twice.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
@@ -1055,6 +1056,8 @@ Choose a way to change more about it:
   [texts of the pages](customizing.md#say-it-in-your-words).
 - **Currencies of the invoices**: it is only for invoices in these currencies. None chosen means all that the provider takes.
 - **Payment currency**: a currency that the provider takes instead of the currency of the invoice.
+- **Money arrives within, in working days**: customers read it beside the way, such as "Up to 2 working days", and 0 says that it is
+  there at once. Without a number they read nothing of that.
 - **Customer groups**: it is only for customers in these groups. None chosen means everybody. Visitors who are not signed
   in are in no group, so the order form does not show them such a way.
 - **Minimum amount** and **Maximum amount**, in your default currency. In another currency they are converted at the
@@ -1310,7 +1313,8 @@ the way to the checkout or to the plans for a website, where the domain is fille
 
 **Bulk search** looks up as many as 200 names at once, such as those of a company that comes to you. There is one in each line, and
 a name without an extension gets the one that is chosen beside the list. What is available is selected for a registration, and what
-somebody has already for a transfer, for as many years as are chosen. Together they are one order. The list can be saved as a CSV
+somebody has already for a transfer, for as many years as are chosen. Of the first 40 names wsctl asks
+the registry as well whether they can move. One that cannot today is not selected, and says so. Together they are one order. The list can be saved as a CSV
 file. An address can look up 20 lists in an hour, as each of them asks registrars and registries about every name.
 
 ### Domains from other providers
@@ -1331,6 +1335,9 @@ Most registries want a **transfer code**, also called auth code or EPP code, whi
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
 say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
 in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
+
+What a customer has paid at the former registrar is not lost: the registry adds the years of the order to it. The domain is
+due with you when all of that is over, which the registrar says once the transfer is done. The cart names no day before that.
 
 ### Names in other scripts
 
@@ -1886,6 +1893,9 @@ customers can do that by themselves, or only staff for them. It shows what is du
 [kept payment method](#kept-payment-methods) there pays with the same button. The service has to be active, with no unpaid renewal and no cancellation. Only products that are set up in the same way can
 be listed there, by the same panel or all by hand, as an account cannot move from one panel to another by itself. For
 the same reason, a product keeps its panel once it has services at servers.
+
+A plan with less space than the website uses can be seen and not chosen, as far as the panel has told how much its package has
+and how much is used. Where an option adds space, nothing is compared. Staff can change to such a plan all the same.
 
 - **In the same cycle**, the rest of the paid time is worked out by days, at the new price and at the old. The customer pays
   the difference now and the new price from the next renewal on.
@@ -2517,7 +2527,8 @@ recipient needs an account. The customer gets a mail that says what was agreed o
 staff accept the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the
 share of the deposit, due at once, and one for the rest, due the given number of days later. Each line is divided
 between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
-from those of the whole. The quote shows both amounts before it is accepted.
+from those of the whole. The quote shows both amounts before it is accepted. A customer who has a [kept payment
+method](#kept-payment-methods) can choose it there, and what is due at once is paid with the same button.
 
 Whoever accepts a quote can give the number of their own order, and so can a company at the checkout. The invoices name
 it as **Purchase order number**, on paper and in electronic invoices, and keep it when they are merged or split.

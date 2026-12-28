@@ -22,7 +22,7 @@ import { Array, DateTime, Effect, Option, Record, Schema, Stream } from "effect"
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId } from "#domain/Ids";
+import { CorrectionId, type CustomerId } from "#domain/Ids";
 import { PaidBy } from "#domain/Payments";
 import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
 import { Change, type Statement, type StatementLine } from "#domain/Statements";
@@ -143,6 +143,7 @@ const Row = Schema.Struct({
   entry: Schema.Struct({
     day: CalendarDate,
     change: Change,
+    correctionId: Schema.NullOr(CorrectionId),
     paidBy: Schema.NullOr(PaidBy),
     amount: Amount.Amount,
   }),
@@ -156,7 +157,8 @@ const changesUntil = Effect.fnUntraced(function* (whose: CustomerId, until: Cale
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
   const query: SQL = sql`with ${documents(whose)}, ${movements(whose)}
-    select jsonb_build_object('day', day::text, 'change', change, 'paidBy', paid_by, 'amount', amount) as entry
+    select jsonb_build_object('day', day::text, 'change', change, 'paidBy', paid_by, 'amount', amount,
+      'correctionId', case when change ->> '_tag' in ('Debited', 'Credited') then id end) as entry
     from (
       select day, id,
         jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoiceId', invoice_id, 'invoice', invoice, 'note', note))

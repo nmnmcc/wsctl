@@ -1,5 +1,6 @@
 /** How a customer ends a service: when, what becomes of its domain, and what follows from it. */
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -22,6 +23,7 @@ import { priceName, Prices } from "../products/Cells.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { EndService } from "./Ending.ts";
 import { planOf, titleOf } from "./Frame.ts";
+import { GetMail } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 
 const CancelForm = Form.about("CancelForm", ServiceId, {
@@ -38,6 +40,13 @@ export const Cancel = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    mail: {
+      query: GetMail,
+      args: ({ props: { service }, reads: { visit } }) =>
+        rightsOf(visit, service).mail ? { params: { id: service.id } } : undefined,
+    },
+  },
 })
   .make({
     init: () => null,
@@ -51,6 +60,11 @@ export const Cancel = Html.component({
       const { may } = rightsOf(visit, service);
       const name = titleOf(words, service);
       const isLeaving = registration !== null && registration.autoRenew && may("domains.change");
+      // The panel says how many there are. Until it has, nothing is said of them.
+      const mailboxes = Option.match(AsyncResult.value(h.queries.mail), {
+        onNone: () => 0,
+        onSome: ({ mailboxes: all }) => all.length,
+      });
       const nothing = own.refund(format.money({ ...recurring, amount: Amount.zero }));
 
       const effects = ({ kind, stopDomain }: typeof Cancellation.Encoded): ReadonlyArray<Effect> => [
@@ -92,6 +106,15 @@ export const Cancel = Html.component({
                 addDays(kind === "immediate" || nextDue === null ? today : nextDue, service.keptFor ?? 0),
               ),
             },
+        ...(mailboxes === 0
+          ? []
+          : [
+              {
+                icon: "mail" as const,
+                name: own.endsMail(format.count(mailboxes)),
+                end: format.day(kind === "immediate" || nextDue === null ? today : nextDue),
+              },
+            ]),
       ];
 
       return Page(h, {
@@ -171,4 +194,4 @@ export const Cancel = Html.component({
       });
     },
   })
-  .pipe(Component.provide(EndService.layer));
+  .pipe(Component.provide([EndService.layer, GetMail.layer]));

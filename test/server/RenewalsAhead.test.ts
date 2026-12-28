@@ -205,6 +205,23 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
     }),
   );
 
+  test.effect("costs what is offered, with taxes that are rounded once for a service and its add-ons", () =>
+    Effect.gen(function* () {
+      const { id, product } = yield* start();
+      yield* World.setRules({ renewAhead: true, taxes: true });
+      yield* World.addTax(null, 19_000);
+      const addon = yield* World.addAddon(product, 333, 0, "monthly");
+      const { id: serviceId } = yield* World.running(id, product, {
+        products: [{ ...World.cartProduct(product), addons: [{ productId: addon, quantity: 1 }] }],
+      });
+      const found = yield* inquiry(ofAccount(id)(Renewals.offers({ services: [serviceId] })));
+      const costs = Array.map(found, ({ price }) => price.amount);
+      const { total } = yield* quote(id, ...Array.map(found, ({ service }) => service.id));
+      // 19 % of 13.33 is 2.53, of which the add-on has 0.63.
+      assert.deepStrictEqual<ReadonlyArray<number>>([...costs, total], [1190, 396, 1586]);
+    }),
+  );
+
   test.effect("is not for strangers, nor for what is cancelled, suspended or free", () =>
     Effect.gen(function* () {
       const { id, service } = yield* start();

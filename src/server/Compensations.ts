@@ -10,7 +10,7 @@ import {
   type CompensationView,
   mostNamed,
 } from "#domain/Compensations";
-import type { NetworkIssueId } from "#domain/Ids";
+import type { CustomerId, NetworkIssueId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import type { Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
@@ -156,6 +156,25 @@ export const pay = ({ customerId, issueId }: Omit<Extract<Job, { _tag: "Compensa
       }),
     ),
   ).pipe(Effect.withSpan("Compensations.pay"));
+
+/** What a customer gets for an issue, or nothing if it has not hit them. */
+export const ownOf = Effect.fn("Compensations.ownOf")(function* (issueId: NetworkIssueId, customerId: CustomerId) {
+  const { read } = yield* Database;
+  const [own] = yield* read
+    .select({
+      amount: issueCredits.amount,
+      givenAt: issueCredits.givenAt,
+      code: currencies.code,
+      decimals: currencies.decimals,
+    })
+    .from(issueCredits)
+    .innerJoin(customers, eq(customers.id, issueCredits.customerId))
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
+    .where(and(eq(issueCredits.issueId, issueId), eq(issueCredits.customerId, customerId)));
+  if (own === undefined) return null;
+  const { amount, givenAt, ...currency } = own;
+  return { amount: { amount, currency }, givenAt };
+});
 
 /** What an issue is called, for whoever reads that a credit could not be given. */
 export const nameOf = Effect.fn("Compensations.nameOf")(function* (id: NetworkIssueId) {

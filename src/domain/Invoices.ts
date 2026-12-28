@@ -1,5 +1,5 @@
 /** Invoices as customers and staff see them, and as staff write them. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
@@ -58,6 +58,16 @@ export const Charge = Schema.Struct({
   /** The one that is charged as soon as that one is not kept any more. */
   next: Schema.NullOr(KeptMethod),
 });
+
+/** A payment that is waited for. */
+export const UnderWay = Schema.Struct({
+  /** How it is made and what its processor calls it, as far as anybody told. */
+  gateway: Schema.NullOr(Schema.String),
+  reference: Schema.NullOr(Schema.String),
+  /** The last day on which it is waited for. Then everything goes on. */
+  until: CalendarDate,
+});
+export type UnderWay = typeof UnderWay.Type;
 
 /** The first and the last of some days on which something can be charged. */
 export const ChargeSpan = Schema.Struct({ from: CalendarDate, until: CalendarDate });
@@ -162,15 +172,7 @@ export const OwnInvoiceView = Schema.Struct({
   /** The orders that it is the first payment of. */
   orders: Schema.Array(OrderName),
   /** The payment that is under way, if one is. */
-  awaited: Schema.NullOr(
-    Schema.Struct({
-      /** How it is made and what its processor calls it, as far as anybody told. */
-      gateway: Schema.NullOr(Schema.String),
-      reference: Schema.NullOr(Schema.String),
-      /** The last day on which it is waited for. Then everything goes on. */
-      until: CalendarDate,
-    }),
-  ),
+  awaited: Schema.NullOr(UnderWay),
   /** The days to which its customer can move the next charge, from the one on which it would be by itself. */
   movable: Schema.NullOr(ChargeSpan),
   /** Whether the customer has said that it is wrong, or could. Null if the operator takes that as any other ticket. */
@@ -185,6 +187,8 @@ export const OwnInvoiceView = Schema.Struct({
       isValid: Schema.Boolean,
       name: Schema.String,
       checkedAt: Schema.DateTimeUtc,
+      /** When the authority is asked again. Nothing if the customer has another number by now. */
+      nextOn: Schema.NullOr(CalendarDate),
     }),
   ),
   /** The links with which somebody else can pay it still. */
@@ -201,9 +205,13 @@ export type OwnInvoiceView = typeof OwnInvoiceView.Type;
 /** Several invoices that are paid at once. What was paid in another way meanwhile is not asked for again. */
 export const JointPaymentView = Schema.Struct({
   id: JointPaymentId,
-  invoices: Schema.Array(InvoiceEntry),
-  /** What is left to pay for all of them. */
+  invoices: Schema.Array(Schema.Struct({ ...InvoiceEntry.fields, ...Struct.pick(OwnInvoiceEntry.fields, ["about"]) })),
+  /** What is left to pay for all of them, or what is on its way if that is all. */
   balance: Money,
+  /** What came for them so far, and what was paid back. */
+  payments: Schema.Array(PaymentView),
+  /** The payment that is under way, if one is. */
+  awaited: Schema.NullOr(UnderWay),
   /** What of that is net and what is tax. Null if some of it was paid already, or an invoice was corrected. */
   shares: Schema.NullOr(Shares),
   /** Nothing is left to pay without it. */
@@ -294,8 +302,10 @@ export type OwnInvoiceFilter = typeof OwnInvoiceFilter.Type;
 export const OwnInvoiceSummary = Schema.Struct({
   /** The credit that there is now. */
   credit: Money,
-  /** What is charged by itself for whatever has no way to pay of its own, or nothing if all is paid by hand. */
+  /** What is kept to be charged for whatever has no way to pay of its own. */
   method: Schema.NullOr(KeptMethod),
+  /** Whether that is charged by itself. The customer may pay everything by hand all the same. */
+  isAutomatic: Schema.Boolean,
   /** The money that came this year, less what went back. */
   paidThisYear: Money,
   /** The years in which invoices were issued, the latest first. */

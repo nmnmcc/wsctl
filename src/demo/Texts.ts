@@ -66,18 +66,18 @@ export const texts: Record<Language, Texts> = {
     title: "wsctl demo",
     shop: "Customer",
     office: "Staff",
-    mails: "Mails",
+    mails: "Emails",
     about:
       "This is the server of wsctl with a PostgreSQL database, and both run in this tab. Nothing you do leaves your computer. The panel, the registrar and the payment provider are only played.",
     people: (password) =>
-      `You are signed in as the customer Lena and as Ada from the staff. A link in a mail is opened by whoever the mail is for. Everyone has the password “${password}”.`,
+      `You are signed in as the customer Lena and as Ada from the staff. A link in an email is opened by whoever the email is for. Everyone has the password “${password}”.`,
     opening: {
       title: "Demo",
-      about: "A hosting company in business. Use it as a customer, as staff, or read its mail.",
+      about: "A hosting company in business. Use it as a customer, as staff, or read its emails.",
       places: {
         shop: "Lena, customer. Orders, invoices, tickets.",
         office: "Ada, staff. Tickets, accounts, settings.",
-        mails: "Every mail that the system has sent.",
+        mails: "Every email that the system has sent.",
       },
       time: "Let a day or a month pass, and wsctl does what is due meanwhile.",
       steps: {
@@ -97,9 +97,9 @@ export const texts: Record<Language, Texts> = {
     nextMonth: "30 days later",
     passing: "Time passes",
     meanwhile: ({ invoices, mails, payments }) =>
-      `Meanwhile – invoices: ${invoices}, payments: ${payments}, mails: ${mails}`,
+      `Meanwhile – invoices: ${invoices}, payments: ${payments}, emails: ${mails}`,
     startOver: "Start over",
-    noMails: "The mails that wsctl sends from now on arrive here. Place an order, or let some days pass.",
+    noMails: "The emails that wsctl sends from now on arrive here. Place an order, or let some days pass.",
     website: "About wsctl",
     phone: {
       title: "Phone",

@@ -117,6 +117,8 @@ export const registry: RegistryWords = {
     none: "Aucun",
     name: "Nom",
     addresses: "Adresses",
+    /** How many of the account use it. */
+    domains: "Noms de domaine",
     add: "Nouveau serveur de noms",
     labelHint: "Un serveur existant reçoit les nouvelles adresses",
     addressLines: "Adresses IP, une par ligne",

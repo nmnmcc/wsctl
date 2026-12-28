@@ -4,7 +4,7 @@ import { Array, Effect, Function, Record, Schedule, String } from "effect";
 import type { Locator, Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
-import { lena, staffEmail } from "#demo/Sample";
+import { joao, lena, staffEmail } from "#demo/Sample";
 
 import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
@@ -49,6 +49,9 @@ const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
   nameservers: [],
   isSigned: false,
 });
+
+/** The taxes that are told beside the prices of names, where a test plays what the registries answer. */
+const untaxed = { areIncluded: false, levels: [], country: null };
 
 /** Notes what a page has said to pay each time that this was another amount, from the first picture of it on. */
 const watchDue = `window.wsctlDue = [];
@@ -199,6 +202,13 @@ layer(services, {
       const own = page.locator("main form:visible");
       yield* asked(() => own.locator("[name=password]").waitFor());
       assert.strictEqual(yield* asked(() => own.locator("[name=email]").inputValue()), lena);
+      // Whoever goes back stays there while they write, and is led here again only if they order with that address again.
+      yield* asked(() => page.locator("main").getByRole("link", { name: "New account" }).click());
+      yield* asked(() => fieldOf(page, "order.notes").fill("As before, please, and soon."));
+      yield* asked(() => fieldOf(page, "order.notes").fill("As before, please."));
+      yield* settled(page);
+      assert.strictEqual(new URL(page.url()).search, "");
+      yield* send(page, {}, `**${at("/checkout?form=signIn")}`);
       yield* asked(() => own.locator("[name=password]").fill(password));
       yield* asked(() => own.locator("button[type=submit]").click());
       // What was filled in for a new account is not needed any more, and what belongs to the order stays.
@@ -207,6 +217,14 @@ layer(services, {
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
+      // It also does while they change something in their account.
+      yield* asked(() => notes.fill("As before, and soon."));
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Bearbeiten" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/account")}`));
+      yield* asked(() => page.goBack());
+      yield* asked(() => notes.waitFor());
+      assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, and soon.");
+      yield* asked(() => notes.fill("As before, please."));
 
       // Somebody else is asked to pay, and then not. What was filled in stays all the while.
       const sum = page.locator("main .order-sum");
@@ -431,15 +449,19 @@ layer(services, {
       const sheet = page.getByRole("dialog", { name: "Registrant of the domains" });
       const person = { givenName: "Elif", familyName: "Aydin", email: "elif@example.com", phone: "+49301234567" };
       yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
-        asked(() => sheet.locator(`[name="${name}"]`).fill(value)),
+        asked(() => sheet.locator(`[name="registrant.${name}"]`).fill(value)),
       );
-      yield* asked(() => sheet.locator('[name="address.country"]').selectOption("DE"));
+      yield* asked(() => sheet.locator('[name="registrant.address.country"]').selectOption("DE"));
       yield* asked(() => sheet.locator("textarea").first().fill("Marktplatz 9"));
       yield* asked(() => sheet.locator("button[type=submit]").click());
       // A registry wants the whole address.
       yield* asked(() => sheet.getByText("Required", { exact: true }).first().waitFor());
-      yield* asked(() => sheet.locator('[name="address.locality"]').fill("Hamburg"));
-      yield* asked(() => sheet.locator('[name="address.postcode"]').fill("20095"));
+      yield* asked(() => sheet.locator('[name="registrant.address.locality"]').fill("Hamburg"));
+      yield* asked(() => sheet.locator('[name="registrant.address.postcode"]').fill("20095"));
+      // Nobody gets a domain who has not agreed to that.
+      yield* asked(() => sheet.locator("button[type=submit]").click());
+      yield* asked(() => sheet.getByText("Consent of the registrant missing").first().waitFor());
+      yield* asked(() => sheet.getByRole("checkbox", { name: "The registrant has agreed" }).check());
       yield* asked(() => sheet.locator("button[type=submit]").click());
       yield* asked(() => sheet.waitFor({ state: "detached" }));
 
@@ -470,6 +492,34 @@ layer(services, {
       assert.deepStrictEqual(yield* written, all);
       yield* asked(() => place.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask a customer for whom a domain is if their account does not say it, and only once", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      // A registry wants a phone number, which the account lacks.
+      yield* signIn(context, url, "customer", joao);
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/store/web-hosting/business"), { waitUntil: "networkidle" }));
+      yield* asked(() => fieldOf(page, "domain.wanted").fill("souza-cozinha"));
+      const found = page.getByRole("row", { name: /souza-cozinha\.com/u });
+      yield* asked(() => found.getByRole("button").first().click());
+      yield* asked(() => page.locator("main .order-ways button[type=submit]").click());
+      yield* asked(() => page.waitForURL(`**${at("/checkout")}`));
+      yield* send(page, {}, `**${at("/checkout?form=registrant")}`);
+      const sheet = page.getByRole("dialog");
+      const person = { givenName: "João", familyName: "Souza", phone: "+5511987654321" };
+      yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
+        asked(() => sheet.locator(`[name="registrant.${name}"]`).fill(value)),
+      );
+      yield* asked(() => sheet.locator("button[type=submit]").click());
+      yield* asked(() => sheet.waitFor({ state: "detached" }));
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => sheet.count()), 0);
+      assert.strictEqual(new URL(page.url()).search, "");
+      yield* send(page, {}, "**/orders/*");
     }).pipe(Effect.scoped),
   );
 
@@ -671,6 +721,17 @@ layer(services, {
       yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
       yield* asked(() => page.goto(at("/")));
       yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
+
+      // The search of a page that is missing finds products and domains besides the articles.
+      yield* asked(() => page.goto(at("/nothing")));
+      const search = page.locator("main").getByRole("searchbox");
+      yield* asked(() => search.fill("business"));
+      yield* asked(() => search.press("Enter"));
+      yield* asked(() => page.waitForURL(`**${at("/help")}?search=business`));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Business", exact: true }).waitFor());
+      yield* asked(() => page.goto(at("/help?search=cuisine.com")));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "cuisine.com" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/domain-search")}?name=cuisine.com`));
     }).pipe(Effect.scoped),
   );
 
@@ -1096,6 +1157,7 @@ layer(services, {
             contentType: "application/x-ndjson",
             json: {
               currency: sold.currency,
+              taxes: untaxed,
               domains: Array.filter(domains, ({ name }) => String.includes(name)(route.request().postData() ?? "")),
               awaited: [],
             },
@@ -1155,7 +1217,7 @@ layer(services, {
         page.route("**/api/store/domains/answers?*", (route) =>
           route.fulfill({
             contentType: "application/x-ndjson",
-            json: { currency, domains: [found], awaited: [found.name] },
+            json: { currency, taxes: untaxed, domains: [found], awaited: [found.name] },
           }),
         ),
       );
@@ -1177,7 +1239,10 @@ layer(services, {
       // What the registries would say is put in here, and proposals under a length are never answered.
       yield* asked(() =>
         page.route("**/api/store/domains/answers?*", (route) =>
-          route.fulfill({ contentType: "application/x-ndjson", json: { currency, domains: [], awaited: [] } }),
+          route.fulfill({
+            contentType: "application/x-ndjson",
+            json: { currency, taxes: untaxed, domains: [], awaited: [] },
+          }),
         ),
       );
       yield* asked(() =>
@@ -1185,7 +1250,11 @@ layer(services, {
           String.includes("longest=")(route.request().url())
             ? undefined
             : route.fulfill({
-                json: { currency, domains: [{ name: long, state: "available", extension: null, premium: null }] },
+                json: {
+                  currency,
+                  taxes: untaxed,
+                  domains: [{ name: long, state: "available", extension: null, premium: null }],
+                },
               }),
         ),
       );

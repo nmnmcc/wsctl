@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
-import type { InvoiceId } from "#domain/Ids";
+import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import { invoiceOf, type Statement } from "#domain/Statements";
 import { lineText } from "#localization/Contents";
 
@@ -12,12 +12,17 @@ import { Day } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
+interface Places {
+  readonly invoice: (id: InvoiceId) => string;
+  readonly correction?: (id: CorrectionId) => string;
+}
+
 export const StatementTable = <M>(
   h: Html.H<M>,
   words: Wording,
   { closing, lines, opening }: Statement,
-  /** Where an invoice is shown to the reader. */
-  invoiceHref: (id: InvoiceId) => string,
+  /** Where the reader is shown an invoice, and a note if that has a page of its own. */
+  { correction, invoice: invoiceHref }: Places,
 ) => {
   const { format, messages } = words;
   const { statement: own } = messages;
@@ -42,8 +47,14 @@ export const StatementTable = <M>(
           cell: (line) => {
             const invoice = invoiceOf(line.change);
             const { about, text } = lineText(words, words.naming, line);
+            const href =
+              line.correctionId !== null && correction !== undefined
+                ? correction(line.correctionId)
+                : invoice === null
+                  ? null
+                  : invoiceHref(invoice);
             return h.div.children(
-              invoice === null ? text : h.a.attr("href", invoiceHref(invoice)).children(text),
+              href === null ? text : h.a.attr("href", href).children(text),
               about !== "" && h.div.class("faint small").children(about),
             );
           },

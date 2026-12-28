@@ -48,6 +48,7 @@ export const billing: CustomerTexts["billing"] = {
     valid: "有效",
     unknown: "税务机关查无此号",
     checked: "核对",
+    next: "下次核对",
     name: "登记名称",
   },
   invoice: {
@@ -100,6 +101,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     scan: {
       label: "付款码",
+      copy: "复制付款码",
       until: (time: string) => `有效期至 ${time}`,
     },
   },
@@ -181,6 +183,11 @@ export const billing: CustomerTexts["billing"] = {
     was: "原金额",
     change: "更正",
     now: "现金额",
+  },
+  /** What the buttons say with which somebody owes money from then on: how much, or the most that it can come to. */
+  owing: {
+    whole: (amount) => `接受，须付款 ${amount}`,
+    most: (amount) => `接受，最多须付款 ${amount}`,
   },
   quotes: {
     subject: "主题",

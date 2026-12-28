@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashSet, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { addDays } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import * as Rate from "#domain/Rate";
@@ -133,7 +134,12 @@ layer(World.layer, { buildPerTest: true })("An invoice without taxes because of 
       yield* TaxIds.checkNow(id);
       const free = yield* bought();
       assert.strictEqual(free.total.amount, 1000);
-      World.isWith(free.taxIdCheck ?? undefined, { number: "ATU12345678", isValid: true, name: "Ada Ltd" });
+      World.isWith(free.taxIdCheck ?? undefined, {
+        number: "ATU12345678",
+        isValid: true,
+        name: "Ada Ltd",
+        nextOn: addDays(World.begin, 30),
+      });
     }),
   );
 });

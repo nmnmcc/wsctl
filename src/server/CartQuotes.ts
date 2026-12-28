@@ -37,6 +37,8 @@ interface Returning {
   /** The last renewal, or none if it goes on until somebody ends it. */
   readonly last: number | null;
   readonly startOf: (renewal: number) => CalendarDate.CalendarDate;
+  /** Whether it begins later by a time that only a registry knows. */
+  readonly isLater: boolean;
   readonly costOf: (renewal: number) => Cost;
   /** The renewals from which on it may cost something else than before. */
   readonly changes: ReadonlyArray<number>;
@@ -101,6 +103,7 @@ const serviceEntry = (
           months: Cycle.monthsOf(cycle),
           last,
           startOf: (renewal) => Cycle.after(cycle, begins, renewal - 1, Cycle.anchorFrom(begins, anchorDay)),
+          isLater: false,
           costOf: (renewal) => {
             const off =
               promotion === undefined
@@ -131,6 +134,7 @@ const domainEntries = (
     months: 12 * item.years,
     last: null,
     startOf: (renewal) => CalendarDate.addYears(period.start, item.years * renewal),
+    isLater: item.kind === "transfer",
     costOf: () => ({ price: Amount.times(due(yearly, terms, line), times), off: Amount.zero }),
     changes: [],
   });
@@ -180,10 +184,10 @@ const chargedFor = (costs: ReadonlyArray<Cost & Pick<Entry, "taxable">>): Readon
 const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["later"] =>
   pipe(
     Array.flatMap(entries, ({ returning, taxable }) => (returning === null ? [] : [{ ...returning, taxable }])),
-    Array.groupBy(({ months, startOf }) => `${months} ${startOf(1)}`),
+    Array.groupBy(({ isLater, months, startOf }) => `${months} ${isLater} ${startOf(1)}`),
     Record.values,
     Array.flatMap((together) => {
-      const [{ months, startOf }] = together;
+      const [{ isLater, months, startOf }] = together;
       const totalAt = (renewal: number) =>
         Tax.compute(
           policy,
@@ -205,7 +209,7 @@ const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["
           : [
               {
                 months,
-                from: startOf(renewal),
+                from: isLater ? null : startOf(renewal),
                 until: pipe(
                   Array.get(steps, index + 1),
                   Option.map((following) => startOf(following.renewal - 1)),
@@ -218,7 +222,7 @@ const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["
     }),
     Array.sortBy(
       Order.mapInput(Order.Number, ({ months }) => months),
-      Order.mapInput(Order.String, ({ from }) => from),
+      Order.mapInput(Order.String, ({ from }) => from ?? "9999"),
     ),
   );
 
@@ -418,6 +422,12 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
         : {
             code: Predicate.isString(wanted.promotion) ? wanted.promotion : wanted.promotion.code,
             off: Amount.sumAll(Array.map(entries, Struct.get("off"))),
+            lowers: Array.dedupe(
+              Array.flatMap(entries, ({ lines, off }) =>
+                off > 0 ? Array.map(Array.take(lines, 1), Struct.get("name")) : [],
+              ),
+            ),
+            rate: promotion?.discount._tag === "Percent" ? promotion.discount.rate : null,
             refusal: Result.match(cart.promotion, { onFailure: reasonOf, onSuccess: () => null }),
           },
     subtotal: totals.subtotal,

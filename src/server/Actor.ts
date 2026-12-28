@@ -51,7 +51,7 @@ export const columns = (actor: ActorKind) =>
     Admin: ({ errand, id, ip, program }) =>
       ({ actor: "admin", actorId: id, ip, program: program?.name ?? null, errandId: errand?.id ?? null }) as const,
     User: ({ id, ip }) => ({ actor: "customer", actorId: id, ip }) as const,
-    Guest: ({ ip }) => ({ actor: "system", ip }) as const,
+    Guest: ({ ip }) => ({ actor: "visitor", ip }) as const,
     Gateway: () => ({ actor: "gateway", ip: "" }) as const,
     Mail: () => ({ actor: "mail", ip: "" }) as const,
   });

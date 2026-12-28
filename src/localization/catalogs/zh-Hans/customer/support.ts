@@ -12,7 +12,6 @@ export const support: CustomerTexts["support"] = {
     search: "编号、主题、内容",
   },
   question: {
-    articles: "相关帮助文章",
     department: "部门",
     service: "相关服务",
     noService: "无",
@@ -32,7 +31,6 @@ export const support: CustomerTexts["support"] = {
   fee: {
     title: "收费工作",
     accept: "接受收费工作",
-    acceptFor: (amount) => `接受 ${amount}`,
     decline: "拒绝",
     work: "工作",
     details: "内容",

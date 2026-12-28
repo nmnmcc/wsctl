@@ -1,5 +1,5 @@
 /** All that is on sale, with what it costs whoever looks at it. */
-import { Array, Option, Schema, String } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -18,12 +18,9 @@ import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ExtraList, type Listed, listedIn, PriceList, TaxNote } from "./PriceList.ts";
+import { ExtraList, isNamed, listedIn, PriceList, TaxNote } from "./PriceList.ts";
 import { listLookOf, ShowFront } from "./Queries.ts";
 import { Sections } from "./Sections.ts";
-
-const isNamed = ({ name }: Listed, wanted: string): boolean =>
-  String.includes(String.toLowerCase(wanted))(String.toLowerCase(name.text));
 
 export const Store = Html.component({
   name: "Store",

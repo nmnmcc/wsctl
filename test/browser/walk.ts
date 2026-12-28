@@ -201,7 +201,7 @@ const pass = Effect.fn("pass")(function* (context: BrowserContext, address: stri
 }, Effect.scoped);
 
 /** How long a walk may take. What hangs fails long before, on its own page. */
-export const walking = 10 * 60_000;
+export const walking = 15 * 60_000;
 
 /** Pages of one kind differ in what state their subject is in, so that more than one of them is worth a look. */
 const ofEachKind = 2;

@@ -52,8 +52,11 @@ const ways = {
   "a new password by mail": (id: AdminId) =>
     Effect.gen(function* () {
       yield* operation(Credentials.sendReset({ _tag: "Admin", id }));
-      const reset = { token: yield* World.lastLink, key: { password: nextPassword }, endsOthers: false };
-      yield* Entrance.resetPassword(reset, Redacted.make(""));
+      const token = yield* World.lastLink;
+      yield* Entrance.resetPassword(
+        { token, key: { password: nextPassword }, endsOthers: false, language: "en" },
+        Redacted.make(""),
+      );
     }),
   "signing out everywhere else": (id: AdminId, token: Redacted.Redacted) =>
     operation(Sessions.endOthers({ _tag: "Admin", id }, token)),
@@ -75,14 +78,18 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       // It is no link for customers.
       assert.isNull(yield* inquiry(Entrance.passwordLink(link)));
 
-      const accept = Entrance.join({ token: link, name: "Grace Hopper", key: { password } });
+      // The mail was in the language that Ada has chosen for it.
+      const accept = Entrance.join({ token: link, name: "Grace Hopper", language: "de", key: { password } });
       assert.strictEqual(
-        yield* outcome(Entrance.join({ token: link, name: "Grace", key: { password: Redacted.make("password") } })),
+        yield* outcome(
+          Entrance.join({ token: link, name: "Grace", language: "en", key: { password: Redacted.make("password") } }),
+        ),
         "password_short",
       );
       const { codes, token } = yield* accept;
       assert.isEmpty(codes);
       World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(token, "")), { name: "Grace Hopper" });
+      World.isWith(yield* accountOf(grace), { language: "de" });
       yield* World.entered("staff", { email: grace, password });
       assert.isNull(yield* inquiry(Entrance.staffLink(link)));
       assert.strictEqual(yield* outcome(accept), "link_expired");
@@ -93,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
     Effect.gen(function* () {
       const ada = yield* boss;
       const { id: graceId, link } = yield* invited(ada);
-      yield* Entrance.join({ token: link, name: "Grace Hopper", key: { password } });
+      yield* Entrance.join({ token: link, name: "Grace Hopper", language: "en", key: { password } });
       const another = yield* invited({ ...ada, id: graceId }, Email.make("grace@example.org"));
       const byAda = yield* invited(ada, Email.make("ida@example.com"));
       const heirs = { tickets: null, todos: null, projects: null, waiting: null };
@@ -102,7 +109,7 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       );
 
       const joining = (token: Redacted.Redacted) =>
-        outcome(Entrance.join({ token, name: "Grace Hopper", key: { password } }));
+        outcome(Entrance.join({ token, name: "Grace Hopper", language: "en", key: { password } }));
       assert.strictEqual(yield* joining(another.link), "link_expired");
       assert.strictEqual(yield* joining(byAda.link), "done");
     }).pipe(here),
@@ -114,7 +121,12 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       Effect.gen(function* () {
         const ada = yield* boss;
         const { link } = yield* invited(ada);
-        const { token } = yield* Entrance.join({ token: link, name: "Grace Hopper", key: { password } });
+        const { token } = yield* Entrance.join({
+          token: link,
+          name: "Grace Hopper",
+          language: "en",
+          key: { password },
+        });
         const graces = yield* accountOf(grace);
         const byGrace = yield* invited({ _tag: "Admin", id: graces.id }, Email.make("grace@example.org"));
         const byAda = yield* invited(ada, Email.make("ida@example.com"));
@@ -128,7 +140,7 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
 
         yield* ways[way](graces.id, token);
         const joining = (another: Redacted.Redacted) =>
-          outcome(Entrance.join({ token: another, name: "Somebody", key: { password } }));
+          outcome(Entrance.join({ token: another, name: "Somebody", language: "en", key: { password } }));
         assert.strictEqual(yield* joining(byGrace.link), "link_expired");
         assert.strictEqual(yield* joining(byBoth), "link_expired");
         assert.strictEqual(yield* joining(byAda.link), "done");
@@ -142,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       const { link } = yield* invited(ada);
       const other = yield* invited(ada, Email.make("ida@example.com"));
       const joining = (passkey: ReturnType<typeof laptop.create>) =>
-        Entrance.join({ token: link, name: "Grace Hopper", key: { passkey } });
+        Entrance.join({ token: link, name: "Grace Hopper", language: "en", key: { passkey } });
       const theirs = laptop.create(yield* inquiry(Entrance.proposeColleaguePasskey(other.link)));
       assert.strictEqual(yield* outcome(joining(theirs)), "passkey_refused");
 
@@ -161,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       const { id, link } = yield* invited(yield* boss);
       yield* World.setRules({ staffSecondStep: true });
       World.isWith((yield* inquiry(Entrance.staffLink(link))) ?? {}, { needsSecondStep: true });
-      yield* Entrance.join({ token: link, name: "Grace Hopper", key: { password } });
+      yield* Entrance.join({ token: link, name: "Grace Hopper", language: "en", key: { password } });
 
       yield* operation(Staff.sendReset(id));
       const reset = yield* World.lastLink;
@@ -172,7 +184,7 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       });
       assert.strictEqual(yield* outcome(inquiry(Entrance.proposeColleaguePasskey(reset))), "link_expired");
       assert.strictEqual(
-        yield* outcome(Entrance.join({ token: reset, name: "Eve", key: { password } })),
+        yield* outcome(Entrance.join({ token: reset, name: "Eve", language: "en", key: { password } })),
         "link_expired",
       );
       World.isWith(yield* accountOf(grace), { name: "Grace Hopper" });

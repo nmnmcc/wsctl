@@ -441,6 +441,10 @@ export const IssueStatus = Schema.Literals([
 ]);
 export type IssueStatus = typeof IssueStatus.Type;
 
+/** How readers are told that an issue stands. Work that was planned is not resolved, but ends. */
+export const IssueStanding = Schema.Literals([...IssueStatus.literals, "ended"]);
+export type IssueStanding = typeof IssueStanding.Type;
+
 /** The colours by which staff recognise groups of customers. */
 export const Hue = Schema.Literals(["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"]);
 export type Hue = typeof Hue.Type;
@@ -655,8 +659,8 @@ export type Guessed = typeof Guessed.Type;
 export const SignInNotice = Schema.Literals(["new_browser", "change", "wrong_tries"]);
 export type SignInNotice = typeof SignInNotice.Type;
 
-/** Who did something, for the audit log. */
-export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
+/** Who did something, for the audit log. A visitor is somebody who is not signed in. */
+export const ActorKind = Schema.Literals(["system", "admin", "customer", "visitor", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
 /** What comes next in a sign-in that is under way. */

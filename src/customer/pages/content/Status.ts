@@ -15,7 +15,7 @@ import { Day, Pager, Recent, Status as State } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { nextOf, Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import type { NetworkIssueView, NetworkServer } from "#domain/NetworkIssues";
+import { type NetworkIssueView, type NetworkServer, standingOf } from "#domain/NetworkIssues";
 import { addressIn } from "#domain/Site";
 import { ServerCheck } from "#domain/Vocabulary";
 
@@ -91,7 +91,7 @@ export const Status = Html.component({
       const kind = { name: own.kind, cell: (issue: NetworkIssueView) => vocabulary.issueKind[issue.kind] };
       const server = { name: own.server, cell: (issue: NetworkIssueView) => issue.server };
       const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Recent(h, words, issue.startsAt) };
-      const state = { name: own.state, cell: (issue: NetworkIssueView) => IssueBadge(h, words, issue.status) };
+      const state = { name: own.state, cell: (issue: NetworkIssueView) => IssueBadge(h, words, standingOf(issue)) };
       const affected = isSignedIn
         ? [
             {
@@ -168,7 +168,7 @@ export const Status = Html.component({
                     rows: servers,
                     key: ({ id }) => id,
                     columns: [
-                      { name: own.server, cell: (one: NetworkServer) => one.name },
+                      { name: own.server, isBeside: true, cell: (one: NetworkServer) => one.name },
                       ...affected,
                       ...Array.map(asked, (check) => ({
                         name: vocabulary.serverPart[check],

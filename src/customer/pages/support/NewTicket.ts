@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
@@ -11,6 +12,8 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { languagesFor } from "#components/Profile";
+import { Head } from "#components/Record";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import { Notice } from "#components/Show";
 import { keptOf, Unsent } from "#components/Unsent";
@@ -29,7 +32,6 @@ import { ListContacts } from "../account/ListContacts.ts";
 import { Hours } from "../content/Hours.ts";
 import { GetService } from "../services/Queries.ts";
 import { CopyFields } from "./CopyFields.ts";
-import { Suggested } from "./Suggested.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
   ...queries,
@@ -144,6 +146,7 @@ export const NewTicket = Html.component({
       const { common, vocabulary } = messages;
       const { question: own } = texts.support;
       const { session, site } = visit;
+      const languages = languagesFor(site, words.language);
       const about = Option.map(AsyncResult.value(h.queries.about), (service) => serviceChoice(words, service));
       const isAsking = search.service !== undefined && seesServices(session) && AsyncResult.isInitial(h.queries.about);
       const services = [
@@ -163,22 +166,19 @@ export const NewTicket = Html.component({
         props: { title: texts.titles.NewTicket },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
-            session === null &&
-              h.div
-                .class("narrow")
-                .children(
-                  Notice(
-                    h,
-                    "info",
-                    h.a
-                      .attr(
-                        "href",
-                        CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
-                      )
-                      .children(common.signIn),
-                  ),
-                ),
+            Head(h, {
+              title: page.title(h.h1),
+              actions:
+                session === null
+                  ? [
+                      LinkButton(h, {
+                        label: common.signIn,
+                        href: CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
+                      }),
+                      LinkButton(h, { label: texts.support.lost.title, href: CustomerRoute.LostTicket.href() }),
+                    ]
+                  : [],
+            }),
             isAsking
               ? Arriving(h, words)
               : Loaded(h, words, h.queries.departments, (departments) =>
@@ -218,7 +218,10 @@ export const NewTicket = Html.component({
                             onNone: () => "",
                             onSome: (found) => words.translate(found.description),
                           });
-                          const finish = fields.finish(own.send, CustomerRoute.Tickets.href());
+                          const finish = fields.finish(
+                            own.send,
+                            session === null ? CustomerRoute.Help.href() : CustomerRoute.Tickets.href(),
+                          );
                           return fields.beside(
                             h.div.class("form").children(
                               sender !== null &&
@@ -233,6 +236,12 @@ export const NewTicket = Html.component({
                                       type: "email",
                                       autocomplete: "email",
                                     }),
+                                    // The answers come in it, whatever the language of the page is by then.
+                                    languages.length > 1 &&
+                                      fields.select(Form.at(sender, "language"), {
+                                        label: common.language,
+                                        options: languages,
+                                      }),
                                   ),
                                 ),
                               isOnly && description !== "" && h.p.children(description),
@@ -268,7 +277,6 @@ export const NewTicket = Html.component({
                                 ),
                               ),
                               fields.text(fields.cell("subject"), { label: own.subject }),
-                              Suggested(h, { props: { subject: form.whole.value.subject } }),
                               fields.writing(fields.cell("message"), {
                                 label: own.message,
                                 rows: 8,

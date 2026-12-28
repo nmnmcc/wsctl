@@ -720,6 +720,8 @@ export const setup: StaffTexts["setup"] = {
     atOrder: "注文時に表示",
     atInvoice: "請求書に表示",
     atRenewal: "更新時に自動で請求",
+    arrivesIn: "入金までの日数（営業日）",
+    arrivesAtOnce: "0：即時",
     currencies: "請求書の通貨",
     convertsTo: "受け取る通貨",
     takes: (currencies: string) => `${currencies} のみ`,

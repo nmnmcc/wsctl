@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Struct } from "effect";
 
 import type { CompensationInput } from "#domain/Compensations";
-import type { NetworkIssueId, ServerId } from "#domain/Ids";
+import type { CustomerId, NetworkIssueId, ServerId } from "#domain/Ids";
 import type { IssueUpdateInput } from "#domain/NetworkIssues";
 import { Rate, Share } from "#domain/Rate";
 import * as Compensations from "#server/Compensations";
@@ -91,6 +91,16 @@ layer(World.layer, { buildPerTest: true })("Credit after an issue", (test) => {
       );
       // The job may come again, and staff may press twice.
       yield* Compensations.pay({ issueId: id, customerId: ada.id });
+      // Each reads what is theirs, and nobody else that there was anything.
+      const readBy = (customerId: CustomerId, seesMoney = true) =>
+        Effect.map(
+          inquiry(Network.issue(id, { language: "en", customer: { id: customerId, seesServices: true, seesMoney } })),
+          ({ compensation }) => compensation?.amount.amount ?? null,
+        );
+      assert.deepStrictEqual(
+        yield* Effect.all([readBy(ada.id), readBy(ada.id, false), readBy(bob.id), readBy(eve.id)]),
+        [183, null, 50, null],
+      );
       assert.strictEqual(yield* World.creditOf(ada.id), after[0]);
       assert.strictEqual(yield* Desk.answerOf(give(id)), "issue_compensated");
       // What customers pay is not for everybody who writes about the network.

@@ -140,6 +140,16 @@ export type SignInView = typeof SignInView.Type;
 export const hasSecondStep = ({ passkeys, totpSince }: SignInView): boolean =>
   totpSince !== null || Array.isReadonlyArrayNonEmpty(passkeys);
 
+/** What of their second steps somebody has to keep, as it is the last one where the operator demands one. */
+export const lastStep = ({ isDemanded, passkeys, totpSince }: SignInView): "passkey" | "totp" | null =>
+  !isDemanded || (totpSince !== null && Array.isReadonlyArrayNonEmpty(passkeys)) || passkeys.length > 1
+    ? null
+    : totpSince !== null
+      ? "totp"
+      : passkeys.length === 1
+        ? "passkey"
+        : null;
+
 /** The secret of a link that was sent by mail. */
 export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(100)));
 
@@ -152,6 +162,11 @@ export const PasswordReset = Schema.Struct({
   key: FirstKey,
   /** Whether they are signed out wherever else they are signed in. */
   endsOthers: Schema.Boolean,
+  /**
+   * In which they read the page. Whoever comes in for the first time, as their account was made for them, reads the pages in it
+   * from then on. Everybody else keeps their own.
+   */
+  language: Language,
 });
 export type PasswordReset = typeof PasswordReset.Type;
 
@@ -182,7 +197,13 @@ export const StaffLink = Schema.TaggedUnion({
 export type StaffLink = typeof StaffLink.Type;
 
 /** How somebody new among the staff accepts their account. */
-export const Joining = Schema.Struct({ token: LinkToken, name: Line, key: FirstKey });
+export const Joining = Schema.Struct({
+  token: LinkToken,
+  name: Line,
+  /** In which they read the pages, and the mails to them, from then on. */
+  language: Language,
+  key: FirstKey,
+});
 export type Joining = typeof Joining.Type;
 
 export const PasswordChange = Schema.Struct({ password: NewPassword });
