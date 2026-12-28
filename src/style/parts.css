@@ -1260,15 +1260,6 @@ div.empty {
   container: list / inline-size;
   margin-inline: -1rem;
   padding: 0;
-
-  /*
-   * A table ends where its surface does, and what is only heard or opens in front of the page is not below it. Below one that is chosen from
-   * comes what can be done, if that is asked for.
-   */
-  &:not(:has(~ :not(dialog, .unseen))),
-  .several > &:has(+ :last-child:not(.chosen)) {
-    margin-block-end: var(--end, 0rem);
-  }
 }
 /* How much room the columns need (`Table.ts`) is told in the letters of the place that they stand in, of which 40 are too few. */
 :is(.scroll, .records) {
