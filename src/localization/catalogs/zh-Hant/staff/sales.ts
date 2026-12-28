@@ -146,6 +146,22 @@ export const sales: StaffTexts["sales"] = {
     status: "狀態",
   },
   order: {
+    withdrawal: {
+      title: "撤回權",
+      record: "登記撤回",
+      informedOn: "發出日期",
+      until: "可撤回至",
+      over: "已過期",
+      begins: "開始時間",
+      asked: "已要求立即開始",
+      askedHint: "適用於有撤回權的客戶；否則撤回時全額退款",
+      beginnings: {
+        asked: "依要求立即開始",
+        later: "撤回期結束後",
+        waited: "撤回期結束後",
+        unasked: "未經要求立即開始",
+      },
+    },
     source: "來源",
     title: (number: string) => `訂單 ${number}`,
     accept: "接受訂單",

@@ -43,6 +43,7 @@ const areaOf: Readonly<Record<keyof CustomerTexts, TextArea>> = {
   store: "store",
   support: "support",
   titles: "start",
+  withdrawals: "store",
 };
 
 const areas: ReadonlyArray<readonly [beginning: string, area: TextArea]> = [

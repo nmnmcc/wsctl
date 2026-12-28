@@ -161,6 +161,23 @@ export const sales: StaffTexts["sales"] = {
     status: "Status",
   },
   order: {
+    withdrawal: {
+      title: "Direito de arrependimento",
+      record: "Registrar desistência",
+      informedOn: "Enviada em",
+      until: "Possível até",
+      over: "Encerrado",
+      begins: "Início",
+      asked: "Início imediato pedido",
+      askedHint:
+        "Para clientes com direito de arrependimento; caso contrário, a desistência é reembolsada integralmente",
+      beginnings: {
+        asked: "Imediato, como pedido",
+        later: "Após o prazo de arrependimento",
+        waited: "Após o prazo de arrependimento",
+        unasked: "Imediato, sem pedido",
+      },
+    },
     source: "Origem",
     title: (number: string) => `Pedido ${number}`,
     accept: "Aceitar pedido",

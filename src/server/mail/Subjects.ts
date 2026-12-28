@@ -9,12 +9,14 @@ import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/CalendarDate";
 import type { ServiceConditions } from "#domain/Conditions";
+import { refundDays } from "#domain/ContractWithdrawals";
 import type { DailyCount } from "#domain/DailyWork";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
   CancelRequestId,
+  ContractWithdrawalId,
   CorrectionId,
   CustomerId,
   DisputeId,
@@ -118,6 +120,7 @@ import { otherHolder } from "../SharedAccounts.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
+import * as WithdrawalRights from "../WithdrawalRights.ts";
 import type { Wording } from "../Wording.ts";
 import type { Enclosure } from "./Enclosures.ts";
 import { type Fact, type Facts, type FactsFor, hidden, itemsOf, textOf, valuesOf } from "./Facts.ts";
@@ -520,7 +523,27 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
       order.services,
       ({ product, setup, status }) => status === "pending" && (setup ?? product?.setup) === "payment",
     );
-  return { customer, invoice, isAwaited, factsOf, thingsOf };
+  return { customer, invoice, isAwaited, right: order.withdrawal, factsOf, thingsOf };
+});
+
+/** A withdrawal from a contract: what was said and when, and what goes back by which day. */
+const aboutWithdrawal = Effect.fnUntraced(function* (id: ContractWithdrawalId) {
+  const { read } = yield* Database;
+  const { createdAt, customer, informedOn, madeBy, orderId, refund, said } = yield* asked(
+    read.query.contractWithdrawals.findFirst({ where: { id }, with: withMoney }),
+  );
+  return {
+    orderId,
+    factsOf: (wording: Wording) => ({
+      order: said.order,
+      holdings: wording.format.list(said.parts),
+      customer: said.name,
+      // Of a letter only the day is known.
+      at: madeBy === "admin" ? wording.format.day(informedOn) : wording.format.instantWithZone(createdAt),
+      amount: refund === 0 ? "" : wording.format.money(money(refund, customer.money)),
+      until: refund === 0 ? "" : wording.format.day(addDays(informedOn, refundDays)),
+    }),
+  };
 });
 
 /** What a service is called, and how many it is of that. */
@@ -1016,7 +1039,7 @@ const aboutIssue = Effect.fnUntraced(function* (
 });
 
 /** What a quote says that its reader accepts or has accepted. */
-const termsOf = (quote: Omit<QuoteView, "order">, wording: Wording) => {
+const termsOf = (quote: Omit<QuoteView, "order" | "withdrawal">, wording: Wording) => {
   const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
     description: counted(wording, description, quantity),
     amount,
@@ -1237,9 +1260,10 @@ const abouts = {
     return { facts: ({ format }) => ({ file: title, dueOn: signBy === null ? "" : format.day(signBy), link }) };
   }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
-    const { customer, factsOf, invoice, isAwaited } = yield* findOrder(orderId);
+    const { customer, factsOf, invoice, isAwaited, right } = yield* findOrder(orderId);
     const { settings } = yield* Office;
     const { href: link } = yield* Site.orderPage(orderId);
+    const withdrawal = right === null ? () => "" : yield* WithdrawalRights.confirmation(customer, right);
     const unpaid = invoice?.status === "unpaid" ? invoice : null;
     const transfer = unpaid === null ? null : yield* transferOf(unpaid.id, customer.id);
     return {
@@ -1250,6 +1274,7 @@ const abouts = {
         dueOn: unpaid === null ? "" : wording.format.day(unpaid.dueOn),
         event: unpaid !== null && isAwaited ? wording.messages.mail.onceArrived : "",
         link,
+        withdrawal: withdrawal(wording),
       }),
       ...(unpaid !== null && settings.mailFirstInvoice ? { invoiceId: unpaid.id } : {}),
     };
@@ -1265,6 +1290,11 @@ const abouts = {
     );
     const link = yield* Site.orderPage(orderId);
     return { facts: () => ({ order: order.number, message, link: link.href }) };
+  }),
+  ContractWithdrawn: Effect.fnUntraced(function* ({ withdrawalId }) {
+    const { factsOf, orderId } = yield* aboutWithdrawal(withdrawalId);
+    const link = orderId === null ? yield* Site.withdrawalPage : yield* Site.orderPage(orderId);
+    return { facts: (wording, { address }) => ({ ...factsOf(wording), email: address, link: link.href }) };
   }),
   InvoiceCreated: aboutUnpaid,
   InvoiceReminder: aboutUnpaid,
@@ -2253,6 +2283,11 @@ const abouts = {
         link,
       }),
     };
+  }),
+  StaffContractWithdrawn: Effect.fnUntraced(function* ({ withdrawalId }) {
+    const { factsOf, orderId } = yield* aboutWithdrawal(withdrawalId);
+    const link = orderId === null ? "" : (yield* Site.staffOrderPage(orderId)).href;
+    return { facts: (wording) => ({ ...factsOf(wording), link }) };
   }),
   StaffQuoteAnswered: Effect.fnUntraced(function* ({ quoteId, stage }) {
     const { own: quote, buyer } = yield* Quotes.find(quoteId);

@@ -246,7 +246,6 @@ export const billing = {
     kept: (ending: string) => `Bank account ${ending}`,
     other: "Another bank account",
     bank: "Bank account",
-    number: "IBAN or account number",
     confirmation: "Confirmation",
     waiting: "Requested payouts",
     requested: (day: string) => `Requested on ${day}`,

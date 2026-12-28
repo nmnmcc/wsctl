@@ -114,6 +114,7 @@ import type {
   TransactionKind,
   UsualProjectStatus,
   UsualTicketStatus,
+  Withdrawable,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -195,6 +196,8 @@ export interface InvoiceWords {
   readonly extraEnds: string;
   readonly changeWithdrawn: string;
   readonly orderWithdrawn: string;
+  /** Why something is taken back from which a private customer has withdrawn. */
+  readonly contractWithdrawn: string;
 }
 
 /** The words that are printed on invoices and quotes around what they are about. */
@@ -311,6 +314,8 @@ export interface DocumentWords {
     readonly iban: string;
     /** The number of an account that is no IBAN. */
     readonly account: string;
+    /** Either of them, where somebody writes their own. */
+    readonly number: string;
     readonly bank: string;
     readonly reference: string;
   };
@@ -334,6 +339,26 @@ export interface DocumentWords {
     readonly transferCode: string;
     readonly given: string;
     readonly missing: string;
+  };
+  /** What private customers read of their right to withdraw from a contract, in its confirmation as before they order. */
+  readonly withdrawal: {
+    /** With who the operator is, line by line, and the page on which they can withdraw. */
+    readonly instructions: (days: Count, company: string, page: string) => string;
+    /** What somebody ticks who wants an order to begin at once. */
+    readonly request: string;
+    readonly confirmed: (request: string) => string;
+    /** For whoever has not ticked it. */
+    readonly waits: string;
+    /** From what they withdraw, and what goes back. */
+    readonly subject: string;
+    readonly refund: string;
+    /** How it goes back. */
+    readonly provider: string;
+    readonly transfer: string;
+    readonly credit: string;
+    readonly toBank: string;
+    readonly toBankHint: string;
+    readonly ends: string;
   };
 }
 
@@ -419,6 +444,7 @@ export interface Vocabulary {
   readonly serviceStatus: Names<ServiceStatus>;
   readonly refusalReason: Names<RefusalReason>;
   readonly endCause: Names<EndCause>;
+  readonly withdrawable: Names<Withdrawable>;
   readonly queueKind: Names<QueueKind>;
   readonly domainKind: Names<DomainKind>;
   readonly campaignStatus: Names<CampaignStatus>;
@@ -671,6 +697,8 @@ export interface Messages {
     readonly subject: (action: HandAction, service: string) => string;
     /** A note that only staff see. */
     readonly note: string;
+    /** What is left to do about a domain whose customer has withdrawn from the contract. */
+    readonly returnDomain: string;
   };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;

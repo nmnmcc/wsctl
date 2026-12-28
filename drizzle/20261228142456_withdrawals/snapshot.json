@@ -1,0 +1,1135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "78570483-f717-4c30-ac33-2ac716ee36ec",
+  "prevIds": [
+    "8bc0be0f-2ddd-4b77-a3ba-1ae9e00615a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "withdrawable"
+      ],
+      "writes": [
+        "s|enum|public.withdrawable",
+        "n|enum|public.withdrawable",
+        "e|enum|public.withdrawable",
+        "n|type|public.withdrawable"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "end_cause"
+      ],
+      "writes": [
+        "s|enum|public.end_cause"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_refunds"
+      ],
+      "writes": [
+        "s|tbl|public.contract_refunds",
+        "n|tbl|public.contract_refunds",
+        "e|tbl|public.contract_refunds",
+        "n|rel|public.contract_refunds",
+        "n|type|public.contract_refunds",
+        "n|rel|public.contract_refunds_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_withdrawals"
+      ],
+      "writes": [
+        "s|tbl|public.contract_withdrawals",
+        "n|tbl|public.contract_withdrawals",
+        "e|tbl|public.contract_withdrawals",
+        "n|rel|public.contract_withdrawals",
+        "n|type|public.contract_withdrawals",
+        "n|rel|public.contract_withdrawals_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.actor_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "withdrawable"
+      ],
+      "writes": [
+        "s|col|public.products.withdrawable",
+        "n|col|public.products.withdrawable",
+        "e|col|public.products.withdrawable"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|enum|public.withdrawable"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "withdrawal"
+      ],
+      "writes": [
+        "s|col|public.orders.withdrawal",
+        "n|col|public.orders.withdrawal",
+        "e|col|public.orders.withdrawal"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "begun_on"
+      ],
+      "writes": [
+        "s|col|public.services.begun_on",
+        "n|col|public.services.begun_on",
+        "e|col|public.services.begun_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "former_due"
+      ],
+      "writes": [
+        "s|col|public.upgrades.former_due",
+        "n|col|public.upgrades.former_due",
+        "e|col|public.upgrades.former_due"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "former_anchor_day"
+      ],
+      "writes": [
+        "s|col|public.upgrades.former_anchor_day",
+        "n|col|public.upgrades.former_anchor_day",
+        "e|col|public.upgrades.former_anchor_day"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contract_refunds",
+        "contract_refunds_withdrawal_id_index"
+      ],
+      "writes": [
+        "s|idx|public.contract_refunds_withdrawal_id_index",
+        "n|idx|public.contract_refunds_withdrawal_id_index",
+        "e|idx|public.contract_refunds_withdrawal_id_index",
+        "n|rel|public.contract_refunds_withdrawal_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.contract_refunds",
+        "n|sch|public",
+        "n|col|public.contract_refunds.withdrawal_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contract_refunds",
+        "contract_refunds_payment_id_index"
+      ],
+      "writes": [
+        "s|idx|public.contract_refunds_payment_id_index",
+        "n|idx|public.contract_refunds_payment_id_index",
+        "e|idx|public.contract_refunds_payment_id_index",
+        "n|rel|public.contract_refunds_payment_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.contract_refunds",
+        "n|sch|public",
+        "n|col|public.contract_refunds.payment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contract_refunds",
+        "contract_refunds_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.contract_refunds_invoice_id_index",
+        "n|idx|public.contract_refunds_invoice_id_index",
+        "e|idx|public.contract_refunds_invoice_id_index",
+        "n|rel|public.contract_refunds_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.contract_refunds",
+        "n|sch|public",
+        "n|col|public.contract_refunds.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contract_withdrawals",
+        "contract_withdrawals_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.contract_withdrawals_customer_id_index",
+        "n|idx|public.contract_withdrawals_customer_id_index",
+        "e|idx|public.contract_withdrawals_customer_id_index",
+        "n|rel|public.contract_withdrawals_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.contract_withdrawals",
+        "n|sch|public",
+        "n|col|public.contract_withdrawals.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contract_withdrawals",
+        "contract_withdrawals_order_id_index"
+      ],
+      "writes": [
+        "s|idx|public.contract_withdrawals_order_id_index",
+        "n|idx|public.contract_withdrawals_order_id_index",
+        "e|idx|public.contract_withdrawals_order_id_index",
+        "n|rel|public.contract_withdrawals_order_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.contract_withdrawals",
+        "n|sch|public",
+        "n|col|public.contract_withdrawals.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_held_back"
+      ],
+      "writes": [
+        "s|idx|public.orders_held_back",
+        "n|idx|public.orders_held_back",
+        "e|idx|public.orders_held_back",
+        "n|rel|public.orders_held_back"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.accepted_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_refunds"
+      ],
+      "writes": [
+        "s|fk|public.contract_refunds.contract_refunds_withdrawal_id_contract_withdrawals_id_fkey",
+        "n|fk|public.contract_refunds.contract_refunds_withdrawal_id_contract_withdrawals_id_fkey",
+        "e|fk|public.contract_refunds.contract_refunds_withdrawal_id_contract_withdrawals_id_fkey",
+        "n|con|public.contract_refunds.contract_refunds_withdrawal_id_contract_withdrawals_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contract_refunds",
+        "n|sch|public",
+        "n|tbl|public.contract_withdrawals",
+        "n|sch|public",
+        "n|col|public.contract_refunds.withdrawal_id",
+        "n|col|public.contract_withdrawals.id",
+        "e|uniqueness|public.contract_withdrawals.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_refunds"
+      ],
+      "writes": [
+        "s|fk|public.contract_refunds.contract_refunds_payment_id_transactions_id_fkey",
+        "n|fk|public.contract_refunds.contract_refunds_payment_id_transactions_id_fkey",
+        "e|fk|public.contract_refunds.contract_refunds_payment_id_transactions_id_fkey",
+        "n|con|public.contract_refunds.contract_refunds_payment_id_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contract_refunds",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.contract_refunds.payment_id",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_refunds"
+      ],
+      "writes": [
+        "s|fk|public.contract_refunds.contract_refunds_invoice_id_invoices_id_fkey",
+        "n|fk|public.contract_refunds.contract_refunds_invoice_id_invoices_id_fkey",
+        "e|fk|public.contract_refunds.contract_refunds_invoice_id_invoices_id_fkey",
+        "n|con|public.contract_refunds.contract_refunds_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contract_refunds",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.contract_refunds.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_withdrawals"
+      ],
+      "writes": [
+        "s|fk|public.contract_withdrawals.contract_withdrawals_customer_id_customers_id_fkey",
+        "n|fk|public.contract_withdrawals.contract_withdrawals_customer_id_customers_id_fkey",
+        "e|fk|public.contract_withdrawals.contract_withdrawals_customer_id_customers_id_fkey",
+        "n|con|public.contract_withdrawals.contract_withdrawals_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contract_withdrawals",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.contract_withdrawals.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contract_withdrawals"
+      ],
+      "writes": [
+        "s|fk|public.contract_withdrawals.contract_withdrawals_order_id_orders_id_fkey",
+        "n|fk|public.contract_withdrawals.contract_withdrawals_order_id_orders_id_fkey",
+        "e|fk|public.contract_withdrawals.contract_withdrawals_order_id_orders_id_fkey",
+        "n|con|public.contract_withdrawals.contract_withdrawals_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contract_withdrawals",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.contract_withdrawals.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "contract_refunds",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "contract_withdrawals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "withdrawable",
+        "values": [
+          "throughout",
+          "until_done",
+          "never"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "withdrawable",
+        "type": "withdrawable",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'throughout'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "withdrawal_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "left_before",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "done_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "said",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "informed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "refund",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "made_by",
+        "type": "actor_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "withdrawal",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "begun_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "former_due",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "former_anchor_day",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_withdrawal_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "withdrawal_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_payment_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "payment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "contract_withdrawals_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "contract_withdrawals_order_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_held_back",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "accepted_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"withdrawal\" ->> 'begins' = 'later'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_withdrawal_id_contract_withdrawals_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "withdrawal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contract_withdrawals",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_payment_id_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "contract_withdrawals_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "contract_withdrawals_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "contract_withdrawals_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_refunds",
+        "name": "contract_refunds_amount",
+        "value": "\"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
+        "name": "contract_withdrawals_refund",
+        "value": "\"refund\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "settlements",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "remind_last_day",
+          "end",
+          "last_day",
+          "begin",
+          "remind_kept",
+          "delete_kept",
+          "resume",
+          "suspend",
+          "announce_deletion",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "free_names",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "check_files",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "statement",
+          "figures",
+          "delete",
+          "close",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"end_cause\"]",
+      "set": {
+        "values": [
+          "wish",
+          "unpaid",
+          "abuse",
+          "mistake",
+          "discontinued",
+          "other",
+          "contract_withdrawn"
+        ]
+      }
+    }
+  ]
+}

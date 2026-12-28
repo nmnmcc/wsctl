@@ -2,10 +2,12 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { WithdrawalTerms } from "../ContractWithdrawals.ts";
 import { WantedDomain } from "../DomainIdeas.ts";
 import { ListedNames } from "../DomainList.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ProductId, StockWaitId } from "../Ids.ts";
+import { Language } from "../Language.ts";
 import { KeptStock, StrangerWait, WaitPlace } from "../StockWaits.ts";
 import {
   CartQuote,
@@ -115,6 +117,15 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("keptStock", "/waits/:id", {
       params: { id: StockWaitId },
       success: Schema.NullOr(KeptStock),
+      error,
+    }),
+    /**
+     * What private customers are told of their right to withdraw from a contract, by the countries in which the operator
+     * grants it. It is an empty list if that is nowhere.
+     */
+    HttpApiEndpoint.get("withdrawalTerms", "/withdrawal-terms", {
+      query: Schema.Struct({ language: Language }),
+      success: Schema.Array(WithdrawalTerms),
       error,
     }),
     /** Works out what a cart costs, as far as it can be ordered. Whatever cannot says why. Nothing is ordered. */

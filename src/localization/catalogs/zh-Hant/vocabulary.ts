@@ -299,6 +299,12 @@ export const vocabulary: Messages["vocabulary"] = {
     mistake: "誤下單",
     discontinued: "不再提供",
     other: "其他",
+    contract_withdrawn: "撤回合約",
+  },
+  withdrawable: {
+    throughout: "整個撤回期內",
+    until_done: "至全部履行完畢為止",
+    never: "無撤回權",
   },
   queueKind: {
     Ticket: "工單",
@@ -577,6 +583,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_last_day: "傳送最後一天提醒",
     end: "終止已取消的服務",
     last_day: "終止已到最後一天的服務",
+    begin: "撤回期結束後開始的訂單",
     remind_kept: "傳送資料刪除預告",
     announce_deletion: "傳送服務刪除預告",
     delete_kept: "刪除已終止網站的資料",
@@ -664,6 +671,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "將報表傳送到 SFTP 伺服器",
     handOver: "移交員工的工作",
     compensate: "網路事件後補償餘額",
+    reimburse: "撤回後退款",
     renewForOther: "代他人續費網域",
     push: "在瀏覽器中顯示通知",
     daily: "每日工作",

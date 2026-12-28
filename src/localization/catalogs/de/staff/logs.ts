@@ -173,6 +173,7 @@ export const logs: StaffTexts["logs"] = {
       announce_deletion: "Löschen eines Dienstes ankündigen",
       end: "Gekündigte Dienste beenden",
       last_day: "Dienste an ihrem letzten Tag beenden",
+      begin: "Bestellungen nach der Widerrufsfrist beginnen",
       remind_kept: "Löschen aufbewahrter Daten ankündigen",
       delete_kept: "Daten beendeter Websites löschen",
       resume: "Gesperrte Dienste am vorgesehenen Tag entsperren",

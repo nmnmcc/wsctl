@@ -33,6 +33,7 @@ import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
 import { GetTransfer, Payee, Remarks, TransferCode, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
 import { Ask } from "../support/Ask.ts";
+import { Running } from "../withdrawals/Running.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
 import { OrderMenu } from "./GetOrder.ts";
 import { NotesForm } from "./NotesForm.ts";
@@ -258,6 +259,7 @@ export const Order = Html.component({
                       isUnpaid ? "payment" : "setup",
                     ),
                   h.div.attr("role", "status").children(notice()),
+                  Running(h, { props: { about: params.id } }),
                   Front(h, {
                     props: {
                       title: isSharing ? billing.share.title : search.edit === "notes" ? own.notes : null,

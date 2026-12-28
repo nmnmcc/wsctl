@@ -40,6 +40,7 @@ const site: SiteView = {
   consent: { isAsked: true, text: {} },
   affiliates: { canJoin: true, remembersFor: 90 },
   cancellation: true,
+  withdrawals: false,
   renewAhead: false,
   keepsPayMethods: true,
   chargesTaxes: false,

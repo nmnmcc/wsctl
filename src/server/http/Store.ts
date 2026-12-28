@@ -11,6 +11,7 @@ import { inquiry } from "../Operation.ts";
 import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
 import * as TaxIds from "../TaxIds.ts";
+import * as WithdrawalRights from "../WithdrawalRights.ts";
 
 /** Whoever looks at the store, and how. */
 const visitorWith = (look: ListLook) =>
@@ -42,6 +43,7 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
     whois: ({ params }) => Store.whois(params.name),
     awaitStock: ({ params, payload }) => StockWaits.invite(params.id, payload),
     confirmWait: ({ payload }) => StockWaits.confirm(payload.token),
+    withdrawalTerms: ({ query }) => inquiry(WithdrawalRights.terms(query.language)),
     keptStock: ({ params }) => inquiry(StockWaits.kept(params.id)),
     quote: ({ payload: { stranger, ...cart }, query }) =>
       Effect.gen(function* () {

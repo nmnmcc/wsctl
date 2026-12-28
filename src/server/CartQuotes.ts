@@ -4,6 +4,7 @@ import { Array, Effect, Option, Order, pipe, Predicate, Record, Result, Struct }
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
+import type { WithdrawalRule } from "#domain/ContractWithdrawals";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, due } from "#domain/Discount";
 import type { Reason, Refused } from "#domain/Errors";
@@ -16,10 +17,12 @@ import { counted } from "#localization/Counted";
 import * as CustomFields from "./CustomFields.ts";
 import * as Invoices from "./Invoices.ts";
 import { Office, ofAccount } from "./Operation.ts";
+import * as Orders from "./Orders.ts";
 import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import type * as Renewals from "./Renewals.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 type Line = CartQuote["renewals"][number]["lines"][number];
 type ProductLine = CartQuote["products"][number]["lines"][number];
@@ -322,8 +325,10 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   taxId: CartQuote["taxId"],
   /** Whether whoever asks may know of the credit of the account. */
   seesCredit: boolean,
+  /** The rule by which the buyer can withdraw from the contract, if there is one. */
+  rule: WithdrawalRule | null,
 ) {
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const { renewals, renewedNames, renewedServices, taxes, taxInclusive, totals } = cart;
   const promotion = Result.getOrUndefined(cart.promotion);
   const around = { domains: Array.getSuccesses(cart.domains), promotion };
@@ -374,6 +379,11 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   const credit =
     seesCredit && buyer.id !== null ? yield* ofAccount(buyer.id)(Invoices.creditAtOnce(totals.total)) : Amount.zero;
   const left = Amount.subtract(totals.total, credit);
+  const found = { products: Array.getSuccesses(cart.products), domains: Array.getSuccesses(cart.domains) };
+  const exempt = WithdrawalRights.exemptIn(settings, {
+    products: Array.flatMap(found.products, (item) => Array.map([item, ...item.addons], Struct.get("product"))),
+    domains: Array.map(found.domains, ({ item }) => item.name),
+  });
   return {
     currency,
     taxedIn: null,
@@ -440,5 +450,17 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     year: yearOf(entries, cart, buyer, today),
     // What the credit pays needs no way to pay.
     ways: credit > 0 && credit === totals.total ? [] : yield* Payments.seen(yield* Payments.forOrder(buyer, left)),
+    withdrawal: WithdrawalRights.noticeOf(
+      rule,
+      yield* Orders.wantedIn({
+        ...found,
+        renewed: renewals.length + renewedNames.length + renewedServices.length,
+        total: totals.total,
+      }),
+      Array.dedupe([
+        ...Array.map(exempt.products, ({ name }) => buyer.wording.translate(name)),
+        ...Array.map(exempt.domains, buyer.wording.format.host),
+      ]),
+    ),
   } satisfies CartQuote;
 });

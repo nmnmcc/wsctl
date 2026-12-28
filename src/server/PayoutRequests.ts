@@ -9,6 +9,7 @@ import {
   endingOf,
   type OwnPayoutRequest,
   type OwnPayouts,
+  type PayoutAccount,
   type PayoutOffer,
   type PayoutOutcome,
   type PayoutPayment,
@@ -77,6 +78,18 @@ export const own = Effect.fn("PayoutRequests.own")(function* (source: PayoutSour
   } satisfies OwnPayouts;
 });
 
+/** Writes down what is to be sent. Credit is taken at once. */
+const enter = Effect.fnUntraced(function* (source: PayoutSource, amount: Amount.Amount, account: PayoutAccount) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  yield* writer.insert(tables.payoutRequests).values({ customerId: customer.id, source, amount, account });
+  yield* writer.update(tables.customers).set({ payoutAccount: account }).where(eq(tables.customers.id, customer.id));
+  if (source === "credit") yield* Ledger.grant(Amount.negate(amount), { _tag: "PayoutRequested" });
+  const about = { amount: yield* accountMoney(amount), account: endingOf(account) };
+  yield* mailCustomer(customer.id, { _tag: "PayoutRequested", ...about });
+  yield* auditAccount({ _tag: "PayoutRequested", kind: source, ...about });
+});
+
 /**
  * Asks for money of the account to be sent to a bank. Credit is taken at
  * once, so that nothing else can be paid with it, and commission cannot be
@@ -86,7 +99,6 @@ export const request = Effect.fn("PayoutRequests.request")(function* (
   source: PayoutSource,
   { account: named, amount }: PayoutWish,
 ) {
-  const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* Limits.allow(["payout", customer.id], { limit: 10, window: "1 hour" });
   const limit = yield* limits[source];
@@ -97,13 +109,14 @@ export const request = Effect.fn("PayoutRequests.request")(function* (
   if (amount > limit.available) {
     return yield* Ledger.refuse(source === "credit" ? "amount_exceeds_credit" : "payout_exceeds_commission");
   }
-  yield* writer.insert(tables.payoutRequests).values({ customerId: customer.id, source, amount, account });
-  yield* writer.update(tables.customers).set({ payoutAccount: account }).where(eq(tables.customers.id, customer.id));
-  if (source === "credit") yield* Ledger.grant(Amount.negate(amount), { _tag: "PayoutRequested" });
-  const about = { amount: yield* accountMoney(amount), account: endingOf(account) };
-  yield* mailCustomer(customer.id, { _tag: "PayoutRequested", ...about });
-  return yield* auditAccount({ _tag: "PayoutRequested", kind: source, ...about });
+  return yield* enter(source, amount, account);
 });
+
+/**
+ * Has credit go to the bank account of a customer who has a right to that, whether or not the operator sends credit
+ * otherwise.
+ */
+export const owe = (amount: Amount.Amount, account: PayoutAccount) => enter("credit", amount, account);
 
 /** Ends the waiting of a request of the account. What was taken from the credit for it comes back, unless it was paid. */
 const close = Effect.fnUntraced(function* (

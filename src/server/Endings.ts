@@ -98,26 +98,26 @@ export const request = Effect.fn("Endings.request")(function* (
   );
 });
 
-/** Has a service end on a day because staff want that, or on another one than was asked for before. */
-export const decide = Effect.fn("Endings.decide")(function* (
-  id: ServiceId,
-  { cause, endsOn, isMailed, isRefunded, reason, stopDomain }: ServiceEnding,
+/** Writes down how a service ends, also if it was to end in another way before. */
+const note = Effect.fnUntraced(function* (
+  service: Services.Service,
+  values: Pick<typeof cancelRequests.$inferSelect, "cause" | "endsOn" | "isMailed" | "isRefunded" | "reason">,
+  {
+    mail = null,
+    stopDomain = false,
+  }: Partial<Pick<ServiceEnding, "stopDomain">> & {
+    readonly mail?: Parameters<typeof end>[3];
+  } = {},
 ) {
   const writer = yield* Writer;
   const askedBy = columns(yield* Actor).actor;
-  const { today } = yield* Office;
-  if (endsOn < today) return yield* Ledger.refuse("end_too_early");
-  const service = yield* liveOf(id);
-  const values = { cause, endsOn, isMailed, isRefunded, reason };
-  // Of what ends at once they hear when it has, unless they have asked for it.
-  const news = cause === "wish" ? "CancellationReceived" : endsOn > today ? "ServiceEnding" : null;
   return yield* end(
     service,
-    { endsOn, stopDomain },
+    { endsOn: values.endsOn, stopDomain },
     first(
       writer
         .insert(cancelRequests)
-        .values({ serviceId: id, askedBy, ...values })
+        .values({ serviceId: service.id, askedBy, ...values })
         .onConflictDoUpdate({
           target: cancelRequests.serviceId,
           targetWhere: sql`not ${cancelRequests.done}`,
@@ -125,8 +125,36 @@ export const decide = Effect.fn("Endings.decide")(function* (
         })
         .returning({ id: cancelRequests.id }),
     ),
-    isMailed ? news : null,
+    mail,
   );
+});
+
+/** Has a service end on a day because staff want that, or on another one than was asked for before. */
+export const decide = Effect.fn("Endings.decide")(function* (
+  id: ServiceId,
+  { cause, endsOn, isMailed, isRefunded, reason, stopDomain }: ServiceEnding,
+) {
+  const { today } = yield* Office;
+  if (endsOn < today) return yield* Ledger.refuse("end_too_early");
+  // Of what ends at once they hear when it has, unless they have asked for it.
+  const news = cause === "wish" ? "CancellationReceived" : endsOn > today ? "ServiceEnding" : null;
+  return yield* note(
+    yield* liveOf(id),
+    { cause, endsOn, isMailed, isRefunded, reason },
+    { stopDomain, mail: isMailed ? news : null },
+  );
+});
+
+/** Has a service end at once, as its customer has withdrawn from the contract about it. What goes back is settled before. */
+export const withdrawn = Effect.fn("Endings.withdrawn")(function* (id: ServiceId) {
+  const { today } = yield* Office;
+  yield* note(yield* liveOf(id), {
+    cause: "contract_withdrawn",
+    endsOn: today,
+    isMailed: false,
+    isRefunded: false,
+    reason: "",
+  });
 });
 
 /** Lets a service go on that was to end. Customers take back what they have asked for, and staff anything. */

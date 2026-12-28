@@ -14,14 +14,15 @@ import { audit, first, Office, officeWording } from "./Operation.ts";
 
 const isAbout = (id: DomainId) => eq(sql`${todos.about} ->> 'id'`, id);
 
-/** Leaves work on a domain to the staff, unless they know of it already. */
-export const leave = Effect.fn("DomainWork.leave")(function* (
+/** Leaves something about a domain to the staff in words. */
+const enter = Effect.fnUntraced(function* (
   domain: { readonly id: DomainId; readonly name: HostName },
-  work: HandWork,
+  what: string,
+  work: HandWork | null,
 ) {
   const writer = yield* Writer;
-  const { format, messages } = yield* officeWording;
-  const title = `${messages.vocabulary.task[work]}: ${format.host(domain.name)}`;
+  const { format } = yield* officeWording;
+  const title = `${what}: ${format.host(domain.name)}`;
   const about: Related = { _tag: "Domain", id: domain.id };
   const made = yield* first(
     writer.insert(todos).values({ title, text: "", about, work }).onConflictDoNothing().returning({ id: todos.id }),
@@ -29,6 +30,27 @@ export const leave = Effect.fn("DomainWork.leave")(function* (
   if (made === undefined) return;
   yield* mailStaff({ _tag: "StaffTodo", todoId: made.id });
   yield* audit({ _tag: "TodoAdded", todoId: made.id, todo: title, about });
+});
+
+/** Leaves work on a domain to the staff, unless they know of it already. */
+export const leave = Effect.fn("DomainWork.leave")(function* (
+  domain: { readonly id: DomainId; readonly name: HostName },
+  work: HandWork,
+) {
+  const { messages } = yield* officeWording;
+  yield* enter(domain, messages.vocabulary.task[work], work);
+});
+
+/**
+ * Leaves it to the staff to give a domain back whose customer has withdrawn from the contract about it, as registries have
+ * rules of their own for that.
+ */
+export const leaveReturn = Effect.fn("DomainWork.leaveReturn")(function* (domain: {
+  readonly id: DomainId;
+  readonly name: HostName;
+}) {
+  const { messages } = yield* officeWording;
+  yield* enter(domain, messages.handWork.returnDomain, null);
 });
 
 /** What the staff were left with about a domain, and have not done yet. */

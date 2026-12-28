@@ -94,6 +94,8 @@ export const SiteView = Schema.Struct({
       remembersFor: Schema.Int,
     }),
   ),
+  /** Whether private customers in some country can withdraw from a contract. */
+  withdrawals: Schema.Boolean,
   /** Whether customers can cancel services. */
   cancellation: Schema.Boolean,
   /** Whether customers can renew services before they are invoiced. */

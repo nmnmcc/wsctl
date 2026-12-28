@@ -168,6 +168,7 @@ const setup: ReadonlyArray<SetupGroup> = [
     group: "delivery",
     places: [
       rules("services", "play"),
+      rules("withdrawal", "undo"),
       rules("domains", "domain"),
       rules("automation", "schedule"),
       place("TaskLists", StaffRoute.TaskLists, "check"),

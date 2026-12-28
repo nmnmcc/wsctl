@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Consequences } from "../Consequences.ts";
+import { MadeWithdrawal, NotedParts, NotedStatement, OrderWithdrawalView } from "../ContractWithdrawals.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { OrderId } from "../Ids.ts";
 import {
@@ -62,6 +63,24 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
     HttpApiEndpoint.post("refuse", "/orders/:id/refusal", {
       params,
       payload: Refusal,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "orders.change"),
+    /** What its customer can withdraw from as a private one, and what goes back for the parts that are meant. */
+    HttpApiEndpoint.get("withdrawal", "/orders/:id/withdrawal", {
+      params,
+      query: NotedParts,
+      success: OrderWithdrawalView,
+      error,
+    }),
+    /**
+     * Writes down a withdrawal that has reached staff in another way than on the pages, such as a letter. The same follows
+     * from it. Staff judge whether it came in time. As money goes back and what runs is deleted, it needs `billing.refunds`
+     * and `services.commands` too.
+     */
+    HttpApiEndpoint.post("noteWithdrawal", "/orders/:id/withdrawal", {
+      params,
+      payload: NotedStatement,
+      success: MadeWithdrawal,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
     /** Has the order wait for staff again. What was withdrawn with it is invoiced again if it is not paid. */

@@ -324,6 +324,10 @@ export const CustomerRoute = Route.union({
     search: { edit: Schema.optionalKey(Schema.Literals(["notes", "share"])), payment: Schema.optional(OrderPayment) },
   }),
 
+  /** Where private customers read of their right to withdraw from a contract, and what they can withdraw from. */
+  Withdrawals: Route.make("/withdrawals"),
+  Withdrawal: Route.make("/orders/:id/withdrawal", { params: { id: OrderId } }),
+
   Invoices: Route.make("/invoices", { search: OwnInvoiceFilter.fields }),
   /** Whoever comes back from a payment processor and has not paid learns why. */
   Invoice: Route.make("/invoices/:id", {
@@ -418,6 +422,7 @@ const open: ReadonlyArray<Name> = [
   "Domains",
   "Referral",
   "Checkout",
+  "Withdrawals",
   "SignIn",
   "Register",
   "SignInWith",

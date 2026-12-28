@@ -47,7 +47,6 @@ import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
-import * as Newcomers from "./Newcomers.ts";
 import {
   Account,
   accountMoney,
@@ -83,6 +82,7 @@ import { otherHolder } from "./SharedAccounts.ts";
 import * as SshKeys from "./SshKeys.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 export type Service = typeof tables.services.$inferSelect;
 
@@ -220,41 +220,43 @@ export const notSuspended = {
 /** What the record of a service says of its end once it goes on, or is to be set up again. Its account is deleted no more. */
 const notEnded = { terminatedOn: null, keptUntil: null } satisfies Values;
 
+/** Puts the time of a service off by the days since it stood still, until today or an earlier day. */
+const postpone = Effect.fnUntraced(function* (
+  { completesOn, id, nextDue, nextInvoice, registeredOn }: Service,
+  since: CalendarDate.CalendarDate,
+  until: CalendarDate.CalendarDate | null = null,
+) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const days = CalendarDate.daysUntil(CalendarDate.max(since, registeredOn), CalendarDate.min(until ?? today, today));
+  if (Predicate.isNull(nextDue) || days <= 0) return;
+  const due = CalendarDate.addDays(nextDue, days);
+  const { cancelRequests } = tables;
+  // What was to end with the time that is paid for still does.
+  yield* writer
+    .update(cancelRequests)
+    .set({ endsOn: due })
+    .where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false), eq(cancelRequests.endsOn, nextDue)));
+  yield* PlannedChanges.delay(id, days);
+  yield* writer
+    .update(tables.services)
+    .set({
+      nextDue: due,
+      nextInvoice: nextInvoice === null ? null : CalendarDate.addDays(nextInvoice, days),
+      completesOn: completesOn === null ? null : CalendarDate.addDays(completesOn, days),
+      anchorDay: CalendarDate.dayOfMonth(due),
+    })
+    .where(eq(tables.services.id, id));
+});
+
 /**
  * Moves all days of a service and its add-ons on by as long as its time stood still. An add-on and its service can both
  * stand still. What they share of that counts once, when the last of the two goes on.
  */
 const resumeTime = Effect.fnUntraced(function* (service: Service, since: CalendarDate.CalendarDate) {
-  const writer = yield* Writer;
-  const { today } = yield* Office;
   const parent = Predicate.isNull(service.parentId) ? null : yield* serviceFrom(service.parentId);
-  const postpone = ({ completesOn, id, nextDue, nextInvoice, registeredOn }: Service, until: typeof since | null) => {
-    const days = CalendarDate.daysUntil(CalendarDate.max(since, registeredOn), CalendarDate.min(until ?? today, today));
-    if (Predicate.isNull(nextDue) || days <= 0) return Effect.void;
-    const due = CalendarDate.addDays(nextDue, days);
-    const { cancelRequests } = tables;
-    // What was to end with the time that is paid for still does.
-    const isLast = and(
-      eq(cancelRequests.serviceId, id),
-      eq(cancelRequests.done, false),
-      eq(cancelRequests.endsOn, nextDue),
-    );
-    return Effect.all([
-      writer.update(cancelRequests).set({ endsOn: due }).where(isLast),
-      PlannedChanges.delay(id, days),
-      writer
-        .update(tables.services)
-        .set({
-          nextDue: due,
-          nextInvoice: nextInvoice === null ? null : CalendarDate.addDays(nextInvoice, days),
-          completesOn: completesOn === null ? null : CalendarDate.addDays(completesOn, days),
-          anchorDay: CalendarDate.dayOfMonth(due),
-        })
-        .where(eq(tables.services.id, id)),
-    ]);
-  };
-  yield* postpone(service, parent?.billingPausedOn ?? null);
-  yield* Effect.forEach(yield* addonsOf(service.id), (addon) => postpone(addon, addon.billingPausedOn), {
+  yield* postpone(service, since, parent?.billingPausedOn ?? null);
+  yield* Effect.forEach(yield* addonsOf(service.id), (addon) => postpone(addon, since, addon.billingPausedOn), {
     discard: true,
   });
 });
@@ -272,9 +274,10 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
         ? { suspendedOn: sql`coalesce(${services.suspendedOn}, ${today}::date)` }
         : notSuspended;
   const ofEnd = values.status !== undefined && isOpenService(values.status) ? notEnded : {};
+  const isFirst = values.status !== undefined && isLiveService(values.status) && before?.begunOn === null;
   // A package that was chosen in place of that of one product says nothing of another.
   const ofPlan = values.productId === undefined || values.productId === before?.productId ? {} : { packageName: null };
-  const next = { ...ofPlan, ...values, ...ofSuspension, ...ofEnd };
+  const next = { ...ofPlan, ...values, ...ofSuspension, ...ofEnd, ...(isFirst ? { begunOn: today } : {}) };
   // Its time goes on from where it stood still.
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);
@@ -287,6 +290,13 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   // No renewal comes any more that could bring another plan.
   if (!goesOn || values.nextInvoice === null) yield* PlannedChanges.giveUp(id);
   if (before !== undefined) yield* Metering.follow(id, before);
+});
+
+/** Moves the time that is paid for of a service that had to wait, so that its customer gets all of it. */
+export const beginLate = Effect.fn("Services.beginLate")(function* (id: ServiceId) {
+  const service = yield* serviceFrom(id);
+  const { nextDue, registeredOn } = service;
+  if (Predicate.isNotNull(nextDue) && nextDue > registeredOn) yield* postpone(service, registeredOn);
 });
 
 type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
@@ -359,7 +369,7 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
   if (
     service.status === "pending" &&
     (service.setup ?? product?.setup) === "payment" &&
-    !(yield* Newcomers.awaitsStaff(service.orderId))
+    !(yield* WithdrawalRights.isWaiting(service.orderId))
   ) {
     yield* provision(id, service.isWelcomed ? "create" : "createSilently");
   }
@@ -726,7 +736,7 @@ export const ended = Effect.fn("Services.ended")(function* (
       .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
       .returning({ cause: cancelRequests.cause })
   );
-  const isWished = Array.some(closed, ({ cause }) => cause === "wish");
+  const isWished = Array.some(closed, ({ cause }) => cause === "wish" || cause === "contract_withdrawn");
   const status = isWished || service.status === "pending" ? "cancelled" : "terminated";
   // What never ran has no day on which it stopped.
   yield* update(service.id, {
@@ -735,6 +745,9 @@ export const ended = Effect.fn("Services.ended")(function* (
     keptUntil,
   });
   yield* release(service);
+  // Whoever has withdrawn and had not asked for it to begin owes nothing for what they used.
+  const isFree = Array.some(closed, ({ cause }) => cause === "contract_withdrawn");
+  if (isFree && (yield* WithdrawalRights.isWaived(service.orderId))) yield* Metering.waive(service.id);
   if (service.status === "pending") yield* Stock.giveBack([service]);
   yield* endAddons(service);
 });

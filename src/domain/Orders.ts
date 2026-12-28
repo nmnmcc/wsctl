@@ -5,6 +5,7 @@ import { FirstAccount } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
+import { OrderWithdrawalView } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { Doer } from "./History.ts";
@@ -45,6 +46,7 @@ import {
   OwnOrderStatus,
   RefusalReason,
   ServiceStatus,
+  Withdrawable,
 } from "./Vocabulary.ts";
 
 export const Placement = Schema.Struct({
@@ -64,6 +66,13 @@ export const Placement = Schema.Struct({
   referrer: Schema.NullOr(Line),
   /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */
   total: Schema.optionalKey(Amount),
+  /**
+   * Whether private customers who can withdraw from the contract ask for it to begin before the time for that is over.
+   * They pay then for what they have had until they withdraw, and cannot withdraw any more from what was carried out in
+   * full. Without it, nothing begins before that time is over, and an order that cannot wait is refused, such as a
+   * renewal.
+   */
+  beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   /** Who is to pay it, if that is somebody else. What it costs stays as it is until the last day of their link. */
   payer: Schema.optionalKey(OtherPayer),
 });
@@ -90,7 +99,7 @@ export type OrderToQuote = typeof OrderToQuote.Type;
 /** What a customer renews where it stands, without a cart. */
 export const RenewalOrder = Schema.Struct({
   ...Struct.pick(Cart.fields, ["renewals", "renewedServices"]),
-  total: Placement.fields.total,
+  ...Struct.pick(Placement.fields, ["total", "beginsAtOnce"]),
 });
 export type RenewalOrder = typeof RenewalOrder.Type;
 
@@ -216,7 +225,12 @@ const order = {
 const OwnInvoiceOfOrder = Schema.Struct({ ...InvoiceName.fields, awaits: Schema.NullOr(MoneyOnItsWay) });
 
 /** A service as it was ordered, which stays so in its order whatever becomes of it. */
-export const OrderedAs = Schema.Struct({ ...Named.fields, cycle: Cycle });
+export const OrderedAs = Schema.Struct({
+  ...Named.fields,
+  cycle: Cycle,
+  /** For how long its customer can withdraw from the contract about it. */
+  withdrawable: Withdrawable,
+});
 export type OrderedAs = typeof OrderedAs.Type;
 
 /** What something in an order is, without what it is for. */
@@ -477,6 +491,8 @@ export const StaffOrderView = Schema.Struct({
   state: OrderState,
   /** Nothing, as long as it waits for that. */
   acceptedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** The right of a private customer to withdraw from it, if one came with it. */
+  withdrawal: Schema.NullOr(Schema.Struct(Struct.pick(OrderWithdrawalView.fields, ["until", "isOver", "begins"]))),
   /** The day until which its invoice has to be paid. Nothing, if nothing has to be paid. */
   dueOn: Schema.NullOr(CalendarDate),
   /** The next day on which something in it is to be paid for again. */

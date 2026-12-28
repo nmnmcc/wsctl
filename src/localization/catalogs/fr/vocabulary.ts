@@ -321,6 +321,12 @@ export const vocabulary: Messages["vocabulary"] = {
     mistake: "Commandé par erreur",
     discontinued: "Plus proposé",
     other: "Autre",
+    contract_withdrawn: "Rétractation du contrat",
+  },
+  withdrawable: {
+    throughout: "Pendant tout le délai de rétractation",
+    until_done: "Jusqu’à l’exécution complète",
+    never: "Aucun droit de rétractation",
   },
   queueKind: {
     Ticket: "Demande",
@@ -599,6 +605,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_last_day: "Rappels du dernier jour envoyés",
     end: "Services résiliés arrêtés",
     last_day: "Services arrêtés à leur dernier jour",
+    begin: "Commandes commencées après le délai de rétractation",
     remind_kept: "Annonces de suppression de données envoyées",
     announce_deletion: "Suppressions de services annoncées",
     delete_kept: "Données de sites arrêtés supprimées",
@@ -686,6 +693,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "Envoyer les rapports au serveur SFTP",
     handOver: "Transmettre le travail d’un membre de l’équipe",
     compensate: "Accorder un crédit après un incident réseau",
+    reimburse: "Rembourser après une rétractation",
     renewForOther: "Renouveler un domaine pour quelqu’un d’autre",
     push: "Afficher une notification dans un navigateur",
     daily: "Travaux quotidiens",

@@ -97,6 +97,7 @@ import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as Whois from "./Whois.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Who looks at the store, and how. */
@@ -961,7 +962,19 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
     ? TaxIdStates.ofStranger(stranger, finding)
     : ofAccount(customerId)(TaxIdStates.ofPayer);
   const renewals = yield* Renewals.quoted(cart, buyer);
-  const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit);
+  const { settings } = yield* Office;
+  const { read } = yield* Database;
+  const who =
+    customerId === null
+      ? { ...stranger, company: "" }
+      : yield* asked(
+          read.query.customers.findFirst({
+            where: { id: customerId },
+            columns: { address: true, company: true, taxId: true },
+          }),
+        );
+  const rule = WithdrawalRights.ruleOf(settings, who);
+  const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
   yield* noteRefusal(quoted.promotion);
   return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
 });

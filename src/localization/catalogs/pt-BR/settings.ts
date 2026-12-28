@@ -13,6 +13,7 @@ export const settings: Messages["settings"] = {
     numbers: "Números dos documentos",
     currencies: "Moedas",
     services: "Pedidos e serviços",
+    withdrawal: "Direito de arrependimento",
     domains: "Domínios",
     taxes: "Impostos",
     accounts: "Contas",
@@ -174,6 +175,14 @@ export const settings: Messages["settings"] = {
       help: "Dias entre o e-mail e a mudança",
     },
     cancellation: { label: "Cancelamento pelos clientes" },
+    withdrawals: {
+      label: "Desistência de pessoas físicas",
+      help: "Clientes desses países sem empresa nem número fiscal",
+    },
+    withdrawalOfDomains: {
+      label: "Desistência de domínios",
+      help: "Registro, transferência ou renovação de um domínio",
+    },
     keepEndedFor: { label: "Manter os dados de sites encerrados" },
     keepSnapshotsFor: { label: "Manter um snapshot antes da reinstalação" },
     panelLinks: { label: "Links no cPanel" },

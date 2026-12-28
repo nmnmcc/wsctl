@@ -52,6 +52,16 @@ export const view = Effect.fn("UsagePrices.view")(function* (id: ProductId) {
   });
 });
 
+/** Whether any of some products costs something by use. */
+export const areMetered = Effect.fn("UsagePrices.areMetered")(function* (ids: ReadonlyArray<ProductId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.usageTerms.findFirst({
+    where: { productId: { in: [...ids] } },
+    columns: { productId: true },
+  });
+  return found !== undefined;
+});
+
 /**
  * Sets what a product costs by use. What is counted already keeps its prices
  * until the month is over.

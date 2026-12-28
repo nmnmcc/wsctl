@@ -170,6 +170,7 @@ export const logs = {
       announce_deletion: "Announce the termination of a service",
       end: "End cancelled services",
       last_day: "End services on their last day",
+      begin: "Start orders after the withdrawal period",
       remind_kept: "Announce the deletion of kept data",
       delete_kept: "Delete the data of ended websites",
       resume: "Resume suspended services on their day",

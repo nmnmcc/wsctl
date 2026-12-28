@@ -7,7 +7,7 @@ import type { Consequence } from "#domain/Consequences";
 import { restOf } from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
 import type { DomainExtraId, DomainId, OrderId, ServiceId } from "#domain/Ids";
-import type { Refusal } from "#domain/Orders";
+import type { Refusal, WithdrawnStatus } from "#domain/Orders";
 import { isLiveService, isOpenService, type RefusalReason, type ServiceStatus } from "#domain/Vocabulary";
 
 import { foretold } from "./Consequences.ts";
@@ -59,6 +59,51 @@ interface Withdrawal extends Pick<Refusal, "endsRunning"> {
   readonly reason?: RefusalReason;
 }
 
+/** Has those of some services never run that are not set up yet. Answers which these are. */
+export const dropServices = Effect.fn("Withdrawals.dropServices")(function* (
+  ids: ReadonlyArray<ServiceId>,
+  status: WithdrawnStatus,
+) {
+  const writer = yield* Writer;
+  const { services } = tables;
+  const ended = yield* writer
+    .update(services)
+    .set({ status })
+    .where(and(inArray(services.id, [...ids]), eq(services.status, "pending")))
+    .returning({
+      id: services.id,
+      productId: services.productId,
+      quantity: services.quantity,
+      serverId: services.serverId,
+    });
+  yield* Failures.settleSetup(Array.map(ended, Struct.get("id")));
+  yield* Effect.forEach(ended, Services.endAddons, { discard: true });
+  yield* Stock.giveBack(ended);
+  // An attempt to set it up may have left something at its server.
+  yield* Effect.forEach(
+    Array.filter(ended, ({ serverId }) => Predicate.isNotNull(serverId)),
+    ({ id }) => provision(id, "terminateWithdrawn"),
+    { discard: true },
+  );
+  return ended;
+});
+
+/** The same for domains that no registrar was told to get. */
+export const dropDomains = Effect.fn("Withdrawals.dropDomains")(function* (
+  ids: ReadonlyArray<DomainId>,
+  status: WithdrawnStatus,
+) {
+  const writer = yield* Writer;
+  const { domains } = tables;
+  const unregistered = yield* writer
+    .update(domains)
+    .set({ status })
+    .where(and(inArray(domains.id, [...ids]), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
+    .returning({ id: domains.id });
+  yield* Effect.forEach(unregistered, ({ id }) => Domains.endExtras(id), { discard: true });
+  return unregistered;
+});
+
 /**
  * Withdraws an order: whatever was not set up yet, and what is unpaid for it.
  * What runs already goes on and is owed for, unless it shall be deleted. So
@@ -69,37 +114,15 @@ interface Withdrawal extends Pick<Refusal, "endsRunning"> {
 export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (id: OrderId, { endsRunning, reason }: Withdrawal) {
   const status = reason === "fraud" ? "fraud" : "cancelled";
   const writer = yield* Writer;
-  const { orders, services, domains } = tables;
+  const { orders } = tables;
   const order = yield* asked(find(id));
   if (isWithdrawn(order)) return yield* Ledger.refuse("order_not_pending");
   yield* writer.update(orders).set({ status, labelId: null }).where(eq(orders.id, id));
-  const ended = yield* writer
-    .update(services)
-    .set({ status })
-    .where(and(eq(services.orderId, id), eq(services.status, "pending")))
-    .returning({
-      id: services.id,
-      productId: services.productId,
-      quantity: services.quantity,
-      serverId: services.serverId,
-    });
-  yield* Failures.settleSetup(Array.map(ended, Struct.get("id")));
-  yield* Effect.forEach(ended, Services.endAddons, { discard: true });
-  // An attempt to set it up may have left something at its server.
-  const begun = Array.filter(ended, ({ serverId }) => Predicate.isNotNull(serverId));
-  const unregistered = yield* writer
-    .update(domains)
-    .set({ status })
-    .where(and(eq(domains.orderId, id), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
-    .returning({ id: domains.id });
-  yield* Effect.forEach(unregistered, (domain) => Domains.endExtras(domain.id), { discard: true });
-  yield* Stock.giveBack(ended);
+  const ended = yield* dropServices(Array.map(order.services, Struct.get("id")), status);
+  const unregistered = yield* dropDomains(Array.map(order.domains, Struct.get("id")), status);
   const running = Array.map(Array.filter(order.services, isRunning), Struct.get("id"));
-  yield* Effect.forEach(
-    [...Array.map(begun, Struct.get("id")), ...(endsRunning ? running : [])],
-    (service) => provision(service, "terminateWithdrawn"),
-    { discard: true },
-  );
+  if (endsRunning)
+    yield* Effect.forEach(running, (service) => provision(service, "terminateWithdrawn"), { discard: true });
   const gone: Part = {
     services: new Set([...Array.map(ended, Struct.get("id")), ...(endsRunning ? running : [])]),
     domains: new Set(Array.map(unregistered, Struct.get("id"))),

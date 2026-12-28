@@ -212,7 +212,7 @@ export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
 export type CampaignForm = typeof CampaignForm.Type;
 
 /** The forms that can be in front of an order. */
-export const OrderForm = Schema.Literals(["accept", "refuse", "label", "affiliate"]);
+export const OrderForm = Schema.Literals(["accept", "refuse", "withdrawal", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
 
 /** The forms in front of the list of orders: those of the one that is open, the labels, and those for all that are chosen. */

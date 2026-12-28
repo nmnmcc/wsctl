@@ -161,6 +161,22 @@ export const sales: StaffTexts["sales"] = {
     status: "Statut",
   },
   order: {
+    withdrawal: {
+      title: "Droit de rétractation",
+      record: "Enregistrer une rétractation",
+      informedOn: "Envoyée le",
+      until: "Possible jusqu’au",
+      over: "Expiré",
+      begins: "Début",
+      asked: "Début immédiat demandé",
+      askedHint: "Avec un droit de rétractation ; sinon, une rétractation est remboursée intégralement",
+      beginnings: {
+        asked: "Immédiat, sur demande",
+        later: "Après le délai de rétractation",
+        waited: "Après le délai de rétractation",
+        unasked: "Immédiat, sans demande",
+      },
+    },
     source: "Origine",
     title: (number: string) => `Commande ${number}`,
     accept: "Accepter la commande",

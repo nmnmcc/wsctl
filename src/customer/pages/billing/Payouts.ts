@@ -4,6 +4,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { AccountInputs, blankAccount } from "#components/BankAccount";
 import { type Effect, Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -70,8 +71,6 @@ const PayoutForm = Form.about("PayoutForm", PayoutSource, {
   args: (wanted, source) => ({ source, wanted }),
 });
 
-const blank: typeof PayoutAccount.Encoded = { holder: "", number: "", bank: "", bic: "" };
-
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 const Events = UiSchema.TaggedEnum({ Requested: {} });
 
@@ -112,7 +111,7 @@ export const Payout = Html.component({
       return PayoutForm(h, {
         props: {
           subject: source,
-          initial: { amount: available.amount, way: first, account: first === "other" ? blank : null },
+          initial: { amount: available.amount, way: first, account: first === "other" ? blankAccount : null },
         },
         onEmit: { Sent: () => Message.Sent() },
         view: (form) => {
@@ -154,24 +153,11 @@ export const Payout = Html.component({
                   path: "way",
                   value: wanted.way,
                   // The bank account is asked for only as long as it is needed.
-                  set: (way) => ({ ...wanted, way, account: way === "other" ? (account ?? blank) : null }),
+                  set: (way) => ({ ...wanted, way, account: way === "other" ? (account ?? blankAccount) : null }),
                 },
                 { label: own.to, options: ways },
               ),
-            account !== null &&
-              h.div
-                .key("account")
-                .class("stack")
-                .children(
-                  fields.text(Form.at({ path, set, value: account }, "holder"), {
-                    label: messages.document.transfer.holder,
-                  }),
-                  fields.text(Form.at({ path, set, value: account }, "number"), { label: own.number }),
-                  fields.text(Form.at({ path, set, value: account }, "bic"), { label: "BIC" }),
-                  fields.text(Form.at({ path, set, value: account }, "bank"), {
-                    label: messages.document.transfer.bank,
-                  }),
-                ),
+            account !== null && AccountInputs(h, words, fields, { path, set, value: account }),
             Effects(h, words, effects),
             fields.finish(amount > 0 ? own.submit(money(amount)) : own.payOut, back),
           );

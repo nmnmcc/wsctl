@@ -1,6 +1,7 @@
 import { naming } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
+import { withdrawal } from "./withdrawal.ts";
 
 export const document: Messages["document"] = {
   // “發票” is in some places only what the tax authority has numbered.
@@ -83,6 +84,7 @@ export const document: Messages["document"] = {
     holder: "收款人",
     iban: "IBAN",
     account: "帳號",
+    number: "IBAN 或帳號",
     bank: "銀行",
     reference: "轉帳備註",
   },
@@ -100,4 +102,5 @@ export const document: Messages["document"] = {
     given: "已提供",
     missing: "尚未提供",
   },
+  withdrawal,
 };

@@ -1,6 +1,7 @@
 import { naming } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
+import { withdrawal } from "./withdrawal.ts";
 
 export const document: Messages["document"] = {
   invoice: "請求書",
@@ -81,6 +82,7 @@ export const document: Messages["document"] = {
     holder: "口座名義",
     iban: "IBAN",
     account: "口座番号",
+    number: "IBAN または口座番号",
     bank: "銀行",
     reference: "振込時の記載事項",
   },
@@ -98,4 +100,5 @@ export const document: Messages["document"] = {
     given: "入力済み",
     missing: "未入力",
   },
+  withdrawal,
 };

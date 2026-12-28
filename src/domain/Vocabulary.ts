@@ -219,9 +219,31 @@ export type QueueKind = typeof QueueKind.Type;
 export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
 export type CancelKind = typeof CancelKind.Type;
 
-/** Why a service ends: its customer wants that, it was not paid, it was misused or ordered by mistake, or it is not offered any more. */
-export const EndCause = Schema.Literals(["wish", "unpaid", "abuse", "mistake", "discontinued", "other"]);
+/**
+ * Why a service ends: its customer wants that, it was not paid, it was misused or ordered by mistake, it is not offered
+ * any more, or its customer has withdrawn from the contract.
+ */
+export const EndCause = Schema.Literals([
+  "wish",
+  "unpaid",
+  "abuse",
+  "mistake",
+  "discontinued",
+  "other",
+  "contract_withdrawn",
+]);
 export type EndCause = typeof EndCause.Type;
+
+/** The causes that staff can give. A withdrawal is written down as that, and has the service end by itself. */
+export const ChosenEndCause = EndCause.pick(["wish", "unpaid", "abuse", "mistake", "discontinued", "other"]);
+export type ChosenEndCause = typeof ChosenEndCause.Type;
+
+/**
+ * For how long a private customer can withdraw from a contract about something, within the days that the operator grants:
+ * as long as these last, until it was carried out, or not at all, as the law gives no right for it.
+ */
+export const Withdrawable = Schema.Literals(["throughout", "until_done", "never"]);
+export type Withdrawable = typeof Withdrawable.Type;
 
 /**
  * Why staff cancel an order: the company cannot provide it, its customer does not want it any more, it was ordered twice,

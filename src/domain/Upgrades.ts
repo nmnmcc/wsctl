@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
+import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { OptionId, OptionValueId, OrderId, ProductId, TraitId } from "./Ids.ts";
 import { UsageOffer } from "./Metering.ts";
@@ -22,6 +23,17 @@ export const ServiceChange = Schema.Struct({
   choices: Choices,
 });
 export type ServiceChange = typeof ServiceChange.Type;
+
+/** The same as its customer orders it. */
+export const OwnServiceChange = Schema.Struct({
+  ...ServiceChange.fields,
+  /**
+   * Whether private customers who can withdraw from the contract ask for the change to be made before the time for that is
+   * over. A change that costs something is made as soon as it is paid, so it is refused without this.
+   */
+  beginsAtOnce: Schema.optionalKey(Schema.Boolean),
+});
+export type OwnServiceChange = typeof OwnServiceChange.Type;
 
 /** The same by staff, who also decide when it is made. */
 export const StaffServiceChange = Schema.Struct({ ...ServiceChange.fields, starts: ChangeStart });
@@ -126,6 +138,8 @@ export const ChangeQuote = Schema.Struct({
   period: Schema.NullOr(Period),
   /** What it costs from then on by how much of it is used, on top of the price. */
   usage: Schema.Array(UsageOffer),
+  /** What a private customer is told of the right to withdraw from it, if there is one. */
+  withdrawal: Schema.NullOr(CartWithdrawal),
 });
 export type ChangeQuote = typeof ChangeQuote.Type;
 

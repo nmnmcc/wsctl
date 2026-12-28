@@ -38,6 +38,8 @@ export const titles = {
   Service: "Service",
   Orders: "Orders",
   Order: "Order",
+  Withdrawals: "Right of withdrawal",
+  Withdrawal: "Withdraw from contract",
   Projects: "Projects",
   Project: "Project",
   Renewals: "Renewals",

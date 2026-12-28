@@ -36,6 +36,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
 import { beginningOf } from "../entrance/Opening.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { begunOf } from "./Begun.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import type { Line } from "./Lines.ts";
@@ -356,6 +357,9 @@ export const RenewNames = Html.component({
                 WaysPart(h, words, fields, order, paidBy),
               ),
               card(
+                WithdrawalPart(h, words, texts, priced.quote.withdrawal, (box) =>
+                  fields.checkbox(Form.at(order, "beginsAtOnce"), box),
+                ),
                 Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                 ...sending(form.submission),
               ),
@@ -418,6 +422,13 @@ export const RenewNames = Html.component({
                 onEmit: { Said: Message.Said },
                 view: () =>
                   card(
+                    WithdrawalPart(
+                      h,
+                      words,
+                      texts,
+                      account.value.company === null ? priced.quote.withdrawal : null,
+                      (box) => fields.checkbox(Form.at(order, "beginsAtOnce"), box),
+                    ),
                     Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     ...sending(submission),
                   ),

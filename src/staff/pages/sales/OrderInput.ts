@@ -37,6 +37,7 @@ export const OrderInput = Schema.Struct({
   registrant: Sale.fields.registrant.to,
   gateway: Sale.fields.gateway.to,
   notes: Sale.fields.notes.to,
+  beginsAtOnce: Schema.Boolean,
   products: Schema.Array(Item),
   domains: Schema.Array(Wanted),
   reduction: SoldCart.fields.reduction.to,

@@ -316,6 +316,12 @@ export const vocabulary: Messages["vocabulary"] = {
     mistake: "Ordered by mistake",
     discontinued: "No longer offered",
     other: "Other",
+    contract_withdrawn: "Withdrawal from contract",
+  },
+  withdrawable: {
+    throughout: "Throughout the withdrawal period",
+    until_done: "Until performed in full",
+    never: "No right of withdrawal",
   },
   queueKind: {
     Ticket: "Ticket",
@@ -595,6 +601,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_last_day: "Reminders about last days sent",
     end: "Cancelled services ended",
     last_day: "Services ended on their last day",
+    begin: "Orders started after the withdrawal period",
     remind_kept: "Notices of data deleted soon sent",
     announce_deletion: "Terminations announced",
     delete_kept: "Data of ended websites deleted",
@@ -682,6 +689,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "Send reports to the SFTP server",
     handOver: "Hand over the work of a colleague",
     compensate: "Give a customer credit after a network issue",
+    reimburse: "Pay back after a withdrawal",
     renewForOther: "Renew a domain for somebody else",
     push: "Show a notification in a browser",
     daily: "Daily work",

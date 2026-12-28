@@ -205,6 +205,11 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     consentText: translated,
     chooseMails: onOff,
     cancellation: onOff,
+    withdrawals: Array.map(({ countries, days: period }) => ({
+      about: format.list(Array.map(countries, format.country)),
+      text: format.days(period),
+    })),
+    withdrawalOfDomains: named(vocabulary.withdrawable),
     keepEndedFor: days,
     keepSnapshotsFor: days,
     panelLinks: Array.map(({ name, page }) => ({ about: vocabulary.panelPage[page], text: translate(name) })),

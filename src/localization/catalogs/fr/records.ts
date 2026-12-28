@@ -72,6 +72,7 @@ export const invoice: Messages["invoice"] = {
   extraEnds: "Option supplémentaire du domaine arrêtée",
   changeWithdrawn: "Modification retirée",
   orderWithdrawn: "Commande annulée",
+  contractWithdrawn: "Rétractation du contrat",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -338,6 +339,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   OrderNotReferred: ({ order }) => `Affilié retiré de la commande ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `Conversion en crédit de ${format.money(amount)} de la facture ${number} : commande ${order} annulée`,
+  OrderBegun: ({ order }) => `Commande ${order} commencée après le délai de rétractation`,
+  BeginningAsked: ({ order }) => `Début de la commande ${order} demandé avant la fin du délai de rétractation`,
+  ContractWithdrawn: ({ amount, order }) =>
+    `Rétractation du contrat de la commande ${order} ; ${format.money(amount)} à rembourser`,
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `Modification du service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
@@ -909,4 +914,5 @@ export const handWork: Messages["handWork"] = {
       change: `À modifier : ${service}`,
     })[action],
   note: "Sans panneau ; rien n’a été modifié sur un serveur",
+  returnDomain: "Rendre au bureau d’enregistrement",
 };

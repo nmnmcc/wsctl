@@ -19,6 +19,7 @@ import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Comparison from "./Comparison.ts";
 import * as Compensations from "./Compensations.ts";
+import * as ContractWithdrawals from "./ContractWithdrawals.ts";
 import * as Credentials from "./Credentials.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
@@ -137,6 +138,7 @@ const perform = Job.match({
   DeliverReports: Dispatches.deliver,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
+  Reimburse: ContractWithdrawals.reimburse,
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -229,6 +231,7 @@ const subjectOf = Job.match({
   DeliverReports: ({ dispatchId }) => inquiry(Dispatches.nameOf(dispatchId)),
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
+  Reimburse: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),

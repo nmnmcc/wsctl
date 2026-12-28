@@ -50,6 +50,7 @@ import { OrderSum, payLabel } from "../store/OrderSum.ts";
 import { PlaceOrder, wantedFrom } from "../store/PlaceOrder.ts";
 import { inquiryOf, PriceBasket } from "../store/Priced.ts";
 import { GetBuyer, ListExtensions, lookOf } from "../store/Queries.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { LeadParts } from "./LeadParts.ts";
 
 /** What costs something, or is decided beside the form. */
@@ -337,6 +338,9 @@ export const LeadOrder = Html.component({
                     ),
                   Option.getOrNull(
                     Option.map(AsyncResult.error(quoted), (failure) => Wrong(h, explain(failure, words))),
+                  ),
+                  WithdrawalPart(h, words, texts, quote.withdrawal, (box) =>
+                    fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                   ),
                   Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                   Outcome(h, words, submission),

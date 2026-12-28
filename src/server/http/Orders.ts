@@ -7,9 +7,11 @@ import type { OrderId } from "#domain/Ids";
 import type { Refusal } from "#domain/Orders";
 
 import * as Acceptance from "../Acceptance.ts";
+import * as ContractWithdrawals from "../ContractWithdrawals.ts";
 import * as Exports from "../Exports.ts";
 import * as Judging from "../Judging.ts";
-import { inquiry, operation } from "../Operation.ts";
+import * as Limits from "../Limits.ts";
+import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OrderLabels from "../OrderLabels.ts";
 import * as OrderList from "../OrderList.ts";
 import * as Orders from "../Orders.ts";
@@ -52,6 +54,15 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
     get: ({ params }) => readOwn(Orders.view(params.id)),
     note: ({ params, payload }) => changeOwn(Orders.note(params.id, payload)),
     cancel: ({ params }) => changeOwn(Withdrawals.cancel(params.id)),
+    withdrawals: () => readOwn(ContractWithdrawals.overview),
+    withdrawal: ({ params, query }) => readOwn(ContractWithdrawals.view(params.id, query)),
+    withdraw: ({ params, payload }) =>
+      Effect.gen(function* () {
+        const { session } = yield* CurrentCustomer;
+        yield* Limits.allow(["withdrawal", session.id], { limit: 20, window: "1 hour" });
+        return yield* changeOwn(ContractWithdrawals.withdraw(params.id, payload));
+      }),
+    beginNow: ({ params }) => changeOwn(Acceptance.beginNow(params.id)),
     tellPaid: () => changeOwn(Orders.tellPaid),
   }),
 );
@@ -78,6 +89,15 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
     accept: ({ params: { id }, payload }) => on(id, Acceptance.accept(id, payload)),
     refuse: ({ params, payload }) =>
       Effect.andThen(mayRefuse(payload), explained(Withdrawals.refuse(params.id, payload))),
+    withdrawal: ({ params: { id }, query }) =>
+      inquiry(
+        Effect.flatMap(Orders.ownerOf(id), (customerId) => ofAccount(customerId)(ContractWithdrawals.view(id, query))),
+      ),
+    noteWithdrawal: ({ params: { id }, payload }) =>
+      Effect.andThen(
+        permitted("orders.change", "billing.refunds", "services.commands"),
+        on(id, ContractWithdrawals.note(id, payload)),
+      ),
     reopen: ({ params: { id } }) => on(id, Withdrawals.reopen(id)),
     remove: ({ params: { id } }) => on(id, Withdrawals.remove(id)),
     label: ({ params: { id }, payload }) => on(id, OrderLabels.give(id, payload.labelId)),

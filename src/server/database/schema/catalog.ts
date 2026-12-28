@@ -71,6 +71,7 @@ import {
   Quantities,
   ServerCheck,
   Setup,
+  Withdrawable,
 } from "#domain/Vocabulary";
 
 import type { KnownArea, KnownCountry } from "../../Places.ts";
@@ -88,6 +89,7 @@ export const productStatus = pgEnum("product_status", ProductStatus.literals);
 export const quantities = pgEnum("quantities", Quantities.literals);
 export const serverCheck = pgEnum("server_check", ServerCheck.literals);
 export const setup = pgEnum("setup", Setup.literals);
+export const withdrawable = pgEnum("withdrawable", Withdrawable.literals);
 export const costKind = pgEnum("cost_kind", Kind.literals);
 export const extensionLabel = pgEnum("extension_label", ExtensionLabel.literals);
 
@@ -335,6 +337,8 @@ export const products = snakeCase.table(
     /** The day on which there will be more of it, once it is sold out. */
     arrivesOn: day(),
     taxable: boolean().notNull().default(true),
+    /** For how long a private customer can withdraw from a contract about it, if they can. */
+    withdrawable: withdrawable().notNull().default("throughout"),
     status: productStatus().notNull().default("listed"),
     /** The first day on which nobody can order it any more, and what its address in the store leads to from then on. */
     retiresOn: day(),

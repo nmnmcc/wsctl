@@ -139,6 +139,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     temporaryUnder: perhaps(format.host),
     suspendsParent: onOff,
     taxable: onOff,
+    withdrawable: named(vocabulary.withdrawable),
     quantities: named(vocabulary.quantities),
     setup: named(vocabulary.setup),
     termDays: perhaps(format.days),

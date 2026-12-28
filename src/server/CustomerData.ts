@@ -23,6 +23,7 @@ const {
   billables,
   cancelRequests,
   contacts,
+  contractWithdrawals,
   corrections,
   creditEntries,
   customerFiles,
@@ -110,7 +111,11 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       mergers: own(mergers, mergers.customerId),
       formerAccounts: own(formerAccounts, formerAccounts.customerId),
     },
-    orders: { orders: own(orders, orders.customerId), stockWaits: own(stockWaits, stockWaits.customerId) },
+    orders: {
+      orders: own(orders, orders.customerId),
+      contractWithdrawals: own(contractWithdrawals, contractWithdrawals.customerId),
+      stockWaits: own(stockWaits, stockWaits.customerId),
+    },
     services: {
       services: own(services, services.customerId),
       cancelRequests: of(cancelRequests, cancelRequests.serviceId, servicesOf),

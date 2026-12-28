@@ -28,6 +28,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { canOrder, StateOf } from "../store/Domains.ts";
 import { FollowNames, lookOf } from "../store/Queries.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { methodName } from "./Charged.ts";
 import { Payment, payNow } from "./PayNow.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "./Way.ts";
@@ -67,13 +68,15 @@ const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version }), {
   input: Schema.Struct({
     purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder,
     isAgreed: Agreed,
+    /** Whether it is to begin before the time is over in which a private customer can withdraw. */
+    beginsAtOnce: Schema.Boolean,
     /** With what it is paid at once. Nothing if they choose that with the invoice. */
     method: Schema.NullOr(PayMethodId),
   }),
   command: Accept,
-  args: ({ method, purchaseOrder }, { id: quoteId, version: read }) => ({
+  args: ({ beginsAtOnce, method, purchaseOrder }, { id: quoteId, version: read }) => ({
     id: quoteId,
-    acceptance: { version: read, purchaseOrder },
+    acceptance: { version: read, purchaseOrder, beginsAtOnce },
     method,
   }),
   isOnceOnly: true,
@@ -147,6 +150,7 @@ export const AcceptQuote = Html.component({
           initial: {
             purchaseOrder: "",
             isAgreed: frame.termsUrl === null,
+            beginsAtOnce: false,
             method: methodOf(usable, null, null)?.id ?? null,
           },
         },
@@ -191,6 +195,9 @@ export const AcceptQuote = Html.component({
                 }),
               ),
             fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
+            WithdrawalPart(h, words, texts, quote.withdrawal, (box) =>
+              fields.checkbox(fields.cell("beginsAtOnce"), box),
+            ),
             Agreement(texts, fields, fields.cell("isAgreed"), Struct.pick(frame, ["termsUrl"])),
             Effects(h, words, [
               ...(charged === null

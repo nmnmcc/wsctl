@@ -6,7 +6,7 @@ import { Command } from "effect/ui";
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import { PayMethodId, ServiceId } from "#domain/Ids";
-import { ChangeInvoice, ServiceChange } from "#domain/Upgrades";
+import { ChangeInvoice, OwnServiceChange } from "#domain/Upgrades";
 
 import { CustomerClient } from "../../Client.ts";
 import { Payment, payNow } from "../billing/PayNow.ts";
@@ -15,7 +15,7 @@ import { Payment, payNow } from "../billing/PayNow.ts";
 export const Changed = Schema.Struct({ invoice: Schema.NullOr(ChangeInvoice), payment: Payment });
 
 export class ChangeNow extends Command.Service<ChangeNow>()("customer/ChangeNow", {
-  args: { id: ServiceId, change: Schema.toType(ServiceChange), method: Schema.NullOr(PayMethodId) },
+  args: { id: ServiceId, change: Schema.toType(OwnServiceChange), method: Schema.NullOr(PayMethodId) },
   success: Schema.toType(Changed),
   error: Failure,
   ...changing,

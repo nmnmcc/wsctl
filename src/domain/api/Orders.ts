@@ -2,6 +2,13 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import {
+  MadeWithdrawal,
+  OrderWithdrawalView,
+  SomeParts,
+  WithdrawalOverview,
+  WithdrawalStatement,
+} from "../ContractWithdrawals.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { OrderId, ProductId } from "../Ids.ts";
 import {
@@ -75,6 +82,33 @@ export class OrdersApi extends HttpApiGroup.make("orders")
     ),
     /** Cancels an order together with its invoice, as long as nothing of it is paid, set up or on its way. */
     HttpApiEndpoint.post("cancel", "/orders/:id/cancellation", { params, error }).annotate(NeedsOfCustomer, "orders"),
+    /** What the customer can withdraw from as a private one, and what they have withdrawn from. */
+    HttpApiEndpoint.get("withdrawals", "/withdrawals", { success: WithdrawalOverview, error }),
+    /**
+     * What can be withdrawn from in an order, until when, and what goes back for the parts that are meant. It is
+     * `NotFound` if the operator grants no such right for it.
+     */
+    HttpApiEndpoint.get("withdrawal", "/orders/:id/withdrawal", {
+      params,
+      query: SomeParts,
+      success: OrderWithdrawalView,
+      error,
+    }),
+    /**
+     * Withdraws from the contract, or from some parts of it. What runs ends at once. What was paid goes back the way it
+     * came, less what was used if the customer had asked for it to begin. A mail acknowledges what was said, and when.
+     */
+    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", {
+      params,
+      payload: WithdrawalStatement,
+      success: MadeWithdrawal,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /**
+     * Asks for an order to begin that waits until its customer cannot withdraw from it any more. They pay from then on for
+     * what they have had if they withdraw, and cannot withdraw from what was carried out in full.
+     */
+    HttpApiEndpoint.post("beginNow", "/orders/:id/beginning", { params, error }).annotate(NeedsOfCustomer, "orders"),
     /**
      * Answers which orders were paid and not told of yet, and counts them as told. The scripts of the operator measure
      * with that what an advertisement has brought.

@@ -18,6 +18,7 @@ import { Words } from "#components/Words";
 import { bookCharts } from "#domain/BookCharts";
 import { DomainRules } from "#domain/DomainDays";
 import { Format, Untaxed } from "#domain/Electronic";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
 import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
@@ -31,7 +32,7 @@ import { AccountNames, isGuarded, RulesPage, type SettingsForm } from "#domain/S
 import { ShareNetwork } from "#domain/Sharing";
 import { addressIn } from "#domain/Site";
 import { numberOn } from "#domain/Support";
-import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
+import { OutdatedText, ProjectPart, RegistrationMode, Withdrawable } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
@@ -116,6 +117,13 @@ const countryOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): For
   const { path, set, value = null } = Form.at(revenue, "country");
   return { path, value, set: (next) => set(next ?? undefined) };
 };
+
+/** A country, or all of the European Union, which is no country to choose from and stands where there is none. */
+const withinUnion = ({ path, set, value }: Form.Cell<string, Values>): Form.Cell<string | null, Values> => ({
+  path,
+  value: value === EuropeanUnion.union ? null : value,
+  set: (next) => set(next ?? EuropeanUnion.union),
+});
 
 /** The account for the tax on it. One that is left empty is that for all tax. */
 const taxOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string, Values> => {
@@ -516,6 +524,36 @@ export const Settings = Html.component({
                   ),
               }),
             ),
+          ],
+          withdrawal: () => [
+            fields.entries(cell("withdrawals"), {
+              ...said("withdrawals"),
+              add: own.withdrawal.addRule,
+              blank: { countries: [EuropeanUnion.union], days: 14, text: {} },
+              entry: (rule) =>
+                h.div.class("stack").children(
+                  fields.entries(Form.at(rule, "countries"), {
+                    label: own.withdrawal.countries,
+                    add: own.withdrawal.addCountry,
+                    blank: EuropeanUnion.union,
+                    entry: (country) =>
+                      OptionalCountryField(h, words, fields, withinUnion(country), {
+                        label: words.messages.common.country,
+                        none: words.format.country(EuropeanUnion.union),
+                      }),
+                  }),
+                  fields.integer(Form.at(rule, "days"), { label: own.withdrawal.days }),
+                  fields.translated(Form.at(rule, "text"), {
+                    label: own.withdrawal.text,
+                    hint: own.withdrawal.textHint,
+                    rows: 8,
+                  }),
+                ),
+            }),
+            fields.radios(cell("withdrawalOfDomains"), {
+              ...said("withdrawalOfDomains"),
+              options: Array.map(Withdrawable.literals, (value) => ({ value, label: vocabulary.withdrawable[value] })),
+            }),
           ],
           domains: () => [
             DomainSteps(h, words, texts, fields, form.known, { currencies: visit.site.currencies, published }),

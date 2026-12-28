@@ -83,6 +83,7 @@ export const NewOrder = Html.component({
           notes: "",
           isAccepted: true,
           isConfirmed: true,
+          beginsAtOnce: false,
           invoicing: "sent",
         };
         const isUnnamed = lacksDomain(products);
@@ -168,6 +169,11 @@ export const NewOrder = Html.component({
               fields.area(fields.cell("notes"), { label: words.messages.document.ordered.notes }),
               fields.checkbox(fields.cell("isAccepted"), { label: own.accepted }),
               fields.checkbox(fields.cell("isConfirmed"), { label: own.confirmed }),
+              visit.site.withdrawals &&
+                fields.checkbox(fields.cell("beginsAtOnce"), {
+                  label: sales.order.withdrawal.asked,
+                  hint: sales.order.withdrawal.askedHint,
+                }),
               fields.select(fields.cell("invoicing"), {
                 label: titles.Invoice,
                 hint: whole.invoicing === "none" ? own.invoicingHint : undefined,

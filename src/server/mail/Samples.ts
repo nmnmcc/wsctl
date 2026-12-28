@@ -176,5 +176,6 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     username: "example",
     validUntil: format.day(addDays(today, 30)),
     view: messages.vocabulary.invoiceStatus.unpaid,
+    withdrawal: messages.document.withdrawal.confirmed(messages.document.withdrawal.request),
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number]>>;
 });

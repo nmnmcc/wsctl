@@ -28,7 +28,7 @@ import { Restoring, SiteBackups } from "../SiteBackups.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { HostName } from "../Text.ts";
-import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, ServiceChange } from "../Upgrades.ts";
+import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, ServiceChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -326,7 +326,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Answers with the invoice after whose payment it is made, and its order, or with nothing if it is made already. */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,
-      payload: ServiceChange,
+      payload: OwnServiceChange,
       success: Schema.NullOr(ChangeInvoice),
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),

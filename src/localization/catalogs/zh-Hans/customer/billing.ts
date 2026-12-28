@@ -230,7 +230,6 @@ export const billing: CustomerTexts["billing"] = {
     kept: (ending: string) => `银行账户 ${ending}`,
     other: "其他银行账户",
     bank: "银行账户",
-    number: "IBAN 或账号",
     confirmation: "确认邮件",
     waiting: "处理中的提取",
     requested: (day: string) => `${day}申请`,

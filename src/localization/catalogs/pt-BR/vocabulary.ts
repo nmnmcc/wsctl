@@ -316,6 +316,12 @@ export const vocabulary: Messages["vocabulary"] = {
     mistake: "Pedido por engano",
     discontinued: "Não é mais oferecido",
     other: "Outro",
+    contract_withdrawn: "Desistência do contrato",
+  },
+  withdrawable: {
+    throughout: "Durante todo o prazo de arrependimento",
+    until_done: "Até a prestação completa",
+    never: "Sem direito de arrependimento",
   },
   queueKind: {
     Ticket: "Chamado",
@@ -594,6 +600,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_last_day: "Lembretes do último dia enviados",
     end: "Serviços cancelados encerrados",
     last_day: "Serviços encerrados no último dia",
+    begin: "Pedidos iniciados após o prazo de arrependimento",
     remind_kept: "Avisos de exclusão de dados enviados",
     announce_deletion: "Avisos de exclusão de serviços enviados",
     delete_kept: "Dados de sites encerrados excluídos",
@@ -681,6 +688,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "Enviar relatórios ao servidor SFTP",
     handOver: "Repassar o trabalho de alguém da equipe",
     compensate: "Conceder crédito após um incidente de rede",
+    reimburse: "Reembolsar após uma desistência",
     renewForOther: "Renovar um domínio para outra pessoa",
     push: "Mostrar uma notificação em um navegador",
     daily: "Tarefas diárias",

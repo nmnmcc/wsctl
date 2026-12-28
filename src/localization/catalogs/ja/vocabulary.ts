@@ -305,6 +305,12 @@ export const vocabulary: Messages["vocabulary"] = {
     mistake: "誤注文",
     discontinued: "提供終了",
     other: "その他",
+    contract_withdrawn: "契約の撤回",
+  },
+  withdrawable: {
+    throughout: "撤回期間中いつでも",
+    until_done: "提供が完了するまで",
+    never: "撤回権なし",
   },
   queueKind: {
     Ticket: "お問い合わせ",
@@ -583,6 +589,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_last_day: "最終日のお知らせの送信",
     end: "解約されたサービスの終了",
     last_day: "最終日を迎えたサービスの終了",
+    begin: "撤回期間後の注文の開始",
     remind_kept: "データ削除の予告の送信",
     announce_deletion: "サービス削除の予告の送信",
     delete_kept: "終了したサイトのデータの削除",
@@ -670,6 +677,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "レポートを SFTP サーバーへ送信",
     handOver: "スタッフの作業の引き継ぎ",
     compensate: "ネットワーク障害後の残高の付与",
+    reimburse: "撤回後の返金",
     renewForOther: "ほかの人のドメインの更新",
     push: "ブラウザーでの通知の表示",
     daily: "日次処理",

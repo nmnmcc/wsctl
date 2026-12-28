@@ -10,7 +10,7 @@ import * as Cycle from "#domain/Cycle";
 import { type Agreed, due } from "#domain/Discount";
 import { OrderToQuote } from "#domain/Orders";
 import { PromotionCode } from "#domain/Promotions";
-import type { QuotedOrder } from "#domain/Quotes";
+import type { OwnQuoteAcceptance, QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { answersIn } from "#domain/RegistryFields";
 import { SoldDomain, SoldProduct } from "#domain/Selling";
@@ -23,8 +23,9 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
 import type * as Invoices from "./Invoices.ts";
+import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, Office } from "./Operation.ts";
+import { Account, accountWording, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import { linesOf } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -32,6 +33,7 @@ import * as Registration from "./Registration.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 const HeldOrder = Schema.Struct({
   products: Schema.Array(SoldProduct),
@@ -265,6 +267,34 @@ export const tell = Effect.fn("HeldOrders.tell")(function* ({
   } satisfies QuotedOrder;
 });
 
+/** What a private customer is told who can withdraw from what was held, once it is ordered. */
+export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({ domains, products }: HeldOrder) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { format, translate } = yield* accountWording;
+  const exempt = WithdrawalRights.exemptIn(settings, {
+    products: yield* read.query.products.findMany({
+      columns: { name: true, withdrawable: true },
+      where: {
+        id: {
+          in: Array.flatMap(products, ({ addons, productId }) => [
+            productId,
+            ...Array.map(addons, Struct.get("productId")),
+          ]),
+        },
+      },
+      orderBy: { id: "asc" },
+    }),
+    domains: Array.map(domains, Struct.get("name")),
+  });
+  return WithdrawalRights.noticeOf(
+    WithdrawalRights.ruleOf(settings, customer),
+    { canWait: true, isExempt: exempt.isAll, isFree: false },
+    [...Array.map(exempt.products, ({ name }) => translate(name)), ...Array.map(exempt.domains, format.host)],
+  );
+});
+
 /** Whoever accepts a quote could not read a password in it, so nothing is held that has one or needs one. */
 const refusePasswords = Effect.fnUntraced(function* (products: HeldOrder["products"]) {
   const fields = yield* fieldsOf(products);
@@ -283,7 +313,10 @@ const refusePasswords = Effect.fnUntraced(function* (products: HeldOrder["produc
 /** Places an order that was held, whose invoice the customer pays as they like. */
 export const place = Effect.fn("HeldOrders.place")(function* (
   { discount, ...order }: HeldOrder,
-  bill: Pick<Invoices.Bill, "announce" | "notes" | "purchaseOrder">,
+  {
+    beginsAtOnce,
+    ...bill
+  }: Pick<Invoices.Bill, "announce" | "notes" | "purchaseOrder"> & Pick<OwnQuoteAcceptance, "beginsAtOnce">,
 ) {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
@@ -302,10 +335,16 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   );
   // A registry may want more for a name by now, and a product may be billed until a fixed day.
   if (changesByDay(priced, buyer)) return yield* Ledger.refuse("price_changed");
-  return yield* Orders.enter(priced, {
+  const entered = yield* Orders.enter(priced, {
     ...Struct.pick(order, ["notes", "referrer", "registrant"]),
+    ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
     gateway: null,
     isConfirmed: false,
     bill: { ...bill, due: CalendarDate.addDays(today, settings.firstInvoiceDays) },
   });
+  // The mail about the quote says nothing of the right to withdraw, which whoever has it keeps with this one.
+  if (entered.order.withdrawal !== null) {
+    yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: entered.order.id });
+  }
+  return entered;
 });

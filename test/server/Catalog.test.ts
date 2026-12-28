@@ -94,6 +94,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       requireDomain: true,
       stock: 3,
       taxable: true,
+      withdrawable: "throughout",
       status: "listed",
       welcomeTemplateId: null,
       termDays: null,

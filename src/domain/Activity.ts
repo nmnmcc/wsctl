@@ -340,6 +340,12 @@ export const Activity = Schema.TaggedUnion({
   OrderReferred: { ...Order, affiliate: Text },
   OrderNotReferred: Order,
   OrderCredited: { ...Invoice, order: Text, amount: Money },
+  /** The time to withdraw from it is over, and what waited for that begins. */
+  OrderBegun: Order,
+  /** Its customer has asked for it to begin before that. */
+  BeginningAsked: Order,
+  /** Its customer has withdrawn from the contract, or from a part of it. */
+  ContractWithdrawn: { ...Order, amount: Money },
 
   ServiceEdited: { ...Service, changes: Schema.optionalKey(Schema.Array(ServiceChange)) },
   /** Somebody looked up its password: staff, or whoever has it. */

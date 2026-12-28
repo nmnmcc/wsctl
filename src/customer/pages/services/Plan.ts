@@ -43,6 +43,7 @@ import { Payment } from "../billing/PayNow.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "../billing/Way.ts";
 import { priceName } from "../products/Cells.ts";
 import { Additions, Entry, Total } from "../store/Quoted.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { Addons } from "./Addons.ts";
 import { visit as going } from "./Address.ts";
 import { AwaitedChange } from "./AwaitedChange.ts";
@@ -64,6 +65,8 @@ class QuoteChange extends UiHttpApi.QueryService<QuoteChange>()("customer/QuoteC
 const { choices: _, ...wanted } = ServiceChange.fields;
 const Input = Schema.Struct({
   ...wanted,
+  /** Whether it is to be made before the time is over in which a private customer can withdraw. */
+  beginsAtOnce: Schema.Boolean,
   settings: Settings,
   /** Nothing if it is paid in another way. */
   method: Schema.NullOr(PayMethodId),
@@ -119,11 +122,12 @@ const OptionFields = <M, Whole extends object>(
     : ChoiceField(words, fields, settings, option);
 
 /** The money that a change moves, and what the service costs afterwards. */
-const Difference = <M, Way extends View.Children<M>[number]>(
+const Difference = <M, Way extends View.Children<M>[number], Asking extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
   {
+    asking,
     quoted,
     submission,
     way,
@@ -132,6 +136,8 @@ const Difference = <M, Way extends View.Children<M>[number]>(
     readonly submission: Submission;
     /** Where it is chosen by what it is paid. */
     readonly way: Way;
+    /** What a private customer is told and asked who can withdraw from it. */
+    readonly asking: (told: ChangeQuote["withdrawal"]) => Asking;
   },
 ) => {
   const { format, messages } = words;
@@ -192,6 +198,7 @@ const Difference = <M, Way extends View.Children<M>[number]>(
           ),
         Effects(h, words, effects),
         Array.isReadonlyArrayNonEmpty(quote.usage) && OfferedUse(h, words, currency, quote.usage),
+        asking(quote.withdrawal),
         Outcome(h, words, submission),
         Submit(h, isPaid ? texts.billing.invoice.payAmount(format.money(due)) : own.apply, submission),
       );
@@ -271,6 +278,7 @@ export const Plan = Html.component({
           quantity,
           settings: settingsOf(now.options, now.choices),
           method: methodOf(usable, null, outlook?.method?.id ?? null)?.id ?? null,
+          beginsAtOnce: false,
         };
         /** Another plan, with as much of what was chosen as it has too. */
         const taking = (written: Written, { choices, cycle: term, options, product }: PlanOffer): Written => ({
@@ -302,7 +310,10 @@ export const Plan = Html.component({
             );
             const settings = fields.cell("settings");
             const method = fields.cell("method");
-            const isSame = Equal.equals({ ...written, method: null }, { ...initial, method: null });
+            const isSame = Equal.equals(
+              { ...written, method: null, beginsAtOnce: false },
+              { ...initial, method: null },
+            );
             const change = pipe(
               Schema.decodeOption(Input)(written),
               Option.filter(() => !isSame),
@@ -364,6 +375,10 @@ export const Plan = Html.component({
                         Difference(h, words, texts, {
                           quoted,
                           submission: form.submission,
+                          asking: (notice) =>
+                            WithdrawalPart(h, words, texts, notice, (box) =>
+                              fields.checkbox(fields.cell("beginsAtOnce"), box),
+                            ),
                           way:
                             Array.isReadonlyArrayNonEmpty(usable) &&
                             fields.drawn(method, (within, tell) =>

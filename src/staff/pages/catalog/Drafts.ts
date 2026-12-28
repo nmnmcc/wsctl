@@ -37,7 +37,7 @@ export class UndoProductDraft extends UiHttpApi.CommandService<UndoProductDraft>
 /** The pages on which a product is changed, and what of it is changed on each. */
 export const partsOn = {
   ProductContent: ["name", "description", "place", "searchTexts"],
-  ProductPrices: ["payment", "quantities", "taxable"],
+  ProductPrices: ["payment", "quantities", "taxable", "withdrawable"],
   ProductDelivery: [
     "kind",
     "requireDomain",
@@ -80,7 +80,7 @@ const Postpone = Action.make("PostponeProductPart", Schema.Struct({ id: ProductI
 });
 
 /** What each part is called where it is changed. */
-export const partNames = ({ catalog, titles }: StaffTexts): { readonly [Part in ProductPart]: string } => {
+export const partNames = ({ catalog, settings, titles }: StaffTexts): { readonly [Part in ProductPart]: string } => {
   const own = catalog.products;
   return {
     name: catalog.name,
@@ -90,6 +90,7 @@ export const partNames = ({ catalog, titles }: StaffTexts): { readonly [Part in 
     payment: own.payment,
     quantities: own.quantities,
     taxable: catalog.taxable,
+    withdrawable: settings.section.withdrawal,
     kind: own.kind,
     requireDomain: own.requireDomain,
     temporaryUnder: own.temporaryUnder,

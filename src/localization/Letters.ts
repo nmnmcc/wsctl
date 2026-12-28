@@ -43,11 +43,16 @@ const others = {
   mailUser: "mailbox",
   newAddress: "email",
   openUntil: "until",
+  orderNumber: "order",
   plans: "change",
+  refund: "amount",
+  refundedBy: "until",
+  sentAt: "at",
   soFar: "amount",
   takenBackUntil: "until",
   transaction: "reference",
   triedAs: "email",
+  withdrawnFrom: "holdings",
   work: "description",
 } as const satisfies Record<string, Variable>;
 
@@ -198,7 +203,8 @@ export type Said =
   | "unknown"
   | "unread"
   | "unseen"
-  | "waiting";
+  | "waiting"
+  | "withdrawal_received";
 
 /** The mails that stand in a conversation, which mail programs know by its subject. They have a title besides. */
 export type Titled =
@@ -333,8 +339,21 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   AccountCloses: [rows("account", "closesOn", maybe("erasedOn")), say("closes"), say("unknown"), link],
   AccountClosed: [rows("account", maybe("erasedOn")), say("closed"), say("unknown")],
   SignatureWanted: [rows("file", maybe("doneBy")), link],
-  OrderConfirmation: [say("order_received"), cost, rows(maybe("balance"), maybe("dueOn")), transfer, event, link],
+  OrderConfirmation: [
+    say("order_received"),
+    cost,
+    rows(maybe("balance"), maybe("dueOn")),
+    transfer,
+    event,
+    link,
+    plain(given("withdrawal", "{{withdrawal}}")),
+  ],
   OrderCancelled: [message, link],
+  ContractWithdrawn: [
+    say("withdrawal_received"),
+    rows("customer", "email", "orderNumber", "withdrawnFrom", "sentAt", maybe("refund"), maybe("refundedBy")),
+    link,
+  ],
   InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
@@ -456,6 +475,10 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffHeldMail: [say("held"), by("customer"), link],
   StaffAssignment: [by("customer"), link],
   StaffCancellation: [rows("customer", "service", "endsOn", maybe("reason")), link],
+  StaffContractWithdrawn: [
+    rows("customer", "orderNumber", "withdrawnFrom", "sentAt", maybe("refund"), maybe("refundedBy")),
+    link,
+  ],
   StaffQuoteAnswered: [rows("customer", "subject", "answer", "total"), link],
   StaffQuoteMessage: [rows("customer", "subject", maybe("event")), details, message, link],
   StaffProfileChanged: [plain("{{changes}}"), link],

@@ -14,7 +14,7 @@ import { Consequence } from "#domain/Consequences";
 import { ServiceId } from "#domain/Ids";
 import { ServiceCourse } from "#domain/ServiceCourse";
 import { type EndingQuotes, PanelAbilities, ServiceEnding, StaffServiceView } from "#domain/Services";
-import { EndCause, isLiveService } from "#domain/Vocabulary";
+import { ChosenEndCause, isLiveService } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
@@ -39,6 +39,8 @@ class EndService extends UiHttpApi.CommandService<EndService>()("staff/EndServic
   group: "staffServices",
   endpoint: "cancel",
 }) {}
+
+const isChosen = Schema.is(ChosenEndCause);
 
 const EndForm = Form.about("EndForm", ServiceId, {
   input: ServiceEnding,
@@ -182,7 +184,10 @@ export const EndingService = Html.component({
         ];
         const [first] = days;
         // What was said before is what is changed.
-        const known = cancellation === null ? {} : cancellation;
+        const known =
+          cancellation === null
+            ? {}
+            : { ...cancellation, cause: isChosen(cancellation.cause) ? cancellation.cause : ("other" as const) };
         const initial = {
           endsOn: first?.value ?? "",
           cause: "wish" as const,
@@ -223,7 +228,7 @@ export const EndingService = Html.component({
               !isListed && fields.day(fields.cell("endsOn"), { label: next.day }),
               fields.select(fields.cell("cause"), {
                 label: next.cause,
-                options: Array.map(EndCause.literals, (each) => ({ value: each, label: endCause[each] })),
+                options: Array.map(ChosenEndCause.literals, (each) => ({ value: each, label: endCause[each] })),
               }),
               fields.area(fields.cell("reason"), { label: own.suspension.reason }),
               isEarly && fields.checkbox(fields.cell("isRefunded"), { label: next.refunds }),
