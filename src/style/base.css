@@ -252,8 +252,12 @@ svg {
 :where(div, section, ul, ol):empty:where(:is(.stack, .form, .beside, .message) > *) {
   display: none;
 }
-/* So does one that will only say something later. It is still there for those who are told of it then. */
-:where(.stack > .stack):not(:has(> :not(:is(ul, [role="status"]):empty, dialog:not([open])))) {
+/*
+ * So does one that will only say something later, or in front of the page. It is still there for those who are told of it
+ * then.
+ */
+:where(:is(.stack, .message) > .stack):not(:has(> :not(:is(ul, [role="status"]):empty, dialog))),
+:where(.stack > [role="status"]):empty {
   position: absolute;
 }
 /* Where no script runs, none can show it. */
