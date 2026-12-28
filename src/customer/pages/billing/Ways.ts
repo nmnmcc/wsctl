@@ -21,9 +21,18 @@ export interface Choice {
   readonly icon: IconName;
   readonly by: { readonly payMethodId: PayMethodId } | { readonly gateway: GatewayName };
   readonly converts: OfferedWay["converts"];
+  readonly keeps: OfferedWay["keeps"];
+  /** How soon the money is there, if that is known. */
+  readonly end: string;
   /** Whether it can be chosen for someone who chose nothing. */
   readonly isFit: boolean;
 }
+
+/** How soon the money is there that is paid in some way, or nothing if nobody has said that. */
+export const arrivalOf = ({ format, messages }: Wording, days: number | null): string => {
+  const { arrives } = messages.common.payMethods;
+  return days === null ? "" : days === 0 ? arrives.atOnce : arrives.within(format.count(days));
+};
 
 /** Whoever makes a transfer stays here and sends the money themselves. Any other provider may lead to a page of its own. */
 const iconOf = (gateway: GatewayName, { modules }: Wording["naming"]): IconName => {
@@ -34,10 +43,8 @@ const iconOf = (gateway: GatewayName, { modules }: Wording["naming"]): IconName 
 /** What is kept comes first, as it takes the least work. */
 export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): ReadonlyArray<Choice> => {
   const { payMethods: common } = words.messages.common;
-  const conversionOf = (name: GatewayName) =>
-    Array.findFirst(gateways, ({ gateway }) => gateway === name).pipe(
-      Option.match({ onNone: () => null, onSome: ({ converts }) => converts }),
-    );
+  const offeredBy = (name: GatewayName) =>
+    Option.getOrNull(Array.findFirst(gateways, ({ gateway }) => gateway === name));
   return [
     ...pipe(
       payMethods,
@@ -56,7 +63,9 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
               : words.format.month(CalendarDate.CalendarDate.make(`${expires}-01`)),
           icon: "payment" as const,
           by: { payMethodId: id },
-          converts: conversionOf(gateway),
+          converts: offeredBy(gateway)?.converts ?? null,
+          keeps: "nothing" as const,
+          end: arrivalOf(words, offeredBy(gateway)?.arrivesIn ?? null),
           isFit: !isOver,
         };
       }),
@@ -68,6 +77,8 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
       icon: iconOf(way.gateway, words.naming),
       by: { gateway: way.gateway },
       converts: way.converts,
+      keeps: way.keeps,
+      end: arrivalOf(words, way.arrivesIn),
       isFit: true,
     })),
   ];

@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
 import { Recurring } from "./Cycle.ts";
-import { InvoiceId } from "./Ids.ts";
+import { CorrectionId, InvoiceId } from "./Ids.ts";
 import { InvoiceContent } from "./InvoiceContents.ts";
 import { Money } from "./Money.ts";
 import { PaidBy, Taken } from "./Payments.ts";
@@ -62,6 +62,8 @@ export const StatementLine = Schema.Struct({
   change: Change,
   /** What the invoice is for that was issued. */
   contents: Schema.Array(InvoiceContent),
+  /** The credit or debit note, if it is one. */
+  correctionId: Schema.NullOr(CorrectionId),
   /** With what was paid, or whereto money went back. */
   paidBy: Schema.NullOr(PaidBy),
   /** More is owed by a positive amount, less by a negative one. */

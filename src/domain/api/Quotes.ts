@@ -2,7 +2,7 @@
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { InvoiceId, QuoteFileId, QuoteId } from "../Ids.ts";
+import { QuoteFileId, QuoteId } from "../Ids.ts";
 import { OrderToQuote } from "../Orders.ts";
 import { Page } from "../Page.ts";
 import {
@@ -14,6 +14,7 @@ import {
   QuoteMessageInput,
   QuoteView,
 } from "../Quotes.ts";
+import { InvoiceName } from "../Reference.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
@@ -39,13 +40,13 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     /** A quote, with what both sides have written about it. */
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),
     /**
-     * Accepts a quote as it was read, and answers the invoice that is due now. One that was made of a cart is an order,
+     * Accepts a quote as it was read, and answers the invoice that is due now, which credit may have paid already. One that was made of a cart is an order,
      * which only somebody accepts who may order.
      */
     HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", {
       params,
       payload: OwnQuoteAcceptance,
-      success: InvoiceId,
+      success: InvoiceName,
       error: limited,
     }).annotate(NeedsOfCustomer, "quotes"),
     /** Declines a quote. */

@@ -47,6 +47,8 @@ describe("Below the total of an invoice", () => {
     assert.deepStrictEqual(below("unpaid", []), []);
     assert.deepStrictEqual(below("draft", []), []);
     assert.deepStrictEqual(below("cancelled", []), []);
+    // One that was issued already is cancelled by a credit note, and nobody owes anything for it.
+    assert.deepStrictEqual(below("cancelled", [], 0, 238_00), ["Credit note CN-1 −238.00", "Balance due 0.00"]);
   });
 
   it("stands what was paid and what is left", () => {
@@ -99,6 +101,7 @@ describe("Below the total of an invoice", () => {
       "Credit note CN-1 −238.00",
       "Paid −100.00",
       "Added to credit 100.00",
+      "Balance due 0.00",
     ]);
   });
 });

@@ -271,6 +271,31 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
     }),
   );
 
+  test.effect("drops what is planned when a guest writes or closes their ticket as well, as was said", () =>
+    Effect.gen(function* () {
+      const { admin, desk } = yield* office;
+      const visiting = as({ _tag: "Guest", ip });
+      const planned = Effect.fnUntraced(function* () {
+        const { id, key, number } = yield* openAsGuest(desk).pipe(visiting);
+        yield* Effect.forEach(["always", "until_reply", "until_change"] as const, (limit) =>
+          plan(admin, id, { limit, does: { ...noAction, pinned: true } }),
+        );
+        return { id, number, asThem: Support.asGuest(yield* Effect.fromNullishOr(key)) };
+      });
+      const [written, closed, untouched] = [yield* planned(), yield* planned(), yield* planned()];
+      yield* operation(written.asThem(Support.reply(written.number, { message: "Still nothing." }, []))).pipe(visiting);
+      yield* operation(closed.asThem(Support.close(closed.number))).pipe(visiting);
+      yield* TestClock.adjust("2 hours");
+      yield* Automation.run;
+      const states = yield* Effect.forEach([written, closed, untouched], ({ id }) => statesOf(admin, id));
+      assert.deepStrictEqual(states, [
+        ["done", "dropped", "dropped"],
+        ["done", "done", "dropped"],
+        ["done", "done", "done"],
+      ]);
+    }),
+  );
+
   test.effect("gives up a plan when somebody says so, but none of another ticket", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;

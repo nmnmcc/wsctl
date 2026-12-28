@@ -122,6 +122,8 @@ export const registry = {
     none: "None",
     name: "Name",
     addresses: "Addresses",
+    /** How many of the account use it. */
+    domains: "Domains",
     add: "New name server",
     labelHint: "An existing one gets the new addresses",
     addressLines: "IP addresses, one per line",

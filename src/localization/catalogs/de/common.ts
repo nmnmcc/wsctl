@@ -85,6 +85,7 @@ const shape: Readonly<Record<Shape, string>> = {
   statement_columns: "Spalten für Datum und Betrag erforderlich",
   termination_after_suspension: "Löschung vor der Sperrung",
   terms_accepted: "Geschäftsbedingungen nicht akzeptiert",
+  consent_given: "Einverständnis der Domaininhaberin oder des Domaininhabers fehlt",
   ticket_number: "Nummer der Anfrage, wie sie in den E-Mails steht",
   dkim_selector: "Ein DKIM-Selektor wie selector1",
   totp_code: "Sechs Ziffern",
@@ -213,6 +214,16 @@ export const common: Common = {
     year: "Jahr",
     address: "Eigene Rechnungsadresse",
     keep: "Speichern",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "Für spätere Zahlungen speichern",
+      charged: "Für automatische Abbuchungen speichern",
+    },
+    /** How soon the money is there that is paid with it. */
+    arrives: {
+      atOnce: "Sofort",
+      within: (n: Count) => `Bis zu ${plural(n, { one: `${n.text} Arbeitstag`, other: `${n.text} Arbeitstage` })}`,
+    },
     add: "Neues Zahlungsmittel",
     addWith: (provider: string) => `Mit ${provider} hinzufügen`,
     edit: "Zahlungsmittel bearbeiten",

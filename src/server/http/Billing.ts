@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
@@ -90,7 +90,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>
       Effect.gen(function* () {
-        const subject = { ...(yield* own(params.id)), order: payload.order };
+        const subject = { ...(yield* own(params.id)), ...Struct.pick(payload, ["keeps", "order"]) };
         if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
         return yield* summarized(Payments.checkout(subject, payload.gateway, yield* visitor));
       }),

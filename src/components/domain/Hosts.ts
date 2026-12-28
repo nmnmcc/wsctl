@@ -96,15 +96,18 @@ export const Hosts = Html.component({
                           ...Array.map(addresses, (address) => h.div.key(address).children(h.code(address))),
                         ),
                     },
+                    { name: own.domains, isNumber: true, cell: ({ domains }) => words.format.number(domains) },
                     {
                       name: null,
-                      cell: ({ label }) =>
+                      cell: ({ domains, label }) =>
                         RemoveButton(h, {
                           key: label,
                           props: {
                             subject: { id, label },
                             label: common.remove,
                             look: "text",
+                            // They could not be reached any more.
+                            isOff: domains > 0,
                             doubt: { question: own.question(`${label}.${domain}`), consequence: own.consequence },
                           },
                         }),

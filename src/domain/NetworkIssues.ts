@@ -3,11 +3,12 @@ import { DateTime, Predicate, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { AdminId, IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
+import { Money } from "./Money.ts";
 import { ServiceName } from "./Reference.ts";
 import { ServerHealth } from "./Servers.ts";
 import { Line } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
-import { IssueKind, IssueStatus, Priority, ServerPart } from "./Vocabulary.ts";
+import { IssueKind, type IssueStanding, IssueStatus, Priority, ServerPart } from "./Vocabulary.ts";
 
 const issue = {
   title: TranslatedLine,
@@ -80,6 +81,23 @@ const services = {
   services: Schema.Array(ServiceName),
 };
 
+/**
+ * How an issue stands for whoever reads of it. Work that was planned begins and ends by the clock, whether or not somebody
+ * says so.
+ */
+export const standingOf = ({
+  kind,
+  phase,
+  status,
+}: Pick<NetworkIssueView, "kind" | "phase" | "status">): IssueStanding =>
+  phase === "over"
+    ? status === "resolved" && kind !== "maintenance"
+      ? "resolved"
+      : "ended"
+    : status === "scheduled" && phase === "current"
+      ? "in_progress"
+      : status;
+
 /** An issue in a list, as its readers see it. */
 export const NetworkIssueView = Schema.Struct({
   id: NetworkIssueId,
@@ -125,6 +143,8 @@ export const NetworkIssuePage = Schema.Struct({
   /** The latest first. */
   updates: Schema.Array(IssueUpdate),
   summary: Schema.NullOr(IssueSummary),
+  /** The credit that the account of the reader gets for it, if it has hit them and they may see that. */
+  compensation: Schema.NullOr(Schema.Struct({ amount: Money, givenAt: Schema.NullOr(Schema.DateTimeUtc) })),
 });
 export type NetworkIssuePage = typeof NetworkIssuePage.Type;
 

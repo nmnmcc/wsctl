@@ -163,6 +163,17 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
         ["Credited", -1000, -1000],
       ]);
       assert.strictEqual(statement.closing.amount, yield* owedNow(id));
+
+      // A note has a page of its own.
+      const { read } = yield* Database;
+      const notes = yield* read.query.corrections.findMany({ columns: { id: true }, orderBy: { id: "asc" } });
+      assert.deepStrictEqual(
+        Array.filter(
+          Array.map(statement.lines, ({ correctionId }) => correctionId),
+          (correctionId) => correctionId !== null,
+        ),
+        Array.map(notes, (note) => note.id),
+      );
     }),
   );
 

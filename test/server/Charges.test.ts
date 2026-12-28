@@ -242,6 +242,11 @@ layer(World.layer, { buildPerTest: true })("Several payment methods", (test) => 
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
       assert.strictEqual(yield* howMany("charge"), 1);
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
+      // Their record says why, as the invoice does.
+      const { entries } = yield* chargesOf(id);
+      const { failures } = yield* inquiry(ofAccount(id)(OwnInvoices.view(invoice.id)));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("status")), ["declined"]);
+      assert.deepStrictEqual(Array.map(entries, Struct.get("cause")), Array.map(failures, Struct.get("cause")));
     }),
   );
 
@@ -408,6 +413,27 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
       yield* transfer(false);
       assert.deepStrictEqual(yield* waysOf, ["stripe"]);
       yield* Payments.checkout(subject, "stripe", computer);
+    }),
+  );
+
+  test.effect("keeps what somebody pays with only if they have agreed to that", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(product)] });
+      const { id, number } = invoice;
+      const subject = { customerId, id };
+      const { calls } = yield* World.Outside;
+      const ways = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways: all }) => all?.gateways);
+      assert.deepStrictEqual(Array.map((yield* ways) ?? [], Struct.pick(["gateway", "keeps"])), [
+        { gateway: "stripe", keeps: "charged" },
+      ]);
+      yield* Payments.checkout(subject, "stripe", computer);
+      yield* Payments.checkout({ ...subject, keeps: true }, "stripe", computer);
+      assert.deepStrictEqual(Array.filter(yield* Ref.get(calls), String.startsWith("checkout")), [
+        `checkout ${number}`,
+        `checkout ${number} and keep`,
+      ]);
     }),
   );
 

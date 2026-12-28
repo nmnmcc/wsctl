@@ -290,27 +290,33 @@ layer(database())("Stripe", (it) => {
     }),
   );
 
-  it.effect("keeps nothing of somebody who pays for the customer", () =>
-    Effect.gen(function* () {
-      const forOthers = { ...payable, holder: null };
-      const page = yield* play(stripe, savingCards, { "POST /v1/checkout/sessions": session() });
-      yield* page.gateway.checkout(forOthers, computer);
-      const [[, session1] = []] = yield* page.calls;
-      assert.deepInclude(session1, { customer_email: "ada@example.com" });
-      assert.notProperty(session1, "customer");
-      assert.notProperty(session1, "payment_method_options[card][setup_future_usage]");
+  it.effect("keeps nothing of somebody who pays for the customer, nor of one who has not asked for that", () =>
+    Effect.forEach(
+      [
+        { ...payable, holder: null },
+        { ...payable, keeps: false },
+      ],
+      Effect.fnUntraced(function* (theirs) {
+        const page = yield* play(stripe, savingCards, { "POST /v1/checkout/sessions": session() });
+        yield* page.gateway.checkout(theirs, computer);
+        const [[, session1] = []] = yield* page.calls;
+        assert.deepInclude(session1, { customer_email: "ada@example.com" });
+        assert.notProperty(session1, "customer");
+        assert.notProperty(session1, "payment_method_options[card][setup_future_usage]");
 
-      const form = yield* play(
-        stripe,
-        { ...savingCards, publishableKey: "pk_live_1" },
-        { "POST /v1/payment_intents": ok('{"client_secret":"pi_1_secret_1"}') },
-      );
-      yield* form.gateway.checkout(forOthers, computer);
-      const [[, intent1] = []] = yield* form.calls;
-      assert.deepInclude(intent1, { receipt_email: "ada@example.com" });
-      assert.notProperty(intent1, "customer");
-      assert.notProperty(intent1, "payment_method_options[card][setup_future_usage]");
-    }),
+        const form = yield* play(
+          stripe,
+          { ...savingCards, publishableKey: "pk_live_1" },
+          { "POST /v1/payment_intents": ok('{"client_secret":"pi_1_secret_1"}') },
+        );
+        yield* form.gateway.checkout(theirs, computer);
+        const [[, intent1] = []] = yield* form.calls;
+        assert.deepInclude(intent1, { receipt_email: "ada@example.com" });
+        assert.notProperty(intent1, "customer");
+        assert.notProperty(intent1, "payment_method_options[card][setup_future_usage]");
+      }),
+      { discard: true },
+    ),
   );
 
   it.effect("makes the customer at Stripe if there is none", () =>

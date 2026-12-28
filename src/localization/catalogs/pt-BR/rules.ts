@@ -398,6 +398,7 @@ export const rule: Messages["rule"] = {
   not_for_assignee: "Não visível para este colega",
   work_not_fitting: "Impossível para este item",
   upgrade_changes_nothing: "Serviço já configurado assim",
+  plan_too_small: "Plano com menos espaço do que o já usado",
   einvoice_currency: "Fatura eletrônica em moeda com mais de duas casas decimais",
   einvoice_second_tax: "Fatura eletrônica com um segundo imposto",
   einvoice_untaxed_category: "Falta o motivo das linhas sem imposto na fatura eletrônica",

@@ -88,7 +88,9 @@ export const Invoices = Html.component({
             Option.getOrNull,
           );
           const next = Option.getOrNull(Array.findFirst(scheduled, ({ step }) => step !== "invoice"));
-          const charged = known.method === null ? null : methodName(known.method);
+          const kept = known.method === null ? null : methodName(known.method);
+          // That everything is charged by itself is usual, and is not said.
+          const automatic = known.method === null || known.isAutomatic ? null : common.no;
           const credit = format.money(known.credit);
           return late > 0
             ? Figures(h, [
@@ -96,7 +98,8 @@ export const Invoices = Html.component({
                 [vocabulary.hold.Payment, paying],
                 [own.late, h.span.class("late").children(format.number(late))],
                 [open.suspension, suspension === null ? null : Day(h, words, suspension)],
-                [method, charged],
+                [method, kept],
+                [texts.billing.payMethods.automatic, automatic],
                 [document.credit, credit],
               ])
             : Figures(h, [
@@ -106,7 +109,8 @@ export const Invoices = Html.component({
                   next?.step === "charge" ? own.nextCharge : own.nextDue,
                   next === null ? null : Day(h, words, next.day),
                 ],
-                [method, charged],
+                [method, kept],
+                [texts.billing.payMethods.automatic, automatic],
                 [document.credit, credit],
                 [own.paidIn(String.slice(0, 4)(today)), format.money(known.paidThisYear)],
               ]);

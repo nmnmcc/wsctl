@@ -12,7 +12,7 @@ import { Day, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import type { Wording } from "#components/Words";
-import { hasSecondStep, type NoticeChoice, type SignInPart, type SignInView } from "#domain/Credentials";
+import { hasSecondStep, lastStep, type NoticeChoice, type SignInPart, type SignInView } from "#domain/Credentials";
 import { PasskeyId, SessionId } from "#domain/Ids";
 import { codesEach } from "#domain/Password";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
@@ -155,8 +155,10 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
   );
 
   return {
-    Passkeys: <M>(h: Html.H<M>, words: Wording, { passkeys: all }: SignInView, adding: string) => {
+    Passkeys: <M>(h: Html.H<M>, words: Wording, signIn: SignInView, adding: string) => {
+      const { onlyWay, passkeys: all } = signIn;
       const { format, messages } = words;
+      const isKept = all.length === 1 && (onlyWay === "passkey" || lastStep(signIn) === "passkey");
       const { added, lastUsed, name: nameOf, never, passkeys, remove } = messages.entrance.security;
       return Part(
         h,
@@ -182,6 +184,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
                     subject: id,
                     label: remove,
                     look: "text",
+                    isOff: isKept,
                     doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
                   },
                 }),
@@ -239,6 +242,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
                     subject: null,
                     label: totp.title,
                     isOn: true,
+                    isOff: lastStep(signIn) === "totp",
                     doubt: { question: totp.question, consequence: totp.consequence },
                   },
                 }),
@@ -290,6 +294,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
               name: lastUsed,
               cell: ({ isHere, seenAt }) => (isHere ? devices.isHere : Recent(h, words, seenAt)),
             },
+            { name: devices.until, cell: ({ expiresAt }) => Recent(h, words, expiresAt) },
             {
               name: null,
               isShort: true,

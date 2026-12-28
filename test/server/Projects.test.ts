@@ -781,7 +781,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const { draft, fee, service: named } = yield* ownView(lena, older);
       assert.strictEqual(draft, "https://draft.example.com/shop");
       assert.strictEqual(named?.id, service);
-      World.isWith(fee ?? {}, { rate: null, limit: null, billed: 9000, minutes: 90 });
+      World.isWith(fee ?? {}, { rate: null, limit: null, billed: 9000, minutes: 90, worked: null });
 
       // A service that somebody else has now is no longer named, and the project stays.
       yield* World.handOver(sam, { services: [service] });
@@ -975,6 +975,27 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.deepStrictEqual(yield* costOf, [hourly(4500), 36_000]);
       yield* give(null);
       assert.deepStrictEqual(yield* costOf, [hourly(null), null]);
+    }),
+  );
+
+  test.effect("tell their customer what the hours come to so far, billed or not, and no more than was agreed", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ projects: true, projectsShown: ["time"] });
+      const ada = yield* addMember("Ada");
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* begin(ada, { customerId, costs: { terms: hourly(9000), hours: 2 } });
+      const worked = Effect.map(ownView(customerId, id), ({ fee }) => fee?.worked);
+      assert.strictEqual(yield* worked, 0);
+      const first = yield* enter(ada, id, { minutes: 60 });
+      yield* enter(ada, id, { minutes: 30, isCharged: false });
+      yield* bill(ada, id, [first], 9000);
+      assert.strictEqual(yield* worked, 9000);
+      yield* enter(ada, id, { minutes: 30 });
+      assert.strictEqual(yield* worked, 13_500);
+      yield* enter(ada, id, { minutes: 90 });
+      assert.strictEqual(yield* worked, 18_000);
+      yield* switchOn;
+      assert.isNull(yield* worked);
     }),
   );
 

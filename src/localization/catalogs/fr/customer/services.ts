@@ -292,12 +292,19 @@ export const services: CustomerTexts["services"] = {
     reducesInvoice: (number: string) => `Facture ${number} sans ce service`,
     stays: "Les données restent, un autre service les utilise",
     keepsDomain: (domain: string, price: string) => `${domain} reste, renouvellement à ${price}`,
+    endsMail: (n: Count) =>
+      plural(n, {
+        one: `${n.text} boîte aux lettres supprimée`,
+        many: `${n.text} boîtes aux lettres supprimées`,
+        other: `${n.text} boîtes aux lettres supprimées`,
+      }),
   },
   plan: {
     difference: "Différence",
     unchanged: "Aucune modification",
     newPlan: (period: string) => `Nouvelle formule, ${period}`,
     unused: "Ancienne formule, non utilisée",
+    days: (price: string, days: string, of: string) => `${price} × ${days} ÷ ${of}`,
     price: "Nouveau prix",
     invoice: "Facture",
     credit: "Crédit",

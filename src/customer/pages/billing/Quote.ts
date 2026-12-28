@@ -29,6 +29,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AcceptQuote } from "./AcceptQuote.ts";
 import { ChangeQuote } from "./ChangeQuote.ts";
+import { Payment } from "./PayNow.ts";
 import { QuoteReply } from "./QuoteReply.ts";
 import { QuoteState } from "./QuoteState.ts";
 
@@ -60,7 +61,7 @@ const AskAgainButton = Action.make("AskAgainButton", QuoteId, {
 /** It only leads to the form in front of the page, so it needs nothing itself. */
 const QuoteMenu = More.make<QuoteId, string, Readonly<Record<string, never>>>("QuoteMenu", QuoteId, {});
 
-const Message = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId }, Asked: {} });
+const Message = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId, payment: Payment }, Asked: {} });
 
 const { Invoice: invoicePage, Quote: address } = Router.navigable(CustomerRoute);
 
@@ -75,9 +76,16 @@ export const Quote = Html.component({
   .make({
     init: () => null,
     update: {
-      // Its invoice is there only now, and is paid there.
-      Accepted: ($, { invoice }) =>
-        $.run(invoicePage.push({ params: { id: invoice }, search: { form: "pay" } }).pipe(Command.asNoop)),
+      // Its invoice is there only now. It says what came of the payment, or is paid there.
+      Accepted: ($, { invoice, payment }) =>
+        $.run(
+          invoicePage
+            .push({
+              params: { id: invoice },
+              search: payment === "none" ? { form: "pay" } : payment === "paid" ? {} : { payment },
+            })
+            .pipe(Command.asNoop),
+        ),
       Asked: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {

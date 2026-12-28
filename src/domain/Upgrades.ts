@@ -60,7 +60,16 @@ const PlanTraits = Schema.Array(Schema.Struct({ id: TraitId, name: TranslatedLin
 const ComparedPlan = Schema.Struct({ ...PlanOffer.fields, traits: Schema.Record(TraitId, MaybeLine) });
 
 /** The plans that a customer can change a service to, and its own first. */
-export const OwnPlans = Schema.Struct({ traits: PlanTraits, plans: Schema.Array(ComparedPlan) });
+export const OwnPlans = Schema.Struct({
+  traits: PlanTraits,
+  plans: Schema.Array(
+    Schema.Struct({
+      ...ComparedPlan.fields,
+      /** Whether the service uses more space than this plan has, as far as its panel tells both. It cannot be had then. */
+      isTooSmall: Schema.Boolean,
+    }),
+  ),
+});
 export type OwnPlans = typeof OwnPlans.Type;
 
 /** What staff can have a service changed to, beside what it is now. */

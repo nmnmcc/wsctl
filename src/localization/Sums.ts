@@ -231,7 +231,7 @@ export const settlementOf = (
     ...row(used < 0 ? document.toCredit : document.fromCredit, Amount.negate(used)),
   ];
   // What is left is said as soon as something was paid or corrected, and until then it is the total.
-  return Array.isReadonlyArrayEmpty(rows) || status === "cancelled"
+  return Array.isReadonlyArrayEmpty(rows)
     ? rows
     : [...rows, { label: document.balance, value: money(status === "unpaid" ? left : Amount.zero), isTotal: true }];
 };

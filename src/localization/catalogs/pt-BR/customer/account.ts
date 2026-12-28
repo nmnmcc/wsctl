@@ -129,7 +129,7 @@ export const account: CustomerTexts["account"] = {
     name: "Conta",
     secondStep: "Configurar o acesso em duas etapas",
     add: "Nova conta",
-    leave: "Sair da conta",
+    leave: "Deixar",
     question: (name: string) => `Sair da conta ${name}`,
     consequence: "Sem acesso sem novo convite",
     all: "Todas as contas",

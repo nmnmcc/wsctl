@@ -116,6 +116,8 @@ export const registry: RegistryWords = {
     none: "无",
     name: "名称",
     addresses: "地址",
+    /** How many of the account use it. */
+    domains: "域名",
     add: "新建域名服务器",
     labelHint: "已有的将更新地址",
     addressLines: "IP 地址，每行一个",

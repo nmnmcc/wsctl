@@ -249,6 +249,15 @@ export const expiring = (
     ? { expiresOn, nextDue: expiresOn, nextInvoice: expiresOn }
     : { expiresOn };
 
+/**
+ * The same for one that has just come from another registrar. What was paid there still counts, and the registry adds the
+ * years of the order to it, so that nothing is due here before all of that is over.
+ */
+export const arriving = (domain: Pick<Domain, "nextDue" | "nextInvoice">, expiresOn: CalendarDate.CalendarDate) =>
+  domain.nextInvoice === domain.nextDue && expiresOn > domain.nextDue
+    ? { expiresOn, nextDue: expiresOn, nextInvoice: expiresOn }
+    : expiring(domain, expiresOn);
+
 /** Whether a new domain has to wait for staff to accept its order. */
 const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
   const { read } = yield* Database;

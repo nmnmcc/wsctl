@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba3b3956-b698-430f-ace3-6f81e1f46887",
+  "prevIds": [
+    "1e3b82a2-d966-413d-a0ca-4ea296684198"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ways",
+        "arrives_in"
+      ],
+      "writes": [
+        "s|col|public.ways.arrives_in",
+        "n|col|public.ways.arrives_in",
+        "e|col|public.ways.arrives_in"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ways"
+      ],
+      "writes": [
+        "s|ck|public.ways.ways_arrives_in",
+        "n|ck|public.ways.ways_arrives_in",
+        "e|ck|public.ways.ways_arrives_in",
+        "n|con|public.ways.ways_arrives_in"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|col|public.ways.arrives_in"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "arrives_in",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "ways_arrives_in",
+        "value": "\"arrives_in\" between 0 and 30",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

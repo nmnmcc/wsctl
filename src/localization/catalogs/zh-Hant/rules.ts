@@ -394,6 +394,7 @@ export const rule: Messages["rule"] = {
   not_for_assignee: "該同事無權檢視",
   work_not_fitting: "不適用於此項",
   upgrade_changes_nothing: "服務已是此設定",
+  plan_too_small: "方案空間小於已用空間",
   einvoice_currency: "電子帳單的貨幣超過兩位小數",
   einvoice_second_tax: "電子帳單含第二種稅",
   einvoice_untaxed_category: "電子帳單缺少無稅明細的原因",

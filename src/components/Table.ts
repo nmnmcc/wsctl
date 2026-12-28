@@ -20,7 +20,10 @@ export interface Column<A, C> {
   readonly isNumber?: boolean;
   /** A few words that stay in one line, such as a state. What is longer beside them gives way. */
   readonly isShort?: boolean;
-  /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
+  /**
+   * It stands beside the name of its row on a narrow screen, where otherwise the last column does. If the name itself has
+   * this, nothing stands there, and each other column has its own name.
+   */
   readonly isBeside?: boolean;
   /** A box to tick stands below its name, and in a narrow window before it. */
   readonly isBox?: boolean;

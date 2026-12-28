@@ -51,7 +51,7 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("extensions", "/extensions", { query: ListLook, success: StoreExtensions, error }),
     /** Whether a domain can be had, and the same name with other extensions, with what each costs. */
     HttpApiEndpoint.get("findDomains", "/domains", {
-      query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+      query: { ...ListLook.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
       error: limited,
     })
@@ -62,7 +62,7 @@ export class StoreApi extends HttpApiGroup.make("store")
      * then those of which a registrar or a registry has told more.
      */
     HttpApiEndpoint.get("followDomains", "/domains/answers", {
-      query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+      query: { ...ListLook.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: HttpApiSchema.StreamNdjson({ schema: FoundSoFar }),
       error: limited,
     })
@@ -73,7 +73,7 @@ export class StoreApi extends HttpApiGroup.make("store")
      * of JSON like that for a single name. An hour has room for 20 lists.
      */
     HttpApiEndpoint.post("followNames", "/domains/answers", {
-      query: Look.fields,
+      query: ListLook.fields,
       payload: Schema.Struct({ names: ListedNames }),
       success: HttpApiSchema.StreamNdjson({ schema: FoundSoFar }),
       error: limited,
@@ -83,7 +83,7 @@ export class StoreApi extends HttpApiGroup.make("store")
       .annotate(WhileLooking, true),
     /** Other names that are free and come near to the wanted one. */
     HttpApiEndpoint.get("suggestDomains", "/suggestions", {
-      query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+      query: { ...ListLook.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
       error: limited,
     })

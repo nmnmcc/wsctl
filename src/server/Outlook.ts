@@ -58,10 +58,10 @@ const owed = Effect.gen(function* () {
       amount: Amount.subtract(item.amount, item.credited),
     }));
     return Array.map(
-      Array.zip(lines, Tax.byLine(policy, lines)),
-      ([{ amount, domainExtra, domainId, serviceId }, tax]) => ({
+      Array.zip(lines, Tax.dueByLine(policy, lines)),
+      ([{ domainExtra, domainId, serviceId }, amount]) => ({
         about: serviceId ?? domainId ?? domainExtra?.domainId,
-        amount: policy.inclusive ? amount : Amount.sum(amount, tax),
+        amount,
         invoice,
       }),
     );

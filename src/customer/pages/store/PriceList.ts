@@ -1,5 +1,5 @@
 /** What is on sale, line by line, with what it costs by the month and by the year. */
-import { Array, Option, pipe, Record } from "effect";
+import { Array, Option, pipe, Record, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -22,6 +22,10 @@ export const listedIn = (groups: Storefront["groups"]): ReadonlyArray<Listed> =>
   Array.flatMap(groups, ({ name, products, slug, traits }) =>
     Array.map(products, (product) => ({ ...product, group: { name, slug, traits } })),
   );
+
+/** Whether it is called like what somebody looks for. */
+export const isNamed = ({ name }: Listed, wanted: string): boolean =>
+  String.includes(String.toLowerCase(wanted))(String.toLowerCase(name.text));
 
 /** The taxes on the prices above, and whether these contain them. */
 export const TaxNote = <M>(

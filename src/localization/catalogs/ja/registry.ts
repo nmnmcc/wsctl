@@ -116,6 +116,8 @@ export const registry: RegistryWords = {
     none: "なし",
     name: "名前",
     addresses: "アドレス",
+    /** How many of the account use it. */
+    domains: "ドメイン",
     add: "ネームサーバーを追加",
     labelHint: "登録済みの場合はアドレスを更新",
     addressLines: "IP アドレス（1 行に 1 つ）",

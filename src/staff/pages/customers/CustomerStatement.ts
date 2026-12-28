@@ -77,7 +77,9 @@ export const CustomerStatement = Html.component({
             SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
           ),
           Loaded(h, words, h.queries.statement, (statement) =>
-            StatementTable(h, words, statement, (invoice) => StaffRoute.Invoice.href({ params: { id: invoice } })),
+            StatementTable(h, words, statement, {
+              invoice: (invoice) => StaffRoute.Invoice.href({ params: { id: invoice } }),
+            }),
           ),
           Totals(h, { props: { id } }),
         ),

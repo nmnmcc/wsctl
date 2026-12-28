@@ -30,7 +30,10 @@ const LinksForm = Form.make("LinksForm", {
 
 export const LostTicket = Html.component({
   name: "LostTicket",
-  props: Schema.Struct({ number: TicketNumber }),
+  props: Schema.Struct({
+    /** The ticket whose link has led here, if one has. */
+    number: Schema.NullOr(TicketNumber),
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -43,7 +46,7 @@ export const LostTicket = Html.component({
       const { common, entrance } = words.messages;
       const { lost: own } = texts.support;
       const { number } = h.props;
-      const next = CustomerRoute.Ticket.href({ params: { number } });
+      const next = number === null ? undefined : CustomerRoute.Ticket.href({ params: { number } });
       return Page(h, {
         props: { title: own.title },
         view: (page) =>

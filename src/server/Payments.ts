@@ -119,6 +119,8 @@ export interface Subject extends Payables.Payment {
   readonly customerId: CustomerId;
   /** How much of a single invoice is paid, if not all that is left. */
   readonly part?: Amount.Amount | undefined;
+  /** Whether the customer has agreed that what they pay with is kept. */
+  readonly keeps?: boolean | undefined;
   /** With what somebody else pays for the customer. */
   readonly link?: {
     readonly token: Redacted.Redacted;
@@ -618,7 +620,10 @@ const dueOf = (invoices: ReadonlyArray<Ledger.Invoice>, part: Amount.Amount | un
 };
 
 /** What is paid, as a processor sees it. */
-const payableOf = Effect.fnUntraced(function* ({ id, link, order, part }: Subject, gateway: GatewayName) {
+const payableOf = Effect.fnUntraced(function* (
+  { id, keeps = false, link, order, part }: Subject,
+  gateway: GatewayName,
+) {
   const { settings } = yield* Office;
   const customer = yield* holder;
   const { messages } =
@@ -637,12 +642,14 @@ const payableOf = Effect.fnUntraced(function* ({ id, link, order, part }: Subjec
       ? {
           payer: customer,
           holder: customer,
+          keeps,
           returnUrl: yield* order === undefined ? returnPage(id, gateway) : orderReturnPage(order, gateway),
           cancelUrl: yield* Payables.pageOf({ id, order }),
         }
       : {
           payer: { ...customer, language: link.language, email: link.email ?? customer.email },
           holder: null,
+          keeps: false,
           returnUrl: yield* sharedReturnPage(link.token, gateway),
           cancelUrl: yield* sharedPaymentPage(link.token),
         }),
@@ -1113,6 +1120,18 @@ export const charged = Effect.gen(function* () {
   };
 }).pipe(Effect.withSpan("Payments.charged"));
 
+/** What is kept to be charged for whatever has no way to pay of its own, and whether it is charged by itself. */
+export const usual = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const due = { payer: customer, gateway: null, amount: Amount.zero };
+  const [method] = methodsAmong(yield* keptBy(customer.id), due, yield* Ways.inUse, today);
+  return {
+    method: method === undefined ? null : Struct.pick(method, ["id", "label", "name", "expires"]),
+    isAutomatic: !customer.chargeExempt,
+  };
+}).pipe(Effect.withSpan("Payments.usual"));
+
 /**
  * On which day an invoice is charged by itself, and with what, and with what if that is not kept any more. Nothing if
  * that does not happen.
@@ -1473,17 +1492,6 @@ export const available = remembering<ReadonlyArray<GatewayName>>()(
   ).pipe(Effect.withSpan("Payments.available")),
 );
 
-/** Ways to pay as customers see them, in their order. */
-export const seen = (names: ReadonlyArray<GatewayName>) =>
-  Effect.map(Effect.all([Ways.list, Registry]), ([all, { gateway: modules }]) =>
-    Array.filterMap(all, ({ gateway, name }) => {
-      const module = modules.get(gateway);
-      return module !== undefined && Array.contains(names, gateway)
-        ? Result.succeed({ gateway, name, pay: module.nature.pay } satisfies WayToPay)
-        : Result.failVoid;
-    }),
-  );
-
 /** The ways in which someone can pay for an order that costs so much now. Staff can agree on more than the form offers. */
 export const forOrder = Effect.fnUntraced(function* (payer: Ways.Payer, total: Amount.Amount, isAgreed = false) {
   const taking = Ways.taking(yield* Ways.inUse, payer, total);
@@ -1494,7 +1502,9 @@ export const forOrder = Effect.fnUntraced(function* (payer: Ways.Payer, total: A
 });
 
 /** The processors with which customers can have a payment method kept without paying. */
-const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; readonly fromHolder: boolean }>>()(
+const keepingWays = remembering<
+  ReadonlyArray<{ readonly name: GatewayName; readonly fromHolder: boolean; readonly always: boolean }>
+>()(
   "keepingWays",
   Effect.flatMap(available, (names) =>
     Effect.filterMapEffect(names, (name) =>
@@ -1502,7 +1512,11 @@ const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; read
         Effect.map((opened) =>
           opened.keep === undefined
             ? Result.failVoid
-            : Result.succeed({ name, fromHolder: opened.keepsFromHolder === true }),
+            : Result.succeed({
+                name,
+                fromHolder: opened.keepsFromHolder === true,
+                always: opened.paysFromKept === true,
+              }),
         ),
         Effect.orElseSucceed(() => Result.failVoid),
       ),
@@ -1512,10 +1526,33 @@ const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; read
 
 export const keepers = Effect.map(keepingWays, Array.map(Struct.get("name")));
 
+/** Those of them that keep what is paid with only if its holder wants that. Others cannot be paid with otherwise. */
+const keepingOnRequest = Effect.map(
+  keepingWays,
+  Array.flatMap(({ always, name }) => (always ? [] : [name])),
+);
+
 /** Those of them with which what is kept is charged by itself. */
 export const renewers = Effect.map(Effect.all([keepers, Ways.inUse]), ([names, inUse]) =>
   Array.filter(names, (name) => Array.some(inUse, ({ way }) => way.gateway === name && way.atRenewal)),
 );
+
+/** Ways to pay as customers see them, in their order. */
+export const seen = Effect.fnUntraced(function* (names: ReadonlyArray<GatewayName>) {
+  const { gateway: modules } = yield* Registry;
+  const [keeping, renewing] = [yield* keepingOnRequest, yield* renewers];
+  return Array.filterMap(yield* Ways.list, ({ arrivesIn, gateway, name }) => {
+    const module = modules.get(gateway);
+    const keeps = !Array.contains(keeping, gateway)
+      ? "nothing"
+      : Array.contains(renewing, gateway)
+        ? "charged"
+        : "kept";
+    return module !== undefined && Array.contains(names, gateway)
+      ? Result.succeed({ gateway, name, pay: module.nature.pay, keeps, arrivesIn } satisfies WayToPay)
+      : Result.failVoid;
+  });
+});
 
 /**
  * The ways whose kept payment methods their holder can pay with on a page of

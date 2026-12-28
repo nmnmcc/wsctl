@@ -60,8 +60,10 @@ export interface Payable {
   /** One line for the statement of whoever pays, in their language. */
   readonly description: string;
   readonly payer: Payer;
-  /** For whom what is paid with can be kept. Nobody if somebody else pays than the customer. */
+  /** The customer, if they pay themselves. Nothing is kept of anybody else. */
   readonly holder: Holder | null;
+  /** Whether the holder has agreed that what they pay with is kept. */
+  readonly keeps: boolean;
   /** Where the payer comes back to after paying, and after giving up. */
   readonly returnUrl: URL;
   readonly cancelUrl: URL;

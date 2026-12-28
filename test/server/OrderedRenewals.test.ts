@@ -107,6 +107,17 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
     }),
   );
 
+  test.effect("costs what is offered, taxes included", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding();
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* World.addTax(null, 19_000);
+      assert.deepStrictEqual(yield* offered(domain), ["1: 1428"]);
+      const { invoice } = yield* orderYears(domain, 1);
+      assert.strictEqual(invoice.total, 1428);
+    }),
+  );
+
   test.effect("is offered alone if one asks for it, and to nobody else", () =>
     Effect.gen(function* () {
       const { domain } = yield* World.holding();

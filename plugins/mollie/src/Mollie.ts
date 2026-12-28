@@ -381,7 +381,9 @@ export const mollie = Gateway.make({
         const { cancelUrl, description, holder, notifyUrl, payableId, payer, returnUrl } = payable;
         // A first payment leaves a mandate behind, from which the next ones are charged.
         const series =
-          keepMethods && holder !== null ? { sequenceType: "first", customerId: (yield* holderOf(holder)).id } : {};
+          keepMethods && payable.keeps && holder !== null
+            ? { sequenceType: "first", customerId: (yield* holderOf(holder)).id }
+            : {};
         const payment = yield* make(
           PaymentFields,
           "/payments",

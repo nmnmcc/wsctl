@@ -100,7 +100,10 @@ export const Statement = Html.component({
               }),
             ),
             Loaded(h, words, h.queries.statement, (statement) =>
-              StatementTable(h, words, statement, (id) => CustomerRoute.Invoice.href({ params: { id } })),
+              StatementTable(h, words, statement, {
+                invoice: (id) => CustomerRoute.Invoice.href({ params: { id } }),
+                correction: (id) => CustomerRoute.Correction.href({ params: { id } }),
+              }),
             ),
           ),
       });

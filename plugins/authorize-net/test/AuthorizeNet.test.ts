@@ -256,15 +256,22 @@ layer(database())("Authorize.net", (it) => {
     }),
   );
 
-  it.effect("offers no profile to somebody who pays for the customer", () =>
-    Effect.gen(function* () {
-      const { calls, gateway } = yield* play(authorizenet, keeping, {
-        [asked("getHostedPaymentPage")]: answer({ token }),
-      });
-      yield* gateway.checkout({ ...payable, holder: null }, computer);
-      const [[, page] = []] = yield* calls;
-      assert.notInclude(written(page), "customerProfileId");
-    }),
+  it.effect("offers no profile to somebody who pays for the customer, nor to one who has not asked for that", () =>
+    Effect.forEach(
+      [
+        { ...payable, holder: null },
+        { ...payable, keeps: false },
+      ],
+      Effect.fnUntraced(function* (theirs) {
+        const { calls, gateway } = yield* play(authorizenet, keeping, {
+          [asked("getHostedPaymentPage")]: answer({ token }),
+        });
+        yield* gateway.checkout(theirs, computer);
+        const [[, page] = []] = yield* calls;
+        assert.notInclude(written(page), "customerProfileId");
+      }),
+      { discard: true },
+    ),
   );
 
   it.effect("offers the customer's profile on the page when it keeps payment methods, and finds the one it made", () =>

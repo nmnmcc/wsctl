@@ -106,6 +106,7 @@ export const payable: Payable = {
   description: "Invoice 2026-0042",
   payer: holder,
   holder,
+  keeps: true,
   returnUrl: new URL("https://my.example.com/invoices/42/return"),
   cancelUrl: new URL("https://my.example.com/invoices/42"),
   notifyUrl: new URL("https://my.example.com/api/gateways/any/notifications"),

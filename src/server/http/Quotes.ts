@@ -1,9 +1,10 @@
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Ledger from "../Ledger.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as QuoteMessages from "../QuoteMessages.ts";
 import * as Quotes from "../Quotes.ts";
@@ -34,7 +35,12 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
         const { order } = yield* readOwn(Quotes.view(params.id));
         // Since the quote was made somebody else may have got a name, or its registry may want more for it.
         yield* Store.confirm({ domains: order?.domains ?? [] });
-        return yield* changeOwn(Quotes.accept(params.id, payload, admitted(session, "orders")));
+        return yield* changeOwn(
+          Quotes.accept(params.id, payload, admitted(session, "orders")).pipe(
+            Effect.flatMap(Ledger.invoiceOf),
+            Effect.map(Struct.pick(["id", "number", "status"])),
+          ),
+        );
       }),
     decline: ({ params }) => changeOwn(Quotes.decline(params.id)),
     write: ({ params, payload }) => changeOwn(QuoteMessages.post(params.id, payload)),

@@ -496,6 +496,7 @@ export const vocabulary: Messages["vocabulary"] = {
     in_progress: "处理中",
     scheduled: "已计划",
     resolved: "已解决",
+    ended: "已结束",
   },
   mailKind: {
     general: "常规",
@@ -525,6 +526,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "系统",
     admin: "管理员",
     customer: "客户",
+    visitor: "访客",
     gateway: "支付平台",
     mail: "邮件",
   },

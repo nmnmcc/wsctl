@@ -720,6 +720,8 @@ export const setup: StaffTexts["setup"] = {
     atOrder: "下单时提供",
     atInvoice: "账单可用",
     atRenewal: "续费自动扣款",
+    arrivesIn: "到账时间上限，工作日",
+    arrivesAtOnce: "0：即时",
     currencies: "账单的货币",
     convertsTo: "收款货币",
     takes: (currencies: string) => `仅支持 ${currencies}`,

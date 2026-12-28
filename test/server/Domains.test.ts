@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, pipe, Ref, String, Struct } from "effect";
 
-import { CalendarDate } from "#domain/CalendarDate";
+import { addDays, addYears, CalendarDate } from "#domain/CalendarDate";
 import { Email, Extension, HostName } from "#domain/Text";
 import type { DomainKind } from "#domain/Vocabulary";
 import * as Acceptance from "#server/Acceptance";
@@ -142,6 +142,28 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) =>
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("DomainTransferred"), 1);
       World.isWith(yield* World.domainNow(domain.id), { status: "active" });
+    }),
+  );
+
+  test.effect("keeps the time that was paid at the former registrar, and is due when that is over", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding({ kind: "transfer" });
+      const { nextDue: ordered } = yield* World.domainNow(domain.id);
+      // It had seven more months there, which the registry still says while the domain is on its way.
+      const former = addDays(World.begin, 210);
+      yield* World.atRegistrar(name, { expiresOn: former });
+      yield* Registration.sync(domain);
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer", nextDue: ordered });
+
+      const expiresOn = addYears(former, 1);
+      yield* World.atRegistrar(name, { status: "active", expiresOn });
+      yield* Registration.sync(domain);
+      World.isWith(yield* World.domainNow(domain.id), {
+        status: "active",
+        expiresOn,
+        nextDue: expiresOn,
+        nextInvoice: expiresOn,
+      });
     }),
   );
 
