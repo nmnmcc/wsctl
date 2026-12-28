@@ -475,8 +475,9 @@ fieldset[disabled] .views {
     }
   }
 }
+/* The space before it is as wide as twice that. */
 .views-count {
-  margin-inline-start: 0.375rem;
+  margin-inline-start: 0.125rem;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
 }
