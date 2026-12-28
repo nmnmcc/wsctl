@@ -1,8 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { Array, DateTime, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import * as Format from "#localization/Format";
 import { timeZones } from "#localization/Names";
+
+import { stillThere } from "../support/held.ts";
 
 const format = Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeNamedUnsafe("UTC") });
 const labels = (at: string) =>
@@ -26,3 +28,11 @@ it("calls a zone by its technical name if the browser is older than it", () => {
     { value: "America/Nowhere", label: "America/Nowhere" },
   ]);
 });
+
+it.effect("keeps the lists that were asked for last, and not each that ever was", () =>
+  Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const lists = Array.makeBy(1000, (index) => new WeakRef(timeZones(format, [`Zone/${index}`], now)));
+    assert.isAtMost(yield* stillThere(lists), 200);
+  }),
+);
