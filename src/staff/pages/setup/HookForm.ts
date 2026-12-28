@@ -19,6 +19,7 @@ import {
   type HookChoices,
   type HookConditions,
   HookInput,
+  HookTrial,
   type HookView,
   isOf,
   needsOfEvent,
@@ -67,6 +68,17 @@ export class TestHook extends UiHttpApi.CommandService<TestHook>()("staff/TestHo
   group,
   endpoint: "test",
 }) {}
+
+export class TryDestination extends UiHttpApi.CommandService<TryDestination>()("staff/TryDestination", {
+  ...commands,
+  group,
+  endpoint: "tryDestination",
+}) {}
+/** Sends a test before there is a hook. */
+export const TryButton = Action.make("TryButton", HookTrial, {
+  command: TryDestination,
+  args: (payload) => ({ payload }),
+});
 
 export const TestButton = Action.make("TestButton", HookId, {
   command: TestHook,

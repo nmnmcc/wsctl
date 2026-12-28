@@ -12,9 +12,11 @@ import * as Connections from "#server/Connections";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Courier from "#server/hooks/Courier";
 import * as Hooks from "#server/hooks/Hooks";
 import * as Preview from "#server/hooks/Preview";
 import * as Ledger from "#server/Ledger";
+import { refused } from "#server/modules/ModuleError";
 import { audit, inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
@@ -328,6 +330,30 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
           assert.strictEqual(yield* Desk.answerOf(addHook({}, slack)), "address_out_of_reach", host);
         }),
       );
+    }),
+  );
+
+  test.effect("can be tried before they are there, and say then what stands against them", () =>
+    Effect.gen(function* () {
+      const url = Redacted.make("https://chat.example/hooks/secret");
+      const tried = Courier.tryOut({ destination: { _tag: "Slack", url }, language: "de" });
+      yield* tried;
+      const [call] = yield* told;
+      assert.strictEqual(call?.url, Redacted.value(url));
+      // Nothing of it is kept but that it was done, without the address that lets everybody write there.
+      assert.isEmpty(yield* inquiry(Hooks.list));
+      const said = yield* Database.use(({ read: find }) =>
+        find.query.activities.findFirst({ orderBy: { id: "desc" } }),
+      );
+      assert.deepStrictEqual(said?.activity, { _tag: "HookTested", hook: "chat.example" });
+
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, yield* Effect.flip(refused("Under repair.")));
+      const error = yield* Effect.flip(tried);
+      World.isWith(error, { _tag: "ModuleError" });
+
+      const inside = Courier.tryOut({ destination: { _tag: "Program", url: "http://10.0.0.1/" }, language: "en" });
+      World.isWith(yield* Effect.flip(inside), { _tag: "Refused", rule: "address_not_encrypted" });
     }),
   );
 

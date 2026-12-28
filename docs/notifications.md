@@ -23,7 +23,9 @@ Find an event by its name on the page or by the one that a program knows it by, 
 has happened within the last 30 days, and below the form what a message about the one
 that you chose last says, by the last time that it happened.
 
-**Send test** sends an event that says only that this is a test. **Duplicate** makes one like it, turned off, with a
+**Send test** sends an event that says only that this is a test, also before you save a new one. If the other side does not take it, the page
+says what it answered. A webhook is signed in that test with a secret that nobody knows, as yours is made when you save.
+**Duplicate** makes one like it, turned off, with a
 secret of its own.
 
 ## Who is told of what

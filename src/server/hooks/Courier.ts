@@ -7,16 +7,18 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, pipe, Result, Schema, String } from "effect";
 
 import type { NotFound, Refused } from "#domain/Errors";
-import { type Attempt, Event } from "#domain/Hooks";
+import { type Attempt, Event, type HookTrial, placeOf } from "#domain/Hooks";
 import { type HookDeliveryId, MailId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Channels from "../modules/Channels.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
-import { asked, inquiry, Office, operation } from "../Operation.ts";
+import { asked, audit, inquiry, known, Office, operation } from "../Operation.ts";
 import { Postman } from "../Postman.ts";
-import { destinationOf, secretsOf } from "./Hooks.ts";
+import { last } from "./Herald.ts";
+import { destinationOf, newSecret, requireReachable, secretsOf } from "./Hooks.ts";
 import { tellingIn } from "./Telling.ts";
 
 const { hookDeliveries, hooks } = tables;
@@ -49,6 +51,30 @@ const unanswered = ({ verdict }: Pick<Sent, "verdict">): Sent => ({
   verdict,
 });
 
+/** Sends an event through a channel, and answers with what came back. */
+const post = Effect.fnUntraced(function* (
+  destination: Channels.Channelled,
+  event: Event,
+  { language, secrets }: Pick<Channels.Parcel, "secrets"> & { readonly language: Language },
+) {
+  const result = yield* Effect.result(
+    Channels.send(destination, {
+      id: event.id,
+      json: yield* Effect.orDie(jsonOf(event)),
+      secrets,
+      telling: yield* tellingIn(event, language),
+    }),
+  );
+  if (Result.isFailure(result)) return unanswered({ verdict: Result.fail(result.failure) });
+  const { status, text } = result.success;
+  const sent: Sent = {
+    status,
+    answer: text,
+    verdict: yield* Effect.result(Channels.judge(destination, result.success)),
+  };
+  return sent;
+});
+
 /** Sends it once, and answers with what came back. */
 const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
   const destination = yield* destinationOf(hook);
@@ -61,22 +87,26 @@ const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
       verdict: yield* Effect.result(postman.deliver({ id: MailId.make(id), recipient, message })),
     });
   }
-  const result = yield* Effect.result(
-    Channels.send(destination, {
-      id: event.id,
-      json: yield* Effect.orDie(jsonOf(event)),
-      secrets: yield* secretsOf(hook.id),
-      telling: yield* tellingIn(event, hook.language),
+  return yield* post(destination, event, { language: hook.language, secrets: yield* secretsOf(hook.id) });
+});
+
+/** Sends a test to where a hook would lead, before there is one. It fails with what stood against it there. */
+export const tryOut = Effect.fn("Courier.tryOut")(function* ({ destination, language }: HookTrial) {
+  const event = yield* operation(
+    Effect.gen(function* () {
+      yield* requireReachable(destination);
+      yield* audit({ _tag: "HookTested", hook: placeOf(destination).name });
+      return yield* known(
+        Effect.map(
+          last("HookTested", () => undefined),
+          (found) => found ?? undefined,
+        ),
+      );
     }),
   );
-  if (Result.isFailure(result)) return unanswered({ verdict: Result.fail(result.failure) });
-  const { status, text } = result.success;
-  const sent: Sent = {
-    status,
-    answer: text,
-    verdict: yield* Effect.result(Channels.judge(destination, result.success)),
-  };
-  return sent;
+  const { secret } = yield* newSecret;
+  const { verdict } = yield* inquiry(post(destination, event, { language, secrets: [secret] }));
+  yield* Effect.fromResult(verdict);
 });
 
 /** Brings it to where the hook leads, unless it has arrived already. Each try is noted. */
