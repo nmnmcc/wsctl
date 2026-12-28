@@ -644,6 +644,17 @@ export const sales: StaffTexts["sales"] = {
     tabs: { dns: "DNS und E-Mail", leaving: "Transfer" },
     comparison: { field: "Angabe", here: "In wsctl", same: "Gleich" },
     costs: { title: "Kosten", term: "Zeitraum" },
+    records: {
+      value: "Wert",
+      changed: "Geändert",
+      added: "Neu",
+      removed: "Gelöscht",
+      publish: (count) =>
+        plural(count, {
+          one: `${count.text} Änderung veröffentlichen`,
+          other: `${count.text} Änderungen veröffentlichen`,
+        }),
+    },
     renews: (name: string) => `${name} wird automatisch verlängert`,
     expires: (name: string) => `${name} wird nicht mehr verlängert`,
     locked: (name: string) => `Transfersperre für ${name} eingeschaltet`,

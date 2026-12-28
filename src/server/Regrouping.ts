@@ -1,14 +1,16 @@
 /** Putting customers into another group, and what that changes for them. */
-import { Array, Effect, Record } from "effect";
+import { Array, Effect, HashMap, Option, Record, Struct } from "effect";
 
-import type { Regrouping } from "#domain/Accounts";
+import type { GroupSaving, Regrouping } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import { isRecurring, monthsOf } from "#domain/Cycle";
 import type { CustomerGroupId, CustomerId } from "#domain/Ids";
+import { convert } from "#domain/Money";
 import { GroupTerm } from "#domain/Terms";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import { Account, asked, Office } from "./Operation.ts";
 import { itemTaxable, ofPayer, payerFrom } from "./Reference.ts";
@@ -83,3 +85,33 @@ export const foresee = Effect.fn("Regrouping.foresee")(function* (
     };
   });
 });
+
+/** What the discount of each group with customers takes off in a month, which is what they would pay more in none. */
+export const savings = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const own = yield* Currencies.standard;
+  const currencies = yield* Currencies.list;
+  const members = yield* read.query.customers.findMany({
+    where: { groupId: { isNotNull: true } },
+    columns: { id: true, groupId: true },
+  });
+  const changes = yield* foresee(Array.map(members, Struct.get("id")), null);
+  const saved = HashMap.fromIterable(
+    Array.flatMap(changes, ({ after, before, id }) =>
+      Array.map(
+        Array.filter(currencies, ({ code }) => code === after.currency.code),
+        (currency) => [id, convert(Amount.subtract(after.amount, before.amount), currency, own)] as const,
+      ),
+    ),
+  );
+  const groups = Array.dedupe(Array.flatMap(members, ({ groupId }) => Array.fromNullishOr(groupId)));
+  return Array.map(groups, (group): GroupSaving => ({
+    id: group,
+    monthly: {
+      amount: Amount.sumAll(
+        Array.flatMap(members, ({ groupId, id }) => (groupId === group ? Option.toArray(HashMap.get(saved, id)) : [])),
+      ),
+      currency: Struct.pick(own, ["code", "decimals"]),
+    },
+  }));
+}).pipe(Effect.withSpan("Regrouping.savings"));

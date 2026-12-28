@@ -103,6 +103,47 @@ export const differenceOf = (before: ReadonlyArray<ZoneRecord>, after: ReadonlyA
   added: without(after, before),
 });
 
+/** What becomes of a record: it stays, goes, is new, or has the place of another of its kind and name. */
+export interface Revision {
+  readonly was: ZoneRecord | null;
+  /** Its place among the records that there shall be. */
+  readonly at: number | null;
+}
+
+/** What becomes of each record, and then what is new. A record that is not whole yet, which is null, counts as new. */
+export const revisionsOf = (
+  before: ReadonlyArray<ZoneRecord>,
+  after: ReadonlyArray<ZoneRecord | null>,
+): ReadonlyArray<Revision> => {
+  const placeOf = (taken: ReadonlyArray<number>, isMeant: (record: ZoneRecord) => boolean) =>
+    Option.getOrNull(
+      Array.findFirstIndex(
+        after,
+        (record, index) => record !== null && !Array.contains(taken, index) && isMeant(record),
+      ),
+    );
+  const places = (
+    taken: ReadonlyArray<number>,
+    revisions: ReadonlyArray<Revision>,
+    isMeant: (record: ZoneRecord, was: ZoneRecord) => boolean,
+  ) =>
+    Array.mapAccum(revisions, taken, (known, { at, was }) => {
+      const found = at ?? (was === null ? null : placeOf(known, (record) => isMeant(record, was)));
+      return [at === null && found !== null ? [...known, found] : known, { was, at: found }];
+    });
+  // What stays is found first, so that none of it is taken for the change of another.
+  const [kept, staying] = places(
+    [],
+    Array.map(before, (was) => ({ was, at: null })),
+    Equal.equals,
+  );
+  const [taken, all] = places(kept, staying, (record, was) => shortly(record) === shortly(was));
+  return [
+    ...all,
+    ...Array.flatMap(after, (_, index) => (Array.contains(taken, index) ? [] : [{ was: null, at: index }])),
+  ];
+};
+
 /** What records are after a change. */
 export const changed = (records: ReadonlyArray<ZoneRecord>, { added, removed }: ZoneChange) => [
   ...without(records, removed),

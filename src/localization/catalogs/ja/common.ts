@@ -131,6 +131,13 @@ export const common: Common = {
   source: "ソースコード (AGPL)",
   save: "保存",
   saved: "保存しました",
+  returning: {
+    renewals: "契約の更新",
+    years: (n: Count) => `${n.text} 年ごと`,
+    from: (every: string, day: string) => `${every}（${day} から）`,
+    onceExpired: (every: string) => `${every}（有効期限から）`,
+    during: (every: string, days: string) => `${every}（${days}）`,
+  },
   undo: "元に戻す",
   undone: "元に戻しました",
   effects: "影響",

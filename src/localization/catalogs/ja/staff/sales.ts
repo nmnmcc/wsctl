@@ -641,6 +641,13 @@ export const sales: StaffTexts["sales"] = {
     tabs: { dns: "DNS とメール", leaving: "移管" },
     comparison: { field: "項目", here: "wsctl", same: "一致" },
     costs: { title: "費用", term: "期間" },
+    records: {
+      value: "値",
+      changed: "変更",
+      added: "新規",
+      removed: "削除",
+      publish: (count) => plural(count, { other: `${count.text}件の変更を公開する` }),
+    },
     renews: (name: string) => `${name} の自動更新をオンにしました`,
     expires: (name: string) => `${name} の自動更新をオフにしました`,
     locked: (name: string) => `${name} をロックしました`,

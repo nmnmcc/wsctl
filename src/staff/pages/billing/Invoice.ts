@@ -1,5 +1,5 @@
 /** An invoice: what is open and what can be done about it, what it is for, and beside that the money that came and went. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, pipe, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,7 +11,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Head, Part } from "#components/Record";
-import { Day, Facts, Notice, Recent, Status } from "#components/Show";
+import { Day, Facts, Notice, Recent, Stated, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { offering, told } from "#components/Toasts";
@@ -313,24 +313,52 @@ export const Invoice = Html.component({
           columns: [
             {
               name: document.description,
-              cell: ({ description, domainId, fields, serviceId, standing }) => {
+              cell: ({ domainId, fields, serviceId, standing, what }) => {
                 const href =
                   serviceId !== null && visit.sees("Service")
                     ? StaffRoute.Service.href({ params: { id: serviceId } })
                     : domainId !== null && visit.sees("Domain")
                       ? StaffRoute.Domain.href({ params: { id: domainId } })
                       : undefined;
+                const [name, ...details] = String.split(what, "\n");
                 return h.div.children(
                   h.div
                     .class("row")
                     .children(
-                      href === undefined ? h.span(description) : h.a.attr("href", href).children(description),
+                      href === undefined ? h.span(name) : h.a.attr("href", href).children(name),
                       standing !== "billed" && Status(h, "quiet", vocabulary.standing[standing]),
                     ),
+                  ...Array.map(details, (detail, index) =>
+                    h.div.key(`${index}`).class("faint small").children(Stated(h, detail)),
+                  ),
                   FieldLines(h, words, fields),
                 );
               },
             },
+            ...(Array.some(rows, ({ isTimed }) => isTimed)
+              ? [
+                  {
+                    name: document.period,
+                    cell: ({ isTimed, period }: (typeof rows)[number]) =>
+                      isTimed && period !== null ? format.period(period) : null,
+                  },
+                ]
+              : []),
+            // As long as there is one of everything, its price is the amount.
+            ...(Array.some(rows, ({ quantity }) => quantity !== 1)
+              ? [
+                  {
+                    name: document.quantity,
+                    cell: ({ quantity }: (typeof rows)[number]) => format.number(quantity),
+                    isNumber: true,
+                  },
+                  {
+                    name: document.unitPrice,
+                    cell: ({ unitPrice }: (typeof rows)[number]) => unitPrice !== null && money(unitPrice),
+                    isNumber: true,
+                  },
+                ]
+              : []),
             ...(Array.some(rows, ({ credited }) => credited !== 0)
               ? [
                   {

@@ -469,6 +469,7 @@ export const customers: StaffTexts["customers"] = {
     name: "名前",
     discount: "割引",
     discountHint: "次の請求書から適用",
+    monthly: "月額の割引",
     question: (name: string) => `グループ「${name}」を削除する`,
     consequence: "顧客への割引と条件の適用が終了",
   },

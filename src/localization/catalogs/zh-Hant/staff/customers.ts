@@ -467,6 +467,7 @@ export const customers: StaffTexts["customers"] = {
     name: "名稱",
     discount: "折扣",
     discountHint: "自下一張帳單起",
+    monthly: "每月減免",
     question: (name: string) => `刪除群組「${name}」`,
     consequence: "組內客戶失去該群組的折扣和條款",
   },

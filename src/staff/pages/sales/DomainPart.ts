@@ -8,7 +8,6 @@ import { Contacts } from "#components/domain/Contacts";
 import { Forwards } from "#components/domain/Forwards";
 import { Hosts } from "#components/domain/Hosts";
 import { Leaving } from "#components/domain/Leaving";
-import { Records } from "#components/domain/Records";
 import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
@@ -26,6 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { DomainForms } from "./DomainForms.ts";
 import { headOf, HostLines } from "./DomainFrame.ts";
+import { DomainRecords } from "./DomainRecords.ts";
 import { DomainSettings } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
 
@@ -128,7 +128,7 @@ export const DomainPart = Html.component({
               ...notices,
               {
                 contacts: () => Contacts(h, { key: part, props: { id, beside: [] } }),
-                records: () => Records(h, { key: part, props: { id, name } }),
+                records: () => DomainRecords(h, { key: part, props: { id, name } }),
                 forwards: () => Forwards(h, { key: part, props: { id, name } }),
                 servers: () => servers(domain),
                 leaving: () => leaving(domain),

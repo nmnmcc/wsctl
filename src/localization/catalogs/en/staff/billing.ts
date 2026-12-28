@@ -339,9 +339,16 @@ export const billing = {
     sendAgain: "Send again",
     sent: "Sent",
     accept: "Accept for the customer",
-    acceptConsequence: (amount: string) => `Invoice for ${amount}, due today`,
-    acceptInTwo: (now: string, rest: string, day: string) =>
-      `Invoices for ${now}, due today, and ${rest}, due on ${day}`,
+    /** What becomes of it once it is accepted. */
+    dueInvoice: (day: string) => `Invoice, due ${day}`,
+    /** What staff write down when they accept it for a customer. */
+    told: {
+      title: "Acceptance",
+      way: "Accepted",
+      ways: { phone: "By phone", email: "By email", paper: "On paper", in_person: "In person" },
+      name: "Accepted by",
+      on: "Accepted on",
+    },
     giveUp: "Mark as lost",
     putOnHold: "Put on hold",
     withdraw: "Withdraw",
