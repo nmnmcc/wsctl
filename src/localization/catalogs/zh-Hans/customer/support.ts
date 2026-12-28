@@ -24,6 +24,7 @@ export const support: CustomerTexts["support"] = {
   },
   lost: {
     title: "访客工单",
+    earlier: "打开已有工单",
     number: "工单编号",
     send: "发送链接",
     sent: "如有对应的工单，链接已发送，24 小时内有效",

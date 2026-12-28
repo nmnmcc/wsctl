@@ -341,7 +341,7 @@ layer(services, {
       yield* asked(() => page.locator("main").getByRole("link", { name: "Cancel" }).click());
       yield* asked(() => page.waitForURL(`**${at("/help")}`));
       yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main").getByRole("link", { name: "Ticket without an account" }).click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Open an earlier ticket" }).click());
       yield* asked(() => page.waitForURL(`**${at("/tickets/link")}`));
       assert.strictEqual(yield* asked(() => number.inputValue()), "");
       yield* asked(() => page.goto(at("/tickets/3UEDQ5LK"), { waitUntil: "networkidle" }));

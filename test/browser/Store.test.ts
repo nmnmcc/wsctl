@@ -729,6 +729,9 @@ layer(services, {
       yield* asked(() => search.press("Enter"));
       yield* asked(() => page.waitForURL(`**${at("/help")}?search=business`));
       yield* asked(() => page.locator("main").getByRole("link", { name: "Business", exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main").getByText("Nothing found").count()), 0);
+      yield* asked(() => page.goto(at("/help?search=nowhere-to-be-found")));
+      yield* asked(() => page.locator("main").getByText("Nothing found").waitFor());
       yield* asked(() => page.goto(at("/help?search=cuisine.com")));
       yield* asked(() => page.locator("main").getByRole("link", { name: "cuisine.com" }).click());
       yield* asked(() => page.waitForURL(`**${at("/domain-search")}?name=cuisine.com`));

@@ -24,6 +24,7 @@ export const support: CustomerTexts["support"] = {
   },
   lost: {
     title: "Anfrage ohne Konto",
+    earlier: "Frühere Anfrage öffnen",
     number: "Nummer der Anfrage",
     send: "Link senden",
     sent: "Gesendet, falls es solche Anfragen gibt; 24 Stunden gültig",

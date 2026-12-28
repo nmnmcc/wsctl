@@ -175,7 +175,7 @@ export const NewTicket = Html.component({
                         label: common.signIn,
                         href: CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
                       }),
-                      LinkButton(h, { label: texts.support.lost.title, href: CustomerRoute.LostTicket.href() }),
+                      LinkButton(h, { label: texts.support.lost.earlier, href: CustomerRoute.LostTicket.href() }),
                     ]
                   : [],
             }),
