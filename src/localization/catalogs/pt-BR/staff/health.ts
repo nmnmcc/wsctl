@@ -196,7 +196,7 @@ export const health: StaffTexts["health"] = {
       }),
     jobs: "Trabalhos em espera",
     lastBackup: "Último backup",
-    noBackup: "Por outros meios, não verificado pelo wsctl",
+    noBackup: "Nenhum concluído ainda",
     planBackups: "Configurar backups",
     lastUpdate: "Última atualização",
     fromTo: (from: string | null, to: string) => (from === null ? `os plugins do ${to}` : `de ${from} para ${to}`),

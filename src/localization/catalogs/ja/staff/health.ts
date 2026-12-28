@@ -124,7 +124,7 @@ export const health: StaffTexts["health"] = {
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
     jobs: "待機中の処理",
     lastBackup: "最後のバックアップ",
-    noBackup: "別の方法で作成（wsctl は未確認）",
+    noBackup: "完了したものはまだありません",
     planBackups: "バックアップを設定",
     lastUpdate: "最後の更新",
     fromTo: (from: string | null, to: string) => (from === null ? `${to} のプラグイン` : `${from} から ${to} へ`),

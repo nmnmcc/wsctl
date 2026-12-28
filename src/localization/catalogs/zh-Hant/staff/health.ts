@@ -117,7 +117,7 @@ export const health: StaffTexts["health"] = {
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 個檔案，${size}` }),
     jobs: "等待中的工作",
     lastBackup: "上次備份",
-    noBackup: "透過其他方式備份，wsctl 不檢查",
+    noBackup: "尚無已完成的備份",
     planBackups: "設定備份",
     lastUpdate: "上次更新",
     fromTo: (from: string | null, to: string) => (from === null ? `${to} 的擴充功能` : `從 ${from} 到 ${to}`),

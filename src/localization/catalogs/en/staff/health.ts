@@ -155,7 +155,7 @@ export const health = {
       plural(files, { one: `${files.text} file, ${size}`, other: `${files.text} files, ${size}` }),
     jobs: "Waiting jobs",
     lastBackup: "Last backup",
-    noBackup: "By other means, not checked by wsctl",
+    noBackup: "None finished yet",
     planBackups: "Set up backups",
     lastUpdate: "Last update",
     fromTo: (from: string | null, to: string) => (from === null ? `the plugins of ${to}` : `from ${from} to ${to}`),

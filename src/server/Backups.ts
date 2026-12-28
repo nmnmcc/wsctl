@@ -379,7 +379,11 @@ export const make = Effect.gen(function* () {
       const onDisk = yield* Stream.runCollect(disk.list);
       yield* note(id, { databaseBytes, attachmentBytes: Number.sumAll(Array.map(onDisk, (file) => file.size)) });
       const entries = Stream.concat(
-        Stream.make(Tar.fileStream("database.dump", databaseBytes, Stream.orDie(files.stream(dump)), ownersOnly)),
+        Stream.make(
+          Tar.fileStream("database.dump", databaseBytes, Stream.orDie(files.stream(dump)), ownersOnly),
+          // Whoever restores it finds the directory also if there is no file yet.
+          Tar.directory("attachments", { mode: 0o700 }),
+        ),
         Stream.map(Stream.fromIterable(onDisk), (file) =>
           Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name), ownersOnly),
         ),

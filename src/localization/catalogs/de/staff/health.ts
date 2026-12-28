@@ -161,7 +161,7 @@ export const health: StaffTexts["health"] = {
       plural(files, { one: `${files.text} Datei, ${size}`, other: `${files.text} Dateien, ${size}` }),
     jobs: "Wartende Aufgaben",
     lastBackup: "Letzte Sicherung",
-    noBackup: "Auf anderem Weg, von wsctl nicht geprüft",
+    noBackup: "Noch keine abgeschlossen",
     planBackups: "Sicherungen einrichten",
     lastUpdate: "Letzte Aktualisierung",
     fromTo: (from: string | null, to: string) =>

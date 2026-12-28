@@ -107,7 +107,9 @@ const atServer = Effect.gen(function* () {
 const unpacked = <E>(content: Stream.Stream<Uint8Array, E>) =>
   content.pipe(
     Stream.pipeThroughChannel(Tar.decode()),
-    Stream.tap(({ header }) => Effect.sync(() => assert.strictEqual(header.mode, 0o600))),
+    Stream.tap(({ header: { mode, path } }) =>
+      Effect.sync(() => assert.strictEqual(mode, String.endsWith("/")(path) ? 0o700 : 0o600)),
+    ),
     Stream.mapEffect((entry) =>
       Effect.map(Stream.mkUint8Array(entry.body), (bytes) => [entry.header.path, bytes] as const),
     ),
@@ -120,7 +122,7 @@ const tags = Effect.map(
   Array.map(({ activity }) => activity._tag),
 );
 
-/** Restores a dump into an empty database of its own, as the guide says, and answers the names of its customers. */
+/** Restores a dump into an empty database of its own, as the guide says, and answers the names of its customers, and on how much somebody works there. */
 const restore = (dump: Uint8Array) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
@@ -141,7 +143,8 @@ const restore = (dump: Uint8Array) =>
     );
     const sql = Context.get(restoredDatabase, SqlClient.SqlClient);
     const rows = yield* sql<{ readonly name: string }>`SELECT name FROM customers`;
-    return Array.map(rows, Struct.get("name"));
+    const leases = yield* sql`SELECT FROM leases`;
+    return { customers: Array.map(rows, Struct.get("name")), busy: leases.length };
   });
 
 /** Beside the database of the test, on the same server. */
@@ -186,11 +189,17 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.isDefined(name);
       const entries = yield* unpacked(yield* Backups.copy(name ?? ""));
       const paths = Array.fromIterable(HashMap.keys(entries));
-      const file = Option.getOrElse(Array.findFirst(paths, String.startsWith("attachments/")), () => "");
+      const file = Option.getOrElse(
+        Array.findFirst(paths, (one) => /^attachments\/./u.test(one)),
+        () => "",
+      );
       const content = Option.getOrElse(HashMap.get(entries, file), () => new Uint8Array());
       assert.strictEqual(new TextDecoder().decode(content), "kept on the machine");
       const dump = Option.getOrElse(HashMap.get(entries, "database.dump"), () => new Uint8Array());
-      assert.include(yield* restored(dump), "Ada Lovelace");
+      // What was under way when it was made is not under way where it is restored.
+      const { busy, customers } = yield* restored(dump);
+      assert.include(customers, "Ada Lovelace");
+      assert.strictEqual(busy, 0);
       assert.includeMembers(yield* tags, ["BackupsPlanned", "BackupMade", "BackupTaken"]);
     }),
   );
@@ -294,6 +303,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.isTrue(HashMap.has(yield* Ref.get(server.files), `backups/${name ?? ""}`));
       const entries = yield* unpacked(yield* Backups.copy(name ?? ""));
       assert.isTrue(HashMap.has(entries, "database.dump"));
+      assert.isTrue(HashMap.has(entries, "attachments/"), "also if there is no file yet");
     }),
   );
 
