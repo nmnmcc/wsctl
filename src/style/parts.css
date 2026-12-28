@@ -363,8 +363,9 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 
 /*
- * A name that is bold while it is chosen has the room for that from the beginning (`Steady.ts`). Below it, without any
- * height, stands the same once more as it is then.
+ * A name that is bold while it is chosen has the room for that from the beginning (`Steady.ts`). In its place stands the
+ * same once more as it is then, which nobody sees, so that a long one also has all of its lines. With a number it stands
+ * below it without any height, as both have a width of their own.
  */
 .steady {
   display: inline-grid;
@@ -382,13 +383,24 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   }
   &::before,
   &::after {
-    grid-row: 2;
-    line-height: 0;
     visibility: hidden;
   }
   &::before {
     content: attr(data-name) / "";
     font-weight: 700;
+  }
+  &:not([data-count]) {
+    grid-template-columns: auto;
+
+    & > span,
+    &::before {
+      grid-area: 1 / 1;
+    }
+  }
+  &[data-count]::before,
+  &[data-count]::after {
+    grid-row: 2;
+    line-height: 0;
   }
   &[data-count]::after {
     content: attr(data-count) / "";
