@@ -253,11 +253,13 @@ svg {
   display: none;
 }
 /*
- * So does one that will only say something later, or in front of the page. It is still there for those who are told of it
- * then.
+ * So does one that has a look of its own, or will only say something later or in front of the page. It is still there for
+ * those who are told of it then.
  */
-:where(:is(.stack, .message) > .stack):not(:has(> :not(:is(ul, [role="status"]):empty, dialog))),
-:where(.stack > [role="status"]):empty {
+:where(.stack, .field > div, .order-labels > div):has(> *):not(
+    :has(:not(:is(div, ul, [role="status"]):empty, .stack, .unseen, .unseen *, dialog, dialog *))
+  ),
+:where(.stack, .columns, .stack > [role="status"], .sum-bar > [aria-live]):empty {
   position: absolute;
 }
 /* Where no script runs, none can show it. */
