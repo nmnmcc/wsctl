@@ -14,7 +14,7 @@ import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Breaking, Moment } from "#components/Show";
+import { Breaking, Moment, Stated } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { covers } from "#domain/Permission";
@@ -161,7 +161,7 @@ export const Admins = Html.component({
                             h.div(
                               h.a
                                 .attr("href", StaffRoute.Admin.href({ params: { id: admin.id } }))
-                                .children(admin.name),
+                                .children(Stated(h, admin.name)),
                             ),
                             // Until they join, they are called by it.
                             admin.email !== admin.name && h.small(Breaking(h, admin.email)),
