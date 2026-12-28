@@ -32,7 +32,7 @@
     white-space: nowrap;
   }
   /* The sign stands for the name where the bar has no room for both. */
-  @media (width < 23.75rem) {
+  @media (width < 26rem) {
     .top-brand > span {
       display: none;
     }

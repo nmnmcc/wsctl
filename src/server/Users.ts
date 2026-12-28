@@ -8,6 +8,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Struct } from "ef
 
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
 import type { UserEdit, UserEntry, UserFilter, UserProfile, UserView } from "#domain/Users";
 
@@ -52,6 +53,21 @@ export const changeProfile = Effect.fn("Users.changeProfile")(function* (id: Use
   yield* requireOffered(profile.language, (yield* introduced(id)).language);
   yield* asked(first(writer.update(users).set(profile).where(eq(users.id, id)).returning({ id: users.id })));
   yield* auditPerson({ _tag: "User", id }, { _tag: "ProfileChanged" });
+});
+
+/**
+ * Whoever comes in for the first time reads in the language in which they do, as somebody else has only guessed it with
+ * the account. Whoever was here before has chosen their own.
+ */
+export const settleLanguage = Effect.fnUntraced(function* (id: UserId, language: Language) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const before = yield* known(
+    read.query.users.findFirst({ where: { id }, columns: { language: true, lastLoginAt: true } }),
+  );
+  if (Predicate.isNotNull(before.lastLoginAt)) return;
+  yield* requireOffered(language, before.language);
+  yield* writer.update(users).set({ language }).where(eq(users.id, id));
 });
 
 /** What people say of themselves, for a contact of whom nobody else has said it. */

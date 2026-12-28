@@ -7,7 +7,7 @@ import type { FrameLocator, Locator, Page } from "playwright-core";
 import * as Demo from "#demo/Demo";
 
 import { Host } from "./Host.ts";
-import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, narrow, obstacles, opened, visitor, wide } from "./person.ts";
 
 const host = Layer.unwrap(
   Effect.gen(function* () {
@@ -125,7 +125,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.locator("main .head .status", { hasText: /^Paid$/u }).waitFor());
       assert.match(yield* kept(shop.getByRole("link", { name: "PDF" })), /^%PDF-/u);
 
-      yield* asked(() => places.filter({ hasText: "Mails" }).click());
+      yield* asked(() => places.filter({ hasText: "Emails" }).click());
       // The contacts who want invoices get copies, each in their own language.
       yield* asked(() =>
         page
@@ -155,7 +155,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
       const { stop } = yield* pester(page, shop);
-      yield* asked(() => page.locator(".stage-places .views button").filter({ hasText: "Mails" }).click());
+      yield* asked(() => page.locator(".stage-places .views button").filter({ hasText: "Emails" }).click());
       // Every day ends the sessions and begins new ones.
       const days = 3;
       yield* Effect.replicateEffect(passDay(page), days, { discard: true });
@@ -164,6 +164,26 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const { answers, refused } = yield* stop;
       assert.isAtLeast(answers, days);
       assert.deepStrictEqual(refused, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps on a phone all places in sight, and the time where it can be pressed", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      // The language with the longest words.
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "de", viewport: narrow }));
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^E-Mails/u }).click());
+      const next = page.getByRole("button", { name: "Nächster Tag" });
+      yield* asked(() => next.click());
+      yield* asked(() => page.getByText(/^Inzwischen – Rechnungen: /u).waitFor());
+      // A click waits until nothing lies above what it is for.
+      yield* asked(() => next.click({ trial: true }));
+      yield* asked(() => page.getByRole("button", { name: "30 Tage später" }).click({ trial: true }));
+      const places = yield* asked(() =>
+        page.locator(".stage-places .views").evaluate(({ clientWidth, scrollWidth }) => ({ clientWidth, scrollWidth })),
+      );
+      assert.isAtMost(places.scrollWidth, places.clientWidth);
     }).pipe(Effect.scoped),
   );
 
