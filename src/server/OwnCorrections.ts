@@ -266,7 +266,10 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
     invoice: Struct.pick(invoice, ["id", "number", "status"]),
     amount: yield* accountMoney(Corrections.changeOf(note.kind, note.total)),
     destination: destinationOf(note),
-    lines: Array.map(shown(invoice, lines, wording), Struct.pick(["description", "amount"])),
+    lines: Array.map(shown(invoice, lines, wording), ({ amount, description }) => ({
+      description,
+      amount: Corrections.changeOf(note.kind, amount),
+    })),
     subtotal: change("subtotal"),
     taxes: Array.filter(
       [

@@ -139,6 +139,7 @@ export const OwnCorrectionView = Schema.Struct({
   ...OwnCorrectionEntry.fields,
   id: CorrectionId,
   kind: CorrectionKind,
+  /** Each with what it takes from the invoice or adds to it, as `amount` does for all of them. */
   lines: Schema.Array(Schema.Struct({ description: Schema.String, amount: Amount.Amount })),
   subtotal: Changed,
   taxes: Schema.Array(Schema.Struct({ ...Changed.fields, name: Schema.String, rate: Rate })),
