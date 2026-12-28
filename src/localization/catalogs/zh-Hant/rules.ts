@@ -446,4 +446,6 @@ export const denial: Messages["denial"] = {
   unproven: "未能確認由真人送出",
   unconfirmed: "未確認身分；未作變更",
   broken: (code) => `內部錯誤；代碼 ${code}`,
+  unavailable: "暫時無法使用",
+  unavailableHere: "原因：程式記錄、wsctl doctor",
 };

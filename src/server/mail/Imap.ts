@@ -3,7 +3,7 @@ import { Array, Effect, Layer, Option, Order, Predicate, Schema } from "effect";
 import { ImapFlow } from "imapflow";
 
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
-import { authOf, explainedBy, type Login, patience } from "./Login.ts";
+import { atServer, authOf, explainedBy, type Login, patience } from "./Login.ts";
 import { Mailboxes } from "./Mailboxes.ts";
 
 const Failure = Schema.Struct({
@@ -52,10 +52,7 @@ const open = Effect.fn("Imap.open")(function* (login: Login) {
     Effect.sync(() => clientOf(login)),
     (opened) => Effect.ignore(attempt(() => (opened.usable ? opened.logout() : Promise.resolve(opened.close())))),
   );
-  yield* Effect.onInterrupt(
-    attempt(() => client.connect()),
-    () => Effect.sync(() => client.close()),
-  );
+  yield* Effect.onInterrupt(atServer(login)(attempt(() => client.connect())), () => Effect.sync(() => client.close()));
   const { readOnly, uidValidity } = yield* attempt(() => client.mailboxOpen("INBOX"));
   if (readOnly === true) return yield* refused("Nothing can be deleted from this mailbox.");
   return {

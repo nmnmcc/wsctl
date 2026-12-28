@@ -280,9 +280,9 @@ export const after = <A, E, R>(dispensable: ReadonlyArray<Lack>, layer: Layer.La
  * this one was started from.
  */
 export const overtaken = Effect.gen(function* () {
-  const own = yield* newest;
+  const own = yield* Postgres.awaiting(newest);
   // One may have come since the tables were looked at.
-  const tables = ofProgress(yield* Migrations.progress);
+  const tables = ofProgress(yield* Postgres.awaiting(Migrations.progress));
   if (!tables.ok) return yield* new Unready({ lacks: [tables] });
   yield* Postgres.announcements.pipe(
     Stream.mapEffect(() => newest),

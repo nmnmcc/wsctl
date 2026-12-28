@@ -58,6 +58,7 @@ import * as Scaffold from "#server/plugins/Scaffold";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
 import * as Requirements from "#server/Requirements";
+import * as SealedSecrets from "#server/SealedSecrets";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
@@ -106,15 +107,24 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
 );
 
 const serve = Command.make("serve", {}, () =>
-  Layer.merge(Server.layer, Program.background).pipe(
+  Layer.mergeAll(Server.layer, Program.background, Postgres.returning).pipe(
     Layer.provideMerge(outside),
     // Nobody can have the same happen again to see where it was, as with the other commands.
     Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
     (all) => Requirements.after([], all),
-    Layer.provide(Observability.layer),
+    Layer.provideMerge(Observability.layer),
     Layer.build,
     Effect.flatMap((running) =>
-      Effect.provideContext(Effect.andThen(Effect.forkScoped(Installations.invite), Requirements.overtaken), running),
+      Effect.provideContext(
+        Effect.andThen(
+          // Whoever serves goes on while the database is away, from the first moment on.
+          Effect.forkScoped(
+            Effect.andThen(Postgres.awaiting(SealedSecrets.told), Postgres.awaiting(Installations.invite)),
+          ),
+          Requirements.overtaken,
+        ),
+        running,
+      ),
     ),
     Effect.scoped,
   ),

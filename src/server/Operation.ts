@@ -72,6 +72,9 @@ export const decodeSettings = Effect.fnUntraced(function* (stored: ReadonlyArray
   return settings;
 }, Effect.orDie);
 
+/** The rules as they were read last, for whoever has to do without the database, or nothing if nobody has read any. */
+export const lastRules = Effect.sync(() => MutableRef.get(decoded)?.settings ?? null);
+
 const officeOf = (settings: KeptSettings) =>
   Effect.map(DateTime.now, (now) =>
     Office.of({ settings, now, today: ofInstant(DateTime.setZone(now, settings.timeZone)) }),

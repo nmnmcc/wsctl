@@ -12,7 +12,6 @@ import * as Herald from "./hooks/Herald.ts";
 import { Jobs } from "./Jobs.ts";
 import * as Machines from "./Machines.ts";
 import { Postman } from "./Postman.ts";
-import * as SealedSecrets from "./SealedSecrets.ts";
 import { Vault } from "./security/Vault.ts";
 import { Site } from "./Site.ts";
 import { Tallies } from "./Tallies.ts";
@@ -35,5 +34,5 @@ export const core = Layer.mergeAll(
 /** Writes mails, with the documents that belong to them. */
 export const mails = Postman.layer.pipe(Layer.provideMerge(Documents.enclosures));
 
-/** Does the work in the background, forgets jobs that are long done, and says at first if secrets cannot be read. */
-export const background = Layer.mergeAll(Worker.layer, PersistedQueue.layerCleanup(), SealedSecrets.told);
+/** Does the work in the background, and forgets jobs that are long done. */
+export const background = Layer.merge(Worker.layer, PersistedQueue.layerCleanup());

@@ -459,6 +459,10 @@ it where everybody reads it.
 **`/healthz`** answers 200 when the database can be reached and pages can be made of what is in it, and 503 otherwise. It does
 not tell whether mails leave or panels answer.
 
+**While the database is away**, visitors and customers read in place of every page that it is not available for now, in their
+language and under the name of your company. Staff read there as well where to look for the cause. The API answers with status 503
+and `Retry-After`. wsctl goes on by itself once the database is back. Nobody has to start it again.
+
 **The log** goes to the standard output, so that systemd keeps it: `journalctl -u wsctl`. Outside of a terminal each
 event is one line of names and values:
 
@@ -467,6 +471,16 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 ```
 
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
+
+What does not answer is in the log with one sentence that says what to do about it, whether it is the database, a panel, a
+mail server or a bucket. The sentence comes again every minute in which somebody needs it in vain, and at last how long it took:
+
+```text
+timestamp=2026-12-20T13:44:02.118Z level=ERROR fiber=#62 message="The database cannot be used at 127.0.0.1:5432 (connect ECONNREFUSED 127.0.0.1:5432). Start PostgreSQL there, or correct WSCTL_DATABASE_URL."
+timestamp=2026-12-20T13:47:09.480Z level=INFO fiber=#88 message="The database is back after 3m 7s."
+```
+
+With `--log-level debug` everything that failed for it is there as well, with where in wsctl that was.
 
 **Operations → Logs** has everything that happened in one list, the latest first: what people and wsctl did (**Activity
 log**), what other systems were asked (**Module calls**), which mails were sent (**Sent emails**), and

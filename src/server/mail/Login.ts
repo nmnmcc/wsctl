@@ -4,6 +4,7 @@ import { Option, Redacted, Schema } from "effect";
 import type { Encryption } from "#domain/MailAccounts";
 
 import { ModuleError } from "../modules/ModuleError.ts";
+import * as Outages from "../Outages.ts";
 
 export interface Login {
   readonly hostname: string;
@@ -30,6 +31,12 @@ export const authOf = ({ as }: Login) => {
  * How long wsctl waits for a connection, for the first word of the server, and for each further one, in milliseconds.
  */
 export const patience = { connectionTimeout: 30_000, greetingTimeout: 30_000, socketTimeout: 60_000 };
+
+/** How people know a mail server. */
+export const addressOf = ({ hostname, port }: Pick<Login, "hostname" | "port">): string => `${hostname}:${port}`;
+
+/** Has the log say whether a mail server answers. */
+export const atServer = (login: Login) => Outages.watched(`The mail server ${addressOf(login)}`);
 
 /** What has failed, as the schema of a library says it. */
 export const explainedBy =

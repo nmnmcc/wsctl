@@ -7,7 +7,7 @@ import type { Email } from "#domain/Text";
 
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { Enclosure } from "./Enclosures.ts";
-import type { Login } from "./Login.ts";
+import { addressOf, type Login } from "./Login.ts";
 
 export interface Letter extends Rendition {
   /** Stays the same when the letter is sent again, so that programs can tell that they have it. */
@@ -40,10 +40,7 @@ export interface Named {
   readonly from: Email;
 }
 
-export const named = ({ from, login: { hostname, port } }: Route): Named => ({
-  address: `${hostname}:${port}`,
-  from,
-});
+export const named = ({ from, login }: Route): Named => ({ address: addressOf(login), from });
 
 export class Mailer extends Context.Service<
   Mailer,

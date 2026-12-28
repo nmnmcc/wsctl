@@ -31,6 +31,7 @@ import { Database, Writer } from "#server/database/Database";
 import { backupPlan, backupRuns } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
+import * as Faults from "#server/http/Faults";
 import * as Pages from "#server/http/Pages";
 import { traced } from "#server/http/Protocol";
 import * as Observability from "#server/Observability";
@@ -262,7 +263,7 @@ layer(services)("A page", (test) => {
 
   test.effect("that cannot be made tells the code under which the log has the reason", () =>
     Effect.gen(function* () {
-      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+      const answer = yield* HttpRouter.toHttpEffect(Layer.provide(Pages.layer, Faults.layer));
       const logged = Array.empty<unknown>();
       const logger = Logger.make(({ fiber, logLevel }) => {
         if (logLevel === "Error") logged.push(fiber.getRef(References.CurrentLogAnnotations)["code"]);

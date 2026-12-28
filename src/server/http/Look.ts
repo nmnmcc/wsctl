@@ -99,6 +99,13 @@ export const typefaceAt = (url: URL, { typeface }: Settings): string | null =>
 
 const colorSheet = (url: URL, settings: Settings): string => sheetOf(brandOf(settings), typefaceAt(url, settings));
 
+/** A style sheet in the page itself. Nothing in it can end it, and it says the same. */
+const within = (sheet: string): string => `<style>${String.replaceAll("</", "<\\/")(sheet)}</style>`;
+
+/** The colours in the page itself, for one that is there when nothing else is. Staff have those of wsctl. */
+export const colorsWithin = (settings: Settings | null): string =>
+  within(settings === null ? staffSheet : sheetOf(brandOf(settings), null));
+
 /** Around the part of a preview that is worked on, with its name, and around a text, which has none. */
 const marks = `[data-marked] {
   position: relative;
@@ -127,14 +134,7 @@ const marks = `[data-marked] {
 
 /** The style sheets of rules that do not hold, in the page itself, as their addresses lead to those that do. */
 export const sheetsWithin = (url: URL, settings: Settings): string =>
-  Array.join(
-    Array.map(
-      [colorSheet(url, settings), settings.ownStyles, marks],
-      // Nothing in it can end it, and it says the same.
-      (sheet) => `<style>${String.replaceAll("</", "<\\/")(sheet)}</style>`,
-    ),
-    "",
-  );
+  Array.join(Array.map([colorSheet(url, settings), settings.ownStyles, marks], within), "");
 
 const forever = "public, max-age=31536000, immutable";
 

@@ -2,7 +2,7 @@
 import { Array, Match, Schema } from "effect";
 import { HttpApiClientError, HttpApiError } from "effect/http-api";
 
-import { TooLarge, WrongMediaType } from "#domain/api/Protocol";
+import { TooLarge, Unavailable, WrongMediaType } from "#domain/api/Protocol";
 import { Denial, type Rule } from "#domain/Errors";
 import { denialText } from "#localization/Refusals";
 
@@ -15,6 +15,7 @@ export const Failure = Schema.Union([
   TooLarge,
   WrongMediaType,
   HttpApiError.InternalServerErrorProblem,
+  Unavailable,
   HttpApiClientError.HttpApiClientError,
 ]);
 export type Failure = typeof Failure.Type;
@@ -37,6 +38,7 @@ export const explain = (failure: Failure, words: Wording): string => {
     TooLarge: () => texts.tooLarge,
     WrongMediaType: () => texts.broken,
     InternalServerErrorProblem: ({ instance }) => (instance === undefined ? texts.broken : denial.broken(instance)),
+    Unavailable: () => denial.unavailable,
     HttpApiClientError: ({ kind }) => (kind === "TransportError" ? texts.unreachable : (misunderstood ?? texts.broken)),
   });
 };

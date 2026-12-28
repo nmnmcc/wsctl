@@ -40,7 +40,7 @@ import { lacking } from "#customer/Navigation";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import type { Realm, StaffSession } from "#domain/Access";
+import type { StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
@@ -82,11 +82,11 @@ import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Exemplary from "./Exemplary.ts";
+import { answered } from "./Faults.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
 import { type Admitted, alongside, nobody, policy, still, widget as widgetPolicy } from "./Policy.ts";
 import { mayPreview } from "./Previewer.ts";
-import { apology } from "./Protocol.ts";
 import { closedIssuesOf, type Preferences, readingOf, remembering } from "./Reader.ts";
 import { address } from "./Whence.ts";
 
@@ -269,15 +269,6 @@ const asked = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) 
 const own = (routes: Route.AnyUnion, url: string) =>
   Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
 
-/** In place of a page that wsctl could not make, in plain text, as what makes pages may be what does not work. */
-const sorry = (cause: Cause.Cause<unknown>, realm: Realm) =>
-  Effect.map(apology(cause, realm), ({ language, text }) =>
-    HttpServerResponse.text(text, {
-      status: 500,
-      headers: { "cache-control": "no-store", "content-language": language },
-    }),
-  );
-
 /** What somebody sees at an address of the site, in the words of the rules, and which status that has. */
 const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
   { clients, side }: Ready<A, Viewer, Clients, R, Admitting>,
@@ -343,7 +334,7 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     if (unwelcome !== null) return elsewhere(unwelcome, 303);
     const { failures, model } = shown.rendered;
     if (model === undefined) {
-      return yield* sorry(Cause.fromReasons(Array.flatMap(failures, ({ cause }) => cause.reasons)), side.folder);
+      return yield* answered(Cause.fromReasons(Array.flatMap(failures, ({ cause }) => cause.reasons)));
     }
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
@@ -376,7 +367,7 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
       },
     });
     return remembering(request, response, parts);
-  }).pipe(Effect.catchCause((cause) => sorry(cause, side.folder)));
+  });
 };
 
 /** Readies a side, as its pages call the API as long as wsctl runs. */
@@ -668,7 +659,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         "x-robots-tag": "noindex",
       },
     });
-  }).pipe(Effect.catchCause((cause) => sorry(cause, "staff")));
+  });
 
 /** Shows staff a widget as a page of an own website has it, with the script that such a page has. */
 const widgetPreview = Effect.gen(function* () {
@@ -693,7 +684,7 @@ const widgetPreview = Effect.gen(function* () {
       headers: { "cache-control": "no-store", "content-security-policy": widgetPolicy, "x-robots-tag": "noindex" },
     },
   );
-}).pipe(Effect.catchCause((cause) => sorry(cause, "staff")));
+});
 
 /** Where pages are whose address lets in whoever knows it, with all that is below. */
 const secretPaths = (routes: Readonly<Record<string, Route.Any>>) =>

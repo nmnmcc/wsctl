@@ -693,6 +693,10 @@ export interface Messages {
     readonly unconfirmed: string;
     /** Something went wrong within wsctl. The log has it under the code. */
     readonly broken: (code: string) => string;
+    /** Nothing can be shown or done before the database is back. */
+    readonly unavailable: string;
+    /** Where whoever runs wsctl finds out why. */
+    readonly unavailableHere: string;
   };
 }
 

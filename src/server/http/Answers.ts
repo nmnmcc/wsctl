@@ -9,6 +9,7 @@ import * as Attending from "./Attending.ts";
 import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Counting from "./Counting.ts";
+import * as Faults from "./Faults.ts";
 import * as Keeping from "./Keeping.ts";
 import * as Look from "./Look.ts";
 import * as Naming from "./Naming.ts";
@@ -37,7 +38,7 @@ export const layer = Layer.mergeAll(
   Pushes.layer,
   Websites.layer,
   Tallies.writing,
-).pipe(Layer.provide([Attending.layer, KeyUses.layer, Naming.layer]));
+).pipe(Layer.provide([Attending.layer, KeyUses.layer, Naming.layer]), Layer.provide(Faults.layer));
 
 /** Puts routes below the path that the installation has on its host. */
 export const below = Layer.provide(

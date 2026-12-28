@@ -8,7 +8,7 @@ import type { Email } from "#domain/Text";
 
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
-import { authOf, explainedBy, type Login, patience } from "./Login.ts";
+import { atServer, authOf, explainedBy, type Login, patience } from "./Login.ts";
 import { type Letter, Mailer, named, type Route } from "./Mailer.ts";
 
 const Failure = Schema.Struct({
@@ -93,6 +93,7 @@ const mailOf = (from: Email, letter: Letter) => {
 
 const sendOn = ({ from, login }: Route, letter: Letter) =>
   Effect.tryPromise({ try: () => transportOf(login).sendMail(mailOf(from, letter)), catch: explain(isFinal) }).pipe(
+    atServer(login),
     Effect.asVoid,
   );
 
@@ -147,7 +148,7 @@ export const layer = Layer.effect(
         Effect.tryPromise({
           try: () => transportOf(login).verify(),
           catch: explain(({ code }) => code === "EAUTH"),
-        }).pipe(Effect.asVoid),
+        }).pipe(atServer(login), Effect.asVoid),
       ),
     });
   }),

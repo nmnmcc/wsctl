@@ -11,7 +11,7 @@ import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import type { QueryEffectHKTBase } from "drizzle-orm/effect-core/query-effect";
 import { PgDialect, type PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect/db";
-import { Cause, Context, Effect, Layer, Option, Predicate, Schedule, Schema, Stream, String } from "effect";
+import { Array, Cause, Context, Effect, Layer, Option, Predicate, Schedule, Schema, Stream, String } from "effect";
 import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
@@ -93,6 +93,29 @@ const Coded = Schema.Struct({ code: Schema.String });
 /** The code by which PostgreSQL tells why it did not do something, or nothing if it was not PostgreSQL that said so. */
 export const codeOf = ({ cause }: SqlError.SqlErrorReason): string =>
   Option.match(Schema.decodeUnknownOption(Coded)(cause), { onNone: () => "", onSome: ({ code }) => code });
+
+/** Whether nothing can be asked of the database: nobody answers or lets wsctl in, it has no room, or it is ending. */
+const isSilence = (reason: SqlError.SqlErrorReason): boolean =>
+  reason._tag === "ConnectionError" || reason._tag === "AuthenticationError" || /^(?:53|57P)/u.test(codeOf(reason));
+
+/** So many errors are looked through that stand behind each other. None that wsctl makes comes near it. */
+const deepest = 8;
+
+/**
+ * Why the database could not be asked, if that is what stands behind a failure. Whoever tells of it has another error
+ * around it, or several beside each other.
+ */
+export const silenceIn = (error: unknown, depth = 0): Option.Option<SqlError.SqlErrorReason> => {
+  if (depth > deepest) return Option.none();
+  const within = (inner: unknown) => silenceIn(inner, depth + 1);
+  if (Cause.isCause(error)) {
+    return Array.findFirst(error.reasons, (reason) =>
+      reason._tag === "Fail" ? within(reason.error) : reason._tag === "Die" ? within(reason.defect) : Option.none(),
+    );
+  }
+  if (isFailure(error)) return Option.filter(reasonOf(error), isSilence);
+  return Predicate.hasProperty(error, "cause") ? within(error.cause) : Option.none();
+};
 
 const isOwn = <E>(error: E): error is Exclude<E, Failure> => !isFailure(error);
 

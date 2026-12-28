@@ -67,18 +67,27 @@ export const widget: string = written({
   "base-uri": "'none'",
 });
 
-/** For a page that staff look at within one of theirs. Nothing on it runs or leads anywhere, and it brings its own styles. */
-export const still = (vite: URL | null): string => {
+/** What a page may do on which nothing runs, and that brings its own styles. */
+const quiet = (vite: URL | null) => {
   const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
-  return written({
+  return {
     "default-src": "'none'",
     "style-src": `${own} 'unsafe-inline'`,
     "img-src": own,
     "font-src": own,
     "form-action": "'none'",
-    "frame-ancestors": "'self'",
     "base-uri": "'none'",
+  };
+};
+
+/** For a page of which nothing is left but words. */
+export const bare = (vite: URL | null): string => written({ ...quiet(vite), "frame-ancestors": "'none'" });
+
+/** For a page that staff look at within one of theirs. Nothing on it leads anywhere. */
+export const still = (vite: URL | null): string =>
+  written({
+    ...quiet(vite),
+    "frame-ancestors": "'self'",
     // It is of the same place as the page around it, without which it could not load a typeface.
     sandbox: "allow-same-origin",
   });
-};

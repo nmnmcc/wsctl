@@ -12,6 +12,7 @@ import ssh2, { type FileEntryWithStats, type SFTPWrapper } from "ssh2";
 import type { SftpTarget } from "#domain/Backups";
 
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
+import * as Outages from "../Outages.ts";
 import { Sftp } from "./Sftp.ts";
 import type { Listed, Place } from "./Storage.ts";
 
@@ -107,7 +108,8 @@ const removed = ({ ask, sftp }: Session, path: string) =>
 const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
   const pathOf = (name: string) =>
     server.directory === "" ? name : `${String.replace(/\/+$/u, "")(server.directory)}/${name}`;
-  const session = connected(server, privateKey);
+  const title = `The SFTP server ${server.host}:${server.port}`;
+  const session = connected(server, privateKey).pipe(Outages.watched(title));
   return {
     write: (name, content, draft = `${name}.part`) =>
       Effect.scoped(
