@@ -189,15 +189,17 @@ record for `*.tokyo1.example.net`.
 
 ### What staff do with an order
 
-The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does its tab in the list
-of orders: those who have waited longest come first, and in a window with some room the first of them stands beside the list.
-**Accept** does the usual with one press: it sets up everything whose time has come. What waits for its payment goes on
-waiting. The order stays where it is and shows what came of it, until you go to another one.
+The orders that are **Pending** are a queue. **Sales → Orders** begins with it, and [what waits](operating.md#what-waits) leads
+to it as well. Those who have waited longest come first, and in a window with some room the first of them stands beside the
+list. Whoever looks for an order finds it in all of them, whatever has become of it. **Accept** does the usual with one press:
+it sets up everything whose time has come. What waits for its payment goes on waiting. The order stays where it is, in the list
+as well, and shows what came of it, until you go to another one.
 
 What an order says before you decide:
 
-- **Items** says of each thing on which server or through which registrar it is set up, whether that happens on acceptance,
-  after payment or by staff, how often it is billed and what it costs. For domains it says whether the registry has them
+- **Items** says of each thing what was chosen with it, such as the operating system, on which server or through which registrar
+  it is set up, whether that happens on acceptance, after payment or by staff, how often it is billed and what it costs. For
+  domains it says whether the registry has them
   free, and whether they point to your servers.
 - **Checks** has a line for everything that may be worth a look, also where there is nothing to see. None of it stops
   anything:

@@ -20,6 +20,7 @@ import * as Exports from "#server/Exports";
 import * as Failures from "#server/Failures";
 import * as Judging from "#server/Judging";
 import { inquiry, known, operation } from "#server/Operation";
+import * as Options from "#server/Options";
 import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as Selling from "#server/Selling";
@@ -66,6 +67,9 @@ const hosted = (product: Parameters<typeof World.cartProduct>[0], domain: string
   products: [{ ...World.cartProduct(product), domain: HostName.make(domain) }],
 });
 
+/** What can be chosen for an option without paying more. */
+const offered = (name: string) => ({ id: null, name: { en: name }, moduleValue: name, hidden: false, prices: [] });
+
 /** Sells a plan to a customer. */
 const sell = (id: CustomerId, by: AdminId, product: Parameters<typeof World.cartProduct>[0]) =>
   World.onAccount(
@@ -108,6 +112,46 @@ layer(World.layer, { buildPerTest: true })("The orders that staff work off", (te
       assert.deepStrictEqual(yield* found({ search: "bobs-shop.com" }), [second]);
       assert.deepStrictEqual(yield* found({ search: "%" }), []);
       assert.deepStrictEqual(yield* found({ search: "ada", customerId: bob.id }), []);
+    }),
+  );
+
+  test.effect("say what was chosen with each thing in them", () =>
+    Effect.gen(function* () {
+      const server = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const plain = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const system = { en: "Operating system" };
+      const groupId = yield* operation(
+        Options.add({
+          name: { en: "Server options" },
+          description: {},
+          products: [server],
+          options: [
+            {
+              id: null,
+              kind: "select",
+              name: system,
+              moduleKey: "template",
+              hidden: false,
+              values: [offered("Debian 13"), offered("Ubuntu")],
+            },
+          ],
+        }),
+      );
+      const debian = yield* Database.use(({ read }) =>
+        known(read.query.optionValues.findFirst({ where: { option: { groupId } }, orderBy: { position: "asc" } })),
+      );
+      const { id } = yield* regular("ada");
+      const { order } = yield* World.order(id, {
+        products: [
+          { ...World.cartProduct(server), choices: [{ value: debian.id, quantity: 1 }] },
+          World.cartProduct(plain),
+        ],
+      });
+      const { services } = yield* viewOf(order.id);
+      assert.sameDeepMembers(
+        Array.map(services, ({ options }) => options),
+        [[{ name: system, kind: "select", value: { en: "Debian 13" }, quantity: 1, unit: {} }], []],
+      );
     }),
   );
 

@@ -20,6 +20,8 @@ export const overview: StaffTexts["overview"] = {
     assign: "Zuweisen",
     plan: "Fälligkeit ändern",
     planHint: "Ohne Datum: eigene Fälligkeit je Vorgang",
+    changed: (count) =>
+      plural(count, { one: `${count.text} Vorgang geändert`, other: `${count.text} Vorgänge geändert` }),
     finish: "Als erledigt markieren",
     finished: "Erledigt",
     look: { label: "Ansicht", list: "Liste", beside: "Liste mit Vorschau" },

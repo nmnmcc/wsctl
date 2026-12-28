@@ -25,6 +25,12 @@ export const overview: StaffTexts["overview"] = {
     assign: "Atribuir",
     plan: "Alterar prazo",
     planHint: "Sem data: prazo próprio de cada item",
+    changed: (count) =>
+      plural(count, {
+        one: `${count.text} item alterado`,
+        many: `${count.text} de itens alterados`,
+        other: `${count.text} itens alterados`,
+      }),
     finish: "Marcar como feito",
     finished: "Feito",
     look: { label: "Exibição", list: "Lista", beside: "Lista com prévia" },

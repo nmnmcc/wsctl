@@ -1,6 +1,6 @@
 /** A list and one of its entries: beside each other in a wide window, and one at a time in others. */
 import { Array, Option, Schema } from "effect";
-import { Command, UiSchema, type View } from "effect/ui";
+import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { LinkButton } from "./Button.ts";
@@ -65,6 +65,9 @@ export const turning = <M>(turned: (by: number) => M) =>
 
 const Message = UiSchema.TaggedEnum({ Measured: { isWide: Schema.Boolean } });
 
+/** Whether an entry stands beside its list. The keys that lead through lists are those of that list then, and of none in the entry. */
+export const IsBeside = Component.sharedKey({ name: "Room", schema: Schema.Boolean });
+
 /**
  * Whether there is room for both. The style decides what is shown, and this what a link of the list does. It also knows
  * whether something has just been taken away that the list still has.
@@ -74,6 +77,7 @@ const Room = Html.component({
   model: Schema.Struct({ isWide: Schema.Boolean }),
   message: Message,
   reads: { going: GoingOn },
+  shares: { key: IsBeside, value: ({ model }) => model.isWide, schema: Schema.Boolean },
 }).make({
   init: () => ({ isWide: false }),
   update: { Measured: (_, { isWide }) => ({ isWide }) },

@@ -13,7 +13,7 @@ import type { Sorting } from "#domain/Page";
 import { BareCheck } from "./Control.ts";
 import { Fitting } from "./Fitting.ts";
 import { Icon } from "./Icon.ts";
-import { opening } from "./Panes.ts";
+import { IsBeside, opening } from "./Panes.ts";
 import { PatchAddress, staying } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, type Way } from "./Show.ts";
@@ -105,7 +105,15 @@ const keys = HtmlKeyboard.shortcuts([
   { key: "a", message: Message.Assigned() },
 ]);
 
-const enters = HtmlSubscription.shortcuts([{ key: "j", message: Message.Entered() }]);
+const Knock = UiSchema.TaggedEnum({ Knocked: {} });
+
+/** Hears the key that leads into the list, wherever the focus is. */
+const Door = Html.component({ name: "Door", model: Schema.Null, message: Knock, events: Knock }).make({
+  init: () => null,
+  update: { Knocked: ($) => $.emit(Knock.Knocked()) },
+  subscriptions: () => [HtmlSubscription.shortcuts([{ key: "j", message: Knock.Knocked() }])],
+  view: (h) => h.span.attr("hidden", ""),
+});
 
 /** Leads into the list. Of several lists on a page the first gets there, and the others find somebody in it. */
 const Enter = Command.make(
@@ -142,7 +150,7 @@ const Rows = Html.component({
   /** The row with the focus, and the one that was chosen last. */
   model: Schema.Struct({ at: Schema.NullOr(Schema.String), from: Schema.NullOr(Schema.String) }),
   message: Message,
-  reads: { chosen: Chosen },
+  reads: { chosen: Chosen, isBeside: { provider: IsBeside, optional: true } },
 })
   .make({
     init: () => ({ at: null, from: null }),
@@ -221,15 +229,19 @@ const Rows = Html.component({
           $.run(PatchAddress.make({ patch: { order, before: undefined }, isStep: false }).pipe(Command.asNoop)),
       });
     },
-    // Beside a list with an entry that is open, the page itself hears of the keys.
-    subscriptions: ({ props: { open } }) => [open === undefined && enters],
     view: (h) =>
       h.div
         .class("records")
         .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
         .onMount(Fitting())
         .on("keydown", keys, { preventDefault: true })
-        .children(h.props.draw(h, h.reads.chosen)),
+        .children(
+          h.props.draw(h, h.reads.chosen),
+          // Beside a list with an entry that is open, the page itself hears of the keys, and a list in that entry leaves them alone.
+          h.props.open === undefined &&
+            h.reads.isBeside !== true &&
+            Door(h, { onEmit: { Knocked: () => Message.Entered() } }),
+        ),
   })
   .pipe(Component.provide(PatchAddress.layer));
 

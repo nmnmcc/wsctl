@@ -327,6 +327,7 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, id: only,
     return sql`select ${kind}::text as kind, ${id} as id, ${source.about} as about, ${customers.id} as customer_id,
         ${assigneeId} as assignee_id, ${source.since} as since, ${worth}::numeric as worth, ${moment} as at,
         case when (${moment}) is null then coalesce(${assignments.dueOn}, ${day}::date) end as day,
+        ${kind === "Todo" ? todos.dueOn : assignments.dueOn} as planned,
         jsonb_build_object('_tag', ${kind}::text${said === undefined ? sql`` : sql`, ${said}`}) as what
       from ${source.from}
         left join ${assignments} on ${assignments.id} = ${id}
@@ -362,11 +363,11 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, id: only,
 const gathered = Effect.map(
   Currencies.standard,
   ({ code, decimals, rate }) => sql`
-    select id, about, assignee_id, at, day, due, since, what from waiting where kind <> 'Invoice'
+    select id, about, assignee_id, at, day, planned, due, since, what from waiting where kind <> 'Invoice'
     union all
     -- A single one is there as itself.
     select (array_agg(id order by due, id))[1], case when count(*) = 1 then (array_agg(about))[1] end, assignee_id,
-      null, min(day), min(due), min(since),
+      null, min(day), case when count(*) = 1 then min(planned) end, min(due), min(since),
       case when count(*) = 1 then jsonb_build_object('_tag', 'Invoice') else jsonb_build_object(
         '_tag', 'Invoices', 'count', count(*), 'customers', count(distinct customer_id),
         'total', jsonb_build_object(
@@ -385,6 +386,7 @@ const fields = {
   assignee: Schema.NullOr(Colleague),
   at: Schema.NullOr(Schema.DateTimeUtcFromString),
   day: Schema.NullOr(CalendarDate),
+  planned: Schema.NullOr(CalendarDate),
   since: Schema.DateTimeUtcFromString,
 };
 const Row = Schema.Struct({ ...fields, place: Schema.String });
@@ -392,7 +394,7 @@ const decodeRow = Schema.decodeUnknownEffect(Schema.Struct({ entry: Row }));
 
 /** An entry of a table such as `waiting`, and what has to be known of it besides. */
 const entryOf = (besides: SQL) => sql`jsonb_build_object(
-  'id', id, 'what', what, 'about', about, 'at', at, 'day', day, 'since', since,
+  'id', id, 'what', what, 'about', about, 'at', at, 'day', day, 'planned', planned, 'since', since,
   'assignee', (select jsonb_build_object('id', ${admins.id}, 'name', ${admins.name})
     from ${admins} where ${admins.id} = assignee_id),
   ${besides}) as entry`;

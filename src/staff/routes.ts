@@ -120,7 +120,7 @@ import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
-import { StaffOrderFilter } from "#domain/Orders";
+import { OrderState, StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
@@ -413,6 +413,7 @@ export const StaffRoute = Route.union({
   Orders: Route.make("/admin/orders", {
     search: {
       ...StaffOrderFilter.fields,
+      status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), OrderState])),
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrdersForm),
       edit: asked,

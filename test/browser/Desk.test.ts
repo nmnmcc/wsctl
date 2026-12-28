@@ -1399,12 +1399,20 @@ layer(services, {
       yield* press("a");
       yield* press("a");
       yield* asked(() => told.waitFor());
-      yield* asked(() => rows.nth(waiting - 1).waitFor({ state: "detached" }));
-      assert.strictEqual(yield* asked(() => rows.count()), waiting - 1);
+      yield* asked(() => page.getByRole("link", { name: `Pending ${waiting - 1}`, exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => rows.count()), waiting);
       yield* shows(first);
       yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
       yield* stands("Pending");
-      yield* asked(() => rows.nth(waiting - 1).waitFor());
+
+      // Whoever goes on comes to the one below it, and it is gone from the list then.
+      yield* press("j");
+      yield* shows(second);
+      yield* press("a");
+      yield* asked(() => page.getByRole("link", { name: `Pending ${waiting - 1}`, exact: true }).waitFor());
+      yield* press("k");
+      yield* shows(first);
+      yield* asked(() => rows.nth(waiting - 1).waitFor({ state: "detached" }));
 
       // Where there is no room for both, the order is there alone, and the list one step back.
       yield* asked(() => page.setViewportSize(narrow));
@@ -1462,7 +1470,7 @@ layer(services, {
         asked(() => row.boundingBox()),
         (found) => Effect.fromNullishOr(found),
       );
-      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/orders?status=any"), { waitUntil: "networkidle" }));
       const { height, y } = yield* box;
       assert.isAtLeast(Math.floor((wide.height - y) / height), 6);
 
@@ -1501,7 +1509,7 @@ layer(services, {
       const bar = page.getByRole("group", { name: "Selection" });
       const inFront = page.locator("dialog[open]");
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/orders?status=any"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Labels", exact: true }).click());
       const grips = asked(() =>
         inFront
@@ -1546,7 +1554,7 @@ layer(services, {
 
       yield* asked(() => page.getByRole("link", { name: /^Pending \d/u }).click());
       yield* asked(() => page.waitForURL(/status=pending/u));
-      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/orders?status=any"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("combobox", { name: "Label" }).selectOption("Called"));
       yield* asked(() => page.waitForURL(/labelId=/u));
       yield* asked(() => page.getByRole("link", { name: "All 1" }).waitFor());

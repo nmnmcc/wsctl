@@ -209,7 +209,7 @@ renews itself while it is open, and the number beside **Workbench** is what wait
 
 In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
 you can do what is to be done without leaving it. `J` and `K` or the arrow keys go through the list, and **Open** leads to the
-page itself. Once something is done it leaves the list, and stays beside it until you go on. wsctl remembers the choice for you
+page itself. Once something is done it stays where it was until you go on, and leaves the list then. wsctl remembers the choice for you
 on every device. On a phone each entry opens its own page.
 
 At first the list has what you look after and what nobody does. **Assigned to** shows that of a colleague, or of everyone.
@@ -219,8 +219,8 @@ They still find all of it on its own page.
 
 Select entries to give them to a colleague who may see them, or to set a day until which they have to be done. For that you need the
 permission to do the work yourself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
-which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list,
-and **Undo** in the message below puts them back. Their own view has [more of each](#to-dos).
+which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list.
+**Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
 **Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
 `GET /api/staff/queue` and `GET /api/staff/queue/done`.

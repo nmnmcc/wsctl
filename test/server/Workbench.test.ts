@@ -281,6 +281,12 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
             : [],
         ),
       );
+      /** What staff have said is kept also where it does not count, so that it can be taken back. */
+      const planned = Effect.map(listFor(ada), (all) =>
+        Array.dedupe(
+          Array.flatMap(all, (entry) => (Array.some(entries, ({ id }) => id === entry.id) ? [entry.planned] : [])),
+        ),
+      );
       const plan = (dueOn: string | null) =>
         Workbench.schedule({ entries, dueOn: dueOn === null ? null : CalendarDate.make(dueOn) }).pipe(
           Desk.asAdmin(ada),
@@ -291,6 +297,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         ["Ticket", "2025-02-10"],
         ["Todo", "2025-02-10"],
       ]);
+      assert.deepStrictEqual(yield* planned, [CalendarDate.make("2025-02-10")]);
       yield* plan("2025-02-02");
       assert.sameDeepMembers(yield* dues, [
         ["Dispute", "2025-02-02"],
@@ -303,6 +310,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         ["Ticket", null],
         ["Todo", null],
       ]);
+      assert.deepStrictEqual(yield* planned, [null]);
     }),
   );
 
