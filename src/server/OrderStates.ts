@@ -8,18 +8,20 @@ import { InvoiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { isRegistration, isSetup } from "./Failures.ts";
+import { isAwaited, isUnmade } from "./Failures.ts";
 import { first, known } from "./Operation.ts";
 
-const { domains, failures, invoices, orders, services } = tables;
+const { domains, invoices, orders, services } = tables;
 
-/** Whether something in an order was to be set up, and could not be. Nobody has tried it again or done without it since. */
+/** Whether something in an order was to be set up, and could not be so far. */
 const unmade = sql`(exists (
-  select from ${services} join ${failures} on ${isSetup(failures, services.id)}
-  where ${services.orderId} = ${orders.id} and ${services.status} = 'pending'
+  select from ${services}
+  where ${services.orderId} = ${orders.id} and ${services.status} = 'pending' and ${isUnmade(sql`${services.id}`)}
 ) or exists (
-  select from ${domains} join ${failures} on ${isRegistration(failures, domains.id)}
-  where ${domains.orderId} = ${orders.id} and ${domains.status} in ('pending', 'pending_registration', 'pending_transfer')
+  select from ${domains}
+  where ${domains.orderId} = ${orders.id}
+    and ${domains.status} in ('pending', 'pending_registration', 'pending_transfer')
+    and ${isAwaited(sql`${domains.id}`)}
 ))`;
 
 /** What the status of an invoice has to be, for each answer to whether its order is paid. */

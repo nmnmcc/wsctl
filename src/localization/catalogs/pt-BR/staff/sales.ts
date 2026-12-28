@@ -337,6 +337,7 @@ export const sales: StaffTexts["sales"] = {
       found: "Já existe",
       all: (count: string) => `Todas (${count})`,
       last: "Última tentativa",
+      nextTry: "Próxima tentativa",
       answer: "Resposta",
       took: "Duração",
       next: "Próximo servidor com vaga",

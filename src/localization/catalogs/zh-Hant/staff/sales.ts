@@ -307,6 +307,7 @@ export const sales: StaffTexts["sales"] = {
       found: "已存在",
       all: (count: string) => `全部 ${count} 次`,
       last: "最後嘗試",
+      nextTry: "下次嘗試",
       answer: "回應",
       took: "耗時",
       next: "下一台有餘量的伺服器",

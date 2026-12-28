@@ -58,8 +58,8 @@ const keyOf: (notice: Notice) => string = Notice.match({
 });
 
 const Message = UiSchema.TaggedEnum({
-  /** It holds what is new, as that is read by now, and is to be seen all the same. */
-  Opened: { fresh: Schema.Array(Schema.String), reading: Schema.NullOr(Reading) },
+  Opened: {},
+  /** All that was new is read by now. While it was open it stood there, however old it is. */
   Closed: { reading: Schema.NullOr(Reading) },
   Chose: { part: Schema.NullOr(Part) },
   Rested: {},
@@ -107,23 +107,20 @@ export const Notices = Html.component({
     isOpen: Schema.Boolean,
     /** Of which only are shown, if not all. */
     part: Schema.NullOr(Part),
-    /** What nobody had read when the window was opened. */
-    fresh: Schema.Array(Schema.String),
   }),
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: { notices: { query: ListNotices, args: () => ({}) } },
 })
   .make({
-    init: () => ({ isOpen: false, part: null, fresh: [] }),
+    init: () => ({ isOpen: false, part: null }),
     update: {
-      Opened: ($, { fresh, reading }) => $.set({ isOpen: true, part: null, fresh }).run(...settled(reading)),
-      // Something may have come in while it was open.
-      Closed: ($, { reading }) => $.set({ isOpen: false, part: null, fresh: [] }).run(...settled(reading)),
+      Opened: () => ({ isOpen: true, part: null }),
+      Closed: ($, { reading }) => $.set({ isOpen: false, part: null }).run(...settled(reading)),
       Chose: ($, { part }) => ({ ...$.model, part }),
       Rested: ($) => $.model,
     },
-    view: (h, { fresh, isOpen, part: only }) => {
+    view: (h, { isOpen, part: only }) => {
       const { texts, words } = h.reads;
       const { format, messages } = words;
       const { frame, logs, overview, titles } = texts;
@@ -205,7 +202,6 @@ export const Notices = Html.component({
       const row = (notice: Notice) => {
         const key = keyOf(notice);
         const { href, icon, name, text } = drawn(notice);
-        const isFresh = notice.isUnread || Array.contains(fresh, key);
         return h.li
           .key(key)
           .class("news-entry")
@@ -221,7 +217,7 @@ export const Notices = Html.component({
             h.div
               .class("news-time")
               .children(
-                isFresh && h.span.class("news-mark").attrs({ role: "img", "aria-label": own.unread }),
+                notice.isUnread && h.span.class("news-mark").attrs({ role: "img", "aria-label": own.unread }),
                 Moment(h, words, notice.createdAt),
               ),
           );
@@ -245,9 +241,11 @@ export const Notices = Html.component({
           icon: "bell",
           label: own.title,
           isBare: true,
-          onPress: Message.Opened({ fresh: Array.map(unread, keyOf), reading }),
+          onPress: Message.Opened(),
         }).attr("aria-haspopup", "dialog"),
-        count > 0 &&
+        // While it is open all of it is in sight.
+        !isOpen &&
+          count > 0 &&
           h.span
             .class("count")
             .children(

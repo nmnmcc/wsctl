@@ -1,5 +1,5 @@
 /** The services of all customers, as staff look for them: where each of them is, and what comes of it next. */
-import { and, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, inArray, or, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
@@ -18,23 +18,20 @@ import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
-import { isSetup } from "./Failures.ts";
+import { isUnmade } from "./Failures.ts";
 import { type ServiceCondition, suspendedAfter, unpaidFor } from "./LateServices.ts";
 import { Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 
-const { customers, failures } = tables;
-
-/** The services that their panels could not set up. Nobody has tried it again or done without it since. */
-const unmade = (ids: SQLWrapper) => sql`exists (select from ${failures} where ${isSetup(failures, ids)})`;
+const { customers } = tables;
 
 /** What is true of the services in a state. */
 const inState = (state: ServiceState, { settings, today }: Office["Service"]): ServiceCondition => {
   const { suspendAfter, terminateAfter } = settings;
-  if (state === "failed") return { status: "pending", RAW: ({ id }) => unmade(id) };
-  if (state === "pending") return { status: "pending", RAW: ({ id }) => sql`not ${unmade(id)}` };
+  if (state === "failed") return { status: "pending", RAW: ({ id }) => isUnmade(id) };
+  if (state === "pending") return { status: "pending", RAW: ({ id }) => sql`not ${isUnmade(id)}` };
   if (state === "suspending")
     return suspendAfter === null ? { RAW: sql`false` } : suspendedAfter(1, today, null, settings);
   if (state === "ending")
@@ -145,7 +142,7 @@ const unmadeAmong = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) 
   const found = yield* read
     .select({ id: services.id })
     .from(services)
-    .where(and(inArray(services.id, ids), unmade(services.id)));
+    .where(and(inArray(services.id, ids), isUnmade(services.id)));
   return HashSet.fromIterable(Array.map(found, ({ id }) => id));
 });
 

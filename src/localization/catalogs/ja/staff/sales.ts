@@ -311,6 +311,7 @@ export const sales: StaffTexts["sales"] = {
       found: "作成済み",
       all: (count: string) => `全 ${count} 件`,
       last: "最終試行",
+      nextTry: "次の試行",
       answer: "応答",
       took: "所要時間",
       next: "空きのある次のサーバー",

@@ -174,10 +174,12 @@ For a service that could not be set up, both ask a little more:
   name, its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
   none. If nothing is to come of the order, cancel it on its own page, which also pays back what was paid.
 
-Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**:
+Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**. If its server did not answer,
+wsctl tries it again by itself for some hours, and the page says so from the first time on, with when the **Next attempt** is:
 
 - **Attempts** has the last answers of its panel, with the server that was asked and how long that took.
-- **Set up** and **Mark as set up** are the same two forms.
+- **Try again** at the head does it at once, as it was. **Set up** below does it with what you correct.
+- **Mark as set up** is for an account that you made at the panel by hand.
 - **Test connection** says whether wsctl gets into the server now. What else has failed there is listed below it, and is
   done again together.
 
@@ -198,7 +200,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - invoices that are late, as one entry for each colleague who looks after several,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
-What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
+What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for
+it, and an order that is not paid on the day of its invoice. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
 own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you. The numbers beside **Sales** and
@@ -251,8 +254,8 @@ done once the domain says so.
 
 ### What you are told
 
-The bell at the top of every page opens your notifications, and the number at it says how many are new. Whoever opens them has
-read them. Those that were new have a red square until you close the window, and all stay for two weeks.
+The bell at the top of every page opens your notifications, and the number at it says how many are new. Those have a red square.
+You have read them once you close the window. All stay for two weeks, and what you have not read yet stays until then.
 
 - **Mentions** are the notes and messages in which a colleague has named you with an `@` before your name. You get a mail about
   each as well. Colleagues do not see that you have read what they wrote.

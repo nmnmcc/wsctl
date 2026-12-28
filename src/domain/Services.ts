@@ -599,6 +599,8 @@ export type AccountChoices = typeof AccountChoices.Type;
 export const FailedSetup = Schema.Struct({
   trouble: Trouble,
   triedAt: Schema.DateTimeUtc,
+  /** When wsctl tries it again by itself. Nothing if it has given up, or is trying at this moment. */
+  nextAt: Schema.NullOr(Schema.DateTimeUtc),
   /** How often its panel was asked. What wsctl refuses by itself asks no panel. */
   attempts: Schema.Int,
   /** The last of them, the latest first. */

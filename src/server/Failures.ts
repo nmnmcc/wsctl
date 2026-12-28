@@ -26,7 +26,7 @@ import { following, Occasion } from "./Occasion.ts";
 import { asked, audit, first } from "./Operation.ts";
 import { ofName, ofOrder } from "./Reference.ts";
 
-const { customers, failures, moduleLogs, services } = tables;
+const { attempts, customers, failures, moduleLogs, services } = tables;
 
 const nameOfPayment = (gateway: string, reference: string) => `${gateway}/Paid/${reference}`;
 
@@ -244,32 +244,73 @@ export const view = Effect.fn("Failures.view")(function* (id: FailureId) {
   } satisfies FailureView;
 });
 
-/** Whether something that was given up is the setting up of a service. */
-export const isSetup = ({ matter, task }: Pick<typeof failures, "matter" | "task">, id: SQLWrapper | ServiceId) =>
+/** What came to nothing: it was given up, or is tried again. */
+type Unfinished = Pick<typeof attempts | typeof failures, "matter" | "task">;
+
+/** Whether something that came to nothing is the setting up of a service. */
+const isSetup = ({ matter, task }: Unfinished, id: SQLWrapper | ServiceId) =>
   sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"create"'::jsonb, '"createSilently"'::jsonb))`;
 
 /** The same of a domain that was to be registered or to come from another registrar. */
-export const isRegistration = ({ matter, task }: Pick<typeof failures, "matter" | "task">, id: SQLWrapper | DomainId) =>
+const isRegistration = ({ matter, task }: Unfinished, id: SQLWrapper | DomainId) =>
   sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"register"'::jsonb, '"transfer"'::jsonb))`;
+
+/** Whether something that came to nothing would have got a customer something that they wait for. */
+export const isMissed = ({ task }: Unfinished) =>
+  sql`${task} in ('"create"'::jsonb, '"createSilently"'::jsonb, '"register"'::jsonb, '"transfer"'::jsonb)`;
+
+/** Whether a service could not be set up so far, be it that it is tried again by itself or was given up. */
+export const isUnmade = (id: SQLWrapper) =>
+  sql`(exists (select from ${failures} where ${isSetup(failures, id)})
+    or exists (select from ${attempts} where ${isSetup(attempts, id)}))`;
+
+/** The same of a domain that did not come so far. */
+export const isAwaited = (id: SQLWrapper) =>
+  sql`(exists (select from ${failures} where ${isRegistration(failures, id)})
+    or exists (select from ${attempts} where ${isRegistration(attempts, id)}))`;
 
 /** So many attempts are shown with a service. The log of calls has all of them. */
 const shownAttempts = 5;
 
-/**
- * Why a service is not set up although that was tried, and how the last attempts went. Nothing, if it was not tried, or
- * somebody has had it done again or does without it.
- */
-export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
+/** The setting up of a service that was given up, the latest one. */
+const givenUp = Effect.fnUntraced(function* (id: ServiceId) {
   const { read } = yield* Database;
-  const failure = yield* read.query.failures.findFirst({
+  return yield* read.query.failures.findFirst({
     columns: { task: true, trouble: true, createdAt: true },
     where: { RAW: (each) => isSetup(each, id) },
     orderBy: { id: "desc" },
   });
+});
+
+/** Whether it was given up to set up a service. Until then it mostly works the next time, and its customer hears nothing. */
+export const isGivenUp = (id: ServiceId) => Effect.map(givenUp(id), (failure) => failure !== undefined);
+
+/** The setting up of a service that came to nothing so far and is tried again, with when that is. */
+const goingOn = Effect.fnUntraced(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const { due } = yield* Jobs;
+  const found = yield* read.query.attempts.findFirst({
+    columns: { jobId: true, task: true, made: true },
+    where: { RAW: (each) => isSetup(each, id) },
+  });
+  const last = found?.made.at(-1);
+  if (found === undefined || last === undefined) return undefined;
+  const [next] = yield* due([found.jobId]);
+  return { task: found.task, trouble: last.trouble, createdAt: last.at, next };
+});
+
+/**
+ * Why a service is not set up although that was tried, how the last attempts went, and when the next one is. Nothing, if it
+ * was not tried, or somebody has had it done again or does without it.
+ */
+export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const again = yield* goingOn(id);
+  const failure = again ?? (yield* givenUp(id));
   if (failure === undefined) return null;
   const isAttempt = ({ action, failed, names }: Pick<typeof moduleLogs, "action" | "failed" | "names">) =>
     sql`(${naming(names, [id])} and ${failed} and ${action} = 'create')`;
-  const attempts = yield* read.$count(moduleLogs, isAttempt(moduleLogs));
+  const count = yield* read.$count(moduleLogs, isAttempt(moduleLogs));
   const found = yield* read.query.moduleLogs.findMany({
     columns: { id: true, matters: true, response: true, took: true, createdAt: true },
     where: { RAW: isAttempt },
@@ -300,27 +341,31 @@ export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
   return {
     trouble: last === undefined ? failure.trouble : Trouble.cases.Elsewhere.make({ detail: last.detail }),
     triedAt: (last ?? failure).createdAt,
-    attempts,
+    attempts: count,
     latest,
+    nextAt: again?.next?.at ?? null,
     isWelcomed: failure.task !== "createSilently",
   } satisfies FailedSetup;
 });
 
 /** Whether a service that could not be set up was to be set up without a mail to the customer. */
 export const isSilent = Effect.fn("Failures.isSilent")(function* (id: ServiceId) {
-  const { read } = yield* Database;
-  const failure = yield* read.query.failures.findFirst({
-    columns: { task: true },
-    where: { RAW: (each) => isSetup(each, id) },
-    orderBy: { id: "desc" },
-  });
+  const failure = (yield* goingOn(id)) ?? (yield* givenUp(id));
   return failure?.task === "createSilently";
 });
 
 /** Forgets that services could not be set up, as they do not wait for it any more. */
 export const settleSetup = Effect.fn("Failures.settleSetup")(function* (ids: ReadonlyArray<ServiceId>) {
   const writer = yield* Writer;
-  yield* Effect.forEach(ids, (id) => writer.delete(failures).where(isSetup(failures, id)), { discard: true });
+  yield* Effect.forEach(
+    ids,
+    (id) =>
+      Effect.andThen(
+        writer.delete(failures).where(isSetup(failures, id)),
+        writer.delete(attempts).where(isSetup(attempts, id)),
+      ),
+    { discard: true },
+  );
 });
 
 /** Forgets that a domain did not come, as it is on its way now or here. */
@@ -405,7 +450,7 @@ export const retry = Effect.fn("Failures.retry")(function* (id: FailureId) {
   const taken = yield* take(id);
   const { createdAt: at, earlier, job: sealed, matter, names, occasion, task, subject, took, trouble } = taken;
   const job = yield* JobStore.open(sealed);
-  yield* Attempts.add(Attempts.again(id), names, [...earlier, { at, took, trouble }]);
+  yield* Attempts.add(Attempts.again(id), { names, task, matter }, [...earlier, { at, took, trouble }]);
   // It goes on with what the job was ordered for.
   yield* following(occasion)(
     Effect.gen(function* () {

@@ -325,6 +325,7 @@ export const sales = {
       found: "Already there",
       all: (count: string) => `All ${count}`,
       last: "Last attempt",
+      nextTry: "Next attempt",
       answer: "Response",
       took: "Duration",
       next: "Next server with room",

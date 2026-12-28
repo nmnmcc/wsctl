@@ -1387,7 +1387,7 @@ export const packagesInUse = (id: ServerId) =>
 export const work = (subject: Subject, wanted: PanelWork) =>
   Effect.asVoid(
     PanelWork.match(wanted, {
-      Create: () => create(subject, { isWelcomed: true }),
+      Create: () => Effect.flatMap(isToBeWelcomed(subject), (isWelcomed) => create(subject, { isWelcomed })),
       Suspend: ({ note, ...terms }) => suspend(subject, { _tag: "Staff", note }, terms),
       Unsuspend: () => unsuspend(subject, "any"),
       Terminate: () => terminate(subject, "asked"),

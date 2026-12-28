@@ -8,7 +8,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { AdminId, DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
-import { isHandWork, Job, type ServiceJob } from "#domain/Job";
+import { isHandWork, Job, matterOf, type ServiceJob, taskOf } from "#domain/Job";
 import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
@@ -291,8 +291,8 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
     yield* about(Effect.annotateLogs(Effect.logWarning("A job will be tried again"), { reason }));
     yield* about(Effect.logDebug("Why a job will be tried again", cause));
     const at = yield* DateTime.now;
-    const names = yield* JobStore.namesOf(job);
-    yield* onItsOwn(operation(Attempts.add(id, names, [{ at, took, trouble }])), "A try of a job was not written down");
+    const known = { names: yield* JobStore.namesOf(job), task: taskOf(job), matter: matterOf(job) };
+    yield* onItsOwn(operation(Attempts.add(id, known, [{ at, took, trouble }])), "A try of a job was not written down");
     return yield* new Unsettled();
   }
   const written = yield* Effect.exit(giveUp(job, turn, { subject, trouble, took }));

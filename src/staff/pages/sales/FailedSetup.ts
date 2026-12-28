@@ -81,7 +81,7 @@ export const FailedFigures = <M>(
   h: Html.H<M>,
   { texts, visit, words }: { readonly texts: StaffTexts; readonly visit: Reader; readonly words: Wording },
   { customer, order, serverId, serverName }: StaffServiceView,
-  { attempts, triedAt }: FailedSetup,
+  { attempts, nextAt, triedAt }: FailedSetup,
 ) => {
   const { titles } = texts;
   const own = texts.sales.service.failed;
@@ -96,6 +96,7 @@ export const FailedFigures = <M>(
     ],
     [own.attempts, attempts === 0 ? null : words.format.number(attempts)],
     [own.last, Moment(h, words, triedAt)],
+    [own.nextTry, nextAt === null ? null : Moment(h, words, nextAt)],
   ]);
 };
 

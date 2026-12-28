@@ -765,6 +765,9 @@ export const attempts = snakeCase.table("attempts", {
   /** By which the queue knows it. */
   jobId: text().primaryKey(),
   names: json(Names).notNull(),
+  /** What was to be done, and for which record, as with those that were given up. */
+  task: json(Task).notNull(),
+  matter: json(Matter),
   /** The oldest first. */
   made: json(Schema.Array(JobAttempt)).notNull(),
 });

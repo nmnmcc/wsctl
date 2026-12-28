@@ -38,6 +38,7 @@ import { holderOf } from "./database/Holders.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
+import { isMissed } from "./Failures.ts";
 import * as Filing from "./Filing.ts";
 import * as Logs from "./Logs.ts";
 import { asked, audit, Office, officeWording, operation } from "./Operation.ts";
@@ -139,6 +140,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       customerId: orders.customerId,
       text: searchable.order(orders),
       since: orders.createdAt,
+      // One that is paid has nobody to wait for.
+      day: sql`case when ${invoices.status} = 'unpaid' then ${invoices.dueOn} end`,
       said: sql`'invoice', case when ${invoices.id} is not null then jsonb_build_object(
         'id', ${invoices.id}, 'number', ${invoices.number}, 'status', ${invoices.status}) end`,
     },
@@ -275,6 +278,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       customerId: holderOf(sql`(${failures.matter} ->> 'id')::uuid`),
       text: folded(failures.subject),
       since: failures.createdAt,
+      // The customer waits for it already.
+      at: sql`case when ${isMissed(failures)} then ${failures.createdAt} end`,
       said: sql`'task', ${failures.task}, 'subject', ${failures.subject}, 'trouble', ${failures.trouble}`,
     },
   } satisfies Record<QueueKind, Source>;
