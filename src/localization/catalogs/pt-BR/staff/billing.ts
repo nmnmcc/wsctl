@@ -371,7 +371,7 @@ export const billing: StaffTexts["billing"] = {
     save: "Salvar orçamento",
     addStep: "Adicionar etapa",
     messages: "Mensagens",
-    asked: "Aguarda resposta",
+    asked: "A responder",
     answer: "Resposta",
     version: "Versão",
     contact: "Escrito por",

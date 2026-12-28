@@ -324,7 +324,7 @@ export const billing: StaffTexts["billing"] = {
     save: "見積書を保存する",
     addStep: "段階を追加",
     messages: "メッセージ",
-    asked: "回答待ち",
+    asked: "要回答",
     answer: "回答",
     version: "版",
     contact: "作成者",

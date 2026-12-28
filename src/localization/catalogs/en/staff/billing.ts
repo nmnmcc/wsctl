@@ -353,7 +353,7 @@ export const billing = {
     save: "Save quote",
     addStep: "Add step",
     messages: "Messages",
-    asked: "Waiting for a reply",
+    asked: "Reply needed",
     answer: "Reply",
     version: "Version",
     contact: "Written by",

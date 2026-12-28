@@ -321,7 +321,7 @@ export const billing: StaffTexts["billing"] = {
     save: "儲存報價單",
     addStep: "新增階段",
     messages: "訊息",
-    asked: "等待回覆",
+    asked: "待回覆",
     answer: "回覆",
     version: "版本",
     contact: "撰寫人",

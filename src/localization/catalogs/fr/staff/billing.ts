@@ -380,7 +380,7 @@ export const billing: StaffTexts["billing"] = {
     save: "Enregistrer le devis",
     addStep: "Ajouter une étape",
     messages: "Messages",
-    asked: "Attend une réponse",
+    asked: "À répondre",
     answer: "Réponse",
     version: "Version",
     contact: "Rédigé par",
