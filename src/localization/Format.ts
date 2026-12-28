@@ -108,6 +108,12 @@ const minutesParser = (parseNumber: (text: string) => Option.Option<string>) => 
 
 const isNumeric = (text: string): text is `${number}` => Option.isSome(Number.parse(text));
 
+/** What a time is made of stays in one line, such as "10:08 am". */
+const unbroken = String.replaceAll(/(?<=\d)\s(?=(?:[ap]\.?m|h)\b)|(?<=\d\sh)\s(?=\d)/giu, "\u00a0");
+
+/** Browsers write what is below zero with a hyphen, which is shorter than the plus above or below it. */
+const signed = String.replace("-", "−");
+
 const utc = { timeZone: "UTC" } as const;
 const midnight = (day: CalendarDate.CalendarDate): number => Date.parse(`${day}T00:00:00Z`);
 
@@ -156,6 +162,13 @@ const build = (reader: Reader) => {
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const times = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone });
+  /** What stands between a day and a time. */
+  const joint = pipe(
+    instants.format(0),
+    String.slice(0, -times.format(0).length),
+    String.match(/[^\p{L}\d]*$/u),
+    Option.match({ onNone: () => " ", onSome: ([between]) => between }),
+  );
   const zones = new Intl.DateTimeFormat(locale, { timeZoneName: "short", timeZone });
   /** What the zone is called at a moment, as it has another name in summer. */
   const zoneAt = (moment: number): string =>
@@ -185,9 +198,17 @@ const build = (reader: Reader) => {
   const written = (amount: Amount.Amount, digits: Digits, sign: CurrencyCode | null): string => {
     // Decimal text keeps every digit of an amount, which a floating-point number does not.
     const text = Amount.format(amount, digits.decimals + digits.finer);
-    return isNumeric(text) ? amounts({ ...digits, sign }).format(text) : text;
+    const told = isNumeric(text) ? amounts({ ...digits, sign }).format(text) : text;
+    // What stands in a field is typed over, with the keys that people have.
+    return sign === null ? told : signed(told);
   };
   const dated = (day: CalendarDate.CalendarDate): string => days.format(midnight(day));
+  const datedInShort = (day: CalendarDate.CalendarDate): string =>
+    new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...utc }).format(midnight(day));
+  const dayOf = (instant: DateTime.Utc): CalendarDate.CalendarDate =>
+    CalendarDate.ofInstant(DateTime.setZone(instant, reader.timeZone));
+  const timed = (instant: DateTime.Utc): string => unbroken(times.format(DateTime.toEpochMillis(instant)));
+  const momentOf = (instant: DateTime.Utc): string => unbroken(instants.format(DateTime.toEpochMillis(instant)));
   /** Browsers write a span in Chinese with other signs than one of its days. */
   const span = ({ from, until }: Span): string =>
     language === "zh-Hans" || language === "zh-Hant"
@@ -252,7 +273,7 @@ const build = (reader: Reader) => {
     /** How much something is of a whole, rounded down, so that only all of it is written as all of it. */
     share: (part: number, whole: number): string => percents.format(Math.floor((part / whole) * 1000) / 1000),
     /** By which part of itself something is changed, such as "+16.7%". */
-    shareChange: (from: number, to: number): string => (from === 0 ? "" : shifts.format((to - from) / from)),
+    shareChange: (from: number, to: number): string => (from === 0 ? "" : signed(shifts.format((to - from) / from))),
     /** What a unit costs of what is paid for by how much is used, with as many decimals as that needs. */
     unitPrice: (price: UnitPrice, { code, decimals }: Currency): string =>
       written(Amount.Amount.make(price), { decimals, finer: finerDecimals }, code),
@@ -267,13 +288,14 @@ const build = (reader: Reader) => {
     /** How long some days are, such as "30 days". */
     days: lasting("day"),
     /** How many days before or after another day something is, such as "−7 days" or "+3 days". */
-    offset: withUnit("day", { unitDisplay: "long", signDisplay: "exceptZero" }),
+    offset: (count: number): string =>
+      signed(withUnit("day", { unitDisplay: "long", signDisplay: "exceptZero" })(count)),
     hours: lasting("hour"),
     /** How long some months are, in years if they are whole ones, such as "3 months" or "1 year". */
     months: (count: number): string => (count % 12 === 0 ? lasting("year")(count / 12) : lasting("month")(count)),
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
-      new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
+      unbroken(new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour))),
     /** The name of the day of the week, in full or in few letters. Only the calendar needs it. */
     weekday: (day: CalendarDate.CalendarDate, length: "long" | "short"): string =>
       new Intl.DateTimeFormat(locale, { weekday: length, ...utc }).format(midnight(day)),
@@ -282,7 +304,9 @@ const build = (reader: Reader) => {
       new Intl.DateTimeFormat(locale, { weekday: "long", ...utc }).formatRange(midnight(from), midnight(until)),
     /** A time of the day. */
     clock: (time: ClockTime): string =>
-      new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.parse(`2000-01-01T${time}:00Z`)),
+      unbroken(
+        new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.parse(`2000-01-01T${time}:00Z`)),
+      ),
     /** The name of a month of any year, January being 1. */
     monthName: (month: number): string =>
       new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(Date.UTC(2000, month - 1, 1)),
@@ -302,8 +326,7 @@ const build = (reader: Reader) => {
     monthInShort: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "short", ...utc }).format(midnight(day)),
     /** A day without its year, where many stand beside each other. */
-    dayInShort: (day: CalendarDate.CalendarDate): string =>
-      new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...utc }).format(midnight(day)),
+    dayInShort: datedInShort,
     /** The same with the day of the week, where the year is known. */
     dayAndWeekday: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", ...utc }).format(
@@ -316,36 +339,36 @@ const build = (reader: Reader) => {
     period: ({ start, end }: Period): string => span({ from: start, until: CalendarDate.addDays(end, -1) }),
     /** The days of a span, the last included. */
     span,
-    instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
+    instant: momentOf,
     /** A moment of which sometimes only the day is known. */
     moment: (moment: CalendarDate.CalendarDate | DateTime.Utc): string =>
-      Predicate.isString(moment) ? days.format(midnight(moment)) : instants.format(DateTime.toEpochMillis(moment)),
+      Predicate.isString(moment) ? dated(moment) : momentOf(moment),
     /** From one moment to another, with the day. */
     instants: ({ from, until }: { readonly from: DateTime.Utc; readonly until: DateTime.Utc }): string =>
-      instants.formatRange(DateTime.toEpochMillis(from), DateTime.toEpochMillis(until)),
-    /** A moment without its year, where many stand beside each other. */
-    instantInShort: (instant: DateTime.Utc): string =>
-      new Intl.DateTimeFormat(locale, {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone,
-      }).format(DateTime.toEpochMillis(instant)),
+      unbroken(instants.formatRange(DateTime.toEpochMillis(from), DateTime.toEpochMillis(until))),
+    /**
+     * A moment where many stand below each other: without its year if that is the one of `now`, and else only the day.
+     * Browsers would write the time another way beside a day without its year, such as 0:05 for 00:05.
+     */
+    recent: (instant: DateTime.Utc, now: DateTime.Utc): string => {
+      const day = dayOf(instant);
+      return CalendarDate.yearOf(day) === CalendarDate.yearOf(dayOf(now))
+        ? `${datedInShort(day)}${joint}${timed(instant)}`
+        : dated(day);
+    },
     /** A moment of a day that is known. */
-    time: (instant: DateTime.Utc): string => times.format(DateTime.toEpochMillis(instant)),
+    time: timed,
     /** From one moment to another, mostly of the same day. */
     times: ({ endedAt, startedAt }: { readonly startedAt: DateTime.Utc; readonly endedAt: DateTime.Utc }): string =>
-      times.formatRange(DateTime.toEpochMillis(startedAt), DateTime.toEpochMillis(endedAt)),
+      unbroken(times.formatRange(DateTime.toEpochMillis(startedAt), DateTime.toEpochMillis(endedAt))),
     /** A moment where the reader is. */
     here: (instant: DateTime.Utc): DateTime.Zoned => DateTime.setZone(instant, reader.timeZone),
     /** The day that a moment is in, on the clocks of the reader. */
-    dayOf: (instant: DateTime.Utc): CalendarDate.CalendarDate =>
-      CalendarDate.ofInstant(DateTime.setZone(instant, reader.timeZone)),
+    dayOf,
     /** A moment with its time zone, for those who may read it elsewhere. */
     instantWithZone: (instant: DateTime.Utc): string => {
       const moment = DateTime.toEpochMillis(instant);
-      return `${instants.format(moment)} ${zoneAt(moment)}`;
+      return `${momentOf(instant)} ${zoneAt(moment)}`;
     },
     /** A moment as the field of a browser for a day and a time has it, on the clocks of the reader. */
     localTime: (instant: DateTime.Utc): string =>

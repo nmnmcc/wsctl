@@ -337,7 +337,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const period = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-03-31") };
       const months = [
         "January 2025 | VAT | 20% | USD | 1 | $10.00 | $2.00",
-        "February 2025 | VAT | 20% | USD | 1 | -$2.50 | -$0.50",
+        "February 2025 | VAT | 20% | USD | 1 | −$2.50 | −$0.50",
         "March 2025 | VAT | 20% | USD | 1 | $1.00 | $0.20",
       ];
       assert.deepStrictEqual(yield* tableOf("taxes", period), months);
@@ -505,7 +505,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         ),
       );
       assert.deepStrictEqual(yield* tableOf("servers"), [
-        "One | cPanel & WHM | 1 | 0 | 0 | 40 | $10.00 | $25.00 | -$15.00 |  | 3 | $375.00",
+        "One | cPanel & WHM | 1 | 0 | 0 | 40 | $10.00 | $25.00 | −$15.00 |  | 3 | $375.00",
       ]);
       assert.deepStrictEqual(yield* tableOf("server_products"), ["One | Plan 1 | 1 | 0 | $10.00"]);
       assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 100% | "]);

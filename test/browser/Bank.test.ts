@@ -48,7 +48,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The bank o
       yield* asked(() => share(one.number).waitFor());
       const shares = Effect.forEach([one, two], ({ number }) => asked(() => share(number).inputValue()));
       assert.deepStrictEqual(yield* shares, ["20.00", "14.46"]);
-      yield* asked(() => main.getByText("-€0.54").waitFor());
+      yield* asked(() => main.getByText("−€0.54").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
