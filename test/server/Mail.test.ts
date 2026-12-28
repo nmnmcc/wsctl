@@ -1036,6 +1036,40 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect(
+    "before a service is deleted that nobody pays for name the day and what is unpaid, and lead to paying it",
+    () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ terminateAfter: 12 });
+        const { id } = yield* World.addCustomer();
+        const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+        yield* World.liveThrough("2025-02-01");
+        yield* World.liveThrough("2025-02-18");
+        const [invoice] = yield* World.unpaid(id);
+        assert(invoice !== undefined);
+        yield* Post.clear;
+        yield* World.liveThrough("2025-02-20");
+        const letter = yield* known(
+          Effect.map(Post.letters, (all) =>
+            Option.getOrUndefined(
+              Array.findFirst(all, ({ subject }) =>
+                String.includes("terminated on 27 Feb 2025 without payment")(subject),
+              ),
+            ),
+          ),
+        );
+        assert.include(letter.text, `Data erased on: 27 Feb 2025\nInvoice: ${invoice.number}\nBalance due: US$10.00\n`);
+        assert.match(letter.html, new RegExp(`href="[^"]*${invoice.id}[^"]*"[^>]*>Pay now</a>`, "u"));
+
+        // Once it is paid there is nothing to say any more.
+        yield* World.pay(invoice, "late");
+        yield* World.work;
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), { _tag: "DeletionAhead", serviceId });
+        assert.deepStrictEqual(yield* Post.letters, []);
+      }),
+  );
+
   test.effect("about a cancellation say when the service ends, also when it is over by then", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");

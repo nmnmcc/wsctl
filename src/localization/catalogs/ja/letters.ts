@@ -67,6 +67,7 @@ export const letters: LetterWords = {
     MailboxSettings: "メールボックス {{mailbox}}",
     ServiceSuspended: `サービスの停止：${service}`,
     ServiceUnsuspended: `サービスの再開：${service}`,
+    DeletionAhead: `未払いによる削除予定日 {{until}}：${service}`,
     ServiceChanged: `サービスの変更：${service}`,
     PricesChanged: "{{day}} からの新しい料金",
     UsageWarning: `無料分の {{share}} を使用：${service}`,

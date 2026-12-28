@@ -67,6 +67,7 @@ export const letters: LetterWords = {
     MailboxSettings: "Postfach {{mailbox}}",
     ServiceSuspended: `${service}, gesperrt`,
     ServiceUnsuspended: `${service}, wieder aktiv`,
+    DeletionAhead: `${service}, Löschung am {{until}} ohne Zahlung`,
     ServiceChanged: `Dienst geändert: ${service}`,
     PricesChanged: "Neue Preise ab {{day}}",
     UsageWarning: `{{share}} der enthaltenen Menge verbraucht: ${service}`,

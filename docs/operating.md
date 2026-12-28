@@ -30,35 +30,36 @@ Once a day, from the **Time of the daily work** on, wsctl does this, in this ord
 20. deletes the data of ended websites whose day has come,
 21. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
 22. suspends services,
-23. deletes services, if you have set that,
-24. cancels unpaid orders, if you have set that,
-25. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-26. sends the notices about domains that expire or have expired,
-27. orders renewals of domains again that were paid and did not happen,
-28. tells staff where registrars knew something else of domains,
-29. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+23. announces the [deletion of services](billing.md#suspension-and-deletion) for which nobody pays, some days before,
+24. deletes services, if you have set that,
+25. cancels unpaid orders, if you have set that,
+26. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+27. sends the notices about domains that expire or have expired,
+28. orders renewals of domains again that were paid and did not happen,
+29. tells staff where registrars knew something else of domains,
+30. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-30. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
-31. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-32. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-33. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+31. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
+32. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+33. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+34. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-34. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
-35. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-36. looks whether the [files to download](content.md#files-to-download) are where they should be,
-37. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-38. sends the [follow-ups](mail.md#follow-ups) that are due,
-39. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-40. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
-41. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
-42. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+35. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
+36. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+37. looks whether the [files to download](content.md#files-to-download) are where they should be,
+38. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+39. sends the [follow-ups](mail.md#follow-ups) that are due,
+40. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+41. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
+42. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
+43. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-43. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
-44. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
+44. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
+45. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
     nobody has paid for long, if you have set that,
-45. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-46. takes up moves of files that stopped,
-47. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
+46. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+47. takes up moves of files that stopped,
+48. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

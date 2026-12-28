@@ -144,6 +144,7 @@ export const settings: Messages["settings"] = {
       help: "Ni suspension ni suppression avant la remise d’un e-mail",
     },
     terminateAfter: { label: "Supprimer les services impayés", help: "Avec toutes leurs données" },
+    deletionNoticeBefore: { label: "Annoncer la suppression des services impayés", help: "Jours avant la suppression" },
     cancelOrdersAfter: { label: "Annuler les commandes impayées" },
     remindLastDay: { label: "Rappeler le dernier jour d’un service" },
     restAfter: { label: "Marquer les clients comme inactifs", help: "Jours après la dernière connexion" },

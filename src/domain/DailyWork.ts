@@ -37,6 +37,7 @@ export const DailyTask = Schema.Literals([
   "delete_kept",
   "resume",
   "suspend",
+  "announce_deletion",
   "terminate",
   "withdraw",
   "expire",

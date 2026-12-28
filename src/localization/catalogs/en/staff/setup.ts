@@ -272,6 +272,8 @@ export const setup = {
       /** Behind a number that somebody types. */
       daysBefore: (count: Count) => plural(count, { one: `day before`, other: `days before` }),
       daysAfter: (count: Count) => plural(count, { one: `day after`, other: `days after` }),
+      beforeDeletion: (count: Count) =>
+        plural(count, { one: `day before termination`, other: `days before termination` }),
       /** For whom a step is not done, below its name. */
       except: (customers: Count) =>
         plural(customers, { one: `Except ${customers.text} customer`, other: `Except ${customers.text} customers` }),

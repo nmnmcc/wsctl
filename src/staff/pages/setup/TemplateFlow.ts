@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
+import { announcedAfter } from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
 import type { TemplateEntry, TemplateName } from "#domain/Templates";
 import type { MailKind } from "#domain/Vocabulary";
@@ -18,11 +19,13 @@ type Step = readonly [message: TemplateName, when: string | null];
 type Rules = Pick<
   Settings,
   | "closeTicketsAfter"
+  | "deletionNoticeBefore"
   | "domainNoticesAfter"
   | "domainNoticesBefore"
   | "overdueNoticeDays"
   | "remindDaysBefore"
   | "suspendAfter"
+  | "terminateAfter"
 >;
 
 interface Course {
@@ -63,6 +66,7 @@ const coursesOf = ({ format, messages }: Wording, { setup }: StaffTexts, rules: 
         ["InvoicePaid", at.paid],
         ["InvoiceOverdue", around(due, overdueNoticeDays)],
         ["ServiceSuspended", around(due, Array.fromNullishOr(rules.suspendAfter))],
+        ["DeletionAhead", around(due, Array.fromNullishOr(announcedAfter(rules)))],
       ],
     },
     {

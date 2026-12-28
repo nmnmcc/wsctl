@@ -1568,6 +1568,30 @@ const abouts = {
       }),
     };
   }),
+  DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
+    const { factsOf, service } = yield* aboutService("suspended")(serviceId);
+    const until = yield* Ahead.deletionOf(service);
+    const { read } = yield* Database;
+    const lines = yield* Services.unpaidLines(serviceId);
+    const invoices = yield* read.query.invoices.findMany({
+      where: { id: { in: Array.map(lines, Struct.get("invoiceId")) } },
+      orderBy: { dueOn: "asc", id: "asc" },
+      with: withMoney,
+    });
+    const [first] = invoices;
+    // It may have been paid or put off before the mail is written.
+    if (until === null || first === undefined) return yield* new NotFound();
+    const { href: link } = yield* Payables.pageOf({ id: first.id });
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        until: wording.format.day(until),
+        invoice: wording.format.list(Array.map(invoices, nameOf)),
+        balance: wording.format.money(money(Payables.balanceOf(invoices), first.customer.money)),
+        link,
+      }),
+    };
+  }),
   ServiceDeletedSoon: Effect.fnUntraced(function* ({ serviceId }) {
     const { factsOf, service } = yield* aboutService("terminated", "cancelled")(serviceId);
     const { keptUntil } = service;

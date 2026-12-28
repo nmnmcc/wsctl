@@ -64,6 +64,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     MailboxSettings: "郵件信箱的設定",
     ServiceSuspended: "服務已暫停",
     ServiceUnsuspended: "服務已恢復",
+    DeletionAhead: "未付款的服務即將刪除",
     ServiceChanged: "服務已變更",
     PricesChanged: "新價格",
     UsageWarning: "包含用量已用完",

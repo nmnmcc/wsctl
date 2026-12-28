@@ -11,17 +11,18 @@ those on the pages in **Settings**. Days are days in your **Time zone**.
 
 With the settings of a new installation, this happens to a service that is paid until 1 July and is not paid for after that:
 
-| Day           | What happens                                                             | Setting                                           |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                          |
-| 24 June       | A reminder                                                               | **Remind before the due date**: 7                 |
-| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0               |
-| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                      |
-| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times |
-| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                    |
-| never         | A late fee is added                                                      | **Charge a late fee**: off                        |
-| never         | The service is deleted with all its data                                 | **Terminate unpaid services**: off                |
-| any day       | The invoice is paid. The service runs again at once                      | **Resume after payment**: on                      |
+| Day           | What happens                                                             | Setting                                            |
+| ------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                           |
+| 24 June       | A reminder                                                               | **Remind before the due date**: 7                  |
+| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0                |
+| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                       |
+| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times  |
+| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                     |
+| never         | A late fee is added                                                      | **Charge a late fee**: off                         |
+| never         | A mail names the day on which the service is deleted                     | **Announce the termination of unpaid services**: 7 |
+| never         | The service is deleted with all its data                                 | **Terminate unpaid services**: off                 |
+| any day       | The invoice is paid. The service runs again at once                      | **Resume after payment**: on                       |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Time of the daily work**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
 next daily work does what is left, and a customer who missed several notices gets one mail.
@@ -1237,6 +1238,10 @@ service on it is suspended, if one will be. **Suspended services** under **Repor
 **Terminate unpaid services** deletes the account at the panel with all its data, so many days after the **Next due
 date**, or after that day of the invoice. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
 the suspension.
+
+**Announce the termination of unpaid services** sends a mail so many days before, 7 unless you say otherwise. It names the day, what is
+unpaid and how much, and its button leads to paying it. If you put the deletion of a service off, the new day is announced as well. The
+page of the service tells the same day. Nothing is deleted before the day that was announced: where nobody could be told in time, as after an address that did not work, the mail goes first and the deletion follows as many days later. Without a number nobody is told, and the data are gone without a word.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
 

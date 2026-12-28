@@ -141,6 +141,7 @@ export const settings: Messages["settings"] = {
       help: "Sem suspensão nem exclusão até a entrega de um e-mail",
     },
     terminateAfter: { label: "Excluir serviços não pagos", help: "Com todos os dados" },
+    deletionNoticeBefore: { label: "Avisar da exclusão de serviços não pagos", help: "Dias antes da exclusão" },
     cancelOrdersAfter: { label: "Cancelar pedidos não pagos" },
     remindLastDay: { label: "Lembrar do último dia de um serviço" },
     restAfter: { label: "Marcar clientes como inativos", help: "Dias após o último acesso" },

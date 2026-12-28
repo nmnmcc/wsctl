@@ -162,6 +162,7 @@ export const logs = {
       late_fee: "Add late fees",
       give_up: "Cancel long unpaid invoices",
       remind_last_day: "Send reminders about last days",
+      announce_deletion: "Announce the termination of a service",
       end: "End cancelled services",
       last_day: "End services on their last day",
       remind_kept: "Announce the deletion of kept data",

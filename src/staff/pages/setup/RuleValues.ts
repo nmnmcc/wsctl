@@ -168,6 +168,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     unsuspendWhenPaid: onOff,
     sparesUnreached: onOff,
     terminateAfter: days,
+    deletionNoticeBefore: days,
     remindLastDay: days,
     cancelOrdersAfter: days,
     restAfter: days,

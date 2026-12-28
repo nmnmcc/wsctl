@@ -392,6 +392,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceEnding: [rows("service", "endsOn", maybe("erasedOn"), maybe("reason")), link],
   LastDayAhead: [rows("service", "endsOn", maybe("erasedOn"), maybe("plans")), link],
   ServiceEnded: [rows("service", maybe("erasedOn"))],
+  DeletionAhead: [rows("service", "erasedOn", "invoice", "balance"), link],
   ServiceDeletedSoon: [rows("service", "erasedOn"), link],
   HoldingsGiven: [rows("holdings"), say("no_more_billed"), say("unknown")],
   HoldingsTaken: [rows("holdings"), say("now_billed"), link],

@@ -1,0 +1,1 @@
+ALTER TYPE "daily_task" ADD VALUE 'announce_deletion' BEFORE 'terminate';

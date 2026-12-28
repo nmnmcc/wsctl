@@ -135,6 +135,7 @@ export const settings: Messages["settings"] = {
       help: "No suspension or termination until one is delivered",
     },
     terminateAfter: { label: "Terminate unpaid services", help: "With all their data" },
+    deletionNoticeBefore: { label: "Announce the termination of unpaid services", help: "Days before the termination" },
     cancelOrdersAfter: { label: "Cancel unpaid orders" },
     remindLastDay: { label: "Remind about the last day of a service" },
     restAfter: { label: "Mark customers as inactive", help: "Days after the last sign-in" },

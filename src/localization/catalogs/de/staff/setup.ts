@@ -254,6 +254,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-Mails", charges: "Abbuchungen", services: "Dienste" },
       daysBefore: (count: Count) => plural(count, { one: `Tag davor`, other: `Tage davor` }),
       daysAfter: (count: Count) => plural(count, { one: `Tag danach`, other: `Tage danach` }),
+      beforeDeletion: (count: Count) => plural(count, { one: `Tag vor dem Löschen`, other: `Tage vor dem Löschen` }),
       except: (customers: Count) =>
         plural(customers, {
           one: `Außer ${customers.text} Kundenkonto`,

@@ -167,6 +167,7 @@ export const logs: StaffTexts["logs"] = {
       late_fee: "Verzugsgebühren berechnen",
       give_up: "Lange unbezahlte Rechnungen stornieren",
       remind_last_day: "Erinnerungen an einen letzten Tag senden",
+      announce_deletion: "Löschen eines Dienstes ankündigen",
       end: "Gekündigte Dienste beenden",
       last_day: "Dienste an ihrem letzten Tag beenden",
       remind_kept: "Löschen aufbewahrter Daten ankündigen",

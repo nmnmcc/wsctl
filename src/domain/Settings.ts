@@ -440,6 +440,8 @@ const usual = {
   /** Nothing of a customer is suspended or ended as long as the last mail about an invoice did not reach them. */
   sparesUnreached: setting(Schema.Boolean, false),
   terminateAfter: setting(Schema.NullOr(Days), null),
+  /** How many days before that a mail names the day to the customer. Without a number none does. */
+  deletionNoticeBefore: setting(Schema.NullOr(Days), 7),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
   /** How many days before a service ends by itself its customer is reminded of that. */
   remindLastDay: setting(Schema.NullOr(Days), 3),
@@ -808,6 +810,7 @@ export const sectionOf: Readonly<
   unsuspendWhenPaid: "flow",
   sparesUnreached: "flow",
   terminateAfter: "flow",
+  deletionNoticeBefore: "flow",
   cancelOrdersAfter: "services",
   remindLastDay: "services",
   restAfter: "accounts",

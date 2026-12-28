@@ -138,6 +138,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "付款后恢复服务" },
     sparesUnreached: { label: "跳过未收到最近一封账单邮件的客户", help: "送达前不暂停也不删除" },
     terminateAfter: { label: "删除未付费的服务", help: "连同全部数据" },
+    deletionNoticeBefore: { label: "预告未付费服务的删除", help: "删除前的天数" },
     cancelOrdersAfter: { label: "取消未付款的订单" },
     remindLastDay: { label: "提醒服务的最后一天" },
     restAfter: { label: "将客户标记为未使用", help: "距上次登录的天数" },

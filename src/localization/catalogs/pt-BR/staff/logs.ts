@@ -167,6 +167,7 @@ export const logs: StaffTexts["logs"] = {
       late_fee: "Adicionar multas por atraso",
       give_up: "Cancelar faturas não pagas há muito tempo",
       remind_last_day: "Enviar lembretes do último dia",
+      announce_deletion: "Avisar da exclusão de um serviço",
       end: "Encerrar serviços cancelados",
       last_day: "Encerrar serviços no último dia",
       remind_kept: "Avisar da exclusão dos dados mantidos",

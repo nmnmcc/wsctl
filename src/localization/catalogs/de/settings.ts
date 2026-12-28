@@ -141,6 +141,7 @@ export const settings: Messages["settings"] = {
       help: "Keine Sperrung oder Löschung, bis eine zugestellt ist",
     },
     terminateAfter: { label: "Unbezahlte Dienste löschen", help: "Mit allen Daten" },
+    deletionNoticeBefore: { label: "Löschen unbezahlter Dienste ankündigen", help: "Tage vor dem Löschen" },
     cancelOrdersAfter: { label: "Unbezahlte Bestellungen stornieren" },
     remindLastDay: { label: "An den letzten Tag eines Dienstes erinnern" },
     restAfter: { label: "Kundenkonten als inaktiv kennzeichnen", help: "Tage nach der letzten Anmeldung" },
