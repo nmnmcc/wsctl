@@ -630,6 +630,11 @@ layer(services, {
           yield* asked(() => page.setViewportSize(wide));
           yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
           yield* settled(page);
+          // Those of the search only show while somebody points at it.
+          yield* asked(() => page.locator(".search-open").hover());
+          yield* asked(() => page.locator(".search-open kbd").waitFor());
+          assert.deepStrictEqual(yield* obstacles(page), []);
+          yield* asked(() => page.setViewportSize(wide));
           yield* asked(() => page.keyboard.press("Control+k"));
           yield* asked(() => page.locator("dialog[open]").getByRole("combobox").fill("Lena"));
           yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor());
