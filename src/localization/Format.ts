@@ -113,6 +113,16 @@ const isNumeric = (text: string): text is `${number}` => Option.isSome(Number.pa
 /** What a time is made of stays in one line, such as "10:08 am". */
 const unbroken = String.replaceAll(/(?<=\d)\s(?=(?:[ap]\.?m|h)\b)|(?<=\d\sh)\s(?=\d)/giu, "\u00a0");
 
+/** A line ends between the days of a span, and not within one of them, such as "18 Jan 2027". */
+const inWholeDays = (parts: ReadonlyArray<Intl.DateTimeRangeFormatPart>): string =>
+  Array.join(
+    Array.map(parts, ({ type, value }) =>
+      // What stands between two days has a dash or another sign.
+      type === "literal" && /^[\s\p{L}.,]+$/u.test(value) ? String.replaceAll(/\s/gu, "\u00a0")(value) : value,
+    ),
+    "",
+  );
+
 /** Browsers write what is below zero with a hyphen, which is shorter than the plus above or below it. */
 const signed = String.replace("-", "−");
 
@@ -219,7 +229,7 @@ const build = (reader: Reader) => {
   const span = ({ from, until }: Span): string =>
     language === "zh-Hans" || language === "zh-Hant"
       ? Array.join(Array.dedupe([dated(from), dated(until)]), "至")
-      : days.formatRange(midnight(from), midnight(until));
+      : inWholeDays(days.formatRangeToParts(midnight(from), midnight(until)));
   return {
     locale,
     /** Where the reader is, as far as that is known. */
