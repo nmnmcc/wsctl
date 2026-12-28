@@ -1320,6 +1320,9 @@ in the words of the registrar, and they begin it again with another code. An acc
 
 Names such as `bücher.example` or `例え.example` are sold with **Sell names in other scripts** in **Settings → Domains**,
 where the registrar of the extension registers them, and by hand where there is none. Elsewhere the search marks them as
+What a customer has paid at the former registrar is not lost: the registry adds the years of the order to it. The domain is
+due with you when all of that is over, which the registrar says once the transfer is done. The cart names no day before that.
+
 **Letters a to z only**. Transfers of such names need only the setting.
 
 Some registries want to know the language of a new name. Customers see the language that its letters suggest, such as German
