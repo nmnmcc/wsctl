@@ -21,7 +21,7 @@ import type { DomainState, FoundDomain, FoundSoFar, StoreExtensions } from "#dom
 import { Extension, HostName, isInternational, likelyLanguage } from "#domain/Text";
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
-import { cartHref } from "../../CartSheet.ts";
+import { toCart } from "../../CartSheet.ts";
 import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -169,7 +169,7 @@ export const DomainSearch = Html.component({
         const { name: host, state: now } = found;
         const called = format.host(host);
         if (Array.some(contents.domains, (one) => one.name === host)) {
-          return h.a.attr("href", cartHref).children(store.cart.inside);
+          return h.a.attrs(toCart).children(store.cart.inside);
         }
         if (now === "premium" && !canOrder(found))
           return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);

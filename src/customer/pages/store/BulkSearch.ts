@@ -27,7 +27,7 @@ import { DomainKind } from "#domain/Vocabulary";
 import { decimalOf, written } from "#localization/Sheets";
 
 import { Basket, Change, changing, type Contents, empty } from "../../Basket.ts";
-import { cartHref, OpenCart } from "../../CartSheet.ts";
+import { OpenCart, toCart } from "../../CartSheet.ts";
 import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -368,7 +368,7 @@ export const BulkSearch = Html.component({
                 name: many.deed,
                 cell: ({ isInCart, wanted }) =>
                   isInCart
-                    ? h.a.attr("href", cartHref).children(store.cart.inside)
+                    ? h.a.attrs(toCart).children(store.cart.inside)
                     : wanted === null
                       ? "–"
                       : vocabulary.domainKind[wanted.kind],
