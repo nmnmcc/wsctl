@@ -207,7 +207,7 @@ layer(World.layer, { buildPerTest: true })("The page of a note", (test) => {
       const last = yield* credit(invoice.id, 300);
 
       World.isWith(yield* viewOf(id, first), {
-        lines: [{ description: "Work for 1000", amount: cents(200) }],
+        lines: [{ description: "Work for 1000", amount: cents(-200) }],
         subtotal: { was: cents(1500), now: cents(1300) },
         taxes: [{ name: "VAT", rate: Rate.make(19_000), was: cents(285), now: cents(247) }],
         total: { was: cents(1785), now: cents(1547) },

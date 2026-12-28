@@ -108,7 +108,7 @@ export const Mails = Html.component({
           href: CustomerRoute.Mails.href({ search: { ...list, open: id } }),
           isCurrent: id === open,
           link: isWide ? staying(h.a, () => Message.Opened({ id })) : h.a,
-          end: Day(h, words, words.format.dayOf(createdAt)),
+          end: h.span.class("faint small").children(Day(h, words, words.format.dayOf(createdAt))),
         });
 
       const entry = (mail: MailView) => {
