@@ -361,9 +361,9 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       assert.deepStrictEqual([told.status, explained.status], [409, 409]);
       const rule = "module_unreachable";
       const toCustomer = yield* refusalIn(told.body);
-      assert.deepStrictEqual([toCustomer.rule, toCustomer.detail], [rule, undefined]);
+      assert.deepStrictEqual([toCustomer.rule, toCustomer.detail, toCustomer.system], [rule, undefined, undefined]);
       const toStaff = yield* refusalIn(explained.body);
-      assert.deepStrictEqual([toStaff.rule, toStaff.detail], [rule, "NameSilo – No answer."]);
+      assert.deepStrictEqual([toStaff.rule, toStaff.detail, toStaff.system], [rule, "No answer.", "NameSilo"]);
     }),
   );
 
