@@ -2505,7 +2505,8 @@ recipient needs an account. The customer gets a mail that says what was agreed o
 staff accept the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the
 share of the deposit, due at once, and one for the rest, due the given number of days later. Each line is divided
 between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
-from those of the whole. The quote shows both amounts before it is accepted.
+from those of the whole. The quote shows both amounts before it is accepted. A customer who has a [kept payment
+method](#kept-payment-methods) can choose it there, and what is due at once is paid with the same button.
 
 Whoever accepts a quote can give the number of their own order, and so can a company at the checkout. The invoices name
 it as **Purchase order number**, on paper and in electronic invoices, and keep it when they are merged or split.

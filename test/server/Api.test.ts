@@ -41,6 +41,7 @@ import { OrderToQuote, Placement } from "#domain/Orders";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { QuoteView } from "#domain/Quotes";
+import { InvoiceName } from "#domain/Reference";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
 import { Email, HostName } from "#domain/Text";
@@ -772,7 +773,9 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(Array.map(order?.products ?? [], Struct.get("sshKey")), [edKey]);
 
       const body = { version: 1, purchaseOrder: "" };
-      yield* send(`/api/quotes/${id}/acceptance`, { method: "POST", headers, body });
+      const accepted = yield* send(`/api/quotes/${id}/acceptance`, { method: "POST", headers, body });
+      // Whoever has accepted it knows whether there is anything left to pay.
+      World.isWith(yield* bodyOf(accepted, InvoiceName), { status: "unpaid" });
       const service = yield* Database.use(({ read }) => read.query.services.findFirst());
       World.isWith(service, { customerId, sshKey: edKey });
     }),

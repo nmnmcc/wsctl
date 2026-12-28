@@ -1,34 +1,58 @@
 /** The form in front of a quote that accepts it, with the invoices that come of that. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Effect, Option, Schema, Struct } from "effect";
+import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Effects } from "#components/Effects";
+import { changing } from "#components/Everything";
+import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Day, Status } from "#components/Show";
 import { Finish, Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { InvoiceId } from "#domain/Ids";
+import { InvoiceId, PayMethodId, QuoteId } from "#domain/Ids";
 import { OwnQuoteAcceptance, QuoteView } from "#domain/Quotes";
 import { Rate, whole } from "#domain/Rate";
 import type { HostName } from "#domain/Text";
 
 import { Agreed, Agreement } from "../../Agreement.ts";
-import { commands } from "../../Client.ts";
+import { CustomerClient } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { canOrder, StateOf } from "../store/Domains.ts";
 import { FollowNames, lookOf } from "../store/Queries.ts";
+import { methodName } from "./Charged.ts";
+import { Payment, payNow } from "./PayNow.ts";
+import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "./Way.ts";
 
-class Accept extends UiHttpApi.CommandService<Accept>()("customer/AcceptQuote", {
-  ...commands,
-  group: "quotes",
-  endpoint: "accept",
-}) {}
+const Accepted = Schema.Struct({ invoice: InvoiceId, payment: Payment });
+
+/** Accepts it, and pays what is due now with a payment method that is kept, if one was chosen. */
+class Accept extends Command.Service<Accept>()("customer/AcceptQuote", {
+  args: { id: QuoteId, acceptance: Schema.toType(OwnQuoteAcceptance), method: Schema.NullOr(PayMethodId) },
+  success: Schema.toType(Accepted),
+  error: Failure,
+  ...changing,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      CustomerClient,
+      (client) =>
+        ({ acceptance, id, method }) =>
+          Effect.gen(function* () {
+            const invoice = yield* client.quotes.accept({ params: { id }, payload: acceptance });
+            return { invoice: invoice.id, payment: yield* payNow(client, invoice, method) };
+          }).pipe(HttpApiClientError.wrap),
+    ),
+  );
+}
 
 const { id, version } = QuoteView.fields;
 
@@ -40,17 +64,23 @@ const registeredWith = ({ order }: QuoteView): ReadonlyArray<HostName> =>
   );
 
 const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version }), {
-  input: Schema.Struct({ purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder, isAgreed: Agreed }),
+  input: Schema.Struct({
+    purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder,
+    isAgreed: Agreed,
+    /** With what it is paid at once. Nothing if they choose that with the invoice. */
+    method: Schema.NullOr(PayMethodId),
+  }),
   command: Accept,
-  args: ({ purchaseOrder }, { id: quoteId, version: read }) => ({
-    params: { id: quoteId },
-    payload: { version: read, purchaseOrder },
+  args: ({ method, purchaseOrder }, { id: quoteId, version: read }) => ({
+    id: quoteId,
+    acceptance: { version: read, purchaseOrder },
+    method,
   }),
   isOnceOnly: true,
 });
 
-const Message = UiSchema.TaggedEnum({ Sent: { result: InvoiceId } });
-const Events = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId } });
+const Message = UiSchema.TaggedEnum({ Sent: { result: Schema.toType(Accepted) } });
+const Events = UiSchema.TaggedEnum({ Accepted: Accepted.fields });
 
 export const AcceptQuote = Html.component({
   name: "AcceptQuote",
@@ -72,11 +102,15 @@ export const AcceptQuote = Html.component({
         return Array.isReadonlyArrayEmpty(names) ? undefined : { ...lookOf(visit.reading), names };
       },
     },
+    methods: {
+      query: ListPayMethods,
+      args: ({ reads: { visit } }) => (visit.session !== null && mayAccess(visit.session, "billing") ? {} : undefined),
+    },
   },
 })
   .make({
     init: () => null,
-    update: { Sent: ($, { result }) => $.emit(Events.Accepted({ invoice: result })) },
+    update: { Sent: ($, { result }) => $.emit(Events.Accepted(result)) },
     view: (h) => {
       const {
         texts,
@@ -101,6 +135,8 @@ export const AcceptQuote = Html.component({
                 amount: deposit.rest,
               },
             ];
+      const now = deposit === null ? total : deposit.now;
+      const usable = now > 0 ? usableIn(h.queries.methods) : [];
       const found = Option.getOrNull(AsyncResult.value(h.queries.found));
       const isAwaited = (name: HostName) => found !== null && Array.contains(found.awaited, name);
       const isGone = found !== null && Array.some(found.domains, (one) => !isAwaited(one.name) && !canOrder(one));
@@ -108,11 +144,17 @@ export const AcceptQuote = Html.component({
         props: {
           success: null,
           subject: { id: quote.id, version: quote.version },
-          initial: { purchaseOrder: "", isAgreed: frame.termsUrl === null },
+          initial: {
+            purchaseOrder: "",
+            isAgreed: frame.termsUrl === null,
+            method: methodOf(usable, null, null)?.id ?? null,
+          },
         },
         onEmit: { Sent: Message.Sent },
         view: (form) => {
           const fields = Fields.of(h, words, form);
+          const method = fields.cell("method");
+          const charged = methodOf(usable, method.value ?? otherWay, null);
           return fields.form(
             Table(h, words, {
               rows: invoices,
@@ -140,9 +182,26 @@ export const AcceptQuote = Html.component({
                   },
                 ],
               }),
+            Array.isReadonlyArrayNonEmpty(usable) &&
+              fields.drawn(method, (within, tell) =>
+                WayField(within, words, texts, {
+                  usable,
+                  method: charged,
+                  onPick: (picked) => tell(method.set(picked === otherWay ? null : picked)),
+                }),
+              ),
             fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
             Agreement(texts, fields, fields.cell("isAgreed"), Struct.pick(frame, ["termsUrl"])),
             Effects(h, words, [
+              ...(charged === null
+                ? []
+                : [
+                    {
+                      icon: "payment" as const,
+                      name: methodName(charged),
+                      end: format.money({ amount: Amount.negate(now), currency }),
+                    },
+                  ]),
               ...Array.map(invoices, ({ amount, name }) => ({
                 icon: "invoice" as const,
                 name,
@@ -160,4 +219,4 @@ export const AcceptQuote = Html.component({
       });
     },
   })
-  .pipe(Component.provide([Accept.layer, FollowNames.layer]));
+  .pipe(Component.provide([Accept.layer, FollowNames.layer, ListPayMethods.layer]));
