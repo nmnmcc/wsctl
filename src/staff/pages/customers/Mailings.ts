@@ -168,6 +168,7 @@ export const Mailings = Html.component({
                       {
                         name: own.state,
                         isShort: true,
+                        isBeside: true,
                         cell: ({ _tag, entry }) =>
                           _tag === "Campaign"
                             ? CampaignBadge(h, words, entry.status)

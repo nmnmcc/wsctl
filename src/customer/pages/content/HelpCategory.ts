@@ -96,7 +96,12 @@ export const HelpCategory = Html.component({
                               columns: [
                                 { name: own.kind.article, cell: (article) => ArticleLink(h, words, article) },
                                 { name: own.changed, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
-                                { name: own.views, isNumber: true, cell: ({ views }) => format.number(views) },
+                                {
+                                  name: own.views,
+                                  isNumber: true,
+                                  isBeside: false,
+                                  cell: ({ views }) => format.number(views),
+                                },
                               ],
                             }),
                           ),

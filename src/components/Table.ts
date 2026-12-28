@@ -20,7 +20,10 @@ export interface Column<A, C> {
   readonly isNumber?: boolean;
   /** A few words that stay in one line, such as a state. What is longer beside them gives way. */
   readonly isShort?: boolean;
-  /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
+  /**
+   * It stands beside the name of its row on a narrow screen, where otherwise the last column does. There nobody reads what
+   * the column is called, so nothing stands there if the last one says `false`, as one of several of a kind.
+   */
   readonly isBeside?: boolean;
   /** A box to tick stands below its name, and in a narrow window before it. */
   readonly isBox?: boolean;
@@ -195,7 +198,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   );
   const beside = Option.getOrElse(
     Array.findFirstIndex(all, ({ isBeside = false }) => isBeside),
-    () => all.length - 1,
+    () => (all.at(-1)?.isBeside === false ? null : all.length - 1),
   );
   const before = (choosing === undefined ? 0 : 1) + (sorting === undefined ? 0 : 1);
   const after = Array.takeWhile(Array.reverse(all), ({ name }) => name === null).length;
