@@ -651,6 +651,12 @@ const uneven = `(() => {
       part = surface;
     }
   }
+  // In rows the name of a group is one of them, and stands before its field like all others.
+  for (const legend of document.querySelectorAll("fieldset:not(.form-rows *) > legend > :only-child")) {
+    const first = legend.parentElement.nextElementSibling;
+    if (first === null || !isSeen(legend) || !isSeen(first) || first.getBoundingClientRect().height === 0) continue;
+    if (first.getBoundingClientRect().top < legend.getBoundingClientRect().bottom - 1) found.push("has the name of a group beside it, and not above: " + told(legend.closest("fieldset")));
+  }
   // One that has a title says by that what it is.
   for (const notice of document.querySelectorAll(".notice:not(.stack, :has(> .icon))"))
     if (isSeen(notice)) found.push("is a notice without a sign: " + told(notice));
