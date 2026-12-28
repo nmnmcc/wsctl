@@ -11,7 +11,7 @@ import { Icon } from "#components/Icon";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Day, Moment, Pager, Status as State } from "#components/Show";
+import { Day, Pager, Recent, Status as State } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { nextOf, Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -90,7 +90,7 @@ export const Status = Html.component({
       const name = { name: own.issue, cell: (issue: NetworkIssueView) => IssueLink(h, words, issue) };
       const kind = { name: own.kind, cell: (issue: NetworkIssueView) => vocabulary.issueKind[issue.kind] };
       const server = { name: own.server, cell: (issue: NetworkIssueView) => issue.server };
-      const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Moment(h, words, issue.startsAt) };
+      const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Recent(h, words, issue.startsAt) };
       const state = { name: own.state, cell: (issue: NetworkIssueView) => IssueBadge(h, words, standingOf(issue)) };
       const affected = isSignedIn
         ? [
@@ -155,7 +155,7 @@ export const Status = Html.component({
                       kind,
                       server,
                       begin,
-                      { name: own.expected, cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt) },
+                      { name: own.expected, cell: ({ endsAt }) => endsAt !== null && Recent(h, words, endsAt) },
                       state,
                     ],
                   }),
@@ -217,7 +217,7 @@ export const Status = Html.component({
                       name,
                       server,
                       begin,
-                      { name: own.end, cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt) },
+                      { name: own.end, cell: ({ endsAt }) => endsAt !== null && Recent(h, words, endsAt) },
                       ...affected,
                       {
                         name: null,

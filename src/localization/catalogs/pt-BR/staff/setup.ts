@@ -259,6 +259,7 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "Mais sobre impostos",
     letterhead: "Prévia da fatura",
+    neededFor: (format: string): string => `Obrigatório para ${format}`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} de ${all} configurados`,
     /** How much the optional features are used. */
@@ -290,6 +291,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-mails", charges: "Cobranças", services: "Serviços" },
       daysBefore: (count: Count) => plural(count, { one: `dia antes`, many: `de dias antes`, other: `dias antes` }),
       daysAfter: (count: Count) => plural(count, { one: `dia depois`, many: `de dias depois`, other: `dias depois` }),
+      fromDeletion: "Contados a partir da exclusão",
       except: (customers: Count) =>
         plural(customers, {
           one: `Exceto ${customers.text} cliente`,
@@ -695,6 +697,8 @@ export const setup: StaffTexts["setup"] = {
     sentAt: (moment: string) => `Último envio: ${moment}`,
     never: "Nenhum enviado",
     noneFailed: "Nenhuma falha em 7 dias",
+    today: "Enviados hoje",
+    returned: "Devolvidos em 7 dias",
     label: "Enviar e-mails",
     hint: "Desativado: apenas anotados no registro",
     stopped: "Envio suspenso",
@@ -1193,6 +1197,9 @@ export const setup: StaffTexts["setup"] = {
     addValue: "Adicionar valor",
     textAbove: "Texto no início",
     valueName: "Nome",
+    ownButton: "Botão para outra página",
+    buttonText: "Rótulo",
+    address: "Endereço",
     value: "Valor",
     shown: "Exibição",
     always: "Sempre",
@@ -1230,6 +1237,7 @@ export const setup: StaffTexts["setup"] = {
       dueBy: "Responder até",
       dueOn: "Vencimento",
       earned: "Comissão ganha",
+      earlier: "Mensagens anteriores",
       email: "Endereço de acesso",
       end: "Término",
       ending: "Final do número da conta",
@@ -1422,6 +1430,7 @@ export const setup: StaffTexts["setup"] = {
     shut: "Bloqueado",
     twoStep: "Acesso em duas etapas",
     lastLogin: "Último acesso",
+    addedOn: "Adicionado em",
     sendReset: "Enviar link de senha",
     inviteAgain: "Reenviar convite",
     linkSent: "Link enviado",
@@ -1515,6 +1524,7 @@ export const setup: StaffTexts["setup"] = {
         other: `Restaurar ${count.text} configurações`,
       }),
     restored: (number: string): string => `Da versão ${number}`,
+    tellCustomers: "Avisar por e-mail os clientes que foram informados de outra data de suspensão",
   },
   roles: {
     add: "Nova função",

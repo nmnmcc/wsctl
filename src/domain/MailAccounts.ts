@@ -234,8 +234,12 @@ export const MailSending = Schema.Struct({
   on: Schema.Boolean,
   /** When the last one was sent. */
   sentAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How many were sent today. */
+  today: Schema.Int,
   /** How many of the last seven days did not get away. */
   failed: Schema.Int,
+  /** How many of them came back. */
+  returned: Schema.Int,
 });
 export type MailSending = typeof MailSending.Type;
 

@@ -1169,7 +1169,6 @@
     & > .brand {
       flex: none;
       max-inline-size: 40%;
-      min-inline-size: 13rem;
       font: 700 var(--size-20) var(--face);
     }
   }
@@ -1376,9 +1375,15 @@
     }
   }
 }
-@media (52.5rem <= width < 80rem) {
+@media (52.5rem <= width < 90rem) {
   .site-menu > ul {
     column-gap: 1.25rem;
+  }
+}
+/* In a narrower window the menu and the name of who is signed in need the room more. */
+@media (width >= 90rem) {
+  .shop > .bar > .brand {
+    min-inline-size: 13rem;
   }
 }
 @media (width < 52.5rem) {

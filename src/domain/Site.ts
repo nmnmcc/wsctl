@@ -163,9 +163,13 @@ const office = {
   taxWrittenLines: Schema.Boolean,
   /** Whether what they send about invoices has these as files at first. */
   mailsCarryDocuments: Schema.Boolean,
+  /** For how many days they wait for a payment at first that somebody has announced. */
+  paymentWaitDays: Schema.Int,
   /** Whether taxes are charged at all, and whether prices are written with them. */
   taxes: Schema.Boolean,
   taxInclusive: Schema.Boolean,
+  /** Whether prices in other currencies are made from those in the default one by the exchange rates. */
+  pricesFollowRates: Schema.Boolean,
 };
 /** The rules of the operator that these are. */
 export const officeRules = Struct.keys(office);

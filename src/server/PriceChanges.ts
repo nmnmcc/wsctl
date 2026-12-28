@@ -47,6 +47,7 @@ import { pageOf, size } from "#domain/Page";
 import {
   changed,
   earliestOf,
+  NewPrice,
   PriceChange,
   type PriceChangeChoices,
   type PriceChangeCounts,
@@ -339,7 +340,8 @@ const askedOfHeld =
     if (held.money.code !== currency) return "currency";
     if (terms.length > 0 && !Array.contains(terms, held.term)) return "term";
     if (present === null ? held.now === 0 : held.now !== agree(present)) return "price";
-    return changed(price, held.now);
+    if (held.listed === null && NewPrice.guards.Listed(price)) return "unsold";
+    return changed(price, held.now, held.listed ?? undefined);
   };
 
 /** Changes a service by as much as its product: once for each that somebody has of it. */
@@ -374,6 +376,8 @@ const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
   const { change, sparesPromoted, sparesUnlisted } = question;
   const scope = scopeOf(change);
   const isOnlyForStore = change._tag === "Product" && change.reach === "orders";
+  // Whatever is to cost what the store asks costs something else now.
+  const sparesOthers = sparesUnlisted && !(change._tag === "Held" && NewPrice.guards.Listed(change.price));
   const held = isOnlyForStore
     ? []
     : yield* Repriced.match(scope, {
@@ -388,7 +392,7 @@ const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
       if (next === one.now) return [];
       if (one.isPremium) return ["premium"];
       if (one.isPlanned) return ["planned"];
-      if (one.isPromoted ? sparesPromoted : sparesUnlisted && one.listed !== one.now)
+      if (one.isPromoted ? sparesPromoted : sparesOthers && one.listed !== one.now)
         return [one.isPromoted ? "promoted" : "unlisted"];
       return one.firstOn === null ? ["ending"] : [{ ...one, next, firstOn: one.firstOn }];
     }),

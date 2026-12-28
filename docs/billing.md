@@ -11,17 +11,18 @@ those on the pages in **Settings**. Days are days in your **Time zone**.
 
 With the settings of a new installation, this happens to a service that is paid until 1 July and is not paid for after that:
 
-| Day           | What happens                                                             | Setting                                           |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                          |
-| 24 June       | A reminder                                                               | **Remind before the due date**: 7                 |
-| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0               |
-| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                      |
-| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times |
-| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                    |
-| never         | A late fee is added                                                      | **Charge a late fee**: off                        |
-| never         | The service is deleted with all its data                                 | **Terminate unpaid services**: off                |
-| any day       | The invoice is paid. The service runs again at once                      | **Resume after payment**: on                      |
+| Day           | What happens                                                             | Setting                                            |
+| ------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                           |
+| 24 June       | A reminder                                                               | **Remind before the due date**: 7                  |
+| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0                |
+| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                       |
+| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times  |
+| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                     |
+| never         | A late fee is added                                                      | **Charge a late fee**: off                         |
+| never         | A mail names the day on which the service is deleted                     | **Announce the termination of unpaid services**: 7 |
+| never         | The service is deleted with all its data                                 | **Terminate unpaid services**: off                 |
+| any day       | The invoice is paid. The service runs again at once                      | **Resume after payment**: on                       |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Time of the daily work**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
 next daily work does what is left, and a customer who missed several notices gets one mail.
@@ -76,6 +77,11 @@ Invoices, credit notes, debit notes and pro forma invoices can each have numbers
   database refuses a number that was given before.
 - An invoice that [came from another system](moving-in.md#invoices-of-the-past) keeps its number from there. If that has the format
   of your numbers, they go on behind it.
+
+### What stands on it
+
+Each line has columns for the time that it covers, for how many of something it bills, and for the price of each. A service
+has its domain and its options below its name. Words that you have written on an invoice yourself stay as they are.
 
 ### Custom fields on invoices
 
@@ -340,7 +346,8 @@ There are two ways to plan one:
   service becomes as much dearer or cheaper as its product, once for each of its quantity, so that it still pays for its options.
 - **New price change** on the page **Products → Price changes** is about what customers have, and leaves the store as it is. You choose
   services or domains by product or extension, billing cycle or years, status, currency and present price, and raise or lower their
-  prices by a percentage or an amount, or set them to one.
+  prices by a percentage or an amount, set them to one, or have them pay what the store asks for the same **As in the store**. What
+  the store does not have any more keeps its price.
 
 Beside the form stands what it would do: how many prices of how many customers change, what that brings in more or less by
 the month, when the first and the last of them renew, and what keeps its price for which reason. If any of this has changed by the
@@ -1086,7 +1093,8 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 ### Payments that take some days
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
-the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
+the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
+Billing flow** says. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
@@ -1156,7 +1164,8 @@ Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsct
 is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
-charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days.
+charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days. The report **Unpaid invoices**
+and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
@@ -1243,6 +1252,10 @@ service on it is suspended, if one will be. **Suspended services** under **Repor
 **Terminate unpaid services** deletes the account at the panel with all its data, so many days after the **Next due
 date**, or after that day of the invoice. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
 the suspension.
+
+**Announce the termination of unpaid services** sends a mail so many days before, 7 unless you say otherwise. It names the day, what is
+unpaid and how much, and its button leads to paying it. If you put the deletion of a service off, the new day is announced as well. The
+page of the service tells the same day. Nothing is deleted before the day that was announced: where nobody could be told in time, as after an address that did not work, the mail goes first and the deletion follows as many days later. Without a number nobody is told, and the data are gone without a word.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
 
@@ -1376,8 +1389,9 @@ registrar changes the cost.
 - Extensions that you have not sold come to the end of the store, and are registered at the registrar in whose list you
   chose them.
 - The prices of [customer groups](#customer-groups) stay as they are.
-- Domains that customers have keep the price that was agreed. To change that too, make a [price
-  change](#new-prices-for-what-runs).
+- Domains that customers have keep the price that was agreed, unless you tick **Existing domains too**. Then a [price
+  change](#new-prices-for-what-runs) for them is the next step, filled in so that they cost what the store asks from now on. There you
+  choose from which day, and what customers are told.
 
 ### Several extensions at once
 
@@ -1584,9 +1598,8 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 
 ## Statement of account
 
-A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
-owe at its end. Beside each invoice stands what it is about, and beside each payment with what it was made. What is
-negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
+A statement shows what a customer owed when a period began, every change in it with what it was for or how it was paid and what they owed after it, and what they
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by email** sends it to the customer with the PDF
 in their language.
 
@@ -2425,8 +2438,9 @@ keeps the rate that you entered.
 The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
 the late fee and the fixed commission. With **Adjust prices to the exchange rates** they set prices as well: whenever rates are taken, each price in
 another currency is calculated anew from the same price in your default currency, for products, add-ons, options,
-domains and their extras, those of customer groups included. A price that exists only in another currency stays as it
-is, and services and domains that were ordered cost what was agreed.
+domains and their extras, those of customer groups included. The prices of a product have a **Source** for each currency then: **Exchange
+rate** makes them as soon as you enter those in your default currency, and **Manual** leaves them as you write them, such as 9.99
+in another currency. A price that exists only in another currency stays as it is, and services and domains that were ordered cost what was agreed.
 
 **Make default** gives another currency the place of the default one. All amounts that were set in that are converted by the
 exchange rate, so that they are worth the same: fees, limits, commissions, the rates for work by the hour, what servers and
@@ -2443,7 +2457,7 @@ stands how much more or less it is than in as many days before.
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
-each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
+each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
 

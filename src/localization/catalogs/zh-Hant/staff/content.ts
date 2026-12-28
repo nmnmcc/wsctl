@@ -24,6 +24,7 @@ export const content: StaffTexts["content"] = {
   },
   articles: {
     category: "分類",
+    address: "頁面網址",
     body: "內文",
     bodyHint: "Markdown",
     search: "標題或內文",

@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Facts, Moment, Notice, Status } from "#components/Show";
+import { Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { ConnectionKind } from "#domain/Connections";
@@ -24,7 +24,7 @@ import { connectionsOf, CustomerLink, OrderLink, pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ByHand, SetupAgain } from "../sales/FailedSetup.ts";
+import { AtServer, ByHand, SetupAgain } from "../sales/FailedSetup.ts";
 import { GetService } from "../sales/GetService.ts";
 import { objectName, TroubleText, workName } from "./TroubleText.ts";
 
@@ -249,7 +249,7 @@ export const Failure = Html.component({
             key: ({ number }) => `${number}`,
             columns: [
               { name: own.number, isShort: true, cell: ({ number }) => format.number(number) },
-              { name: logs.when, cell: ({ at }) => Moment(h, words, at) },
+              { name: logs.when, cell: ({ at }) => Recent(h, words, at) },
               {
                 name: sales.service.failed.took,
                 isNumber: true,
@@ -368,6 +368,8 @@ export const Failure = Html.component({
               ]),
               trouble._tag !== "Elsewhere" && Notice(h, "bad", TroubleText(h, { texts, words }, trouble, task)),
               Beside(h, [parametersOf(failure), answerOf(failure)], attemptsOf(failure)),
+              // Whether it can work now, and what else was not done there.
+              server !== null && AtServer(h, { key: server.id, props: { id: server.id } }),
               Front(h, {
                 props: {
                   name: "do",

@@ -291,7 +291,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const worthOf = (filter: typeof January) =>
         Effect.map(tableOf("payments", filter), Array.map(String.split(" | ")));
       // What was paid back was paid on the same day here, and a day has the last of its rates.
-      assert.deepStrictEqual(last(yield* worthOf(January)), ["-$4.00", "$4.00", "", "$20.00", "$30.00"]);
+      assert.deepStrictEqual(last(yield* worthOf(January)), ["−$4.00", "$4.00", "", "$20.00", "$30.00"]);
 
       const headlines = Effect.map(
         inquiry(Headlines.of("income", January)),

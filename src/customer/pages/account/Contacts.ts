@@ -226,6 +226,7 @@ export const Contacts = Html.component({
         contact === null
           ? isOwner(session) &&
             Links(h, {
+              key: "owner",
               props: { id: "account-menu", label: name, icon: "more" },
               slots: {
                 entries: [

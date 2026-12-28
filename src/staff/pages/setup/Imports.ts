@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Moment, Status } from "#components/Show";
+import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -48,7 +48,7 @@ export const Imports = Html.component({
                 empty: { text: own.none, add },
                 columns: [
                   { name: own.source, cell: ({ source }) => source },
-                  { name: texts.logs.when, isShort: true, cell: ({ doneAt }) => Moment(h, words, doneAt) },
+                  { name: texts.logs.when, isShort: true, cell: ({ doneAt }) => Recent(h, words, doneAt) },
                   { name: own.by, cell: ({ admin }) => admin?.name ?? own.commandLine },
                   { name: own.added, cell: ({ counts }) => cameIn(words, texts, counts) },
                   {

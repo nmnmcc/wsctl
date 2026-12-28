@@ -251,6 +251,8 @@ export interface DocumentWords {
   readonly signedAt: string;
   readonly signature: string;
   readonly description: string;
+  /** The time that a line covers. */
+  readonly period: string;
   readonly quantity: string;
   readonly unitPrice: string;
   readonly discount: string;
@@ -339,8 +341,6 @@ export interface DocumentWords {
 export interface StatementWords {
   readonly title: string;
   readonly period: string;
-  /** What an invoice is about, or with what money was paid. */
-  readonly contents: string;
   /** What was owed before the period, and at its end. */
   readonly opening: string;
   readonly closing: string;
@@ -497,6 +497,8 @@ export interface MailWords {
   readonly signature: (company: string) => string;
   /** Begins mails about tickets. Nobody sees what people write below it, so it is short and says what to do. */
   readonly border: string;
+  /** By whose name a mail comes in which a colleague speaks. */
+  readonly sender: (colleague: string, company: string) => string;
   /** Why a message to a department is not accepted, for whoever sent it. */
   readonly refusal: Names<RefusedMail>;
   /** Goes through a mail account to see whether it works. */

@@ -4,7 +4,7 @@ import { Duration, Effect, Schema } from "effect";
 import { CustomerConditions } from "./Conditions.ts";
 import { AdminId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { MailingKind, Sender, TranslatedDraft } from "./Message.ts";
+import { MailingKind, Sender, Substitute, TranslatedDraft } from "./Message.ts";
 import { Money } from "./Money.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Email, Line } from "./Text.ts";
@@ -34,11 +34,7 @@ export const CampaignInput = Schema.Struct({
   sender: Sender,
   conditions: CustomerConditions,
   draft: TranslatedDraft,
-  /**
-   * The language that readers get for whom there is no text in theirs. Without one, or without a text in it, they get that
-   * of the operator, or else any that there is.
-   */
-  substitute: Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  substitute: Substitute,
   /** Whether it is news or an offer, which only those get who want them. */
   kind: MailingKind,
   /** The promotion that it tells of, if there is one. What is ordered with its code after the mail counts as brought by it. */

@@ -24,6 +24,7 @@ export const content: StaffTexts["content"] = {
   },
   articles: {
     category: "Categoria",
+    address: "Endereço da página",
     body: "Texto",
     bodyHint: "Markdown",
     search: "Título ou texto",

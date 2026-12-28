@@ -17,25 +17,24 @@
  * begin after it.
  */
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Schema, Stream } from "effect";
+import { Array, DateTime, Effect, Option, Record, Schema, Stream } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { CorrectionId, type CustomerId, TransactionId } from "#domain/Ids";
-import type { PaidBy } from "#domain/Payments";
-import type { Purchases } from "#domain/Purchases";
+import { CorrectionId, type CustomerId } from "#domain/Ids";
+import { PaidBy } from "#domain/Payments";
 import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
 import { Change, type Statement, type StatementLine } from "#domain/Statements";
-import { statementContents } from "#localization/Cells";
+import { wholeLine } from "#localization/Contents";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { contentsOf } from "./InvoiceContents.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Modules from "./Modules.ts";
 import { Account, auditAccount, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
-import { ofPurchase, purchasesIn } from "./Purchases.ts";
 
 const { allocations, corrections, creditedItems, creditEntries, currencies, invoiceItems, invoices, transactions } =
   tables;
@@ -104,7 +103,8 @@ export const movements = (whose: Whose) => sql`movements as (
   select ${transactions.id} as id, ${transactions.customerId} as customer_id, ${transactions.paidOn} as day,
     case when ${transactions.strikeOf} is not null then 'Struck'
       when ${transactions.amount} > 0 then 'Paid' else 'PaidBack' end as kind,
-    ${transactions.gateway} as gateway, ${transactions.reference} as reference, ${transactions.amount} as amount,
+    ${transactions.gateway} as gateway, ${transactions.method} as method, ${transactions.reference} as reference,
+    ${transactions.amount} as amount,
     ${transactions.fee} as fee,
     case when ${transactions.takenAmount} is not null then jsonb_build_object(
       'amount', jsonb_build_object('amount', ${transactions.takenAmount}, 'currency', jsonb_build_object(
@@ -143,9 +143,9 @@ const Row = Schema.Struct({
   entry: Schema.Struct({
     day: CalendarDate,
     change: Change,
+    correctionId: Schema.NullOr(CorrectionId),
+    paidBy: Schema.NullOr(PaidBy),
     amount: Amount.Amount,
-    /** The invoice, the note, the money or the credit. */
-    id: Schema.String,
   }),
 });
 
@@ -157,20 +157,21 @@ const changesUntil = Effect.fnUntraced(function* (whose: CustomerId, until: Cale
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
   const query: SQL = sql`with ${documents(whose)}, ${movements(whose)}
-    select jsonb_build_object('day', day::text, 'change', change, 'amount', amount, 'id', id) as entry
+    select jsonb_build_object('day', day::text, 'change', change, 'paidBy', paid_by, 'amount', amount,
+      'correctionId', case when change ->> '_tag' in ('Debited', 'Credited') then id end) as entry
     from (
       select day, id,
         jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoiceId', invoice_id, 'invoice', invoice, 'note', note))
           as change,
-        total - funds as amount
+        null::jsonb as paid_by, total - funds as amount
       from documents
       union all
       select day, id, jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoices', invoices, 'taken', taken)),
-        -(allocated + credited)
+        jsonb_build_object('gateway', gateway, 'method', method), -(allocated + credited)
       from movements
       union all
       select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id},
-        jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}), -${creditEntries.amount}
+        jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}), null, -${creditEntries.amount}
       from ${creditEntries}
       where ${grants(whose)}
     ) as changes
@@ -179,39 +180,6 @@ const changesUntil = Effect.fnUntraced(function* (whose: CustomerId, until: Cale
     order by day, id`;
   const rows = yield* Stream.runCollect(stream(query));
   return yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeRow(row)), ({ entry }) => entry));
-});
-
-type Entry = (typeof Row.Type)["entry"];
-
-const isMoney = ({ _tag }: Change): boolean => _tag === "Paid" || _tag === "PaidBack" || _tag === "Struck";
-const isNote = ({ _tag }: Change): boolean => _tag === "Credited" || _tag === "Debited";
-
-/** What there is to say of each change beside its document: what an invoice is about, and with what money was paid. */
-const contentsOf = Effect.fnUntraced(function* (customerId: CustomerId, entries: ReadonlyArray<Entry>) {
-  const { read } = yield* Database;
-  const issued = Array.flatMap(entries, ({ change }) => (change._tag === "Invoiced" ? [change.invoiceId] : []));
-  const moved = Array.flatMap(entries, ({ change, id }) => (isMoney(change) ? [TransactionId.make(id)] : []));
-  const abouts = yield* read.query.invoices.findMany({
-    columns: { id: true },
-    where: { id: { in: issued } },
-    // What was taken back later was on it all the same, and what a debit note has added was not.
-    with: { items: { ...ofPurchase, where: { correctionId: { isNull: true } } } },
-  });
-  const payments = yield* read.query.transactions.findMany({
-    columns: { id: true, gateway: true, method: true },
-    where: { id: { in: moved } },
-  });
-  const aboutOf = new Map<string, Purchases>(
-    Array.map(abouts, ({ id, items }) => [id, purchasesIn(customerId, items)] as const),
-  );
-  const paidWith = new Map<string, PaidBy>(
-    Array.map(payments, ({ gateway, id, method }) => [id, { gateway, method }] as const),
-  );
-  return ({ change, id }: Entry) => ({
-    about: aboutOf.get(id) ?? null,
-    paidBy: paidWith.get(id) ?? null,
-    correctionId: isNote(change) ? CorrectionId.make(id) : null,
-  });
 });
 
 /** The statement of the account for the days that were asked for, in its currency. */
@@ -223,11 +191,22 @@ export const statement = Effect.fn("Books.statement")(function* (filter: SpanFil
   const money = (amount: Amount.Amount) => ({ amount, currency: { code: currency.code, decimals: currency.decimals } });
   const [before, within] = Array.span(all, ({ day }) => day < span.from);
   const opening = Amount.sumAll(Array.map(before, ({ amount }) => amount));
-  const contents = yield* contentsOf(customer.id, within);
+  const contents = yield* contentsOf(
+    Array.flatMap(within, ({ change }) => (change._tag === "Invoiced" ? [change.invoiceId] : [])),
+  );
   const lines = Array.mapAccum(within, opening, (balance, entry): [Amount.Amount, StatementLine] => {
-    const { amount, change, day } = entry;
-    const after = Amount.sum(balance, amount);
-    return [after, { day, change, amount: money(amount), balance: money(after), ...contents(entry) }];
+    const after = Amount.sum(balance, entry.amount);
+    const { change } = entry;
+    const isFor = change._tag === "Invoiced" ? Record.get(contents, change.invoiceId) : Option.none();
+    return [
+      after,
+      {
+        ...entry,
+        contents: Option.getOrElse(isFor, Array.empty),
+        amount: money(entry.amount),
+        balance: money(after),
+      },
+    ];
   });
   const [closing, written] = lines;
   return { span, opening: money(opening), lines: written, closing: money(closing) } satisfies Statement;
@@ -237,16 +216,12 @@ export const statement = Effect.fn("Books.statement")(function* (filter: SpanFil
 export const file = Effect.fn("Books.file")(function* (session: CustomerSession, filter: SpanFilter) {
   const { lines } = yield* statement(filter);
   const modules = yield* Modules.namedOpenly;
-  return yield* OwnFiles.table(session, "statement", ["day", "description", "contents", "amount", "balance"], (words) =>
-    Array.map(lines, ({ about, amount, balance, change, day, paidBy }) => ({
-      day: { _tag: "Day", value: day },
-      description: { _tag: "Text", value: Change.match(change, words.messages.statement.change(words.format)) },
-      contents: {
-        _tag: "Text",
-        value: statementContents(words, { modules, translate: words.translate }, { about, paidBy }),
-      },
-      amount: { _tag: "Money", value: amount },
-      balance: { _tag: "Money", value: balance },
+  return yield* OwnFiles.table(session, "statement", ["day", "description", "amount", "balance"], (words) =>
+    Array.map(lines, (line) => ({
+      day: { _tag: "Day", value: line.day },
+      description: { _tag: "Text", value: wholeLine(words, { modules, translate: words.translate }, line) },
+      amount: { _tag: "Money", value: line.amount },
+      balance: { _tag: "Money", value: line.balance },
     })),
   );
 });

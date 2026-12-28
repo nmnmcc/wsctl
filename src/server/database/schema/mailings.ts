@@ -132,6 +132,8 @@ export const followUps = snakeCase.table("follow_ups", {
   sender: json(Sender).notNull().default(usualSender),
   conditions: json(FollowUpConditions).notNull(),
   draft: json(TranslatedDraft).notNull(),
+  /** What readers get for whom there is no text in their language. */
+  substitute: text().$type<Language>(),
   kind: mailingKind().notNull(),
   /** Who has written it. */
   adminId: uuid()

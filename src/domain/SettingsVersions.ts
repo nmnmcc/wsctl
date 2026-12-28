@@ -15,10 +15,16 @@ export type RulesChange = typeof RulesChange.Type;
 const saying = {
   /** What the version is about, for whoever looks for it later. */
   note: Schema.optionalKey(OptionalLine),
+  /**
+   * Whether customers get a mail with the new day who were told in an overdue notice of another day on which their services
+   * are suspended. Without it nobody gets one.
+   */
+  tellsCustomers: Schema.optionalKey(Schema.Boolean),
 };
 
 /** Some of the rules as they are to be from now on. */
 export const Publication = SettingsChange.mapFields(Struct.assign(saying));
+export type Publication = typeof Publication.Type;
 /** The same for all rules. */
 export const GuardedPublication = RulesChange.mapFields(Struct.assign(saying));
 export type GuardedPublication = typeof GuardedPublication.Type;
@@ -82,5 +88,7 @@ export const SettingsVersionView = Schema.Struct({
   values: SettingsForm,
   /** What it changed, as it was before that. */
   before: RulesChange,
+  /** Whether customers were told that their services are suspended on another day because of it. */
+  tellsCustomers: Schema.Boolean,
 });
 export type SettingsVersionView = typeof SettingsVersionView.Type;

@@ -115,10 +115,12 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       assert.deepStrictEqual(yield* namesOf([{ column: "company", test: "contains", value: "% & more_" }]), [
         "'=HYPERLINK(1)",
       ]);
-      assert.deepStrictEqual(yield* namesOf([{ column: "status", test: "is", value: "active" }]), [
+      assert.deepStrictEqual(yield* namesOf([{ column: "status", test: "is", value: ["active"] }]), [
         "Jürgen Weiß",
         "山田 太郎",
       ]);
+      // Any of the values is enough.
+      assert.lengthOf(yield* namesOf([{ column: "status", test: "is", value: ["active", "closed"] }]), 3);
       // An amount is written in whole units, as the column shows it.
       assert.deepStrictEqual(yield* namesOf([{ column: "credit", test: "atLeast", value: 0.99 }]), [
         "'=HYPERLINK(1)",
@@ -127,7 +129,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       assert.deepStrictEqual(
         yield* namesOf([
           { column: "credit", test: "atLeast", value: 0.99 },
-          { column: "status", test: "is", value: "active" },
+          { column: "status", test: "is", value: ["active"] },
         ]),
         ["Jürgen Weiß"],
       );
@@ -247,9 +249,9 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       assert.deepStrictEqual(yield* rowsOf("lines")(["number", "description", "amount", "credited"]), [
         "INV-1,Work,10.00,2.00",
       ]);
-      const drafts = [{ column: "status", test: "is", value: "draft" }] as const;
+      const drafts = [{ column: "status", test: "is", value: ["draft"] }] as const;
       assert.deepStrictEqual(yield* inFile(["status", "total"], drafts), ["Draft,7.00"]);
-      const proformas = [{ column: "proforma", test: "is", value: "true" }] as const;
+      const proformas = [{ column: "proforma", test: "is", value: ["true"] }] as const;
       assert.deepStrictEqual(yield* inFile(["number", "proforma", "balance"], proformas), ["PF-1,Yes,5.00"]);
     }),
   );
@@ -300,14 +302,16 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
   );
 
   test("take only columns and filters that the kind has", () => {
-    assert.isTrue(isTaken(["domain", "registrar"], [{ column: "registrar", test: "is", value: "namesilo" }]));
+    assert.isTrue(isTaken(["domain", "registrar"], [{ column: "registrar", test: "is", value: ["namesilo"] }]));
+    assert.isTrue(isTaken(["domain"], [{ column: "status", test: "is", value: ["active", "expired"] }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "status", test: "is", value: [] }]));
     assert.isFalse(isTaken([]));
     assert.isFalse(isTaken(["domain", "domain"]));
     assert.isFalse(isTaken(["company"]));
     assert.isFalse(isTaken(["nothing"]));
     assert.isFalse(isTaken(["domain"], [{ column: "company", test: "contains", value: "a" }]));
     assert.isFalse(isTaken(["domain"], [{ column: "recurring", test: "contains", value: "a" }]));
-    assert.isFalse(isTaken(["domain"], [{ column: "registrar", test: "is", value: "No Name" }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "registrar", test: "is", value: ["No Name"] }]));
     assert.isFalse(isTaken(["domain"], [{ column: "expiresOn", test: "from", value: "soon" }]));
     assert.isTrue(isTaken(["domain"], [{ column: "expiresOn", test: "next", value: 30 }]));
     assert.isFalse(isTaken(["domain"], [{ column: "expiresOn", test: "next", value: 0 }]));

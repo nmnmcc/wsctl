@@ -7,7 +7,6 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { ProductId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import { lateBy } from "#domain/Pursuit";
 import {
   isWebsite,
   type OwnEnding,
@@ -18,6 +17,7 @@ import {
 import type { HostName } from "#domain/Text";
 import { type EndCause, Hosting, isLiveService, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
 
+import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
@@ -26,7 +26,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
-import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
+import { Account, accountMoney, asked, known } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
 import * as PanelChoices from "./PanelChoices.ts";
@@ -263,17 +263,6 @@ const owedFirst = Effect.fnUntraced(function* (service: Services.Service, lines:
   };
 });
 
-/** The day on which a service is deleted that is suspended because nobody pays for it. */
-const deletionOf = Effect.fnUntraced(function* (service: Services.Service, lines: Unpaid) {
-  const { terminateAfter } = (yield* Office).settings;
-  if (terminateAfter === null || !Services.isSuspendedOverdue(service)) return null;
-  const days = Array.flatMap(lines, (line) => {
-    const since = Services.lateSince(service, line);
-    return since === null ? [] : [lateBy(since, terminateAfter)];
-  });
-  return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
-});
-
 /** The day on which what is in a service is deleted once it has ended on a day. */
 const deletionAfter = (endsOn: CalendarDate.CalendarDate | null, keptFor: number | null) =>
   endsOn === null ? null : CalendarDate.addDays(endsOn, keptFor ?? 0);
@@ -325,7 +314,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     deletedOn: isShared
       ? null
       : (service.keptUntil ??
-        (request === undefined ? yield* deletionOf(service, unpaid) : null) ??
+        (request === undefined ? yield* Ahead.deletionOf(service) : null) ??
         deletionAfter(request?.endsOn ?? service.endsOn, own.keptFor)),
     owed: mayAccess(session, "billing") ? yield* owedFirst(service, unpaid) : null,
     cancellation:

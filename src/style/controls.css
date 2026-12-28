@@ -81,13 +81,13 @@
     text-decoration: underline;
   }
 }
-.button[aria-disabled]:not([aria-busy]) {
+.button:is(:disabled, [aria-disabled]):not([aria-busy]) {
   background: var(--head);
   color: var(--off);
   text-decoration: none;
   cursor: default;
 }
-.button-text[aria-disabled]:not([aria-busy]) {
+.button-text:is(:disabled, [aria-disabled]):not([aria-busy]) {
   background: none;
 }
 [aria-busy="true"] {
@@ -114,7 +114,7 @@
   &:active {
     background: var(--key-press);
   }
-  &[aria-disabled] {
+  &:is(:disabled, [aria-disabled]) {
     background: var(--head);
     color: var(--off);
     cursor: default;
@@ -580,6 +580,9 @@ textarea {
       clip-path: inset(44% 12%);
     }
   }
+  &:hover > :enabled {
+    border-color: var(--ink);
+  }
   &:has(:disabled) {
     color: var(--off);
     cursor: default;
@@ -637,6 +640,9 @@ textarea {
   background: var(--surface);
   cursor: pointer;
 
+  &:hover:not(:disabled, [aria-disabled]) {
+    border-color: var(--ink);
+  }
   &::before {
     content: "";
   }
@@ -901,6 +907,14 @@ dialog::backdrop {
     animation: from-end var(--slow) var(--pace);
   }
 }
+/* A form that somebody may not send is not there for them, however deep it lies. Beside what else there is, that says itself. */
+.front-none {
+  display: none;
+
+  .front-body:has(form[hidden]):not(:has(:not(div, section, form, [hidden] *))) + & {
+    display: block;
+  }
+}
 .front-head {
   display: flex;
   align-items: start;
@@ -1060,7 +1074,7 @@ dialog::backdrop {
   &:focus-visible {
     outline-offset: -3px;
   }
-  &[aria-disabled] {
+  &:is(:disabled, [aria-disabled]) {
     background: none;
     color: var(--off);
     cursor: default;

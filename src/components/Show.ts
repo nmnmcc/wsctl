@@ -1,7 +1,7 @@
 /** How single values are shown, the same on every page. */
 import { Array, DateTime, Predicate, String } from "effect";
 import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
@@ -14,6 +14,10 @@ import type { Wording } from "./Words.ts";
 /** A moment, as the clocks of the reader show it. */
 export const Moment = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =>
   h.time.attr("datetime", DateTime.formatIso(at)).children(format.instant(at));
+
+/** The same where many stand below each other: in few letters, and whole for whoever points at it. */
+export const Recent = <M>(h: Html.H<M>, { format, openedAt }: Wording, at: DateTime.Utc) =>
+  h.time.attrs({ datetime: DateTime.formatIso(at), title: format.instant(at) }).children(format.recent(at, openedAt));
 
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
@@ -42,14 +46,16 @@ export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, cont
 
 /**
  * A text in its parts, between which it may go on in the next line though no browser does that by itself: after a closing
- * comma or bracket of Chinese and Japanese, and before the sign of a currency. Where there is no room it would cut the
- * amount instead.
+ * comma or bracket of Chinese and Japanese, if the sign of a currency follows, or the ending of a file. Where there is no
+ * room it would cut the amount instead, or the last of the endings.
  */
-export const partsOf = (text: string) => String.split(text, /(?<=[、，：；）])(?=\p{Sc})/u);
+export const partsOf = (text: string) => String.split(text, /(?<=[、，：；）])(?=[\p{Sc}.])/u);
 
-/** What a mail or an entry says, in a cell that may be narrow. */
+/** What a mail, an entry or a note at a field says, where there may be little room. */
 export const Said = <M>(h: Html.H<M>, text: string) =>
-  h.span.children(...Array.flatMap(partsOf(text), (part, index) => (index === 0 ? [part] : [h.wbr, part])));
+  h.span.children(
+    ...Array.flatMap(partsOf(text), (part, index) => (index === 0 ? [Stated(h, part)] : [h.wbr, Stated(h, part)])),
+  );
 
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
@@ -72,12 +78,22 @@ const signsOfNotices = {
   bad: "warning",
 } as const satisfies Partial<Readonly<Record<Mood, IconName>>>;
 
+/**
+ * Nothing beside a notice is ever of its kind. The renderer matches neighbours without a key by their tag, so one that comes or
+ * goes would otherwise take the place of a form beside it, and what was typed there would be gone.
+ */
+const PageNotice = Html.customElement({ tag: "page-notice" });
+
+/** A notice with nothing in it yet, not even a sign. */
+export const BareNotice = <M>(h: Html.H<M>, mood: keyof typeof signsOfNotices) =>
+  PageNotice(h).class("notice", mood !== "info" && `notice-${mood}`);
+
 /** What there is to know, or to be done about it. One that is about something with a sign of its own is drawn with that. */
 export const Notice = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   mood: keyof typeof signsOfNotices,
   ...children: C
-) => h.div.class("notice", mood !== "info" && `notice-${mood}`).children(Icon(h, signsOfNotices[mood]), ...children);
+) => BareNotice(h, mood).children(Icon(h, signsOfNotices[mood]), ...children);
 
 /** The state that something is in. It is a word; the sign before it and its colour only repeat it. */
 export const Status = <M>(h: Html.H<M>, mood: Mood, text: string) =>

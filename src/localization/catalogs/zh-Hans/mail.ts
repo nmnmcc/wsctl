@@ -60,6 +60,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
   border: "请在此行上方填写您的回复",
+  sender: (colleague, company) => `${colleague}，${company}`,
   refusal: {
     unreadable: "无法读取这封邮件。",
     too_large: "这封邮件太大。",

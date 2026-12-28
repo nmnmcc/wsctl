@@ -260,8 +260,8 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
   });
 };
 
-/** The page of the one thing that a page is a part of. */
-const whole = ({ format }: Wording, route: CustomerRoute): ReadonlyArray<Step> =>
+/** The page between one and that of the menu: the one thing that it is a part of, or the list from which it comes. */
+const between = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRoute): ReadonlyArray<Step> =>
   route._tag === "SitePart" || route._tag === "NewSiteDomain"
     ? [
         {
@@ -276,7 +276,9 @@ const whole = ({ format }: Wording, route: CustomerRoute): ReadonlyArray<Step> =
             href: CustomerRoute.Domain.href({ params: { name: route.params.name } }),
           },
         ]
-      : [];
+      : route._tag === "Correction"
+        ? [{ label: titles.Corrections, href: CustomerRoute.Corrections.href() }]
+        : [];
 
 /** The pages above one that has no place in the menu itself. */
 export const above = (
@@ -304,7 +306,7 @@ export const above = (
         [
           { label: frame.areas[here.area], href: here.href },
           { label: titles[page.tag], href: page.href() },
-          ...whole(words, route),
+          ...between(words, texts, route),
         ],
         (one, other) => one.label === other.label,
       );

@@ -49,6 +49,8 @@ const Window = Html.component({
         h.reads.words,
         { title: h.props.title ?? "", name: h.props.name, isOpen: h.props.title !== null, onClosed: Message.Closed() },
         h.slots.form,
+        // An address leads here also for those who may not do it, and the form is not there for them.
+        h.p.class("front-none").children(h.reads.words.messages.common.forbiddenPage),
         // A page can have several, and only the one that is open is asked about.
         h.props.title !== null && Question(h, { props: { of: "front" } }),
       ),

@@ -40,6 +40,7 @@ export const Variable = Schema.Literals([
   "domains",
   "dueBy",
   "dueOn",
+  "earlier",
   "earned",
   "email",
   "ending",
@@ -139,11 +140,12 @@ export const common = ["company", "greeting", "name", "signature"] as const sati
  */
 export const lists = {
   domains: ["domain", "expiresOn", "link"],
+  earlier: ["actor", "at", "message"],
   entries: ["at", "subject", "link"],
   invoices: ["invoice", "balance", "dueOn", "link"],
   lines: ["description", "amount"],
   reports: ["report", "details", "reason", "link"],
-  services: ["product", "domain", "link"],
+  services: ["product", "domain", "server", "link"],
 } as const satisfies Partial<Record<Variable, ReadonlyArray<Variable>>>;
 export type List = keyof typeof lists;
 
@@ -238,6 +240,7 @@ const ofMessages = {
   InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod", "transfer"],
   InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", "transfer", "link"],
   InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", "transfer", "link"],
+  SuspensionMoved: ["invoice", "balance", "dueOn", "holdings", "day", "suspendOn", "transfer", "link"],
   InvoicePaid: ["invoice", "items", "lines", "total", "paidOn", "payMethod", "link"],
   PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
   PaymentFailed: [
@@ -283,6 +286,7 @@ const ofMessages = {
   ServiceEnding: ["product", "domain", "endsOn", "until", "reason", "link"],
   LastDayAhead: ["product", "domain", "endsOn", "until", "change", "link"],
   ServiceEnded: ["product", "domain", "until"],
+  DeletionAhead: ["product", "domain", "until", "invoice", "balance", "link"],
   ServiceDeletedSoon: ["product", "domain", "until", "link"],
   HoldingsGiven: ["holdings"],
   HoldingsTaken: ["holdings", "link"],
@@ -299,7 +303,7 @@ const ofMessages = {
   DomainExpired: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "link"],
   DomainEnded: ["domain", "expiresOn"],
   TicketOpened: ["ticket", "subject", "link"],
-  TicketReplied: ["ticket", "subject", "actor", "at", "message", "link"],
+  TicketReplied: ["ticket", "subject", "actor", "at", "message", "link", "earlier"],
   TicketClosed: ["ticket", "subject", "link", "opinion"],
   TicketOpinion: ["ticket", "subject", "link"],
   TicketLink: ["ticket", "subject", "link", "validUntil"],
@@ -436,6 +440,7 @@ const actions = {
   InvoiceCreated: "see_invoice",
   InvoiceReminder: "pay",
   InvoiceOverdue: "pay",
+  SuspensionMoved: "pay",
   InvoicePaid: "see_invoice",
   PaymentPending: "see_invoice",
   PaymentFailed: "pay",
@@ -464,6 +469,7 @@ const actions = {
   ServiceEnding: "see_service",
   LastDayAhead: "see_service",
   ServiceEnded: "see_service",
+  DeletionAhead: "pay",
   ServiceDeletedSoon: "see_service",
   HoldingsTaken: "see_services",
   PricesChanged: "see_services",

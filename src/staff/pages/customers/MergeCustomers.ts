@@ -11,7 +11,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Day, Notice } from "#components/Show";
+import { Day, Notice, Stated } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -311,7 +311,9 @@ export const MergeCustomers = Html.component({
                                   })
                                   .checked(row.value === side)
                                   .on("change", () => tell(row.set(side))),
-                                within.span.class("check-text").children(row.texts[side] || common.notGiven),
+                                within.span
+                                  .class("check-text")
+                                  .children(Stated(within, row.texts[side] || common.notGiven)),
                               ),
                           })),
                         ],

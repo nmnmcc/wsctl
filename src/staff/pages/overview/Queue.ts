@@ -16,7 +16,7 @@ import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#component
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Moment, Notice, Pager } from "#components/Show";
+import { Notice, Pager, Recent } from "#components/Show";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { stepsLeft } from "#domain/Health";
@@ -239,7 +239,7 @@ export const Queue = Html.component({
                   !hasBeside && { name: titles.Customer, cell: (_row, entry) => customerOf(reads, entry) },
                   !hasBeside && { name: texts.sales.state, cell: (row, entry) => stateOf(row, reads, entry) },
                   !hasBeside && { name: todos.assignee, cell: (_row, { assignee }) => assignee?.name ?? null },
-                  !hasBeside && { name: own.since, cell: (row, { since }) => Moment(row, words, since) },
+                  !hasBeside && { name: own.since, cell: (row, { since }) => Recent(row, words, since) },
                   {
                     name: todos.dueOn,
                     by: "due",

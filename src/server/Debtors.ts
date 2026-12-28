@@ -33,6 +33,7 @@ import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import * as Several from "./Several.ts";
 import * as Ways from "./Ways.ts";
+import { worth } from "./Worths.ts";
 
 const { currencies, customers, emailLogs, invoices } = tables;
 
@@ -115,7 +116,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
     .select({
       customerId: invoices.customerId,
       since: sql`min(${invoices.dueOn})`.as("since"),
-      worth: sql`sum(${InvoiceList.worth(InvoiceList.open)})`.as("worth"),
+      worth: sql`sum(${worth(InvoiceList.open)})`.as("worth"),
       count: sql<number>`count(*)::int`.as("count"),
       owed: sql`sum(${InvoiceList.open})`.mapWith(invoices.payable).as("owed"),
     })

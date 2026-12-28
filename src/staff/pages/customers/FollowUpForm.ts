@@ -18,7 +18,7 @@ import { FollowUpOutlook } from "./FollowUpOutlook.ts";
 import { FromTemplate } from "./FromTemplate.ts";
 import { KindInput } from "./Kinds.ts";
 import { SenderInput } from "./Senders.ts";
-import { Writing, type Writes } from "./Writing.ts";
+import { SubstituteInput, Writing, type Writes } from "./Writing.ts";
 
 const group = "followUps";
 
@@ -127,6 +127,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
     SenderInput(h, texts, fields, fields.cell("sender")),
     FromTemplate(h, texts, fields, fields.cell("draft"), topics[value._tag]),
     Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: topics[value._tag] }),
+    SubstituteInput(texts, fields, fields.cell("substitute"), fields.cell("draft")),
     fields.save(),
   );
 };

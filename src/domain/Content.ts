@@ -17,7 +17,7 @@ import {
 import { Language } from "./Language.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { TicketNumber } from "./Support.ts";
-import { OptionalLine, Tag, Tags } from "./Text.ts";
+import { OptionalLine, Slug, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
 import { TranslationState } from "./Translations.ts";
 import { NewsPlace, OutdatedText, Readers } from "./Vocabulary.ts";
@@ -166,6 +166,8 @@ export type CategoryRecord = typeof CategoryRecord.Type;
 
 /** What there is to say of an article besides its texts. */
 export const ArticleSettings = Schema.Struct({
+  /** The end of the address of its page. Without one it is made of the title at first, and stays as it is after that. */
+  slug: Schema.optionalKey(Slug),
   /** What search engines show. It stays as it is if it is left out. */
   searchTexts: Schema.optionalKey(SearchTexts),
   categoryId: CategoryId,
@@ -228,6 +230,7 @@ export type ArticleTranslation = typeof ArticleTranslation.Type;
 
 export const ArticleRecord = Schema.Struct({
   ...ArticleInput.fields,
+  slug: Slug,
   /** Whether readers see it now, as its time says. */
   state: Publication,
   searchTexts: SearchTexts,
@@ -246,7 +249,7 @@ export type ArticleRecord = typeof ArticleRecord.Type;
 /** A line in the list of articles that staff edit. */
 export const StaffArticleEntry = Schema.Struct({
   ...ArticleRecord.mapFields(
-    Struct.omit(["body", "position", "searchTexts", "tags", "tickets", "translations", "whileOutdated"]),
+    Struct.omit(["body", "position", "searchTexts", "slug", "tags", "tickets", "translations", "whileOutdated"]),
   ).fields,
   /** The languages in which there is a text, and whether the original says something else by now. */
   languages: Schema.Array(Schema.Struct({ language: Language, isOutdated: Schema.Boolean })),
@@ -289,6 +292,7 @@ export type ArticleFigures = typeof ArticleFigures.Type;
 /** A line in the lists that readers see. */
 export const ArticleEntry = Schema.Struct({
   id: ArticleId,
+  slug: Slug,
   title: FoundText,
   updatedAt: Schema.DateTimeUtc,
   /** How often it was read. */

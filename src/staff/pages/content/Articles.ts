@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Day, Moment, Pager } from "#components/Show";
+import { Day, Pager, Recent } from "#components/Show";
 import { Sorting } from "#components/Sorting";
 import { nextOf, Rows, Table } from "#components/Table";
 import { told } from "#components/Toasts";
@@ -275,7 +275,7 @@ export const Articles = Html.component({
                     },
                     { name: own.missed.language, cell: ({ language }) => endonyms[language] },
                     { name: own.missed.times, isNumber: true, cell: ({ times }) => format.number(times) },
-                    { name: own.missed.lastAt, cell: ({ lastAt }) => Moment(h, words, lastAt) },
+                    { name: own.missed.lastAt, cell: ({ lastAt }) => Recent(h, words, lastAt) },
                   ],
                 }),
               ),

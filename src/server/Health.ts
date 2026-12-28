@@ -13,7 +13,6 @@ import {
   Step,
   type StepState,
 } from "#domain/Health";
-import { selectorsOf } from "#domain/MailAccounts";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
 import { mailDomainOf } from "#domain/Text";
@@ -34,6 +33,7 @@ import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
+import * as SenderProofs from "./SenderProofs.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
@@ -122,12 +122,7 @@ const post = Effect.gen(function* () {
     columns: { delivery: true },
   });
   const own = Array.flatMap(templates, ({ delivery }) => Array.fromNullishOr(delivery.senderAddress));
-  const account = yield* read.query.mailAccounts.findFirst({
-    where: { sends: true },
-    columns: { service: true, dkimSelector: true },
-  });
-  // Where another mail server signs, nobody has said with which key.
-  const selectors = account === undefined ? [] : selectorsOf(account);
+  const selectors = yield* SenderProofs.selectors;
   const senders = yield* Effect.forEach(
     Array.dedupe(Array.map([from, ...own], mailDomainOf)),
     (domain) =>

@@ -171,6 +171,9 @@ const isCustom = ({ name }: Insertable): boolean => String.startsWith("fields.")
 /** What the sheet of a record calls its parts. */
 const sheetLabels = [
   "addValue",
+  "address",
+  "buttonText",
+  "ownButton",
   "always",
   "button",
   "ifGiven",

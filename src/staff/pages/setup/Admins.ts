@@ -14,7 +14,7 @@ import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Breaking, Moment } from "#components/Show";
+import { Breaking, Recent, Stated } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { covers } from "#domain/Permission";
@@ -22,6 +22,7 @@ import { type AdminView, Invitations, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
+import { AreaLog } from "../../History.ts";
 import { PermissionList } from "../../Permissions.ts";
 import { AdminState, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -161,7 +162,7 @@ export const Admins = Html.component({
                             h.div(
                               h.a
                                 .attr("href", StaffRoute.Admin.href({ params: { id: admin.id } }))
-                                .children(admin.name),
+                                .children(Stated(h, admin.name)),
                             ),
                             // Until they join, they are called by it.
                             admin.email !== admin.name && h.small(Breaking(h, admin.email)),
@@ -173,10 +174,11 @@ export const Admins = Html.component({
                     { name: own.twoStep, cell: ({ secondSteps }) => stepsNamed(words, secondSteps) },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Recent(h, words, lastLoginAt)),
                     },
                   ],
                 }),
+                visit.may("logs") && AreaLog(h, { props: { area: "admins" } }),
                 Front(h, {
                   props: { title: isInviting ? own.add : null, name: "form" },
                   slots: {

@@ -55,7 +55,7 @@ const Written = <M>(h: Html.H<M>, url: string, { body, language }: MailView) =>
     .class("written")
     .attr("lang", language)
     .children(
-      ...Array.map(String.split(/(https?:\/\/\S+)/u)(body), (part, index) =>
+      ...Array.map(Array.filter(String.split(/(https?:\/\/\S+)/u)(body), String.isNonEmpty), (part, index) =>
         String.startsWith(url)(part)
           ? h.a.key(`${index}`).attr("href", part).children(part)
           : h.span.key(`${index}`).children(part),
@@ -108,7 +108,7 @@ export const Mails = Html.component({
           href: CustomerRoute.Mails.href({ search: { ...list, open: id } }),
           isCurrent: id === open,
           link: isWide ? staying(h.a, () => Message.Opened({ id })) : h.a,
-          end: Day(h, words, words.format.dayOf(createdAt)),
+          end: h.span.class("faint small").children(Day(h, words, words.format.dayOf(createdAt))),
         });
 
       const entry = (mail: MailView) => {

@@ -196,10 +196,12 @@ export const Accounts = Html.component({
                   h.div.class("row row-end").children(
                     // Without rights it is the whole account that they are offered.
                     (rights === null ? TakeOverButton : AcceptButton)(h, {
+                      key: id,
                       props: { subject: id, label: texts.entrance.invitation.accept, look: "text" },
                       onEmit: { Done: ({ result }) => Message.Entered({ id: result }) },
                     }),
                     DeclineButton(h, {
+                      key: id,
                       props: { subject: id, label: texts.entrance.invitation.decline, look: "text" },
                       onEmit: { Done: () => Message.Stayed() },
                     }),

@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { IconName } from "#components/Icon";
 import { LineItem } from "#components/Lines";
-import { Breaking, Moment, Said, Status } from "#components/Show";
+import { Breaking, Recent, Said, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -69,7 +69,7 @@ export const LogRows = <M>(
       },
       { name: logs.by, cell: (entry) => Breaking(h, actorOf(reads, entry)) },
       { name: logs.calls.result, isShort: true, cell: (entry) => EntryState(h, texts, entry) },
-      { name: logs.when, isNumber: true, isShort: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+      { name: logs.when, isNumber: true, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
     ],
   });
 };

@@ -176,8 +176,8 @@ export const Billable = Html.component({
                   ]),
                   timeline: Course(h, steps),
                   aside: [
-                    History(h, { props: { kind: "Billable", id } }),
                     note !== "" && Part(h, { title: billing.internalNote }, h.p(note)),
+                    History(h, { props: { kind: "Billable", id } }),
                     CustomerBeside(h, { props: { customer } }),
                   ],
                 },

@@ -1,6 +1,6 @@
 /**
- * What the rules that wait in the draft would do to the invoices that are unpaid, beside what is done by those that
- * hold. It is only counted out: nobody gets a mail, and nothing is charged or suspended.
+ * What other rules would do to the invoices that are unpaid, beside what is done by those that hold. It is only counted
+ * out: nobody gets a mail, and nothing is charged or suspended.
  */
 import { Array, Effect, HashMap, Option, Order, Stream, Struct } from "effect";
 
@@ -43,33 +43,62 @@ const servicesOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Ahead.Fo
   return (invoice: Ahead.Found) => Array.getSomes(Array.map(idsOf(invoice), (id) => HashMap.get(names, id)));
 });
 
-/** The invoices whose services the draft would have suspended on another day, the newest first. */
-export const movedSuspensions = Effect.fn("Simulation.movedSuspensions")(function* ({ before }: MovedSuspensionFilter) {
-  const { read } = yield* Database;
-  const { drafted, now, today } = yield* both;
-  if (now.suspendAfter === drafted.suspendAfter) return pageOf<MovedSuspension>([]);
+/** After how many days an unpaid service is suspended, by the rules that hold and by others. */
+interface Delays {
+  readonly now: number | null;
+  readonly next: number | null;
+}
 
-  const moved = yield* Stream.paginate(before, (last: InvoiceId | undefined) =>
-    Effect.gen(function* () {
-      const part = yield* read.query.invoices.findMany({
-        columns: { id: true },
-        where: { status: "unpaid", id: after(last) },
-        orderBy: { id: "desc" },
-        limit: several,
-      });
-      const ids = Array.map(part, Struct.get("id"));
-      const invoices = Array.sort(yield* Ahead.find({ id: { in: [...ids] } }), newestFirst);
-      const changed = Array.filter(
-        Array.map(invoices, (invoice) => ({
-          invoice,
-          now: Ahead.suspendedOn(invoice, now.suspendAfter, today),
-          drafted: Ahead.suspendedOn(invoice, drafted.suspendAfter, today),
-        })),
-        (one) => one.now !== one.drafted,
+/** The unpaid invoices whose services are suspended on another day by one of two rules than by the other, the newest first. */
+export const movedBetween = (
+  { now, next }: Delays,
+  {
+    before,
+    isAnnounced = false,
+  }: {
+    readonly before?: InvoiceId | undefined;
+    /** Only those of whose suspension an overdue notice has told. */
+    readonly isAnnounced?: boolean;
+  },
+) =>
+  now === next
+    ? Stream.empty
+    : Stream.paginate(before, (last: InvoiceId | undefined) =>
+        Effect.gen(function* () {
+          const { read } = yield* Database;
+          const { today } = yield* Office;
+          const part = yield* read.query.invoices.findMany({
+            columns: { id: true },
+            where: { status: "unpaid", id: after(last), ...(isAnnounced ? { overdueNotices: { gt: 0 } } : {}) },
+            orderBy: { id: "desc" },
+            limit: several,
+          });
+          const ids = Array.map(part, Struct.get("id"));
+          const invoices = Array.sort(yield* Ahead.find({ id: { in: [...ids] } }), newestFirst);
+          const changed = Array.filter(
+            Array.map(invoices, (invoice) => ({
+              invoice,
+              now: Ahead.suspendedOn(invoice, now, today),
+              drafted: Ahead.suspendedOn(invoice, next, today),
+            })),
+            (one) => one.now !== one.drafted,
+          );
+          return [changed, ids.length < several ? Option.none() : Array.last(ids)] as const;
+        }),
       );
-      return [changed, ids.length < several ? Option.none() : Array.last(ids)] as const;
-    }),
-  ).pipe(Stream.take(size + 1), Stream.runCollect);
+
+/** The invoices whose services the draft, or an older version, would have suspended on another day, the newest first. */
+export const movedSuspensions = Effect.fn("Simulation.movedSuspensions")(function* ({
+  before,
+  version,
+}: MovedSuspensionFilter) {
+  const { read } = yield* Database;
+  const { drafted, now } = yield* both;
+  const other = version === undefined ? drafted : (yield* Settings.version(version)).values;
+  const moved = yield* movedBetween({ now: now.suspendAfter, next: other.suspendAfter }, { before }).pipe(
+    Stream.take(size + 1),
+    Stream.runCollect,
+  );
 
   const services = yield* servicesOf(Array.map(moved, Struct.get("invoice")));
   const customers = yield* read.query.customers.findMany({

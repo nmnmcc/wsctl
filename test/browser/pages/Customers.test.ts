@@ -92,7 +92,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           [...strangers.problems, ...customers.problems, ...running.problems, ...entered.problems],
           [],
         );
-        assert.deepStrictEqual(strangers.reloads, []);
+        assert.deepStrictEqual([...strangers.reloads, ...customers.reloads], []);
         assert.deepStrictEqual(running.unseen, []);
         // Only a registrar has name servers of one's own, and none is connected here.
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), [

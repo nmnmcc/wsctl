@@ -7,7 +7,7 @@ import { LinkButton } from "#components/Button";
 import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Empty, Facts, Moment, Notice, Status } from "#components/Show";
+import { Empty, Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -54,7 +54,7 @@ export const Recover = Html.component({
                 key: ({ device, seenAt }) => `${words.messages.device(device)} ${seenAt.epochMilliseconds}`,
                 columns: [
                   { name: own.device, cell: ({ device }) => words.messages.device(device) },
-                  { name: own.used, isNumber: true, cell: ({ seenAt }) => Moment(h, words, seenAt) },
+                  { name: own.used, isNumber: true, cell: ({ seenAt }) => Recent(h, words, seenAt) },
                 ],
               }),
             )

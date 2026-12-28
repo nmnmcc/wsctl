@@ -4,8 +4,8 @@ import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
 import type { CorrectionId, InvoiceId } from "#domain/Ids";
-import { Change, invoiceOf, type Statement } from "#domain/Statements";
-import { statementContents } from "#localization/Cells";
+import { invoiceOf, type Statement } from "#domain/Statements";
+import { lineText } from "#localization/Contents";
 
 import { Figures } from "./Record.ts";
 import { Day } from "./Show.ts";
@@ -26,7 +26,6 @@ export const StatementTable = <M>(
 ) => {
   const { format, messages } = words;
   const { statement: own } = messages;
-  const said = own.change(format);
   const money = (amount: Amount.Amount) => (amount <= 0 ? "" : format.money({ ...closing, amount }));
   const rows = Array.map(lines, (line, index) => ({ ...line, index }));
   const sum = (part: (amount: Amount.Amount) => Amount.Amount) =>
@@ -45,19 +44,21 @@ export const StatementTable = <M>(
       columns: [
         {
           name: messages.document.description,
-          cell: ({ change, correctionId }) => {
-            const invoice = invoiceOf(change);
-            const text = Change.match(change, said);
+          cell: (line) => {
+            const invoice = invoiceOf(line.change);
+            const { about, text } = lineText(words, words.naming, line);
             const href =
-              correctionId !== null && correction !== undefined
-                ? correction(correctionId)
+              line.correctionId !== null && correction !== undefined
+                ? correction(line.correctionId)
                 : invoice === null
                   ? null
                   : invoiceHref(invoice);
-            return href === null ? text : h.a.attr("href", href).children(text);
+            return h.div.children(
+              href === null ? text : h.a.attr("href", href).children(text),
+              about !== "" && h.div.class("faint small").children(about),
+            );
           },
         },
-        { name: own.contents, cell: (line) => statementContents(words, words.naming, line) },
         { name: messages.document.day, cell: ({ day }) => Day(h, words, day) },
         { name: own.debit, isNumber: true, cell: ({ amount }) => money(amount.amount) },
         {

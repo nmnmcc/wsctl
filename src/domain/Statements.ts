@@ -9,9 +9,9 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
 import { Recurring } from "./Cycle.ts";
 import { CorrectionId, InvoiceId } from "./Ids.ts";
+import { InvoiceContent } from "./InvoiceContents.ts";
 import { Money } from "./Money.ts";
 import { PaidBy, Taken } from "./Payments.ts";
-import { Purchases } from "./Purchases.ts";
 import { Span } from "./Spans.ts";
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
@@ -60,16 +60,16 @@ export const invoiceOf = (change: Change): InvoiceId | null =>
 export const StatementLine = Schema.Struct({
   day: CalendarDate,
   change: Change,
+  /** What the invoice is for that was issued. */
+  contents: Schema.Array(InvoiceContent),
+  /** The credit or debit note, if it is one. */
+  correctionId: Schema.NullOr(CorrectionId),
+  /** With what was paid, or whereto money went back. */
+  paidBy: Schema.NullOr(PaidBy),
   /** More is owed by a positive amount, less by a negative one. */
   amount: Money,
   /** What is owed after it. What is negative, the customer has in credit. */
   balance: Money,
-  /** What the invoice is about, if one was issued. */
-  about: Schema.NullOr(Purchases),
-  /** With what the money was paid, if some moved. */
-  paidBy: Schema.NullOr(PaidBy),
-  /** The credit or debit note, if it is one. */
-  correctionId: Schema.NullOr(CorrectionId),
 });
 export type StatementLine = typeof StatementLine.Type;
 

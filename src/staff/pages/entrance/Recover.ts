@@ -15,7 +15,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
-import { Moment, Notice } from "#components/Show";
+import { Notice, Recent } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -97,7 +97,7 @@ export const Recover = Html.component({
                   key: ({ name, seenAt }) => `${name} ${seenAt.epochMilliseconds}`,
                   columns: [
                     { name: own.colleague, cell: ({ name }) => name },
-                    { name: own.used, isNumber: true, cell: ({ seenAt }) => Moment(h, words, seenAt) },
+                    { name: own.used, isNumber: true, cell: ({ seenAt }) => Recent(h, words, seenAt) },
                   ],
                 })
               : h.p(own.alone),

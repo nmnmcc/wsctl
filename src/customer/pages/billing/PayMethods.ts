@@ -13,7 +13,7 @@ import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Head, Part } from "#components/Record";
-import { Empty, Moment, Notice, Pager, Status } from "#components/Show";
+import { Empty, Notice, Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
@@ -209,7 +209,7 @@ export const PayMethods = Html.component({
                   key: ({ id }) => id,
                   empty: { text: own.noCharges, add: null },
                   columns: [
-                    { name: document.day, cell: ({ at }) => Moment(h, words, at) },
+                    { name: document.day, cell: ({ at }) => Recent(h, words, at) },
                     {
                       name: invoices.invoice,
                       cell: ({ invoices: paid }) =>

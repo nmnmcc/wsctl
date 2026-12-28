@@ -5,7 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { ReceiptState } from "./Campaigns.ts";
 import { CustomerConditions, ServiceConditions } from "./Conditions.ts";
 import { EmailLogId, FollowUpId, MailId } from "./Ids.ts";
-import { MailingKind, Sender, type Topic, TranslatedDraft } from "./Message.ts";
+import { MailingKind, Sender, Substitute, type Topic, TranslatedDraft } from "./Message.ts";
 import { TicketAnswer } from "./Receipts.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { Line } from "./Text.ts";
@@ -45,6 +45,7 @@ export const FollowUpInput = Schema.Struct({
   sender: Sender,
   conditions: FollowUpConditions,
   draft: TranslatedDraft,
+  substitute: Substitute,
   /** Whether it is news or an offer, which only those get who want them. */
   kind: MailingKind,
 });

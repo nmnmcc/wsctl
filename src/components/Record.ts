@@ -39,7 +39,7 @@ export const Head = <
         .class("head-text")
         .children(
           h.div.class("head-title").children(title, state),
-          about !== undefined && about !== null && h.div.class("head-about").children(about),
+          about !== undefined && about !== null && about !== false && h.div.class("head-about").children(about),
         ),
       actions !== undefined && h.div.class("head-actions").children(...actions, Onward(h, {})),
       Siblings(h, {}),

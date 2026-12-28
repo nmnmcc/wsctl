@@ -8,7 +8,7 @@ import { SwitchButton } from "#components/Button";
 import type { Sender } from "#components/Form";
 import { Log } from "#components/Log";
 import { Part } from "#components/Record";
-import { Day, Moment, Notice, Status } from "#components/Show";
+import { Day, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import type { Wording } from "#components/Words";
@@ -172,7 +172,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
             { name: added, cell: ({ createdAt }) => Day(h, words, format.dayOf(createdAt)) },
             {
               name: lastUsed,
-              cell: ({ lastUsedAt }) => (lastUsedAt === null ? never : Moment(h, words, lastUsedAt)),
+              cell: ({ lastUsedAt }) => (lastUsedAt === null ? never : Recent(h, words, lastUsedAt)),
             },
             {
               name: null,
@@ -292,9 +292,9 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
             { name: devices.since, cell: ({ createdAt }) => Day(h, words, words.format.dayOf(createdAt)) },
             {
               name: lastUsed,
-              cell: ({ isHere, seenAt }) => (isHere ? devices.isHere : Moment(h, words, seenAt)),
+              cell: ({ isHere, seenAt }) => (isHere ? devices.isHere : Recent(h, words, seenAt)),
             },
-            { name: devices.until, cell: ({ expiresAt }) => Moment(h, words, expiresAt) },
+            { name: devices.until, cell: ({ expiresAt }) => Recent(h, words, expiresAt) },
             {
               name: null,
               isShort: true,

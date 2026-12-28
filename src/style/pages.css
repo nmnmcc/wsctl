@@ -520,6 +520,10 @@
     color: var(--dim);
     font: 400 var(--size-12) var(--face);
   }
+  /* An entry has a ground, and its words begin a little below the edge of that. */
+  & tbody > :not(.calendar-hours) > th {
+    padding-block-start: 0.375rem;
+  }
   & .calendar-entry + .calendar-entry {
     margin-block-start: 0.25rem;
   }
@@ -1166,6 +1170,11 @@ fieldset:has([value="sharp"]) > .radios {
   & tbody tr + tr > * {
     border-block-start: 1px solid var(--line);
   }
+  /* A sign stands at the height of the words beside it, and makes its row no higher. */
+  & .sign > .icon {
+    margin-block: -0.25rem;
+    vertical-align: middle;
+  }
 }
 .compared-price {
   font: 700 var(--size-32) var(--face);
@@ -1231,7 +1240,7 @@ fieldset:has([value="sharp"]) > .radios {
 }
 /* What sends the form stands right below it, however long the part beside it is. */
 @media (width >= 37.5rem) {
-  .form-beside:has(> .finish:nth-child(3)) {
+  .form-beside:has(> .finish:nth-child(3), > .stack:nth-child(3) > .finish) {
     grid-template-rows: auto 1fr;
 
     & > :nth-child(2) {

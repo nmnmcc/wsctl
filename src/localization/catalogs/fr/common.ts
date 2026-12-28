@@ -344,7 +344,6 @@ export const common: Common = {
         other: `${done.text} tâches terminées sur ${tasks.text}`,
       }),
     noTasks: "Aucune tâche",
-    worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
     dueOn: "Échéance",
     done: "Terminée",
     task: "Tâche",
