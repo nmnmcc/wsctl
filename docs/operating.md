@@ -297,7 +297,7 @@ the arrows choose, and Enter opens. It knows
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - and the pages of the staff by their names.
 
-Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
+Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
 only of their departments. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
