@@ -165,10 +165,9 @@ const unnamed = Effect.fn("unnamed")(function* (context: BrowserContext, address
     }, address),
   );
   yield* asked(() => page.waitForURL(({ pathname }) => !String.endsWith("/nowhere")(pathname)));
-  yield* asked(() => page.waitForLoadState("networkidle"));
-  yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
   const isLoaded = yield* asked(() => page.evaluate("window.wsctlHeard === undefined"));
   if (isLoaded === true) return [];
+  yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
   const name = yield* asked(() => page.title());
   const heard = yield* heardOn(page);
   // Spaces of all kinds are heard alike, such as the narrow one in a time of the day.

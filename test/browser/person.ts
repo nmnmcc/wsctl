@@ -815,9 +815,11 @@ const namesakes = (page: Page) =>
             const around = group?.ariaLabel ?? group?.querySelector(":scope > legend")?.textContent ?? "";
             // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
             const name = (control.ariaLabel ?? control.textContent ?? "").replace(/\s+/gu, " ").trim();
-            // Nobody can tell two rows apart that say the same, so what they do is the same as well.
-            const row = control.closest("tr")?.textContent;
-            return [{ name, around, leads: control.getAttribute("href") ?? row ?? `${index}` }];
+            // Nobody can tell two rows apart that say the same, or differ only in how long ago something was, so what they do is
+            // the same as well.
+            const row = control.closest("tr, li")?.cloneNode(true);
+            if (row instanceof Element) row.querySelectorAll("time[title]").forEach((time) => time.remove());
+            return [{ name, around, leads: control.getAttribute("href") ?? row?.textContent ?? `${index}` }];
           });
         }),
     ),

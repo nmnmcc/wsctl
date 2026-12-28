@@ -45,7 +45,7 @@ layer(Layer.provideMerge(SftpServer.layer, services), { timeout: "2 minutes", ex
         yield* asked(() => inFront.waitFor({ state: "detached" }));
 
         yield* press("Back up now");
-        yield* row(/ Verified .* Download$/u);
+        yield* row(/ Verified .* Download: /u);
         assert.strictEqual(HashMap.size(yield* Ref.get(server.files)), 1);
 
         yield* Ref.set(server.trouble, "full");
