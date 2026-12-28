@@ -163,7 +163,7 @@ export const NetworkIssue = Html.component({
                       issueId: id,
                       ...(issue.serverId === null ? {} : { serverId: issue.serverId }),
                     },
-                    isBrief: true,
+                    parts: [issue.title, whole.value.body],
                   },
                 }),
               isClosing ? fields.finish(own.close, back) : fields.submit(own.publish),

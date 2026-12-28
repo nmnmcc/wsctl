@@ -178,7 +178,7 @@ export const EventForm = Html.component({
               {
                 onNone: () => null,
                 onSome: ({ id }) =>
-                  Audience(h, { key: id, props: { asked: { kind: "maintenance", serverId: id }, isBrief: true } }),
+                  Audience(h, { key: id, props: { asked: { kind: "maintenance", serverId: id }, parts: null } }),
               },
             ),
           fields.finish(common.save, back),

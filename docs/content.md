@@ -246,8 +246,9 @@ can subscribe only then. Customers hear in any case of trouble with a server tha
 
 ### Mails about the network
 
-**Email customers**, below each update, sends it to those who follow the network. How many that are stands beside it, and
-for a new issue also in which languages they read. A summary goes out by itself when it is published first. Of planned work
+**Email customers**, below each update, sends it to those who follow the network. How many that are stands beside it, with
+who reads which of your texts: in their language if both the title and the text are written in it, and else in the
+one of the house. A summary goes out by itself when it is published first. Of planned work
 wsctl tells again seven days before and one day before, with the [daily work](operating.md#the-daily-work), unless a mail about
 it has gone out since.
 

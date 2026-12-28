@@ -1,5 +1,5 @@
 /** What is asked before a campaign goes out: when, to how many, in which language each of them reads it, and how long it takes. */
-import { Array, Duration, Number, Schema, Struct } from "effect";
+import { Array, Duration, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,14 +7,13 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Close } from "#components/Front";
 import { Facts } from "#components/Show";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CampaignStart, CampaignView, Readership } from "#domain/Campaigns";
 import { CampaignId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
 import { find } from "#domain/Translated";
 
 import { commands } from "../../Client.ts";
+import { ReadIn } from "../../ReadIn.ts";
 import { Texts } from "../../Texts.ts";
 
 class StartCampaign extends UiHttpApi.CommandService<StartCampaign>()("staff/StartCampaign", {
@@ -48,35 +47,19 @@ export const CampaignSending = Html.component({
       const { campaign, readership } = h.props;
       const { draft, id, minutes, portion } = campaign;
       const portions = Math.ceil(readership.customers / portion);
-      /** Who has none in their language reads that of the house. */
-      const readBy = (language: Language) => find(draft, [language, house])?.language ?? house;
-      const written = Array.flatMap(Language.literals, (language) => {
-        const readers = Array.filter(readership.languages, (each) => readBy(each.language) === language);
-        const customers = Number.sumAll(Array.map(readers, Struct.get("customers")));
-        return customers === 0 ? [] : [{ language, readers, customers }];
-      });
       return h.div.class("stack stack-l").children(
         Facts(h, [
           [own.mail, find(draft, [house])?.text.subject ?? ""],
           [own.portions, format.number(portions)],
           [own.duration, portions > 1 ? format.duration(Duration.minutes((portions - 1) * minutes)) : null],
         ]),
-        Table(h, words, {
-          rows: written,
-          empty: { text: own.nobody, add: null },
-          key: Struct.get("language"),
-          columns: [
-            { name: own.text, cell: ({ language }) => endonyms[language] },
-            {
-              name: own.languages,
-              cell: ({ readers }) =>
-                format.list(
-                  Array.map(readers, ({ customers, language }) => `${endonyms[language]} ${format.number(customers)}`),
-                ),
-            },
-            { name: own.recipients, cell: ({ customers }) => format.number(customers), isNumber: true },
-          ],
-        }),
+        ReadIn(
+          h,
+          words,
+          texts,
+          [draft],
+          Array.map(readership.languages, ({ customers: count, language }) => ({ language, count })),
+        ),
         StartForm(h, {
           props: { subject: id, initial: { at: null } },
           onEmit: { Sent: () => Message.Started() },

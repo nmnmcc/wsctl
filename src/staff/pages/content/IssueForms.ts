@@ -1,5 +1,5 @@
 /** What is asked about an outage or planned work, what is told of it next, and whom that reaches. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Record, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,19 +7,21 @@ import { Html } from "effect/ui/html";
 import { Effects } from "#components/Effects";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { type Wording, Words } from "#components/Words";
 import { AudienceQuery } from "#domain/IssueRecords";
+import { Language } from "#domain/Language";
 import type { IssueUpdateInput, NetworkIssueEdit } from "#domain/NetworkIssues";
 import type { PictureView } from "#domain/Pictures";
 import type { ServerView } from "#domain/Servers";
 import type { Colleague } from "#domain/Support";
+import { type Translated, TranslatedNotes } from "#domain/Translated";
 import { IssueKind, IssueStatus, Priority, ServerPart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
+import { ReadIn } from "../../ReadIn.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -131,10 +133,23 @@ export const wordsField = <M, Whole extends object>(
     markdown: picturesIn(texts, words, pictures),
   });
 
-/** Whom a mail about an issue reaches: how many in which language, or only how many. */
+/** The languages in which something is written. An empty field says nothing in its language. */
+const filled = (part: Translated) =>
+  Record.fromEntries(
+    Array.flatMap(Language.literals, (language) => {
+      const { [language]: text = "" } = part;
+      return String.isEmpty(text) ? [] : [[language, text] as const];
+    }),
+  );
+
+/** Whom a mail about an issue reaches: how many get which text because of their language, or only how many. */
 export const Audience = Html.component({
   name: "Audience",
-  props: Schema.Struct({ asked: AudienceQuery, isBrief: Schema.Boolean }),
+  props: Schema.Struct({
+    asked: AudienceQuery,
+    /** The title and what is said below it, as they are written so far. Without them it is only said how many. */
+    parts: Schema.NullOr(Schema.Array(TranslatedNotes)),
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -148,9 +163,9 @@ export const Audience = Html.component({
       const { format } = words;
       const { networkIssues: own } = texts.content;
       const { campaigns, titles } = texts;
-      const { asked, isBrief } = h.props;
+      const { asked, parts } = h.props;
       const { serverId } = asked;
-      if (isBrief) {
+      if (parts === null) {
         const recipients = Option.map(AsyncResult.value(h.queries.audience), (found) => found.recipients);
         return h.div
           .attr("role", "status")
@@ -169,17 +184,13 @@ export const Audience = Html.component({
             h.a.attr("href", StaffRoute.Services.href({ search: { serverId } })).children(titles.Services),
         },
         Loaded(h, words, h.queries.audience, ({ languages }) =>
-          Array.isReadonlyArrayEmpty(languages)
-            ? h.p.class("faint").children(campaigns.nobody)
-            : Lines(
-                h,
-                campaigns.recipients,
-                Array.map(languages, ({ language, recipients }) => ({
-                  key: language,
-                  name: format.language(language),
-                  end: h.span.class("number").children(format.number(recipients)),
-                })),
-              ),
+          ReadIn(
+            h,
+            words,
+            texts,
+            Array.map(parts, filled),
+            Array.map(languages, ({ language, recipients: count }) => ({ language, count })),
+          ),
         ),
       );
     },
