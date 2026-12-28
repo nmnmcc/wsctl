@@ -285,7 +285,11 @@ export type UnsentMark = "data-unsent";
       if (named !== null) event.preventDefault();
       event.stopImmediatePropagation();
       const press = deed(named ?? whole, () => {
-        (document.activeElement ?? whole).dispatchEvent(new KeyboardEvent("keydown", event));
+        // It was pressed when it was. With the time of now it would seem to come after a key that is pressed meanwhile.
+        const again = Object.defineProperty(new KeyboardEvent("keydown", event), "timeStamp", {
+          value: event.timeStamp,
+        });
+        (document.activeElement ?? whole).dispatchEvent(again);
       });
       // Some keys mean something only one after the other.
       const before = held.filter((one) => !isPromised(one) || standing().includes(one));

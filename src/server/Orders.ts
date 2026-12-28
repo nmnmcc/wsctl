@@ -19,10 +19,10 @@ import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain, CartProduct } from "#domain/Cart";
-import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
+import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import { type Hold, isPaying } from "#domain/Hold";
+import type { Hold } from "#domain/Hold";
 import { type CustomerId, DomainId, type OrderId, type RenewalForOtherId, ServiceId, type UserId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import {
@@ -45,16 +45,14 @@ import {
 } from "#domain/Orders";
 import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
-import type { Named } from "#domain/Purchases";
 import { givenUpOn } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
-import type { InvoiceName } from "#domain/Reference";
 import { ownRegistrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import { needsName } from "#domain/TemporaryAddress";
-import { resolve, type Translated } from "#domain/Translated";
+import { resolve } from "#domain/Translated";
 import {
   ComingDomainStatus,
   type DomainStatus,
@@ -70,6 +68,7 @@ import { placesName } from "#localization/Purchases";
 
 import { Actor, asCustomer } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import { changeFrom, ofChange } from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
@@ -87,7 +86,6 @@ import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, inPart, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
-import * as OwnAccount from "./OwnAccount.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
@@ -107,6 +105,8 @@ import {
   purchasesIn,
 } from "./Purchases.ts";
 import {
+  invoiceMention,
+  invoiceName,
   itemTaxable,
   ofCustomer,
   ofInvoice,
@@ -124,6 +124,7 @@ import * as Services from "./Services.ts";
 import * as SiteLeads from "./SiteLeads.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 
 /** What everything in an order has from it. */
 interface Ordered {
@@ -426,7 +427,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { cart, gateway, payer } = placement;
   const actor = yield* Actor;
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
+  const { settings } = yield* Office;
   yield* admit;
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
@@ -439,18 +440,12 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     yield* Effect.forEach([total, due], (amount) => Payments.forOrder(customer, amount, isAgreed)),
   );
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
-  // Nobody's transfer arrives on the day of the order. It is waited for from the beginning, so that the invoice, the mail
-  // and the pages all name the day until which it is.
-  const isSent = gateway !== null && (yield* OwnAccount.isSent(gateway));
   const { invoice, order } = yield* enter(priced, {
     ...placement,
     isConfirmed: true,
     bill: {
       // Whoever pays for them has as long as their link says.
-      due: CalendarDate.addDays(
-        today,
-        Math.max(settings.firstInvoiceDays, payer?.days ?? 0, isSent ? (settings.transferDays ?? 0) : 0),
-      ),
+      due: yield* TimeToPay.forOrder(gateway, payer?.days),
       // It takes the place of a bill that would have been charged.
       owed:
         payer === undefined &&
@@ -588,53 +583,6 @@ const having = <Service, Domain>(service: Service, domain: Domain) => [
   { invoice: { items: { OR: [{ service }, { domain }] } } },
 ];
 
-/** What a list reads of what an order changes. */
-const ofChange = {
-  columns: { about: true, cycle: true, quantity: true, previousCycle: true, previousQuantity: true, appliedOn: true },
-  with: { product: ofProduct, service: ofOwnService },
-} as const;
-
-const changeFrom = ({
-  about,
-  cycle,
-  previousCycle,
-  previousQuantity,
-  product,
-  quantity,
-}: {
-  readonly about: Named;
-  readonly cycle: Cycle;
-  readonly previousCycle: Cycle;
-  readonly previousQuantity: number;
-  readonly product: { readonly name: Translated };
-  readonly quantity: number;
-}) => ({
-  from: { product: about.product, cycle: previousCycle, quantity: previousQuantity },
-  to: { product: product.name, cycle, quantity },
-});
-
-/** The change of a service that was ordered and is not paid yet, with its order and its invoice. */
-export const unpaidChange = Effect.fn("Orders.unpaidChange")(function* (id: ServiceId) {
-  const { read } = yield* Database;
-  const found = yield* read.query.orders.findFirst({
-    where: {
-      status: "pending",
-      upgrade: { serviceId: id, appliedOn: { isNull: true } },
-      invoice: { status: "unpaid" },
-    },
-    columns: { id: true, number: true, status: true },
-    with: { upgrade: ofChange, invoice: true },
-  });
-  if (found === undefined || found.upgrade === null || found.invoice === null) return null;
-  const { invoice, status, upgrade, ...order } = found;
-  return {
-    ...changeFrom(upgrade),
-    order,
-    invoice,
-    isCancellable: isUntouched({ status, invoice, services: [], domains: [] }),
-  };
-});
-
 const isPending = ({ status }: { readonly status: DomainStatus | ServiceStatus }) => status === "pending";
 
 /** Nobody is told what they were suspected of. */
@@ -670,12 +618,6 @@ const withContents = Effect.fnUntraced(function* (ids: ReadonlyArray<OrderId>) {
   });
 });
 type WithContents = Effect.Success<ReturnType<typeof withContents>>[number];
-
-/** The invoice of an order, with the money that is waited for already. */
-const invoicedAs = ({ hold, ...invoice }: typeof InvoiceName.Type & { readonly hold: Hold | null }) => {
-  const kind = hold?._tag;
-  return { ...Struct.pick(invoice, ["id", "number", "status"]), awaits: isPaying(kind) ? kind : null };
-};
 
 /** The day on which an order is cancelled by itself. Money that is waited for has until then. */
 const lapsesOn = (
@@ -807,7 +749,7 @@ const select = Effect.fnUntraced(function* (
     ...order,
     status: toldStatus(order),
     isUnderWay: isUnderWay({ status: order.status, services, domains }),
-    invoice: invoice === null ? null : invoicedAs(invoice),
+    invoice: invoice === null ? null : invoiceMention(invoiceName(invoice)),
     total: { amount, currency: money },
     ...contentsOf(customer.id, { domains, invoice, services, upgrade }),
   }));
@@ -1080,7 +1022,7 @@ const told = (order: Details) => {
     placedOn,
     notes,
     total: { amount: total, currency: customer.money },
-    invoice: invoice === null ? null : Struct.pick(invoice, ["id", "number", "status"]),
+    invoice: invoice === null ? null : invoiceName(invoice),
     renewals: Array.filterMap(items, ({ domain, kind, periodEnd }) =>
       kind !== "domain_renew" || !isOwn(domain) || Predicate.isNull(periodEnd)
         ? Result.failVoid
@@ -1186,7 +1128,7 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
   const isCancellable = isUntouched(order);
   return {
     ...told(order),
-    invoice: invoice === null ? null : invoicedAs(invoice),
+    invoice: invoice === null ? null : invoiceMention(invoiceName(invoice)),
     status: toldStatus(order),
     isUnderWay: isUnderWay(order),
     placedAt: createdAt,
@@ -1229,6 +1171,25 @@ const goingOn = Effect.fnUntraced(function* ({ customer, services }: Details) {
   };
 });
 
+/** The records of all that came with an order. */
+const contained = ({
+  domains,
+  services,
+}: {
+  readonly domains: ReadonlyArray<{ readonly id: DomainId }>;
+  readonly services: ReadonlyArray<{ readonly id: ServiceId }>;
+}): ReadonlyArray<DomainId | ServiceId> => [
+  ...Array.map(services, Struct.get("id")),
+  ...Array.map(domains, Struct.get("id")),
+];
+
+/** Has everything in an order tried again now that a panel or a registrar could not do so far. */
+export const tryAgain = Effect.fn("Orders.tryAgain")(function* (id: OrderId) {
+  const order = yield* asked(find(id));
+  if (!(yield* Failures.retryAbout(contained(order)))) return yield* Ledger.refuse("order_has_no_failure");
+  return undefined;
+});
+
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
@@ -1263,10 +1224,8 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     ),
     checks: yield* Judging.checksOf(order),
     payment: yield* Judging.paymentOf(order),
-    failures: yield* Failures.about([
-      ...Array.map(services, Struct.get("id")),
-      ...Array.map(domains, Struct.get("id")),
-    ]),
+    failures: yield* Failures.about(contained(order)),
+    retried: yield* Failures.retriedAbout(contained(order)),
     waiting: {
       services: yield* Effect.forEach(Array.filter(services, isPending), (service) => {
         const { parent, product, server } = service;

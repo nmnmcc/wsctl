@@ -1,12 +1,12 @@
 /** A service that goes to another server of its panel: the form for that, and on its page how far it is. */
-import { Array, Effect, Match, Schema } from "effect";
+import { Array, Match, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Effects } from "#components/Effects";
-import { changing } from "#components/Everything";
+import { Noted } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -54,11 +54,6 @@ class LeaveFormer extends UiHttpApi.CommandService<LeaveFormer>()("staff/DeleteF
   group: "staffServices",
   endpoint: "leave",
 }) {}
-
-/** A move goes on by itself, and then the service is elsewhere than the page says. */
-class GoneOn extends Command.Service<GoneOn>()("staff/RelocationGoneOn", changing) {
-  static readonly layer = this.toLayer(() => Effect.void);
-}
 
 const about = (id: ServiceId) => ({ params: { id } });
 const StayButton = Action.make("StayButton", ServiceId, { command: Stay, needs: "services.commands", args: about });
@@ -216,7 +211,8 @@ export const RelocationNotice = Html.component({
     init: () => null,
     onPropsChange: ({ relocation }, previous) =>
       relocation.step === previous.relocation.step ? undefined : NoticeMessage.WentOn(),
-    update: { WentOn: ($) => $.run(Command.asNoop(GoneOn.make())) },
+    // A move goes on by itself, and then the service is elsewhere than the page says.
+    update: { WentOn: ($) => $.run(Command.asNoop(Noted.make())) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { format } = words;
@@ -280,4 +276,4 @@ export const RelocationNotice = Html.component({
         );
     },
   })
-  .pipe(Component.provide([Stay.layer, LeaveFormer.layer, GoneOn.layer]));
+  .pipe(Component.provide([Stay.layer, LeaveFormer.layer, Noted.layer]));

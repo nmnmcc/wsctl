@@ -24,13 +24,14 @@ import * as Accounts from "./Accounts.ts";
 import * as Backups from "./Backups.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Disputes from "./Disputes.ts";
 import * as Domains from "./Domains.ts";
 import * as Endings from "./Endings.ts";
 import * as Erasure from "./Erasure.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { Account, accountMoney, asked, auditAccount, Office } from "./Operation.ts";
-import { ofProduct, serviceName } from "./Reference.ts";
+import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
 import * as Sight from "./Sight.ts";
 import { permitted, requireOwn } from "./Staff.ts";
 
@@ -99,11 +100,6 @@ export const view = Effect.gen(function* () {
     where: { customerId, status: { in: ["draft", "unpaid"] } },
     orderBy: { id: "asc" },
   });
-  const disputes = yield* read.query.disputes.findMany({
-    where: { customerId, ...Erasure.isDisputed },
-    columns: { id: true, amount: true, dueBy: true, state: true },
-    orderBy: { id: "asc" },
-  });
   const payout = yield* read.query.payoutRequests.findFirst({
     where: { customerId, ...Erasure.isWaiting },
     columns: { id: true },
@@ -131,13 +127,11 @@ export const view = Effect.gen(function* () {
           money: {
             invoices: yield* Effect.forEach(invoices, (invoice) =>
               Effect.map(accountMoney(balanceOf(invoice)), (balance) => ({
-                ...Struct.pick(invoice, ["id", "number", "status", "dueOn"]),
+                ...invoiceName(invoice),
                 balance,
               })),
             ),
-            disputes: yield* Effect.forEach(disputes, (dispute) =>
-              Effect.map(accountMoney(dispute.amount), (amount) => ({ ...dispute, amount })),
-            ),
+            disputes: yield* Disputes.open,
             hasPayout: Predicate.isNotUndefined(payout),
           },
         }
@@ -192,13 +186,17 @@ export const plan = Effect.fn("Closure.plan")(function* (closure: Closure) {
   return yield* auditAccount({ _tag: "ClosurePlanned", ...Struct.pick(closure, ["closesOn", "erasesOn"]) });
 });
 
-/** Lets an account go on that was to close. What ends in it by itself still does, unless that is taken back as well. */
+/**
+ * Lets an account go on that was to close, and tells its customer of that if they have heard that it closes. What ends in it
+ * by itself still does, unless that is taken back as well.
+ */
 export const withdraw = Effect.gen(function* () {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   if (customer.status === "closed") return yield* refuse("account_closed");
-  yield* asked(Effect.succeed(customer.closing ?? undefined));
+  const { isMailed } = yield* asked(Effect.succeed(customer.closing ?? undefined));
   yield* writer.update(customers).set({ closing: null }).where(eq(customers.id, customer.id));
+  if (isMailed) yield* mailCustomer(customer.id, { _tag: "AccountStays", customerId: customer.id });
   return yield* auditAccount({ _tag: "ClosureWithdrawn" });
 }).pipe(Effect.withSpan("Closure.withdraw"));
 

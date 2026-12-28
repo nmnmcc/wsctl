@@ -17,6 +17,7 @@ import {
 import { Repetition } from "#domain/Calendar";
 import type { ClockTime } from "#domain/ClockTime";
 import type {
+  ActivityId,
   AdminId,
   CalendarEventId,
   CustomerNoteId,
@@ -39,7 +40,7 @@ import { QueueKind } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
 import { servers } from "./catalog.ts";
-import { customerNotes } from "./customers.ts";
+import { activities, customerNotes } from "./customers.ts";
 import { projectMessages } from "./projects.ts";
 import { ticketReplies } from "./support.ts";
 import { admins, roles } from "./system.ts";
@@ -242,6 +243,28 @@ export const mentions = snakeCase.table(
     index().on(t.messageId),
     index().on(t.noteId),
   ],
+);
+
+/**
+ * To whom an entry of the log gave something to look after, and the note with what they have to know of it. The entry
+ * itself says what it is, who gave it and when.
+ */
+export const givings = snakeCase.table(
+  "givings",
+  {
+    activityId: uuid()
+      .$type<ActivityId>()
+      .primaryKey()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    noteId: uuid()
+      .$type<TicketReplyId>()
+      .references(() => ticketReplies.id, { onDelete: "set null" }),
+  },
+  (t) => [index().on(t.adminId, t.activityId), index().on(t.noteId)],
 );
 
 /**

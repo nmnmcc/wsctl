@@ -230,6 +230,7 @@ export const support: StaffTexts["support"] = {
     addCopy: "Ajouter une adresse",
   },
   composer: {
+    ready: "Réponses et articles",
     sendAndClose: "Envoyer et fermer",
     goesOut: (delay) => `Envoi dans ${delay}`,
     draft: "Brouillon",
@@ -252,7 +253,8 @@ export const support: StaffTexts["support"] = {
     takeOverFrom: (name: string): string => `Reprendre le brouillon de ${name}`,
   },
   handover: {
-    mail: "Notification",
+    mail: "Notification par e-mail",
+    bell: "Notification dans wsctl seulement, sans e-mail",
     unseen: "La demande ne sera plus accessible",
     presence: "Présence",
     present: "En ligne",

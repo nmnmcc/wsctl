@@ -76,17 +76,14 @@ const contentOf = (element: Xml.Element): Found => {
 /** The elements that a path in an answer leads to. */
 const elements =
   <S extends Schema.Constraint>(path: ReadonlyArray<string>, schema: S) =>
-  ({ status, text }: Http.Answer) =>
-    Stream.make(text).pipe(
+  (answer: Http.Answer) =>
+    Stream.make(answer.text).pipe(
       Stream.pipeThroughChannel(Xml.decodeString()),
       Stream.pipeThroughChannel(Xml.elements(["ApiResponse", ...path])),
       Stream.map(contentOf),
       Stream.runCollect,
       Effect.flatMap(Schema.decodeUnknownEffect(schema)),
-      Effect.mapError(
-        () =>
-          new Failure.ModuleError({ reason: "Unreachable", detail: `The answer makes no sense (status ${status}).` }),
-      ),
+      Effect.catch(() => Http.unreadable("XML")(answer)),
     );
 
 const Any = Schema.Array(Schema.Unknown);

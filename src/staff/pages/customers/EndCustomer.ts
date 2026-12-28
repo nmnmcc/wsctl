@@ -176,15 +176,15 @@ export const EndCustomer = Html.component({
             until: null,
             next: null,
           })),
-          ...Array.map(money?.invoices ?? [], ({ balance, dueOn, ...invoice }) => ({
+          ...Array.map(money?.invoices ?? [], ({ balance, ...invoice }) => ({
             key: invoice.id,
             kind: titles.Invoice,
             item: h.div(
               InvoiceNumber(h, words, visit, invoice),
               h.div.class("faint small").children(format.money(balance)),
             ),
-            state: InvoiceBadge(h, words, invoice.status),
-            until: Day(h, words, dueOn),
+            state: InvoiceBadge(h, words, invoice),
+            until: Day(h, words, invoice.dueOn),
             next: null,
           })),
           ...Array.map(money?.disputes ?? [], ({ amount, dueBy, id, state: standing }) => ({

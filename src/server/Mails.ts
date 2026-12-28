@@ -168,6 +168,7 @@ const viewOf = <Found extends Pick<typeof emailLogs.$inferSelect, "content">>({ 
 const staffEntry = {
   returned: true,
   id: true,
+  mailId: true,
   recipient: true,
   subject: true,
   createdAt: true,

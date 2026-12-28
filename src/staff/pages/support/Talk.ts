@@ -535,6 +535,23 @@ export const Talk = Html.component({
             : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
         ).attr("role", "status");
 
+      /** What can be done with it, wherever it stands. With the menu it has its keys. */
+      const deeds = [
+        status.id !== "closed" &&
+          rights.may() &&
+          LinkButton(h, {
+            label: own.give.label,
+            href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
+          }),
+        status.meaning === "done" ? change(own.reopen, { status: "open" }) : change(own.close, { status: "closed" }),
+        status.id === "closed" &&
+          DownloadButton(h, visit.site, {
+            label: texts.billing.pdf,
+            path: addresses.staffTickets.document({ params: { id } }),
+          }),
+        TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
+      ] as const;
+
       /** All that there is to it. */
       const whole = <T extends View.Children<typeof Message.Type>[number]>(title: T) =>
         Detail(
@@ -554,23 +571,7 @@ export const Talk = Html.component({
                 ),
                 h.span.class("faint number").children(ticket.number),
               ),
-            actions: [
-              status.id !== "closed" &&
-                rights.may() &&
-                LinkButton(h, {
-                  label: own.give.label,
-                  href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
-                }),
-              status.meaning === "done"
-                ? change(own.reopen, { status: "open" })
-                : change(own.close, { status: "closed" }),
-              status.id === "closed" &&
-                DownloadButton(h, visit.site, {
-                  label: texts.billing.pdf,
-                  path: addresses.staffTickets.document({ params: { id } }),
-                }),
-              TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
-            ],
+            actions: deeds,
             timeline: status.id === "closed" && ClosedCourse(h, { texts, words }, ticket),
             figures:
               status.id === "closed"
@@ -597,7 +598,7 @@ export const Talk = Html.component({
           ...talk,
           unsent === null && log,
         );
-      /** Beside a list, what somebody needs who answers one after the other. The way to all else is there too. */
+      /** Beside a list, what somebody needs who goes through one after the other. The way to all else is there too. */
       const brief = <T extends View.Children<typeof Message.Type>[number]>(
         title: T,
         open: { readonly label: string; readonly href: string },
@@ -612,7 +613,7 @@ export const Talk = Html.component({
                   .class("row-apart")
                   .children(
                     h.span.class("faint small").children(ticket.number),
-                    h.a.attr("href", open.href).children(open.label),
+                    h.div.class("row").children(h.a.attr("href", open.href).children(open.label), ...deeds),
                   ),
                 title,
                 ticket.dueAt !== null &&

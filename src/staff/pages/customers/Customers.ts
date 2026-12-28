@@ -14,7 +14,7 @@ import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day, Breaking } from "#components/Show";
-import { CustomerBadge } from "#components/Status";
+import { CustomerBadge, lateText } from "#components/Status";
 import { Words } from "#components/Words";
 import {
   type CustomerCounts,
@@ -24,7 +24,6 @@ import {
   CustomerOrder,
   newFor,
 } from "#domain/Accounts";
-import { daysUntil } from "#domain/CalendarDate";
 import { DuplicateTrait } from "#domain/Duplicates";
 import { addressIn } from "#domain/Site";
 import { Term } from "#domain/Terms";
@@ -391,11 +390,7 @@ export const Customers = Html.component({
                               cell: (row, { debt, status }) =>
                                 debt === undefined || debt.overdueSince === null
                                   ? CustomerBadge(row, words, status)
-                                  : Status(
-                                      row,
-                                      "bad",
-                                      list.late(words.format.count(daysUntil(debt.overdueSince, words.today))),
-                                    ),
+                                  : Status(row, "bad", lateText(words, debt.overdueSince)),
                             },
                             ...debts,
                           ],

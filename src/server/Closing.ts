@@ -2,7 +2,7 @@
  * How owners close their account themselves: once nothing runs in it and nobody owes anybody anything. How staff close
  * one is in `Closure.ts`.
  */
-import { Array, Effect, Predicate, Struct } from "effect";
+import { Array, Effect, Predicate } from "effect";
 
 import { type ClosingView, obstacleOf } from "#domain/Closing";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
@@ -13,7 +13,7 @@ import * as Erasure from "./Erasure.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { requireProvenActor } from "./Logins.ts";
 import { Account, accountMoney } from "./Operation.ts";
-import { ofProduct, serviceName } from "./Reference.ts";
+import { invoiceName, ofDispute, ofProduct, serviceName } from "./Reference.ts";
 
 /** What has to be over before the account can be closed, and what follows from it. */
 export const view = Effect.gen(function* () {
@@ -39,7 +39,7 @@ export const view = Effect.gen(function* () {
     columns: { id: true },
   });
   const dispute = yield* read.query.disputes.findFirst({
-    where: { customerId, ...Erasure.isDisputed },
+    where: { customerId, ...ofDispute.where },
     columns: { id: true },
   });
   return {
@@ -61,7 +61,7 @@ export const view = Effect.gen(function* () {
     }),
     invoices: yield* Effect.forEach(invoices, (invoice) =>
       Effect.map(accountMoney(balanceOf(invoice)), (balance) => ({
-        ...Struct.pick(invoice, ["id", "number", "status"]),
+        ...invoiceName(invoice),
         balance,
       })),
     ),

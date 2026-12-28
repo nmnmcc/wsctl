@@ -112,8 +112,8 @@ layer(World.layer, { buildPerTest: true })("Collecting an invoice", (test) => {
     Effect.gen(function* () {
       const { customerId, id, with: kept } = yield* owing();
       yield* addCredit(customerId, 30_00);
-      const { number } = yield* World.invoiceNow(id);
-      const invoice = { id, number, status: "unpaid" };
+      const { dueOn, number } = yield* World.invoiceNow(id);
+      const invoice = { id, number, status: "unpaid", dueOn, hold: null };
       const settled = (to: number) => ({
         _tag: "Settled",
         invoice,

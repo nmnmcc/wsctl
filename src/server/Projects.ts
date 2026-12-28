@@ -91,7 +91,7 @@ import {
 import * as Outlook from "./Outlook.ts";
 import { stillWorking, worker, workers } from "./ProjectStaff.ts";
 import * as Reach from "./Reach.ts";
-import { ofName, ofService, serviceName } from "./Reference.ts";
+import { ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import { self } from "./Staff.ts";
@@ -1230,7 +1230,8 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
             },
           ],
         },
-        columns: { id: true, number: true, status: true, issuedOn: true, total: true },
+        ...ofInvoice,
+        columns: { ...ofInvoice.columns, issuedOn: true, total: true },
         orderBy: { issuedOn: "desc", id: "desc" },
       })
     : null;

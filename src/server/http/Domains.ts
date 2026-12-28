@@ -34,6 +34,7 @@ import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OwnDomains from "../OwnDomains.ts";
+import { raisedName } from "../Reference.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
@@ -163,7 +164,7 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
     beginTransfer: ({ params, payload }) => changeOwn(DomainTransfers.begin(params.id, payload.authCode)),
     extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),
     orderExtra: ({ params, payload }) =>
-      Effect.map(changeOwn(DomainExtras.order(params.id, payload.extra)), (invoice) => invoice ?? null),
+      Effect.map(changeOwn(DomainExtras.order(params.id, payload.extra)), raisedName),
     endExtra: ({ params }) => changeOwn(DomainExtras.end(params.id, params.extra)),
   }),
 );

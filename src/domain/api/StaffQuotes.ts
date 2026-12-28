@@ -1,5 +1,5 @@
 /** Quotes, for the staff who write them. */
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { InvoiceId, QuoteFileId, QuoteId } from "../Ids.ts";
@@ -11,6 +11,7 @@ import {
   QuotedChange,
   QuoteInput,
   QuoteMessageInput,
+  QuoteSelection,
   QuoteSetback,
   StaffQuoteEntry,
   StaffQuoteFilter,
@@ -28,6 +29,12 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
     HttpApiEndpoint.get("list", "/quotes", { query: StaffQuoteFilter, success: Page(StaffQuoteEntry), error }),
     /** How many quotes match in each part of the list. */
     HttpApiEndpoint.get("counts", "/quote-counts", { query: QuoteCountsFilter, success: QuoteCounts, error }),
+    /** All quotes that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("file", "/quote-file", {
+      query: QuoteSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** Writes a quote. The customer sees it when it is sent. */
     HttpApiEndpoint.post("add", "/quotes", { payload: QuoteInput, success: QuoteId, error }).annotate(
       NeedsOfStaff,

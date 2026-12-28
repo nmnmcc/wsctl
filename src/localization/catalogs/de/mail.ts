@@ -52,6 +52,7 @@ export const mail: Messages["mail"] = {
     see_statement: "Kontoauszug ansehen",
     see_ticket: "Anfrage öffnen",
     see_todo: "Aufgabe öffnen",
+    see_work: "Zu Erledigendes öffnen",
     see_view: "Ansicht öffnen",
     answer_request: "Antworten",
     sign_in: "Anmelden",

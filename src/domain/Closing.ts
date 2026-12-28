@@ -5,7 +5,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { DisputeEntry } from "./Disputes.ts";
+import { OpenDispute } from "./Disputes.ts";
 import type { Rule } from "./Errors.ts";
 import { CancelRequestId } from "./Ids.ts";
 import { Money } from "./Money.ts";
@@ -93,9 +93,9 @@ export const ClosureView = Schema.Struct({
   money: Schema.optionalKey(
     Schema.Struct({
       /** Those that nobody has paid yet, with what is left of them. They are cancelled when the account closes. */
-      invoices: Schema.Array(Schema.Struct({ ...InvoiceName.fields, balance: Money, dueOn: CalendarDate })),
+      invoices: Schema.Array(Schema.Struct({ ...InvoiceName.fields, balance: Money })),
       /** Those that are not decided. Nothing is erased before they are. */
-      disputes: Schema.Array(DisputeEntry.mapFields(({ amount, dueBy, id, state }) => ({ amount, dueBy, id, state }))),
+      disputes: Schema.Array(OpenDispute),
       /** Whether credit is still to be sent to the bank account of the customer. Nothing is erased before it is. */
       hasPayout: Schema.Boolean,
     }),

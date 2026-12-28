@@ -3,7 +3,7 @@
  * of them end in time, no answer fills the memory, and no failure repeats an
  * address or a header, which may hold a secret.
  */
-import { Context, Effect, Exit, Function, Option, Result, Schema, type Scope, Stream } from "effect";
+import { Context, Effect, Exit, Function, Option, Result, Schema, type Scope, Stream, String } from "effect";
 import {
   type Headers,
   HttpClient,
@@ -16,7 +16,7 @@ import { Fingerprint } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
 
 import { calls, measured } from "../Measures.ts";
-import { ModuleError, unreachable } from "./ModuleError.ts";
+import { ModuleError, undocumented, unreachable } from "./ModuleError.ts";
 
 /**
  * Clients that know whom they speak to. One demands a valid certificate. The
@@ -190,12 +190,36 @@ export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
 
 export const isSuccess = ({ status }: Pick<Answer, "status">): boolean => status >= 200 && status < 300;
 
+/** The type of an answer in one word. It comes from outside, so only what looks like one is told. */
+const typeOf = ({ headers }: Pick<Answer, "headers">): string | null =>
+  /^[a-z]+\/[\w.+-]{1,60}/i.exec(headers["content-type"] ?? "")?.[0] ?? null;
+
+/** How a text is seen to have a form, whatever type it came with: many systems call their JSON a page or plain text. */
+const hasForm = {
+  JSON: (text: string) => Option.isSome(Schema.decodeOption(Schema.fromJsonString(Schema.Unknown))(text)),
+  XML: (text: string) => /^\s*<(?!html|!doctype\s+html)/i.test(text),
+} as const;
+
+/**
+ * Says what is wrong with an answer that could not be read, and where to look. What has another form than the API mostly
+ * comes from a website or a page for signing in, which is at the address or the port in place of it.
+ */
+export const unreadable =
+  (form: keyof typeof hasForm) =>
+  (answer: Answer): Effect.Effect<never, ModuleError> => {
+    const { status, text } = answer;
+    const type = typeOf(answer);
+    const isTyped = type !== null && String.endsWith(String.toLowerCase(form))(String.toLowerCase(type));
+    if (!isTyped && !hasForm[form](text)) {
+      return unreachable(
+        `Expected ${form} from an API and got ${type ?? "an answer without a type"} with status ${status}. Check the host name and the port, and what answers there.`,
+      );
+    }
+    return isSuccess(answer) ? undocumented : unreachable(`The API answered with status ${status}.`);
+  };
+
 /** Reads an answer in JSON. */
 export const json =
   <S extends Schema.Constraint>(schema: S) =>
-  ({ status, text }: Answer): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
-    Schema.decodeEffect(Schema.fromJsonString(schema))(text).pipe(
-      Effect.mapError(
-        () => new ModuleError({ reason: "Unreachable", detail: `The answer makes no sense (status ${status}).` }),
-      ),
-    );
+  (answer: Answer): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
+    Effect.catch(Schema.decodeEffect(Schema.fromJsonString(schema))(answer.text), () => unreadable("JSON")(answer));

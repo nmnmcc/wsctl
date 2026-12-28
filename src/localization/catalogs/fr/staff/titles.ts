@@ -34,7 +34,7 @@ export const titles: StaffTexts["titles"] = {
   Users: "Personnes",
   User: "Personne",
   Mailings: "Envois groupés",
-  WriteMail: "Nouvel e-mail",
+  NewMail: "Nouvel e-mail",
   NewCampaign: "Nouvelle campagne",
   Campaign: "Campagne",
   NewFollowUp: "Nouveau message de suivi",

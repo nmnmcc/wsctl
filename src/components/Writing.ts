@@ -173,9 +173,15 @@ export interface Ready {
   readonly icon?: IconName;
   /**
    * They are people, who hear of what is written once an @ stands before their name. They are offered as soon as somebody
-   * writes one. Whoever writes hears of nothing, and is not offered: this is their name, if they have one.
+   * writes one.
    */
-  readonly named?: { readonly self: string | null };
+  readonly named?: {
+    /** Whoever writes hears of nothing, and is not offered: this is their name, if they have one. */
+    readonly self: string | null;
+    /** Those who do not get to read it. Whoever names one of them is told so, and how they would get to. */
+    readonly others: ReadonlyArray<{ readonly name: string }>;
+    readonly way: { readonly label: string; readonly href: string } | null;
+  };
   readonly texts: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
@@ -217,10 +223,11 @@ export const peopleIn = (
   title: string,
   people: ReadonlyArray<{ readonly id: string; readonly name: string }>,
   self: { readonly id: string; readonly name: string } | null,
+  { others = [], way = null }: Partial<Omit<NonNullable<Ready["named"]>, "self">> = {},
 ): Ready => ({
   title,
   icon: "customer",
-  named: { self: self?.name ?? null },
+  named: { self: self?.name ?? null, others, way },
   texts: pipe(
     people,
     Array.filter(({ id }) => id !== self?.id),
@@ -340,13 +347,18 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
               "aria-controls": offerId("people"),
               "aria-activedescendant": offerId(chosen.id),
             });
-      const heard = people === null ? [] : mentionedIn(value, people.texts);
+      const { others = [], way = null } = people?.named ?? {};
+      const readers = people?.texts ?? [];
+      const mentioned = mentionedIn(value, [...readers, ...others]);
+      const heard = Array.filter(readers, (one) => Array.contains(mentioned, one));
+      const unseeing = Array.filter(others, (one) => Array.contains(mentioned, one));
       const strangers =
         people === null
           ? []
           : Array.filter(
               strangersIn(value, [
                 ...people.texts,
+                ...others,
                 ...Array.map(Array.fromNullishOr(people.named?.self), (name) => ({ name })),
               ]),
               // The one that somebody is just writing may still become one.
@@ -381,6 +393,20 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
           h.p
             .class("with-icon faint small")
             .children(Icon(h, "mail"), own.told(words.format.list(Array.map(heard, ({ name }) => name)))),
+        ...Array.map(unseeing, ({ name }) =>
+          h.p
+            .key(`unseeing ${name}`)
+            .class("with-icon small")
+            .attr("role", "status")
+            .children(
+              Icon(h, "warning"),
+              h.span(
+                own.unseen(name),
+                way !== null && " ",
+                way !== null && h.a.attr("href", way.href).children(way.label),
+              ),
+            ),
+        ),
         ...Array.map(strangers, (name) =>
           h.p
             .key(`stranger ${name}`)

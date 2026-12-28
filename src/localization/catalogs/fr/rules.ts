@@ -275,6 +275,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "Commande déjà traitée",
   order_not_cancellable: "Commande non annulable à ce stade",
   order_brings_nothing_back: "Rien dans cette commande ne peut être rétabli",
+  order_has_no_failure: "Rien n’a échoué dans cette commande",
   order_is_pending: "Commande déjà en attente",
   order_label_unfit: "Étiquette réservée aux commandes d’un autre statut",
   order_not_refunded:

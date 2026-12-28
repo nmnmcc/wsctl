@@ -11,7 +11,7 @@ import { Account, accountMoney } from "./Operation.ts";
 import { toldStatus } from "./Orders.ts";
 import { state as ofProjectState } from "./Projects.ts";
 import { sent } from "./Quotes.ts";
-import { ofOrder, ofService, serviceName } from "./Reference.ts";
+import { ofInvoice, ofOrder, ofService, serviceName } from "./Reference.ts";
 import { state as ofTicketState } from "./Support.ts";
 
 /** Looks up what some things are, if there are any. */
@@ -43,7 +43,8 @@ export const standingOf = Effect.fn("OwnMatters.standingOf")(function* (
       Effect.flatMap(
         read.query.invoices.findMany({
           where: { id, customerId, ...Billing.issued },
-          columns: { id: true, number: true, status: true, total: true },
+          ...ofInvoice,
+          columns: { ...ofInvoice.columns, total: true },
         }),
         Effect.forEach(({ total, ...invoice }) =>
           Effect.map(accountMoney(total), (money) => ({ _tag: "Invoice", ...invoice, total: money }) as const),

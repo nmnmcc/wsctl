@@ -13,6 +13,7 @@ import * as Form from "#components/Form";
 import { Day, Status } from "#components/Show";
 import { Finish, Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
+import { wholly } from "#components/Unattended";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -42,14 +43,13 @@ class Accept extends Command.Service<Accept>()("customer/AcceptQuote", {
   ...changing,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      (client) =>
-        ({ acceptance, id, method }) =>
-          Effect.gen(function* () {
-            const invoice = yield* client.quotes.accept({ params: { id }, payload: acceptance });
-            return { invoice: invoice.id, payment: yield* payNow(client, invoice, method) };
-          }).pipe(HttpApiClientError.wrap),
+    Effect.flatMap(CustomerClient, (client) =>
+      wholly(({ acceptance, id, method }) =>
+        Effect.gen(function* () {
+          const invoice = yield* client.quotes.accept({ params: { id }, payload: acceptance });
+          return { invoice: invoice.id, payment: yield* payNow(client, invoice, method) };
+        }).pipe(HttpApiClientError.wrap),
+      ),
     ),
   );
 }
@@ -117,21 +117,21 @@ export const AcceptQuote = Html.component({
         visit: { frame, session },
         words,
       } = h.reads;
-      const { format, messages, today } = words;
+      const { format, messages } = words;
       const { document } = messages;
       const { invoice, owing, quotes: own } = texts.billing;
       const { domain } = texts.store;
       const { back, quote } = h.props;
-      const { currency, deposit, total } = quote;
+      const { currency, deposit, dueOn, total } = quote;
       const invoices =
         deposit === null
-          ? [{ name: texts.titles.Invoice, share: Rate.make(whole), day: today, amount: total }]
+          ? [{ name: texts.titles.Invoice, share: Rate.make(whole), day: dueOn, amount: total }]
           : [
-              { name: own.deposit, share: deposit.share, day: today, amount: deposit.now },
+              { name: own.deposit, share: deposit.share, day: dueOn, amount: deposit.now },
               {
                 name: own.rest,
                 share: Rate.make(whole - deposit.share),
-                day: CalendarDate.addDays(today, deposit.restAfter),
+                day: CalendarDate.addDays(dueOn, deposit.restAfter),
                 amount: deposit.rest,
               },
             ];

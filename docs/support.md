@@ -26,7 +26,7 @@ address](security.md#whose-an-address-is).
 
 The requester gets every answer by mail, in the language in which they read wsctl. A **note** is only for staff, and no
 customer ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail with the note, if they
-see the ticket.
+see the ticket. If they do not, the form says so while you write, and leads to where you hand the ticket over to them.
 
 ## In which order they stand
 
@@ -36,8 +36,8 @@ those that wait for the customer, all open ones and the closed ones, each with h
 **Split** has the list at one side and the ticket that is open at the other: its messages, the field for your answer, its
 properties, and what you need to know of the customer. Nothing is opened for you in a narrow window, where the list is alone
 and each ticket has its own page. `J` and `K` lead to the next ticket and to the one before. A ticket that you have dealt with
-stays open until you go on, even if it is not in the list any more. **Open** leads to the page of the ticket, with its history, its
-fields and everything that can be done with it. **Table** shows more about each ticket and works on
+stays open until you go on, even if it is not in the list any more. **Hand over**, **Close** and the menu of the ticket are there
+too, with [the same keys](#changing-what-is-there). **Open** leads to the page of the ticket, with its history and its fields. **Table** shows more about each ticket and works on
 several at once. What the list is narrowed down to stays the same in both.
 
 Tickets that are pinned stand first. Then comes the one whose answer is [due](#when-an-answer-is-due) first, and where
@@ -141,7 +141,7 @@ so that nobody takes it for yours.
 
 A message that came by mail is shown as it was written, as nobody thinks of Markdown there.
 
-In an answer, **Canned replies** and **Help articles** below the text open one search for both. It looks at names, categories
+In an answer, **Replies and articles** below the text opens one search for both. It looks at names, categories
 and texts. Beside what it finds, you see what goes into the answer:
 
 - A canned reply, from **Support → Canned replies**, has a text in as many languages as you like. A ticket gets the one in its own
@@ -321,8 +321,8 @@ where the other files of wsctl lie, and can have [a bucket of their own](operati
 
 - **Hand over** gives a ticket to a department and to somebody there. Beside each colleague stands whether they are online and
   how many tickets they look after that are not closed, among those that you see. You can leave them a note, which only staff
-  see, and go on watching the ticket. Whoever gets it is told by mail, unless they have turned that off. When the ticket is to
-  be answered does not change.
+  see, and go on watching the ticket. Whoever gets it is told [at the bell](operating.md#what-you-are-told) and by mail, with your
+  note first. If they want no such mails, the form says so before. When the ticket is to be answered does not change.
 - **The status, the department, the priority, the tags, the service and who looks after it** are under **Properties**, beside
   the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
   department and to a person that are not yours, you see it no more, so wsctl asks before.
@@ -332,7 +332,7 @@ where the other files of wsctl lie, and can have [a bucket of their own](operati
   address that wsctl does not know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has
   their address on it instead of their name.
 - **Words can be blacked out**, for example a password that somebody has written. **Black out words** is in the menu at each
-  message, and in the one of the ticket. Select them in the text of the message, and add the selection. They vanish wherever they stand in
+  message, and in the one of the ticket, which begins with the last message of whoever asked. Select them in the text of the message, and add the selection. They vanish wherever they stand in
   the ticket: in its subject and its messages, in the log of the mails that went out with them, and in the mails that came in, which quote
   what was written before. Before you do it you see in how many messages and mails that is. It cannot be undone. The log
   says who did it and when, but not what the words were. Customers see a black bar in their place, and that the message was

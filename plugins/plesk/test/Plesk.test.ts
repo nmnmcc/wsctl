@@ -169,11 +169,17 @@ layer(database())("Plesk", (it) => {
     }),
   );
 
+  const undocumented =
+    "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.";
+  const another =
+    "Expected XML from an API and got text/plain with status 200. Check the host name and the port, and what answers there.";
+
   it.effect.each([
-    ["", "The answer makes no sense."],
-    ["<packet>", "The answer makes no sense."],
-    ["<html></html>", "The answer makes no sense."],
-    ["<packet><server><get><result>so so</result></get></server></packet>", "The answer makes no sense."],
+    ["", another],
+    ["<html></html>", another],
+    ["<!DOCTYPE html><html></html>", another],
+    ["<packet>", undocumented],
+    ["<packet><server><get><result>so so</result></get></server></packet>", undocumented],
     ["<packet><server><get></get></server></packet>", "Plesk does not say what came of it."],
     [`<packet><server><get>${done()}${done()}</get></server></packet>`, "Plesk does not say what came of it."],
   ] as const)("is not understood when it answers %j", ([body, detail]) =>

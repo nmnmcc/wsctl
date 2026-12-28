@@ -5,6 +5,7 @@ import { IpNetwork } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import { dialled } from "#domain/Phone";
+import { sumsIn } from "#domain/Search";
 import { toAscii } from "#domain/Text";
 import { normalized } from "#domain/Unicode";
 
@@ -53,6 +54,14 @@ export const searchable = {
     taxId,
   }: Columns<"company" | "email" | "name" | "number" | "phone" | "reading" | "taxId">) =>
     joined(name, reading, company, email, phone, taxId, sql`${number}::text`),
+  /** The same people by where they live, together with their name, as somebody says both on the telephone. */
+  resident: ({ address, company, name }: Columns<"address" | "company" | "name">) =>
+    joined(
+      name,
+      company,
+      sql`jsonb_path_query_array(${address}, '$.lines[*]')::text`,
+      ...Array.map(["postcode", "locality", "district"], (part) => sql`${address} ->> ${sql.raw(`'${part}'`)}`),
+    ),
   /** The provider writes it in a mail about the dispute. */
   dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),
@@ -76,6 +85,8 @@ export const searchable = {
   todo: ({ text, title }: Columns<"text" | "title">) => joined(title, text),
   ticket: ({ guestEmail, guestName, number, subject }: Columns<"guestEmail" | "guestName" | "number" | "subject">) =>
     joined(number, subject, guestName, guestEmail),
+  /** A number that a ticket had before it became a part of another one. It still stands in the mails about it. */
+  formerTicket: ({ number }: Columns<"number">) => joined(number),
   transaction: ({ reference }: Columns<"reference">) => joined(reference),
 };
 
@@ -128,14 +139,25 @@ export const matching = (search: string | undefined, text: SQL): SQL | undefined
   );
 };
 
-/** How well a text fits: the same, the same at its beginning, at the beginning of a word, or only somewhere. */
-export const closeness = (search: string, text: SQL): SQL => {
+/**
+ * How well a text fits: the same, the same at its beginning, at the beginning of a word, or only somewhere. Of people every
+ * word is a beginning, as they are called by any of their names.
+ */
+export const closeness = (search: string, text: SQL, isOfPeople = false): SQL => {
   const whole = folded(String.trim(normalized("NFKC")(search)));
   return sql`case
     when ${text} = ${whole} then 0
     when starts_with(${text}, ${whole}) then 1
-    when position(' ' || ${whole} in ${text}) > 0 then 2
+    when position(' ' || ${whole} in ${text}) > 0 then ${sql.raw(isOfPeople ? "1" : "2")}
     else 3 end`;
+};
+
+/** Whether one of some amounts, in a currency with so many decimals, is what somebody has typed. */
+export const comingTo = (search: string, amounts: ReadonlyArray<SQLWrapper>, decimals: SQLWrapper): SQL | undefined => {
+  const sums = Array.map(sumsIn(search), (sum) => sql`(${sum.decimals}::int, ${sum.amount}::bigint)`);
+  return Array.isReadonlyArrayNonEmpty(sums)
+    ? or(...Array.map(amounts, (amount) => sql`(${decimals}, ${amount}) in (${sql.join(sums, sql`, `)})`))
+    : undefined;
 };
 
 /** Whether an address is in a network. */

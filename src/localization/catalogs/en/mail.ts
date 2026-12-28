@@ -52,6 +52,7 @@ export const mail: Messages["mail"] = {
     see_statement: "View statement",
     see_ticket: "Open ticket",
     see_todo: "Open to-do",
+    see_work: "Open to-do list",
     see_view: "Open view",
     answer_request: "Answer",
     sign_in: "Sign in",

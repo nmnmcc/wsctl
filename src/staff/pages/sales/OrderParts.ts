@@ -7,13 +7,14 @@ import { type Column, List } from "#components/List";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
 import { Breaking, Day, Status } from "#components/Show";
-import { DomainBadge, OrderBadge, ServiceBadge } from "#components/Status";
+import { DomainBadge, InvoiceBadge, ServiceBadge } from "#components/Status";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
 import { isBeginning } from "#domain/Job";
 import type { Money } from "#domain/Money";
-import type { Awaited, Billed, NameInOrder, OrderState, StaffOrderView } from "#domain/Orders";
+import type { Awaited, Billed, NameInOrder, StaffOrderView } from "#domain/Orders";
+import { isLate } from "#domain/Reference";
 import type { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -31,18 +32,6 @@ export interface Reads {
   readonly texts: StaffTexts;
   readonly visit: Reader;
 }
-
-/** What the states of orders are called. */
-export const stateNames = ({ texts, words }: Omit<Reads, "visit">): Readonly<Record<OrderState, string>> => ({
-  ...words.messages.vocabulary.orderStatus,
-  failed: texts.sales.services.states.failed,
-  unpaid: texts.sales.orders.unpaid,
-});
-
-export const StateBadge = <M>(h: Html.H<M>, reads: Omit<Reads, "visit">, state: OrderState) =>
-  state === "failed" || state === "unpaid"
-    ? Status(h, state === "failed" ? "bad" : "warn", stateNames(reads)[state])
-    : OrderBadge(h, reads.words, state);
 
 /** What becomes of something that waits, once the order is accepted. */
 interface Coming {
@@ -240,7 +229,12 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
   const { order: own, state } = texts.sales;
   const items = itemsOf(reads, order, names);
   const place = placeName(reads, order);
-  const failuresOf = ({ id }: Item) => Array.filter(order.failures, ({ matter }) => matter?.id === id);
+  const { nextTry } = texts.sales.service.failed;
+  const failuresOf = ({ id }: Item) =>
+    Array.filter(
+      [...Array.map(order.failures, (failure) => ({ ...failure, nextAt: null })), ...order.retried],
+      ({ matter }) => matter?.id === id,
+    );
   const amount: Column<Item, never> = {
     name: document.total,
     isNumber: true,
@@ -283,12 +277,17 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
         row.div
           .class("stack stack-s")
           .children(
-            ...Array.map(failuresOf(item), ({ id, task, tries, trouble }) =>
+            ...Array.map(failuresOf(item), ({ id, nextAt, task, tries, trouble }) =>
               row.div
                 .key(id)
                 .children(
                   TroubleText(row, { texts, words }, trouble, task),
-                  row.div.class("faint small").children(own.attempts(words.format.count(tries))),
+                  row.div
+                    .class("faint small")
+                    .children(
+                      own.attempts(words.format.count(tries)),
+                      nextAt !== null && [" · ", words.messages.common.about(nextTry, words.format.instant(nextAt))],
+                    ),
                 ),
             ),
           ),
@@ -319,7 +318,7 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
         about: (row, { about }) => [
           row.div.class("faint small").children(...Array.map(about, (line) => row.div.key(line).children(line))),
         ],
-        columns: order.status === "pending" ? waiting : accepted,
+        columns: order.state === "pending" ? waiting : accepted,
       }),
     ),
   );
@@ -434,10 +433,10 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
                 ),
                 result: Option.match(dueFirst, {
                   onNone: () => found(false),
-                  onSome: ({ dueOn }) =>
-                    dueOn < words.today
-                      ? Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(dueOn, words.today))))
-                      : Status(h, "warn", own.dueOn(format.day(dueOn))),
+                  onSome: ({ invoice }) =>
+                    isLate(invoice, words.today)
+                      ? InvoiceBadge(h, words, invoice)
+                      : Status(h, "warn", own.dueOn(format.day(invoice.dueOn))),
                 }),
               },
             ]),

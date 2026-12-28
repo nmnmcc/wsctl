@@ -27,6 +27,7 @@ import {
   ServiceCountsFilter,
   ServiceEdit,
   ServiceEnding,
+  ServiceKeeping,
   ServicePlaces,
   ServicesInFile,
   SetupInput,
@@ -46,7 +47,7 @@ import {
   TransitionOrder,
   TransitionView,
 } from "../Transitions.ts";
-import { ChangeQuote, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
+import { ChangeQuote, DecidedChange, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -262,6 +263,16 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       error,
     }).annotate(NeedsOfStaff, "services.change"),
     /**
+     * Says what the move would bring with it, such as the invoice of a change that waits and is withdrawn for it. It
+     * changes nothing.
+     */
+    HttpApiEndpoint.post("foreseeDueDays", "/services/:id/due-day/consequences", {
+      params,
+      payload: DueDayMove,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
      * Has the service end on a day, or on another one than was said before. Its panel deletes it then with all its data.
      * To end it today needs `services.commands` too.
      */
@@ -284,11 +295,12 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
-    /** Lets the service go on. */
-    HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }).annotate(
-      NeedsOfStaff,
-      "services.change",
-    ),
+    /** Lets the service go on that was to end. It is billed again as before. */
+    HttpApiEndpoint.post("dismissCancellation", "/services/:id/cancellation/withdrawal", {
+      params,
+      payload: ServiceKeeping,
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
 
     /** What the service can be changed to, with the options of each plan in each cycle, its own plan first. */
     HttpApiEndpoint.get("plans", "/services/:id/plans", { params, success: StaffPlans, error }),
@@ -305,8 +317,18 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
      */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,
-      payload: StaffServiceChange,
+      payload: DecidedChange,
       success: Schema.NullOr(InvoiceName),
+      error: limited,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Says what the change would bring with it, such as the invoice of one that waits and is withdrawn for it. It changes
+     * nothing.
+     */
+    HttpApiEndpoint.post("foreseeChange", "/services/:id/changes/consequences", {
+      params,
+      payload: DecidedChange,
+      success: Consequences,
       error: limited,
     }).annotate(NeedsOfStaff, "services.change"),
     /**

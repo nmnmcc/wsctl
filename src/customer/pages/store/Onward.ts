@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { Command, Router } from "effect/ui";
 
 import { Leave } from "#components/Leave";
+import { wholly } from "#components/Unattended";
 import { mayAccess } from "#domain/Access";
 import { GatewayName } from "#domain/Modules";
 import { Placed } from "#domain/Orders";
@@ -59,29 +60,27 @@ export class PayOrder extends Command.Service<PayOrder>()("customer/PayOrder", {
   success: Onward,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      ({ billing }) =>
-        ({ placed: { id: order, invoice }, way: { gateway, isKept, payMethodId } }) => {
-          if (payMethodId !== null) {
-            return Effect.map(payNow({ billing }, invoice, payMethodId), (payment) =>
-              Order.make({ payment: payment === "pending" || payment === "failed" ? payment : null }),
-            );
-          }
-          const params = { id: invoice.id };
-          return billing.checkOut({ params, payload: { gateway, order, keeps: isKept } }).pipe(
-            Effect.flatMap((checkout): Effect.Effect<Onward> => {
-              if (checkout._tag === "Redirect") return Effect.succeed(Processor.make({ url: checkout.url.href }));
-              if (checkout._tag !== "Transfer")
-                return Effect.succeed(Order.make({ payment: isKept ? "begun_keeping" : "begun" }));
-              return Effect.match(billing.announceTransfer({ params: { ...params, gateway } }), {
-                onSuccess: () => Order.make({ payment: null }),
-                onFailure: () => Transfer.make({ gateway }),
-              });
-            }),
-            Effect.orElseSucceed(() => Order.make({ payment: null })),
+    Effect.flatMap(CustomerClient, ({ billing }) =>
+      wholly(({ placed: { id: order, invoice }, way: { gateway, isKept, payMethodId } }) => {
+        if (payMethodId !== null) {
+          return Effect.map(payNow({ billing }, invoice, payMethodId), (payment) =>
+            Order.make({ payment: payment === "pending" || payment === "failed" ? payment : null }),
           );
-        },
+        }
+        const params = { id: invoice.id };
+        return billing.checkOut({ params, payload: { gateway, order, keeps: isKept } }).pipe(
+          Effect.flatMap((checkout): Effect.Effect<Onward> => {
+            if (checkout._tag === "Redirect") return Effect.succeed(Processor.make({ url: checkout.url.href }));
+            if (checkout._tag !== "Transfer")
+              return Effect.succeed(Order.make({ payment: isKept ? "begun_keeping" : "begun" }));
+            return Effect.match(billing.announceTransfer({ params: { ...params, gateway } }), {
+              onSuccess: () => Order.make({ payment: null }),
+              onFailure: () => Transfer.make({ gateway }),
+            });
+          }),
+          Effect.orElseSucceed(() => Order.make({ payment: null })),
+        );
+      }),
     ),
   );
 }

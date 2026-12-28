@@ -74,8 +74,8 @@ export const ReadyTexts = Html.component({
     ticketId: TicketId,
     /** What stands in the message so far. */
     text: Schema.String,
-    /** What the button is for. It comes first, and the other after it. */
-    first: Schema.Literals(["replies", "articles"]),
+    /** What both are called together. */
+    label: Schema.String,
     names: Schema.Struct({ replies: Schema.String, articles: Schema.String }),
   }),
   model: Schema.Struct({
@@ -122,7 +122,7 @@ export const ReadyTexts = Html.component({
     view: (h, { isOpen, search, shown }) => {
       const { caret, words } = h.reads;
       const { common } = words.messages;
-      const { first, names, text } = h.props;
+      const { label, names, text } = h.props;
       const { found } = h.queries;
       const { articles, replies } = Option.getOrElse(AsyncResult.value(found), (): Found => ({
         replies: [],
@@ -150,7 +150,7 @@ export const ReadyTexts = Html.component({
           cannedId: null,
         })),
       };
-      const kinds = first === "replies" ? (["replies", "articles"] as const) : (["articles", "replies"] as const);
+      const kinds = ["replies", "articles"] as const;
       const put = ({ addition, cannedId }: Offer) => {
         const next = inserted(text, addition, caret?.selection ?? null);
         return Message.Inserted({ text: next.text, end: next.end, cannedId });
@@ -167,16 +167,11 @@ export const ReadyTexts = Html.component({
           onSome: ({ id }) => Message.Shown({ id }),
         });
       const idOf = (id: string) => h.id(`ready-${id}`);
-      const title = names[first];
       return h.div.class("as-is").children(
-        h.button
-          .class("tool")
-          .attr("type", "button")
-          .on("click", Message.Opened())
-          .children(Icon(h, first === "replies" ? "book" : "link"), title),
+        h.button.class("tool").attr("type", "button").on("click", Message.Opened()).children(Icon(h, "book"), label),
         h.dialog
           .class("panel palette palette-wide")
-          .attr("aria-label", title)
+          .attr("aria-label", label)
           .modal(isOpen)
           .on("cancel", Message.Closed())
           .children(
@@ -210,7 +205,7 @@ export const ReadyTexts = Html.component({
                           inputmode: "search",
                           autofocus: "",
                           autocomplete: "off",
-                          "aria-label": title,
+                          "aria-label": label,
                           "aria-expanded": "true",
                           "aria-controls": h.id("ready"),
                           "aria-activedescendant": current === undefined ? undefined : idOf(current.id),
@@ -226,7 +221,7 @@ export const ReadyTexts = Html.component({
                     h.div
                       .class("palette-list")
                       .id(h.id("ready"))
-                      .attrs({ role: "listbox", "aria-label": title })
+                      .attrs({ role: "listbox", "aria-label": label })
                       .children(
                         ...Array.map(kinds, (kind) =>
                           Array.isReadonlyArrayEmpty(groups[kind])

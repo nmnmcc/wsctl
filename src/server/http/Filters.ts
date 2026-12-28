@@ -97,6 +97,8 @@ const usual: Words = {
     "Only work that goes on an invoice in this way: the next one, one on a day, or one again and again.",
   "staffBilling.billableSums.invoicing":
     "Only work that goes on an invoice in this way: the next one, one on a day, or one again and again.",
+  "staffBilling.billableFile.invoicing":
+    "Only work that goes on an invoice in this way: the next one, one on a day, or one again and again.",
   "staffContent.downloadFile.former": "The ID of a file whose place this one has taken, to get that.",
   "staffContent.downloads.access": "Only files for these people.",
   "staffContent.removeCategory.into":

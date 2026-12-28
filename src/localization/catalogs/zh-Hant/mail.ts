@@ -52,6 +52,7 @@ export const mail: Messages["mail"] = {
     see_statement: "查看對帳單",
     see_ticket: "開啟工單",
     see_todo: "開啟待辦事項",
+    see_work: "開啟待處理事項",
     see_view: "開啟檢視",
     answer_request: "回覆",
     sign_in: "登入",

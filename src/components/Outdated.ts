@@ -24,12 +24,22 @@ export const noticing = (client: HttpClient.HttpClient): HttpClient.HttpClient =
 
 const pathOf = ({ url }: Router.Location) => new URL(url, window.location.origin).pathname;
 
-/** Has the server make the page that somebody goes to, once this version is not the one of the server any more. */
-export const renewing = Router.Router.use(({ changes }) =>
-  changes.pipe(
-    Stream.map(pathOf),
-    Stream.changes,
-    Stream.drop(1),
-    Stream.runForEach(() => Effect.sync(() => isOutdated() && window.location.reload())),
-  ),
-);
+/**
+ * Has the server make the page that somebody goes to, once this version is not the one of the server any more. What they
+ * have just asked for would be broken off, so that is done first.
+ */
+export const renewing = <R>(settling: Effect.Effect<void, never, R>) =>
+  Router.Router.use(({ changes }) =>
+    changes.pipe(
+      Stream.map(pathOf),
+      Stream.changes,
+      Stream.drop(1),
+      Stream.filter(isOutdated),
+      Stream.runForEach(() =>
+        Effect.andThen(
+          settling,
+          Effect.sync(() => window.location.reload()),
+        ),
+      ),
+    ),
+  );

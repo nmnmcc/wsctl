@@ -18,6 +18,7 @@ import type { HostName } from "#domain/Text";
 import { type EndCause, Hosting, isLiveService, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Ahead from "./Ahead.ts";
+import * as AwaitedChanges from "./AwaitedChanges.ts";
 import { Database } from "./database/Database.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
@@ -121,11 +122,12 @@ const laterFor = Effect.fnUntraced(function* (id: ServiceId) {
 
 /** The change that waits for its payment, with what is to be paid if whoever asks sees the invoices. */
 const awaitedChange = Effect.fnUntraced(function* (session: CustomerSession, id: ServiceId) {
-  const change = yield* Orders.unpaidChange(id);
+  const change = yield* AwaitedChanges.unpaidOf(id);
   if (change === null) return null;
-  const { invoice, ...ordered } = change;
+  const { invoice, status, ...ordered } = change;
   return {
     ...ordered,
+    isCancellable: Orders.isUntouched({ status, invoice, services: [], domains: [] }),
     owed: mayAccess(session, "billing")
       ? {
           ...Struct.pick(invoice, ["id", "number"]),

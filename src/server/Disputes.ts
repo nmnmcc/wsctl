@@ -17,6 +17,7 @@ import type {
   DisputeState,
   DisputeView,
   Evidence,
+  OpenDispute,
 } from "#domain/Disputes";
 import type { CustomerId, DisputeId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
@@ -35,6 +36,7 @@ import * as Modules from "./Modules.ts";
 import type { Event } from "./modules/Gateway.ts";
 import {
   Account,
+  accountMoney,
   asked,
   auditAccount,
   first,
@@ -45,7 +47,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { postalOf } from "./Places.ts";
-import { ofCustomer, ofInvoice } from "./Reference.ts";
+import { ofCustomer, ofDispute, ofInvoice } from "./Reference.ts";
 
 type Disputed = Extract<Event, { readonly _tag: "Disputed" }>;
 type Dispute = typeof tables.disputes.$inferSelect;
@@ -192,6 +194,19 @@ export const list = Effect.fn("Disputes.list")(function* ({ before, customerId, 
   return pageOf(Array.map(found, entryOf));
 });
 
+/** The disputes of the account that are not over, the one that has to be answered first before the others. */
+export const open = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.disputes.findMany({
+    ...ofDispute,
+    where: { customerId: customer.id, ...ofDispute.where },
+  });
+  return yield* Effect.forEach(found, (dispute) =>
+    Effect.map(accountMoney(dispute.amount), (amount): OpenDispute => ({ ...dispute, amount })),
+  );
+}).pipe(Effect.withSpan("Disputes.open"));
+
 const empty: Evidence = {
   productDescription: "",
   customerName: "",
@@ -291,7 +306,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   return {
     ...entryOf(found),
     payment: { ...Struct.pick(payment, ["id", "reference"]), amount: { amount: payment.amount, currency } },
-    invoices: Array.map(invoices, (invoice) => Struct.pick(invoice, ["id", "number", "status"])),
+    invoices: Array.map(invoices, Struct.omit(["items"])),
     evidence: found.evidence ?? draft,
     submittedAt: found.submittedAt,
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),

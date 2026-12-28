@@ -241,7 +241,14 @@ export const invite = Effect.fn("Staff.invite")(function* ({
   return yield* Effect.forEach(
     emails,
     Effect.fnUntraced(function* (email) {
-      const admin = { name: email, email, language, roleId, madeById, notices: { tickets: "now" } } as const;
+      const admin = {
+        name: email,
+        email,
+        language,
+        roleId,
+        madeById,
+        notices: { assigned: "now", tickets: "now" },
+      } as const;
       const { id } = yield* known(first(writer.insert(admins).values(admin).returning({ id: admins.id })));
       yield* assign(id, departments);
       yield* adminSaved(id, email);

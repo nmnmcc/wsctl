@@ -16,7 +16,7 @@ import { nameOfNetwork } from "#domain/Networks";
 import { mailAddress, shareAddress } from "#domain/Sharing";
 
 import * as About from "../../About.ts";
-import { commands, queries } from "../../Client.ts";
+import { aside, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -28,7 +28,7 @@ class GetAnnouncement extends UiHttpApi.QueryService<GetAnnouncement>()("custome
 }) {}
 class CountAnnouncementView extends UiHttpApi.CommandService<CountAnnouncementView>()(
   "customer/CountAnnouncementView",
-  { ...commands, group: "content", endpoint: "countAnnouncementView", invalidates: () => [] },
+  { ...aside, group: "content", endpoint: "countAnnouncementView" },
 ) {}
 
 const Message = UiSchema.TaggedEnum({ Counted: {} });

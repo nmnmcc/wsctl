@@ -37,6 +37,7 @@ import {
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
+import * as AwaitedChanges from "./AwaitedChanges.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -45,7 +46,7 @@ import * as Described from "./Described.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
-import { refuse } from "./Ledger.ts";
+import { balanceOf, refuse } from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Newcomers from "./Newcomers.ts";
 import {
@@ -67,6 +68,7 @@ import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Reach from "./Reach.ts";
 import {
+  invoiceName,
   itemName,
   itemTaxable,
   ofInvoice,
@@ -921,6 +923,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     rest,
     customer,
     ending: ending ?? null,
+    money,
     first: money(firstAmount),
     panel: rest.product?.module ?? null,
   };
@@ -934,7 +937,8 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
-  const { own, rest, customer, ending, first: firstPeriod, panel } = yield* details(id);
+  const { own, rest, customer, ending, first: firstPeriod, money, panel } = yield* details(id);
+  const change = yield* AwaitedChanges.unpaidOf(id);
   const other = yield* otherHolder(rest);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
@@ -960,6 +964,13 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     ]),
     move:
       move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
+    awaitedChange:
+      change === null
+        ? null
+        : {
+            ...Struct.pick(change, ["from", "to", "order"]),
+            owed: { ...invoiceName(change.invoice), balance: money(balanceOf(change.invoice)) },
+          },
     serverName: rest.server?.name ?? null,
     customer,
     cancellation: ending,

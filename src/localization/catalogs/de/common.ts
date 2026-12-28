@@ -133,6 +133,8 @@ export const common: Common = {
   source: "Quellcode (AGPL)",
   save: "Speichern",
   saved: "Gespeichert",
+  notSaved: "Nicht gespeichert",
+  show: "Anzeigen",
   returning: {
     renewals: "Verlängerung",
     years: (n: Count) => `Alle ${n.text} Jahre`,
@@ -144,6 +146,8 @@ export const common: Common = {
   undone: "Rückgängig gemacht",
   effects: "Auswirkungen",
   moreEffects: (count) => `${count} weitere`,
+  late: (days: Count): string =>
+    plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
   about: (what, name) => `${what}: ${name}`,
   places: {
     name: "Reihenfolge",
@@ -370,6 +374,7 @@ export const common: Common = {
     quote: "Zitat",
     preview: "Vorschau",
     told: (names) => `E-Mail an ${names}`,
+    unseen: (name) => `${name} hat hier keinen Zugriff und wird nicht benachrichtigt`,
     nobody: (name) => `Niemand heißt „${name}“`,
     quoteFrom: "Nachricht zitieren",
     insert: "Einfügen",

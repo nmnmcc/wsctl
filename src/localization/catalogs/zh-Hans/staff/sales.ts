@@ -5,7 +5,7 @@ const plural = pluralOf("zh-Hans");
 
 export const sales: StaffTexts["sales"] = {
   customerField: {
-    hint: "姓名、公司或电子邮箱",
+    hint: "姓名、公司、电子邮箱或账单编号",
     nobody: "未找到客户",
   },
   selection: {
@@ -417,7 +417,7 @@ export const sales: StaffTexts["sales"] = {
     changeEnd: "更改终止日期",
     ending: {
       on: "终止日期",
-      refund: (amount: string) => `退款 ${amount}`,
+      unused: (amount: string) => `余额 ${amount}`,
       due: (day: string) => `${day}，已付费至当天`,
       today: (day: string) => `${day}，今天`,
       chosen: "指定日期",
@@ -435,7 +435,6 @@ export const sales: StaffTexts["sales"] = {
     endsOn: (day: string) => `于 ${day} 终止`,
     endsNow: "账户删除后终止",
     dismiss: "继续服务",
-    dismissQuestion: (name: string) => `继续 ${name}`,
     dismissConsequence: "恢复照常计费",
     parent: "所属服务",
     noProduct: "其他",
@@ -483,6 +482,7 @@ export const sales: StaffTexts["sales"] = {
     paid: "付款后",
     renewal: (day: string) => `续费时，${day}`,
     now: "立即，不收差价",
+    waits: (balance: string, due: string) => `付款后生效：${balance}，付款期限 ${due}`,
     item: "内容",
     formula: "算式",
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} 天`,

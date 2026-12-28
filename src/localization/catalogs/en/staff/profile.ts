@@ -18,6 +18,7 @@ export const profile = {
     ways: { now: "Immediately", digest: "Digest", off: "Off" },
     digestHour: "Digest at",
     notice: {
+      assigned: "Assigned work",
       tickets: "New messages in tickets",
       orders: "New orders and responses to quotes",
       cancellations: "Cancellation requests",

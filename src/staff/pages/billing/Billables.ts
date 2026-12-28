@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { DownloadButton } from "#components/Button";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
@@ -17,7 +18,7 @@ import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { type BillableEntry, BillableOrder, type BillableShelf } from "#domain/Billables";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -145,6 +146,12 @@ export const Billables = Html.component({
                         ? StaffRoute.Billables.href({ search: { ...addressed, edit: "new" } })
                         : StaffRoute.NewBillable.href({ params: { id: filter.customerId } }),
                   },
+                }),
+                DownloadButton(h, visit.site, {
+                  label: texts.reports.exports.export,
+                  path: addresses.staffBilling.billableFile({
+                    query: { ...filter, ...(state === undefined ? {} : { state }) },
+                  }),
                 }),
               ],
             }),

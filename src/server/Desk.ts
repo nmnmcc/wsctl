@@ -127,7 +127,7 @@ export const takers = Effect.gen(function* () {
       ...one,
       open: openOf(one.id),
       isPresent: Array.contains(here, one.id),
-      isTold: Array.some(readers, ({ id, notices }) => id === one.id && notices.tickets !== undefined),
+      isTold: Array.some(readers, ({ id, notices }) => id === one.id && notices.assigned !== undefined),
     })),
     unassigned: openOf(null),
   } satisfies TicketTakers;

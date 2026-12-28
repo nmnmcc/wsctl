@@ -1,12 +1,12 @@
 /** What else can be done with a ticket: to change whose it is, to make two of it, to follow it, and to do away with it. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Option, Order, pipe, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as More from "#components/More";
 import { TicketId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
-import { StaffTicketView } from "#domain/Support";
+import { type StaffReplyView, StaffTicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
 
 import { addresses, commands } from "../../Client.ts";
@@ -58,6 +58,17 @@ const Entries = More.make("TicketEntries", Subject, {
 
 const Message = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
 const Events = UiSchema.TaggedEnum({ Removed: {} });
+
+const latestFirst = Order.mapInput(Order.flip(Order.String), ({ id }: StaffReplyView) => id);
+
+/** The message in which what is to be blacked out most likely stands: the last one of whoever asked, or else the last of all. */
+const suspect = (replies: ReadonlyArray<StaffReplyView>) => {
+  const sorted = Array.sort(replies, latestFirst);
+  return Option.orElse(
+    Array.findFirst(sorted, ({ author }) => author !== "staff"),
+    () => Array.head(sorted),
+  );
+};
 
 export const TicketMenu = Html.component({
   name: "TicketMenu",
@@ -111,7 +122,7 @@ export const TicketMenu = Html.component({
                 href: StaffRoute.SplitTicket.href({ params: { id } }),
               },
             ...pipe(
-              Array.last(replies),
+              suspect(replies),
               Option.filter(() => mayChange),
               Option.map(({ id: reply }) => ({
                 label: own.redact,

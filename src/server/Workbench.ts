@@ -40,8 +40,12 @@ import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
 import { isMissed } from "./Failures.ts";
 import * as Filing from "./Filing.ts";
+import * as Givings from "./Givings.ts";
+import * as InvoiceList from "./InvoiceList.ts";
 import * as Logs from "./Logs.ts";
-import { asked, audit, Office, officeWording, operation } from "./Operation.ts";
+import { asked, audit, audited, Office, officeWording, operation } from "./Operation.ts";
+import * as Orders from "./Orders.ts";
+import { isToCheck } from "./OrderStates.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Search from "./Search.ts";
 import * as Several from "./Several.ts";
@@ -105,6 +109,10 @@ const related = (kind: Related["_tag"], id: SQLWrapper) => sql`jsonb_build_objec
 
 const owed = sql`(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`;
 
+/** The currency of the customer whose it is, as an amount names it. */
+const currencyOfCustomer = sql`(select jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})
+  from ${currencies} where ${currencies.code} = ${customers.currency})`;
+
 /** Which tickets and to-dos someone sees. Whoever may see the other kinds sees all of them. */
 interface Sight {
   readonly ticket: SQL | undefined;
@@ -135,7 +143,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
     Order: {
       id: orders.id,
       from: sql`${orders} left join ${invoices} on ${invoices.id} = ${orders.invoiceId}`,
-      where: eq(orders.status, "pending"),
+      where: isToCheck,
       about: related("Order", orders.id),
       customerId: orders.customerId,
       text: searchable.order(orders),
@@ -143,7 +151,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       // One that is paid has nobody to wait for.
       day: sql`case when ${invoices.status} = 'unpaid' then ${invoices.dueOn} end`,
       said: sql`'invoice', case when ${invoices.id} is not null then jsonb_build_object(
-        'id', ${invoices.id}, 'number', ${invoices.number}, 'status', ${invoices.status}) end`,
+        'id', ${invoices.id}, 'number', ${invoices.number}, 'status', ${invoices.status},
+        'dueOn', ${invoices.dueOn}, 'hold', ${invoices.hold} ->> '_tag') end`,
     },
     Service: {
       id: services.id,
@@ -184,6 +193,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       text: searchable.invoice(invoices),
       since: invoices.createdAt,
       day: invoices.dueOn,
+      said: sql`'owed', jsonb_build_object('amount', ${owed}, 'currency', ${currencyOfCustomer})`,
       worth: sql`(select ${owed} / 10 ^ ${currencies.decimals} / ${currencies.rate}
         from ${currencies} where ${currencies.code} = ${customers.currency})`,
     },
@@ -215,9 +225,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       customerId: payoutRequests.customerId,
       text: folded(sql`${payoutRequests.account} ->> 'holder'`),
       since: payoutRequests.createdAt,
-      said: sql`'source', ${payoutRequests.source}, 'amount', jsonb_build_object('amount', ${payoutRequests.amount},
-        'currency', (select jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})
-          from ${currencies} where ${currencies.code} = ${customers.currency}))`,
+      said: sql`'source', ${payoutRequests.source},
+        'amount', jsonb_build_object('amount', ${payoutRequests.amount}, 'currency', ${currencyOfCustomer})`,
     },
     Quote: {
       id: quotes.id,
@@ -368,7 +377,7 @@ const gathered = Effect.map(
     -- A single one is there as itself.
     select (array_agg(id order by due, id))[1], case when count(*) = 1 then (array_agg(about))[1] end, assignee_id,
       null, min(day), case when count(*) = 1 then min(planned) end, min(due), min(since),
-      case when count(*) = 1 then jsonb_build_object('_tag', 'Invoice') else jsonb_build_object(
+      case when count(*) = 1 then (array_agg(what))[1] else jsonb_build_object(
         '_tag', 'Invoices', 'count', count(*), 'customers', count(distinct customer_id),
         'total', jsonb_build_object(
           'amount', round(sum(worth) * ${rate}::numeric * 10 ^ ${decimals}::int),
@@ -425,11 +434,24 @@ export const recordsOf = (entries: ReadonlyArray<Pick<typeof Row.Type, "about">>
 /** Some entries with their records. What is about a record that is not there for the one who asks is missing, unless it is told of all the same. */
 const withRecords = Effect.fnUntraced(function* (entries: ReadonlyArray<Omit<typeof Row.Type, "place">>) {
   const records = yield* recordsOf(entries);
+  const found = Array.fromIterable(HashMap.values(records));
+  const inOrders = yield* Orders.contentsIn(
+    Array.flatMap(found, (record) => (record._tag === "Order" ? [record.order.id] : [])),
+  );
+  const inInvoices = yield* InvoiceList.contentsIn(
+    Array.flatMap(found, (record) => (record._tag === "Invoice" ? [record.invoice.id] : [])),
+  );
+  const contentsOf = (record: Hit | null) =>
+    record?._tag === "Order"
+      ? Option.getOrNull(Option.map(HashMap.get(inOrders, record.order.id), ({ about }) => about))
+      : record?._tag === "Invoice"
+        ? Option.getOrNull(HashMap.get(inInvoices, record.invoice.id))
+        : null;
   return Array.map(entries, ({ about, at, day, ...entry }): Option.Option<QueueEntry> => {
     const record = about === null ? null : Option.getOrNull(HashMap.get(records, about.id));
     if (record === null && !isLoose(entry.what)) return Option.none();
     const due = at === null ? (day === null ? null : Due.cases.Day.make({ day })) : Due.cases.Moment.make({ at });
-    return Option.some({ ...entry, record, due });
+    return Option.some({ ...entry, record, contents: contentsOf(record), due });
   });
 });
 
@@ -591,7 +613,15 @@ const give = Effect.fnUntraced(function* (entry: Entry, assigneeId: AdminId | nu
   if ((assignee?.id ?? null) === assigneeId) return;
   const to = assigneeId === null ? null : yield* Colleagues.requireAble(assigneeId, entry.kind);
   yield* say(entry, { assigneeId });
-  yield* audit({ _tag: "WorkAssigned", ...work, from: assignee?.name ?? null, to: to?.name ?? null });
+  const activityId = yield* audited({
+    _tag: "WorkAssigned",
+    ...work,
+    from: assignee?.name ?? null,
+    to: to?.name ?? null,
+  });
+  if (assigneeId !== null) {
+    yield* Givings.tell({ to: assigneeId, by: activityId }, { _tag: "StaffWork", activityId, kind: entry.kind });
+  }
 });
 
 /** Gives some of what waits to an administrator, or to nobody. What does not wait any more is not missed. */

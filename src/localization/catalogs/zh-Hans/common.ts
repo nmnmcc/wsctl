@@ -131,6 +131,8 @@ export const common: Common = {
   source: "源代码 (AGPL)",
   save: "保存",
   saved: "已保存",
+  notSaved: "未保存",
+  show: "查看",
   returning: {
     renewals: "续费",
     years: (n: Count) => `每 ${n.text} 年`,
@@ -142,6 +144,7 @@ export const common: Common = {
   undone: "已撤销",
   effects: "影响",
   moreEffects: (count) => `还有 ${count} 项`,
+  late: (days: Count): string => `逾期 ${days.text} 天`,
   about: (what, name) => `${what}：${name}`,
   places: {
     name: "顺序",
@@ -362,6 +365,7 @@ export const common: Common = {
     quote: "引用",
     preview: "预览",
     told: (names) => `将发邮件给${names}`,
+    unseen: (name) => `${name}无权查看此处内容，不会收到通知`,
     nobody: (name) => `没有名为“${name}”的同事`,
     quoteFrom: "引用消息",
     insert: "插入",

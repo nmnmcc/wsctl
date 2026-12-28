@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Fields } from "#components/Fields";
 import type { Cell } from "#components/Form";
-import { noticeNeeds } from "#domain/Access";
+import { mayHearOf } from "#domain/Access";
 import type { Permission } from "#domain/Permission";
 import { NoticeWay, type NoticeWays, StaffNotice } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -21,7 +21,7 @@ export const NoticeFields = <M, Whole extends object>(
 ) =>
   h.div.class("notice-ways").children(
     ...Array.map(
-      Array.filter(StaffNotice.literals, (notice) => may(noticeNeeds[notice])),
+      Array.filter(StaffNotice.literals, (notice) => mayHearOf(notice, may)),
       (notice) =>
         h.div.key(notice).children(
           fields.segments<(typeof ways)[number]>(

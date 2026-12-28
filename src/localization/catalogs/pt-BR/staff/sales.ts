@@ -5,7 +5,7 @@ const plural = pluralOf("pt-BR");
 
 export const sales: StaffTexts["sales"] = {
   customerField: {
-    hint: "Nome, empresa ou e-mail",
+    hint: "Nome, empresa, e-mail ou número da fatura",
     nobody: "Nenhum cliente encontrado",
   },
   selection: {
@@ -450,7 +450,7 @@ export const sales: StaffTexts["sales"] = {
     changeEnd: "Alterar término",
     ending: {
       on: "Término",
-      refund: (amount: string) => `Reembolso ${amount}`,
+      unused: (amount: string) => `Crédito ${amount}`,
       due: (day: string) => `${day}, pago até então`,
       today: (day: string) => `${day}, hoje`,
       chosen: "Em outro dia",
@@ -468,7 +468,6 @@ export const sales: StaffTexts["sales"] = {
     endsOn: (day: string) => `Termina em ${day}`,
     endsNow: "Termina com a exclusão da conta",
     dismiss: "Manter serviço",
-    dismissQuestion: (name: string) => `Manter ${name}`,
     dismissConsequence: "Volta a ser cobrado como antes",
     parent: "Adicional de",
     noProduct: "Outro",
@@ -516,6 +515,7 @@ export const sales: StaffTexts["sales"] = {
     paid: "Após o pagamento",
     renewal: (day: string) => `Na renovação, ${day}`,
     now: "Imediatamente, sem cobrança",
+    waits: (balance: string, due: string) => `Entra em vigor após o pagamento: ${balance}, vencimento em ${due}`,
     item: "Item",
     formula: "Cálculo",
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} dias`,

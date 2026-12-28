@@ -226,14 +226,17 @@ export const Quote = Html.component({
         });
       };
 
-      /** The invoices that it becomes. Of what is ordered with it, the usual day is known only once that is done. */
-      const invoicesOn = ({ currency, deposit, total }: StaffQuoteView, due: string | null): ReadonlyArray<Effect> => {
+      /** The invoices that it becomes, on the day that staff name or else on the usual one. */
+      const invoicesOn = (
+        { currency, deposit, dueOn, total }: StaffQuoteView,
+        due: string | null,
+      ): ReadonlyArray<Effect> => {
         const invoice = (amount: Amount, on: CalendarDate.CalendarDate | null): Effect => ({
           icon: "invoice",
           name: on === null ? titles.Invoice : own.dueInvoice(format.day(on)),
           end: format.money({ amount, currency }),
         });
-        const day = isDay(due) ? due : null;
+        const day = isDay(due) ? due : dueOn;
         if (deposit === null) return [invoice(total, day)];
         return [
           invoice(deposit.now, day),
@@ -254,7 +257,7 @@ export const Quote = Html.component({
                 on: words.today,
                 note: "",
               },
-              due: quote.order === null ? words.today : null,
+              due: quote.dueOn,
             },
           },
           onEmit: { Sent: ({ result }) => Message.Accepted({ invoice: result }) },

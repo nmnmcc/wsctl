@@ -94,18 +94,19 @@ const outcomesIn = (packet: Xml.Element): ReadonlyArray<Xml.Element> =>
     operator.name === "system" ? [operator] : Array.flatMap(Elements.elementsIn(operator), resultsIn),
   );
 
-const nonsense = Failure.unreachable("The answer makes no sense.");
-
-const answered = ({ text }: Http.Answer) =>
-  Elements.elementsAt(["packet"], text).pipe(
+const answered = (answer: Http.Answer) =>
+  Elements.elementsAt(["packet"], answer.text).pipe(
     Effect.map(Array.head),
     Effect.flatMap(Effect.fromOption),
     Effect.map(outcomesIn),
-    Effect.catch(() => nonsense),
+    Effect.catch(() => Http.unreadable("XML")(answer)),
   );
 
 const understood = (outcomes: ReadonlyArray<Xml.Element>): Effect.Effect<typeof Outcomes.Type, Failure.ModuleError> =>
-  Effect.catch(Schema.decodeUnknownEffect(Outcomes)(Array.map(outcomes, Elements.contentOf)), () => nonsense);
+  Effect.catch(
+    Schema.decodeUnknownEffect(Outcomes)(Array.map(outcomes, Elements.contentOf)),
+    () => Failure.undocumented,
+  );
 
 const explain = ({ errcode, errtext }: typeof Failed.Type) => Failure.refused(`${errtext} (error ${errcode})`);
 

@@ -2,7 +2,7 @@
  * Payments that a customer has questioned at their bank or at the payment
  * provider, and what the operator answers.
  */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CustomerId, DisputeId, InvoiceId, TransactionId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
@@ -85,6 +85,10 @@ export const DisputeEntry = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 export type DisputeEntry = typeof DisputeEntry.Type;
+
+/** One that is not over, as it is told of the payment or the customer that it is about. */
+export const OpenDispute = Schema.Struct(Struct.pick(DisputeEntry.fields, ["id", "amount", "state", "dueBy"]));
+export type OpenDispute = typeof OpenDispute.Type;
 
 /** A dispute with the payment that it is about. */
 export const DisputeView = Schema.Struct({

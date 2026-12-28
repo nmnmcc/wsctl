@@ -11,7 +11,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Notice } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
+import { InvoiceStatusBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { GatewayName } from "#domain/Modules";
@@ -102,7 +102,7 @@ export const MethodLink = Html.component({
                         { name: texts.billing.invoices.invoice, cell: ({ number }) => number },
                         {
                           name: shared.state,
-                          cell: ({ isPaid }) => InvoiceBadge(h, words, isPaid ? "paid" : "unpaid"),
+                          cell: ({ isPaid }) => InvoiceStatusBadge(h, words, isPaid ? "paid" : "unpaid"),
                         },
                       ],
                     }),

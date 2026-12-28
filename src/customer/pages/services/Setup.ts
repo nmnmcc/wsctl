@@ -90,7 +90,7 @@ export const Setup = Html.component({
               title: page.title(h.h1),
               state:
                 stageOf(order) === "payment" && invoice !== null
-                  ? InvoiceBadge(h, words, invoice.status)
+                  ? InvoiceBadge(h, words, invoice)
                   : ServiceBadge(h, words, service.status),
               actions: [
                 owed !== null &&

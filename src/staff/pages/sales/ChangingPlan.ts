@@ -15,15 +15,17 @@ import { Day, Facts } from "#components/Show";
 import { traitColumns } from "#components/Traits";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
+import { usualDays } from "#domain/Invoices";
 import { QuotedChange } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { StaffServiceView } from "#domain/Services";
-import { type ChangeQuote, type StaffPlans, StaffServiceChange } from "#domain/Upgrades";
+import { type ChangeQuote, DecidedChange, type StaffPlans, StaffServiceChange } from "#domain/Upgrades";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import { Consequences } from "../../Consequences.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -46,6 +48,13 @@ class ChangeService extends UiHttpApi.CommandService<ChangeService>()("staff/Cha
   endpoint: "change",
 }) {}
 
+/** What it brings with it, such as the invoice of a change that waits and is withdrawn for it. */
+class ForeseeChange extends UiHttpApi.QueryService<ForeseeChange>()("staff/ForeseeChange", {
+  ...queries,
+  group: "staffServices",
+  endpoint: "foreseeChange",
+}) {}
+
 class OfferChange extends UiHttpApi.CommandService<OfferChange>()("staff/OfferChange", {
   ...commands,
   group: "staffQuotes",
@@ -60,11 +69,11 @@ const QuoteButton = Action.make("QuoteChangeButton", QuotedChange, {
   backTo: (_, id) => StaffRoute.Quote.href({ params: { id } }),
 }).pipe(Component.provide(OfferChange.layer));
 
-const { choices: _, ...wanted } = StaffServiceChange.fields;
-const Input = Schema.Struct({ ...wanted, settings: Settings });
+const wanted = Struct.omit(DecidedChange.fields, ["choices", "dueOn"]);
+const Input = Schema.Struct({ ...wanted, dueOn: CalendarDate, settings: Settings });
 type Written = typeof Input.Encoded;
 
-const asked = ({ settings, ...change }: typeof Input.Type): StaffServiceChange => ({
+const asked = ({ settings, ...change }: typeof Input.Type): DecidedChange => ({
   ...change,
   choices: choicesOf(settings),
 });
@@ -101,6 +110,34 @@ const Quoted = Html.component({
     },
   },
 }).make({ init: () => null, update: ($) => $.model, parts: ({ queries: { paid, quote } }) => ({ paid, quote }) });
+
+/** What else comes of it, as soon as that is known. Why it is refused stands beside its price. */
+const ChangeEffects = Html.component({
+  name: "ChangeEffects",
+  props: Schema.Struct({ id: ServiceId, change: DecidedChange }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    found: {
+      query: ForeseeChange,
+      args: ({ props: { change, id } }) => ({ params: { id }, payload: change }),
+      debounce: "300 millis",
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { found } = h.queries;
+      return h.div
+        .attr("role", "status")
+        .children(AsyncResult.isSuccess(found) && Consequences(h, words, texts, found));
+    },
+  })
+  .pipe(Component.provide(ForeseeChange.layer));
 
 type Offer = StaffPlans["plans"][number];
 
@@ -182,6 +219,7 @@ export const ChangingPlan = Html.component({
           quantity,
           settings: settingsOf(now.options, now.choices),
           starts: "paid",
+          dueOn: addDays(words.today, usualDays),
         };
         /** Another plan, with as much of what was chosen as it has too. */
         const taking = (written: Written, { choices, cycle: term, options, product }: Offer): Written => ({
@@ -212,7 +250,7 @@ export const ChangingPlan = Html.component({
             const start = starts.value === "paid" && !isPayable ? "renewal" : starts.value;
             const change = pipe(
               Schema.decodeOption(Input)({ ...written, starts: start }),
-              Option.filter(() => !Equal.equals({ ...written, starts: initial.starts }, initial)),
+              Option.filter(() => !Equal.equals({ ...written, ...Struct.pick(initial, ["dueOn", "starts"]) }, initial)),
               Option.map(asked),
               Option.getOrNull,
             );
@@ -246,7 +284,8 @@ export const ChangingPlan = Html.component({
             ];
 
             return Quoted(h, {
-              props: { id, change, isPayable },
+              // Until when it is to be paid makes no difference to what it costs.
+              props: { id, change: change && Struct.omit(change, ["dueOn"]), isPayable },
               view: ({ paid, quote }) => {
                 const due = Option.getOrNull(Option.map(AsyncResult.value(paid), (paying) => paying.due));
                 const isBilled = start === "paid" && due !== null && due.amount > 0;
@@ -332,6 +371,9 @@ export const ChangingPlan = Html.component({
                               ),
                             ),
                       ),
+                      isBilled &&
+                        h.div.class("card").children(fields.day(fields.cell("dueOn"), { label: document.dueOn })),
+                      change !== null && ChangeEffects(h, { props: { id, change } }),
                       change !== null &&
                         h.div.class("row").children(
                           fields.submit(
@@ -344,7 +386,7 @@ export const ChangingPlan = Html.component({
                           isBilled &&
                             QuoteButton(h, {
                               props: {
-                                subject: { serviceId: id, ...Struct.omit(change, ["starts"]) },
+                                subject: { serviceId: id, ...Struct.omit(change, ["dueOn", "starts"]) },
                                 label: own.quote,
                               },
                             }),

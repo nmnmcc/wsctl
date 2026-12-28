@@ -161,6 +161,7 @@ export const support: StaffTexts["support"] = {
     addCopy: "アドレスを追加",
   },
   composer: {
+    ready: "定型文・記事",
     sendAndClose: "送信して終了",
     goesOut: (delay) => `${delay}後に送信`,
     draft: "下書き",
@@ -183,7 +184,8 @@ export const support: StaffTexts["support"] = {
     takeOverFrom: (name: string): string => `${name} の下書きを引き継ぐ`,
   },
   handover: {
-    mail: "通知",
+    mail: "メールで通知",
+    bell: "wsctl 内でのみ通知（メールなし）",
     unseen: "以後、このお問い合わせは開けません",
     presence: "在席状況",
     present: "オンライン",

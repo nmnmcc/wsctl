@@ -4,7 +4,7 @@ import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";
-import type { Ready } from "#components/Writing";
+import { peopleIn, type Ready } from "#components/Writing";
 import type { StaffSession } from "#domain/Access";
 import type { Language } from "#domain/Language";
 import { fieldPlaceholder, Placeholder } from "#domain/Placeholders";
@@ -118,6 +118,26 @@ export const thoseAt = <A extends Pick<ColleagueView, "departmentIds">>(
     ({ departmentIds }) =>
       Array.isReadonlyArrayEmpty(departmentIds) || Array.some(departmentIds, (id) => id === departmentId),
   );
+
+/**
+ * Those who can be named in a note of a ticket. Whoever takes care of it reads it wherever they belong, and of all others who
+ * do not see its department it is said that they do not.
+ */
+export const readersOf = (
+  { support: { ticket: own } }: StaffTexts,
+  colleagues: ReadonlyArray<ColleagueView>,
+  { assigneeId, departmentId }: { readonly assigneeId: string | null; readonly departmentId: string },
+  session: StaffSession | null,
+  /** How they would get to see it. */
+  way?: { readonly label: string; readonly href: string },
+): Ready => {
+  const there = thoseAt(colleagues, departmentId);
+  const readers = Array.filter(colleagues, (one) => one.id === assigneeId || Array.contains(there, one));
+  return peopleIn(own.mention, readers, session, {
+    others: Array.filter(Array.difference(colleagues, readers), ({ id }) => id !== session?.id),
+    ...(way === undefined ? {} : { way }),
+  });
+};
 
 /** Those who can take care of a ticket, as choices: first whoever asks, and then the others. */
 export const colleaguesIn = (

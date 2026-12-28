@@ -112,7 +112,8 @@ const invoicesOf = Effect.fnUntraced(function* (subjects: ReadonlyArray<DailyHis
   ];
   const invoices = yield* query.invoices.findMany({
     where: { id: { in: Array.getSomes(Array.map(found, ([, id]) => id)) }, status: "unpaid" },
-    columns: { ...ofInvoice.columns, dueOn: true, payable: true, paid: true, credit: true },
+    ...ofInvoice,
+    columns: { ...ofInvoice.columns, payable: true, paid: true, credit: true },
     with: { customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } } },
   });
   const known = HashMap.fromIterable(found);
@@ -126,10 +127,10 @@ type Owed = Option.Option.Value<ReturnType<Effect.Success<ReturnType<typeof invo
 /** What is to be paid for that, if there is an invoice. */
 const moneyOf = Option.match({
   onNone: () => ({ invoice: null, amount: null, dueOn: null }),
-  onSome: ({ customer, dueOn, id, number, status, ...held }: Owed) => ({
-    invoice: { id, number, status },
-    amount: { amount: Ledger.balanceOf(held), currency: customer.money },
-    dueOn,
+  onSome: ({ credit, customer, paid, payable, ...invoice }: Owed) => ({
+    invoice,
+    amount: { amount: Ledger.balanceOf({ credit, paid, payable }), currency: customer.money },
+    dueOn: invoice.dueOn,
   }),
 });
 

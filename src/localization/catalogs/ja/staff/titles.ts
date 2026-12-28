@@ -34,7 +34,7 @@ export const titles: StaffTexts["titles"] = {
   Users: "ユーザー",
   User: "ユーザー",
   Mailings: "一斉配信",
-  WriteMail: "メールの作成",
+  NewMail: "メールの作成",
   NewCampaign: "キャンペーンの作成",
   Campaign: "キャンペーンの詳細",
   NewFollowUp: "フォローアップメールの作成",

@@ -108,10 +108,10 @@ export const DomainActions = Html.component({
                 icon: "edit",
                 href: StaffRoute.EditDomain.href({ params }),
               },
-              visit.sees("WriteMail") && {
+              visit.sees("NewMail") && {
                 label: texts.customers.customer.write,
                 icon: "mail",
-                href: StaffRoute.WriteMail.href({ search: { domain: id } }),
+                href: StaffRoute.NewMail.href({ search: { domain: id } }),
               },
               visit.sees("Whois") && {
                 label: whois.record,

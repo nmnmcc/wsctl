@@ -6,7 +6,7 @@
  */
 import { Array, Record, Schema, Struct } from "effect";
 import { Component, UiSchema, type View } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import { Refused } from "#domain/Errors";
@@ -32,11 +32,18 @@ const Message = UiSchema.TaggedEnum({
     isTold: Schema.optionalKey(Schema.Boolean),
   },
   Cleared: {},
+  /** They want to do something with those that are chosen, however many rows stand before the bar. */
+  Went: {},
   Returned: {},
 });
 export const { Chose, Worked } = Message;
 
 const Place = Html.ref("Several", "div");
+
+const Bar = Html.ref("Bar", "div");
+
+/** The key that leads from any row to the bar. */
+export const barKey = ".";
 
 /** The bar has gone, and what had the focus in it. */
 const back = HtmlCommand.focus(Place, () => Message.Returned());
@@ -79,10 +86,15 @@ const Scope = Html.component({
         return isTold ? done : done.send(ToastProvider, told($.reads.words.messages.common.several.done));
       },
       Cleared: () => $.set({ chosen: [], refused: [] }).run(back),
+      Went: () => $.run(HtmlCommand.focus(Bar, () => Message.Returned())),
       Returned: () => $.model,
     }),
+  subscriptions: ({ model: { chosen } }) => [
+    Array.isReadonlyArrayNonEmpty(chosen) && HtmlSubscription.shortcuts([{ key: barKey, message: Message.Went() }]),
+  ],
   parts: (p, { chosen, refused }) => ({
     root: p.part("div", (b) => b.ref(Place).attr("tabindex", "-1")),
+    bar: p.part("div", (b) => b.ref(Bar).attr("tabindex", "-1")),
     chosen: Array.intersection(Array.map(p.props.shown, Struct.get("id")), chosen),
     refused: Array.flatMap(p.props.shown, ({ id, name }) =>
       Array.map(
@@ -125,11 +137,11 @@ export const Several = <
       shown: Array.map(rows, (row) => ({ id: row.id, name: name(row) })),
       isOpen: actions !== false && Array.isReadonlyArrayNonEmpty(rows),
     },
-    view: ({ all, chosen, clear, refused, root }) => {
+    view: ({ all, bar, chosen, clear, refused, root }) => {
       const isOpen = Array.isReadonlyArrayNonEmpty(chosen);
       return root(h.div.class("several")).children(
         ...children,
-        h.div
+        bar(h.div)
           .key("several")
           .class(isOpen && "chosen")
           .attrs({ role: isOpen ? "group" : undefined, "aria-label": isOpen ? own.deed : undefined })

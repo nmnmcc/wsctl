@@ -29,7 +29,9 @@ import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DisputeNotice } from "./Disputed.ts";
 import { PaymentNote } from "./PaymentNote.ts";
+import { PaymentState } from "./PaymentState.ts";
 import { RefundForm } from "./RefundForm.ts";
 import { StrikePayment } from "./StrikePayment.ts";
 import { TransactionForm } from "./TransactionForm.ts";
@@ -83,7 +85,7 @@ export const Transaction = Html.component({
       const back = StaffRoute.Transaction.href({ params });
 
       return LoadedPage(h, words, h.queries.transaction, (transaction) => {
-        const { admin, amount, arrival, credit, customer, fee, gateway, id, invoices, kind, method, note } =
+        const { admin, amount, arrival, credit, customer, dispute, fee, gateway, id, invoices, kind, method, note } =
           transaction;
         const { paidOn, reference, refundable, related, settlement, startedBy, taken } = transaction;
         const { currency } = amount;
@@ -165,9 +167,9 @@ export const Transaction = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
-                  state: transaction.isStruck
-                    ? Status(h, "quiet", own.struck)
-                    : kind === "payment" && Status(h, "good", own.arrived),
+                  state:
+                    PaymentState(h, words, texts, transaction) ??
+                    (kind === "payment" && Status(h, "good", own.arrived)),
                   actions: [
                     refunds.length === 1 &&
                       refund !== undefined &&
@@ -189,7 +191,7 @@ export const Transaction = Html.component({
                         href: addressIn(visit.site, addresses.staffDocuments.receipt({ params: { id } })),
                       }).attrs({ rel: "external", download: "" }),
                   ],
-                  notices: [Sticking(h, customer.id)],
+                  notices: [Sticking(h, customer.id), dispute !== null && DisputeNotice(h, h.reads, dispute)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [
@@ -269,7 +271,7 @@ export const Transaction = Html.component({
                           columns: [
                             { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
                             { name: document.description, cell: ({ contents }) => contentsText(words, contents) },
-                            { name: texts.sales.state, cell: ({ status }) => InvoiceBadge(h, words, status) },
+                            { name: texts.sales.state, cell: (invoice) => InvoiceBadge(h, words, invoice) },
                             {
                               name: document.amount,
                               isNumber: true,
@@ -323,7 +325,7 @@ export const Transaction = Html.component({
                       })
                     : isRefunding
                       ? RefundForm(h, {
-                          props: { id, gateway, refundable, currency, invoiceId: null, isPaid: false, back },
+                          props: { id, gateway, refundable, currency, invoiceId: null, isPaid: false, dispute, back },
                           onEmit: { Sent: () => Message.Refunded() },
                         })
                       : null,

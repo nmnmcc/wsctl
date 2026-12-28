@@ -33,7 +33,7 @@ export const titles = {
   Users: "People",
   User: "Person",
   Mailings: "Mailings",
-  WriteMail: "New email",
+  NewMail: "New email",
   NewCampaign: "New campaign",
   Campaign: "Campaign",
   NewFollowUp: "New follow-up",

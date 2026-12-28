@@ -59,4 +59,11 @@ export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refus
 export const refused = (detail: string, cause?: FailureCause) =>
   Effect.fail(new ModuleError({ reason: "Refused", detail, ...(cause === undefined ? {} : { cause }) }));
 export const unreachable = (detail: string) => Effect.fail(new ModuleError({ reason: "Unreachable", detail }));
+/**
+ * What answered is the right system, but it says something else than its documentation does. So it is its version that
+ * staff have to look at, and not its address.
+ */
+export const undocumented = unreachable(
+  "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.",
+);
 export const unsupported = (detail: string) => Effect.fail(new ModuleError({ reason: "Unsupported", detail }));

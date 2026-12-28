@@ -201,8 +201,9 @@ const customization = (
 const fields =
   <S extends Schema.Constraint>(schema: S) =>
   ({ text }: Http.Answer): Effect.Effect<S["Type"], Failure.ModuleError, S["DecodingServices"]> =>
-    Schema.decodeEffect(Schema.fromURLSearchParams(schema))(new URLSearchParams(String.trim(text))).pipe(
-      Effect.mapError(() => new Failure.ModuleError({ reason: "Unreachable", detail: "The answer makes no sense." })),
+    Effect.catch(
+      Schema.decodeEffect(Schema.fromURLSearchParams(schema))(new URLSearchParams(String.trim(text))),
+      () => Failure.undocumented,
     );
 
 /** An error has a number. In a list, the same word can be the name of a mailbox or of a forward. */

@@ -37,7 +37,7 @@ import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
 import { requireProvider } from "./plugins/Registry.ts";
-import { bankAccountOf, ofCustomer, ofInvoice } from "./Reference.ts";
+import { bankAccountOf, disputeAmong, invoiceName, ofCustomer, ofDispute, ofInvoice } from "./Reference.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
   Option.match(made, {
@@ -229,9 +229,9 @@ export const correct = Effect.fn("Transactions.correct")(
 
 /** Whether an invoice is paid, and else on which day it is charged by itself, if it is. */
 const standingOf = Effect.fnUntraced(function* (id: InvoiceId) {
-  const { number, status } = yield* Ledger.invoiceOf(id);
+  const invoice = yield* Ledger.invoiceOf(id);
   const charge = Array.findFirst(yield* Ahead.stepsOf(id), ({ step }) => step === "charge");
-  return { invoice: { id, number, status }, isPaid: status === "paid", charge };
+  return { invoice: invoiceName(invoice), isPaid: invoice.status === "paid", charge };
 });
 
 /** What it would bring with it that something is done with the money of a customer for some invoices, and what that answers. */
@@ -308,6 +308,10 @@ type Columns = Pick<
 const cameIn = ({ amount, strikeOf }: Pick<Columns, "amount" | "strikeOf">) =>
   sql`(${amount} > 0) = (${strikeOf} is null)`;
 
+/** How much of a payment went back to whoever paid it. */
+const returnedOf = (refunds: ReadonlyArray<Pick<Ledger.Transaction, "amount">>) =>
+  Amount.negate(Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
+
 /** The condition that a filter makes. */
 const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;
@@ -354,6 +358,14 @@ const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
     );
 });
 
+/** The IDs of the payments that match, for a query about something else of them. */
+export const thoseThatMatch = Effect.fn("Transactions.thoseThatMatch")(function* (filter: TransactionSumsFilter) {
+  const { read } = yield* Database;
+  const { transactions } = tables;
+  const where = yield* meant(filter);
+  return read.select({ id: transactions.id }).from(transactions).where(where(transactions));
+});
+
 /** What the money comes to that a filter means, for each currency by itself. */
 export const sums = Effect.fn("Transactions.sums")(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;
@@ -386,18 +398,20 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
   const where = yield* meant(filter);
   const found = yield* read.query.transactions.findMany({
     where: { id: after(before), RAW: (transaction) => given(where(transaction)) },
-    with: { customer: ofCustomer, ...ofInvoices },
+    with: { customer: ofCustomer, ...ofInvoices, refunds: { columns: { amount: true } }, disputes: ofDispute },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ allocations, amount, customer: { money: currency, ...customer }, fee, ...transaction }) => ({
+    Array.map(found, ({ allocations, amount, customer, disputes, fee, refunds, ...transaction }) => ({
       ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck"]),
       kind: kindOf({ ...transaction, amount }),
-      amount: { amount, currency },
-      fee: { amount: fee, currency },
+      amount: { amount, currency: customer.money },
+      returned: { amount: returnedOf(refunds), currency: customer.money },
+      fee: { amount: fee, currency: customer.money },
+      dispute: disputeAmong(disputes, customer.money),
       invoices: Array.map(allocations, Struct.get("invoice")),
-      customer,
+      customer: Struct.pick(customer, ["id", "name"]),
     })) satisfies ReadonlyArray<TransactionEntry>,
   );
 });
@@ -424,7 +438,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
         },
         credit: { columns: { amount: true } },
         allocations: {
-          with: { invoice: { columns: { ...ofInvoice.columns, paid: true, credit: true } } },
+          with: { invoice: { ...ofInvoice, columns: { ...ofInvoice.columns, paid: true, credit: true } } },
           orderBy: { invoiceId: "asc" },
         },
         refunds: Ledger.withShares.refunds,
@@ -434,6 +448,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
         restores: true,
         restored: true,
         takenIn: true,
+        disputes: ofDispute,
       },
     }),
   );
@@ -460,7 +475,9 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     ]),
     kind,
     amount: { amount, currency },
+    returned: { amount: returnedOf(refunds), currency },
     fee: { amount: fee, currency },
+    dispute: disputeAmong(found.disputes, currency),
     customer,
     admin: admin?.name ?? null,
     isEditable: found.adminId !== null && (yield* read.$count(tables.booksHanded, asHanded(id))) === 0,
@@ -468,7 +485,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     credit: credited,
     refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
     invoices: Array.map(allocations, ({ amount: part, invoice }) => ({
-      ...Struct.pick(invoice, ["id", "number", "status"]),
+      ...Struct.omit(invoice, ["credit", "paid"]),
       contents: Option.getOrElse(Record.get(contents, invoice.id), Array.empty),
       amount: part,
       refundable:

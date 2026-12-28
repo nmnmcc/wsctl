@@ -18,6 +18,7 @@ import { InvoiceName } from "#domain/Reference";
 import { DueDayMove, type Movable } from "#domain/Renewals";
 
 import { commands, queries } from "../../Client.ts";
+import { Consequences } from "../../Consequences.ts";
 import { serviceTitle } from "../../Links.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -38,6 +39,13 @@ class MoveDueDays extends UiHttpApi.CommandService<MoveDueDays>()("staff/MoveDue
   ...commands,
   group: "staffServices",
   endpoint: "moveDueDays",
+}) {}
+
+/** What it brings with it, such as the invoice of a change that waits and is withdrawn for it. */
+class ForeseeDueDays extends UiHttpApi.QueryService<ForeseeDueDays>()("staff/ForeseeDueDays", {
+  ...queries,
+  group: "staffServices",
+  endpoint: "foreseeDueDays",
 }) {}
 
 const DayForm = Form.about("DayForm", ServiceId, {
@@ -78,6 +86,34 @@ const Quoted = Html.component({
     },
   },
 }).make({ init: () => null, update: ($) => $.model, parts: ({ queries: { quote } }) => quote });
+
+/** What else comes of it, as soon as that is known. Why it is refused stands beside its price. */
+const MoveEffects = Html.component({
+  name: "MoveEffects",
+  props: Schema.Struct({ id: ServiceId, move: DueDayMove }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    found: {
+      query: ForeseeDueDays,
+      args: ({ props: { id, move } }) => ({ params: { id }, payload: move }),
+      debounce: "300 millis",
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { found } = h.queries;
+      return h.div
+        .attr("role", "status")
+        .children(AsyncResult.isSuccess(found) && Consequences(h, words, texts, found));
+    },
+  })
+  .pipe(Component.provide(ForeseeDueDays.layer));
 
 const Events = UiSchema.TaggedEnum({ Done: { invoice: Schema.NullOr(InvoiceName) } });
 
@@ -261,6 +297,17 @@ export const MovingDueDay = Html.component({
                             ),
                           ),
                         ),
+                      wanted !== null &&
+                        MoveEffects(h, {
+                          props: {
+                            id,
+                            move: {
+                              day: wanted,
+                              isBilled,
+                              others: Array.map(Array.drop(chosen, 1), (other) => other.id),
+                            },
+                          },
+                        }),
                       fields.submit(
                         Option.match(
                           Option.filter(known, ({ due }) => isBilled && due.amount > 0),

@@ -14,9 +14,8 @@ import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Status, Breaking } from "#components/Show";
-import { ServiceBadge } from "#components/Status";
+import { lateText } from "#components/Status";
 import { Words } from "#components/Words";
-import { daysUntil } from "#domain/CalendarDate";
 import { Cycle } from "#domain/Cycle";
 import { ServiceState, type StaffServiceEntry, StaffServiceFilter } from "#domain/Services";
 import { addressIn } from "#domain/Site";
@@ -28,7 +27,7 @@ import { CustomerLink, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
-import { stateViews } from "../../States.ts";
+import { SetupBadge, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { HoldingsActions } from "./ManyHoldings.ts";
@@ -215,15 +214,9 @@ export const Services = Html.component({
                       {
                         name: own.state,
                         cell: (row, { hasFailed, overdueSince, status }) =>
-                          hasFailed
-                            ? Status(row, "bad", states.failed)
-                            : status === "active" && overdueSince !== null
-                              ? Status(
-                                  row,
-                                  "bad",
-                                  texts.customers.list.late(words.format.count(daysUntil(overdueSince, words.today))),
-                                )
-                              : ServiceBadge(row, words, status),
+                          status === "active" && overdueSince !== null
+                            ? Status(row, "bad", lateText(words, overdueSince))
+                            : SetupBadge(row, words, texts, { hasFailed, status }),
                       },
                       { name: titles.Server, cell: (_, { server }) => server?.name ?? null },
                       {

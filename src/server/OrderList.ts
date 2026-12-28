@@ -19,6 +19,7 @@ import * as tables from "./database/schema/index.ts";
 import { isFrom, matching, searchable } from "./database/Search.ts";
 import { contentsIn, placerOf } from "./Orders.ts";
 import { paidAs, stateNow } from "./OrderStates.ts";
+import { invoiceName } from "./Reference.ts";
 
 const { admins, currencies, customers, domains, invoices, orderLabels, orders, services, users } = tables;
 
@@ -139,7 +140,7 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
       currency: { code: currencies.code, decimals: currencies.decimals },
       customer: { id: customers.id, name: customers.name },
       ownerId: customers.ownerId,
-      invoice: { id: invoices.id, number: invoices.number, status: invoices.status },
+      invoice: Struct.pick(invoices, ["id", "number", "status", "dueOn", "hold"]),
       gateway: invoices.gateway,
       label: { id: orderLabels.id, name: orderLabels.name, status: orderLabels.status },
       admin: { name: admins.name },
@@ -159,17 +160,21 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
   const { entries, next } = sequence.partOf(found);
   const inside = yield* contentsIn(Array.map(entries, Struct.get("id")));
   return {
-    entries: Array.map(entries, ({ admin, currency, customer, ownerId, total, user, ...order }): StaffOrderEntry => {
-      const { about, contents } = HashMap.getUnsafe(inside, order.id);
-      return {
-        ...order,
-        customer,
-        total: { amount: total, currency },
-        placedBy: placerOf(admin, user, ownerId),
-        about,
-        contents,
-      };
-    }),
+    entries: Array.map(
+      entries,
+      ({ admin, currency, customer, invoice, ownerId, total, user, ...order }): StaffOrderEntry => {
+        const { about, contents } = HashMap.getUnsafe(inside, order.id);
+        return {
+          ...order,
+          invoice: invoice && invoiceName(invoice),
+          customer,
+          total: { amount: total, currency },
+          placedBy: placerOf(admin, user, ownerId),
+          about,
+          contents,
+        };
+      },
+    ),
     next,
   };
 });

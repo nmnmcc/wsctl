@@ -95,7 +95,7 @@ layer(World.layer, { buildPerTest: true })("Changes and cancellations", (test) =
       assert(invoice !== undefined);
       yield* change(eve, "renewal", { productId: big });
       assert.deepStrictEqual(yield* shown({ state: "open" }), [
-        "Bob Change unpaid 2025-01-15",
+        "Bob Change unpaid 2025-01-29",
         "Ada Cancellation scheduled 2025-02-15",
         "Eve Change scheduled 2025-02-15",
       ]);

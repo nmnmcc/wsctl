@@ -151,7 +151,7 @@ export const CustomerActions = Html.component({
             success: access.resetSent,
           },
         page({
-          href: StaffRoute.WriteMail.href({ search }),
+          href: StaffRoute.NewMail.href({ search }),
           label: own.write,
           icon: "mail",
           group: support,

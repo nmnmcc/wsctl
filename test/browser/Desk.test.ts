@@ -1,10 +1,11 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
-import type { BrowserContext, Locator, Request, Route } from "playwright-core";
+import type { BrowserContext, Locator, Request } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Refused } from "#domain/Errors";
 import { CustomerId, DepartmentId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
 
@@ -15,6 +16,7 @@ import {
   browsers,
   cutOff,
   entryIn,
+  holding,
   listenTo,
   narrow,
   obstacles,
@@ -31,28 +33,33 @@ import { at, Office, firstOf, look, looks, send, boxOf, services } from "./walk.
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
-/** Somebody without an account writes, whom staff have on the telephone. */
-const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject: string, email: string) {
-  const [desk] = yield* asked(() => office.request.get(at("/api/staff/departments"))).pipe(
+const firstDepartment = (office: BrowserContext) =>
+  asked(() => office.request.get(at("/api/staff/departments"))).pipe(
     Effect.flatMap((found) => asked(() => found.json())),
     Effect.flatMap(Schema.decodeUnknownEffect(Departments)),
+    Effect.map(([{ id }]) => id),
   );
-  yield* asked(() =>
-    office.request.post(at("/api/staff/tickets"), {
-      headers: { "sec-fetch-site": "same-origin" },
-      multipart: {
-        input: `{
-          "departmentId": "${desk.id}",
-          "subject": "${subject}",
-          "message": "The password is sesame, and the PIN is 4711.",
-          "name": "Bo",
-          "email": "${email}",
-          "language": "en",
-          "priority": "medium",
-          "answers": {}
-        }`,
-      },
-    }),
+
+/** Writes a ticket, or into one, as the forms do. */
+const post = (who: BrowserContext, to: string, input: string) =>
+  asked(() => who.request.post(at(to), { headers: { "sec-fetch-site": "same-origin" }, multipart: { input } }));
+
+/** Somebody without an account writes, whom staff have on the telephone. */
+const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject: string, email: string) {
+  const departmentId = yield* firstDepartment(office);
+  yield* post(
+    office,
+    "/api/staff/tickets",
+    `{
+      "departmentId": "${departmentId}",
+      "subject": "${subject}",
+      "message": "The password is sesame, and the PIN is 4711.",
+      "name": "Bo",
+      "email": "${email}",
+      "language": "en",
+      "priority": "medium",
+      "answers": {}
+    }`,
   );
 });
 
@@ -244,7 +251,7 @@ layer(services, {
       // What somebody has begun there is not what this is about.
       yield* asked(() => write.getByRole("radio", { name: "Reply" }).click());
       yield* asked(() => field.fill(""));
-      yield* press("Canned replies");
+      yield* press("Replies and articles");
       yield* asked(() => page.keyboard.type("umlaut"));
       yield* asked(() => dialog.getByRole("heading", { name: "Domains with umlauts" }).waitFor());
       assert.deepStrictEqual(yield* asked(() => dialog.locator("mark").allTextContents()), [
@@ -261,13 +268,20 @@ layer(services, {
       assert.match(answer, /^Guten Tag Lena Schmidt,\n\nja, töchter\.de kann .* derselbe\.Bye$/);
 
       // What is found stands in the list, and the keys go through it.
-      yield* press("Help articles");
+      yield* press("Replies and articles");
       yield* asked(() => search.fill("Domain"));
-      const second = dialog.getByRole("option").nth(1);
-      yield* asked(() => second.waitFor());
+      const article = dialog.getByRole("group", { name: "Help articles" }).getByRole("option").first();
+      yield* asked(() => article.waitFor());
       yield* settled(page);
-      const name = yield* asked(() => second.locator(".palette-name").textContent());
-      yield* asked(() => search.press("ArrowDown"));
+      const name = yield* asked(() => article.locator(".palette-name").textContent());
+      const before = yield* asked(() =>
+        dialog.getByRole("group", { name: "Canned replies" }).getByRole("option").count(),
+      );
+      yield* Effect.replicateEffect(
+        asked(() => search.press("ArrowDown")),
+        before,
+        { discard: true },
+      );
       yield* asked(() => dialog.getByRole("heading", { name: name ?? "" }).waitFor());
       yield* asked(() => dialog.getByRole("button", { name: "Insert" }).click());
       yield* asked(() => dialog.waitFor({ state: "detached" }));
@@ -275,7 +289,7 @@ layer(services, {
       assert.isTrue(String.startsWith(`${answer}[${name ?? ""}](`)(linked), linked);
 
       // Escape leaves the text as it is, and Enter does not send it where nothing is found.
-      yield* press("Help articles");
+      yield* press("Replies and articles");
       yield* asked(() => search.fill("zzzz"));
       yield* asked(() => dialog.getByText("Nothing found").waitFor());
       yield* asked(() => page.keyboard.press("Enter"));
@@ -678,7 +692,7 @@ layer(services, {
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
 
-      // The key of a page goes before what the same key does elsewhere, and says nothing while somebody types.
+      // One key alone does something on the page.
       yield* press("p");
       yield* asked(() => page.locator("main .head").getByText("Pinned").waitFor());
       yield* press("m");
@@ -910,6 +924,45 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("do with a ticket beside a list what they do on its own page, by the same keys", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subject = "Beside the list";
+      yield* writeTicket(office, subject, "bo@beside.example");
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize({ width: 1440, height: 900 }));
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?status=any&search=${encodeURIComponent(subject)}`), { waitUntil: "networkidle" }),
+      );
+      const entry = page.locator(".pane-entry");
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      yield* asked(() => entry.getByRole("heading", { name: subject }).waitFor());
+      // A short message leaves the button in sight that sends the answer.
+      assert.isTrue(yield* isInSight(entry.getByRole("button", { name: "Send", exact: true })));
+
+      yield* press("p");
+      yield* asked(() => page.locator(".pane-list").getByText("Pinned").waitFor());
+      yield* press("w");
+      const menu = entry.locator("header").getByRole("button", { name: "More" });
+      yield* asked(() => menu.click());
+      yield* asked(() => entryIn(page, "Stop watching").waitFor());
+      yield* press("Escape");
+      yield* asked(() => entry.getByRole("button", { name: "Close ticket" }).click());
+      yield* asked(() => entry.getByRole("button", { name: "Reopen" }).click());
+      yield* asked(() => entry.getByRole("link", { name: "Hand over" }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByRole("heading", { name: "Hand over ticket" }).waitFor());
+
+      // Whoever is named there and will not read it is told of before.
+      const note = front.getByRole("textbox", { name: "Internal note" });
+      yield* asked(() => front.getByRole("combobox", { name: "Department" }).selectOption({ label: "Billing" }));
+      yield* asked(() => note.fill("@Grace Hopper, is this yours?"));
+      yield* asked(() => front.getByText("Grace Hopper has no access here and is not notified").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("black out what they select in a ticket, and work on some tickets at once until they delete them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -920,13 +973,38 @@ layer(services, {
 
       const page = yield* opened(office);
       const problems = listenTo(page);
+      // What is to go was most likely written by whoever asked, and not by the last who wrote.
+      const { url } = yield* Installation;
+      const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", lena);
+      const departmentId = yield* firstDepartment(office);
+      yield* post(
+        customer,
+        "/api/tickets",
+        `{
+          "departmentId": "${departmentId}",
+          "subject": "Locked out",
+          "message": "My password is swordfish.",
+          "priority": "medium",
+          "serviceId": null,
+          "answers": {}
+        }`,
+      );
+      const { id } = yield* firstOf(office, "tickets?search=Locked");
+      yield* post(office, `/api/staff/tickets/${id}/replies`, '{ "message": "Please choose another one." }');
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Black out words" }).click());
+      const front = page.locator("dialog[open]");
+      const text = front.getByRole("textbox", { name: "Text" });
+      yield* asked(() => text.waitFor());
+      assert.include(yield* asked(() => text.inputValue()), "swordfish");
+
       const list = at("/admin/tickets?status=any&as=table&search=offer");
       yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "First offer" }).first().click());
       yield* asked(() => page.getByRole("button", { name: /^More/ }).first().click());
       yield* asked(() => page.getByRole("link", { name: "Black out words" }).click());
-      const front = page.locator("dialog[open]");
-      const text = front.getByRole("textbox", { name: "Text" });
       const select = Effect.fnUntraced(function* (words: string) {
         const start = yield* Effect.fromOption(String.indexOf(words)(yield* asked(() => text.inputValue())));
         const range = [start, start + words.length] as const;
@@ -1141,6 +1219,12 @@ layer(services, {
       assert.isTrue(yield* asked(() => everyone.and(page.locator(":indeterminate")).isVisible()));
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      // However many rows are left, one key leads to what can be done with them.
+      yield* asked(() => rows.nth(1).focus());
+      yield* press(".");
+      yield* press("Tab");
+      assert.isTrue(yield* asked(() => bar.evaluate((all) => all.contains(document.activeElement))));
       yield* asked(() => rows.nth(1).focus());
       yield* press("x");
       yield* asked(() => bar.waitFor({ state: "detached" }));
@@ -1284,6 +1368,13 @@ layer(services, {
       yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Stop waiting" }).click());
       yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor({ state: "detached" }));
+
+      // Its own page has the same for one alone.
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Send reminder" }).click());
+      yield* asked(() => effects.first().getByText("Emails").waitFor());
+      yield* asked(() => inFront.getByRole("button", { name: "Send 1 email" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("Sent", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -1405,6 +1496,53 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("do what staff asked for once they are at the next ticket, and lead them back if it was not done", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subjects = ["A draught by day", "A draught by night"] as const;
+      yield* Effect.forEach(subjects, (subject) => writeTicket(office, subject, "bo@draught.example"));
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const entry = page.locator(".pane-entry");
+      const shows = (name: string) => asked(() => entry.getByRole("heading", { name, exact: true }).waitFor());
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const priority = entry.getByRole("combobox", { name: "Priority" });
+      const held = yield* holding(page, (request) => request.method() === "PATCH");
+      const file = (label: string) => held(asked(() => priority.selectOption({ label })));
+
+      yield* asked(() => page.goto(at("/admin/tickets?status=any&search=draught"), { waitUntil: "networkidle" }));
+      yield* shows(subjects[1]);
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      /** Whether the browser would close the window without a question. */
+      const closes = asked(() =>
+        page.evaluate(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true }))),
+      );
+      assert.isTrue(yield* closes);
+      const filed = yield* file("High");
+      yield* press("j");
+      yield* shows(subjects[0]);
+      assert.isFalse(yield* closes);
+      yield* asked(() => filed.continue());
+      const rows = page.locator(".pane-list tbody tr");
+      yield* asked(() => rows.filter({ hasText: subjects[1] }).getByText("High priority").waitFor());
+      assert.isTrue(yield* closes);
+      yield* shows(subjects[0]);
+      assert.deepStrictEqual(problems, []);
+
+      const late = yield* file("Low");
+      yield* press("k");
+      yield* shows(subjects[1]);
+      const refusal = yield* Schema.encodeEffect(Refused)(new Refused({ rule: "ticket_changed" }));
+      yield* asked(() => late.fulfill({ status: 409, json: refusal }));
+      yield* asked(() => page.getByText("Not saved: Ticket changed or answered in the meantime").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Show", exact: true }).click());
+      yield* shows(subjects[0]);
+      const shown = asked(() => priority.evaluate((field) => (field instanceof HTMLSelectElement ? field.value : "")));
+      assert.strictEqual(yield* shown, "medium");
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff go on to the next order while the server is still at the one before, and take that back", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -1415,16 +1553,7 @@ layer(services, {
       const shows = (name: string) => asked(() => pane.getByRole("heading", { name, exact: true }).waitFor());
       const told = (name: string) => asked(() => page.getByText(`${name} accepted`, { exact: true }).waitFor());
       const press = (key: string) => asked(() => page.keyboard.press(key));
-      const requests = Array.empty<Route>();
-      yield* asked(() => page.route(/\/(?:acceptance|reopening)$/u, (route) => void requests.push(route)));
-      /** What comes of this waits for its answer until the test lets it go on. */
-      const held = Effect.fnUntraced(function* (begins: Effect.Effect<void>) {
-        const before = requests.length;
-        yield* begins;
-        return yield* Effect.suspend(() => Effect.fromOption(Array.get(requests, before))).pipe(
-          Effect.retry(Schedule.spaced("50 millis")),
-        );
-      });
+      const held = yield* holding(page, (request) => /\/(?:acceptance|reopening)$/u.test(request.url()));
 
       yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
       yield* asked(() => page.waitForURL(/[?&]open=/u));
@@ -1989,7 +2118,7 @@ layer(services, {
   it.effect("name a colleague in a note, and read who hears of it", () =>
     Effect.gen(function* () {
       const office = yield* Office;
-      const { id } = yield* firstOf(office, "tickets?status=pending");
+      const { id } = yield* firstOf(office, "tickets?search=Umlaute");
       const page = yield* opened(office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
@@ -2229,9 +2358,11 @@ layer(services, {
       assert.strictEqual(yield* asked(() => form.getByLabel("Day", { exact: true }).inputValue()), "2099-12-31");
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => form.waitFor({ state: "detached" }));
-      yield* asked(() => page.locator("main").getByRole("button", { name: "Keep service" }).click());
-      const doubt = page.getByRole("alertdialog");
-      yield* asked(() => doubt.getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Keep service" }).click());
+      // Whoever has read that it ends reads that it does not.
+      yield* asked(() => form.getByRole("checkbox", { name: "Notify the customer by email", checked: true }).waitFor());
+      yield* asked(() => form.getByText("lena@example.com").waitFor());
+      yield* asked(() => form.getByRole("button", { name: "Keep service" }).click());
       yield* asked(() => page.getByRole("heading", { name: "Ends on 31 Dec 2099" }).waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -2521,8 +2652,8 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
-      yield* asked(() => page.locator("main article").getByRole("button", { name: "Keep service" }).click());
-      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.locator("main article").getByRole("link", { name: "Keep service" }).click());
+      yield* asked(() => page.getByRole("dialog").getByRole("button", { name: "Keep service" }).click());
       yield* asked(() => page.locator("main article .head").getByText("Withdrawn").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: /^Cancellations/u }).click());
@@ -2674,7 +2805,7 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at(`/admin/services/${id}`), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByText("Setup failed").waitFor());
+      yield* asked(() => page.locator(".head").getByText("Setup failed").waitFor());
       yield* asked(() =>
         page
           .getByText(/already has an account named/u)
@@ -2707,7 +2838,7 @@ layer(services, {
       const questions = questionsFor(page, "/staff/failures");
       yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
       yield* asked(() => page.waitForURL(`**/admin/services/${id}`));
-      yield* asked(() => page.getByText("Setup failed").waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".head").getByText("Setup failed").waitFor({ state: "detached" }));
       yield* asked(() => page.getByRole("main").getByText("Active", { exact: true }).first().waitFor());
       assert.deepStrictEqual(questions, [], "what was given up is gone once it is tried again");
       assert.deepStrictEqual(problems, []);

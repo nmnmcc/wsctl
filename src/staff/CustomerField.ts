@@ -8,8 +8,8 @@ import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Lookup, type Offer } from "#components/Lookup";
 import { type Wording, Words } from "#components/Words";
-import type { CustomerCard } from "#domain/Accounts";
-import { CustomerId } from "#domain/Ids";
+import type { CustomerCard, FoundCustomer } from "#domain/Accounts";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
@@ -65,19 +65,28 @@ const CustomerCards = Html.component({
   parts: (p) => ({ card: p.queries.card, found: p.queries.found }),
 });
 
+/** The invoice by whose number somebody was found. The page goes on from it. */
+const invoiceOf = (found: AsyncResult.AsyncResult<ReadonlyArray<FoundCustomer>, unknown>, chosen: string) =>
+  pipe(
+    Option.getOrElse(AsyncResult.value(found), Array.empty<FoundCustomer>),
+    Array.findFirst(({ id }) => id === chosen),
+    Option.flatMapNullishOr(({ invoice }) => invoice?.id),
+    Option.getOrNull,
+  );
+
 /** Whoever gives something to another customer, who has to have the same currency. */
 type Giver = Pick<CustomerCard, "currency" | "id">;
 
 /** Who cannot take what is given stands there all the same, with the currency if it is another one. */
 const offerOf =
   (giver: Giver | undefined) =>
-  ({ company, currency, email, id, name }: CustomerCard): Offer => {
+  ({ company, currency, email, id, invoice, name }: CustomerCard & Partial<FoundCustomer>): Offer => {
     const isForeign = giver !== undefined && currency.code !== giver.currency.code;
     return {
       value: id,
       label: name,
       detail: pipe(
-        [company, email, isForeign ? currency.code : ""],
+        [invoice?.number ?? "", company, email, isForeign ? currency.code : ""],
         Array.filter(String.isNonEmpty),
         Array.join(" · "),
       ),
@@ -95,7 +104,7 @@ const offering = (
     found,
   }: {
     readonly card: AsyncResult.AsyncResult<CustomerCard, unknown>;
-    readonly found: AsyncResult.AsyncResult<ReadonlyArray<CustomerCard>, unknown>;
+    readonly found: AsyncResult.AsyncResult<ReadonlyArray<FoundCustomer>, unknown>;
   },
   giver?: Giver,
 ) => {
@@ -104,7 +113,7 @@ const offering = (
     found: Array.map(
       search === ""
         ? Option.toArray(AsyncResult.value(card))
-        : Option.getOrElse(AsyncResult.value(found), Array.empty<CustomerCard>),
+        : Option.getOrElse(AsyncResult.value(found), Array.empty<FoundCustomer>),
       offerOf(giver),
     ),
     empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
@@ -118,17 +127,20 @@ export const WhichCustomer = Html.component({
   name: "WhichCustomer",
   props: Schema.Struct({ chosen: Schema.optionalKey(CustomerId) }),
   model: Schema.Struct({ search: Schema.String }),
-  message: UiSchema.TaggedEnum({ Typed: { text: Schema.String }, Picked: { value: Schema.String } }),
-  events: UiSchema.TaggedEnum({ Picked: { id: CustomerId } }),
+  message: UiSchema.TaggedEnum({
+    Typed: { text: Schema.String },
+    Picked: { value: Schema.String, invoice: Schema.NullOr(InvoiceId) },
+  }),
+  events: UiSchema.TaggedEnum({ Picked: { id: CustomerId, invoice: Schema.NullOr(InvoiceId) } }),
   reads: { words: Words, texts: Texts },
 }).make({
   init: () => ({ search: "" }),
   update: {
     Typed: (_, { text }) => ({ search: String.trim(text) }),
-    Picked: ($, { value }) =>
+    Picked: ($, { invoice, value }) =>
       Option.match(decode(value), {
         onNone: () => $.model,
-        onSome: (id) => $.set({ search: "" }).emit({ _tag: "Picked", id }),
+        onSome: (id) => $.set({ search: "" }).emit({ _tag: "Picked", id, invoice }),
       }),
   },
   view: (h, { search }) => {
@@ -152,7 +164,7 @@ export const WhichCustomer = Html.component({
           },
           onEmit: {
             Typed: ({ text }) => ({ _tag: "Typed", text }),
-            Picked: ({ value }) => ({ _tag: "Picked", value }),
+            Picked: ({ value }) => ({ _tag: "Picked", value, invoice: invoiceOf(cards.found, value) }),
           },
         });
       },

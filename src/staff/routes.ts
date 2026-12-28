@@ -378,7 +378,7 @@ export const StaffRoute = Route.union({
     },
   }),
   /** A mail to one customer, to that of a record which the mail is about, or to some at once. */
-  WriteMail: Route.make("/admin/mailing/write", {
+  NewMail: Route.make("/admin/mailing/write", {
     search: {
       customer: Schema.optionalKey(CustomerId),
       service: Schema.optionalKey(ServiceId),
@@ -440,7 +440,18 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "server", "reading", "limit"]),
+        Schema.Literals([
+          "fields",
+          "handover",
+          "suspend",
+          "password",
+          "end",
+          "keep",
+          "hand",
+          "server",
+          "reading",
+          "limit",
+        ]),
       ),
     },
   }),
@@ -467,7 +478,13 @@ export const StaffRoute = Route.union({
   }),
   ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId }, search: PlannedBefore.fields }),
   Changes: Route.make("/admin/changes", {
-    search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
+    search: {
+      ...TransitionFilter.fields,
+      open: Schema.optionalKey(TransitionId),
+      /** The form in front of the one that is open. */
+      form: Schema.optionalKey(Schema.Literal("keep")),
+      saving,
+    },
   }),
   Domains: Route.make("/admin/domains", {
     search: { ...StaffDomainFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
@@ -537,6 +554,7 @@ export const StaffRoute = Route.union({
           "defer",
           "way",
           "await",
+          "remind",
           "credit",
           "debit",
           "replace",
@@ -561,6 +579,8 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: {
       kind: Schema.optionalKey(Schema.Literal("payout")),
+      /** What the money is for, if somebody knows that already. */
+      invoice: Schema.optionalKey(InvoiceId),
     },
   }),
   Transaction: Route.make("/admin/transactions/:id", {
@@ -1258,7 +1278,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Users: "customers",
   User: "customers",
   Mailings: "customers",
-  WriteMail: "customers.change",
+  NewMail: "customers.change",
   NewCampaign: "customers.change",
   Campaign: "customers",
   NewFollowUp: "customers.change",

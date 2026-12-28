@@ -1,5 +1,5 @@
 /** A ticket with its messages, for the customer who wrote it, or for a guest who comes with the key from a link. */
-import { Array, DateTime, Duration, Option, Schema, Struct } from "effect";
+import { Array, type DateTime, Duration, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -263,8 +263,7 @@ export const Ticket = Html.component({
             turn === "closed"
               ? Option.match(Option.all([opened, answered]), {
                   onNone: () => null,
-                  onSome: ([from, to]) =>
-                    format.duration(Duration.max(DateTime.distance(from, to), Duration.minutes(1))),
+                  onSome: ([from, to]) => format.lasted(from, to),
                 })
               : null,
           ],

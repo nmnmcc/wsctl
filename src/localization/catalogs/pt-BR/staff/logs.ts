@@ -30,6 +30,12 @@ const onMarks: Readonly<Record<TaskMark, string>> = {
 export const logs: StaffTexts["logs"] = {
   when: "Quando",
   mailTo: (address) => `E-mail para ${address}`,
+  mailToSeveral: (count) =>
+    plural(count, {
+      one: `E-mail para ${count.text} endereço`,
+      many: `E-mail para ${count.text} de endereços`,
+      other: `E-mail para ${count.text} endereços`,
+    }),
   entry: "Registro",
   kind: "Tipo",
   by: "Feito por",

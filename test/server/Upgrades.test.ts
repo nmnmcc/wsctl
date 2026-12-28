@@ -5,26 +5,35 @@ import { Array, DateTime, Effect, Ref, Schema, Stream, String, Struct } from "ef
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
+import { Consequence } from "#domain/Consequences";
 import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
+import { usualDays } from "#domain/Invoices";
 import type { OptionInput } from "#domain/Options";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { Slug } from "#domain/Text";
 import { type ServiceChange, StaffPlans } from "#domain/Upgrades";
 import type { ChangeStart } from "#domain/Vocabulary";
+import * as Acceptance from "#server/Acceptance";
+import { foreseen } from "#server/Consequences";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as InvoiceList from "#server/InvoiceList";
-import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import { first, inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Options from "#server/Options";
+import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as OwnInvoices from "#server/OwnInvoices";
+import * as Payments from "#server/Payments";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
+import * as Withdrawals from "#server/Withdrawals";
+import * as Workbench from "#server/Workbench";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** A small and a big plan that can be exchanged. */
@@ -68,9 +77,15 @@ const disk = (values: { readonly minimum: number; readonly maximum: number; read
   }) satisfies OptionInput;
 
 /** The same by staff, who decide when it holds. */
-const decide = (customerId: CustomerId, id: ServiceId, starts: ChangeStart, values: Partial<ServiceChange>) =>
+const decide = (
+  customerId: CustomerId,
+  id: ServiceId,
+  starts: ChangeStart,
+  values: Partial<ServiceChange>,
+  dueOn?: CalendarDate,
+) =>
   Effect.flatMap(changeOf(id, values), (change) =>
-    World.onAccount(customerId, Upgrades.decide(id, { ...change, starts })),
+    World.onAccount(customerId, Upgrades.decide(id, { ...change, starts, ...(dueOn === undefined ? {} : { dueOn }) })),
   );
 
 const refusal = <A, E extends object, R>(effect: Effect.Effect<A, E, R>, rule: string) =>
@@ -458,6 +473,104 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert.deepStrictEqual(yield* starts, [[null, small]], "only one of them waits");
       yield* World.onAccount(id, Upgrades.giveUp(service.id));
       World.isWith(yield* World.invoiceNow(order.id), { status: "cancelled" });
+    }),
+  );
+
+  test.effect("have the usual time to be paid if staff make them, or as long as they say", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const usual = yield* decide(id, service.id, "paid", { productId: big });
+      World.isWith(usual, { dueOn: addDays(World.begin, usualDays) });
+      const dueOn = CalendarDate.make("2025-02-03");
+      World.isWith(yield* decide(id, service.id, "paid", { productId: big }, dueOn), { dueOn });
+    }),
+  );
+
+  test.effect("that customers send the money for are due once it can have arrived, as an order is", () =>
+    Effect.gen(function* () {
+      const way = "banktransfer";
+      yield* Payments.saveGateway({ name: way, enabled: true, settings: World.bankAccount });
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      World.isWith(yield* upgrade(id, service.id, { productId: big }), { dueOn: World.begin });
+      const inTime = { dueOn: addDays(World.begin, 7) };
+      yield* World.onAccount(id, Services.update(service.id, { gateway: way }));
+      World.isWith(yield* upgrade(id, service.id, { productId: big }), inTime);
+      // Without a way of its own it is paid as its customer prefers.
+      yield* World.onAccount(id, Services.update(service.id, { gateway: null }));
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.customers).set({ gateway: way }).where(eq(tables.customers.id, id)),
+        ),
+      );
+      World.isWith(yield* upgrade(id, service.id, { productId: big }), inTime);
+    }),
+  );
+
+  test.effect("that wait for their payment say so to staff, who read what another one does to them before", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const viewed = Effect.map(inquiry(Services.staffView(service.id)), Struct.get("awaitedChange"));
+      assert.isNull(yield* viewed);
+      const invoice = yield* decide(id, service.id, "paid", { productId: big });
+      assert(invoice !== undefined);
+      const waiting = yield* viewed;
+      World.isWith(waiting ?? undefined, { to: { product: { en: "Plan 2" }, cycle: "monthly", quantity: 1 } });
+      World.isWith(waiting?.owed, {
+        id: invoice.id,
+        dueOn: addDays(World.begin, usualDays),
+        balance: World.dollars(invoice.total),
+      });
+
+      const change = yield* changeOf(service.id, { productId: big });
+      const consequencesOf = (starts: ChangeStart) =>
+        Effect.map(
+          foreseen([id], withAccount(id)(Upgrades.decide(service.id, { ...change, starts }))),
+          Array.filter(Consequence.isAnyOf(["Bill", "Relief"])),
+        );
+      const { number } = yield* World.invoiceNow(invoice.id);
+      const taken = {
+        _tag: "Relief",
+        isWhole: true,
+        invoice: { id: invoice.id, number, status: "unpaid", dueOn: invoice.dueOn, hold: null },
+        by: World.dollars(invoice.total),
+      };
+      const [relief, bill] = yield* consequencesOf("paid");
+      World.isWith(relief, taken);
+      World.isWith(bill, { _tag: "Bill" });
+      const [only, ...others] = yield* consequencesOf("renewal");
+      World.isWith(only, taken);
+      assert.deepStrictEqual(others, []);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
+
+      yield* World.pay(invoice, "change");
+      assert.isNull(yield* viewed);
+    }),
+  );
+
+  test.effect("wait for their payment, and not for staff to accept them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* decide(id, service.id, "paid", { productId: big });
+      const { entries } = yield* inquiry(OrderList.list({ status: "unpaid" }));
+      const [order, ...others] = entries;
+      assert(order !== undefined);
+      assert.lengthOf(others, 0);
+      World.isWith(yield* inquiry(OrderList.counts({})), { pending: 0, unpaid: 1 });
+      World.isWith(yield* inquiry(Orders.staffView(order.id)), { state: "unpaid" });
+      const waiting = yield* inquiry(Workbench.list({ kind: "Order" })).pipe(Desk.asAdmin(ada));
+      assert.lengthOf(waiting.entries, 0);
+      yield* refusal(World.onAccount(id, Acceptance.accept(order.id)), "order_not_pending");
+      yield* World.onAccount(id, Withdrawals.withdraw(order.id, { endsRunning: false }));
+      World.isWith(yield* inquiry(Services.staffView(service.id)), { awaitedChange: null });
     }),
   );
 

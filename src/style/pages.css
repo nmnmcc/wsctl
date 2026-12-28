@@ -682,9 +682,9 @@
   padding: 0;
 
   & .form {
-    display: grid;
-    gap: 0;
+    display: block;
     max-inline-size: none;
+    background: inherit;
   }
   & .form > * {
     padding: 0.875rem var(--gap-m);
@@ -723,6 +723,27 @@
   display: grid;
   gap: var(--gap-m);
   border-block-start: 1px solid var(--line);
+}
+/* However long an answer gets, and whatever stands above it, it can be sent from where one is. */
+.composer-send {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  background: inherit;
+}
+/* Beside a list the message that is answered stands above it, and the field grows with what is written. */
+.pane-entry .composer textarea {
+  min-block-size: 5rem;
+}
+/* What the keys lead to is not behind the button. */
+.pane-entry:has(.composer-send) {
+  scroll-padding-block-end: 5rem;
+}
+/* In a window that has the height for it both panes end where it does, below the title of the page and the views. */
+@media (width >= 52.5rem) and (height >= 50rem) {
+  .panes:has(.composer) > :is(.pane-list, .pane-entry) {
+    max-block-size: calc(100dvb - var(--bar) - 10.5rem);
+  }
 }
 /* A note in a project takes less room than an answer, and one button is all there is below it. */
 .composer-brief {

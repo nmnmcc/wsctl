@@ -10,7 +10,7 @@ import { ListedNames } from "#domain/DomainList";
 import type { Reading } from "#domain/Site";
 import { FoundSoFar, joined, ListLook, type Look, Narrowing } from "#domain/Store";
 
-import { CustomerClient, outside, queries } from "../../Client.ts";
+import { CustomerQuestions, outside, queries } from "../../Client.ts";
 
 const from = { ...queries, group: "store" } as const;
 
@@ -76,7 +76,7 @@ export class FollowDomains extends Query.StreamService<FollowDomains>()("custome
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
-      CustomerClient,
+      CustomerQuestions,
       ({ store }) =>
         (query) =>
           gathered(store.followDomains({ query })),
@@ -90,7 +90,7 @@ export class FollowNames extends Query.StreamService<FollowNames>()("customer/Fo
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
-      CustomerClient,
+      CustomerQuestions,
       ({ store }) =>
         ({ names, ...query }) =>
           gathered(store.followNames({ query, payload: { names } })),

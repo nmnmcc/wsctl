@@ -10,6 +10,7 @@ import type { IssueStatus } from "#domain/Vocabulary";
 import * as CustomerNotes from "#server/CustomerNotes";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import * as Merging from "#server/Merging";
 import * as Network from "#server/Network";
 import * as Notices from "#server/Notices";
@@ -18,6 +19,8 @@ import * as Projects from "#server/Projects";
 import { Releases } from "#server/Releases";
 import { reference } from "#server/Services";
 import * as Staff from "#server/Staff";
+import * as Todos from "#server/Todos";
+import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
 import { blank } from "../support/projects.ts";
@@ -51,6 +54,17 @@ const newsOf = (who: AdminId) =>
   Effect.map(
     told(who),
     Array.flatMap((notice) => (notice._tag === "Watched" ? [[notice.record._tag, notice.name]] : [])),
+  );
+
+/** What somebody was given to look after: what it is, by whom, and what they have to know of it. */
+const givenTo = (who: AdminId) =>
+  Effect.map(
+    told(who),
+    Array.flatMap((notice) =>
+      notice._tag === "Given"
+        ? [[notice.record?._tag ?? notice.activity._tag, notice.name, notice.note, notice.isUnread] as const]
+        : [],
+    ),
   );
 
 const noted = (admin: AdminId, customerId: CustomerId, text: string) =>
@@ -99,6 +113,84 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
 
       yield* World.setRules({ projects: false });
       assert.deepStrictEqual(yield* placesOf(grace), ["Customer", "Ticket"]);
+    }),
+  );
+
+  test.effect("says what somebody was given to look after, with the note for them", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const grace = yield* Desk.addAdmin("Grace", [], { notices: { assigned: "now" } });
+      const { id } = yield* World.addCustomer("Kim Lee");
+      const department = yield* Desk.addDepartment("Technical");
+      const [handed, filed, answered] = [
+        yield* Desk.open(id, department),
+        yield* Desk.open(id, department),
+        yield* Desk.open(id, department),
+      ];
+      yield* operation(
+        Filing.handOver(handed.id, { departmentId: department, assigneeId: grace, note: "@Grace, **256 MB** please." }),
+      ).pipe(Desk.asAdmin(ada));
+      yield* operation(Filing.edit(filed.id, { assigneeId: grace })).pipe(Desk.asAdmin(ada));
+      yield* Desk.answer(ada, answered.id, {
+        message: "We look into it.",
+        assigneeId: grace,
+        note: "It is the quota.",
+      });
+
+      // The note is told once, although it names her, and nobody hears of what they have done themselves.
+      assert.deepStrictEqual(yield* givenTo(grace), [
+        ["Ticket", "Ada", "It is the quota.", true],
+        ["Ticket", "Ada", "", true],
+        ["Ticket", "Ada", "@Grace, 256 MB please.", true],
+      ]);
+      assert.isEmpty(yield* placesOf(grace));
+      assert.isEmpty(yield* givenTo(ada));
+      yield* operation(Filing.edit(filed.id, { assigneeId: ada })).pipe(Desk.asAdmin(ada));
+      assert.isEmpty(yield* givenTo(ada));
+
+      // Whoever watches it as well is told of that once.
+      yield* operation(Filing.edit(filed.id, { assigneeId: null })).pipe(Desk.asAdmin(ada));
+      yield* operation(
+        Writer.use((writer) => writer.insert(tables.ticketWatchers).values({ ticketId: filed.id, adminId: grace })),
+      );
+      yield* operation(Filing.edit(filed.id, { assigneeId: grace })).pipe(Desk.asAdmin(ada));
+      assert.lengthOf(yield* givenTo(grace), 4);
+      assert.isEmpty(yield* newsOf(grace));
+
+      // Whoever wants no mails about such work has one all the same if the note names them.
+      const bea = yield* Desk.addAdmin("Bea");
+      const note = "Can you do that, @Bea?";
+      const hand = operation(Filing.handOver(filed.id, { departmentId: department, assigneeId: bea, note }));
+      assert.sameMembers(yield* Desk.telling(hand.pipe(Desk.asAdmin(ada))), [
+        "StaffAssignment to Colleague",
+        "StaffMention to Person",
+        "StaffTicketNews to Person",
+        "StaffTicketNews to Person",
+      ]);
+      assert.lengthOf(yield* givenTo(bea), 1);
+    }),
+  );
+
+  test.effect("says it of all other work, as long as they may see it", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const role = yield* addRole("Sales", ["orders"]);
+      const grace = yield* Desk.addAdmin("Grace", [], { roleId: role });
+      const { id } = yield* World.addCustomer("Kim Lee");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      yield* operation(
+        Todos.add({ title: "Call Kim", text: "", dueOn: null, assigneeId: grace, about: null, steps: [] }),
+      ).pipe(Desk.asAdmin(ada));
+      yield* Workbench.assign({ entries: [{ kind: "Order", id: order.id }], assigneeId: grace }).pipe(
+        Desk.asAdmin(ada),
+      );
+      assert.deepStrictEqual(yield* givenTo(grace), [
+        ["Order", "Ada", "", true],
+        ["TodoAdded", "Ada", "", true],
+      ]);
+      yield* operation(Staff.editRole(role, { name: "Sales", permissions: ["support"], leavesOut: [] }));
+      assert.deepStrictEqual(yield* givenTo(grace), [["TodoAdded", "Ada", "", true]]);
     }),
   );
 

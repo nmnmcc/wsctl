@@ -2,11 +2,13 @@
 import { Array, Match, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { WayField } from "#components/PayMethods";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
 import { Collected } from "#domain/Collecting";
@@ -14,6 +16,7 @@ import { PaymentAwaited } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdrawal } from "#domain/Invoices";
 import { ReceivedPayment, RefundOutcome, StaffPaymentView, WaysToPay } from "#domain/Payments";
+import { Refusals } from "#domain/Several";
 
 import { commands } from "../../Client.ts";
 import { CustomerFront } from "../../CustomerBar.ts";
@@ -27,6 +30,7 @@ import { InvoiceFields } from "./InvoiceFields.ts";
 import { PaymentEffects, readPayment } from "./MoneyEffects.ts";
 import { MoneyFields, recording, usualWay } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
+import { Reminders } from "./Reminders.ts";
 import { TimeField } from "./TimeField.ts";
 
 class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
@@ -92,7 +96,7 @@ const AwaitForm = Form.about("AwaitForm", InvoiceId, {
 });
 
 const Ended = { Finished: {}, Collected: { collected: Collected }, Refunded: { outcome: RefundOutcome } };
-const Message = UiSchema.TaggedEnum(Ended);
+const Message = UiSchema.TaggedEnum({ ...Ended, Reminded: { refused: Refusals(Schema.String) } });
 const Events = UiSchema.TaggedEnum(Ended);
 
 export const InvoiceForms = Html.component({
@@ -109,6 +113,7 @@ export const InvoiceForms = Html.component({
         defer: {},
         way: {},
         await: {},
+        remind: {},
         refund: { payment: StaffPaymentView },
       }),
     ),
@@ -124,6 +129,12 @@ export const InvoiceForms = Html.component({
       Finished: ($) => $.emit(Events.Finished()),
       Collected: ($, { collected }) => $.emit(Events.Collected({ collected })),
       Refunded: ($, { outcome }) => $.emit(Events.Refunded({ outcome })),
+      // It may have been paid while the form was open.
+      Reminded: ($, { refused: [refusal] }) => {
+        const { texts, words } = $.reads;
+        const said = refusal === undefined ? texts.billing.invoice.resent : words.messages.rule[refusal.rule];
+        return $.emit(Events.Finished()).send(ToastProvider, told(said));
+      },
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -296,9 +307,24 @@ export const InvoiceForms = Html.component({
           },
         });
 
-      const payingBack = ({ gateway, id: payment, refundable }: StaffPaymentView) =>
+      const reminding = () =>
+        Reminders(h, {
+          props: { chosen: [invoice], back },
+          onEmit: { Sent: ({ refused }) => Message.Reminded({ refused }) },
+        });
+
+      const payingBack = ({ dispute, gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
-          props: { id: payment, gateway, refundable, currency, invoiceId: id, isPaid: invoice.status === "paid", back },
+          props: {
+            id: payment,
+            gateway,
+            refundable,
+            currency,
+            invoiceId: id,
+            isPaid: invoice.status === "paid",
+            dispute,
+            back,
+          },
           onEmit: { Sent: ({ outcome }) => Message.Refunded({ outcome }) },
         });
 
@@ -315,6 +341,7 @@ export const InvoiceForms = Html.component({
               defer: () => [own.defer, deferring()] as const,
               way: () => [common.payMethods.chooseWay, choosing()] as const,
               await: () => [own.await, awaiting()] as const,
+              remind: () => [billing.reminder.title, reminding()] as const,
               refund: ({ payment }) => [refunding.title, payingBack(payment)] as const,
             });
       return CustomerFront(h, invoice.customer.id, {

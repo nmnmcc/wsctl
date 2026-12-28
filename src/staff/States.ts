@@ -1,11 +1,16 @@
 /** States of the things in a list as its views, each with how many are in it, where that is known. */
 import { Array, Struct } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { FilterChoice } from "#components/Filter";
-import type { Mood } from "#components/Show";
+import { type Mood, Status } from "#components/Show";
+import { OrderBadge, ServiceBadge } from "#components/Status";
 import type { ViewLink } from "#components/Views";
 import type { Wording } from "#components/Words";
+import type { OrderState } from "#domain/Orders";
 import type { TranslationState } from "#domain/Translations";
+import type { ServiceStatus } from "#domain/Vocabulary";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 /** How texts look that have come so far in a language. */
 export const translationMoods = {
@@ -28,6 +33,31 @@ export const stateCondition = <State extends string>(
     value: undefined,
     options: Array.map(Struct.keys(names), (value) => ({ value, label: names[value] })),
   });
+
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+}
+
+/** What the states of orders are called. */
+export const stateNames = ({ texts, words }: Reads): Readonly<Record<OrderState, string>> => ({
+  ...words.messages.vocabulary.orderStatus,
+  failed: texts.sales.services.states.failed,
+  unpaid: texts.sales.orders.unpaid,
+});
+
+export const StateBadge = <M>(h: Html.H<M>, reads: Reads, state: OrderState) =>
+  state === "failed" || state === "unpaid"
+    ? Status(h, state === "failed" ? "bad" : "warn", stateNames(reads)[state])
+    : OrderBadge(h, reads.words, state);
+
+/** The status of a service for staff, who also have to know whether its panel could not set it up so far. */
+export const SetupBadge = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { sales }: StaffTexts,
+  { hasFailed, status }: { readonly hasFailed: boolean; readonly status: ServiceStatus },
+) => (hasFailed ? Status(h, "bad", sales.services.states.failed) : ServiceBadge(h, words, status));
 
 /** All of the list, and one view for each of some states. */
 export const stateViews = <State extends string>(

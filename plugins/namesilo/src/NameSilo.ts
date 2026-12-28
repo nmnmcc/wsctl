@@ -88,16 +88,14 @@ const contentOf = (element: Xml.Element) => {
 };
 
 /** The elements that a path in a reply leads to. */
-const elements =
-  (path: ReadonlyArray<string>) =>
-  ({ status, text }: Http.Answer) =>
-    Stream.make(text).pipe(
-      Stream.pipeThroughChannel(Xml.decodeString()),
-      Stream.pipeThroughChannel(Xml.elements(["namesilo", "reply", ...path])),
-      Stream.map(contentOf),
-      Stream.runCollect,
-      Effect.catchTag("XmlError", () => Failure.unreachable(`The answer makes no sense (status ${status}).`)),
-    );
+const elements = (path: ReadonlyArray<string>) => (answer: Http.Answer) =>
+  Stream.make(answer.text).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString()),
+    Stream.pipeThroughChannel(Xml.elements(["namesilo", "reply", ...path])),
+    Stream.map(contentOf),
+    Stream.runCollect,
+    Effect.catchTag("XmlError", () => Http.unreadable("XML")(answer)),
+  );
 
 /** The element that a path leads to. */
 const only =
@@ -105,7 +103,7 @@ const only =
   (answer: Http.Answer) =>
     elements(path)(answer).pipe(
       Effect.flatMap(([found]) => Schema.decodeEffect(schema)(found)),
-      Effect.catchTag("SchemaError", () => Failure.unreachable(`The answer makes no sense (status ${answer.status}).`)),
+      Effect.catchTag("SchemaError", () => Http.unreadable("XML")(answer)),
     );
 
 /** The elements that a path leads to, without those that make no sense. */
@@ -573,7 +571,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
         })),
       ),
       Effect.flatMap(Schema.decodeEffect(Schema.Array(Registrar.SigningKey))),
-      Effect.catchTag("SchemaError", () => Failure.unreachable("The list of keys makes no sense.")),
+      Effect.catchTag("SchemaError", () => Failure.undocumented),
     );
 
   return {

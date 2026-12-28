@@ -236,6 +236,27 @@ const build = (reader: Reader) => {
     language === "zh-Hans" || language === "zh-Hant"
       ? Array.join(Array.dedupe([dated(from), dated(until)]), "至")
       : inWholeDays(days.formatRangeToParts(midnight(from), midnight(until)));
+  /** How long something took, as exact as that matters. */
+  const duration = (took: Duration.Duration): string => {
+    const millis = Duration.toMillis(took);
+    const seconds = millis / 1000;
+    const { days: wholeDays, hours, minutes: wholeMinutes } = Duration.parts(took);
+    if (seconds >= 3600 && wholeDays < 2) {
+      // Whoever reads of an outage wants to know the minutes.
+      return lists.format([
+        lasting("hour")(24 * wholeDays + hours),
+        ...(wholeMinutes === 0 ? [] : [minutes(wholeMinutes)]),
+      ]);
+    }
+    const rounded = { maximumFractionDigits: 1 };
+    // An answer is told in few letters, as it is compared with others. What people wait for is told in words.
+    if (seconds < 60) {
+      return millis < 1000 ? withUnit("millisecond", rounded)(millis) : withUnit("second", rounded)(seconds);
+    }
+    const [value, unit] = seconds < 3600 ? [seconds / 60, "minute"] : [seconds / 86_400, "day"];
+    return withUnit(unit, { ...rounded, unitDisplay: "long" })(value);
+  };
+
   return {
     locale,
     /** Where the reader is, as far as that is known. */
@@ -256,26 +277,13 @@ const build = (reader: Reader) => {
     countdown: (seconds: number): string => `${Math.trunc(seconds / 60)}:${String.padStart(2, "0")(`${seconds % 60}`)}`,
     /** Hours and minutes of work, such as 7:04, which stand below each other in a list. */
     worked: (count: number): string => `${numbers.format(Math.floor(count / 60))}:${twoDigits.format(count % 60)}`,
-    /** How long something took, as exact as that matters. */
-    duration: (took: Duration.Duration): string => {
-      const millis = Duration.toMillis(took);
-      const seconds = millis / 1000;
-      const { days: wholeDays, hours, minutes: wholeMinutes } = Duration.parts(took);
-      if (seconds >= 3600 && wholeDays < 2) {
-        // Whoever reads of an outage wants to know the minutes.
-        return lists.format([
-          lasting("hour")(24 * wholeDays + hours),
-          ...(wholeMinutes === 0 ? [] : [minutes(wholeMinutes)]),
-        ]);
-      }
-      const rounded = { maximumFractionDigits: 1 };
-      // An answer is told in few letters, as it is compared with others. What people wait for is told in words.
-      if (seconds < 60) {
-        return millis < 1000 ? withUnit("millisecond", rounded)(millis) : withUnit("second", rounded)(seconds);
-      }
-      const [value, unit] = seconds < 3600 ? [seconds / 60, "minute"] : [seconds / 86_400, "day"];
-      return withUnit(unit, { ...rounded, unitDisplay: "long" })(value);
-    },
+    duration,
+    /**
+     * How long something went on that people have waited for or lived through, such as an outage: in whole minutes, and in
+     * one if it was over sooner.
+     */
+    lasted: (from: DateTime.Utc, until: DateTime.Utc): string =>
+      duration(Duration.minutes(Math.max(1, Math.round(Duration.toMinutes(DateTime.distance(from, until)))))),
     /** The size of a file or of many, rounded up where it is small. */
     fileSize: (bytes: number): string =>
       bytes < 2 ** 20

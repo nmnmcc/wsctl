@@ -1,12 +1,15 @@
 /** What an administrator is told, wherever they are. */
 import { and, asc, desc, eq, gt, not, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Order, pipe, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Order, pipe, Schema, Struct } from "effect";
 
+import type { Activity } from "#domain/Activity";
 import { beginningOf } from "#domain/Markdown";
-import type { Watchable } from "#domain/Matter";
+import { Related, relatedIn, type Watchable } from "#domain/Matter";
 import type { MentionPlace } from "#domain/Mentions";
 import type { Notice, Reading } from "#domain/Notices";
 import { covers, grants } from "#domain/Permission";
+import type { Hit } from "#domain/Search";
+import { needsOfWaiting } from "#domain/Workbench";
 
 import * as DailyHistory from "./DailyHistory.ts";
 import { beyond } from "./database/Changes.ts";
@@ -22,8 +25,9 @@ import * as Search from "./Search.ts";
 import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Todos from "./Todos.ts";
 
-const { activities, admins, letIns, projectWatchers, roles, signIns, ticketWatchers, todos, watches } = tables;
+const { activities, admins, givings, letIns, projectWatchers, roles, signIns, ticketWatchers, todos, watches } = tables;
 
 /** Whoever does not deal with so many of a kind has no use for more of them. */
 const most = 50;
@@ -91,7 +95,54 @@ const mentions = Effect.fnUntraced(function* ({ at, since }: Told) {
   });
 });
 
-/** What others did to the records that the one who asks watches, as far as they may see both. */
+const isRelated = Schema.is(Related);
+
+/** What an entry of the log about something that was given to somebody is about, as each kind says it in its own way. */
+const subjectOf = (activity: Activity): Related | null => {
+  if (activity._tag === "WorkAssigned") return isRelated(activity.about) ? activity.about : null;
+  return "todoId" in activity ? activity.about : Option.getOrNull(Array.head(relatedIn(activity)));
+};
+
+/** What the one who asks was given to look after, as long as they may see it. */
+const given = Effect.fnUntraced(function* ({ at, since }: Told) {
+  const { read } = yield* Database;
+  const { id: adminId, permissions } = yield* self;
+  const found = yield* read.query.givings.findMany({
+    where: { adminId, activity: { createdAt: { gt: since } } },
+    columns: { activityId: true },
+    with: { note: { columns: { message: true } } },
+    orderBy: { activityId: "desc" },
+    limit: most,
+  });
+  const entries = yield* Logs.some(Array.map(found, Struct.get("activityId")));
+  const records = yield* Search.shownAll(
+    Array.flatMap(entries, ({ activity }) => Array.fromNullishOr(subjectOf(activity))),
+  );
+  const seen = yield* Todos.seenAmong(
+    Array.flatMap(entries, ({ activity }) => ("todoId" in activity ? [activity.todoId] : [])),
+  );
+  /** Who sees such work is known by its kind, also if they do not see the record that it is about. */
+  const isSeen = (activity: Activity, record: Hit | null) => {
+    if ("todoId" in activity) return Array.contains(seen, activity.todoId);
+    if (activity._tag !== "WorkAssigned") return record !== null;
+    const needed = needsOfWaiting[activity.kind];
+    return needed === "any" || grants(permissions, needed);
+  };
+  return Array.flatMap(entries, ({ activity, actor, createdAt, id, name, program }): ReadonlyArray<Notice> => {
+    const about = subjectOf(activity);
+    const record = about === null ? null : Option.getOrNull(HashMap.get(records, about.id));
+    const note = pipe(
+      Array.findFirst(found, (one) => one.activityId === id),
+      Option.map((one) => glimpse(one.note?.message ?? "")),
+      Option.getOrElse(() => ""),
+    );
+    return isSeen(activity, record)
+      ? [{ _tag: "Given", id, record, note, activity, actor, name, program, ...at(createdAt) }]
+      : [];
+  });
+});
+
+/** What others did to the records that the one who asks watches, as far as they may see both. What they got by it they are told apart. */
 const news = Effect.fnUntraced(function* ({ at, since }: Told) {
   const { read } = yield* Database;
   const { id: adminId } = yield* self;
@@ -119,6 +170,8 @@ const news = Effect.fnUntraced(function* ({ at, since }: Told) {
           gt(activities.createdAt, since),
           sql`${activities.createdAt} > watched.since`,
           not(Support.isOwnDoing(colleague, activities)),
+          sql`not exists (select from ${givings}
+            where ${givings.activityId} = ${activities.id} and ${givings.adminId} = ${adminId})`,
           seen(activities.activity),
         ),
       )
@@ -213,6 +266,7 @@ export const all = Effect.gen(function* () {
   const release = grants(permissions, "all") ? yield* newer : null;
   const parts = yield* Effect.all(
     [
+      given(told),
       mentions(told),
       news(told),
       lettingIn(told),

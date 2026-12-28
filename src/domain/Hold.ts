@@ -36,7 +36,7 @@ export const HoldInput = Schema.Union([PaymentAwaited, Hold.cases.Collections]);
 export type HoldInput = typeof HoldInput.Type;
 
 /** What says that the money is on its way: a processor, or whoever has sent it. */
-export const MoneyOnItsWay = Schema.Literals(["Payment", "Transfer"]);
+export const MoneyOnItsWay = HoldKind.pick(["Payment", "Transfer"]);
 export type MoneyOnItsWay = typeof MoneyOnItsWay.Type;
 
 /** Whether a payment for an invoice is under way, so that nobody should pay it again. */

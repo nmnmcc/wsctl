@@ -1,4 +1,7 @@
-/** What an administrator is told wherever they are: where colleagues have named them, what they watch, and wsctl itself. */
+/**
+ * What an administrator is told wherever they are: what they are given to look after, where colleagues have named them,
+ * what they watch, and wsctl itself.
+ */
 import { Schema, Struct } from "effect";
 
 import { DailyRun } from "./DailyWork.ts";
@@ -17,6 +20,16 @@ const told = {
 };
 
 export const Notice = Schema.TaggedUnion({
+  /** A colleague has given them something to look after, or a rule has. */
+  Given: {
+    id: ActivityId,
+    /** The record that it is about, if there is one. */
+    record: Schema.NullOr(Hit),
+    /** How the note for them begins, without the marks of Markdown. It is empty if there is none. */
+    note: Schema.String,
+    ...Struct.pick(ActivityEntry.fields, ["activity", "actor", "name", "program"]),
+    ...told,
+  },
   /** Somebody has named them with an `@` in what the staff write to each other. */
   Mention: {
     id: MentionId,

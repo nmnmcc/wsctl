@@ -10,6 +10,7 @@ import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { EventArea } from "#domain/Hooks";
 import type { TimelineEntry, TimelineFilter } from "#domain/Logs";
+import { mailStateOf } from "#domain/Mail";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -42,17 +43,29 @@ const headOf = <M>(h: Html.H<M>, { texts, visit, words }: Reads, search: Timelin
   more: visit.sees("Log") && h.a.attr("href", StaffRoute.Log.href({ search })).children(words.messages.common.all),
 });
 
+/** Whether two entries are one mail that went to several people, and it went out to both or to neither. */
+const isSameMail = (one: TimelineEntry, other: TimelineEntry): boolean =>
+  one._tag === "Mail" &&
+  other._tag === "Mail" &&
+  one.mailId === other.mailId &&
+  mailStateOf(one) === mailStateOf(other);
+
 const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEntry>) => {
   const { common, vocabulary } = reads.words.messages;
+  const { logs } = reads.texts;
   const what = entryName(reads);
+  /** Of a mail it is of more use to know who has it than who has sent it. */
+  const receiversOf = (mail: typeof TimelineEntry.cases.Mail.Type) => {
+    const all = Array.countBy(entries, (entry) => isSameMail(mail, entry));
+    return all === 1 ? logs.mailTo(mail.recipient) : logs.mailToSeveral(reads.words.format.count(all));
+  };
   return Array.isReadonlyArrayNonEmpty(entries)
     ? Log(
         h,
-        Array.map(Array.take(entries, most), (entry) => ({
+        Array.map(Array.take(Array.dedupeWith(entries, isSameMail), most), (entry) => ({
           key: entry.id,
           when: reads.words.format.instant(entry.createdAt),
-          // Of a mail it is of more use to know who has it. One that went to several people is there for each.
-          who: entry._tag === "Mail" ? reads.texts.logs.mailTo(entry.recipient) : actorOf(reads, entry),
+          who: entry._tag === "Mail" ? receiversOf(entry) : actorOf(reads, entry),
           what: h.span
             .class("row")
             .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),

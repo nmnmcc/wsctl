@@ -1,6 +1,6 @@
 /** What a service costs, when what happens with it, and what it is connected with, as its page tells staff. */
 import { sql } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, pipe, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, pipe } from "effect";
 
 import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -18,7 +18,7 @@ import { nameOf, whoActed } from "./Logs.ts";
 import { addressesOf } from "./mail/Readers.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
-import { ofInvoice } from "./Reference.ts";
+import { invoiceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
@@ -111,14 +111,14 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
 
   const invoices = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, items: { serviceId: id } },
-    columns: { ...ofInvoice.columns, issuedOn: true },
+    columns: { id: true, number: true, status: true, dueOn: true, hold: true, issuedOn: true },
     orderBy: { issuedOn: "desc", id: "desc" },
   });
   const last =
     unpaid ??
     Option.getOrUndefined(Array.findFirst(invoices, (each) => each.status !== "draft" && each.status !== "cancelled"));
 
-  const invoice = unpaid === null ? null : Struct.pick(unpaid, ["id", "number", "status"]);
+  const invoice = unpaid === null ? null : invoiceName(unpaid);
   const amount = unpaid === null ? (next?.amount ?? null) : yield* accountMoney(Ledger.balanceOf(unpaid));
   const dueOn = unpaid === null ? next?.day : unpaid.dueOn;
 
@@ -131,7 +131,7 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
           {
             kind: "invoice",
             on: last.issuedOn,
-            invoice: Struct.pick(last, ["id", "number", "status"]),
+            invoice: invoiceName(last),
             amount: null,
           } as const,
         ]),

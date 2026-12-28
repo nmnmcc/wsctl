@@ -65,7 +65,7 @@ export const Incoming = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              state: isUnpaid ? InvoiceBadge(h, words, invoice.status) : DomainBadge(h, words, status),
+              state: isUnpaid ? InvoiceBadge(h, words, invoice) : DomainBadge(h, words, status),
               actions: [
                 isUnpaid &&
                   may("billing") &&

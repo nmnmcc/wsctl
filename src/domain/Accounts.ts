@@ -9,6 +9,7 @@ import { Closure } from "./Closing.ts";
 import { OpenRequest, PermissionGrant, Rights, RightsForm } from "./ContactRights.ts";
 import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
+import { OpenDispute } from "./Disputes.ts";
 import { Receiving } from "./Electronic.ts";
 import { ContactId, CustomerGroupId, CustomerId, ProductId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -17,7 +18,7 @@ import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
-import { CustomerName, GroupName } from "./Reference.ts";
+import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
@@ -209,6 +210,8 @@ export const CustomerView = Schema.Struct({
       /** What of that should have been paid by now, and the first day on which something should have been. */
       overdue: Money,
       overdueSince: Schema.NullOr(CalendarDate),
+      /** Their payments that somebody disputes, the one that has to be answered first before the others. */
+      disputes: Schema.Array(OpenDispute),
     }),
   ),
   owner: Schema.Struct({
@@ -348,6 +351,14 @@ export const CustomerCard = Schema.Struct({
 });
 export type CustomerCard = typeof CustomerCard.Type;
 
+/** The same where it was looked for, by what stands on a bank statement as well. */
+export const FoundCustomer = Schema.Struct({
+  ...CustomerCard.fields,
+  /** Their invoice with the number that was looked for, unless they themselves were found. */
+  invoice: Schema.NullOr(InvoiceName),
+});
+export type FoundCustomer = typeof FoundCustomer.Type;
+
 const someDays = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 
 /** What the list of customers can be put in order by. Without a wish those come first who signed in last. */
@@ -358,7 +369,10 @@ export const CustomerOrder = ordering({
 
 /** What the list and the numbers above it are narrowed down to together. */
 const described = {
-  /** Parts of a name, a company, an address, a phone or tax number, a domain or what a service is called on its server. */
+  /**
+   * Parts of a name, a company, a mail or postal address, a phone or tax number, a domain or what a service is called on its
+   * server.
+   */
   search: Schema.optionalKey(OptionalLine),
   groupId: Schema.optionalKey(CustomerGroupId),
   country: Schema.optionalKey(CountryCode),

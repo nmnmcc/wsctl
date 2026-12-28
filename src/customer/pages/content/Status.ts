@@ -253,8 +253,7 @@ export const Status = Html.component({
                         begin,
                         {
                           name: own.duration,
-                          cell: ({ endsAt, startsAt }) =>
-                            endsAt !== null && format.duration(DateTime.distance(startsAt, endsAt)),
+                          cell: ({ endsAt, startsAt }) => endsAt !== null && format.lasted(startsAt, endsAt),
                         },
                         state,
                       ],

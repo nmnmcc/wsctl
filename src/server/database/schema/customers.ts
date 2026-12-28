@@ -247,6 +247,7 @@ export const customers = snakeCase.table(
   },
   (t) => [
     index("customers_searchable").using("gin", sql`${searchable.customer(t)} gin_trgm_ops`),
+    index("customers_residents").using("gin", sql`${searchable.resident(t)} gin_trgm_ops`),
     index().on(t.ownerId),
     index().on(t.email),
     index().on(t.groupId),

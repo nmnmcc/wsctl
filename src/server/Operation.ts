@@ -297,11 +297,15 @@ const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concer
   const desk = yield* Newsdesk;
   const { customerId = null, userId = null } = concerned;
   yield* Ref.update(desk, Array.append({ id, activity, customerId, userId, actor, hooks: found }));
+  return id;
 });
 
 /** Writes into the log what the operation does, and whose account it concerns. A hook that is named is told of it. */
 export const audit = (activity: Activity, customerId: CustomerId | null = null, hook?: HookId) =>
-  note(activity, { customerId }, hook);
+  Effect.asVoid(note(activity, { customerId }, hook));
+
+/** The same for whoever has more to say of the entry than the log does, such as to whom something was given by it. */
+export const audited = (activity: Activity, customerId: CustomerId | null = null) => note(activity, { customerId });
 
 /**
  * Writes into the log that an administrator works on something, and then not again for some minutes. A draft that saves
@@ -326,7 +330,7 @@ export const auditWork = Effect.fn("auditWork")(function* (activity: Activity) {
 
 /** Writes into the log what the operation does about someone who signs in, and in which account they are. */
 export const auditPerson = (person: Person, activity: Activity, customerId: CustomerId | null = null) =>
-  note(activity, { customerId, userId: person._tag === "User" ? person.id : null });
+  Effect.asVoid(note(activity, { customerId, userId: person._tag === "User" ? person.id : null }));
 
 /** Writes into the log what the operation does to the account. */
 export const auditAccount = (activity: Activity) =>

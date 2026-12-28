@@ -187,6 +187,8 @@ export const support = {
   },
   /** The field for an answer, and what becomes of what stands there. */
   composer: {
+    /** The button for the canned replies and the help articles, which are found in one window. */
+    ready: "Replies and articles",
     sendAndClose: "Send and close",
     /** Of an answer that can still be taken back. */
     goesOut: (delay: string): string => `Goes out in ${delay}`,
@@ -212,7 +214,8 @@ export const support = {
     takeOverFrom: (name: string): string => `Take over the draft of ${name}`,
   },
   handover: {
-    mail: "Notification",
+    mail: "Notification by email",
+    bell: "Notification only in wsctl, no email",
     unseen: "No access to the ticket afterwards",
     presence: "Presence",
     present: "Online",

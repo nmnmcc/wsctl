@@ -20,6 +20,7 @@ export const profile: StaffTexts["profile"] = {
     ways: { now: "Immédiat", digest: "Résumé", off: "Non" },
     digestHour: "Résumé à",
     notice: {
+      assigned: "Travail confié",
       tickets: "Nouveaux messages dans les demandes",
       orders: "Nouvelles commandes et réponses aux devis",
       cancellations: "Demandes de résiliation",

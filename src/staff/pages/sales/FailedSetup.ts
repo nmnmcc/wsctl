@@ -163,7 +163,7 @@ const SetupStates = Html.component({
               : [
                   ...(order.invoice === null
                     ? []
-                    : [[texts.titles.Invoice, InvoiceBadge(h, words, order.invoice.status)] as const]),
+                    : [[texts.titles.Invoice, InvoiceBadge(h, words, order.invoice)] as const]),
                   [texts.titles.Order, OrderBadge(h, words, order.status)] as const,
                 ]),
             ...(server === null

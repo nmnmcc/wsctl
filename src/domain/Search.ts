@@ -1,6 +1,7 @@
 /** One question to everything that the staff may see. */
-import { Schema, Struct } from "effect";
+import { Array, Option, Schema, String, Struct } from "effect";
 
+import * as Amount from "./Amount.ts";
 import { Cycle } from "./Cycle.ts";
 import { DisputeState } from "./Disputes.ts";
 import {
@@ -17,13 +18,14 @@ import {
 import { MistakeEntry } from "./Logs.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
+import { OrderState } from "./Orders.ts";
 import type { Permission } from "./Permission.ts";
 import { ProjectStatus } from "./Projects.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 import { HostName } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
-import { CustomerStatus, DomainStatus, OrderStatus, QuoteStage, ServiceStatus } from "./Vocabulary.ts";
+import { CustomerStatus, DomainStatus, QuoteStage, ServiceStatus } from "./Vocabulary.ts";
 
 /** A record that was found, with what one recognises it by. */
 export const Hit = Schema.TaggedUnion({
@@ -32,6 +34,8 @@ export const Hit = Schema.TaggedUnion({
   Service: {
     service: ServiceName,
     status: ServiceStatus,
+    /** Whether its panel could not set it up so far. */
+    hasFailed: Schema.Boolean,
     /** What it costs in each period from now on. */
     recurring: Money,
     cycle: Cycle,
@@ -47,7 +51,7 @@ export const Hit = Schema.TaggedUnion({
     customer: CustomerName,
   },
   Invoice: { invoice: InvoiceName, total: Money, customer: CustomerName },
-  Order: { order: OrderName, status: OrderStatus, total: Money, customer: CustomerName },
+  Order: { order: OrderName, state: OrderState, total: Money, customer: CustomerName },
   Quote: {
     id: QuoteId,
     number: Schema.String,
@@ -130,9 +134,58 @@ export type Search = typeof Search.Type;
 export const Found = Schema.Array(Schema.Struct({ kind: HitKind, entries: Schema.Array(Hit), isLast: Schema.Boolean }));
 export type Found = typeof Found.Type;
 
+/** An amount by how many decimals its currency has. */
+export interface Sum {
+  readonly decimals: number;
+  readonly amount: Amount.Amount;
+}
+
+/** The figures of an amount, which may have the sign or the code of its currency on either side. */
+const figures = /^(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3}\s)?\s?(\d+(?:[.,'’\s]\d{3})*(?:[.,]\d{1,4})?)\s?(?:\p{Sc}|[A-Z]{3})?$/u;
+
+/** No currency has more. */
+const mostDecimals = 4;
+
+/**
+ * The amounts that somebody means who writes this. The last point or comma can stand before the decimals or between the
+ * thousands, so there may be several.
+ *
+ * **Example** (The same amount, as it is written in different places)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { sumsIn } from "#domain/Search";
+ *
+ * const euros = (text: string) => sumsIn(text).filter(({ decimals }) => decimals === 2);
+ *
+ * deepStrictEqual(euros("1,234.50"), [{ decimals: 2, amount: 123_450 }]);
+ * deepStrictEqual(euros("1.234,50 €"), [{ decimals: 2, amount: 123_450 }]);
+ * deepStrictEqual(euros("€268"), [{ decimals: 2, amount: 26_800 }]);
+ * deepStrictEqual(euros("INV-268"), []);
+ * deepStrictEqual(euros("9007199254740993"), []); // more than an amount can be
+ * ```
+ */
+export const sumsIn = (search: string): ReadonlyArray<Sum> => {
+  const [, found] = figures.exec(String.trim(search)) ?? [];
+  if (found === undefined) return [];
+  const digits = String.replaceAll(/\D/gu, "")(found);
+  const [, after = ""] = /[.,](\d+)$/u.exec(found) ?? [];
+  const isGrouped = after.length === 3 || after === "";
+  const readings = Array.dedupe([...(isGrouped ? [0] : []), after.length]);
+  return Array.flatMap(readings, (written) => {
+    const point = digits.length - written;
+    const number = `${String.slice(0, point)(digits)}.${String.slice(point)(digits)}`;
+    return Array.flatMap(Array.range(0, mostDecimals), (decimals) =>
+      Array.map(Option.toArray(Amount.parse(number, decimals)), (amount) => ({ decimals, amount })),
+    );
+  });
+};
+
 /**
  * How well something fits: 0 if it says just what is looked for, 1 if it begins with that, 2 if one of its words
- * does, and 3 if it is anywhere in it. With 4 it is the customer who fits, and not what they have.
+ * does, and 3 if it is anywhere in it. The name of a person begins with each of its words. With 4 it is the customer who
+ * fits, and not what they have.
  */
 export const Closeness = Schema.Literals(["0", "1", "2", "3", "4"]);
 

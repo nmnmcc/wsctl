@@ -67,7 +67,6 @@ export const customers: StaffTexts["customers"] = {
     search: "Name, Firma, E-Mail, Kundennummer, Domain oder Steuernummer",
     status: "Status",
     fresh: "Neu",
-    late: (n: Count) => plural(n, { one: `${n.text} Tag überfällig`, other: `${n.text} Tage überfällig` }),
     owing: "Mit offenen Beträgen",
     product: "Nutzt Produkt",
     join: "In eine Gruppe aufnehmen",

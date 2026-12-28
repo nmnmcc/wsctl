@@ -129,8 +129,11 @@ export const decide = Effect.fn("Endings.decide")(function* (
   );
 });
 
-/** Lets a service go on that was to end. Customers take back what they have asked for, and staff anything. */
-export const dismiss = Effect.fn("Endings.dismiss")(function* (id: ServiceId) {
+/**
+ * Lets a service go on that was to end. Customers take back what they have asked for, and staff anything. Whoever was told of
+ * the end hears that it does not come, unless staff do not want that.
+ */
+export const dismiss = Effect.fn("Endings.dismiss")(function* (id: ServiceId, isMailed = true) {
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { settings, today } = yield* Office;
@@ -145,6 +148,7 @@ export const dismiss = Effect.fn("Endings.dismiss")(function* (id: ServiceId) {
       .set({ done: true, withdrawnOn: today })
       .where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false))),
   );
+  if (isMailed) yield* mailCustomer(service.customerId, { _tag: "ServiceKept", serviceId: id });
   return yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* Services.reference(service)) });
 });
 
@@ -202,7 +206,7 @@ export const quotes = Effect.fn("Endings.quotes")(function* (id: ServiceId, on: 
     );
     return {
       endsOn,
-      refund: yield* accountMoney(Amount.sumAll(Array.map(credits, Struct.get("total")))),
+      credit: yield* accountMoney(Amount.sumAll(Array.map(credits, Struct.get("total")))),
     } satisfies EndingQuote;
   });
   const { nextDue } = service;

@@ -39,7 +39,7 @@ import {
 import { Language } from "./Language.ts";
 import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
-import { InvoiceName, ServiceName } from "./Reference.ts";
+import { InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
 import { Kept, ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
@@ -575,7 +575,7 @@ export const TicketView = Schema.Struct({
   /** The address of a guest, to which the answers go. */
   guestEmail: Schema.NullOr(Email),
   /** The invoices that the customer says are wrong. */
-  invoices: Schema.Array(InvoiceName),
+  invoices: Schema.Array(InvoiceMention),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
   /** Who else gets a copy of each answer and may answer by mail. */

@@ -69,7 +69,7 @@ export const Progress = <M>(
             key: "payment",
             what: own.payment(format.money(order.total)),
             by: messages.vocabulary.actorKind.customer,
-            state: () => InvoiceBadge(h, words, invoice.status),
+            state: () => InvoiceBadge(h, words, invoice),
           },
         ]),
     ...(order === null

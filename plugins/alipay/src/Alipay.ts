@@ -185,7 +185,7 @@ export const alipay = Gateway.make({
       const found = Option.orElse(objectAt(answer.text, `${String.replaceAll(".", "_")(method)}_response`), () =>
         objectAt(answer.text, "error_response"),
       );
-      if (Option.isNone(found)) return yield* Failure.unreachable("Alipay's answer makes no sense.");
+      if (Option.isNone(found)) return yield* Http.unreadable("JSON")(answer);
       const text = found.value;
       const outcome = yield* Http.json(Outcome)({ ...answer, text });
       const { sign: signature } = yield* Http.json(Signed)(answer);
@@ -306,10 +306,9 @@ export const alipay = Gateway.make({
         const covered = Record.filter(fields, (_, name) => name !== "sign" && name !== "sign_type");
         if (!(yield* verify(alipays, Signing.content(covered), fields["sign"] ?? "")))
           return yield* Failure.refused("The notification does not bear Alipay's signature.");
-        const notice = yield* Schema.decodeUnknownEffect(Notice)(fields).pipe(
-          Effect.mapError(
-            () => new Failure.ModuleError({ reason: "Unreachable", detail: "The notification makes no sense." }),
-          ),
+        const notice = yield* Effect.catch(
+          Schema.decodeUnknownEffect(Notice)(fields),
+          () => Gateway.undocumentedNotice,
         );
         if (notice.app_id !== appId) return yield* Failure.refused(`The notification is for the app ${notice.app_id}.`);
         if (notice.seller_id !== undefined && notice.seller_id !== sellerId)

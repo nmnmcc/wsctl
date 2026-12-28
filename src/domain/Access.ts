@@ -104,8 +104,10 @@ export const personIn = ({ as }: Pick<CustomerSession, "as">): UserId => (as._ta
 /** Who works in the account, whichever account it is: that person, or the administrator who is there for them. */
 export const actorIn = (session: CustomerSession): UserId | AdminId => session.errand?.staff.id ?? personIn(session);
 
-/** The permission without which an administrator has no mails about something, as they could not look at it either. */
-export const noticeNeeds: Record<StaffNotice, Permission> = {
+/** What somebody has to be allowed to see to have mails about a topic, as they could not look at it either. */
+const noticeNeeds: Record<StaffNotice, Permission | "any"> = {
+  // Something can be given to everybody, if it is only a to-do.
+  assigned: "any",
   tickets: "support",
   orders: "orders",
   cancellations: "services",
@@ -119,6 +121,12 @@ export const noticeNeeds: Record<StaffNotice, Permission> = {
   einvoices: "billing",
   security: "all",
   domains: "services",
+};
+
+/** Whether somebody can have mails about a topic. */
+export const mayHearOf = (notice: StaffNotice, may: (needed: Permission) => boolean): boolean => {
+  const needed = noticeNeeds[notice];
+  return needed === "any" || may(needed);
 };
 
 /** Whether these permissions include all of those. */

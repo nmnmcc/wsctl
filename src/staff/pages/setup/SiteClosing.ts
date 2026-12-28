@@ -1,5 +1,5 @@
 /** When customers find the pages closed: what is planned, what they read then, and when it was so before. */
-import { Array, DateTime, Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -76,7 +76,7 @@ export const SiteClosing = Html.component({
       const { format, language, messages } = words;
       const { siteClosing: times } = messages;
       const lasting = ({ endsAt, startsAt }: Pick<SiteClosingView, "endsAt" | "startsAt">) =>
-        endsAt === null ? own.untilOpened : format.duration(DateTime.distance(startsAt, endsAt));
+        endsAt === null ? own.untilOpened : format.lasted(startsAt, endsAt);
 
       const known = Option.getOrNull(AsyncResult.value(h.queries.closings));
 

@@ -10,6 +10,8 @@ import {
   chromium,
   type Locator,
   type Page,
+  type Request,
+  type Route,
 } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -162,6 +164,21 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
   });
   return heard;
 };
+
+/** Holds such requests back. Whatever makes one gives it, and it waits for its answer until the test lets it go on. */
+export const holding = Effect.fnUntraced(function* (page: Page, isHeld: (request: Request) => boolean) {
+  const requests = Array.empty<Route>();
+  yield* asked(() =>
+    page.route("**/api/**", (route) => (isHeld(route.request()) ? void requests.push(route) : route.fallback())),
+  );
+  return Effect.fnUntraced(function* (begins: Effect.Effect<unknown>) {
+    const before = requests.length;
+    yield* begins;
+    return yield* Effect.suspend(() => Effect.fromOption(Array.get(requests, before))).pipe(
+      Effect.retry(Schedule.spaced("50 millis")),
+    );
+  });
+});
 
 export const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };
@@ -942,6 +959,25 @@ const ofPrograms = {
   "page-has-heading-one": { enabled: false },
   region: { enabled: false },
 };
+
+/** A page that makes something and has a field to write in, but not the cursor there: whoever writes at once sets off keys. */
+export const unbegun = (page: Page) =>
+  Effect.map(
+    inStillness(page, () =>
+      page.locator("main[data-making]").evaluateAll(
+        (all) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.filter((main) => {
+            const field = main.querySelector(
+              "form:not([method=get]) :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea):enabled",
+            );
+            const isInFront = document.querySelector("dialog:modal") !== null;
+            return field !== null && !isInFront && document.activeElement?.closest("main form") === null;
+          }).length,
+      ),
+    ),
+    (found) => (found === 0 ? [] : ["makes something, and the cursor is in none of its fields"]),
+  );
 
 /**
  * What keeps people from using a page, or from reading a mail: what is not accessible, what cannot be pressed, and what

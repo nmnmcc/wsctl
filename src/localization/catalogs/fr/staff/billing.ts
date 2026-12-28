@@ -19,12 +19,6 @@ export const billing: StaffTexts["billing"] = {
     search: "Numéro, client ou montant",
     hold: "En attente",
     draft: "Brouillon",
-    late: (n: Count) =>
-      plural(n, {
-        one: `${n.text} jour de retard`,
-        many: `${n.text} de jours de retard`,
-        other: `${n.text} jours de retard`,
-      }),
     drafts: "Brouillons",
     views: "Parties de la liste",
     ended: (method: string) => `${method}, expiré`,
@@ -232,7 +226,6 @@ export const billing: StaffTexts["billing"] = {
     done: "Remboursé à la main",
     goingOn: "Continuent sans changement",
     noted: (number: string) => `Remboursé, avec l’avoir ${number}`,
-    show: "Afficher",
     referenceHint: "Numéro chez le prestataire de paiement",
   },
   transactions: {
@@ -338,6 +331,7 @@ export const billing: StaffTexts["billing"] = {
     automatic: "Prélèvement automatique",
     refundable: "Remboursable",
     arrived: "Encaissé",
+    returned: (amount: string) => `${amount} remboursés`,
     processor: "Prestataire de paiement",
     struck: "Retiré des comptes",
     strikeQuestion: (reference: string) => `Retirer ${reference} des comptes`,
@@ -515,6 +509,13 @@ export const billing: StaffTexts["billing"] = {
     reason: "Motif",
     opened: "Ouvert le",
     none: "Aucun litige",
+    disputed: "Contesté",
+    open: {
+      answer: (moment: string) => `Paiement contesté, réponse avant le ${moment}`,
+      answerNow: "Paiement contesté, réponse attendue",
+      waits: "Paiement contesté, décision en attente",
+    },
+    refundHint: "La banque peut aussi reprendre cet argent",
     until: (moment: string) => `jusqu’au ${moment}`,
     payment: "Paiement",
     dueBy: "Réponse avant le",

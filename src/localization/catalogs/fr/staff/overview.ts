@@ -43,6 +43,7 @@ export const overview: StaffTexts["overview"] = {
   notices: {
     title: "Notifications",
     none: "Aucune notification",
+    given: "Confié",
     mentions: "Mentions",
     watched: "Suivi",
     system: "Système",

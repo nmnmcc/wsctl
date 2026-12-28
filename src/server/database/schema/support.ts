@@ -299,7 +299,11 @@ export const ticketAliases = snakeCase.table(
       .notNull()
       .references(() => tickets.id, { onDelete: "cascade" }),
   },
-  (t) => [unique().on(t.number), index().on(t.ticketId)],
+  (t) => [
+    unique().on(t.number),
+    index().on(t.ticketId),
+    index("ticket_aliases_searchable").using("gin", sql`${searchable.formerTicket(t)} gin_trgm_ops`),
+  ],
 );
 
 /** What whoever asked says about the help that they got. */

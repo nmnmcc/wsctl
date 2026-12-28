@@ -159,9 +159,18 @@ layer(database())("Virtualmin", (it) => {
         reason: "Unreachable",
         detail: "Virtualmin answered with status 502.",
       });
-      assert.deepStrictEqual(yield* test({ body: "<html>Login to Webmin</html>" }), {
+      const page = { headers: { "content-type": "text/html" }, body: "<html>Login to Webmin</html>" };
+      assert.deepStrictEqual(yield* test(page), {
         reason: "Unreachable",
-        detail: "The answer makes no sense (status 200).",
+        detail:
+          "Expected JSON from an API and got text/html with status 200. Check the host name and the port, and what answers there.",
+      });
+      // Virtualmin calls its JSON plain text, which does not make it something else.
+      const answer = { headers: { "content-type": "text/plain" }, body: "{}" };
+      assert.deepStrictEqual(yield* test(answer), {
+        reason: "Unreachable",
+        detail:
+          "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.",
       });
     }),
   );

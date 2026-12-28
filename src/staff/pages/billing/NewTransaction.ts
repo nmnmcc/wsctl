@@ -14,7 +14,7 @@ import { Choices } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
-import { CustomerId, TransactionId } from "#domain/Ids";
+import { CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import type { StaffInvoiceEntry } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import { MoneyIn, MoneyOut, sharedOut } from "#domain/Payments";
@@ -160,7 +160,10 @@ const Allocation = <M>(
   });
 };
 
-const Message = UiSchema.TaggedEnum({ Added: { id: TransactionId }, Chosen: { id: CustomerId } });
+const Message = UiSchema.TaggedEnum({
+  Added: { id: TransactionId },
+  Chosen: { id: CustomerId, invoice: Schema.NullOr(InvoiceId) },
+});
 
 const { NewTransaction: here, Transaction: address } = Router.navigable(StaffRoute);
 
@@ -193,8 +196,10 @@ export const NewTransaction = Html.component({
     init: () => null,
     update: {
       Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
-      Chosen: ($, { id }) =>
-        $.run(here.push({ params: { id }, search: Struct.pick($.props.route.search, ["kind"]) }).pipe(Command.asNoop)),
+      Chosen: ($, { id, invoice }) => {
+        const search = { ...Struct.pick($.props.route.search, ["kind"]), ...(invoice === null ? {} : { invoice }) };
+        return $.run(here.push({ params: { id }, search }).pipe(Command.asNoop));
+      },
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -231,7 +236,7 @@ export const NewTransaction = Html.component({
             ),
           WhichCustomer(h, {
             props: { chosen: id },
-            onEmit: { Picked: (picked) => Message.Chosen({ id: picked.id }) },
+            onEmit: { Picked: (picked) => Message.Chosen({ id: picked.id, invoice: picked.invoice }) },
           }),
         );
 
@@ -239,14 +244,18 @@ export const NewTransaction = Html.component({
         { currency, email }: CustomerCard,
         initial: Omit<typeof MoneyIn.Encoded, "asCredit" | "invoices" | "notify">,
       ) =>
-        LoadedPage(h, words, h.queries.owed, ({ entries: owed }) =>
-          InForm(h, {
-            key: id,
+        LoadedPage(h, words, h.queries.owed, ({ entries: owed }) => {
+          const meant = Array.filter(owed, (invoice) => invoice.id === search.invoice);
+          return InForm(h, {
+            key: `${id} ${search.invoice}`,
             props: {
               subject: id,
               initial: {
                 ...initial,
-                invoices: Array.map(owed, (invoice) => ({ id: invoice.id, amount: null })),
+                invoices: Array.map(Array.isReadonlyArrayNonEmpty(meant) ? meant : owed, (invoice) => ({
+                  id: invoice.id,
+                  amount: null,
+                })),
                 asCredit: true,
                 notify: true,
               },
@@ -283,8 +292,8 @@ export const NewTransaction = Html.component({
                 ),
               );
             },
-          }),
-        );
+          });
+        });
 
       const payingOut = (
         { currency, email }: CustomerCard,

@@ -10,7 +10,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
 import { Day, Notice } from "#components/Show";
-import { HoldBadge, InvoiceBadge } from "#components/Status";
+import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isPaying } from "#domain/Hold";
@@ -116,8 +116,7 @@ export const JointPayment = Html.component({
               { name: owed.contents, cell: ({ about }) => purchasesName(words, about) },
               {
                 name: list.status,
-                cell: ({ hold, status }) =>
-                  hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                cell: (one) => InvoiceBadge(h, words, one),
               },
               { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
               { name: document.balance, cell: ({ balance: left }) => format.money(left), isNumber: true },
