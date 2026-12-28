@@ -231,7 +231,7 @@ export const common = {
     },
     /** How soon the money is there that is paid with it. */
     arrives: {
-      atOnce: "At once",
+      atOnce: "Immediately",
       within: (n: Count): string =>
         `Up to ${plural(n, { one: `${n.text} working day`, other: `${n.text} working days` })}`,
     },

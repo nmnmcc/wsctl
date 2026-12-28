@@ -755,7 +755,7 @@ export const setup = {
     atInvoice: "Offer for invoices",
     atRenewal: "Charge renewals automatically",
     arrivesIn: "Money arrives within, in working days",
-    arrivesAtOnce: "0: at once",
+    arrivesAtOnce: "0: immediately",
     currencies: "Currencies of the invoices",
     convertsTo: "Payment currency",
     takes: (currencies: string) => `Only ${currencies}`,

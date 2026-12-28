@@ -791,7 +791,7 @@ export const setup: StaffTexts["setup"] = {
     atInvoice: "Proposer pour les factures",
     atRenewal: "Prélever les renouvellements automatiquement",
     arrivesIn: "Arrivée de l’argent sous, en jours ouvrés",
-    arrivesAtOnce: "0 : immédiatement",
+    arrivesAtOnce: "0 : immédiatement",
     currencies: "Devises des factures",
     convertsTo: "Devise des paiements",
     takes: (currencies: string) => `${currencies} uniquement`,
