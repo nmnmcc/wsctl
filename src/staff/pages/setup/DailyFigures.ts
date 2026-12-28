@@ -41,7 +41,7 @@ export const DailyFigures = Html.component({
       return Part(
         h,
         {
-          title: own.last,
+          title: texts.titles.DailyWork,
           more: h.a.attr("href", StaffRoute.DailyTasks.href()).children(own.parts),
         },
         Figures(h, [

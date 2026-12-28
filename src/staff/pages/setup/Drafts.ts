@@ -10,6 +10,7 @@ import type { Fields, Parts } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
+import { Notice } from "#components/Show";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
@@ -90,7 +91,7 @@ const Preview = Html.component({
       ),
       Option.match(AsyncResult.error(rendition), {
         // Why it cannot be read counts more than what it was before.
-        onSome: (failure) => h.p.class("notice notice-bad").children(explain(failure, words)),
+        onSome: (failure) => Notice(h, "bad", explain(failure, words)),
         onNone: () =>
           Loaded(h, words, rendition, ({ html, preview, subject, text }) => {
             const looks = {
@@ -170,6 +171,9 @@ const isCustom = ({ name }: Insertable): boolean => String.startsWith("fields.")
 /** What the sheet of a record calls its parts. */
 const sheetLabels = [
   "addValue",
+  "address",
+  "buttonText",
+  "ownButton",
   "always",
   "button",
   "ifGiven",

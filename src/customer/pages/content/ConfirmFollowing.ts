@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Page } from "#components/Page";
+import { Notice } from "#components/Show";
 
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -43,7 +44,7 @@ export const ConfirmFollowing = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             isDone
-              ? h.p.class("notice notice-good").attr("role", "status").children(own.followed)
+              ? Notice(h, "good", own.followed).attr("role", "status")
               : h.div.class("stack").children(
                   h.p(own.intro),
                   ConfirmButton(h, {

@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Lines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -24,7 +25,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { FollowIssue } from "./FollowIssue.ts";
-import { MaintenanceLink, OwnServices } from "./Issues.ts";
+import { maintenanceAddress, OwnServices } from "./Issues.ts";
 
 class WatchIssue extends UiHttpApi.QueryService<WatchIssue>()("customer/WatchIssue", {
   ...queries,
@@ -67,16 +68,14 @@ const stepsOf = (
   );
   const behind = Array.filter(events, ({ at }) => DateTime.isLessThanOrEqualTo(at, now)).length;
   const firstDay = format.dayOf(startsAt);
-  return Array.map(events, ({ at, name }, index) => {
-    const day = format.dayOf(at);
-    return {
-      when: index >= behind ? "next" : !isOver && index === behind - 1 ? "now" : "past",
-      name,
-      at: DateTime.formatIso(at),
-      // The day of the begin stands above.
-      time: day === firstDay ? format.time(at) : format.day(day),
-    };
-  });
+  // The day of the begin stands above, and is said again only where not all of it happens on that day.
+  const isOneDay = Array.every(events, ({ at }) => format.dayOf(at) === firstDay);
+  return Array.map(events, ({ at, name }, index) => ({
+    when: index >= behind ? "next" : !isOver && index === behind - 1 ? "now" : "past",
+    name,
+    at: DateTime.formatIso(at),
+    time: isOneDay ? format.time(at) : format.instant(at),
+  }));
 };
 
 /** What of the server is affected, and how the rest of it is, as far as that is known. */
@@ -149,7 +148,13 @@ export const NetworkIssue = Html.component({
                     visit.session !== null &&
                     mayAccess(visit.session, "owner") &&
                     FollowIssue(h, { props: { id } }),
-                  kind === "maintenance" && !isOver && MaintenanceLink(h, words, visit, id),
+                  kind === "maintenance" &&
+                    !isOver &&
+                    LinkButton(h, {
+                      label: "iCal",
+                      icon: "calendar",
+                      href: maintenanceAddress(words, visit, id),
+                    }).attr("rel", "external"),
                 ],
               }),
               Figures(h, [
@@ -159,7 +164,7 @@ export const NetworkIssue = Html.component({
                 [isOver ? own.end : own.expected, endsAt === null ? null : Moment(h, words, endsAt)],
                 [own.duration, isOver && endsAt !== null ? format.duration(DateTime.distance(startsAt, endsAt)) : null],
                 [own.next, nextAt === null ? null : Moment(h, words, nextAt)],
-                [own.services, visit.session === null ? null : OwnServices(h, words, services)],
+                [own.services, visit.session === null ? null : (OwnServices(h, words, services) ?? "–")],
               ]),
               Course(h, stepsOf(own, words, issue, now)),
               Beside(

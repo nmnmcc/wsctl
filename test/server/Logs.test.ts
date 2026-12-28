@@ -13,7 +13,8 @@ import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
-import { auditAccount, inquiry, known, operation } from "#server/Operation";
+import { begun } from "#server/Occasion";
+import { audit, auditAccount, inquiry, known, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Sight from "#server/Sight";
 import { troubleOf } from "#server/Trouble";
@@ -29,7 +30,25 @@ const asked = (filter: TimelineFilter) =>
   Effect.map(inquiry(Logs.calls(filter)), ({ entries }) => Array.map(entries, Struct.get("action")));
 const noOpen = () => Effect.die("A failure view opened a sealed job.");
 
+/** Notes that a record of a kind was saved, which is called like its kind. */
+const saved = (record: "admin" | "article") => operation(audit({ _tag: "RecordSaved", record, name: record }));
+const namedIn = (area: "admins" | "content" | "logs") =>
+  Effect.map(inquiry(Logs.activities({ area })), ({ entries }) =>
+    Array.map(entries, ({ activity }) => ("name" in activity ? activity.name : null)),
+  );
+
 layer(World.layer, { buildPerTest: true })("The log", (test) => {
+  test.effect("knows in which area a record was saved", () =>
+    Effect.gen(function* () {
+      yield* saved("admin");
+      yield* saved("article");
+      yield* operation(audit({ _tag: "LookedAsRole", name: "Support" }));
+      assert.deepStrictEqual(yield* namedIn("admins"), ["Support", "admin"]);
+      assert.deepStrictEqual(yield* namedIn("content"), ["article"]);
+      assert.deepStrictEqual(yield* namedIn("logs"), []);
+    }),
+  );
+
   test.effect("names who did what, on whose account", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
@@ -94,6 +113,37 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       assert.deepStrictEqual(yield* asked({ search: "REFUND" }), ["refund"]);
       assert.deepStrictEqual(yield* asked({ search: "no." }), ["refund"]);
       assert.deepStrictEqual(yield* asked({ search: "%" }), []);
+    }),
+  );
+
+  test.effect("says which server was asked, who had it asked, and how the same went at other times", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const admin = yield* addAdmin("Grete");
+      const { id: serverId } = yield* Database.use(({ read }) => known(read.query.servers.findFirst()));
+      const concern = { customerId, matters: [{ _tag: "Server", id: serverId }] } as const;
+      const ask = Modules.logged("cpanel", "create", "kim", concern);
+      yield* Effect.exit(refused("The disk\nis full.").pipe(ask));
+      yield* begun(
+        Effect.andThen(
+          World.onAccount(customerId, auditAccount({ _tag: "ProfileChanged" })).pipe(asAdmin(admin)),
+          Effect.void.pipe(ask),
+        ),
+      );
+      const { entries } = yield* inquiry(Logs.calls({}));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ server }) => server?.name),
+        ["One", "One"],
+      );
+      const { id } = yield* known(Effect.succeed(entries[0]));
+      const { entry } = yield* inquiry(Logs.callOf(id));
+      assert.deepStrictEqual(
+        Array.map(entry.attempts, ({ by, failed, problem }) => [failed, by?.name, problem]),
+        [
+          [false, "Grete", null],
+          [true, undefined, "Refused: The disk is full."],
+        ],
+      );
     }),
   );
 

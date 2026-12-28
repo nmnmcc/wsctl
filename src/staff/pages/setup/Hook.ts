@@ -1,27 +1,26 @@
 /** A hook: where it leads, what it tells of, and what has become of that. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import { List } from "#components/List";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Facts, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import * as Several from "#components/Several";
+import { Facts, Moment, Notice, Pager, Recent } from "#components/Show";
+import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { needsOfHook, SigningSecret } from "#domain/Hooks";
-import { HookId, SecretId } from "#domain/Ids";
+import { needsOfHook } from "#domain/Hooks";
+import { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { Replacement } from "#domain/Secrets";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
@@ -44,7 +43,7 @@ import {
   TestButton,
   TestHook,
 } from "./HookForm.ts";
-import { FreshSecret, ReplacementInputs, SecretList } from "./SecretParts.ts";
+import { replacing, SecretList } from "./SecretParts.ts";
 
 const group = "hooks";
 
@@ -74,6 +73,11 @@ class EndSecret extends UiHttpApi.CommandService<EndSecret>()("staff/EndHookSecr
   group,
   endpoint: "endSecret",
 }) {}
+class SendSeveralAgain extends UiHttpApi.CommandService<SendSeveralAgain>()("staff/SendSeveralAgain", {
+  ...commands,
+  group,
+  endpoint: "sendSeveralAgain",
+}) {}
 class SendUndelivered extends UiHttpApi.CommandService<SendUndelivered>()("staff/SendUndelivered", {
   ...commands,
   group,
@@ -94,32 +98,27 @@ const Menu = More.make("Menu", HookId, {
     backTo: () => StaffRoute.Connections.href({ search: { kind: "hook" } }),
   }),
 });
-const ReplaceForm = Form.about("ReplaceForm", HookId, {
-  input: Replacement,
-  command: ReplaceSecret,
-  args: (payload, id) => ({ params: { id }, payload }),
-  isOnceOnly: true,
-});
+const Replacing = replacing(HookId, ReplaceSecret);
 const EndButton = Action.make("EndButton", Schema.Struct({ id: HookId, secret: SecretId }), {
   command: EndSecret,
   needs: "settings.delete",
   args: (params) => ({ params }),
 });
 const AgainButton = Action.make("AgainButton", HookId, { command: SendUndelivered, args });
+const SendChosen = Several.work("SendChosen", HookDeliveryId, {
+  command: SendSeveralAgain,
+  needs: "settings.change",
+  args: (deliveries) => ({ payload: { deliveries } }),
+});
 
 const { Hook: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({
-  Saved: {},
-  Replaced: { fresh: SigningSecret },
-  Kept: {},
-});
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 export const Hook = Html.component({
   name: "Hook",
   props: Schema.Struct({ route: StaffRoute.subset(["Hook"]) }),
-  /** A new secret keeps the whole model out of what the browser remembers. */
-  model: Schema.Struct({ fresh: Schema.NullOr(SigningSecret) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -141,13 +140,9 @@ export const Hook = Html.component({
   },
 })
   .make({
-    init: () => ({ fresh: null }),
-    update: {
-      Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Replaced: (_, { fresh }) => ({ fresh }),
-      Kept: ($) => $.set({ fresh: null }).run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-    },
-    view: (h, { fresh }) => {
+    init: () => null,
+    update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    view: (h) => {
       const { texts, visit, words } = h.reads;
       const { connections, hooks: own, profile } = texts;
       const { format, messages } = words;
@@ -167,21 +162,7 @@ export const Hook = Html.component({
         const here = StaffRoute.Hook.href({ params });
         const waiting = undelivered.waiting + undelivered.failed;
 
-        const secret = () =>
-          fresh === null
-            ? ReplaceForm(h, {
-                props: { subject, initial: { days: 7 }, success: null },
-                onEmit: { Sent: ({ result }) => Message.Replaced({ fresh: result }) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return ReplacementInputs(words, texts, fields, fields.cell("days"), here);
-                },
-              })
-            : FreshSecret(h, texts, {
-                name: connections.shared.signing,
-                secret: fresh.secret,
-                next: h.div(Button(h, { label: connections.shared.kept, onPress: Message.Kept() })),
-              });
+        const secret = () => Replacing(h, { props: { subject, label: connections.shared.signing, back: here } });
 
         const edit = () =>
           EditForm(h, {
@@ -228,36 +209,45 @@ export const Hook = Html.component({
           ]),
           Loaded(h, words, h.queries.deliveries, (page) =>
             h.div.class("stack").children(
-              Table(h, words, {
-                rows: page.entries,
-                key: (delivery) => delivery.id,
-                empty: { text: of === undefined ? own.allDelivered : own.noDeliveries, add: null },
-                columns: [
-                  {
-                    name: own.event,
-                    cell: ({ createdAt, customer, event, id: delivery }) =>
-                      h.div.children(
-                        h.a
-                          .attr("href", StaffRoute.HookDelivery.href({ params: { id: delivery } }))
-                          .children(activityText(words, event)),
-                        h.div
-                          .class("small")
-                          .children(Moment(h, words, createdAt), customer !== null && ` · ${customer.name}`),
-                      ),
-                  },
-                  { name: own.attempts, isNumber: true, cell: ({ attempts }) => format.number(attempts) },
-                  {
-                    name: own.state,
-                    isShort: true,
-                    cell: (delivery) =>
-                      h.div.children(
-                        DeliveryBadge(h, texts, delivery),
-                        delivery.nextAt !== null &&
-                          h.div.class("small").children(own.next, " · ", Moment(h, words, delivery.nextAt)),
-                      ),
-                  },
-                ],
-              }),
+              Several.Several(
+                h,
+                words,
+                {
+                  rows: page.entries,
+                  name: ({ event }) => activityText(words, event),
+                  actions:
+                    mayChange &&
+                    ((chosen) => [
+                      SendChosen(h, { props: { subject: Array.map(chosen, Struct.get("id")), label: own.resend } }),
+                    ]),
+                },
+                List(h, words, {
+                  label: own.deliveries,
+                  rows: page.entries,
+                  name: ({ event }) => activityText(words, event),
+                  href: ({ id: delivery }) => StaffRoute.HookDelivery.href({ params: { id: delivery } }),
+                  empty: of === undefined ? own.allDelivered : own.noDeliveries,
+                  first: { name: own.event },
+                  columns: [
+                    {
+                      name: texts.logs.when,
+                      isShort: true,
+                      cell: (row, { createdAt }) => Recent(row, words, createdAt),
+                    },
+                    { name: texts.titles.Customer, cell: (_row, { customer }) => customer?.name ?? null },
+                    { name: own.attempts, isNumber: true, cell: (_row, { attempts }) => format.number(attempts) },
+                    {
+                      name: own.state,
+                      cell: (row, delivery) =>
+                        row.div.children(
+                          DeliveryBadge(row, texts, delivery),
+                          delivery.nextAt !== null &&
+                            row.div.class("small").children(own.next, " · ", Recent(row, words, delivery.nextAt)),
+                        ),
+                    },
+                  ],
+                }),
+              ),
               Pager(h, words, before, nextOf(page), (more) =>
                 StaffRoute.Hook.href({ params, search: { ...(of !== undefined && { of }), ...more } }),
               ),
@@ -319,12 +309,9 @@ export const Hook = Html.component({
                       ]
                     : [],
                 }),
-                search.copied !== undefined &&
-                  !hook.enabled &&
-                  h.p.class("notice").attr("role", "status").children(own.copied),
-                hook.failingSince !== null &&
-                  h.p.class("notice notice-bad").children(own.failing(format.instant(hook.failingSince))),
-                !mayChange && h.p.class("notice").children(own.beyond),
+                search.copied !== undefined && !hook.enabled && Notice(h, "info", own.copied).attr("role", "status"),
+                hook.failingSince !== null && Notice(h, "bad", own.failing(format.instant(hook.failingSince))),
+                !mayChange && Notice(h, "info", own.beyond),
                 Figures(h, [
                   [
                     connections.succeededAt,
@@ -384,5 +371,6 @@ export const Hook = Html.component({
       ReplaceSecret.layer,
       EndSecret.layer,
       SendUndelivered.layer,
+      SendSeveralAgain.layer,
     ]),
   );

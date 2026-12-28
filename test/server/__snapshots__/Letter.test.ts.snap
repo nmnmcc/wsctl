@@ -259,13 +259,17 @@ exports[`Letters > look like this: TicketReplied 1`] = `
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold; text-wrap: balance; word-break: auto-phrase">Ticket ABCD2345, new reply</h1>
 <p>Hello Sam Taylor,</p>
 <div class="box" style="margin: 0 0 24px; padding: 20px 20px 4px; background: #f1f1f1; border-radius: 0px">
-<p style="margin: 0 0 10px; font-weight: bold">Sam Taylor · 15 Jan 2025, 12:00 pm UTC</p>
+<p style="margin: 0 0 10px; font-weight: bold">Sam Taylor · 15 Jan 2025, 12:00 pm UTC</p>
 <p>Thank you for your message.</p>
 <p>We have looked into it, and everything works again.</p>
 </div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="action" style="border-collapse: collapse; margin: 32px 0 24px">
 <tr><td class="button" align="center" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 14px 16px"><a class="button" href="https://my.example/login" style="display: block; padding: 14px 16px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-align: center; text-decoration: none">Reply</a></td></tr>
 </table>
+<div style="margin: 0 0 24px">
+<p style="margin: 0 0 10px; font-weight: bold">Sam Taylor · 15 Jan 2025, 12:00 pm UTC</p>
+<p>Question about my website</p>
+</div>
 <div class="faint rule" style="color: #5c5c5c; font-size: 12px; line-height: 18px; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid #cacaca">
 <p>wsctl</p>
 <p><a href="https://my.example/status" style="color: #0a0a0a">Network status</a></p>

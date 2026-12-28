@@ -28,7 +28,7 @@ export const Hosts = Html.component({
     const { id, name } = domain;
     const title = words.messages.registry.part.hosts;
     return Page(h, {
-      props: { title, headTitle: texts.domains.pageOf(title, words.format.host(name)), isPrivate: true },
+      props: { title, headTitle: words.messages.common.about(title, words.format.host(name)), isPrivate: true },
       view: (page) =>
         h.article
           .class("stack stack-l")

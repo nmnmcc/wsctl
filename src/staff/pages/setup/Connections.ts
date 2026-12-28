@@ -7,11 +7,11 @@ import { ToastProvider } from "effect/ui/kit";
 import * as Action from "#components/Action";
 import { finding } from "#components/Directory";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Notice, Stated } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Views } from "#components/Views";
@@ -75,11 +75,11 @@ export const Connections = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
+                Opening(h, { props: { ...add, look: "main", icon: "add" } }),
                 TestAll(h, {
                   props: { subject: null, label: own.testAll },
                   onEmit: { Done: ({ result }) => Message.TestedAll({ count: result }) },
                 }),
-                Opening(h, { props: { ...add, look: "main", icon: "add" } }),
               ],
             }),
             Loaded(h, words, h.queries.connections, (all) => {
@@ -94,9 +94,7 @@ export const Connections = Html.component({
               return h.div.class("stack").children(
                 kind === "mail" &&
                   !Array.some(mails, ({ what }) => what._tag === "Mail" && what.sends) &&
-                  h.p
-                    .class("notice notice-warn")
-                    .children(Icon(h, "info"), h.span(texts.setup.mailAccounts.sendsNowhere)),
+                  Notice(h, "warn", h.span(texts.setup.mailAccounts.sendsNowhere)),
                 Views(h, titles.Connections, [
                   view(messages.common.all, undefined, all.length),
                   view(own.problems, "problems", Array.countBy(all, needsSomebody)),
@@ -123,7 +121,7 @@ export const Connections = Html.component({
                         const name = nameOf(words, what);
                         const service = serviceOf(words, texts, what);
                         return h.div(
-                          h.a.attr("href", placeOf(what)).children(name),
+                          h.a.attr("href", placeOf(what)).children(Stated(h, name)),
                           ...Array.map([...(name === service ? [] : [service]), ...usesOf(texts, what)], (text) =>
                             h.div.key(text).class("faint small").children(text),
                           ),

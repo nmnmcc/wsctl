@@ -58,6 +58,10 @@ The list has a view for each state, and says of each article in which languages 
 Texts are written in [Markdown](https://commonmark.org/help/). The buttons above the field set its marks and show how it will
 look. Products, news and the state of the network have the same.
 
+**Page address** is the end of its address below `/help`, made of the first title: an article about umlauts in domains is at
+`/help/umlauts-in-domains`. You can choose another one, such as `terms` for the page to which **Settings** lead as your terms of
+service. Whoever has the former address finds nothing there any more.
+
 **Tags** are single words. The search finds an article by them as by its title, and an article leads to the five others that share
 the most tags with it.
 
@@ -213,7 +217,7 @@ Once it is over, a **summary** can say what had happened and why, with the **mea
 again, and which of them are done. Readers see it as soon as it is published.
 
 The page of an issue has beside its updates what became of [the mails](#mails-about-the-network), and what else happened on that
-server between its begin and its end: jobs that failed for good, and the tickets of customers about their services there. Staff
+server between its begin and its end: jobs that failed for good, as long as it lasts those that did not work yet and are tried again, and the tickets of customers about their services there. Staff
 see of that what they may see elsewhere. The list has also how the servers were in the last 90 days, as customers see it on the
 page about the network.
 

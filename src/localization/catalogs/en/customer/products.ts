@@ -17,7 +17,14 @@ export const products = {
   once: "One-time",
   search: "Name or domain",
   renewals: { automatic: "Automatic", manual: "Manual", soon: (days: string) => `Within ${days} days` },
-  empty: "No products",
+  /** What the list and each of its parts say while they have nothing. */
+  none: {
+    all: "No products",
+    website: "No websites",
+    domain: "No domains",
+    service: "No services",
+    ended: "No ended products",
+  },
   export: "Export",
   renew: "Renew",
   turnOn: "Turn on auto-renewal",

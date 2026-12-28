@@ -193,6 +193,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Aviso de atraso",
     late_fee: "Multa por atraso",
     suspension: "Suspensão",
+    deletion_notice: "Aviso de exclusão",
     termination: "Exclusão",
     cancellation: "Cancelamento",
     expiry: "Vencimento do domínio",
@@ -592,6 +593,7 @@ export const vocabulary: Messages["vocabulary"] = {
     end: "Serviços cancelados encerrados",
     last_day: "Serviços encerrados no último dia",
     remind_kept: "Avisos de exclusão de dados enviados",
+    announce_deletion: "Avisos de exclusão de serviços enviados",
     delete_kept: "Dados de sites encerrados excluídos",
     resume: "Serviços suspensos reativados no dia previsto",
     suspend: "Serviços em atraso suspensos",
@@ -696,9 +698,9 @@ export const vocabulary: Messages["vocabulary"] = {
     portraits: "Fotos da equipe",
   },
   leading: {
-    here: "Para o servidor dele",
-    elsewhere: "Para outro lugar",
-    nowhere: "Para lugar nenhum",
+    here: "Aponta para o servidor dele",
+    elsewhere: "Aponta para outro lugar",
+    nowhere: "Não aponta para lugar nenhum",
     unknown: "Desconhecido",
   },
   certificateState: {

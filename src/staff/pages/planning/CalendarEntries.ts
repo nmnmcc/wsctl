@@ -203,7 +203,7 @@ export const DayPart = <M>(
                   h.span.class("agenda-at").children(beside(one)),
                   h.div.children(
                     wayTo(h, one).children(one.name),
-                    one.about !== "" && h.span.class("faint small").children(` ${one.about}`),
+                    one.about !== "" && h.div.class("faint small").children(one.about),
                   ),
                 ),
             ),

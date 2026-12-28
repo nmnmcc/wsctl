@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array } from "effect";
+import { Array, Option, Struct } from "effect";
 
-import { lacking, placesFor, waysOn } from "#customer/Navigation";
+import { isAt, lacking, open, placesFor, waysOn } from "#customer/Navigation";
 import { CustomerRoute } from "#customer/routes";
 import type { CustomerSession, UserSession } from "#domain/Access";
 import { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
@@ -66,6 +66,25 @@ describe("The ways on from a page that is missing", () => {
       leads({ person: null, session: null }),
       CustomerRoute.SignIn.href({ search: { next: CustomerRoute.Services.href() } }),
     );
+  });
+});
+
+/** The pages that are marked in the menu for a visitor on one. */
+const markedAt = (path: string) =>
+  Option.match(CustomerRoute.parse(path), {
+    onNone: () => [],
+    onSome: (route) => Array.filter(Struct.keys(open), (page) => isAt(page, route, null)),
+  });
+
+describe("The menu of everyone", () => {
+  it("marks the page to which the one belongs that somebody is on", () => {
+    assert.deepStrictEqual(markedAt("/store"), ["Store"]);
+    assert.deepStrictEqual(markedAt("/store/hosting"), ["Store"]);
+    assert.deepStrictEqual(markedAt("/store/hosting/starter"), ["Store"]);
+    assert.deepStrictEqual(markedAt("/checkout"), ["Store"]);
+    assert.deepStrictEqual(markedAt("/domain-search/example.com"), ["DomainSearch"]);
+    assert.deepStrictEqual(markedAt("/domains"), ["DomainSearch"], "where a visitor renews one");
+    assert.deepStrictEqual(markedAt("/login"), []);
   });
 });
 

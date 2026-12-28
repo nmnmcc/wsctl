@@ -93,7 +93,7 @@ export const OwnDeeds = Html.component({
       );
       const withForm = listAt(route, { ...route.search, form: "domains" });
 
-      return h.div.class("row").children(
+      return h.div.class("actions").children(
         may("orders") &&
           Array.isReadonlyArrayNonEmpty(renewed) &&
           LinkButton(h, {

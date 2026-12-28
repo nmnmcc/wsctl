@@ -8,11 +8,13 @@ import { Email, HostName } from "#domain/Text";
 import { Actor, inPerson } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Mailer } from "#server/mail/Mailer";
 import * as MailAccounts from "#server/MailAccounts";
 import * as MailSending from "#server/MailSending";
 import { inquiry, operation } from "#server/Operation";
+import * as SenderProofs from "#server/SenderProofs";
 import * as Settings from "#server/Settings";
 
 import * as Post from "../support/mail.ts";
@@ -65,7 +67,14 @@ const asGrace = Effect.map(Post.addAdmin({ email: Email.make("grace@example.com"
 layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
   test.effect("takes the way of a mail account before that of the environment, and says where there is none", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* alone(state), { way: { _tag: "Nowhere" }, on: true, sentAt: null, failed: 0 });
+      assert.deepStrictEqual(yield* alone(state), {
+        way: { _tag: "Nowhere" },
+        on: true,
+        sentAt: null,
+        today: 0,
+        failed: 0,
+        returned: 0,
+      });
       assert.isFalse(yield* alone(isMailDone));
       const server = MailWay.make({ _tag: "Server", address: "mail.example.com:587", from: billing });
       assert.deepStrictEqual((yield* state).way, server);
@@ -97,9 +106,32 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       // The database has a clock of its own.
       const createdAt = yield* DateTime.now;
       yield* operation(Writer.use((writer) => writer.update(tables.emailLogs).set({ createdAt })));
-      World.isWith(yield* state, { sentAt, failed: 1 });
+      World.isWith(yield* state, { sentAt, today: 1, failed: 1 });
       yield* TestClock.adjust("8 days");
-      World.isWith(yield* state, { sentAt, failed: 0 });
+      World.isWith(yield* state, { sentAt, today: 0, failed: 0 });
+    }),
+  );
+
+  test.effect("knows what a domain has in the DNS, with the key of the account that sends", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<readonly [string, ReadonlyArray<string>]>>([]);
+      const spf = { proof: "SPF", name: "offers.example", text: "v=spf1 -all" } as const;
+      const look = Effect.flatMap(Footing, (footing) =>
+        Effect.provideService(inquiry(SenderProofs.of(Email.make("news@offers.example"))), Footing, {
+          ...footing,
+          records: (domain, selectors) =>
+            Effect.as(Ref.update(asked, Array.append([domain, selectors] as const)), Option.some([spf])),
+        }),
+      );
+      assert.deepStrictEqual(yield* look, [spf]);
+      yield* MailAccounts.add({ ...own, dkimSelector: "mail" });
+      yield* look;
+      assert.deepStrictEqual(yield* Ref.get(asked), [
+        ["offers.example", []],
+        ["offers.example", ["mail"]],
+      ]);
+      // Nobody could tell.
+      assert.isNull(yield* inquiry(SenderProofs.of(billing)));
     }),
   );
 

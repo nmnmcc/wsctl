@@ -57,7 +57,8 @@ export const SiteView = Schema.Struct({
   logo: Schema.NullOr(Schema.Struct({ light: Shown, dark: Schema.NullOr(Shown) })),
   /** For what the operator has not written in the language of the reader. */
   language: Language,
-  timeZone: Schema.TimeZoneNamedFromString,
+  /** The name of the time zone of the operator, such as `Europe/Berlin`. */
+  timeZone: Schema.String,
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   /** Those that customers can choose. */
@@ -162,9 +163,13 @@ const office = {
   taxWrittenLines: Schema.Boolean,
   /** Whether what they send about invoices has these as files at first. */
   mailsCarryDocuments: Schema.Boolean,
+  /** For how many days they wait for a payment at first that somebody has announced. */
+  paymentWaitDays: Schema.Int,
   /** Whether taxes are charged at all, and whether prices are written with them. */
   taxes: Schema.Boolean,
   taxInclusive: Schema.Boolean,
+  /** Whether prices in other currencies are made from those in the default one by the exchange rates. */
+  pricesFollowRates: Schema.Boolean,
 };
 /** The rules of the operator that these are. */
 export const officeRules = Struct.keys(office);

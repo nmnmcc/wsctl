@@ -1,5 +1,5 @@
 /** Whom customers and guests can write to, in the order in which they choose among them, and who answers there. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { SortedTable } from "#components/SortedTable";
 import { told } from "#components/Toasts";
 import * as Toggle from "#components/Toggle";
@@ -126,7 +127,7 @@ export const Departments = Html.component({
                       cell: ({ id, name }) =>
                         h.a.attr("href", StaffRoute.Department.href({ params: { id } })).children(translate(name)),
                     },
-                    { name: own.email, cell: ({ email }) => email },
+                    { name: own.email, cell: ({ email }) => email && Breaking(h, email) },
                     {
                       name: own.access,
                       cell: ({ customersOnly, hidden }) =>
@@ -138,14 +139,17 @@ export const Departments = Html.component({
                     },
                     {
                       name: own.firsts,
-                      cell: ({ targets }) =>
-                        Array.join(
-                          Array.map(Array.reverse(Priority.literals), (priority) => {
-                            const minutes = targetOf(targets, usual.targets, { isFirst: true, priority });
-                            return minutes === null ? "–" : format.worked(minutes);
-                          }),
-                          " / ",
-                        ),
+                      cell: ({ targets }) => {
+                        const firsts = Array.map(Array.reverse(Priority.literals), (priority) =>
+                          targetOf(targets, usual.targets, { isFirst: true, priority }),
+                        );
+                        return Array.every(firsts, Predicate.isNull)
+                          ? null
+                          : Array.join(
+                              Array.map(firsts, (minutes) => (minutes === null ? "–" : format.worked(minutes))),
+                              " / ",
+                            );
+                      },
                     },
                     {
                       name: own.isPublic,

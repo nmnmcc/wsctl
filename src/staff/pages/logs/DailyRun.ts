@@ -1,14 +1,15 @@
 /** One time that the daily work was done: what each task did, for whom, and what became of that which failed. */
-import { Array, Predicate, Schema, Struct } from "effect";
+import { Array, Option, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkIconButton } from "#components/Button";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Pager, Status } from "#components/Show";
+import { Moment, Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type DailyReport, type DailyRun as Run, inOrder } from "#domain/DailyWork";
@@ -22,6 +23,7 @@ import { Visit } from "../../Visit.ts";
 import {
   causeText,
   DailyButton,
+  GetDailyDays,
   isGoingOn,
   Lately,
   ObjectLink,
@@ -52,6 +54,7 @@ export const DailyRun = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
+    days: { query: GetDailyDays, args: () => ({}) },
     report: {
       query: GetDailyRun,
       args: ({ props: { route } }) => ({ params: route.params, query: route.search }),
@@ -73,8 +76,28 @@ export const DailyRun = Html.component({
       const { id } = h.props.route.params;
       const { search } = h.props.route;
 
+      /** To the runs of the days around this one, if it is one of all the daily work. */
+      const around = () => {
+        const runs = Array.flatMap(
+          Option.getOrElse(AsyncResult.value(h.queries.days), () => []),
+          ({ day, run }) => (run === null ? [] : [{ day, id: run.id }]),
+        );
+        const here = Array.findFirstIndex(runs, (one) => one.id === id);
+        const step = (by: -1 | 1, icon: "left" | "right") =>
+          Option.match(
+            Option.flatMap(here, (index) => Array.get(runs, index + by)),
+            {
+              onNone: () => null,
+              onSome: (one) =>
+                LinkIconButton(h, { label: format.day(one.day), icon, href: address.href({ params: { id: one.id } }) }),
+            },
+          );
+        return [step(-1, "left"), step(1, "right")];
+      };
+
       const order = (label: string, tasks: Run["tasks"], look: "side" | "text") =>
         DailyButton(h, {
+          key: look === "side" ? "all" : Array.join(tasks ?? [], " "),
           props: { subject: tasks, label, look, success: own.ordered },
           onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
         });
@@ -155,6 +178,7 @@ export const DailyRun = Html.component({
               key: (one) => one.id,
               empty: { text: messages.common.notFound, add: null },
               columns: [
+                { name: texts.logs.when, isShort: true, cell: ({ at }) => Recent(h, words, at) },
                 { name: own.subject, cell: ({ subject }) => subject && ObjectLink(h, words, visit, subject) },
                 {
                   name: texts.titles.Customer,
@@ -191,7 +215,7 @@ export const DailyRun = Html.component({
               { name: own.subject, cell: ({ subject }) => subject && ObjectLink(h, words, visit, subject) },
               { name: own.trouble, cell: ({ trouble }) => trouble && TroubleText(h, { texts, words }, trouble) },
               { name: own.since.tries, isNumber: true, cell: ({ later }) => format.number(later?.tries ?? 0) },
-              { name: own.since.last, cell: ({ later }) => later && Moment(h, words, later.lastAt) },
+              { name: own.since.last, cell: ({ later }) => later && Recent(h, words, later.lastAt) },
               {
                 name: own.since.name,
                 cell: ({ later }) =>
@@ -215,7 +239,7 @@ export const DailyRun = Html.component({
                 title: page.title(h.h1),
                 state: stateOf(report),
                 about: runTitle(h.reads, run),
-                actions: [order(own.again, run.tasks, "side")],
+                actions: [order(own.again, run.tasks, "side"), ...around()],
               }),
               Lately(h, { props: { id } }),
               Figures(h, [
@@ -235,4 +259,4 @@ export const DailyRun = Html.component({
       return Loaded(h, words, h.queries.report, view);
     },
   })
-  .pipe(Component.provide([GetDailyRun.layer, OrderDaily.layer]));
+  .pipe(Component.provide([GetDailyDays.layer, GetDailyRun.layer, OrderDaily.layer]));

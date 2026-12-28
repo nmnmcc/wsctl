@@ -1,4 +1,4 @@
-/** The unpaid invoices whose services the draft would have suspended on another day. */
+/** The unpaid invoices whose services the draft, or an older version of the rules, would have suspended on another day. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -10,6 +10,7 @@ import { Day } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
+import { VersionNumber } from "#domain/SettingsVersions";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber, serviceTitle } from "../../Links.ts";
@@ -29,13 +30,17 @@ const Message = UiSchema.TaggedEnum({
 
 export const MovedSuspensions = Html.component({
   name: "MovedSuspensions",
+  /** The version whose rules they would be, or null for those of the draft. */
+  props: Schema.Struct({ version: Schema.NullOr(VersionNumber) }),
   model: Schema.Struct({ before: Schema.NullOr(InvoiceId) }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     moved: {
       query: ListMovedSuspensions,
-      args: ({ model: { before } }) => ({ query: before === null ? {} : { before } }),
+      args: ({ model: { before }, props: { version } }) => ({
+        query: { ...(before === null ? {} : { before }), ...(version === null ? {} : { version }) },
+      }),
     },
   },
 })

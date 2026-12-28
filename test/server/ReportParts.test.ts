@@ -132,10 +132,10 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         "January 2025 | 1 | 1 | 100%",
       ]);
       assert.deepStrictEqual(yield* headlinesOf("leaving", past), [
-        "ended | 1 | -$1.00",
+        "ended | 1 | −$1.00",
         "requested | 0 | $0.00",
         "expiring | 0",
-        "ended_this_year | 2 | -$9.00",
+        "ended_this_year | 2 | −$9.00",
       ]);
       assert.deepStrictEqual(yield* figuresOf("leaving", "causes", "churn"), { leaving: "3", causes: "3", churn: "1" });
     }),
@@ -155,7 +155,7 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
       assert.deepStrictEqual(yield* tableOf("recurring_changes"), [
         "New | Product | Plan 1 | USD | 2 | $20.00",
         "New | Domain | .com | USD | 1 | $1.00",
-        "Ended | Product | Plan 1 | USD | 1 | -$10.00",
+        "Ended | Product | Plan 1 | USD | 1 | −$10.00",
       ]);
       assert.deepStrictEqual(yield* tableOf("recurring_planned"), []);
 
@@ -172,7 +172,7 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
       yield* World.onAccount(ada, Endings.request(kept.id, { kind: "end_of_period", reason: "", stopDomain: false }));
       assert.deepStrictEqual(yield* tableOf("recurring_planned"), [
         "Bob | Plan 2 | Payment |  | USD | $25.00",
-        "Ada | Plan 2 | Requested end | Feb 15, 2025 | USD | -$25.00",
+        "Ada | Plan 2 | Requested end | Feb 15, 2025 | USD | −$25.00",
       ]);
       assert.deepStrictEqual(
         yield* tableOf("recurring_changes"),
@@ -180,14 +180,14 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
           "New | Product | Plan 1 | USD | 2 | $20.00",
           "New | Domain | .com | USD | 1 | $1.00",
           "Plan changed | Product | Plan 2 | USD | 1 | $15.00",
-          "Ended | Product | Plan 1 | USD | 1 | -$10.00",
+          "Ended | Product | Plan 1 | USD | 1 | −$10.00",
         ],
         "a service that began and changed counts as what it began with",
       );
       assert.deepStrictEqual(yield* headlinesOf("recurring"), [
         "recurring | $26.00",
         "recurring_begun | $36.00 | 4",
-        "recurring_ended | -$10.00 | 1",
+        "recurring_ended | −$10.00 | 1",
         // The order can be paid any time, and the service ends in the next month.
         "recurring_next | $26.00 | $0.00",
       ]);
@@ -237,7 +237,7 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         ),
       );
       const [owed] = yield* tableOf("unpaid_invoices");
-      assert.match(owed ?? "", / \| Bob \| Feb 15, 2025 \| 5 \| \d \| Feb 17, 2025 \| USD \| \$10\.00$/);
+      assert.match(owed ?? "", / \| Bob \| Feb 15, 2025 \| 5 \| \d \| Feb 17, 2025 \| USD \| \$10\.00 \| [A-Z]/);
     }),
   );
 
@@ -304,9 +304,38 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         `Ada | Jan 15, 2025 | ${paid.number} | test | USD | $10.00 | $0.00 | $10.00 | `,
       ]);
       assert.deepStrictEqual(yield* recordsIn("payments"), [["Customer", "Invoice"]]);
+      const headlines = yield* inquiry(Headlines.of("aging", {}));
+      assert.deepStrictEqual(
+        Array.map(headlines, ({ beside, value }) => [value, beside]),
+        [
+          [
+            { _tag: "Money", value: World.dollars(2000) },
+            { _tag: "Count", value: 2 },
+          ],
+          [
+            { _tag: "Money", value: World.dollars(1000) },
+            { _tag: "Count", value: 1 },
+          ],
+          [
+            { _tag: "Count", value: 1 },
+            { _tag: "Count", value: 1 },
+          ],
+          [
+            { _tag: "Count", value: 10 },
+            { _tag: "Text", value: late.number ?? "" },
+          ],
+        ],
+      );
       const [first, second] = yield* tableOf("unpaid_invoices");
-      assert.strictEqual(first, `${late.number} | Bob | Jan 15, 2025 | 10 | 0 |  | USD | $10.00`);
-      assert.strictEqual(second, `${fresh.number} | Bob | Jan 25, 2025 |  | 0 |  | USD | $10.00`);
+      assert.strictEqual(
+        first,
+        `${late.number} | Bob | Jan 15, 2025 | 10 | 0 |  | USD | $10.00 | Jan 25, 2025 | Overdue notice`,
+      );
+      // It was issued on the day on which it is due, and the mail with it stands for the reminder.
+      assert.strictEqual(
+        second,
+        `${fresh.number} | Bob | Jan 25, 2025 |  | 0 |  | USD | $10.00 | Jan 26, 2025 | Overdue notice`,
+      );
       assert.deepStrictEqual(yield* tableOf("debtors"), [
         "Bob | USD | $10.00 | $10.00 | $0.00 | $0.00 | $0.00 | $20.00",
       ]);

@@ -244,7 +244,7 @@ layer(Post.layer, { buildPerTest: true })("The mails to those who wait", (test) 
       const waitId = yield* keptFor(id, product);
       yield* Post.send;
       const { text } = yield* Post.letterTo(lovelace);
-      assert.include(text, "2 × Plan 1");
+      assert.include(text, "2\u00a0× Plan 1");
       assert.include(text, `?kept=${waitId}`);
       const asking = yield* Post.letterTo(rafael);
       assert.include(asking.subject, "Warteliste für Plan 1");

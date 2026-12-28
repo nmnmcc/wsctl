@@ -9,6 +9,7 @@ import type { NetworkIssueFilter } from "#domain/IssueRecords";
 import { type IssueUpdateInput, type NetworkIssueEdit, phaseOf } from "#domain/NetworkIssues";
 import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
+import * as Attempts from "#server/Attempts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
@@ -181,6 +182,25 @@ layer(World.layer, { buildPerTest: true })("The issues that staff see", (test) =
       yield* tell(id, { status: "resolved", isMailed: false });
       yield* TestClock.adjust("10 minutes");
       yield* fail;
+
+      // What is only late is not told of an issue that is over.
+      const late = { names: [], task: "usage", matter: { _tag: "Server", id: serverId }, subject: "Web 1" } as const;
+      const trouble = { _tag: "Elsewhere", detail: "No answer." } as const;
+      const at = yield* DateTime.now;
+      yield* operation(Attempts.add("1", late, [{ at, took: null, trouble }]));
+      yield* operation(Attempts.add("1", late, [{ at, took: null, trouble }]));
+      assert.isEmpty(
+        (yield* inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(yield* adminWith("One", ["all"])))).retried,
+      );
+      const going = yield* add({}, { isMailed: false });
+      const seen = (permissions: ReadonlyArray<Permission>) =>
+        Effect.gen(function* () {
+          const admin = yield* adminWith(`going-${Array.join(permissions, "-")}`, permissions);
+          const { retried } = yield* inquiry(Network.issueRecord(going)).pipe(Desk.asAdmin(admin));
+          return Array.map(retried, ({ subject, tries }) => [subject, tries]);
+        });
+      assert.deepStrictEqual(yield* seen(["content", "logs"]), [["Web 1", 2]]);
+      assert.isEmpty(yield* seen(["content"]));
 
       const beside = (permissions: ReadonlyArray<Permission>) =>
         Effect.gen(function* () {

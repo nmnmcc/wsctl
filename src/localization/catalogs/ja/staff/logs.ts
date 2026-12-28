@@ -77,6 +77,7 @@ export const logs: StaffTexts["logs"] = {
     unknown: "記載なし",
     reason: "理由",
     filter: "一致したフィルター",
+    leftOut: "保存されていない添付ファイル",
     ticket: "お問い合わせ",
     answers: "返信元のメール",
     keep: "差出人を連絡先として保存",
@@ -115,6 +116,7 @@ export const logs: StaffTexts["logs"] = {
     retryAll: "すべて再試行",
     retried: "処理を再開しました",
     retriedAll: "すべての処理を再開しました",
+    goingOn: "失敗したため再試行中",
     number: "番号",
     parameters: "パラメーター",
     system: "システム",
@@ -258,4 +260,5 @@ export const logs: StaffTexts["logs"] = {
   today: "今日",
   yesterday: "昨日",
   toList: "一覧に戻る",
+  search: "内容または顧客",
 };

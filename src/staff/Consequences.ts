@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import { type Effect, Effects } from "#components/Effects";
 import { explain, type Failure } from "#components/Failure";
+import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { Consequence, type Consequences as Found } from "#domain/Consequences";
@@ -25,7 +26,7 @@ export const Consequences = <M>(
   const { consequences: own } = texts.frame;
   const failure = AsyncResult.error(result);
   // Why it is refused counts more than what it was before.
-  if (Option.isSome(failure)) return h.p.class("notice notice-bad").children(explain(failure.value, words));
+  if (Option.isSome(failure)) return Notice(h, "bad", explain(failure.value, words));
   const found = Option.getOrElse(AsyncResult.value(result), (): Found => []);
   const effectOf = Consequence.match({
     Relief: ({ by, invoice, isWhole }): Effect => {

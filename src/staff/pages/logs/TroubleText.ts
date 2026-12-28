@@ -2,6 +2,7 @@
 import { Option, Record } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { Stated } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Task } from "#domain/Job";
 import type { FailureEntry } from "#domain/Logs";
@@ -35,8 +36,8 @@ export const TroubleText = <M>(
 ) =>
   Trouble.match(trouble, {
     Rule: ({ detail, rule }) =>
-      h.div(words.messages.rule[rule], detail !== null && h.div.class("written small").children(detail)),
-    Elsewhere: ({ detail }) => h.div.class("written").children(detail),
+      h.div(words.messages.rule[rule], detail !== null && h.div.class("written small").children(Stated(h, detail))),
+    Elsewhere: ({ detail }) => h.div.class("written").children(Stated(h, detail)),
     // What arrives from outside is read by a plugin.
     Fault: () => h.div(task === "hear" ? texts.logs.failures.pluginFault : texts.logs.failures.fault),
   });

@@ -251,7 +251,7 @@ every page has your name, address, tax number, number in the trade register and 
 - **Bank account on documents**: as long as something is to be paid, an invoice says beside its total where to send the money
   and what to write on the transfer, with a QR code for the apps of banks if it is in euros. Corrections and statements say it at
   their foot. The account is the one of [bank transfers](integrations.md#bank-transfer). Whoever has chosen another way to pay,
-  or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company**: that one is
+  or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company details**: that one is
   always named.
 - **File name**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **PDF attached to emails**, or only a link to the page.

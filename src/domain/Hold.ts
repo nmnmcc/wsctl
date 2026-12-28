@@ -35,9 +35,6 @@ export const PaymentAwaited = Schema.TaggedStruct("Payment", { until: CalendarDa
 export const HoldInput = Schema.Union([PaymentAwaited, Hold.cases.Collections]);
 export type HoldInput = typeof HoldInput.Type;
 
-/** For how many days a payment is waited for if nobody says otherwise. Bank debits take less. */
-export const usualWait = 14;
-
 /** What says that the money is on its way: a processor, or whoever has sent it. */
 export const MoneyOnItsWay = Schema.Literals(["Payment", "Transfer"]);
 export type MoneyOnItsWay = typeof MoneyOnItsWay.Type;

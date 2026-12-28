@@ -13,6 +13,7 @@ import {
 } from "../Blocks.ts";
 import { CaptchaFigures, CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { MailConnection } from "../Connections.ts";
+import { Consequences } from "../Consequences.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView, ExchangeView, OwnAmountCounts } from "../Currencies.ts";
 import { FormatState } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -97,6 +98,15 @@ export class SetupApi extends HttpApiGroup.make("setup")
     })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /**
+     * Says how many mails would go out if some rules held from now on, and changes nothing. It takes what
+     * `setup.saveSettings` takes.
+     */
+    HttpApiEndpoint.post("foreseePublication", "/settings/consequences", {
+      payload: Publication,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** The rules that administrators have changed on the pages and not published. They do not hold yet. */
     HttpApiEndpoint.get("settingsDraft", "/settings/draft", { success: SettingsDraft, error }),
     /** Puts the rules that are sent into the draft, or takes them out of it if they are what holds already. */

@@ -6,7 +6,7 @@
  * currency and the term, so that the table stays the same while prices come
  * and go.
  */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, pipe, Result, Schema, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -176,7 +176,47 @@ const thousandths = 1000;
 interface PriceTexts {
   readonly title: string;
   readonly hint: string;
+  /** Prices in other currencies are made from those in the default one, unless somebody writes them by hand. */
+  readonly isFollowing?: boolean;
 }
+
+/**
+ * The prices with those of some currencies made anew from the ones in the default currency. All others are written by
+ * hand, and what has no price in the default currency stays as it is.
+ */
+export const madeByRates = <Price extends (typeof Prices.Encoded)[number]>(
+  prices: ReadonlyArray<Price>,
+  standard: CurrencyView,
+  followers: ReadonlyArray<CurrencyView>,
+): ReadonlyArray<Price> => {
+  const [listed, others] = Array.partition(prices, (price) =>
+    price.currency === standard.code ? Result.succeed(price) : Result.fail(price),
+  );
+  const [made, kept] = Array.partition(others, (price) =>
+    Array.some(followers, ({ code }) => code === price.currency) ? Result.succeed(price) : Result.fail(price),
+  );
+  const worth = (amount: number, currency: CurrencyView) =>
+    Option.match(Schema.decodeOption(Amount)(amount), {
+      onNone: () => noNumber,
+      onSome: (known) => convert(known, standard, currency),
+    });
+  return [
+    ...listed,
+    ...Array.map(kept, (price) => ({ ...price, isFixed: true as const })),
+    ...Array.flatMap(followers, (currency) => [
+      ...Array.map(listed, (price) => ({
+        ...price,
+        currency: currency.code,
+        price: worth(price.price, currency),
+        setupFee: worth(price.setupFee, currency),
+      })),
+      ...Array.filter(
+        made,
+        (price) => price.currency === currency.code && !Array.some(listed, ({ cycle }) => cycle === price.cycle),
+      ),
+    ]),
+  ];
+};
 
 /**
  * What a product costs, with a row for each cycle and a field for each currency. A cycle that is longer than the first
@@ -192,7 +232,11 @@ const productPrices =
     form: Fields.Parts<Whole>,
     cell: Form.Cell<ReadonlyArray<PriceOf<Cycle>>, Whole>,
     currencies: ReadonlyArray<CurrencyView>,
-    { hint, title }: PriceTexts = { title: texts.catalog.prices.label, hint: texts.catalog.prices.hint },
+    {
+      hint = texts.catalog.prices.hint,
+      isFollowing = false,
+      title = texts.catalog.prices.label,
+    }: Partial<PriceTexts> = {},
   ) => {
     const fields = Fields.of(h, words, form);
     const { prices: own } = texts.catalog;
@@ -207,6 +251,18 @@ const productPrices =
     const priceIn = (currency: CurrencyView, term: (typeof terms)[number]) =>
       at(currency, term, price).value ?? noNumber;
     const standard = Array.findFirst(currencies, ({ isDefault }) => isDefault);
+    /** A currency without any price is written by hand, as nothing says that it is wanted. */
+    const followers = isFollowing
+      ? Array.filter(
+          currencies,
+          ({ code, isDefault }) =>
+            !isDefault && Array.some(cell.value, (one) => one.currency === code && one.isFixed !== true),
+        )
+      : [];
+    const isMade = (currency: CurrencyView) => Array.some(followers, ({ code }) => code === currency.code);
+    /** Puts prices into the form, with what follows from them. */
+    const keep = (prices: ReadonlyArray<PriceOf<Cycle>>, made: ReadonlyArray<CurrencyView> = followers) =>
+      cell.set(isFollowing && Option.isSome(standard) ? madeByRates(prices, standard.value, made) : prices);
     const first = Option.flatMap(standard, (currency) =>
       Option.map(
         Array.findFirst(terms, (term) => isRecurring(term.name) && priceIn(currency, term) > 0),
@@ -228,7 +284,7 @@ const productPrices =
                 path: `${cell.path}.${term.name}.factor`,
                 value: Math.round((priceIn(currency, term) / priceIn(currency, base)) * thousandths),
                 set: (factor) =>
-                  cell.set(
+                  keep(
                     Array.reduce(currencies, cell.value, (prices, each) => {
                       const amount = priceIn(each, base);
                       const isGiven = !Number.isNaN(factor);
@@ -246,7 +302,35 @@ const productPrices =
       });
 
     const isSold = (term: (typeof terms)[number]) => Array.some(cell.value, (one) => options.termOf(one) === term.name);
+    /** By hand, or by the exchange rate. The default currency is where all of it begins. */
+    const sourceOf = (currency: CurrencyView) =>
+      currency.isDefault
+        ? own.byHand
+        : h.div.class("cell-field").children(
+            fields.select(
+              {
+                path: `${cell.path}.${currency.code}.source`,
+                value: isMade(currency) ? "byRate" : "byHand",
+                set: (source) =>
+                  source === "byRate"
+                    ? keep(cell.value, [...followers, currency])
+                    : keep(
+                        cell.value,
+                        Array.filter(followers, ({ code }) => code !== currency.code),
+                      ),
+              },
+              {
+                label: `${own.source} · ${currency.code}`,
+                options: [
+                  { value: "byHand", label: own.byHand },
+                  { value: "byRate", label: own.byRate },
+                ],
+              },
+            ),
+          );
+
     const rows = [
+      ...(isFollowing && currencies.length > 1 ? [{ term: null, amount: price, name: own.source }] : []),
       ...Array.map(terms, (term) => ({ term, amount: price, name: term.label })),
       ...Array.map(Array.filter(terms, isSold), (term) => ({
         term,
@@ -259,27 +343,35 @@ const productPrices =
       h,
       {
         title,
-        more: Array.isReadonlyArrayNonEmpty(missing) && fields.changes(own.fill, cell.set([...cell.value, ...missing])),
+        more:
+          !isFollowing &&
+          Array.isReadonlyArrayNonEmpty(missing) &&
+          fields.changes(own.fill, cell.set([...cell.value, ...missing])),
       },
       TaxNote(h, { key: cell.path, props: {} }),
       Table(h, words, {
         rows,
         empty: { add: null },
-        key: ({ amount, term }) => `${amount.name} ${term.name}`,
+        key: ({ amount, term }) => (term === null ? "source" : `${amount.name} ${term.name}`),
         columns: [
           { name: null, cell: ({ name }) => name },
           ...(Array.some(cycles, isRecurring)
             ? [
                 {
                   name: own.factor,
-                  cell: ({ amount, term }: (typeof rows)[number]) => (amount === price ? factorOf(term) : null),
+                  cell: ({ amount, term }: (typeof rows)[number]) =>
+                    amount === price && term !== null ? factorOf(term) : null,
                 },
               ]
             : []),
           ...Array.map(currencies, (currency) => ({
             name: currency.code,
             cell: ({ amount, name, term }: (typeof rows)[number]) => {
-              const { path, problem, set, value } = at(currency, term, amount);
+              if (term === null) return sourceOf(currency);
+              const { path, problem, value } = at(currency, term, amount);
+              if (isMade(currency))
+                return value === null ? "–" : words.format.money({ amount: Amount.make(value), currency });
+              const set = (next: number | null) => keep(put(cell.value, currency, term, amount, next));
               return h.div
                 .class("cell-field cell-price")
                 .children(

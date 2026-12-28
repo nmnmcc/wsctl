@@ -51,6 +51,8 @@ interface Counter {
   /** What is counted, by a digest, as it has the address of a person. */
   readonly subject: Uint8Array;
   readonly most: number;
+  /** From the first of them on it is counted for so long. */
+  readonly within: Duration.Duration;
   readonly pause: Duration.Duration;
   /** From where nobody comes in then, if it is not only about one address. */
   readonly network: IpNetwork.IpNetwork | null;
@@ -101,10 +103,17 @@ export const of = Effect.fn("Guesses.of")(function* (
   const own: Counter = {
     subject: yield* digestOf(kind, realm, email, stranger ?? "known"),
     most: each,
+    within: pause,
     pause,
     network: null,
   };
-  const together: Counter = { subject: yield* digestOf(kind, realm, email), most: all, pause, network: null };
+  const together: Counter = {
+    subject: yield* digestOf(kind, realm, email),
+    most: all,
+    within: pause,
+    pause,
+    network: null,
+  };
   const guess: Guess = {
     kind,
     email,
@@ -120,19 +129,21 @@ export const refusal = ({ kind }: Pick<Guess, "kind">, { most, pause, until }: O
 
 /** Counts a try, unless there were too many. */
 const count = Effect.fnUntraced(function* (guess: Pick<Guess, "kind">, counter: Counter) {
-  const { most, pause, subject } = counter;
+  const { most, pause, subject, within } = counter;
   const writer = yield* Writer;
   const { now } = yield* Office;
   const isOver = lte(wrongTries.until, now);
+  const closed = sql.param(DateTime.addDuration(now, pause), wrongTries.until);
   const taken = yield* first(
     writer
       .insert(wrongTries)
-      .values({ subject, tries: 1, until: DateTime.addDuration(now, pause) })
+      .values({ subject, tries: 1, until: DateTime.addDuration(now, most === 1 ? pause : within) })
       .onConflictDoUpdate({
         target: wrongTries.subject,
         set: {
           tries: sql<number>`case when ${isOver} then 1 else ${wrongTries.tries} + 1 end`,
-          until: sql<DateTime.Utc>`case when ${isOver} or ${wrongTries.tries} + 1 >= ${most} then excluded.until else ${wrongTries.until} end`,
+          until: sql<DateTime.Utc>`case when ${isOver} then excluded.until
+            when ${wrongTries.tries} + 1 >= ${most} then ${closed} else ${wrongTries.until} end`,
         },
         setWhere: sql`${isOver} or ${wrongTries.tries} < ${most}`,
       })

@@ -242,6 +242,10 @@ export const reports: StaffTexts["reports"] = {
     refunded: { label: "返金額", beside: (value: string) => `前の期間：${value}` },
     fees: { label: "手数料", beside: (value: string) => `前の期間：${value}` },
     net: { label: "差引額", beside: (value: string) => `前の期間：${value}` },
+    unpaid: { label: "未回収額", beside: (value: string) => `請求書数：${value}` },
+    overdue: { label: "延滞額", beside: (value: string) => `請求書数：${value}` },
+    overdue_customers: { label: "延滞中の顧客", beside: (value: string) => `未払いのある顧客：${value}` },
+    longest_overdue: { label: "最長の延滞", beside: (value: string) => `請求書 ${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what}（${currency}）`,

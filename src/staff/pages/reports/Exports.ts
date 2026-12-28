@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ExportKind, type ExportView, kindsFor } from "#domain/Exports";
@@ -157,7 +157,7 @@ export const Exports = Html.component({
                       Option.match(lastTaken(one), {
                         onNone: () => null,
                         onSome: ({ at, by }) =>
-                          h.div.children(Moment(h, words, at), by !== null && h.div.class("faint small").children(by)),
+                          h.div.children(Recent(h, words, at), by !== null && h.div.class("faint small").children(by)),
                       }),
                   },
                   {

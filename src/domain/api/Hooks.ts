@@ -23,6 +23,7 @@ import { Language } from "../Language.ts";
 import { NotificationChanges, Notifications } from "../Notifications.ts";
 import { Page } from "../Page.ts";
 import { Replacement } from "../Secrets.ts";
+import { Refusals, some } from "../Several.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -116,6 +117,12 @@ export class HooksApi extends HttpApiGroup.make("hooks")
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Sends some of what hooks have sent again. What is not kept any more is left out. */
+    HttpApiEndpoint.post("sendSeveralAgain", "/hook-delivery-retries", {
+      payload: Schema.Struct({ deliveries: some(HookDeliveryId) }),
+      success: Refusals(HookDeliveryId),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** One thing that a hook has sent, with each attempt and what was answered. */
     HttpApiEndpoint.get("delivery", "/hook-deliveries/:id", { params: delivery, success: DeliveryView, error }),
     /** Sends the same again. */

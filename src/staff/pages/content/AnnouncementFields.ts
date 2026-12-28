@@ -163,8 +163,8 @@ export const AnnouncementSheet = <M, End extends ReturnType<Fields<M, Written>["
             .class("as-read")
             .attr("lang", text.language)
             .children(
-              h.h3(text.title),
-              h.p(beginningOf(text.body)),
+              text.title !== "" && h.h3(text.title),
+              text.body !== "" && h.p(beginningOf(text.body)),
               publishedAt !== null && h.p.class("faint small").children(Day(h, words, format.dayOf(publishedAt))),
             ),
         ),

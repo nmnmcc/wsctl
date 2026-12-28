@@ -15,7 +15,7 @@ import * as tables from "./database/schema/index.ts";
 import { asked, Office } from "./Operation.ts";
 import { inOwn } from "./ProductSales.ts";
 import * as Promotions from "./Promotions.ts";
-import { worth } from "./ReportQueries.ts";
+import { worth } from "./Worths.ts";
 
 const { currencies, customers, domains, invoices, orders, products, promotionRefusals, services } = tables;
 

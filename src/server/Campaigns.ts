@@ -633,7 +633,13 @@ const moved = Effect.fnUntraced(function* (
 
 /** The mail of a campaign to one customer. It is about them, so that it can name what they have. */
 const mailTo = (
-  { draft, kind, sender, substitute }: Pick<Campaign, "draft" | "kind" | "sender" | "substitute">,
+  {
+    conditions,
+    draft,
+    kind,
+    sender,
+    substitute,
+  }: Pick<Campaign, "conditions" | "draft" | "kind" | "sender" | "substitute">,
   customerId: CustomerId,
   mailId: MailId,
 ) =>
@@ -642,6 +648,11 @@ const mailTo = (
     draft,
     ...(substitute === null ? {} : { substitute }),
     about: { _tag: "Customer", id: customerId },
+    // It lists the services for which its readers get it, such as those on one server.
+    meant: Array.map(
+      Array.filter(conditions.services, ({ atMost }) => atMost !== 0),
+      Struct.omit(["atLeast", "atMost"]),
+    ),
     templateId: null,
     sender,
     kind,

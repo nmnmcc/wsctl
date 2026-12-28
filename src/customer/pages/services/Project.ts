@@ -9,7 +9,7 @@ import { TalkBefore } from "#components/Conversation";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { ProjectMessage, worked } from "#components/Projects";
+import { ProjectMessage } from "#components/Projects";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { ProjectBadge, TaskBadge } from "#components/Status";
@@ -166,11 +166,11 @@ export const Project = Html.component({
                     parts.time,
                     minutes === 0
                       ? null
-                      : own.ofLimit(worked(words, minutes), within === null ? null : worked(words, within)),
+                      : own.ofLimit(format.worked(minutes), within === null ? null : format.worked(within)),
                   ],
                   [own.fee, fee === null ? null : feeText(texts, words, fee)],
                 ]),
-                timeline: steps.length > 1 && Course(h, steps),
+                timeline: Course(h, steps),
                 aside: [
                   fee !== null && FeePart(h, texts, words, fee, invoicedOn),
                   files !== null &&
@@ -240,7 +240,7 @@ export const Project = Html.component({
                         cell: (task) => (task.isForCustomer ? visit.session?.name : task.assignee),
                       },
                       { name: shown.dueOn, cell: (task) => task.dueOn !== null && Day(h, words, task.dueOn) },
-                      { name: own.state, cell: (task) => TaskBadge(h, words, task.state) },
+                      { name: own.state, cell: (task) => TaskBadge(h, words, task.state), isShort: true },
                     ],
                   }),
                 ),
@@ -266,7 +266,7 @@ export const Project = Html.component({
                       {
                         name: shown.duration,
                         isNumber: true,
-                        cell: (each) => worked(words, each.minutes),
+                        cell: (each) => format.worked(each.minutes),
                       },
                     ],
                   }),

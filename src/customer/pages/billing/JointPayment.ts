@@ -9,7 +9,7 @@ import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
-import { Day } from "#components/Show";
+import { Day, Notice } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -83,11 +83,11 @@ export const JointPayment = Html.component({
           );
         }
         if (Array.some(invoices, ({ hold }) => isPaying(hold))) {
-          return h.p.class("notice").children(invoice.awaited);
+          return Notice(h, "info", invoice.awaited);
         }
         return Array.every(invoices, ({ status }) => status === "paid")
-          ? h.p.class("notice notice-good").children(own.paid)
-          : h.p.class("notice").children(own.over);
+          ? Notice(h, "good", own.paid)
+          : Notice(h, "info", own.over);
       };
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {

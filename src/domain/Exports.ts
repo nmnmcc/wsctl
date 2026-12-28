@@ -344,7 +344,12 @@ export const mostFilters = 5;
 /** A filter chooses among what the column can hold; whether the column belongs to the kind is told by the export. */
 export const Filter = Schema.Union([
   Schema.Struct({ column: ExportColumn, test: Schema.Literal("contains"), value: Line }),
-  Schema.Struct({ column: ExportColumn, test: Schema.Literal("is"), value: Schema.String }),
+  /** Any of these. */
+  Schema.Struct({
+    column: ExportColumn,
+    test: Schema.Literal("is"),
+    value: Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(250), Schema.isUnique()),
+  }),
   Schema.Struct({ column: ExportColumn, test: Schema.Literals(tests.number), value: Schema.Finite }),
   Schema.Struct({ column: ExportColumn, test: FixedDay, value: CalendarDate }),
   /** Today and so many days before it, or after it. */
@@ -367,7 +372,9 @@ const isChoice = (filterable: Filterable, value: string) =>
 const fits = (kind: ExportKind, { column, test, value }: Filter): boolean =>
   Option.exists(
     columnOf(kind, column),
-    (filterable) => Array.contains(testsOf(filterable), test) && (test !== "is" || isChoice(filterable, value)),
+    (filterable) =>
+      Array.contains(testsOf(filterable), test) &&
+      (test !== "is" || Array.every(value, (one) => isChoice(filterable, one))),
   );
 
 const wanted = {

@@ -51,6 +51,7 @@ const followUp = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUp
   conditions: { moment, customers: anyCustomer },
   draft,
   sender: usualSender,
+  substitute: null,
   kind: "notice",
   ...values,
 });
@@ -643,6 +644,22 @@ layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => 
         ["fr", "Nouvelles"],
         ["de", "Neues"],
       ]);
+    }),
+  );
+
+  test.effect("lists only the services for which its readers get it", () =>
+    Effect.gen(function* () {
+      const grace = yield* World.addCustomer("Grace");
+      const web = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Web" } } });
+      const mail = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Mail" } } });
+      yield* World.running(grace.id, web);
+      yield* World.running(grace.id, mail);
+      yield* Post.clear;
+      const work = { en: { subject: "Work", body: "{{#services}}\n- {{product}}\n{{/services}}" } };
+      yield* begin(yield* operation(Campaigns.add(campaign({ draft: work, conditions: having({ products: [web] }) }))));
+      const { text } = yield* Post.letterTo(grace.email);
+      assert.include(text, "- Web");
+      assert.notInclude(text, "- Mail");
     }),
   );
 

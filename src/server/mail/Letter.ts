@@ -2,7 +2,7 @@
 import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
-import { titled } from "#domain/MailText";
+import { titled, withoutButtons } from "#domain/MailText";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import { inOneLine } from "#domain/Places";
 import { companyCountry, type Settings } from "#domain/Settings";
@@ -14,7 +14,7 @@ import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
 import type { Wording } from "../Wording.ts";
 import { concealed, each, type Facts, isAddress, isList, textOf } from "./Facts.ts";
-import { button, codeOf, costsOf, framed, lookOf, saidOf, valuesOf } from "./Frame.ts";
+import { button, codeOf, costsOf, earlierOf, framed, lookOf, saidOf, valuesOf } from "./Frame.ts";
 import { Block, layoutOf, previewOf, type Written } from "./Layout.ts";
 import { borderOf } from "./Quoted.ts";
 import { fillBoth, fillLine, type Texts } from "./Template.ts";
@@ -176,14 +176,16 @@ export const compose = (
     ? { subject: own.title ?? draft.subject, body: isForStaff ? own.body : signed(own.body, signature) }
     : { subject: own.title ?? "", body: own.body };
   const texts = each(all, textOf);
-  const { body, subject: title } = fillBoth(template, texts);
-  const open = concealed(all);
+  const inText = { ...template, body: withoutButtons(template.body) };
+  const { body, subject: title } = fillBoth(inText, texts);
+  // The log has what was written earlier with the mails of then, where it is found once it is to be taken out.
+  const open = concealed({ ...all, earlier: [] });
   const openTexts = each(open, textOf);
-  const logged = fillBoth(template, openTexts);
+  const logged = fillBoth(inText, openTexts);
   const subject = withTag(fillLine(draft.subject, texts), ticket);
   const header = isForStaff ? "" : translate(settings.mailHeader);
   const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot, { url: url.href });
-  const links = [...addressesIn(template.body), ...addressesIn(signature), ...linksIn(texts)];
+  const links = [...addressesIn(inText.body), ...addressesIn(signature), ...linksIn(texts)];
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
   const text = Array.join(Array.filter([border, header, title, body], String.isNonEmpty), "\n\n");
   // On the screen of a locked telephone, everyone reads the preview.
@@ -197,7 +199,8 @@ export const compose = (
   const drawn = Block.$match({
     Words: ({ text: words }) => toHtml(words, links),
     Passage: written,
-    Said: ({ by, message }) => saidOf(by, written(message), look),
+    Said: ({ by, isListed, message }) =>
+      isListed ? earlierOf(by, written(message)) : saidOf(by, written(message), look),
     Code: ({ text: code }) => codeOf(code, look),
     Costs: ({ rows, total }) => costsOf(rows, total, look),
     Values: ({ rows }) =>
@@ -207,9 +210,9 @@ export const compose = (
         messages.mail.action.open,
         look,
       ),
-    Action: ({ text: address }) =>
+    Action: ({ label: ownLabel, text: address }) =>
       Option.match(
-        Option.filter(label, () => isAddress(address)),
+        Option.filter(ownLabel === null ? label : Option.some(ownLabel), () => isAddress(address)),
         {
           onNone: () => toHtml(address, links),
           onSome: (says) => button(address, says, look),

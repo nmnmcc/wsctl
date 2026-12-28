@@ -45,7 +45,10 @@ export const withoutChoice = (path: string, choice: Lasting): string => {
 };
 
 /** A link that is followed without leaving the page, which hears of it. Whoever wants another tab or window gets it. */
-export const staying = <M>(link: Html.H<M>["a"], followed: () => M) =>
+export const staying = <M>(
+  link: Html.Element<M, never, Html.EventsOf<"a">, HTMLAnchorElement, "a">,
+  followed: () => M,
+) =>
   link.on(
     "click",
     ({ alt, button, ctrl, meta, shift }) => (button === 0 && !alt && !ctrl && !meta && !shift ? followed() : undefined),

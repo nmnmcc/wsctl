@@ -15,10 +15,11 @@ import {
 } from "../Content.ts";
 import { NotFound, Refused, Unauthorized } from "../Errors.ts";
 import { StartView } from "../Front.ts";
-import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
+import { AnnouncementId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
+import { Slug } from "../Text.ts";
 import { NewsPlace } from "../Vocabulary.ts";
 import { VisitorAccess, WhileLooking } from "./Access.ts";
 import { Calendar, Download } from "./Files.ts";
@@ -28,7 +29,7 @@ const Feed = Schema.String.pipe(HttpApiSchema.asText({ contentType: "application
 /** Some of it is only for whoever is signed in. */
 const guarded = [...error, Unauthorized];
 const query = { language: Language };
-const article = { id: ArticleId };
+const article = { slug: Slug };
 
 export class ContentApi extends HttpApiGroup.make("content")
   .add(
@@ -75,15 +76,15 @@ export class ContentApi extends HttpApiGroup.make("content")
       payload: Schema.Struct({ ...query, search: Wanted }),
       error,
     }).annotate(WhileLooking, true),
-    /** An article of the knowledge base. */
-    HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error: guarded }),
+    /** An article of the knowledge base, by the end of the address of its page. */
+    HttpApiEndpoint.get("article", "/articles/:slug", { params: article, query, success: ArticleView, error: guarded }),
     /** Counts that somebody has read an article. */
-    HttpApiEndpoint.post("countView", "/articles/:id/views", { params: article, error: guarded }).annotate(
+    HttpApiEndpoint.post("countView", "/articles/:slug/views", { params: article, error: guarded }).annotate(
       WhileLooking,
       true,
     ),
     /** Says whether an article helped. */
-    HttpApiEndpoint.post("vote", "/articles/:id/votes", {
+    HttpApiEndpoint.post("vote", "/articles/:slug/votes", {
       params: article,
       payload: Schema.Struct({ isUseful: Schema.Boolean }),
       error: guarded,

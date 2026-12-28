@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { BareNotice } from "#components/Show";
 import { Words } from "#components/Words";
 import { SettingsTrial } from "#domain/Connections";
 import {
@@ -96,8 +97,8 @@ export const AccountForm = Html.component({
 
       // A provider that sends all of its events has none to choose.
       const told = ({ events }: Told) =>
-        h.section
-          .class("notice stack")
+        BareNotice(h, "info")
+          .class("stack")
           .children(
             h.p(h.strong(own.notifications)),
             h.p(own.address(words.translate(label))),

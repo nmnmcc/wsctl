@@ -8,7 +8,7 @@ import { Cell, type ColumnName, type Headline, type HeadlineName, type ReportNam
 import { before as timeBefore, type SpanFilter } from "#domain/Spans";
 
 import { Office } from "./Operation.ts";
-import { incomeAsWhole, queries, supportAsWhole } from "./ReportQueries.ts";
+import { agingAsWhole, incomeAsWhole, queries, supportAsWhole } from "./ReportQueries.ts";
 import { inOwn, questionOf, tableOf } from "./Reports.ts";
 
 type Columns = Readonly<Partial<Record<ColumnName, SQLWrapper>>>;
@@ -150,6 +150,36 @@ const support = Effect.fnUntraced(function* (filter: SpanFilter) {
   ] satisfies ReadonlyArray<Headline>;
 });
 
+/** What nobody has paid so far, how much of it is late, and who is late the longest. */
+const aging = Effect.gen(function* () {
+  const { columns, from } = agingAsWhole(yield* Office);
+  const rows = yield* Stream.runCollect(
+    yield* tableOf(
+      [
+        ["unpaid", "Money"],
+        ["invoices", "Count"],
+        ["overdue", "Money"],
+        ["overdueInvoices", "Count"],
+        ["overdueCustomers", "Count"],
+        ["customers", "Count"],
+        ["longest", "Count"],
+        ["latest", "Text"],
+      ],
+      columns,
+      from,
+    ),
+  );
+  const cells = Option.getOrElse(Array.head(rows), () => []);
+  const at = (index: number): Cell => Option.getOrElse(Array.get(cells, index), (): Cell => ({ _tag: "Nothing" }));
+  const latest = at(7);
+  return [
+    { name: "unpaid", value: at(0), beside: at(1) },
+    { name: "overdue", value: at(2), beside: at(3) },
+    { name: "overdue_customers", value: at(4), beside: at(5) },
+    { name: "longest_overdue", value: at(6), beside: latest._tag === "Nothing" ? null : latest },
+  ] satisfies ReadonlyArray<Headline>;
+});
+
 const flows = ["received", "refunded", "fees", "net"] as const;
 
 /** What came in and went back, in the currency of the operator. If all was in that one, the sums of the report say it. */
@@ -182,5 +212,6 @@ export const of = Effect.fn("Headlines.of")(function* (name: ReportName, filter:
   if (name === "leaving") return yield* leaving(filter);
   if (name === "support") return yield* support(filter);
   if (name === "income" || name === "gateways") return yield* income(filter);
+  if (name === "aging") return yield* aging;
   return [];
 });

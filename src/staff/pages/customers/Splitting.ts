@@ -4,6 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
 import { OpenMerger } from "#domain/Mergers";
@@ -45,9 +46,10 @@ export const Splitting = Html.component({
           until,
         },
       } = h.props;
-      const notice = h.div.class("notice");
       if (hindrance === null)
-        return notice.children(
+        return Notice(
+          h,
+          "info",
           h.p(open(name, email, words.format.day(until))),
           SplitButton(h, {
             props: { subject: id, label: submit, doubt: { question: question(name), consequence }, success: done },
@@ -62,7 +64,7 @@ export const Splitting = Html.component({
           h.a.attr("href", href).children(called),
         );
       };
-      return notice.children(h.p(stuck(name, email)), record !== null && link(record));
+      return Notice(h, "info", h.p(stuck(name, email)), record !== null && link(record));
     },
   })
   .pipe(Component.provide(SplitCustomers.layer));

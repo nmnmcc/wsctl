@@ -2,10 +2,11 @@
  * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Array, Record, type Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Record, type Redacted, Schema, Struct } from "effect";
 
 import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { ServiceConditions } from "./Conditions.ts";
 import { PermissionRequest, Permissions } from "./ContactRights.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
@@ -103,6 +104,12 @@ export const Sender = Schema.Struct({ name: Schema.NullOr(Line), address: Schema
 export type Sender = typeof Sender.Type;
 
 export const usualSender: Sender = { name: null, address: null };
+
+/**
+ * The language that readers get for whom there is no text in theirs. Without one, or without a text in it, they get that of
+ * the operator, or else any that there is.
+ */
+export const Substitute = Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)));
 
 /** What a mail that staff write is about. Its text can name the facts of that. */
 export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);
@@ -216,6 +223,8 @@ export const Message = Schema.TaggedUnion({
   InvoiceReminder: { invoiceId: InvoiceId },
   /** How many of these there are about the invoice, with this one. */
   InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },
+  /** The services of an unpaid invoice are suspended on another day than its customer was told, which was the one here. */
+  SuspensionMoved: { invoiceId: InvoiceId, was: Schema.NullOr(CalendarDate) },
   /** With the last payment for it, if it was not paid from the credit alone. */
   InvoicePaid: { invoiceId: InvoiceId, transactionId: Schema.optionalKey(TransactionId) },
   /** A payment was begun that takes some days, such as a bank debit. */
@@ -261,6 +270,8 @@ export const Message = Schema.TaggedUnion({
   MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
+  /** A service that is suspended is deleted with its data in some days if nobody pays for it until then. */
+  DeletionAhead: { serviceId: ServiceId },
   /** Its account is at another server of its panel, with another address and maybe other name servers. */
   ServiceMoved: { serviceId: ServiceId },
   /** The files, databases and mailboxes of a website that has ended are deleted in some days. */
@@ -358,6 +369,8 @@ export const Message = Schema.TaggedUnion({
     /** The language that readers get for whom there is no text in theirs, before that of the operator. */
     substitute: Schema.optionalKey(Language),
     about: About,
+    /** Of the services of a customer it lists only those that fit one of these, and all if none do any more. */
+    meant: Schema.optionalKey(Schema.Array(ServiceConditions)),
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),
     /** From whom it comes, where that is not for the template to say. */
@@ -550,6 +563,7 @@ const mails = {
   InvoiceCreated: ["invoice", "billing"],
   InvoiceReminder: ["invoice", "billing"],
   InvoiceOverdue: ["invoice", "billing"],
+  SuspensionMoved: ["invoice", "billing"],
   InvoicePaid: ["invoice", "billing"],
   PaymentPending: ["invoice", "billing"],
   PaymentFailed: ["invoice", "billing"],
@@ -575,6 +589,7 @@ const mails = {
   MailboxSettings: ["product", "services"],
   ServiceSuspended: ["product", "services"],
   ServiceUnsuspended: ["product", "services"],
+  DeletionAhead: ["product", "services"],
   ServiceMoved: ["product", "services"],
   ServiceChanged: ["product", "services"],
   PricesChanged: ["product", "services"],

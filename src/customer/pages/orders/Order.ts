@@ -2,17 +2,17 @@
  * An order: how it stands, how it is paid, what is in it with what each costs, and what happened to it. Whoever orders
  * comes here at once, so all that is left to do for them is here as well.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Status } from "#components/Show";
+import { Day, Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
@@ -62,14 +62,33 @@ const wayOf = ({ awaited, failures, payments, status }: OwnInvoiceView) => {
   return one === undefined ? null : { gateway: one.gateway, method: one.method };
 };
 
-const Message = UiSchema.TaggedEnum({ Begun: {}, Finished: {} });
+const Message = UiSchema.TaggedEnum({
+  Begun: {},
+  Finished: {},
+  /** The money of a transfer is no longer waited for. */
+  Withdrawn: {},
+  /** And one can pay in another way now. */
+  Payable: {},
+  Led: {},
+});
+
+const Title = Html.ref("Order", "h1");
+const Paying = Html.ref("Paying", "section");
+
+/**
+ * What somebody has paid with goes from the page once they have, and how the order stands now is above it. They are led there, as
+ * everybody is who has just ordered.
+ */
+const lead = HtmlCommand.focus(Title, () => Message.Led());
+const leadToWays = HtmlCommand.focus(Paying, () => Message.Led());
 
 const { Order: address } = Router.navigable(CustomerRoute);
 
 export const Order = Html.component({
   name: "Order",
   props: Schema.Struct({ route: CustomerRoute.subset(["Order"]) }),
-  model: Schema.Null,
+  /** Whether somebody wants to pay in another way, and is led to the ways once they are there. */
+  model: Schema.Struct({ isChoosing: Schema.Boolean }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -99,12 +118,22 @@ export const Order = Html.component({
   },
 })
   .make({
-    init: () => null,
+    init: () => ({ isChoosing: false }),
     update: {
       Begun: ($) =>
-        $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
-      Finished: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
+        $.run(
+          address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop),
+        ).run(lead),
+      Finished: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)).run(lead),
+      Withdrawn: () => ({ isChoosing: true }),
+      Payable: ($) => $.set({ isChoosing: false }).run(leadToWays),
+      Led: ($) => $.model,
     },
+    subscriptions: ({ model: { isChoosing }, queries: { invoice } }) => [
+      isChoosing &&
+        Option.exists(AsyncResult.value(invoice), ({ hold }) => hold === null) &&
+        Subscription.make("payable", [], () => Stream.fromEffect(Effect.succeed(Message.Payable()))),
+    ],
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, naming } = words;
@@ -142,21 +171,21 @@ export const Order = Html.component({
         const notice = () => {
           if (hold === "Transfer" || (isPayable && !hasFailed)) {
             const onceIn = transfer === null ? own.onceArrived : own.afterTransfer(format.money(transfer.amount));
-            return h.div
-              .class("notice")
-              .children(
-                h.div(
-                  h.p(h.strong(own.received)),
-                  h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
-                ),
-              );
+            return Notice(
+              h,
+              "info",
+              h.div(
+                h.p(h.strong(own.received)),
+                h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
+              ),
+            );
           }
           if (!isUnpaid || invoice === null) return null;
-          if (hold === "Payment") return h.p.class("notice").children(billing.invoice.awaited);
+          if (hold === "Payment") return Notice(h, "info", billing.invoice.awaited);
           if (outcome === "pending") {
             return OutcomeNotice(h, texts, { outcome, again: CustomerRoute.Order.href({ params }) });
           }
-          return hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(billing.invoice.noWay);
+          return hold !== null || canBePaid(invoice) ? null : Notice(h, "info", billing.invoice.noWay);
         };
         return Page(h, {
           props: { title: own.title(number), isPrivate: true },
@@ -164,7 +193,7 @@ export const Order = Html.component({
             Detail(
               h,
               {
-                title: page.title(h.h1),
+                title: page.title(h.h1.ref(Title).attr("tabindex", "-1")),
                 state: state(),
                 actions: [
                   transfer !== null &&
@@ -173,6 +202,7 @@ export const Order = Html.component({
                         subject: { id: transfer.id, gateway: transfer.way.gateway },
                         label: own.otherWay,
                       },
+                      onEmit: { Done: () => Message.Withdrawn() },
                     }),
                   isPayable &&
                     LinkButton(h, {
@@ -319,7 +349,9 @@ export const Order = Html.component({
                       Done: () => Message.Finished(),
                     },
                   }),
-                ),
+                )
+                  .ref(Paying)
+                  .attr("tabindex", "-1"),
               OrderContents(h, words, texts, order, invoice, may),
               signIn !== null && hasNoKey(signIn) && FirstKeys(h, words, texts, signIn),
               (notes !== "" || (status === "pending" && may("orders"))) &&

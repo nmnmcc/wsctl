@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "会社",
+    company: "会社情報",
     look: "外観",
     pages: "ページとメニュー",
     web: "検索・統計・スクリプト",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "告知の最終日" },
     pageFooter: { label: "各ページの下のテキスト" },
     indexed: { label: "検索エンジンへの掲載" },
-    statistics: { label: "アクセス解析" },
+    statistics: { label: "アクセス解析サービス" },
     statisticsAsks: { label: "先に訪問者の同意を得る" },
     statisticsOrders: { label: "支払い済みの注文を送信", help: "番号・金額・商品（氏名なし）" },
     ownScripts: { label: "外部サービスのスクリプト" },
@@ -136,8 +136,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "未払いのサービスを停止する" },
     unsuspendWhenPaid: { label: "支払い後に再開する" },
+    paymentWaitDays: { label: "処理中のお支払いを待つ期間" },
     sparesUnreached: { label: "最後の請求メールが届いていない顧客を除外する", help: "届くまで停止も削除もなし" },
     terminateAfter: { label: "未払いのサービスを削除する", help: "すべてのデータを含む" },
+    deletionNoticeBefore: { label: "未払いのサービスの削除を予告する", help: "削除までの日数" },
     cancelOrdersAfter: { label: "未払いの注文を取り消す" },
     remindLastDay: { label: "サービスの最終日をお知らせする" },
     restAfter: { label: "顧客を未利用とする", help: "最後のログインからの日数" },
@@ -218,6 +220,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "電話用 PIN" },
     staffReset: { label: "スタッフのメールによるパスワード再設定" },
     blockStaffAfter: { label: "停止までのスタッフのログイン失敗回数" },
+    blockStaffWithin: { label: "失敗を数える期間（分）" },
     blockStaffFor: { label: "停止する時間（分）" },
     staffNetworks: { label: "スタッフがアクセスできるネットワーク", help: "1 行に 1 件。空欄の場合はどこからでも可" },
     staffIdleMinutes: { label: "操作がないスタッフのログアウト（分）" },
@@ -321,7 +324,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商業登記番号" },
     invoiceContact: { label: "請求書の担当者" },
     invoicePhone: { label: "請求書の電話番号" },
-    bankAccount: { label: "銀行口座", help: "空欄の場合は銀行振込の口座" },
+    bankAccount: { label: "IBAN または口座番号", help: "空欄の場合は銀行振込の口座" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "口座名義", help: "空欄の場合は会社名" },
     untaxedCategory: { label: "税のない明細の区分" },

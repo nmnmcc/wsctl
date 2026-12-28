@@ -1,7 +1,7 @@
 /** The names of things. They lead to their pages whoever may open those. */
 import type { Html } from "effect/ui/html";
 
-import { Breaking, Tag } from "#components/Show";
+import { Breaking, Stated, Tag } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { ConnectionKind } from "#domain/Connections";
@@ -37,7 +37,7 @@ export const pageOf = Matter.match({
 });
 
 const link = <M>(h: Html.H<M>, isOpen: boolean, href: string, name: string) =>
-  isOpen ? h.a.attr("href", href).children(name) : name;
+  isOpen ? h.a.attr("href", href).children(Stated(h, name)) : Stated(h, name);
 
 /** The name of a group of customers, with its colour. */
 export const GroupTag = <M>(h: Html.H<M>, { hue, name }: typeof GroupName.Type) => Tag(h, hue, name);

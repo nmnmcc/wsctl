@@ -29,6 +29,7 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import { CustomerRoute } from "#customer/routes";
 import { lena, staffEmail } from "#demo/Sample";
 import { CustomerId, ServerId } from "#domain/Ids";
+import { letsIn } from "#domain/SecretAddress";
 import { ServiceEdit, StaffServiceView } from "#domain/Services";
 import { Email } from "#domain/Text";
 import { tokenOf } from "#server/mail/Subscribers";
@@ -45,6 +46,7 @@ import {
   narrow,
   obstacles,
   opened,
+  reloaded,
   signIn,
   strays,
   untrueFields,
@@ -138,6 +140,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const isThere = Exit.isSuccess(
     yield* Effect.exit(asked(() => page.locator(heading).first().waitFor({ state: "attached" }))),
   );
+  const reloads = yield* reloaded(page);
   const strange = yield* strays(page);
   const faint = yield* lost(page);
   const found = yield* obstacles(page);
@@ -160,6 +163,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   return {
     links,
     problems: [...problems, ...(yield* untrueFields(page))],
+    reloads,
     offers,
   };
 }, Effect.scoped);
@@ -170,7 +174,7 @@ const pass = Effect.fn("pass")(function* (context: BrowserContext, address: stri
   // What it shows is of no interest here.
   yield* asked(() => page.route(/\.(?:css|js|woff2|svg|png|webp)(?:\?|$)/u, (route) => route.abort()));
   yield* asked(() => page.goto(address));
-  return { links: yield* linksOn(page), problems: [], offers: false };
+  return { links: yield* linksOn(page), problems: [], reloads: [], offers: false };
 }, Effect.scoped);
 
 /** How long a walk may take. What hangs fails long before, on its own page. */
@@ -189,6 +193,7 @@ export const walk = (
   Effect.gen(function* () {
     const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
     const problems = yield* Ref.make<ReadonlyArray<string>>([]);
+    const reloads = yield* Ref.make<ReadonlyArray<string>>([]);
     const offering = yield* Ref.make(HashMap.empty<string, string>());
     const isNew = (address: string) =>
       Option.match(side.parse(address), {
@@ -200,7 +205,7 @@ export const walk = (
             return HashSet.has(known, address) || HashSet.size(known) === ofEachKind
               ? ([Option.none(), kinds] as const)
               : ([
-                  Option.some({ address, tag: route._tag }),
+                  Option.some({ address, tag: route._tag, isSecret: letsIn(route.params) }),
                   HashMap.set(kinds, kind, HashSet.add(known, address)),
                 ] as const);
           }),
@@ -209,12 +214,15 @@ export const walk = (
     // time to load still before it.
     const turns = yield* Semaphore.make(4);
     const visit = (
-      { address, tag }: { readonly address: string; readonly tag: string },
+      { address, isSecret, tag }: { readonly address: string; readonly isSecret: boolean; readonly tag: string },
       before: string,
     ): Effect.Effect<void> =>
       Effect.gen(function* () {
         const found = yield* turns.withPermits(1)(isWanted(tag) ? look(context, address) : pass(context, address));
-        yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
+        const here = Array.map((problem: string) => `${address}: ${problem}`);
+        yield* Ref.update(problems, Array.appendAll(here(found.problems)));
+        // What is asked with a secret is never sent along, so a page has to ask for it again.
+        if (!isSecret) yield* Ref.update(reloads, Array.appendAll(here(found.reloads)));
         if (found.offers) yield* Ref.update(offering, HashMap.set(tag, `${tag}: ${address}, from ${before}`));
         yield* visitAll(found.links, address);
       });
@@ -230,6 +238,8 @@ export const walk = (
     );
     return {
       problems: yield* Ref.get(problems),
+      /** What goes and comes back once the script runs, in a browser that watches for it. Not every page is free of that yet. */
+      reloads: yield* Ref.get(reloads),
       /** The pages on which something can be changed, each with where that was, and which page led there. */
       offering: yield* Ref.get(offering),
       unseen: Array.filter(Record.keys(side.routes), (tag) => isWanted(tag) && !HashSet.has(tags, tag)),

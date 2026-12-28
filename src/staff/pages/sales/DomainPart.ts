@@ -9,6 +9,7 @@ import { Hosts } from "#components/domain/Hosts";
 import { Records } from "#components/domain/Records";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Breaking } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { StaffRoute } from "../../routes.ts";
@@ -35,7 +36,7 @@ export const DomainPart = Html.component({
           view: (page) =>
             h.section.class("stack stack-l").children(
               page.title(h.h1),
-              h.p(h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(host)),
+              h.p(h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(Breaking(h, host))),
               {
                 contacts: () => Contacts(h, { key: part, props: { id, beside: [] } }),
                 records: () => Records(h, { key: part, props: { id, name } }),

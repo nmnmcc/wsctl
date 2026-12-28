@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { InvoiceId, TransactionId } from "#domain/Ids";
@@ -109,7 +110,7 @@ export const RefundForm = Html.component({
                   { value: "External" as const, label: refunding.done },
                 ],
               }),
-            way.value._tag === "Gateway" && h.p.class("notice notice-warn").children(refunding.gatewayHint),
+            way.value._tag === "Gateway" && Notice(h, "warn", refunding.gatewayHint),
             way.value._tag === "External" && h.p(refunding.externalHint),
             way.value._tag === "External" &&
               fields.text(Form.at({ ...way, value: way.value }, "reference"), {

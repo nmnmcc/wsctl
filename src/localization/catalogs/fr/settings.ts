@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "Entreprise",
+    company: "Coordonnées de l’entreprise",
     look: "Apparence",
     pages: "Pages et menus",
     web: "Recherche, statistiques, scripts",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "Dernier jour de l’annonce" },
     pageFooter: { label: "Texte au-dessous de chaque page" },
     indexed: { label: "Référencement par les moteurs de recherche" },
-    statistics: { label: "Statistiques" },
+    statistics: { label: "Service de statistiques" },
     statisticsAsks: { label: "Demander d’abord aux visiteurs" },
     statisticsOrders: { label: "Transmettre les commandes payées", help: "Numéro, montant et produits, sans nom" },
     ownScripts: { label: "Scripts d’autres éditeurs" },
@@ -139,11 +139,13 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspendre les services impayés" },
     unsuspendWhenPaid: { label: "Réactiver après paiement" },
+    paymentWaitDays: { label: "Attendre un paiement en cours" },
     sparesUnreached: {
       label: "Ignorer les clients qui n’ont pas reçu le dernier e-mail de facturation",
       help: "Ni suspension ni suppression avant la remise d’un e-mail",
     },
     terminateAfter: { label: "Supprimer les services impayés", help: "Avec toutes leurs données" },
+    deletionNoticeBefore: { label: "Annoncer la suppression des services impayés", help: "Jours avant la suppression" },
     cancelOrdersAfter: { label: "Annuler les commandes impayées" },
     remindLastDay: { label: "Rappeler le dernier jour d’un service" },
     restAfter: { label: "Marquer les clients comme inactifs", help: "Jours après la dernière connexion" },
@@ -205,7 +207,7 @@ export const settings: Messages["settings"] = {
       help: "Valeur initiale des lignes ajoutées par l’équipe aux factures et devis",
     },
 
-    registration: { label: "Inscription" },
+    registration: { label: "Création de comptes" },
     verifyEmail: { label: "Exiger une adresse e-mail confirmée pour commander" },
     requiredFields: { label: "Informations obligatoires" },
     lockedFields: { label: "Informations modifiées uniquement par l’équipe" },
@@ -224,6 +226,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "Code téléphonique" },
     staffReset: { label: "Réinitialisation du mot de passe par e-mail pour l’équipe" },
     blockStaffAfter: { label: "Connexions échouées de l’équipe avant une pause" },
+    blockStaffWithin: { label: "Période de comptage des échecs (minutes)" },
     blockStaffFor: { label: "Durée de la pause (minutes)" },
     staffNetworks: { label: "Réseaux depuis lesquels l’équipe a accès", help: "Un par ligne ; vide pour partout" },
     staffIdleMinutes: { label: "Déconnexion de l’équipe après inactivité (minutes)" },
@@ -327,7 +330,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Numéro au registre du commerce" },
     invoiceContact: { label: "Contact pour les factures" },
     invoicePhone: { label: "Téléphone pour les factures" },
-    bankAccount: { label: "Compte bancaire", help: "Vide : compte des virements bancaires" },
+    bankAccount: { label: "IBAN ou numéro de compte", help: "Vide : compte des virements bancaires" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Titulaire du compte", help: "Vide : nom de l’entreprise" },
     untaxedCategory: { label: "Catégorie des lignes sans taxe" },

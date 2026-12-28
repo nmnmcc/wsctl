@@ -8,7 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PassId, ServiceId } from "#domain/Ids";
@@ -110,8 +110,8 @@ export const Passes = Html.component({
             empty: { text: own.none, add: null },
             columns: [
               { name: own.email, cell: ({ email }) => h.b(email) },
-              { name: from, cell: (pass) => Moment(h, words, pass.from) },
-              { name: until, cell: (pass) => Moment(h, words, pass.until) },
+              { name: from, cell: (pass) => Recent(h, words, pass.from) },
+              { name: until, cell: (pass) => Recent(h, words, pass.until) },
               { name: own.uses, cell: ({ uses }) => format.number(uses), isNumber: true },
               {
                 name: messages.common.payMethods.state,

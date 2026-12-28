@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
+import { Pager, Recent } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import {
@@ -143,7 +143,7 @@ export const Automation = Html.component({
                     empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? plan.nothing : common.notFound,
                     first: { name: own.subject },
                     columns: [
-                      { name: plan.date, cell: (row, { at }) => Moment(row, words, at) },
+                      { name: plan.date, cell: (row, { at }) => Recent(row, words, at) },
                       {
                         name: own.what,
                         cell: (row, entry) =>

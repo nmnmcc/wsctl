@@ -2,7 +2,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Logger } from "effect";
 
-import { asked, browsers, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, brokenWords, browsers, obstacles, opened, visitor, wide } from "./person.ts";
 
 /** A page with a notice that begins to leave once Axe is there to look, and is gone after a while. */
 const leaving = `<!doctype html>
@@ -37,6 +37,24 @@ describe("What keeps people from using a page", () => {
         const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
         yield* asked(() => page.setContent(leaving));
         assert.deepStrictEqual(yield* obstacles(page), []);
+      }),
+    ),
+  );
+});
+
+/** A narrow list with an address in it. */
+const listing = (address: string) =>
+  `<table class="list"><tr><td style="display: block; width: 6rem; overflow-wrap: anywhere">${address}</td></tr></table>`;
+
+describe("What goes on in another line", () => {
+  it.live("is an address where one of its parts ends, and not within them", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        yield* asked(() => page.setContent(listing("office@example.com")));
+        assert.deepStrictEqual(yield* brokenWords(page), ["office@example.com"]);
+        yield* asked(() => page.setContent(listing("office@<wbr>example.<wbr>com")));
+        assert.deepStrictEqual(yield* brokenWords(page), []);
       }),
     ),
   );
