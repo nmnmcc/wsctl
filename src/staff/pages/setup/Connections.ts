@@ -12,6 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Views } from "#components/Views";
@@ -75,11 +76,11 @@ export const Connections = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
+                Opening(h, { props: { ...add, look: "main", icon: "add" } }),
                 TestAll(h, {
                   props: { subject: null, label: own.testAll },
                   onEmit: { Done: ({ result }) => Message.TestedAll({ count: result }) },
                 }),
-                Opening(h, { props: { ...add, look: "main", icon: "add" } }),
               ],
             }),
             Loaded(h, words, h.queries.connections, (all) => {
@@ -123,7 +124,7 @@ export const Connections = Html.component({
                         const name = nameOf(words, what);
                         const service = serviceOf(words, texts, what);
                         return h.div(
-                          h.a.attr("href", placeOf(what)).children(name),
+                          h.a.attr("href", placeOf(what)).children(Breaking(h, name)),
                           ...Array.map([...(name === service ? [] : [service]), ...usesOf(texts, what)], (text) =>
                             h.div.key(text).class("faint small").children(text),
                           ),

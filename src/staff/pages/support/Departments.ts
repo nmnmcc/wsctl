@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { SortedTable } from "#components/SortedTable";
 import { told } from "#components/Toasts";
 import * as Toggle from "#components/Toggle";
@@ -126,7 +127,7 @@ export const Departments = Html.component({
                       cell: ({ id, name }) =>
                         h.a.attr("href", StaffRoute.Department.href({ params: { id } })).children(translate(name)),
                     },
-                    { name: own.email, cell: ({ email }) => email },
+                    { name: own.email, cell: ({ email }) => email && Breaking(h, email) },
                     {
                       name: own.access,
                       cell: ({ customersOnly, hidden }) =>

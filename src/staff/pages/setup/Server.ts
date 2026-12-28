@@ -10,7 +10,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Breaking, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
@@ -221,7 +221,7 @@ export const Server = Html.component({
                       { title: own.access, more: ConnectionState(h, { props: { id } }) },
                       Facts(h, [
                         [own.panel, moduleName(module, words.naming)],
-                        [own.hostname, hostname],
+                        [own.hostname, Breaking(h, hostname)],
                         [
                           own.port,
                           server.port === null
