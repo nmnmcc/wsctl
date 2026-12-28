@@ -374,7 +374,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       )).products;
       assert.deepStrictEqual(Array.flatMap(ordered?.lines ?? [], Struct.get("details")), [
         "example.com",
-        "15–29 Jan 2025",
+        "15–29\u00a0Jan\u00a02025",
       ]);
     }),
   );
