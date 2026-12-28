@@ -421,8 +421,8 @@ This is so for
   [let somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel), restore a backup, reinstall a
   server or cancel,
 - **customers and staff** who see or change the password of a service, who give a domain away, with an offer to another customer, its registrant, its
-  transfer code, its release or its removal, who lead it or its mail elsewhere, with name servers, records and forwards, or
-  who change many domains at once,
+  transfer code, its release or its removal, who lead it or its mail elsewhere, with name servers, records and forwards, who
+  lock or unlock it or switch DNSSEC on or off, or who change many domains at once,
 - **staff** who have another kept password or their iCal address shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer), [close](billing.md#closing-an-account) or

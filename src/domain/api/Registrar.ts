@@ -76,7 +76,7 @@ export const registrarWork = [
     params,
     payload: Schema.Struct({ isLocked: Schema.Boolean }),
     error,
-  }),
+  }).middleware(Confirmed),
   /** Has the registrar send the mail again in which the owner of a domain confirms their address. */
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
   /** Makes these the records of the domain. Others of the same kinds are gone then. */
@@ -116,9 +116,9 @@ export const registrarWork = [
    * Has the registry know these keys and no others, so that answers for the domain are checked. It is refused unless the
    * name servers of the domain sign with each of them.
    */
-  HttpApiEndpoint.put("sign", "/domains/:id/signing", { params, payload: SigningInput, error }),
+  HttpApiEndpoint.put("sign", "/domains/:id/signing", { params, payload: SigningInput, error }).middleware(Confirmed),
   /** Has the registry forget every key. Its name servers can be changed once nobody remembers them, which takes a day. */
-  HttpApiEndpoint.delete("unsign", "/domains/:id/signing", { params, error }),
+  HttpApiEndpoint.delete("unsign", "/domains/:id/signing", { params, error }).middleware(Confirmed),
 ] as const;
 
 /** Changes who holds it. Where the operator looks after all domains, customers only change the registrant. */

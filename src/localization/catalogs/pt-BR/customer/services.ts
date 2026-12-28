@@ -284,7 +284,7 @@ export const services: CustomerTexts["services"] = {
     end: "Término",
     endOfTerm: (day: string) => `${day}, fim do prazo`,
     atOnce: (day: string) => `${day}, imediatamente`,
-    refund: (amount: string) => `Reembolso ${amount}`,
+    noRefund: "Nenhum reembolso por este cancelamento",
     renewal: "Renovação",
     renews: "Automática",
     expires: "Nenhuma",

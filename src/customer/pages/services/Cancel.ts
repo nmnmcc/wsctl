@@ -56,7 +56,7 @@ export const Cancel = Html.component({
       const { format, messages, today } = words;
       const { cancel: own, list, service: common, times } = texts.services;
       const { service } = h.props;
-      const { domain, id, nextDue, owed, recurring, registration } = service;
+      const { domain, id, nextDue, owed, registration } = service;
       const { may } = rightsOf(visit, service);
       const name = titleOf(words, service);
       const isLeaving = registration !== null && registration.autoRenew && may("domains.change");
@@ -65,7 +65,6 @@ export const Cancel = Html.component({
         onNone: () => 0,
         onSome: ({ mailboxes: all }) => all.length,
       });
-      const nothing = own.refund(format.money({ ...recurring, amount: Amount.zero }));
 
       const effects = ({ kind, stopDomain }: typeof Cancellation.Encoded): ReadonlyArray<Effect> => [
         ...(owed === null || owed.number === null
@@ -150,6 +149,7 @@ export const Cancel = Html.component({
                   h.div.class("form").children(
                     fields.radios(fields.cell("kind"), {
                       label: own.end,
+                      hint: own.noRefund,
                       options: [
                         // What has no term ends only at once.
                         ...(nextDue === null
@@ -158,10 +158,9 @@ export const Cancel = Html.component({
                               {
                                 value: "end_of_period" as const,
                                 label: own.endOfTerm(format.day(nextDue)),
-                                end: nothing,
                               },
                             ]),
-                        { value: "immediate", label: own.atOnce(format.day(today)), end: nothing },
+                        { value: "immediate", label: own.atOnce(format.day(today)) },
                       ],
                     }),
                     isLeaving &&
