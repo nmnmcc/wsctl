@@ -25,6 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { EndingService, mailTo } from "./EndingService.ts";
 import { ByHand } from "./FailedSetup.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
+import { Relocating } from "./Relocating.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
 import { SuspensionFields, usualTerms } from "./Suspending.ts";
 
@@ -68,7 +69,7 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand"])),
+    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "server"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -217,6 +218,10 @@ export const ServiceForms = Html.component({
         hand: {
           title: own.failed.byHand,
           form: () => ByHand(h, { props: { service, back } }),
+        },
+        server: {
+          title: own.relocation.link,
+          form: () => Relocating(h, { props: { service, course }, onEmit: { Finished: onEmit.Sent } }),
         },
       };
       return CustomerFront(h, service.customer.id, {

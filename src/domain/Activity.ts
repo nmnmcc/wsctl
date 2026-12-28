@@ -371,6 +371,14 @@ export const Activity = Schema.TaggedUnion({
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
   SiteRestored: { ...Service, madeAt: BackupTime },
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
+  /** Its account goes to another server of its panel. The servers have the names that staff gave them. */
+  RelocationOrdered: { ...Service, from: Text, to: Text, startsAt: Schema.DateTimeUtc },
+  ServiceRelocated: { ...Service, from: Text, to: Text },
+  /** It has stayed where it was. */
+  RelocationFailed: { ...Service, from: Text, to: Text },
+  RelocationCancelled: { ...Service, from: Text, to: Text },
+  /** The account at the server that it had left was deleted. */
+  FormerAccountDeleted: { ...Service, server: Text },
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
   SiteRedirectsChanged: Service,
