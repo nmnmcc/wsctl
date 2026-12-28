@@ -116,7 +116,7 @@ export const Downloads = Html.component({
             ),
             Filter(
               h,
-              FilterText({ label: messages.common.search, name: "search", value: search.search }),
+              FilterText({ label: articles.search, name: "search", value: search.search }),
               FilterChoice({
                 label: articles.category,
                 name: "categoryId",

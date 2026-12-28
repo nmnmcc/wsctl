@@ -1359,6 +1359,7 @@ export const setup = {
     name: "Internal name",
     languages: "Languages",
     blankHint: "Empty: text in the default language",
+    search: "Name or text",
     topic: "Topic",
     topicHint: "Cannot be changed later",
     topics: { Customer: "Customer", Service: "Service", Domain: "Domain", Invoice: "Invoice", Project: "Project" },

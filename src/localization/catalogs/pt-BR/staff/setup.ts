@@ -1377,6 +1377,7 @@ export const setup: StaffTexts["setup"] = {
     name: "Nome interno",
     languages: "Idiomas",
     blankHint: "Vazio: texto no idioma padrão",
+    search: "Nome ou texto",
     topic: "Assunto",
     topicHint: "Não pode ser alterado depois",
     topics: { Customer: "Cliente", Service: "Serviço", Domain: "Domínio", Invoice: "Fatura", Project: "Projeto" },

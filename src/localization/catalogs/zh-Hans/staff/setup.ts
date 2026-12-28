@@ -1290,6 +1290,7 @@ export const setup: StaffTexts["setup"] = {
     name: "内部名称",
     languages: "语言",
     blankHint: "留空：默认语言的文字",
+    search: "名称或正文",
     topic: "主题",
     topicHint: "以后无法更改",
     topics: { Customer: "客户", Service: "服务", Domain: "域名", Invoice: "账单", Project: "项目" },
