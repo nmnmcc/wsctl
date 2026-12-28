@@ -580,7 +580,8 @@ layer(services, {
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => bell.click());
       yield* asked(() => named.waitFor());
-      assert.strictEqual(yield* asked(() => inFront.getByRole("img", { name: "Unread" }).count()), 0);
+      // The list is asked for anew then.
+      yield* thereAre(inFront.getByRole("img", { name: "Unread" }), 0);
 
       yield* asked(() => named.getByRole("link").click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Umlaute im Domainnamen" }).waitFor());
