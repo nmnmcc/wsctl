@@ -11,11 +11,12 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { type Found, Pager } from "#components/Pager";
 import { beside, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Day, Pager } from "#components/Show";
+import { Day } from "#components/Show";
 import { Words } from "#components/Words";
 import { TransitionId } from "#domain/Ids";
 import {
@@ -153,8 +154,8 @@ export const Changes = Html.component({
       ];
 
       const nameOf = (entry: TransitionEntry) => transitionTitle(words, texts, entry);
-      const pager = (next: TransitionFilter["before"]) =>
-        Pager(h, words, search.before, next, (more) => StaffRoute.Changes.href({ search: { ...filter, ...more } }));
+      const pager = (found: Found<NonNullable<TransitionFilter["before"]>>) =>
+        Pager(h, search.before, found, (more) => StaffRoute.Changes.href({ search: { ...filter, ...more } }));
 
       return Page(h, {
         props: { title: titles.Changes },
@@ -241,7 +242,7 @@ export const Changes = Html.component({
                       ],
                     }),
                   ),
-                  pager(next ?? undefined),
+                  pager({ entries, next }),
                 );
               }
               const open = search.open ?? Option.getOrNull(Option.map(Array.head(entries), Struct.get("id")));
@@ -277,7 +278,7 @@ export const Changes = Html.component({
                         ],
                       }),
                     ),
-                    pager(next ?? undefined),
+                    pager({ entries, next }),
                   ),
                 entry: open === null ? null : TransitionPage(h, { props: { id: open } }),
               });

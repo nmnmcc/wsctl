@@ -8,9 +8,9 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Empty, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Empty } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type TimelineFilter, TimelineKind } from "#domain/Logs";
@@ -153,9 +153,7 @@ export const Log = Html.component({
                           ? words.messages.common.notFound
                           : words.messages.common.nothing,
                     }),
-                Pager(h, words, before, nextOf(found), (more) =>
-                  StaffRoute.Log.href({ search: { ...filter, ...more } }),
-                ),
+                Pager(h, before, found, (more) => StaffRoute.Log.href({ search: { ...filter, ...more } })),
               ),
             ),
           ),

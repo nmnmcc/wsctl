@@ -9,9 +9,10 @@ import { LinkButton } from "#components/Button";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day, Facts, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { daysAhead, type FollowUpMail, FollowUpState, type PlannedMail, topics } from "#domain/FollowUps";
@@ -239,7 +240,7 @@ export const FollowUp = Html.component({
                 }),
                 shown.number > shown.mails.length &&
                   h.p.class("faint").children(own.further(format.count(shown.number - shown.mails.length))),
-                Pager(h, words, before, nextOf(page), (more) =>
+                Pager(h, before, page, (more) =>
                   at({
                     ...(state === undefined ? {} : { state }),
                     ...(only === undefined ? {} : { only }),

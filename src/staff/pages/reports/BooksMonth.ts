@@ -9,9 +9,10 @@ import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
+import { Pager } from "#components/Pager";
 import { Figures, Part } from "#components/Record";
-import { Day, Empty, Pager } from "#components/Show";
-import { nextOf, Rows, Table } from "#components/Table";
+import { Day, Empty } from "#components/Show";
+import { Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -192,7 +193,7 @@ export const BooksMonth = Html.component({
                   },
                 ],
               }),
-              Pager(h, words, before, nextOf(found), (next) =>
+              Pager(h, before, found, (next) =>
                 StaffRoute.Books.href({ search: { month, ...(only === undefined ? {} : { only }), ...next } }),
               ),
             );

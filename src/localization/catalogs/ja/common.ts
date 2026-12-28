@@ -187,9 +187,13 @@ export const common: Common = {
     descending: (name) => `${name}（降順）`,
   },
   otherLanguages: "ほかの言語",
-  pages: "一覧のページ",
-  newest: "最新",
-  older: "以前の項目",
+  pages: {
+    label: "一覧のページ",
+    first: "最初のページ",
+    previous: "前のページ",
+    next: "次のページ",
+    of: (range, all) => `${all} 件中 ${range} 件`,
+  },
   payMethods: {
     method: "お支払い方法",
     added: "追加日",

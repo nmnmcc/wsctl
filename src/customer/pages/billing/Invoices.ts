@@ -9,10 +9,10 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager, Status } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Day, Empty, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { IssuedStatus, type OwnInvoiceEntry } from "#domain/Invoices";
@@ -241,7 +241,7 @@ export const Invoices = Html.component({
                         next: (invoice) => (isPayable(invoice) ? { label: own.pay, href: payLink(invoice.id) } : null),
                       }),
                     ),
-                    Pager(h, words, before, nextOf(invoices), (more) =>
+                    Pager(h, before, invoices, (more) =>
                       CustomerRoute.Invoices.href({ search: { ...selection, ...more } }),
                     ),
                   ),

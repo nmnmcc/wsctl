@@ -4,9 +4,10 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
+import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
-import { Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ErrandId } from "#domain/Ids";
 import { activityText } from "#localization/ActivityText";
@@ -86,7 +87,7 @@ export const StaffAccess = Html.component({
                   },
                 ],
               }),
-              Pager(h, words, before, nextOf(found), (search) => CustomerRoute.Members.href({ search })),
+              Pager(h, before, found, (search) => CustomerRoute.Members.href({ search })),
             ),
       );
     },

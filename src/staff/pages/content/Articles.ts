@@ -11,10 +11,11 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
-import { Day, Moment, Pager } from "#components/Show";
+import { Day, Moment } from "#components/Show";
 import { Sorting } from "#components/Sorting";
-import { nextOf, Rows, Table } from "#components/Table";
+import { Rows, Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
@@ -195,7 +196,7 @@ export const Articles = Html.component({
               ],
             }),
             Array.isReadonlyArrayNonEmpty(articles.entries) && LanguageKey(h, h.reads, ["has", "outdated", "missing"]),
-            Pager(h, words, before, nextOf(articles), (more) => at({ ...search, ...more })),
+            Pager(h, before, articles, (more) => at({ ...search, ...more })),
           ),
         );
       };

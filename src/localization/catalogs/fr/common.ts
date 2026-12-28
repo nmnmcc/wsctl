@@ -194,9 +194,13 @@ export const common: Common = {
     descending: (name) => `${name}, ordre décroissant`,
   },
   otherLanguages: "Autres langues",
-  pages: "Pages de cette liste",
-  newest: "Les plus récents",
-  older: "Plus anciens",
+  pages: {
+    label: "Pages de cette liste",
+    first: "Première page",
+    previous: "Page précédente",
+    next: "Page suivante",
+    of: (range, all) => `${range} sur ${all}`,
+  },
   payMethods: {
     method: "Moyen de paiement",
     added: "Ajouté",

@@ -205,9 +205,14 @@ export const common = {
     descending: (name: string) => `${name}, descending`,
   },
   otherLanguages: "Other languages",
-  pages: "Pages of this list",
-  newest: "Newest",
-  older: "Older",
+  pages: {
+    label: "Pages of this list",
+    first: "First page",
+    previous: "Previous page",
+    next: "Next page",
+    /** Which entries of the list are there, such as 51–100, and how many it has. */
+    of: (range: string, all: string): string => `${range} of ${all}`,
+  },
   payMethods: {
     method: "Payment method",
     added: "Added",

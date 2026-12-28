@@ -8,10 +8,11 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Direction } from "#domain/Payments";
 import { gatewayChoices, wayOf } from "#localization/Cells";
@@ -184,7 +185,7 @@ export const Transactions = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, before, nextOf(transactions), (more) =>
+                Pager(h, before, transactions, (more) =>
                   StaffRoute.Transactions.href({ search: { ...filter, ...more } }),
                 ),
                 sums(),

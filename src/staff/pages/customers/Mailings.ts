@@ -8,9 +8,10 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Moment, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Moment, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type CampaignEntry, stageOf } from "#domain/Campaigns";
@@ -214,7 +215,7 @@ export const Mailings = Html.component({
                       },
                     ],
                   }),
-                  Pager(h, words, before, nextOf(campaigns), (more) =>
+                  Pager(h, before, campaigns, (more) =>
                     StaffRoute.Mailings.href({
                       search: {
                         ...sought,

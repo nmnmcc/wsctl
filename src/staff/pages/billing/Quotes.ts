@@ -8,10 +8,10 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
-import { Status, Day, Pager } from "#components/Show";
+import { Status, Day } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { QuoteStage } from "#domain/Vocabulary";
 
@@ -105,9 +105,7 @@ export const Quotes = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, before, nextOf(quotes), (more) =>
-                  StaffRoute.Quotes.href({ search: { ...filter, ...more } }),
-                ),
+                Pager(h, before, quotes, (more) => StaffRoute.Quotes.href({ search: { ...filter, ...more } })),
               ),
             ),
           ),

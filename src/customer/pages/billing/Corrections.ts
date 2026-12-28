@@ -9,10 +9,10 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Day, Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { type OwnCorrectionEntry, OwnCorrectionKind } from "#domain/Corrections";
@@ -149,7 +149,7 @@ export const Corrections = Html.component({
                         ],
                       }),
                     ),
-                    Pager(h, words, before, nextOf(corrections), (more) =>
+                    Pager(h, before, corrections, (more) =>
                       CustomerRoute.Corrections.href({ search: { ...selection, ...more } }),
                     ),
                   ),

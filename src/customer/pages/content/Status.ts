@@ -9,10 +9,11 @@ import { LinkButton } from "#components/Button";
 import { Close, Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
-import { Day, Moment, Pager, Status as State } from "#components/Show";
+import { Day, Moment, Status as State } from "#components/Show";
 import { IssueBadge } from "#components/Status";
-import { nextOf, Rows, Table } from "#components/Table";
+import { Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { NetworkIssueView, NetworkServer } from "#domain/NetworkIssues";
 import { addressIn } from "#domain/Site";
@@ -248,7 +249,7 @@ export const Status = Html.component({
                       ],
                     }),
                   ),
-                  Pager(h, words, before, nextOf(past), (search) => CustomerRoute.Status.href({ search })),
+                  Pager(h, before, past, (search) => CustomerRoute.Status.href({ search })),
                 ),
               ),
               Front(h, {

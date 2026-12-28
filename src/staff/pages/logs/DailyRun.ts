@@ -7,9 +7,10 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Moment, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type DailyReport, type DailyRun as Run, inOrder } from "#domain/DailyWork";
 import { DailyRunId } from "#domain/Ids";
@@ -170,7 +171,7 @@ export const DailyRun = Html.component({
                 },
               ],
             }),
-            Pager(h, words, search.before, nextOf(entries), (more) =>
+            Pager(h, search.before, entries, (more) =>
               address.href({ params: { id }, search: { ...Struct.omit(search, ["before"]), ...more } }),
             ),
           )

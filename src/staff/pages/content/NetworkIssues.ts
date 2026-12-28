@@ -9,9 +9,10 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Moment, Pager, Status } from "#components/Show";
+import { Pager } from "#components/Pager";
+import { Moment, Status } from "#components/Show";
 import { IssueBadge } from "#components/Status";
-import { nextOf, Table } from "#components/Table";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { IssueStage, type NetworkIssueRecord } from "#domain/IssueRecords";
 import { IssueKind } from "#domain/Vocabulary";
@@ -154,7 +155,7 @@ export const NetworkIssues = Html.component({
                       { name: setup.servers.lasted, isNumber: true, cell: lasted },
                     ],
                   }),
-                  Pager(h, words, before, nextOf(issues), (search) =>
+                  Pager(h, before, issues, (search) =>
                     StaffRoute.NetworkIssues.href({ search: { ...filter, ...search } }),
                   ),
                 ),

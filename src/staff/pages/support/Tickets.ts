@@ -14,13 +14,13 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { type Found, Pager } from "#components/Pager";
 import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager, Status } from "#components/Show";
+import { Day, Empty, Status } from "#components/Show";
 import { TicketBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
@@ -296,8 +296,8 @@ export const Tickets = Html.component({
       const parts = [text, ...choicesOf(FilterChoice({ ...choice, value: status, options: states }))];
       const shown = Struct.omit(route.search, ["form", "open", "saving"]);
       const { tickets: result } = h.queries;
-      const pager = (next: TicketId | undefined) =>
-        Pager(h, words, before, next, (more) =>
+      const pager = (found: Found<TicketId>) =>
+        Pager(h, before, found, (more) =>
           StaffRoute.Tickets.href({ search: { ...Struct.omit(shown, ["before"]), ...more } }),
         );
 
@@ -410,7 +410,7 @@ export const Tickets = Html.component({
                     columns: [],
                   }),
                 ),
-                pager(nextOf(found)),
+                pager(found),
               ),
             ),
           ),
@@ -495,7 +495,7 @@ export const Tickets = Html.component({
                 ],
               }),
             ),
-            pager(nextOf(tickets)),
+            pager(tickets),
           ),
         ),
       );

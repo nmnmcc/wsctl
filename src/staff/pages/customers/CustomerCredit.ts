@@ -6,8 +6,9 @@ import { Html } from "effect/ui/html";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
-import { Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Pager } from "#components/Pager";
+import { Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CreditReason } from "#domain/Credit";
 
@@ -104,9 +105,7 @@ export const CustomerCredit = Html.component({
                   { name: own.amount, cell: ({ amount }) => format.money(amount), isNumber: true },
                 ],
               }),
-              Pager(h, words, search.before, nextOf(changes), (more) =>
-                StaffRoute.CustomerCredit.href({ params, search: more }),
-              ),
+              Pager(h, search.before, changes, (more) => StaffRoute.CustomerCredit.href({ params, search: more })),
             ),
           ),
         );

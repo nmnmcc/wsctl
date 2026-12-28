@@ -6,8 +6,9 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Status, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Pager } from "#components/Pager";
+import { Status, Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
 import { UserLink } from "../../Links.ts";
@@ -64,9 +65,7 @@ export const Users = Html.component({
                     },
                   ],
                 }),
-                Pager(h, words, before, nextOf(users), (more) =>
-                  StaffRoute.Users.href({ search: { ...filter, ...more } }),
-                ),
+                Pager(h, before, users, (more) => StaffRoute.Users.href({ search: { ...filter, ...more } })),
               ),
             ),
           ),

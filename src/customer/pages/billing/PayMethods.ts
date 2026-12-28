@@ -11,10 +11,11 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as Order from "#components/Order";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Head, Part } from "#components/Record";
-import { Empty, Moment, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Empty, Moment, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
 import { PayMethodEdit } from "#domain/Payments";
@@ -239,7 +240,7 @@ export const PayMethods = Html.component({
                     { name: document.amount, isNumber: true, cell: ({ amount }) => words.format.money(amount) },
                   ],
                 }),
-                Pager(h, words, before, nextOf(charges), (more) => CustomerRoute.PayMethods.href({ search: more })),
+                Pager(h, before, charges, (more) => CustomerRoute.PayMethods.href({ search: more })),
               ),
             ),
           ),

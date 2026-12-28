@@ -11,10 +11,10 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Missing } from "#components/Missing";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
-import { Facts, Moment, Pager } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { ContactBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { contactName, Members } from "#domain/Accounts";
 import { AnsweredRequest, RightsForm, setOf } from "#domain/ContactRights";
@@ -118,7 +118,7 @@ const Deeds = Html.component({
                   })),
                 )
               : h.p.class("faint").children(words.messages.common.nothing),
-            Pager(h, words, before, nextOf(deeds), (search) => CustomerRoute.Member.href({ params: { id }, search })),
+            Pager(h, before, deeds, (search) => CustomerRoute.Member.href({ params: { id }, search })),
           ),
         ),
       );

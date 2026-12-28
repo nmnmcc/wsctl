@@ -11,10 +11,11 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head } from "#components/Record";
-import { Day, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CorrectionResult } from "#domain/Corrections";
 import { addressIn } from "#domain/Site";
@@ -182,7 +183,7 @@ export const Corrections = Html.component({
                     { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                   ],
                 }),
-                Pager(h, words, before, nextOf(corrections), (more) =>
+                Pager(h, before, corrections, (more) =>
                   StaffRoute.Corrections.href({ search: { ...filter, ...more } }),
                 ),
               ),

@@ -298,13 +298,3 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   Array.isReadonlyArrayNonEmpty(rows)
     ? Rows<M, A, Cells>(h, words, { rows, ...shown })
     : Empty(h, { ...empty, text: empty?.text ?? words.messages.common.nothing });
-
-/** The page of a list after this one, if there is one. */
-export const nextOf = <A extends { readonly id: string }>({
-  entries,
-  isLast,
-}: {
-  readonly entries: ReadonlyArray<A>;
-  readonly isLast: boolean;
-}): A["id"] | undefined =>
-  isLast ? undefined : Option.getOrUndefined(Option.map(Array.last(entries), ({ id }) => id));

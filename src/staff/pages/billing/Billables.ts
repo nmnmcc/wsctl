@@ -9,10 +9,11 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Pager, Status } from "#components/Show";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { type BillableEntry, BillableOrder, type BillableShelf } from "#domain/Billables";
 
@@ -234,7 +235,7 @@ export const Billables = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, before, next ?? undefined, (more) =>
+                Pager(h, before, { entries, next }, (more) =>
                   StaffRoute.Billables.href({ search: { ...addressed, ...more } }),
                 ),
               ),

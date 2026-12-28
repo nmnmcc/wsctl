@@ -198,6 +198,9 @@ const build = (reader: Reader) => {
     /** Where the reader is, as far as that is known. */
     region: reader.region,
     number: (value: number): string => numbers.format(value),
+    /** Those from one number to another. Browsers write "about" before a single one. */
+    numbers: (from: number, until: number): string =>
+      from === until ? numbers.format(from) : numbers.formatRange(from, until),
     /** A number with all its decimals, such as an exchange rate in a field to fill in. */
     decimal: (value: number): string => exact.format(value),
     /** What one unit of a currency is worth in another, as exactly as banks tell it. */

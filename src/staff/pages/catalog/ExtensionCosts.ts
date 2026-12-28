@@ -9,10 +9,10 @@ import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import { type CostChange, CostMove } from "#domain/ExtensionPrices";
@@ -216,7 +216,7 @@ export const ExtensionCosts = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, search.before, nextOf({ entries, isLast }), (more) =>
+                Pager(h, search.before, { entries, isLast }, (more) =>
                   StaffRoute.ExtensionCosts.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
                 ),
               ),

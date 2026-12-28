@@ -9,11 +9,12 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { ProgressLine } from "#components/Projects";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Day, Pager, Status } from "#components/Show";
+import { Day, Status } from "#components/Show";
 import { ProjectBadge } from "#components/Status";
 import { Words, type Wording } from "#components/Words";
 import { ProjectEntry, type ProjectFilter, ProjectOrder, ProjectStanding, runningFor } from "#domain/Projects";
@@ -272,7 +273,7 @@ export const Projects = Html.component({
                     view: () => ProjectRows(h, { props: { rows: entries, route } }),
                   }),
                 ),
-                Pager(h, words, before, next ?? undefined, (more) =>
+                Pager(h, before, { entries, next }, (more) =>
                   StaffRoute.Projects.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
                 ),
               ),

@@ -7,10 +7,10 @@ import { Html } from "effect/ui/html";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Pager, Status } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { DailyRunId } from "#domain/Ids";
 
@@ -108,7 +108,7 @@ export const DailyWork = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, before, nextOf(runs), (more) => StaffRoute.DailyWork.href({ search: more })),
+                Pager(h, before, runs, (more) => StaffRoute.DailyWork.href({ search: more })),
               ),
             ),
           ),

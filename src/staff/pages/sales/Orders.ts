@@ -11,11 +11,12 @@ import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { beside, opening, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Breaking, Day, Empty, Pager } from "#components/Show";
+import { Breaking, Day, Empty } from "#components/Show";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
 import { OrderSequence, OrderState, paymentOf, PaymentState, StaffOrderEntry } from "#domain/Orders";
@@ -332,7 +333,7 @@ export const Orders = Html.component({
                     OrdersActions(h, { props: { route: h.props.route, chosen, labels } }),
                 ],
               };
-              const pager = Pager(h, words, before, next ?? undefined, (more) =>
+              const pager = Pager(h, before, { entries, next }, (more) =>
                 StaffRoute.Orders.href({ search: { ...whole, ...more } }),
               );
               const selection = Selection(h, {

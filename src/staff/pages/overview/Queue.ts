@@ -12,11 +12,12 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
+import { Moment } from "#components/Show";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
@@ -306,9 +307,7 @@ export const Queue = Html.component({
                 ],
               }),
             ),
-            Pager(h, words, before, next ?? undefined, (more) =>
-              StaffRoute.Queue.href({ search: { ...filter, ...more } }),
-            ),
+            Pager(h, before, { entries, next }, (more) => StaffRoute.Queue.href({ search: { ...filter, ...more } })),
           ),
         );
 

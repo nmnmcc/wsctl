@@ -12,9 +12,10 @@ import { Log } from "#components/Log";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day, Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
@@ -182,7 +183,7 @@ export const Todo = Html.component({
                 what: activityText(words, activity),
               })),
             ),
-            Pager(h, words, search.log, nextOf(found), (more) =>
+            Pager(h, search.log, found, (more) =>
               StaffRoute.Todo.href({ params, search: more.before === undefined ? {} : { log: more.before } }),
             ),
           ),

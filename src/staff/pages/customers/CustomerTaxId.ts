@@ -5,8 +5,9 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
-import { Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Pager } from "#components/Pager";
+import { Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
@@ -93,9 +94,7 @@ export const CustomerTaxId = Html.component({
                   { name: own.checkedAt, cell: ({ checkedAt }) => Moment(h, words, checkedAt) },
                 ],
               }),
-              Pager(h, words, search.before, nextOf(checks), (more) =>
-                StaffRoute.CustomerTaxId.href({ params, search: more }),
-              ),
+              Pager(h, search.before, checks, (more) => StaffRoute.CustomerTaxId.href({ params, search: more })),
             ),
           ),
         ),

@@ -11,9 +11,10 @@ import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
-import { Facts, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Facts, Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
@@ -240,7 +241,7 @@ export const CampaignCourse = Html.component({
                   },
                 ],
               }),
-              Pager(h, words, before, nextOf(page), (more) =>
+              Pager(h, before, page, (more) =>
                 at({
                   ...(state === undefined ? {} : { state }),
                   ...(only === undefined ? {} : { only }),

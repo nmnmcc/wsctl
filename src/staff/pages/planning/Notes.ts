@@ -11,10 +11,10 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several, work } from "#components/Several";
-import { Pager, Tag } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Tag } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { StaffNoteId } from "#domain/Ids";
@@ -188,9 +188,7 @@ export const Notes = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, before, nextOf(notes), (more) =>
-                  StaffRoute.Notes.href({ search: { ...filter, ...more } }),
-                ),
+                Pager(h, before, notes, (more) => StaffRoute.Notes.href({ search: { ...filter, ...more } })),
               ),
             ),
             Front(h, {

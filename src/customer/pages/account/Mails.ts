@@ -10,11 +10,11 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { LineItem } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { opening, Panes } from "#components/Panes";
 import { Figures, Head } from "#components/Record";
 import { PatchAddress, staying } from "#components/Searching";
-import { Day, Empty, Moment, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Day, Empty, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { EmailLogId } from "#domain/Ids";
 import type { MailEntry, MailView } from "#domain/Mail";
@@ -175,9 +175,7 @@ export const Mails = Html.component({
                       : Empty(h, {
                           text: Struct.keys(filter).length > 0 ? common.notFound : common.nothing,
                         }),
-                    Pager(h, words, before, nextOf(mails), (more) =>
-                      CustomerRoute.Mails.href({ search: { ...filter, ...more } }),
-                    ),
+                    Pager(h, before, mails, (more) => CustomerRoute.Mails.href({ search: { ...filter, ...more } })),
                   ),
                 ),
               entry: open === undefined ? null : Loaded(h, words, h.queries.mail, entry),

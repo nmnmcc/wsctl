@@ -7,8 +7,9 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Day, Pager } from "#components/Show";
+import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProjectTaskEntry, type ProjectTaskFilter, runningFor } from "#domain/Projects";
@@ -177,7 +178,7 @@ export const Tasks = Html.component({
                   props: { isRunning: Array.some(entries, ({ timers }) => Array.isReadonlyArrayNonEmpty(timers)) },
                   view: () => TaskRows(h, { props: { rows: entries } }),
                 }),
-                Pager(h, words, before, next ?? undefined, (more) =>
+                Pager(h, before, { entries, next }, (more) =>
                   StaffRoute.Tasks.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
                 ),
               ),

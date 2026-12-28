@@ -7,9 +7,9 @@ import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Facts, Pager, Status } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Day, Facts, Status } from "#components/Show";
 import { Timeline } from "#components/Timeline";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -186,7 +186,7 @@ export const PriceChange = Html.component({
                                       .children(ReceiptBadge(h, texts, mail))),
                             ),
                       }),
-                      Pager(h, words, search.before, nextOf(items), (more) => at({ ...only, ...more })),
+                      Pager(h, search.before, items, (more) => at({ ...only, ...more })),
                     ),
                   ),
                 ),

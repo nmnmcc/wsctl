@@ -9,11 +9,12 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day, Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type CreditHolding, CreditOrder, CreditReason, CreditSource, kindOf } from "#domain/Credit";
 import type { CustomerId } from "#domain/Ids";
@@ -203,7 +204,7 @@ export const Credits = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, search.before, next ?? undefined, (more) =>
+                Pager(h, search.before, { entries, next }, (more) =>
                   StaffRoute.Credits.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
                 ),
               );
@@ -233,13 +234,18 @@ export const Credits = Html.component({
                       { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                     ],
                   }),
-                  Pager(h, words, search.changesBefore, nextOf(moves), ({ before }) =>
-                    StaffRoute.Credits.href({
-                      search: {
-                        ...Struct.omit(search, ["changesBefore"]),
-                        ...(before === undefined ? {} : { changesBefore: before }),
-                      },
-                    }),
+                  Pager(
+                    h,
+                    search.changesBefore,
+                    moves,
+                    ({ before }) =>
+                      StaffRoute.Credits.href({
+                        search: {
+                          ...Struct.omit(search, ["changesBefore"]),
+                          ...(before === undefined ? {} : { changesBefore: before }),
+                        },
+                      }),
+                    { name: "changes" },
                   ),
                 ),
               ),

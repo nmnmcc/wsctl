@@ -8,9 +8,10 @@ import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filte
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import * as Several from "#components/Several";
-import { Empty, Pager } from "#components/Show";
+import { Empty } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { PictureId } from "#domain/Ids";
@@ -159,7 +160,7 @@ export const Pictures = Html.component({
                       PictureTiles(h, { props: { pictures: entries, route: h.props.route } }),
                     )
                   : Empty(h, { text: common.nothing, add }),
-                Pager(h, words, before, next ?? undefined, (more) => at({ ...search, ...more })),
+                Pager(h, before, { entries, next }, (more) => at({ ...search, ...more })),
               ),
             ),
             PictureForms(h, {

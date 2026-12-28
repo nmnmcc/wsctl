@@ -7,9 +7,10 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Day, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day } from "#components/Show";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 
@@ -97,9 +98,7 @@ export const PriceChanges = Html.component({
                     },
                   ],
                 }),
-                Pager(h, words, before, nextOf(changes), (more) =>
-                  StaffRoute.PriceChanges.href({ search: { ...only, ...more } }),
-                ),
+                Pager(h, before, changes, (more) => StaffRoute.PriceChanges.href({ search: { ...only, ...more } })),
               ),
             ),
           ),

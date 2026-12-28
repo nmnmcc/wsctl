@@ -7,11 +7,11 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
+import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Pager } from "#components/Show";
+import { Day } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type CustomerProduct, CustomerProductFilter, CustomerProductKind, termOf } from "#domain/CustomerProducts";
@@ -293,9 +293,7 @@ export const CustomerProducts = Html.component({
                   ],
                 }),
               ),
-              Pager(h, words, filter.before, nextOf(products), (more) =>
-                at({ ...Struct.omit(filter, ["before"]), ...more }),
-              ),
+              Pager(h, filter.before, products, (more) => at({ ...Struct.omit(filter, ["before"]), ...more })),
             ),
           ),
           h.div.class("parts").children(billables, sum),

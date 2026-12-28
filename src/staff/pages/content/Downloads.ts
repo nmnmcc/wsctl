@@ -8,9 +8,10 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Breaking, Moment, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Breaking, Moment, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { DownloadAccess, DownloadProblem, type DownloadRecord } from "#domain/Downloads";
@@ -190,7 +191,7 @@ export const Downloads = Html.component({
                     { name: own.link, isBeside: true, cell: stateOf },
                   ],
                 }),
-                Pager(h, words, before, nextOf(downloads), (more) => at({ ...search, ...more })),
+                Pager(h, before, downloads, (more) => at({ ...search, ...more })),
               ),
             ),
             DownloadForms(h, { props: { route: h.props.route } }),

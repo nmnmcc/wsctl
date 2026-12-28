@@ -13,9 +13,10 @@ import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Day, type Mood, Moment, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day, type Mood, Moment, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import {
   BackupPlan,
@@ -493,7 +494,7 @@ export const Backups = Html.component({
                       },
                     ],
                   }),
-                  Pager(h, words, before, nextOf(runs), (search) => StaffRoute.Backups.href({ search })),
+                  Pager(h, before, runs, (search) => StaffRoute.Backups.href({ search })),
                 );
               }),
             ),

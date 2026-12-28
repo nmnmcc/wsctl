@@ -4,8 +4,8 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Empty, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Pager } from "#components/Pager";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { StaffRoute } from "../../routes.ts";
@@ -54,7 +54,7 @@ export const CustomerMails = Html.component({
                     }),
                   )
                 : Empty(h, { text: words.messages.common.nothing }),
-              Pager(h, words, h.props.route.search.before, nextOf(mails), (search) =>
+              Pager(h, h.props.route.search.before, mails, (search) =>
                 StaffRoute.CustomerMails.href({ params: { id }, search }),
               ),
             ),

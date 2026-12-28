@@ -10,9 +10,10 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day, Facts, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { StaffAffiliateView } from "#domain/Affiliates";
@@ -137,11 +138,16 @@ export const Affiliate = Html.component({
                   { name: own.commission, isNumber: true, cell: ({ commission }) => format.money(commission) },
                 ],
               }),
-              Pager(h, words, search.brought, nextOf(found), (next) =>
-                StaffRoute.Affiliate.href({
-                  params,
-                  search: next.before === undefined ? {} : { brought: next.before },
-                }),
+              Pager(
+                h,
+                search.brought,
+                found,
+                (next) =>
+                  StaffRoute.Affiliate.href({
+                    params,
+                    search: next.before === undefined ? {} : { brought: next.before },
+                  }),
+                { name: "brought" },
               ),
             ),
           ),
@@ -214,11 +220,16 @@ export const Affiliate = Html.component({
                   },
                 ],
               }),
-              Pager(h, words, search.commissions, nextOf(found), (next) =>
-                StaffRoute.Affiliate.href({
-                  params,
-                  search: next.before === undefined ? {} : { commissions: next.before },
-                }),
+              Pager(
+                h,
+                search.commissions,
+                found,
+                (next) =>
+                  StaffRoute.Affiliate.href({
+                    params,
+                    search: next.before === undefined ? {} : { commissions: next.before },
+                  }),
+                { name: "commissions" },
               ),
             ),
           ),
@@ -240,11 +251,16 @@ export const Affiliate = Html.component({
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                 ],
               }),
-              Pager(h, words, search.payouts, nextOf(found), (next) =>
-                StaffRoute.Affiliate.href({
-                  params,
-                  search: next.before === undefined ? {} : { payouts: next.before },
-                }),
+              Pager(
+                h,
+                search.payouts,
+                found,
+                (next) =>
+                  StaffRoute.Affiliate.href({
+                    params,
+                    search: next.before === undefined ? {} : { payouts: next.before },
+                  }),
+                { name: "payouts" },
               ),
             ),
           ),

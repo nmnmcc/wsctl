@@ -9,7 +9,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type DailyPlan, ruleOf, SwitchableTask } from "#domain/DailyRules";
 import { ScheduledTask } from "#domain/DailySchedule";
@@ -111,7 +111,7 @@ export const DailyTask = Html.component({
             {
               title: texts.titles.Automation,
               more:
-                nextOf(schedule) !== undefined &&
+                !schedule.isLast &&
                 isScheduled(task) &&
                 h.a.attr("href", StaffRoute.Automation.href({ search: { task } })).children(texts.logs.toList),
             },

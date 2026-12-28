@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { IconButton } from "#components/Button";
 import { Part } from "#components/Record";
 import { Day } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
 
@@ -23,26 +23,30 @@ class ListMovedSuspensions extends UiHttpApi.QueryService<ListMovedSuspensions>(
 }) {}
 
 const Message = UiSchema.TaggedEnum({
-  /** To the part of the list that begins after an invoice, or to the first. */
-  Paged: { before: Schema.NullOr(InvoiceId) },
+  /** To the part of the list that begins after an invoice. */
+  Onward: { after: InvoiceId },
+  Back: {},
 });
 
 export const MovedSuspensions = Html.component({
   name: "MovedSuspensions",
-  model: Schema.Struct({ before: Schema.NullOr(InvoiceId) }),
+  /** After which invoices the parts begin that were gone through, and the one that is shown. */
+  model: Schema.Array(InvoiceId),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     moved: {
       query: ListMovedSuspensions,
-      args: ({ model: { before } }) => ({ query: before === null ? {} : { before } }),
+      args: ({ model }) => ({
+        query: Option.match(Array.last(model), { onNone: () => ({}), onSome: (before) => ({ before }) }),
+      }),
     },
   },
 })
   .make({
-    init: () => ({ before: null }),
-    update: { Paged: (_, { before }) => ({ before }) },
-    view: (h, { before }) => {
+    init: () => [],
+    update: { Onward: ($, { after }) => [...$.model, after], Back: ($) => Array.dropRight($.model, 1) },
+    view: (h, model) => {
       const { texts, visit, words } = h.reads;
       const { setup, titles } = texts;
       const own = setup.settings.flow;
@@ -51,7 +55,7 @@ export const MovedSuspensions = Html.component({
         entries: [],
         isLast: true,
       }));
-      const next = nextOf({ entries, isLast });
+      const next = isLast ? Option.none() : Option.map(Array.last(entries), ({ id }) => id);
       return (
         h.div
           .class("card")
@@ -85,22 +89,21 @@ export const MovedSuspensions = Html.component({
                   },
                 ],
               }),
-              (before !== null || next !== undefined) &&
+              (Array.isReadonlyArrayNonEmpty(model) || Option.isSome(next)) &&
                 h.nav
                   .class("pager")
-                  .attr("aria-label", common.pages)
+                  .attr("aria-label", common.pages.label)
                   .children(
                     IconButton(h, {
-                      label: common.newest,
+                      label: common.pages.previous,
                       icon: "left",
-                      isOff: before === null,
-                      onPress: Message.Paged({ before: null }),
+                      isOff: Array.isReadonlyArrayEmpty(model),
+                      onPress: Message.Back(),
                     }),
-                    IconButton(h, {
-                      label: common.older,
-                      icon: "right",
-                      isOff: next === undefined,
-                      onPress: Message.Paged({ before: next ?? null }),
+                    Option.match(next, {
+                      onNone: () => IconButton(h, { label: common.pages.next, icon: "right", isOff: true }),
+                      onSome: (after) =>
+                        IconButton(h, { label: common.pages.next, icon: "right", onPress: Message.Onward({ after }) }),
                     }),
                   ),
             ),

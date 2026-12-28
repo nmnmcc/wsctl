@@ -6,9 +6,10 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { differencesOf } from "#localization/Cells";
 
@@ -93,7 +94,7 @@ export const DomainFindings = Html.component({
                     },
                   ],
                 }),
-                Pager(h, words, search.before, nextOf(findings), (more) =>
+                Pager(h, search.before, findings, (more) =>
                   StaffRoute.DomainFindings.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
                 ),
               ),

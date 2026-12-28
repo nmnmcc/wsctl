@@ -131,8 +131,8 @@ export const RuleTrial = Html.component({
           tickets.length > each &&
             h.nav
               .class("pager")
-              .attr("aria-label", common.pages)
-              .children(turn("left", common.newest, page - 1), turn("right", common.older, page + 1)),
+              .attr("aria-label", common.pages.label)
+              .children(turn("left", common.pages.previous, page - 1), turn("right", common.pages.next, page + 1)),
         );
       };
 
