@@ -242,7 +242,9 @@ export const Affiliates = Html.component({
                       empty: Array.isReadonlyArrayEmpty(Struct.keys(search)) ? common.nothing : common.notFound,
                       first: { name: titles.Affiliate },
                       about: (row, { stoppedOn }) => [
-                        stoppedOn === null ? null : Status(row, "bad", texts.billing.affiliate.stopped),
+                        stoppedOn === null
+                          ? null
+                          : row.div.class("small").children(Status(row, "bad", texts.billing.affiliate.stopped)),
                       ],
                       columns: [
                         { name: own.code, cell: (row, { code }) => row.code(code) },

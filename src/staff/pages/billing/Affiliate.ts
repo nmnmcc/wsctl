@@ -314,7 +314,10 @@ export const Affiliate = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
-                  state: stoppedOn !== null && Status(h, "bad", own.stopped),
+                  state:
+                    stoppedOn === null
+                      ? Status(h, "good", vocabulary.customerStatus.active)
+                      : Status(h, "bad", own.stopped),
                   about: CustomerLink(h, words, visit, customer),
                   actions: [
                     payable.amount > 0 &&
