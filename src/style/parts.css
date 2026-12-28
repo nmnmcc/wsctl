@@ -482,6 +482,8 @@ fieldset[disabled] .views {
 .views-mark > .icon {
   inline-size: 1rem;
   block-size: 1rem;
+}
+.views-mark-bad > .icon {
   color: var(--bad);
 }
 

@@ -1,5 +1,6 @@
 /** Names in a row, of which one is underlined: pages that belong together, or the parts and spans of one page. */
-import { Array } from "effect";
+import { Array, Effect } from "effect";
+import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Icon, type IconName } from "./Icon.ts";
@@ -20,10 +21,23 @@ export type ViewLink<M> = {
   readonly key?: string | undefined;
 } & ({ readonly href: string } | { readonly onPress: M });
 
+/** On a narrow screen a row begins where its current entry can be read. Only some browsers do that by themselves. */
+const Reading = Mount.make("Reading", {}, (row: HTMLElement) =>
+  Effect.sync(() => {
+    const current = row.querySelector("[aria-current], [aria-pressed=true]");
+    if (current === null) return Component.noop;
+    const [all, own] = [row.getBoundingClientRect(), current.getBoundingClientRect()];
+    if (own.left < all.left || own.right > all.right)
+      row.scrollBy({ left: own.left + own.width / 2 - all.left - all.width / 2, behavior: "instant" });
+    return Component.noop;
+  }),
+);
+
 const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArray<ViewLink<M>>) =>
   h.nav
     .class(look)
     .attr("aria-label", label)
+    .onMount(Reading())
     .children(
       ...Array.map(views, (view) => {
         const { count, icon, key = view.label, label: name, mark } = view;
@@ -32,7 +46,7 @@ const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArra
           Steady(h, name, count),
           mark !== undefined &&
             h.span
-              .class("views-mark")
+              .class("views-mark", mark.icon === "warning" && "views-mark-bad")
               .attrs({ role: "img", "aria-label": mark.label, title: mark.label })
               .children(Icon(h, mark.icon)),
         ] as const;
