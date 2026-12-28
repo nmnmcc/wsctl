@@ -8,7 +8,7 @@ import * as Action from "#components/Action";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Day, Facts } from "#components/Show";
+import { Day, Facts, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
@@ -108,7 +108,7 @@ export const OfferedDomains = Html.component({
             .class("stack")
             .children(
               Facts(h, facts),
-              h.p.class("notice notice-bad").children(words.messages.rule.handover_other_currency),
+              Notice(h, "bad", words.messages.rule.handover_other_currency),
               h.div.class("finish").children(decline),
             );
         }

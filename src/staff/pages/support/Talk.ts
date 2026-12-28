@@ -14,7 +14,6 @@ import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { GoingOn, goneTo } from "#components/GoingOn";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
@@ -22,7 +21,7 @@ import { Around } from "#components/Place";
 import { Prose, Unlinked } from "#components/Prose";
 import { Beside, Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Breaking, Facts, Moment, Status, Tag } from "#components/Show";
+import { Breaking, Facts, Moment, Notice, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -510,7 +509,7 @@ export const Talk = Html.component({
                     Part(h, { title: composer.changes }, Log(h, Array.map(done, lineOf))),
                 ]),
           ),
-        isStale && h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale),
+        isStale && Notice(h, "warn", common.conversation.stale).attr("role", "status"),
         !isGone &&
           rights.may() &&
           Composition(h, {
@@ -528,15 +527,13 @@ export const Talk = Html.component({
       );
       const notice =
         unsent !== null &&
-        h.div
-          .class("notice notice-warn")
-          .attr("role", "status")
-          .children(
-            Icon(h, "warning"),
-            Array.isReadonlyArrayNonEmpty(said)
-              ? h.span(composer.overtaken(spoken(words, last)))
-              : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
-          );
+        Notice(
+          h,
+          "warn",
+          Array.isReadonlyArrayNonEmpty(said)
+            ? h.span(composer.overtaken(spoken(words, last)))
+            : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
+        ).attr("role", "status");
 
       /** All that there is to it. */
       const whole = <T extends View.Children<typeof Message.Type>[number]>(title: T) =>

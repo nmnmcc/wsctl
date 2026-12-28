@@ -61,6 +61,20 @@ const signs = {
   quiet: "minus",
 } as const satisfies Readonly<Record<Mood, IconName>>;
 
+const signsOfNotices = {
+  info: "info",
+  good: "check",
+  warn: "warning",
+  bad: "warning",
+} as const satisfies Partial<Readonly<Record<Mood, IconName>>>;
+
+/** What there is to know, or to be done about it. One that is about something with a sign of its own is drawn with that. */
+export const Notice = <M, C extends View.Children<M>>(
+  h: Html.H<M>,
+  mood: keyof typeof signsOfNotices,
+  ...children: C
+) => h.div.class("notice", mood !== "info" && `notice-${mood}`).children(Icon(h, signsOfNotices[mood]), ...children);
+
 /** The state that something is in. It is a word; the sign before it and its colour only repeat it. */
 export const Status = <M>(h: Html.H<M>, mood: Mood, text: string) =>
   h.span.class("status", `status-${mood}`).children(Icon(h, signs[mood]), h.span(text));

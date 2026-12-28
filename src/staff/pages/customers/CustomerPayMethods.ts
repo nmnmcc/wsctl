@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import * as Order from "#components/Order";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
-import { Empty } from "#components/Show";
+import { Empty, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, PayMethodId } from "#domain/Ids";
 import { PayMethodEdit } from "#domain/Payments";
@@ -123,7 +123,9 @@ export const CustomerPayMethods = Html.component({
                     .class("row")
                     .children(LinkButton(h, { label: own.add, look: "main", href: here({ form: "add" }) })),
                 open !== null &&
-                  h.div.class("notice row-apart").children(
+                  Notice(
+                    h,
+                    "info",
                     h.span(staffs.open(open.recipient, words.format.day(open.until))),
                     mayChange &&
                       WithdrawButton(h, {
@@ -147,8 +149,8 @@ export const CustomerPayMethods = Html.component({
               );
             }),
           ),
-          kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
-          kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
+          kept === "pending" && Notice(h, "info", own.pending).attr("role", "status"),
+          kept === "failed" && Notice(h, "bad", own.failed).attr("role", "alert"),
           Loaded(h, words, h.queries.methods, (methods) => {
             const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
             return h.div.class("stack").children(

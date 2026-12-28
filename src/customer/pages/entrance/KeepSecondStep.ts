@@ -8,7 +8,7 @@ import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Notice } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 
@@ -63,7 +63,7 @@ export const KeepSecondStep = Html.component({
             page.title(h.h1),
             isKept
               ? h.div.class("stack").children(
-                  h.p.class("notice notice-good").attr("role", "status").children(own.kept),
+                  Notice(h, "good", own.kept).attr("role", "status"),
                   // Whoever pretended to be them knew the password.
                   LinkButton(h, {
                     label: signIn.reset,

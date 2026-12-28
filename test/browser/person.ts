@@ -639,6 +639,9 @@ const uneven = `(() => {
       part = surface;
     }
   }
+  // One that has a title says by that what it is.
+  for (const notice of document.querySelectorAll(".notice:not(.stack, :has(> .icon))"))
+    if (isSeen(notice)) found.push("is a notice without a sign: " + told(notice));
   return found;
 })()`;
 

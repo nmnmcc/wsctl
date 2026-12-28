@@ -2,6 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
+import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { isPaying } from "#domain/Hold";
 import type { OwnServiceView } from "#domain/Services";
@@ -30,7 +31,9 @@ export const AwaitedChange = <M>(
     : isPayable
       ? payLink(owed.id)
       : null;
-  return h.div.class("notice notice-warn row").children(
+  return Notice(
+    h,
+    "warn",
     h.div(h.p(h.strong(changeName(words, change))), h.p.class("small").children(services.plan.oncePaid)),
     href !== null &&
       LinkButton(h, {

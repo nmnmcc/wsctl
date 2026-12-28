@@ -10,7 +10,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Figures, Part } from "#components/Record";
-import { Day, Empty, Pager } from "#components/Show";
+import { Day, Empty, Notice, Pager } from "#components/Show";
 import { nextOf, Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Views } from "#components/Views";
@@ -111,26 +111,30 @@ export const BooksMonth = Html.component({
       /** What keeps some entries out of the files, with a way to change that. */
       const missing = (view: BooksMonthView) =>
         Array.isReadonlyArrayNonEmpty(view.unplaced) &&
-        h.div.class("notice").children(
-          ...Array.map(view.unplaced, ({ country, entries, rate }) =>
-            h.div
-              .key(`${rate} ${country}`)
-              .class("row-apart")
-              .children(
-                h.div(
-                  h.div(unplaced({ country, rate })),
-                  h.div.class("faint small").children(own.count(format.count(entries))),
+        Notice(
+          h,
+          "info",
+          h.div(
+            ...Array.map(view.unplaced, ({ country, entries, rate }) =>
+              h.div
+                .key(`${rate} ${country}`)
+                .class("row-apart")
+                .children(
+                  h.div(
+                    h.div(unplaced({ country, rate })),
+                    h.div.class("faint small").children(own.count(format.count(entries))),
+                  ),
+                  Opening(h, {
+                    props: {
+                      label: own.setAccount,
+                      needs: "settings.change",
+                      href: StaffRoute.Books.href({
+                        search: { month, do: "account", rate, ...(country === null ? {} : { country }) },
+                      }),
+                    },
+                  }),
                 ),
-                Opening(h, {
-                  props: {
-                    label: own.setAccount,
-                    needs: "settings.change",
-                    href: StaffRoute.Books.href({
-                      search: { month, do: "account", rate, ...(country === null ? {} : { country }) },
-                    }),
-                  },
-                }),
-              ),
+            ),
           ),
         );
 

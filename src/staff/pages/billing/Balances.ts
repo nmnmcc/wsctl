@@ -4,11 +4,10 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Day, Empty, Moment } from "#components/Show";
+import { Day, Empty, Moment, Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -60,17 +59,13 @@ export const Balances = Html.component({
         problem === null
           ? []
           : [
-              h.div
-                .key(gateway)
-                .class("notice notice-bad")
-                .children(
-                  Icon(h, "warning"),
-                  h.span(own.untold(nameOf({ gateway }), problem)),
-                  visit.sees("Ways") &&
-                    h.a
-                      .attr("href", StaffRoute.Ways.href({ search: { edit: gateway } }))
-                      .children(texts.titles.Settings),
-                ),
+              Notice(
+                h,
+                "bad",
+                h.span(own.untold(nameOf({ gateway }), problem)),
+                visit.sees("Ways") &&
+                  h.a.attr("href", StaffRoute.Ways.href({ search: { edit: gateway } })).children(texts.titles.Settings),
+              ).key(gateway),
             ];
 
       const payoutOf = ({ payout }: Balance) =>

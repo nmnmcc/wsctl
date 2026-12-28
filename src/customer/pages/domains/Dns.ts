@@ -12,7 +12,7 @@ import { SettingLines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Breaking, Moment } from "#components/Show";
+import { Breaking, Moment, Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { OwnDomainView } from "#domain/OwnDomains";
@@ -165,9 +165,10 @@ export const Dns = Html.component({
             Tabs(h, words, texts, rights, domain, "dns"),
             // Whoever looks for the records here has to know where they are.
             !can("records") &&
-              h.div
-                .class("notice")
-                .children(
+              Notice(
+                h,
+                "info",
+                h.div(
                   h.p(
                     Array.isReadonlyArrayEmpty(nameservers)
                       ? own.keptElsewhere
@@ -180,6 +181,7 @@ export const Dns = Html.component({
                         .children(common.about(texts.services.panel.open, host)),
                     ),
                 ),
+              ),
             can("records") &&
               Loaded(h, words, h.queries.zone, ({ isServed, kinds, others }) =>
                 h.div.class("stack stack-l").children(

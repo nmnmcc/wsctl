@@ -10,7 +10,7 @@ import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day } from "#components/Show";
+import { Day, Notice } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -83,12 +83,12 @@ export const MethodLink = Html.component({
             if (asked._tag === "Over") {
               return h.section
                 .class("stack stack-l")
-                .children(title, h.p.class("notice").children(share.over), Figures(h, [payee]));
+                .children(title, Notice(h, "info", share.over), Figures(h, [payee]));
             }
             if (asked._tag === "Kept") {
               return h.section.class("stack stack-l").children(
                 title,
-                h.p.class("notice notice-good").attr("role", "status").children(own.left),
+                Notice(h, "good", own.left).attr("role", "status"),
                 Figures(h, [[share.customer, asked.customer], payee]),
                 Array.isReadonlyArrayNonEmpty(asked.invoices) &&
                   Part(
@@ -116,10 +116,9 @@ export const MethodLink = Html.component({
               {
                 title,
                 notices: [
-                  search.kept === "kept" && h.p.class("notice notice-good").attr("role", "status").children(own.left),
-                  search.kept === "pending" && h.p.class("notice").attr("role", "status").children(shared.pending),
-                  search.kept === "failed" &&
-                    h.p.class("notice notice-bad").attr("role", "alert").children(shared.failed),
+                  search.kept === "kept" && Notice(h, "good", own.left).attr("role", "status"),
+                  search.kept === "pending" && Notice(h, "info", shared.pending).attr("role", "status"),
+                  search.kept === "failed" && Notice(h, "bad", shared.failed).attr("role", "alert"),
                 ],
                 figures: Figures(h, [
                   [share.customer, customer],

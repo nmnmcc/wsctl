@@ -16,7 +16,7 @@ import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#component
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
+import { Moment, Notice, Pager } from "#components/Show";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { stepsLeft } from "#domain/Health";
@@ -281,32 +281,31 @@ export const Queue = Html.component({
               ],
             }),
             left > 0 &&
-              h.p
-                .class("notice")
-                .children(
-                  texts.health.first.left(format.count(left)),
-                  " ",
-                  h.a.attr("href", StaffRoute.FirstSteps.href()).children(texts.health.first.go),
-                ),
+              Notice(
+                h,
+                "info",
+                texts.health.first.left(format.count(left)),
+                " ",
+                h.a.attr("href", StaffRoute.FirstSteps.href()).children(texts.health.first.go),
+              ),
             drafts > 0 &&
-              h.p
-                .class("notice notice-warn")
-                .children(
-                  texts.setup.versions.unused(format.count(drafts)),
-                  " ",
-                  h.a
-                    .attr("href", StaffRoute.SettingsDraft.href())
-                    .children(texts.setup.versions.publish(format.count(drafts))),
-                ),
+              Notice(
+                h,
+                "warn",
+                texts.setup.versions.unused(format.count(drafts)),
+                " ",
+                h.a
+                  .attr("href", StaffRoute.SettingsDraft.href())
+                  .children(texts.setup.versions.publish(format.count(drafts))),
+              ),
             isLate &&
-              h.p
-                .class("notice notice-bad")
-                .children(
-                  texts.logs.daily.late,
-                  " ",
-                  visit.sees("DailyWork") &&
-                    h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
-                ),
+              Notice(
+                h,
+                "bad",
+                texts.logs.daily.late,
+                " ",
+                visit.sees("DailyWork") && h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
+              ),
             Shelves(h, { props: { route, parts: conditions } }),
             look === "list" && narrowing,
             filter.kind === "Invoice" &&

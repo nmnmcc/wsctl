@@ -13,6 +13,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { newsChoices } from "#components/Profile";
 import { Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -145,7 +146,7 @@ export const Unsubscribe = Html.component({
         h.p(own.network),
         isFollowed
           ? EndButton(h, { props: { subject: token, label: own.confirm, look: "main" } })
-          : h.p.class("notice notice-good").attr("role", "status").children(own.done),
+          : Notice(h, "good", own.done).attr("role", "status"),
       ];
 
       return Page(h, {

@@ -9,6 +9,7 @@ import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Rights } from "#components/Rights";
+import { Notice } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
@@ -71,7 +72,7 @@ export const MailSending = Html.component({
                     h.p(h.a.attr("href", StaffRoute.MailAccount.href({ params: { id } })).children(address)),
                   ),
               Server: () => null,
-              Nowhere: () => h.p.class("notice notice-warn").children(health.health.MailsOnlyLogged),
+              Nowhere: () => Notice(h, "warn", health.health.MailsOnlyLogged),
             }),
             Lines(h, own.title, [
               ...MailWay.match(way, {

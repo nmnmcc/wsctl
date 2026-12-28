@@ -16,7 +16,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Reread } from "#components/Rereading";
 import { shared } from "#components/SharedClient";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { AddressProof } from "#domain/Credentials";
@@ -99,11 +99,7 @@ export const VerifyEmail = Html.component({
         Confirmed: ({ email }) =>
           h.div
             .class("stack")
-            .children(
-              h.p.class("notice notice-good").attr("role", "status").children(own.done),
-              Facts(h, [[signIn.email, email]]),
-              onward,
-            ),
+            .children(Notice(h, "good", own.done).attr("role", "status"), Facts(h, [[signIn.email, email]]), onward),
         Confirms: ({ email, name, others, ways }) => {
           const ends: ReadonlyArray<Effect> = [
             ...(others === 0

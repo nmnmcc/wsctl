@@ -15,6 +15,7 @@ import type { Fields, Labelled } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { Loaded } from "./Loaded.ts";
 import { shared } from "./SharedClient.ts";
+import { Notice } from "./Show.ts";
 import { type Wording, Words } from "./Words.ts";
 
 const from = { ...shared, group: "places", staleTime: "Infinity" } as const;
@@ -174,7 +175,7 @@ export const PartFields = <M, Whole extends object>(
       h.div.class("stack").children(
         Option.match(failure, {
           onNone: () => null,
-          onSome: (error) => h.p.class("notice notice-bad").attr("role", "alert").children(explain(error, words)),
+          onSome: (error) => Notice(h, "bad", explain(error, words)).attr("role", "alert"),
         }),
         // While the server is asked, nothing below the address moves, and what was typed stays in sight.
         ...Option.match(Option.isSome(failure) ? place : Option.orElse(place, () => Option.as(country, usualForm)), {

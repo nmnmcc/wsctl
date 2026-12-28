@@ -7,7 +7,7 @@ import { Copyable } from "#components/Copyable";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Day, Facts } from "#components/Show";
+import { Day, Facts, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
@@ -64,10 +64,7 @@ export const ShareForm = Html.component({
       if (made !== null) {
         const { link } = made;
         return h.div.class("stack").children(
-          h.p
-            .class("notice notice-good")
-            .attr("role", "status")
-            .children(made.recipient === null ? own.made : own.sentTo(made.recipient)),
+          Notice(h, "good", made.recipient === null ? own.made : own.sentTo(made.recipient)).attr("role", "status"),
           Copyable(h, { props: { text: link.url, isName: true } }),
           Facts(h, [
             [document.balance, format.money(balance)],

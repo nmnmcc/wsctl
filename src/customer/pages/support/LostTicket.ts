@@ -7,6 +7,7 @@ import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { GuestLinksInput, TicketNumber } from "#domain/Support";
 
@@ -53,7 +54,7 @@ export const LostTicket = Html.component({
               view: (form) => {
                 // It stays, as people read it again while they wait for the mail.
                 if (form.submission._tag === "Done") {
-                  return h.p.class("notice notice-good").attr("role", "status").children(own.sent);
+                  return Notice(h, "good", own.sent).attr("role", "status");
                 }
                 const fields = Fields.of(h, words, form);
                 return fields.form(

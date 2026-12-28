@@ -11,7 +11,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { foreign } from "#components/Prose";
 import { Beside, Figures, Part } from "#components/Record";
-import { Facts, Status } from "#components/Show";
+import { Facts, Notice, Status } from "#components/Show";
 import { Outcome } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -122,7 +122,7 @@ const Wait = Html.component({
             const { email } = form.whole.value;
             // It stays, as people read it again while they wait for the mail.
             if (form.submission._tag === "Done" && email !== null) {
-              return h.p.class("notice notice-good").attr("role", "status").children(wait.sent(email));
+              return Notice(h, "good", wait.sent(email)).attr("role", "status");
             }
             const fields = Fields.of(h, words, form);
             return fields.form(

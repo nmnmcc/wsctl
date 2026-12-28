@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
@@ -86,10 +87,11 @@ export const PinCheck = Html.component({
           },
         }),
         verdict !== null &&
-          h.p
-            .class(verdict.shown === null ? "notice notice-bad" : "notice notice-good")
-            .attr("role", "status")
-            .children(verdict.shown === null ? own.wrong : { pin: own.right, code: own.codeRight }[verdict.shown]),
+          Notice(
+            h,
+            verdict.shown === null ? "bad" : "good",
+            verdict.shown === null ? own.wrong : { pin: own.right, code: own.codeRight }[verdict.shown],
+          ).attr("role", "status"),
       );
     },
   })

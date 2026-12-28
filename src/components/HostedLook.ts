@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { DomainLook } from "#domain/Hosted";
 
-import { Facts, Moment, Status } from "./Show.ts";
+import { Facts, Moment, Notice, Status } from "./Show.ts";
 import { CertificateBadge, LeadingBadge } from "./Status.ts";
 import type { Wording } from "./Words.ts";
 
@@ -30,8 +30,8 @@ export const LookWarnings = <M, C extends View.Children<M>[number] = null>(
     h.div
       .class("stack")
       .children(
-        isAstray(look) && (remedy ?? h.p.class("notice notice-warn").children(own.astray)),
-        isUnsafe(look) && h.p.class("notice notice-warn").children(own.unsafe),
+        isAstray(look) && (remedy ?? Notice(h, "warn", own.astray)),
+        isUnsafe(look) && Notice(h, "warn", own.unsafe),
       )
   );
 };

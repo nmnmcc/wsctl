@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Figures } from "#components/Record";
+import { Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
@@ -160,7 +161,7 @@ export const Comparing = Html.component({
       }),
       h.div.class("row").children(
         Option.match(taken, {
-          onNone: () => h.p.class("notice notice-bad").children(own.previewWaits),
+          onNone: () => Notice(h, "bad", own.previewWaits),
           onSome: (draft) =>
             Compared.match(template, {
               Message: ({ message }) =>

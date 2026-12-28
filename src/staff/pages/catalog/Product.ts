@@ -8,7 +8,7 @@ import { Front } from "#components/Front";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Beside, Figures, Part } from "#components/Record";
-import { Empty, Facts } from "#components/Show";
+import { Empty, Facts, Notice } from "#components/Show";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
@@ -150,10 +150,7 @@ export const Product = Html.component({
 
         return h.div.class("stack stack-l").children(
           status === "draft" &&
-            h.p
-              .class("notice")
-              .attr("role", "status")
-              .children(search.copied === undefined ? own.draftNotice : own.copied),
+            Notice(h, "info", search.copied === undefined ? own.draftNotice : own.copied).attr("role", "status"),
           Front(h, {
             props: {
               title:

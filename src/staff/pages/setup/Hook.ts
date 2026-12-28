@@ -14,7 +14,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Facts, Moment, Pager } from "#components/Show";
+import { Facts, Moment, Notice, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -319,12 +319,9 @@ export const Hook = Html.component({
                       ]
                     : [],
                 }),
-                search.copied !== undefined &&
-                  !hook.enabled &&
-                  h.p.class("notice").attr("role", "status").children(own.copied),
-                hook.failingSince !== null &&
-                  h.p.class("notice notice-bad").children(own.failing(format.instant(hook.failingSince))),
-                !mayChange && h.p.class("notice").children(own.beyond),
+                search.copied !== undefined && !hook.enabled && Notice(h, "info", own.copied).attr("role", "status"),
+                hook.failingSince !== null && Notice(h, "bad", own.failing(format.instant(hook.failingSince))),
+                !mayChange && Notice(h, "info", own.beyond),
                 Figures(h, [
                   [
                     connections.succeededAt,

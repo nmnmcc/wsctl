@@ -22,6 +22,7 @@ import { Choose } from "#components/Rereading";
 import { Rights } from "#components/Rights";
 import { Lasting } from "#components/Searching";
 import { SessionOver } from "#components/SessionOver";
+import { Notice } from "#components/Show";
 import { SiteClosed } from "#components/SiteClosed";
 import { Steady } from "#components/Steady";
 import { Undo } from "#components/Undo";
@@ -144,7 +145,7 @@ const Frame = Html.component({
         .attrs({ lang: foreign(words, text), "data-part": part })
         .children(Prose(h, text.text));
     const above = [
-      site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closedToOthers)),
+      site.isClosed && Notice(h, "warn", h.p(frame.closedToOthers)),
       closingSoon !== null &&
         h.div
           .class("notice")
