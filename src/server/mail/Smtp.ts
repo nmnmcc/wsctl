@@ -157,7 +157,7 @@ export const layer = Layer.effect(
 export const outgoing = Layer.tap(layer, (context) =>
   Context.get(context, Mailer).usual === null
     ? Effect.logWarning(
-        "WSCTL_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
+        "WSCTL_SMTP_HOST is not set. As long as no email account is there to send them, emails are only logged.",
       )
     : Effect.void,
 );

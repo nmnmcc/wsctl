@@ -192,6 +192,7 @@ export const letters: LetterWords = {
     credit: "当前余额",
     customer: "客户",
     dated: "日期",
+    deletedOn: "数据删除日期",
     daysLate: "已逾期",
     deposit: "预付款",
     device: "设备",

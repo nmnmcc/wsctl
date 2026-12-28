@@ -166,7 +166,7 @@ chosen no password, it also says how they sign in: with a code that comes by ema
 ### What costs nothing
 
 A product that costs nothing, and has nothing to choose that does, is ordered on its own page, without the cart and the
-checkout. Somebody new writes an e-mail address, a name and a country there, and gets the account with the order. If the
+checkout. Somebody new writes an email address, a name and a country there, and gets the account with the order. If the
 product [ends by itself](#a-last-day), the page names that day, and the one on which a mail reminds of it, unless staff have to do
 something before the days begin.
 
@@ -202,7 +202,7 @@ What an order says before you decide:
 - **Checks** has a line for everything that may be worth a look, also where there is nothing to see. None of it stops
   anything:
   - the country of the customer beside that of the card, which is known if Stripe or Mollie took the payment
-  - the e-mail address: whether somebody has opened a mail there, and whether it is at a provider where anybody opens a mailbox
+  - the email address: whether somebody has opened a mail there, and whether it is at a provider where anybody opens a mailbox
   - when the account was opened, and whether that was less than a day before
   - how many orders came earlier, and how many of them were paid back
   - payments for this order that failed
@@ -221,7 +221,7 @@ Once the order is accepted, **Items** says of each thing how it stands, on which
 each further period costs, with the taxes and discounts of the customer.
 
 **Accept with options** in the menu of the order decides more. For each service you say whether it is set up on acceptance,
-after payment or manually, on which server, with which package of that server, which user name, which password and which
+after payment or manually, on which server, with which package of that server, which username, which password and which
 language, and whether the welcome mail is sent. A server that is full or closed is in the list, but cannot be chosen, and
 languages are there for panels that wsctl can tell one. For each domain you say when it is ordered, and from which registrar.
 Below stands where something is set up at once and who gets a mail. What you leave as it is follows the product, the
@@ -271,7 +271,7 @@ status when its label is deleted.
 The list has a tab for the orders that wait for somebody to accept them, for those whose **set-up failed**, for those that
 **wait for payment** and for those that were cancelled, each with how many there are. A set-up failed if the order was
 accepted and a panel or a registrar could not do what it was asked for. An order waits for payment if it was accepted before
-its invoice was paid. The list finds orders by their number, by the name or the e-mail address of the customer, by a
+its invoice was paid. The list finds orders by their number, by the name or the email address of the customer, by a
 domain in them, and by the IP address or the network that they were placed from. You can narrow it down to those that are paid, unpaid or have nothing to pay, to a label, and to the days on
 which they were placed. **Export** downloads what the list shows then, all pages of it, for a spreadsheet.
 
@@ -380,7 +380,7 @@ in which you put right what was wrong.
 | **To end**          | Those with a last day, those that customers or staff have end, and suspended ones that are deleted if nobody pays   |
 
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
-customer, domain, address and user name, and **Export** makes a file of what the list has just then.
+customer, domain, address and username, and **Export** makes a file of what the list has just then.
 
 ### Domains of all customers
 
@@ -411,7 +411,7 @@ the last invoice to what comes next if nobody pays and you change nothing: the c
 suspension and the renewal.
 
 - **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
-- **Account** has the server, the package, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
+- **Account** has the server, the package, the username and the password, [where the domain leads](integrations.md#where-domains-lead),
   and how much disk space and traffic is used of what is included.
 - **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
   often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.
@@ -432,7 +432,7 @@ reach that far read dots in its place.
 **Edit** puts the record right, and changes nothing on the server. Beside each field stands what the server has now, in red
 where it is something else, and **Use this** takes that over into the form. Nothing is kept before you save. wsctl finds the
 account by the same signs as [when it compares a whole server](first-steps.md#customers-you-already-have). Below are the price, the cycle, the due date
-and until when it runs. None of that makes an invoice. The user name, the server and the password decide which account the
+and until when it runs. None of that makes an invoice. The username, the server and the password decide which account the
 customer gets into, so they need the permission for passwords.
 
 **Change server** is there at cPanel & WHM if you have several servers. It moves the account with all that is in it
@@ -1731,7 +1731,7 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company**: the number in the trade register, and a contact with telephone. The bank
+What it says of you is in **Settings → Company**: the number in the trade register, and a contact with phone. The bank
 account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
 commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
@@ -1914,7 +1914,7 @@ The customer gets a mail when a change was made, but not when staff edit the ser
 A product says in **Quantity** what it means to order several:
 
 - **One**: nobody can. That is how a product begins.
-- **Several, as separate services**: each has its own account, its own user name and its own end. They are on one
+- **Several, as separate services**: each has its own account, its own username and its own end. They are on one
   invoice, with a line for each. One order can have up to 50.
 - **Several in one service**: there is one service with a quantity, such as seats or gigabytes. Its price, its options and
   its setup fee are multiplied by the quantity, and the panel is [told the number](integrations.md#quantities).
@@ -2161,7 +2161,7 @@ with **Delete record**, unless an invoice that is open or paid names it. The add
 
 ### A domain that a customer hands over
 
-Customers hand a domain over by themselves under **Transfer** on its page: they enter an e-mail address below **Hand over**.
+Customers hand a domain over by themselves under **Transfer** on its page: they enter an email address below **Hand over**.
 Whoever reads the mails there gets one, with the domain, who hands it over, and until when it can be accepted: 14 days. The
 customer sees that the offer is open, can withdraw it, and offers the domain to somebody else by offering it anew.
 
@@ -2305,7 +2305,7 @@ To forget a customer for good, [erase](security.md#erasing-a-customer) them once
 
 ## Two accounts of one customer
 
-Some people sign up twice. **Duplicates** in **Customers → Customers** lists accounts two by two that have the same e-mail
+Some people sign up twice. **Duplicates** in **Customers → Customers** lists accounts two by two that have the same email
 address, phone number or postal address, and says what else is the same. Spaces, capitals and accents make no difference.
 What more than ten accounts have in common, such as the number of an agency, says nothing and is left out. If two of them
 are not the same customer, press **Ignore**. They stand below the others from then on, with who has decided it, and
@@ -2313,7 +2313,7 @@ are not the same customer, press **Ignore**. They stand below the others from th
 
 **Merge** there, or **Merge with another account** on the page of a customer, makes one account of two. You choose the
 other one, and see both beside each other: how much each has, and how much it is together. Where they say different things,
-you choose whose words count: which of the two remains, then its name, address, e-mail address, language, group and so on, and
+you choose whose words count: which of the two remains, then its name, address, email address, language, group and so on, and
 what is filled in for [custom fields](fields.md). The page also says what comes of it before you do it, and why two accounts
 cannot be one as soon as both are chosen.
 

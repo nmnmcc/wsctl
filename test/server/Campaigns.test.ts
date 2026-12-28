@@ -124,7 +124,7 @@ const restOf = (id: CampaignId) =>
 const stopped = Effect.map(Post.letters, (letters) =>
   Array.filter(
     Array.map(letters, ({ subject }) => subject),
-    String.startsWith("Mailing stopped"),
+    String.startsWith("Campaign stopped"),
   ),
 );
 
@@ -476,7 +476,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       assert.deepStrictEqual(halt, { _tag: "Failures", failed: 3, of: 12, detail: "Not now." });
       assert.deepStrictEqual([status, progress.waiting], ["paused", 24]);
       yield* World.work;
-      assert.deepStrictEqual(yield* stopped, ["Mailing stopped: Spring"]);
+      assert.deepStrictEqual(yield* stopped, ["Campaign stopped: Spring"]);
 
       yield* operation(Campaigns.resume(id, { ...goingOn, portion: 12, failureLimit: 25 }));
       assert.isNull((yield* inquiry(Campaigns.find(id))).halt);
@@ -503,8 +503,8 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       assert.deepStrictEqual(yield* restOf(planned), ["draft", true, halt, 0]);
       yield* World.work;
       assert.deepStrictEqual(Array.sort(yield* stopped, Order.String), [
-        "Mailing stopped: Spring",
-        "Mailing stopped: Summer",
+        "Campaign stopped: Spring",
+        "Campaign stopped: Summer",
       ]);
 
       yield* sql`alter table campaign_recipients drop constraint broken`;

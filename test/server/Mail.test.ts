@@ -1054,9 +1054,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         });
       const later = yield* told("end_of_period");
       assert.include(later, "End: 15 Feb 2025");
-      assert.include(later, "Data erased on: 15 Feb 2025");
+      assert.include(later, "Data deleted on: 15 Feb 2025");
       const now = yield* told("immediate");
-      assert.include(now, "Data erased on: 15 Jan 2025");
+      assert.include(now, "Data deleted on: 15 Jan 2025");
       assert.notInclude(now, "End:");
     }),
   );
