@@ -11,10 +11,10 @@ import { Doubting } from "./Doubt.ts";
 import { Words } from "./Words.ts";
 
 /**
- * What is lost with a step: nothing, what is kept for as long as the window is open, what is on the page, or what is in
- * front of it and goes with any step.
+ * What is lost with a step: nothing, not even that which the browser keeps for whoever is signed in, what is kept for as
+ * long as the window is open, what is on the page, or what is in front of it and goes with any step.
  */
-export const Holding = Schema.Literals(["nothing", "window", "page", "front"]);
+export const Holding = Schema.Literals(["nothing", "session", "window", "page", "front"]);
 export type Holding = typeof Holding.Type;
 
 /** A step that was stopped, and whether it leads to another page, and not only to another view of this one. */
@@ -76,7 +76,7 @@ const most = (told: ReadonlyArray<Holding>): Holding =>
 
 /** Closing the window is no step that anybody hears of. The browser asks then, as long as there is something to stop. */
 const stops = (holds: Holding, { attempt, isElsewhere }: Step) =>
-  ({ nothing: false, window: isOutside(attempt), page: isElsewhere, front: true })[holds];
+  ({ nothing: false, session: false, window: isOutside(attempt), page: isElsewhere, front: true })[holds];
 
 export const Unsaved = Component.define({
   name: "Unsaved",
@@ -115,7 +115,7 @@ export const Unsaved = Component.define({
     }),
     schema: Schema.Struct({
       title: Schema.NullOr(Schema.String),
-      /** Whether something is not saved. */
+      /** Whether something is not saved, which a stranger would not be shown again. */
       isHolding: Schema.Boolean,
       /** Whether a step waits, asked about yet or not. */
       isStopped: Schema.Boolean,
@@ -129,7 +129,7 @@ export const Unsaved = Component.define({
     around: {
       provider: "self",
       optional: true,
-      report: ({ holds }): Holding => (holds === "nothing" || holds === "window" ? holds : "front"),
+      report: ({ holds }): Holding => (holds === "page" ? "front" : holds),
     },
   },
 }).make({
@@ -159,7 +159,7 @@ export const Unsaved = Component.define({
     });
   },
   subscriptions: ({ model: { holds, passes }, props: { isInFront } }) => [
-    !isInFront && holds !== "nothing" && passes === null && holding,
+    !isInFront && holds !== "nothing" && holds !== "session" && passes === null && holding,
     passes !== null && isTakenLater(passes) && moving,
   ],
 });

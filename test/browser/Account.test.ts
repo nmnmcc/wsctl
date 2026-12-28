@@ -47,7 +47,11 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/products"));
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "Half a question");
-      yield* asked(() => page.locator("main form").getByRole("radio").first().click());
+      // What a department asks may be a secret, so that is not kept.
+      const department = page.locator("main form select").first();
+      const last = yield* asked(() => department.locator("option").last().getAttribute("value"));
+      yield* asked(() => department.selectOption(last));
+      yield* asked(() => page.locator('main form [name="questions.0.value"]').fill("example.com"));
       yield* leave;
       const question = page.getByRole("alertdialog");
       yield* asked(() => question.getByRole("button", { name: "キャンセル" }).click());

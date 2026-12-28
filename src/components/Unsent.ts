@@ -3,7 +3,7 @@
  * Their browser keeps it until they send it or sign out, so that a long message
  * is not lost with the page. Nobody else who signs in here gets to see it.
  */
-import { Array, DateTime, Duration, Effect, Equal, Layer, Option, Record, Schema } from "effect";
+import { Array, DateTime, Duration, Effect, Equal, Layer, Option, pipe, Predicate, Record, Schema } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
@@ -11,11 +11,31 @@ import { HtmlSubscription } from "effect/ui/html";
 import type { UnsentKey, UnsentMark } from "./Early.ts";
 
 /** Texts by the paths of their fields. */
-const Texts = Schema.Record(Schema.String, Schema.String);
+export const Texts = Schema.Record(Schema.String, Schema.String);
 export type Texts = typeof Texts.Type;
 
 /** The texts of each form, by a name that no other form has. */
 const Forms = Schema.Record(Schema.String, Texts);
+
+/** What was edited in a form: the texts by the paths of their fields, and nothing for one that is again as it was at first. */
+const Edits = Schema.Record(Schema.String, Schema.NullOr(Schema.String));
+export type Edits = typeof Edits.Type;
+
+/** The same, and whether it is all that is unsent of the form, as once that was sent. Nothing else is kept of it then. */
+const Edited = Schema.Struct({ edits: Edits, isAll: Schema.Boolean });
+type Edited = typeof Edited.Type;
+
+/** The texts of a form after that. */
+const textsAfter = (texts: Texts | undefined, { edits, isAll }: Edited): Texts =>
+  Record.filter({ ...(isAll ? {} : texts), ...edits }, Predicate.isNotNull);
+
+/** Two of them after each other. */
+const both = (first: Edited | undefined, second: Edited): Edited =>
+  first === undefined || second.isAll ? second : { ...first, edits: { ...first.edits, ...second.edits } };
+
+/** The texts of all forms, without those of one that has none any more. */
+const withForm = (forms: typeof Forms.Type, name: string, texts: Texts): typeof Forms.Type =>
+  Record.isEmptyRecord(texts) ? Record.remove(forms, name) : Record.set(forms, name, texts);
 
 /** What is kept of one form, if somebody has written something in it. */
 export const Kept = Schema.Struct({ name: Schema.String, texts: Schema.NullOr(Texts) });
@@ -104,7 +124,8 @@ class Put extends Command.Service<Put>()("components/Unsent/Put", {
 }
 
 const Message = UiSchema.TaggedEnum({
-  Wrote: Kept.fields,
+  /** Somebody has edited a form. Only that is told, as the form may not know yet what else the browser has kept of it. */
+  Wrote: { name: Schema.String, ...Edited.fields },
   CameBack: {},
   Looked: { forms: Schema.NullOr(Forms) },
 });
@@ -112,8 +133,8 @@ const Message = UiSchema.TaggedEnum({
 const looking = (owner: string, isNew: boolean) =>
   Look.make({ owner, isNew }).pipe(Command.map((forms) => Message.Looked({ forms })));
 
-const putting = (owner: string, kept: Kept) =>
-  Put.make({ owner, ...kept }).pipe(
+const putting = (owner: string, name: string, texts: Texts) =>
+  Put.make({ owner, name, texts: Record.isEmptyRecord(texts) ? null : texts }).pipe(
     Command.map((isKept) => (isKept ? Component.noop : Message.Looked({ forms: null }))),
   );
 
@@ -127,8 +148,8 @@ export const Unsent = Component.define({
   model: Schema.Struct({
     /** What is unsent of each form, or null where nothing is kept. */
     forms: Schema.NullOr(Forms),
-    /** Whether the browser has said what it has. Before that, there is only what was written since the page came. */
-    isKnown: Schema.Boolean,
+    /** What was edited since the page came, by the names of the forms, until the browser has said what it has. */
+    early: Schema.NullOr(Schema.Record(Schema.String, Edited)),
   }),
   message: Message,
   shares: {
@@ -140,31 +161,35 @@ export const Unsent = Component.define({
 }).make({
   init: ($) => {
     const { owner } = $.props;
-    return owner === null
-      ? { forms: null, isKnown: true }
-      : $.set({ forms: {}, isKnown: false }).run(looking(owner, true));
+    return owner === null ? { forms: null, early: null } : $.set({ forms: {}, early: {} }).run(looking(owner, true));
   },
   update: {
-    Wrote: ($, { name, texts }) => {
+    Wrote: ($, { edits, isAll, name }) => {
       const { owner } = $.props;
-      const { forms, isKnown } = $.model;
+      const { early, forms } = $.model;
       if (forms === null || owner === null) return $.model;
-      const next = $.set({
-        isKnown,
-        forms: texts === null ? Record.remove(forms, name) : Record.set(forms, name, texts),
-      });
-      return isKnown ? next.run(putting(owner, { name, texts })) : next;
+      const now = { edits, isAll };
+      const texts = textsAfter(forms[name], now);
+      const next = {
+        forms: withForm(forms, name, texts),
+        early: early === null ? null : { ...early, [name]: both(early[name], now) },
+      };
+      return early === null ? $.set(next).run(putting(owner, name, texts)) : next;
     },
     CameBack: ($) => ($.props.owner === null ? $.model : $.run(looking($.props.owner, false))),
     Looked: ($, { forms }) => {
       const { owner } = $.props;
-      if (forms === null || owner === null) return { forms: null, isKnown: true };
-      const written = $.model.isKnown
-        ? {}
-        : Record.filter($.model.forms ?? {}, (texts, name) => !Equal.equals(texts, forms[name]));
-      return $.set({ forms: { ...forms, ...written }, isKnown: true }).run(
-        ...Array.map(Record.toEntries(written), ([name, texts]) => putting(owner, { name, texts })),
+      if (forms === null || owner === null) return { forms: null, early: null };
+      const written = pipe(
+        $.model.early ?? {},
+        Record.map((edited, name) => textsAfter(forms[name], edited)),
+        Record.toEntries,
+        Array.filter(([name, texts]) => !Equal.equals(texts, forms[name] ?? {})),
       );
+      return $.set({
+        forms: Array.reduce(written, forms, (all, [name, texts]) => withForm(all, name, texts)),
+        early: null,
+      }).run(...Array.map(written, ([name, texts]) => putting(owner, name, texts)));
     },
   },
   subscriptions: () => [HtmlSubscription.onWindow("focus", () => Message.CameBack())],
@@ -173,8 +198,11 @@ export const Unsent = Component.define({
 /** How the browser keeps it. */
 export const layer = Layer.merge(Look.layer, Put.layer);
 
-/** The message with which a form tells what is unsent of it, or that nothing is. */
-export const wrote = (kept: Kept) => Message.Wrote(kept);
+/** The message with which a form tells what was edited in it. */
+export const wrote = (name: string, edits: Edits) => Message.Wrote({ name, edits, isAll: false });
+
+/** The same once it was sent, with what somebody has gone on writing meanwhile. */
+export const sent = (name: string, edits: Edits) => Message.Wrote({ name, edits, isAll: true });
 
 /** What a form finds that has this name among those of its writer, or null where nothing is kept. */
 export const keptOf = (
