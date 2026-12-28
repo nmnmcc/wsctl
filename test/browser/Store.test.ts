@@ -553,6 +553,9 @@ layer(services, {
           asked(() => name.fill(text)),
           asked(() => name.press("Enter")),
         );
+      // Whoever presses the button without a name is led to where one belongs.
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Add", exact: true }).click());
+      yield* asked(() => page.locator("main [name=name][aria-invalid]:focus").waitFor());
       yield* add("no name");
       yield* asked(() => page.getByText("Format: example.com").waitFor());
       yield* add("nobody.org");

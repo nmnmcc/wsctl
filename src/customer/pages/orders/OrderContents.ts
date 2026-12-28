@@ -109,7 +109,8 @@ export const OrderContents = <M>(
           cell: ({ billed, of }) =>
             billed !== null && billed.period !== null
               ? format.period(billed.period)
-              : of._tag === "Domain" || of._tag === "Other" || of.cycle === null
+              : // That something is free says nothing of how long one has it.
+                of._tag === "Domain" || of._tag === "Other" || of.cycle === null || of.cycle === "free"
                 ? null
                 : vocabulary.cycle[of.cycle],
         },
