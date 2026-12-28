@@ -3,6 +3,8 @@ import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Stated } from "./Show.ts";
+
 export interface Happening<What> {
   readonly key: string;
   /** The moment, as people read it. */
@@ -21,7 +23,7 @@ export const Log = <M, What extends View.Children<M>[number]>(h: Html.H<M>, all:
             .key(key)
             .children(
               h.span.class("log-what").children(what),
-              h.span.class("log-who").children(who),
+              h.span.class("log-who").children(Stated(h, who)),
               h.time.class("log-when").children(when),
             ),
         ),
