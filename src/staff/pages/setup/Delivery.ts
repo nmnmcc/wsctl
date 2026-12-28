@@ -11,10 +11,12 @@ import { Part } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { Delivery, DeliveryInput, TemplateFile, TemplateKey } from "#domain/Templates";
+import { Email } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { SenderProofs } from "./SenderProofs.ts";
 
 const pack = packing(DeliveryInput);
 
@@ -31,6 +33,8 @@ const DeliveryForm = Form.about("DeliveryForm", TemplateKey, {
   command: DeliverTemplate,
   args: ({ enclosures, ...input }, template) => ({ params: { template }, input, added: enclosures.files }),
 });
+
+const readAddress = Schema.decodeUnknownOption(Email);
 
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 
@@ -98,6 +102,7 @@ export const DeliveryPart = Html.component({
                           hint: own.senderAddressHint,
                           type: "email",
                         }),
+                        SenderProofs(h, { props: { address: readAddress(form.whole.value.senderAddress) } }),
                         fields.lines(fields.cell("copies"), {
                           label: own.copies,
                           hint: own.copiesHint,

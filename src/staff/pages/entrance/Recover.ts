@@ -15,7 +15,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
-import { Moment } from "#components/Show";
+import { Notice, Recent } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -72,7 +72,7 @@ export const Recover = Html.component({
               view: (form) => {
                 // It stays, as people read it again while they wait for the mail.
                 if (form.submission._tag === "Done") {
-                  return h.p.class("notice notice-good").attr("role", "status").children(forgotten.sent);
+                  return Notice(h, "good", forgotten.sent).attr("role", "status");
                 }
                 const fields = Fields.of(h, words, form);
                 return fields.form(
@@ -94,7 +94,7 @@ export const Recover = Html.component({
                   key: ({ name, seenAt }) => `${name} ${seenAt.epochMilliseconds}`,
                   columns: [
                     { name: own.colleague, cell: ({ name }) => name },
-                    { name: own.used, isNumber: true, cell: ({ seenAt }) => Moment(h, words, seenAt) },
+                    { name: own.used, isNumber: true, cell: ({ seenAt }) => Recent(h, words, seenAt) },
                   ],
                 })
               : h.p(own.alone),

@@ -9,7 +9,7 @@ import { nameLanguages } from "#components/domain/NameLanguages";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { Breaking, Status, type Mood } from "#components/Show";
+import { Breaking, type Mood, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -328,14 +328,14 @@ export const TermFields = <M, Whole extends object>(
             pipe(
               Array.findFirst(extensions, ({ extension }) => extension === wanted.value),
               Option.match({
-                onNone: () => h.p.class("notice notice-warn").children(domain.noExtension),
+                onNone: () => Notice(h, "warn", domain.noExtension),
                 onSome: ({ authCodeRequired, international, prices }) => {
                   const terms = termsOf(prices, kind);
                   if (Array.isReadonlyArrayEmpty(terms)) {
-                    return h.p.class("notice notice-warn").children(domain.noKind[kind]);
+                    return Notice(h, "warn", domain.noKind[kind]);
                   }
                   if (isInternationalName && !international) {
-                    return h.p.class("notice notice-warn").children(words.messages.rule.domain_ascii_only);
+                    return Notice(h, "warn", words.messages.rule.domain_ascii_only);
                   }
                   const asksCode = kind === "transfer" && authCodeRequired;
                   if (!asksCode && !isInternationalName && (isPremium || years === null)) {

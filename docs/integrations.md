@@ -107,7 +107,7 @@ the others, each group takes, as **Operations → Servers** says below the list 
 
 If none has room, the work fails with a message that says so.
 
-wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters with signs such
+wsctl chooses the username, from the domain and four random characters, and a password of 20 characters with signs such
 as `!` or `%`. Both are in the welcome mail. In **Settings → Orders and services**, under **New panel accounts**,
 names can be eight random characters instead, and passwords longer, or without signs for panels and programs that handle
 them badly. A suspension that staff give no reason for says that it is a decision of the staff.
@@ -120,7 +120,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | DirectAdmin   | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
 | Enhance       | 443        | organisation and access token  | no                 | yes                   | no                           | no                                   | yes                |
 | HestiaCP      | 8083       | access key and secret key      | disk and traffic   | no                    | no                           | no                                   | yes                |
-| InterWorx     | 2443       | e-mail and password, or a key  | disk and traffic   | no                    | 14                           | no                                   | yes                |
+| InterWorx     | 2443       | email and password, or a key   | disk and traffic   | no                    | 14                           | no                                   | yes                |
 | Plesk         | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
 | Virtualmin    | 10000      | master administrator, password | disk and traffic   | yes                   | 7                            | no                                   | yes                |
 | Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
@@ -174,7 +174,7 @@ which. Its status address is read in the same way, so it has to show the same ce
 all of that.
 
 The page of a service begins with how its customer gets in: **Control panel** signs them in, with links to parts of the
-panel beside it, such as webmail and files. Below are the user name, the server, its address and the name servers, each
+panel beside it, such as webmail and files. Below are the username, the server, its address and the name servers, each
 with a button that copies it, the password behind **Show**, and the way to another one. If the panel does not answer, the page says so and shows
 the rest.
 
@@ -240,12 +240,12 @@ Whoever has the private key of a server gets into the others as `root`. Take the
 Before a move is ordered, and once more when its time comes, wsctl asks the new server for what it needs. If anything is
 missing or unknown, nothing begins:
 
-| Requirement    | What it means                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| **Package**    | The package of the product is there by the same name                                          |
-| **Disk space** | Twice as much is free as the account uses, since WHM packs it before it unpacks it            |
-| **Username**   | No account has the user name there, and no service in wsctl stands for one that is to have it |
-| **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins     |
+| Requirement    | What it means                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| **Package**    | The package of the product is there by the same name                                         |
+| **Disk space** | Twice as much is free as the account uses, since WHM packs it before it unpacks it           |
+| **Username**   | No account has the username there, and no service in wsctl stands for one that is to have it |
+| **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins    |
 
 A move begins at once or at the time under **Start**. Until then it can be cancelled without a trace. Once it has begun,
 **Cancel move** tells the new server to stop, and the service stays locked until that has ended. If the copy was finished
@@ -260,7 +260,7 @@ the copy begins, and why wsctl cannot say for how long the website is interrupte
   old server sends new mail on to the new one, until the domain leads there. Mail at another provider is not touched.
 - **DNS elsewhere**: If the zone is not at the old server, nobody changes it. The customer has to enter the new address,
   which the page of the service and the mail about the move say.
-- **Passwords** stay as they are, and so do the user name and the plan. An address of its own changes.
+- **Passwords** stay as they are, and so do the username and the plan. An address of its own changes.
 
 While an account is copied, nobody can change it in wsctl: not its state, its plan, its password, its mailboxes, its redirects nor its backups. A move whose time comes while a backup is restored waits until that is over. If
 the copy fails, the service stays at the old server and goes on there. That is also so if the servers do not both confirm that the
@@ -313,10 +313,10 @@ wsctl speaks to the API of the control panel of Enhance. Make an access token wi
 it with the ID of your organisation as the **Organisation ID**. The reference of the API does not name its address;
 wsctl uses `/api` at the address of the control panel, at port 443.
 
-- Each customer is an organisation of its own, a customer of yours, owned by a login with the e-mail address of the
+- Each customer is an organisation of its own, a customer of yours, owned by a login with the email address of the
   customer. wsctl makes both with the first service of a customer, with the password of that service and the language of
   the customer, and uses the organisation again for all [that they order](#whose-user-it-is), so that a customer signs in
-  once for all their services. This address is the user name of each service. If Enhance has a login with that address
+  once for all their services. This address is the username of each service. If Enhance has a login with that address
   already, it becomes the owner. Organisations and logins stay when services are deleted. If the answer to the making of an
   organisation gets lost, the organisation stays behind without an owner, and wsctl makes another one: delete the empty
   one in Enhance.
@@ -338,7 +338,7 @@ Make an access key as the first administrator of HestiaCP, under **Access Keys**
 with `v-add-access-key admin '*' wsctl json`, where `admin` is the name of that administrator. A key with the permission
 `billing` alone is not enough to import packages, as it lets nobody list them. Enter the access key and its secret key. In the settings of the server, the API has to be on and to allow the address of wsctl's server.
 
-Each service is a user of its own, with the user name from wsctl and the e-mail address and the language of the
+Each service is a user of its own, with the username from wsctl and the email address and the language of the
 customer. Its domain gets a website, a DNS zone and mail, as far as the package allows, at the **IP address** of the
 product, or at one that HestiaCP chooses.
 
@@ -354,12 +354,12 @@ wsctl cannot sign the customer in to HestiaCP: it has no documented way.
 
 ### InterWorx
 
-wsctl speaks to NodeWorx, where administrators and resellers work. It signs in with the e-mail address and the password
+wsctl speaks to NodeWorx, where administrators and resellers work. It signs in with the email address and the password
 of a NodeWorx user, or with an API key from **NodeWorx › API Key**: leave the **Email address** empty and paste the key
 with its first and its last line. The key of a reseller lets wsctl do what that reseller may do.
 
-Each service is a SiteWorx account with the domain of the service as its master domain and the user name from wsctl as
-its Unix user. Its owner signs in to SiteWorx with the e-mail address of the customer. The account gets the **IP
+Each service is a SiteWorx account with the domain of the service as its master domain and the username from wsctl as
+its Unix user. Its owner signs in to SiteWorx with the email address of the customer. The account gets the **IP
 address** of the product, or that of the server, and the language of the customer where InterWorx has it.
 
 - **Package** is the name of a SiteWorx package. InterWorx copies the limits of a package into an account and keeps them
@@ -402,8 +402,8 @@ changes during a single session** is switched off in its settings. The log says 
 wsctl signs in as the master administrator of Virtualmin, such as `root`, with its password, at the port of Webmin:
 Virtualmin lets nobody else use its remote API. Each call runs one of Virtualmin's programs for the command line.
 
-Each service is a top-level virtual server for the domain of the service, with the user name from wsctl, the password of
-the service, the e-mail address of the customer as its contact and the name of the customer as its description. It gets
+Each service is a top-level virtual server for the domain of the service, with the username from wsctl, the password of
+the service, the email address of the customer as its contact and the name of the customer as its description. It gets
 the features and the limits of the **Service plan**, which names an account plan of Virtualmin.
 
 - Options can choose another plan, and set the disk space of the server and of its owner, the traffic, and how many
@@ -454,10 +454,10 @@ A product names the **Plan ID**, the **Operating system ID** of the template, th
 which the master is 0, and how many **IPv4 addresses** a machine gets. **CPU cores** and **Memory (MB)** count instead of
 those of the plan, if they are given.
 
-- A machine belongs to a user of Virtualizor, who signs in to its panel with the e-mail address of the customer. wsctl
+- A machine belongs to a user of Virtualizor, who signs in to its panel with the email address of the customer. wsctl
   makes the user with the first machine of a customer, with the password of that service, and all later machines of the
   customer belong to the [same user](#whose-user-it-is). Users stay when their machines are deleted.
-- The host name of a machine is the domain of its service, or else the user name that wsctl chose. If the answer to the
+- The host name of a machine is the domain of its service, or else the username that wsctl chose. If the answer to the
   creation of a machine gets lost, wsctl takes the machine of the user with this host name. So give the machines of one
   customer different domains.
 - wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now.
@@ -482,10 +482,10 @@ A product names the **Virtualization**, the **Node** by its name or else a **Nod
 node, the **Plan name**, the **Operating system template** by its file name without the extension, and how many **IPv4
 addresses** a machine gets.
 
-- Each service has a client of its own in SolusVM, with the user name and the password of the service and the e-mail
+- Each service has a client of its own in SolusVM, with the username and the password of the service and the email
   address of the customer. With them, the customer signs in to the panel of SolusVM. wsctl makes the client with the
-  machine and deletes it with the machine, and takes over no client of the same name with another e-mail address.
-- The host name of a machine is the domain of its service, or else the user name. The root password is the one of the
+  machine and deletes it with the machine, and takes over no client of the same name with another email address.
+- The host name of a machine is the domain of its service, or else the username. The root password is the one of the
   service, and a new password is that of root and of the client.
 - wsctl keeps the ID of each machine and of its client, and does nothing to a machine that has another client now. If the
   answer to the creation of a machine gets lost, wsctl looks for the machine of the client on the nodes of its
@@ -500,7 +500,7 @@ customers in: SolusVM does not document how its keys for signing in lead to its 
 ### SolusVM 2
 
 Make an API token of an administrator of SolusVM and enter it as the **API token**. The server is the one of SolusVM's
-management, at port 443; it needs no user name.
+management, at port 443; it needs no username.
 
 A product names the **Project ID** of a project of that administrator, in which all machines are made, and the **Plan
 ID**, the **Location ID** and the **Operating system ID** of the image.
@@ -508,7 +508,7 @@ ID**, the **Location ID** and the **Operating system ID** of the image.
 - Customers have no user in SolusVM and do not sign in there, as with what SolusVM calls prepaid billing.
 - wsctl writes `wsctl-` and the ID of the service as the description of each machine, which is how it finds a machine
   that an earlier attempt made. Leave the description as it is: wsctl does nothing to a machine that does not have it.
-- The host name of a machine is the domain of its service, or else the user name that wsctl chose. The root password is
+- The host name of a machine is the domain of its service, or else the username that wsctl chose. The root password is
   the one of the service.
 - To suspend and to reactivate are those of SolusVM, which stop a machine and keep it from being started.
 - To shut down asks the system of the machine to end, and so does a restart. To reinstall installs the image of the
@@ -524,7 +524,7 @@ may still be being made, or deleted, for a while.
 
 In the Hetzner Console, choose the project where the machines shall be, and generate a token under **API Tokens**
 in **Security**. A token belongs to one project, so a server in wsctl is a project: its host name is `api.hetzner.cloud`, at port
-443, and it needs no user name.
+443, and it needs no username.
 
 A product names the **Server type**, such as `cpx22`, the **Image**, such as `ubuntu-24.04`, and the **Location**, such
 as `nbg1`.
@@ -532,7 +532,7 @@ as `nbg1`.
 - Customers have no access to Hetzner, as all machines are in the project of the operator.
 - wsctl gives each machine the label `wsctl-service` with the ID of its service, which is how it finds a machine that an
   earlier attempt made. Leave the label there: wsctl does nothing to a machine that does not have it.
-- The name of a machine is the domain of its service, or else the user name that wsctl chose. Hetzner wants it to be
+- The name of a machine is the domain of its service, or else the username that wsctl chose. Hetzner wants it to be
   unique in the project, so give the machines of all customers different domains.
 - Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
   `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init. Hetzner keeps
@@ -566,14 +566,14 @@ full its disk is, and the traffic that it includes is not a limit of the service
 wsctl speaks to Pterodactyl 1.x and 2.0. On 2.0, enter the Client API key of a root administrator, which opens both the
 Application API and the Client API. On 1.x, enter an Application API key: it makes, suspends, changes, reinstalls and
 deletes servers and changes passwords, but Pterodactyl refuses it for starting, stopping and restarting a server and for
-what a server uses, as those are in the Client API alone. The server needs no user name; its port is the one of the web
+what a server uses, as those are in the Client API alone. The server needs no username; its port is the one of the web
 server of the panel.
 
 A product names the **Egg ID**, the **Docker image** and the **Startup command** of the egg, its **Variables** as a JSON
 object such as `{"SERVER_JARFILE": "server.jar"}`, the **Location ID** where Pterodactyl chooses a node and free ports,
 and the limits: memory, swap, disk, processor, block I/O weight, databases, additional ports and backups.
 
-- A server belongs to the user of Pterodactyl with the e-mail address of the customer. wsctl makes the user with the
+- A server belongs to the user of Pterodactyl with the email address of the customer. wsctl makes the user with the
   first server of a customer, with the password of that service, and all later servers of the customer belong to the
   [same user](#whose-user-it-is). Users stay when their servers are deleted. Pterodactyl 2.0 sends a new user a mail.
 - Pterodactyl wants the name of a user in two parts. wsctl proposes them from the name of the customer, as for domains; a
@@ -683,7 +683,7 @@ DirectAdmin, it is discarded. Everything is changed in the panel at once, and th
 
 - Forwards to programs, which only the panel can make, are not listed and stay as they are.
 - A new mailbox gets the space that the panel gives if none is entered. When one is changed, no number means no limit.
-- With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
+- With the servers and ports for mail programs there is a picture that a phone reads, and a profile with which Mail on
   iPhone, iPad and Mac sets itself up. Neither holds the password.
 - Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
   A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
@@ -720,7 +720,7 @@ stands in the same list. A test field on the page says where any address goes, a
 
 Contacts need the permission **Services: control panel, passwords, mailboxes, backups**. InterWorx
 does not document what it tells of its redirects, and the other panels document no call for paths.
-[Names that the registrar leads on](#dns-records-and-e-mail-forwarding) are in the list as well.
+[Names that the registrar leads on](#dns-records-and-email-forwarding) are in the list as well.
 
 ### The backups of a website
 
@@ -826,9 +826,9 @@ panel as above.
 
 wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
-account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
-user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx, Plesk and Virtualmin, but by its user name
-if it is a reseller at Plesk. An account found by its domain has to have the user name of the service too. If it has another one, it
+account was made or taken over, else by the username, and then by the domain. A service entered by hand is found by its
+username at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx, Plesk and Virtualmin, but by its username
+if it is a reseller at Plesk. An account found by its domain has to have the username of the service too. If it has another one, it
 is somebody else’s, and wsctl leaves it alone. At Enhance, wsctl acts only on a service that it made or took over, as it needs the IDs that
 Enhance gave.
 
@@ -843,10 +843,10 @@ Enhance gave.
   accounts of users. They need a product that is there already. Plesk lists its resellers if wsctl signs in as its
   administrator.
 - InterWorx tells the package of an account only if NodeWorx lists that package.
-- Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
+- Plesk names the plan of a subscription only if it is one of the administrator's. The username is the one of its files.
 - Virtualmin lists its top-level servers; their sub-servers and aliases belong to them.
-- Enhance lists each subscription of a customer, with the e-mail address of the owner of the organisation as its user
-  name and its first website as its domain.
+- Enhance lists each subscription of a customer, with the email address of the owner of the organisation as its username
+  and its first website as its domain.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
   machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
   Hetzner Cloud, nor servers of Pterodactyl.
@@ -885,7 +885,7 @@ Domain extensions**.
 | Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                           | yes                                 | yes                                               |
 | Getting a domain back from redemption                                          | yes                                           | yes, but not names that are premium | yes, but not names that are premium               |
 | DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV                      |
-| E-mail forwarding ([an extra](billing.md#extras-of-domains))                   | yes                                           | up to 5 targets per address         | no                                                |
+| Email forwarding ([an extra](billing.md#extras-of-domains))                    | yes                                           | up to 5 targets per address         | no                                                |
 | Name servers of its own below a domain                                         | one IPv4 address each                         | yes                                 | yes                                               |
 | [DNSSEC](#dnssec)                                                              | only on its own website                       | yes                                 | only on its own website                           |
 | Handing over domains of the UK                                                 | no                                            | no                                  | yes                                               |
@@ -994,7 +994,7 @@ If you would rather look after the domains yourself, enter **Settings → Domain
 are the other three contacts of every domain that is registered or transferred from then on, and customers only see and
 change the registrant. Staff can still enter someone else for a single domain.
 
-Registries of generic domains want registrants to confirm their e-mail address, and take a domain out of service if they do
+Registries of generic domains want registrants to confirm their email address, and take a domain out of service if they do
 not within 15 days. The page of a domain says so as long as it is open, and can have the mail sent once more.
 
 ### What registries ask
@@ -1029,7 +1029,7 @@ Registrars, and whoever sells for them, have to tell people before a domain of t
 generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
 expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
 **Settings → Domains** draws them along the days around the expiry, with the invoice for the renewal, and says whether
-they are what ICANN demands. In the table below each has its day and its email: change the days there, add notices before
+they are what ICANN demands. While a renewal is unpaid, the button in them leads to paying it. In the table below each has its day and its email: change the days there, add notices before
 or after the expiry, or remove some. When nobody can renew a domain any more, wsctl says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody
@@ -1037,7 +1037,7 @@ else. Each is written down with who got it and when: at the domain, and for all 
 domains that cost nothing, as the duty has none. If you switch off one of the messages in **Settings → Email templates**,
 it is not sent and not written down.
 
-### DNS records and e-mail forwarding
+### DNS records and email forwarding
 
 A domain that is not hosted with you needs somewhere that says where it leads. With the extra **DNS records**, customers keep
 the records of their domain at your registrar, and with **Email forwarding** they have the mail for `info@` and other names
@@ -1344,18 +1344,18 @@ removed from the kept payment methods. A refund is booked when GoCardless has pa
 
 ### Providers in China
 
-The plugins for China take payments where customers pay by scanning a code with their telephone, or in the app of their
+The plugins for China take payments where customers pay by scanning a code with their phone, or in the app of their
 bank or wallet. While a code is shown, the page of the invoice asks every few seconds whether it was paid, and shows the
 invoice as paid once it is.
 
-| What it can do        | Alipay               | Alipay through Antom                            | WeChat Pay                                            | UnionPay                                   |
-| --------------------- | -------------------- | ----------------------------------------------- | ----------------------------------------------------- | ------------------------------------------ |
-| For merchants         | in mainland China    | outside mainland China                          | in mainland China, and outside it                     | in mainland China                          |
-| Pay an invoice        | on Alipay's page     | a code on computers, Antom's page on telephones | a code on computers, WeChat on telephones if allowed  | on UnionPay's page, or a code on computers |
-| Currencies            | yuan                 | the settlement currency                         | yuan, and outside mainland China the pricing currency | yuan                                       |
-| Keep a payment method | no                   | the Alipay account                              | no                                                    | no                                         |
-| Pay back from wsctl   | yes                  | yes                                             | yes                                                   | yes                                        |
-| Test environment      | **Test environment** | a client ID that begins with `SANDBOX_`         | none                                                  | **Test environment**                       |
+| What it can do        | Alipay               | Alipay through Antom                        | WeChat Pay                                            | UnionPay                                   |
+| --------------------- | -------------------- | ------------------------------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| For merchants         | in mainland China    | outside mainland China                      | in mainland China, and outside it                     | in mainland China                          |
+| Pay an invoice        | on Alipay's page     | a code on computers, Antom's page on phones | a code on computers, WeChat on phones if allowed      | on UnionPay's page, or a code on computers |
+| Currencies            | yuan                 | the settlement currency                     | yuan, and outside mainland China the pricing currency | yuan                                       |
+| Keep a payment method | no                   | the Alipay account                          | no                                                    | no                                         |
+| Pay back from wsctl   | yes                  | yes                                         | yes                                                   | yes                                        |
+| Test environment      | **Test environment** | a client ID that begins with `SANDBOX_`     | none                                                  | **Test environment**                       |
 
 Each checkout is a trade of its own. A new one for the same invoice closes the trades before it where the provider
 allows, and a payment of any of them is still booked, once. None of them tells fees with a payment.
@@ -1395,8 +1395,8 @@ for merchants elsewhere, directly or as sub-merchants of an institution.
 2. Enter the **AppID**, the **Merchant ID**, the serial number and the private key (`apiclient_key.pem`) of the API
    certificate, and the **APIv3 key**. In mainland China, also the WeChat Pay public key and its ID; outside it, the
    pricing currency of the merchant ID, which is the only one that the provider takes, and the merchant category code.
-3. For telephones, apply for H5 payment and add the domain of your site there, and switch on **H5 payment approved**.
-   Without it, a customer at a telephone sees the code, to be scanned with another device.
+3. For phones, apply for H5 payment and add the domain of your site there, and switch on **H5 payment approved**.
+   Without it, a customer at a phone sees the code, to be scanned with another device.
 
 Each order names its address for notifications, so there is nothing to set up for them, but your site has to be reached
 over HTTPS. Outside mainland China, a refund is booked when WeChat Pay tells how it ended.

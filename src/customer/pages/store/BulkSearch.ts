@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Path } from "#components/Place";
 import { Head } from "#components/Record";
-import { Empty, Status } from "#components/Show";
+import { Empty, Notice, Status } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -416,8 +416,7 @@ export const BulkSearch = Html.component({
                       .class("stack stack-l")
                       .children(
                         Written(offered, ending),
-                        Array.isReadonlyArrayNonEmpty(others) &&
-                          h.p.class("notice notice-warn").children(many.others(format.list(others))),
+                        Array.isReadonlyArrayNonEmpty(others) && Notice(h, "warn", many.others(format.list(others))),
                         Array.isReadonlyArrayNonEmpty(names) &&
                           Loaded(h, words, h.queries.found, (all) => Listed(all, ending)),
                       ),

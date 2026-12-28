@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { PayoutBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -55,7 +55,7 @@ export const PayoutsOf = Html.component({
                     cell: ({ createdAt, id }) =>
                       h.a
                         .attr("href", StaffRoute.PayoutRequest.href({ params: { id } }))
-                        .children(Moment(h, words, createdAt)),
+                        .children(Recent(h, words, createdAt)),
                   },
                   {
                     name: own.account,

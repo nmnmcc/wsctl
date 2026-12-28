@@ -16,7 +16,7 @@ wsctl looks under those that these services give; for all others, and if you hav
 selector** at the mail account.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
-was sent, and how many of the last seven days did not get away. **Send test email** sends you one on that way, and shows
+was sent, how many left today, and how many of the last seven days did not get away or came back. **Send test email** sends you one on that way, and shows
 what the mail server says if it does not take it.
 
 Switch off **Send emails** there to stop all of them, for example while you move your customers to wsctl. It acts at
@@ -26,103 +26,105 @@ test still arrives.
 
 ## What is sent, and to whom
 
-| Mail                                                                     | When                                                                                                                                                   |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Welcome email for a new customer                                         | Somebody has registered                                                                                                                                |
-| Invitation to an account                                                 | Staff made an account, or added a colleague                                                                                                            |
-| Invitation to somebody else’s account                                    | Somebody is to be a member of an account                                                                                                               |
-| Invitation declined, New invitation requested                            | [Whoever was invited](security.md#people-and-accounts) does not want to, or came too late. It goes to whoever sent the invitation                      |
-| Email address confirmation, Password reset                               | As the names say                                                                                                                                       |
-| Sign-in address changed                                                  | Staff have changed it, or somebody took a change back. It goes to the address that counts no more                                                      |
-| Sign-in address changed by its owner                                     | As the name says. It goes to the old address, with a link that [takes it back](security.md#whose-an-address-is)                                        |
-| Sign-in changed                                                          | A way to sign in was changed, a recovery code used, or a browser let in without the second step                                                        |
-| Two-step sign-in about to end                                            | Staff [take it away](security.md#a-second-step-that-is-lost) in a day                                                                                  |
-| Sign-in code                                                             | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                                          |
-| Email codes turned off                                                   | Somebody asked for one who has [switched them off](security.md#signing-in)                                                                             |
-| Code for a new account                                                   | Somebody wants to [make an account](security.md#who-can-make-an-account) with an address that nobody has here                                          |
-| Code for a phone call                                                    | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                                                |
-| Too many wrong passwords                                                 | [As the name says](security.md#wrong-passwords), once in a day at most                                                                                 |
-| Too many wrong codes for the second step                                 | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                                          |
-| Sign-in from a new browser                                               | Somebody signed in with a browser that they had not used before, or not since they were signed out everywhere                                          |
-| Permissions requested by a member                                        | A member [asks to do more](security.md#asking-for-more) in the account. It goes to the owner                                                           |
-| Permissions granted, Permissions declined                                | The answer to that. It goes to the member                                                                                                              |
-| Accounts merged                                                          | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                                          |
-| Accounts split again                                                     | Staff have [split two accounts](billing.md#two-accounts-of-one-customer) that had been one for some days                                               |
-| Account offered to a member, Offer of an account declined                | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner                      |
-| Account about to close                                                   | Staff have [chosen a day](billing.md#closing-an-account) on which the account closes, and want the customer to know                                    |
-| Account closed                                                           | The day has come, or [the owner closed the account](security.md#who-owns-an-account)                                                                   |
-| File to sign                                                             | Staff want the customer [to sign a file](support.md#files-of-an-account)                                                                               |
-| Address of the account changed, New owner of the account                 | As the names say                                                                                                                                       |
-| Order confirmation                                                       | An order was placed                                                                                                                                    |
-| New invoice                                                              | An invoice was issued on which something is left to pay                                                                                                |
-| Payment reminder, Overdue notice                                         | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                                                                                       |
-| Payment under way                                                        | [One was begun that takes some days](billing.md#payments-that-take-some-days), such as a bank debit                                                    |
-| Payment received, Automatic payment failed                               | An invoice was paid, or a kept card was declined                                                                                                       |
-| No payment method to charge                                              | [An invoice to be charged has nothing kept for its provider](billing.md#the-payment-provider-of-a-service-and-of-an-invoice)                           |
-| Card about to expire                                                     | [A kept card is in its last month](billing.md#kept-payment-methods)                                                                                    |
-| Payment request for several invoices                                     | Staff ask for one payment of several invoices                                                                                                          |
-| Credit note, Debit note                                                  | [Something corrects an invoice](billing.md#correcting-an-invoice)                                                                                      |
-| Payment refunded, Payment converted to credit                            | Money went back, and staff chose to tell the customer                                                                                                  |
-| Payment recorded, Payout recorded                                        | Staff have [entered money](billing.md#paying) that came or was paid out, and chose to tell the customer                                                |
-| Service ready, Service suspended, Service resumed, Service ended         | The panel has done it                                                                                                                                  |
-| Password of a service                                                    | [A service is ready](billing.md#one-service), or staff have changed its password. It has a link that shows it once                                     |
-| Temporary access to a website                                            | A customer [lets somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel). It goes to the address that they entered   |
-| Consent to forwarded emails                                              | A customer [forwards mail to somebody outside the account](integrations.md#mail-to-somebody-else). It goes to them                                     |
-| Included amount nearly or completely used                                | A service has used 80 percent, or all, of what [a month includes](billing.md#paying-by-use)                                                            |
-| Usage limit reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that                                |
-| New prices                                                               | [A price change](billing.md#new-prices-for-what-runs) was planned with a mail, on the day that was set for it                                          |
-| Service changed                                                          | A change of plan, term or options was made                                                                                                             |
-| Service on a new server                                                  | Its account is at [another server](integrations.md#another-server-for-a-service) now, and staff chose to tell the customer                             |
-| Cancellation received                                                    | Somebody has cancelled a service, or staff have done it because the customer wants that                                                                |
-| Service about to end                                                     | Staff have [a service end](billing.md#the-end-of-a-service) for another reason, on a day that is still to come                                         |
-| Last day of a service approaching                                        | It [ends by itself](billing.md#a-last-day) in so many days as **Remind about the last day of a service** says. Once for each last day                  |
-| Moved to another customer: for the previous one, and for the new one     | Staff have [given something to another customer](billing.md#another-customer-takes-over) and chosen to tell both                                       |
-| Domain offered to another customer, Offer of a domain declined           | A customer [hands a domain over](billing.md#a-domain-that-a-customer-hands-over). The first goes to the address that they entered, the second to them  |
-| Domain registered, Domain transferred, Domain renewed                    | The registrar has done it                                                                                                                              |
-| Ticket received, Reply to a ticket                                       | A ticket was opened, staff answered                                                                                                                    |
-| Ticket closed without a reply                                            | [Nobody has answered staff](support.md#silent-tickets)                                                                                                 |
-| Request to rate the support                                              | A ticket was closed, if [its department asks](support.md#opinions)                                                                                     |
-| Message not accepted                                                     | A mail [from a mailbox](#from-a-mailbox) was refused                                                                                                   |
-| Network issue updated                                                    | Staff told how an issue goes on, and [chose to mail it](content.md#mails-about-the-network)                                                            |
-| Upcoming maintenance                                                     | Work on the network begins in seven days, and again when it begins tomorrow                                                                            |
-| Summary of a network issue                                               | It was published first. Goes only to those who want summaries                                                                                          |
-| Address confirmation for the waiting list                                | A visitor wants to wait for a [product that is sold out](billing.md#products-that-are-sold-out). It has a link that confirms the address               |
-| Product from the waiting list available                                  | Something is kept for whoever has waited longest. It says until when                                                                                   |
-| Address confirmation for network notifications                           | A visitor wants mails about the network. It has a link that confirms the address                                                                       |
-| Quote                                                                    | Staff sent it                                                                                                                                          |
-| Quote created by a customer                                              | A customer had [a quote made of a cart](billing.md#a-quote-that-a-customer-makes). Goes to the address that they named, or to the owner of the account |
-| Quote about to expire                                                    | It can be accepted for so many more days as **Remind about open quotes** says. Once for each last day                                                  |
-| Quote accepted                                                           | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                                             |
-| Message about a quote                                                    | Staff have written about a [quote](billing.md#quotes)                                                                                                  |
-| Message about a project                                                  | Staff have written to the customer about a [project](projects.md) whose messages they see                                                              |
-| Task waiting for the customer                                            | A [task was given to the customer](projects.md#tasks-for-the-customer), or opened again                                                                |
-| Response to a task                                                       | The customer has confirmed such a task or given it back. It says what they ticked and wrote                                                            |
-| Commission paid out                                                      | A commission became credit                                                                                                                             |
-| Commission terms                                                         | Staff have [agreed on another commission](billing.md#affiliates) with an affiliate. It says from when on it is paid                                    |
-| Monthly affiliate report                                                 | [Something came through their link](billing.md#affiliates) in the last month                                                                           |
-| To staff: new order, To staff: message in a ticket, To staff: failed job | Somebody should look                                                                                                                                   |
-| To staff: cancellation requested, To staff: account details changed      | A customer did that. Staff who do it themselves cause no mail                                                                                          |
-| To staff: file from a customer                                           | A customer [has uploaded a file](support.md#files-of-an-account). Staff who do it for them cause no mail                                               |
-| To staff: quote answered                                                 | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                                                    |
-| To staff: message about a quote                                          | A customer has written about a quote, or wants to have it changed or offered again                                                                     |
-| To staff: to-do                                                          | A domain needs work by hand, as no registrar does it                                                                                                   |
-| To staff: summary of the daily work                                      | The daily work that began at its hour has ended                                                                                                        |
-| To staff: regular reports                                                | It is the hour of a [mail with reports](operating.md#regular-reports). It also goes to the other addresses that it has                                 |
-| To staff: daily digest                                                   | It is 07:00 or 18:00 for somebody who wants some mails [as a digest](#what-is-sent-and-to-whom)                                                        |
-| To staff: ticket assigned                                                | A colleague has chosen who looks after a ticket                                                                                                        |
-| To staff: reply due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                                              |
-| To staff: reply not sent                                                 | Your answer waited to be sent, and [something came in between](support.md#taking-an-answer-back)                                                       |
-| To staff: ticket left waiting                                            | [A rule](support.md#tickets-left-waiting) says so                                                                                                      |
-| To staff: activity in a watched ticket                                   | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                                                     |
-| To staff: mentioned in a note                                            | A colleague has named them with an `@`                                                                                                                 |
-| To staff: email to a ticket from a non-participant                       | It [waits for the staff](#mails-from-others)                                                                                                           |
-| To staff: server unavailable, or available again                         | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                                               |
-| To staff: email bounced                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                                                |
-| To staff: campaign stopped                                               | wsctl has [paused a campaign](#campaigns), or could not begin it                                                                                       |
-| To staff: payment disputed                                               | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                                           |
-| To staff: dispute decided                                                | A dispute is won or lost. The mail says what that means for the payment                                                                                |
-| To staff: refund failed                                                  | A provider tells that a refund it took has failed, such as one to a closed account                                                                     |
-| To staff: e-invoice delivered or failed                                  | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not                                        |
+| Mail                                                                     | When                                                                                                                                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome email for a new customer                                         | Somebody has registered                                                                                                                                  |
+| Invitation to an account                                                 | Staff made an account, or added a colleague                                                                                                              |
+| Invitation to somebody else’s account                                    | Somebody is to be a member of an account                                                                                                                 |
+| Invitation declined, New invitation requested                            | [Whoever was invited](security.md#people-and-accounts) does not want to, or came too late. It goes to whoever sent the invitation                        |
+| Email address confirmation, Password reset                               | As the names say                                                                                                                                         |
+| Sign-in address changed                                                  | Staff have changed it, or somebody took a change back. It goes to the address that counts no more                                                        |
+| Sign-in address changed by its owner                                     | As the name says. It goes to the old address, with a link that [takes it back](security.md#whose-an-address-is)                                          |
+| Sign-in changed                                                          | A way to sign in was changed, a recovery code used, or a browser let in without the second step                                                          |
+| Two-step sign-in about to end                                            | Staff [take it away](security.md#a-second-step-that-is-lost) in a day                                                                                    |
+| Sign-in code                                                             | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                                            |
+| Email codes turned off                                                   | Somebody asked for one who has [switched them off](security.md#signing-in)                                                                               |
+| Code for a new account                                                   | Somebody wants to [make an account](security.md#who-can-make-an-account) with an address that nobody has here                                            |
+| Code for a phone call                                                    | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                                                  |
+| Too many wrong passwords                                                 | [As the name says](security.md#wrong-passwords), once in a day at most                                                                                   |
+| Too many wrong codes for the second step                                 | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                                            |
+| Sign-in from a new browser                                               | Somebody signed in with a browser that they had not used before, or not since they were signed out everywhere                                            |
+| Permissions requested by a member                                        | A member [asks to do more](security.md#asking-for-more) in the account. It goes to the owner                                                             |
+| Permissions granted, Permissions declined                                | The answer to that. It goes to the member                                                                                                                |
+| Accounts merged                                                          | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                                            |
+| Accounts split again                                                     | Staff have [split two accounts](billing.md#two-accounts-of-one-customer) that had been one for some days                                                 |
+| Account offered to a member, Offer of an account declined                | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner                        |
+| Account about to close                                                   | Staff have [chosen a day](billing.md#closing-an-account) on which the account closes, and want the customer to know                                      |
+| Account closed                                                           | The day has come, or [the owner closed the account](security.md#who-owns-an-account)                                                                     |
+| File to sign                                                             | Staff want the customer [to sign a file](support.md#files-of-an-account)                                                                                 |
+| Address of the account changed, New owner of the account                 | As the names say                                                                                                                                         |
+| Order confirmation                                                       | An order was placed                                                                                                                                      |
+| New invoice                                                              | An invoice was issued on which something is left to pay                                                                                                  |
+| Payment reminder, Overdue notice                                         | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                                                                                         |
+| Suspension date changed                                                  | You have [changed](operating.md#changing-the-settings) when unpaid services are suspended, and an overdue notice had named another day                   |
+| Payment under way                                                        | [One was begun that takes some days](billing.md#payments-that-take-some-days), such as a bank debit                                                      |
+| Payment received, Automatic payment failed                               | An invoice was paid, with what it was for, or a kept card was declined, with what depends on it and what comes next                                      |
+| No payment method to charge                                              | [An invoice to be charged has nothing kept for its provider](billing.md#the-payment-provider-of-a-service-and-of-an-invoice)                             |
+| Card about to expire                                                     | [A kept card is in its last month](billing.md#kept-payment-methods)                                                                                      |
+| Payment request for several invoices                                     | Staff ask for one payment of several invoices                                                                                                            |
+| Credit note, Debit note                                                  | [Something corrects an invoice](billing.md#correcting-an-invoice)                                                                                        |
+| Payment refunded, Payment converted to credit                            | Money went back, and staff chose to tell the customer                                                                                                    |
+| Payment recorded, Payout recorded                                        | Staff have [entered money](billing.md#paying) that came or was paid out, and chose to tell the customer. What is still open of an invoice stands with it |
+| Service ready, Service suspended, Service resumed, Service ended         | The panel has done it                                                                                                                                    |
+| Unpaid service will be terminated soon                                   | A suspended service is [deleted](billing.md#suspension-and-deletion) in some days if nobody pays. It names the day and what is unpaid                    |
+| Password of a service                                                    | [A service is ready](billing.md#one-service), or staff have changed its password. It has a link that shows it once                                       |
+| Temporary access to a website                                            | A customer [lets somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel). It goes to the address that they entered     |
+| Consent to forwarded emails                                              | A customer [forwards mail to somebody outside the account](integrations.md#mail-to-somebody-else). It goes to them                                       |
+| Included amount nearly or completely used                                | A service has used 80 percent, or all, of what [a month includes](billing.md#paying-by-use)                                                              |
+| Usage limit reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that                                  |
+| New prices                                                               | [A price change](billing.md#new-prices-for-what-runs) was planned with a mail, on the day that was set for it                                            |
+| Service changed                                                          | A change of plan, term or options was made                                                                                                               |
+| Service on a new server                                                  | Its account is at [another server](integrations.md#another-server-for-a-service) now, and staff chose to tell the customer                               |
+| Cancellation received                                                    | Somebody has cancelled a service, or staff have done it because the customer wants that                                                                  |
+| Service about to end                                                     | Staff have [a service end](billing.md#the-end-of-a-service) for another reason, on a day that is still to come                                           |
+| Last day of a service approaching                                        | It [ends by itself](billing.md#a-last-day) in so many days as **Remind about the last day of a service** says. Once for each last day                    |
+| Moved to another customer: for the previous one, and for the new one     | Staff have [given something to another customer](billing.md#another-customer-takes-over) and chosen to tell both                                         |
+| Domain offered to another customer, Offer of a domain declined           | A customer [hands a domain over](billing.md#a-domain-that-a-customer-hands-over). The first goes to the address that they entered, the second to them    |
+| Domain registered, Domain transferred, Domain renewed                    | The registrar has done it                                                                                                                                |
+| Ticket received, Reply to a ticket                                       | A ticket was opened, staff answered                                                                                                                      |
+| Ticket closed without a reply                                            | [Nobody has answered staff](support.md#silent-tickets)                                                                                                   |
+| Request to rate the support                                              | A ticket was closed, if [its department asks](support.md#opinions)                                                                                       |
+| Message not accepted                                                     | A mail [from a mailbox](#from-a-mailbox) was refused                                                                                                     |
+| Network issue updated                                                    | Staff told how an issue goes on, and [chose to mail it](content.md#mails-about-the-network)                                                              |
+| Upcoming maintenance                                                     | Work on the network begins in seven days, and again when it begins tomorrow                                                                              |
+| Summary of a network issue                                               | It was published first. Goes only to those who want summaries                                                                                            |
+| Address confirmation for the waiting list                                | A visitor wants to wait for a [product that is sold out](billing.md#products-that-are-sold-out). It has a link that confirms the address                 |
+| Product from the waiting list available                                  | Something is kept for whoever has waited longest. It says until when                                                                                     |
+| Address confirmation for network notifications                           | A visitor wants mails about the network. It has a link that confirms the address                                                                         |
+| Quote                                                                    | Staff sent it                                                                                                                                            |
+| Quote created by a customer                                              | A customer had [a quote made of a cart](billing.md#a-quote-that-a-customer-makes). Goes to the address that they named, or to the owner of the account   |
+| Quote about to expire                                                    | It can be accepted for so many more days as **Remind about open quotes** says. Once for each last day                                                    |
+| Quote accepted                                                           | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                                               |
+| Message about a quote                                                    | Staff have written about a [quote](billing.md#quotes)                                                                                                    |
+| Message about a project                                                  | Staff have written to the customer about a [project](projects.md) whose messages they see                                                                |
+| Task waiting for the customer                                            | A [task was given to the customer](projects.md#tasks-for-the-customer), or opened again                                                                  |
+| Response to a task                                                       | The customer has confirmed such a task or given it back. It says what they ticked and wrote                                                              |
+| Commission paid out                                                      | A commission became credit                                                                                                                               |
+| Commission terms                                                         | Staff have [agreed on another commission](billing.md#affiliates) with an affiliate. It says from when on it is paid                                      |
+| Monthly affiliate report                                                 | [Something came through their link](billing.md#affiliates) in the last month                                                                             |
+| To staff: new order, To staff: message in a ticket, To staff: failed job | Somebody should look                                                                                                                                     |
+| To staff: cancellation requested, To staff: account details changed      | A customer did that. Staff who do it themselves cause no mail                                                                                            |
+| To staff: file from a customer                                           | A customer [has uploaded a file](support.md#files-of-an-account). Staff who do it for them cause no mail                                                 |
+| To staff: quote answered                                                 | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                                                      |
+| To staff: message about a quote                                          | A customer has written about a quote, or wants to have it changed or offered again                                                                       |
+| To staff: to-do                                                          | A domain needs work by hand, as no registrar does it                                                                                                     |
+| To staff: summary of the daily work                                      | The daily work that began at its hour has ended                                                                                                          |
+| To staff: regular reports                                                | It is the hour of a [mail with reports](operating.md#regular-reports). It also goes to the other addresses that it has                                   |
+| To staff: daily digest                                                   | It is 07:00 or 18:00 for somebody who wants some mails [as a digest](#what-is-sent-and-to-whom)                                                          |
+| To staff: ticket assigned                                                | A colleague has chosen who looks after a ticket                                                                                                          |
+| To staff: reply due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                                                |
+| To staff: reply not sent                                                 | Your answer waited to be sent, and [something came in between](support.md#taking-an-answer-back)                                                         |
+| To staff: ticket left waiting                                            | [A rule](support.md#tickets-left-waiting) says so                                                                                                        |
+| To staff: activity in a watched ticket                                   | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                                                       |
+| To staff: mentioned in a note                                            | A colleague has named them with an `@`                                                                                                                   |
+| To staff: email to a ticket from a non-participant                       | It [waits for the staff](#mails-from-others)                                                                                                             |
+| To staff: server unavailable, or available again                         | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                                                 |
+| To staff: email bounced                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                                                  |
+| To staff: campaign stopped                                               | wsctl has [paused a campaign](#campaigns), or could not begin it                                                                                         |
+| To staff: payment disputed                                               | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                                             |
+| To staff: dispute decided                                                | A dispute is won or lost. The mail says what that means for the payment                                                                                  |
+| To staff: refund failed                                                  | A provider tells that a refund it took has failed, such as one to a closed account                                                                       |
+| To staff: e-invoice delivered or failed                                  | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not                                          |
 
 **Customers** get mails in their language. In **Contacts** they see in one table who gets what: the address of the account,
 its members and its contacts below each other, and invoices, services, domains, support, affiliate programme and general
@@ -247,21 +249,27 @@ The lines of a text decide how the mail looks. None of this needs a mark of its 
 | `{{code}}`                                                                       | the code in large letters                                                                                                                                    |
 | `{{message}}`, in mails about tickets, quotes and projects                       | the message as its page shows it, with its links, lists and code. A line above it says who has written it                                                    |
 | `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**                                                                                                |
+| `[Progress](https://status.example.com)`, with a name and an address of yours    | a button with that name, which leads there. **Button to another page** in the editor writes it                                                               |
 
 Within a sentence, each of them is a word like any other. Whoever reads mails without HTML gets the text just as it is written
 here, with the address in full.
 
 Lists of mails show the beginning of a mail beside its subject. wsctl makes that of your text as well: of what it says up to the
 button, without the greeting. It is above the mail beside your text. A password or a link that lets somebody in is never in it, as
-it also stands on the screen of a locked telephone.
+it also stands on the screen of a locked phone.
 
 ### Sender, copies and files
 
 Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text, under
 **Sender, copies and files**.
 
+An answer to a ticket comes in the name of whoever wrote it and of your company, such as “Ada, Aoi Hosting”, unless the mail has a
+sender of its own. Below its button stand the five messages before it, which `{{#earlier}}` has. Of a long one there is the beginning.
+Those who only [get copies](support.md#what-customers-do-in-a-ticket) do not learn what was said before, as they cannot open the ticket either.
+
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
-  tickets.
+  tickets. While you enter it, you see whether its domain has SPF, DKIM and DMARC: without them, mails from there easily count as
+  forged and end up as spam.
 - The readers see who is under **Copies to**, but not who is under **Blind copies to**. When a mail goes to a customer and to their contacts,
   each address gets one copy, in the language of the customer.
 - Copies come without passwords and without links with which someone gets into an account.
@@ -269,7 +277,8 @@ Each mail can have its own sender, people who get a copy, and up to ten files th
 
 ### Around every mail
 
-In **Settings → Emails** are the texts that stand above and below every mail to customers, and the **Signature**. That ends every
+In **Settings → Emails** are the texts that stand above and below every mail to customers, and the **Signature**. A mail beside
+them shows how they look as soon as you save. The signature ends every
 mail that wsctl sends to customers, or stands where a text says `{{signature}}`. Each can be in any language. Without a
 signature of yours the mails of wsctl have none, and `{{signature}}` becomes a greeting with the name of your company.
 
@@ -290,14 +299,17 @@ get](#what-is-sent-and-to-whom), a link leads the owner of an account there.
 - Tick some in **Customers → Customers**, and **Write email** goes to those.
 - **Write to customers** in the list of orders is for those who placed the orders that you chose there.
 
-The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
+The text can insert the same words as a template. If the conditions ask for services, such as those on one server, the list of services in
+a mailing has only those, each with its server. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
 
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
 **Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
 is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
-them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
-customer.
+them. **Sender** is the company as usual, you by name with the usual address, or a sender that an email template has. Under
+**Attached files of the account** you choose files that you keep in the account, under **Files** of the customer. **Other
+files** come from your computer: they go along, and are kept there too, where only staff see them. Beside the recipients
+are the latest emails that the customer got.
 
 ### Send a mail again
 
@@ -397,8 +409,8 @@ words of one of your templates, or of a message of wsctl, in the place of the te
 Each customer gets it in their language, if it has a text in that. Whoever has none gets the **Substitute language**, if you choose
 one, and otherwise yours, or whichever there is.
 
-It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
-[mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
+It comes from your usual **Sender**, or from another one that you choose: from you by name with the usual address, or from a sender of
+your [mail templates](#sender-copies-and-files). Your mail server has to accept those, so only who may change the settings can add one.
 
 The conditions say whom it is for. **Customers without them** means those who have no such service or domain. **Save conditions** keeps
 them under a name, and **Saved conditions** puts them into the next campaign or follow-up. Under a name that is there already
@@ -458,6 +470,8 @@ The page of a follow-up says who gets it in the next 60 days, on which day and f
 a service only the next renewal counts. **Skip** leaves out one of these mails, and until its day has passed you can take it
 in again. Below them stand the mails that went out, with what became of each and the ticket in which somebody has answered.
 **Turn off** and **Turn on** need no form. While you fill in the form, the same list shows whom your conditions mean.
+
+A follow-up has a **Sender** and a **Substitute language** as a campaign has.
 
 A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
 have no other, add a condition on active services with **Customers without them**.
@@ -627,7 +641,10 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Held**: its sender [has no part there](#mails-from-others).
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
-- **Rejected**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+- **Rejected**: the mail server has told its sender why, or a mail has.
+
+The files of a mail that was ignored or rejected are not kept, nor are those that you do not accept in tickets. **Attachments not
+kept** names them, so that you can ask for one that you need.
 
 A mail that was ignored or refused can still become a ticket. On its page, choose the customer whom it is from, or take its
 sender for a guest, and then the department and who takes care of it. The department is the one that the mail was sent to.

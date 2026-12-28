@@ -7,6 +7,7 @@ import * as Hooks from "../hooks/Hooks.ts";
 import * as Notifications from "../hooks/Notifications.ts";
 import * as Preview from "../hooks/Preview.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as Several from "../Several.ts";
 
 export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
   handlers.handleAll({
@@ -28,5 +29,6 @@ export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
     sendUndelivered: ({ params }) => operation(Hooks.sendUndelivered(params.id)),
     delivery: ({ params }) => inquiry(Hooks.deliveryView(params.id)),
     sendAgain: ({ params }) => operation(Hooks.sendAgain(params.id)),
+    sendSeveralAgain: ({ payload }) => Several.each(payload.deliveries, (id) => operation(Hooks.sendAgain(id))),
   }),
 );

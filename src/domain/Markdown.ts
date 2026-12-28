@@ -6,6 +6,8 @@ import { Array, Equal, Match, Number, Option, pipe, Schema, String } from "effec
 import type { Markdown } from "effect/ui/html";
 import { parseMarkdownLenient } from "effect/ui/html/MarkdownParser";
 
+import { unfolded } from "./Text.ts";
+
 /** The line in an article in whose place readers find the settings for their mailbox. */
 export const mailSettings = "::MailSettings";
 
@@ -13,14 +15,16 @@ export const mailSettings = "::MailSettings";
 export const read = (text: string): Markdown.Document =>
   parseMarkdownLenient(text, { islands: { MailSettings: Schema.Struct({}) }, inlineIslands: {} }).document;
 
+type Leaf = Exclude<Markdown.Inline, { readonly content: unknown }>;
+
 /** What someone reads of a text, without its looks. */
-export const textOf = (content: ReadonlyArray<Markdown.Inline>): string =>
+export const textOf = (content: ReadonlyArray<Markdown.Inline>, said: (leaf: Leaf) => string = wordsOf): string =>
   Array.join(
-    Array.map(content, (inline) => ("content" in inline ? textOf(inline.content) : wordsOf(inline))),
+    Array.map(content, (inline) => ("content" in inline ? textOf(inline.content, said) : said(inline))),
     "",
   );
 
-const wordsOf = (inline: Exclude<Markdown.Inline, { readonly content: unknown }>): string =>
+const wordsOf = (inline: Leaf): string =>
   Match.valueTags(inline, {
     Text: ({ value }) => value,
     InlineCode: ({ value }) => value,
@@ -42,8 +46,11 @@ const contentsIn = (block: Markdown.Block): ReadonlyArray<string | ReadonlyArray
     ThematicBreak: () => [],
   });
 
+/** A picture is not there where only the texts are, and what is said of it belongs to no sentence. */
 const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
-  Array.map(contentsIn(block), (content) => (typeof content === "string" ? content : textOf(content)));
+  Array.map(contentsIn(block), (content) =>
+    typeof content === "string" ? content : textOf(content, (leaf) => (leaf._tag === "Image" ? "" : wordsOf(leaf))),
+  );
 
 /** Whether a link says itself where it leads. */
 export const saysItself = (said: string, url: string): boolean => Array.contains([said, `mailto:${said}`], url);
@@ -288,7 +295,7 @@ export const ticked = (
 
 /** The beginning of a text in one line. */
 export const lineOf = (text: string, longest: number): string => {
-  const line = pipe(text, String.replaceAll(/\s+/g, " "), String.trim);
+  const line = unfolded(text);
   if (line.length <= longest) return line;
   // A sign of two parts, such as an emoji, is not cut into them.
   return `${pipe(line, String.slice(0, longest - 1), String.replace(/\p{Cs}$/u, ""), String.trimEnd)}…`;

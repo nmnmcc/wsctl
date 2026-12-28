@@ -6,7 +6,7 @@ import { Array, Effect, HashMap, Option, Predicate, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isRecurring as recurs } from "#domain/Cycle";
-import type { ProductId } from "#domain/Ids";
+import type { OptionGroupId, ProductId } from "#domain/Ids";
 import type { ProductIncomes, ProductMatches, ProductSales } from "#domain/Products";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -14,10 +14,11 @@ import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, Office } from "./Operation.ts";
-import { isRecurring, itemTaxable, monthly, worth } from "./ReportQueries.ts";
+import { isRecurring, itemTaxable, monthly } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
+import { worth } from "./Worths.ts";
 
-const { currencies, customers, prices, products, services } = tables;
+const { currencies, customers, options, optionValues, prices, products, services } = tables;
 
 /** The services that are paid for again and again, by their product and what is agreed for them. */
 const agreed = Effect.fnUntraced(function* (id?: ProductId) {
@@ -59,6 +60,37 @@ export const inOwn = Effect.map(Currencies.standard, ({ code, decimals }) => (wo
   currency: { code, decimals },
 }));
 
+/** What the options of each group bring in, as they cost now: what was agreed for a service is one amount for all of it. */
+const optionIncomes = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const groupId = sql<OptionGroupId>`${options.groupId}`;
+  const added = sql`(${prices.price} * (choice ->> 'quantity')::int * ${services.quantity})`;
+  const agreedNow = { cycle: services.cycle, recurringAmount: added };
+  return yield* read
+    .select({
+      id: groupId,
+      worth: sql`sum(${worth(monthly(agreedNow, itemTaxable, { relieved: yield* Taxes.relieved }))})`.mapWith(Number),
+    })
+    .from(services)
+    .crossJoin(sql`lateral jsonb_array_elements(${services.choices}) as choice`)
+    .innerJoin(optionValues, sql`${optionValues.id} = (choice ->> 'value')::uuid`)
+    .innerJoin(options, eq(options.id, optionValues.optionId))
+    .innerJoin(products, eq(products.id, services.productId))
+    .innerJoin(customers, eq(customers.id, services.customerId))
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
+    .innerJoin(
+      prices,
+      and(
+        eq(prices.valueId, optionValues.id),
+        eq(prices.currency, customers.currency),
+        eq(prices.cycle, services.cycle),
+      ),
+    )
+    .leftJoin(tables.customerGroups, eq(tables.customerGroups.id, customers.groupId))
+    .where(isRecurring(services))
+    .groupBy(groupId);
+});
+
 /** What each product brings in, and all of them together. Those that bring nothing are left out. */
 export const incomes = Effect.gen(function* () {
   const money = yield* inOwn;
@@ -78,6 +110,7 @@ export const incomes = Effect.gen(function* () {
       services: active,
       income: money(own),
     })),
+    optionGroups: Array.map(yield* optionIncomes, ({ id, worth: own }) => ({ id, income: money(own) })),
   } satisfies ProductIncomes;
 }).pipe(Effect.withSpan("ProductSales.incomes"));
 

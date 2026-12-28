@@ -9,7 +9,7 @@ import { ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Moment, Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -89,7 +89,7 @@ export const SharedPayment = Html.component({
 
       /** What became of the last attempt, or why nothing is to be paid now. */
       const notice = ({ lastFailed, ways }: Pick<Open, "lastFailed" | "ways">) => {
-        if (ways === null) return h.p.class("notice").children(invoice.awaited);
+        if (ways === null) return Notice(h, "info", invoice.awaited);
         const outcome = outcomeOf(search.payment, { lastFailed });
         return (
           outcome !== null && OutcomeNotice(h, texts, { outcome, again: CustomerRoute.SharedPayment.href({ params }) })
@@ -102,16 +102,14 @@ export const SharedPayment = Html.component({
           view: (page) => {
             const title = page.title(h.h1);
             if (shared._tag === "Over") {
-              return h.section
-                .class("stack stack-l")
-                .children(title, h.p.class("notice").children(own.over), Figures(h, [payee]));
+              return h.section.class("stack stack-l").children(title, Notice(h, "info", own.over), Figures(h, [payee]));
             }
             if (shared._tag === "Paid") {
               return h.section
                 .class("stack stack-l")
                 .children(
                   title,
-                  h.p.class("notice notice-good").attr("role", "status").children(joint.paid),
+                  Notice(h, "good", joint.paid).attr("role", "status"),
                   Figures(h, [
                     [own.customer, shared.customer],
                     payee,
@@ -132,7 +130,7 @@ export const SharedPayment = Html.component({
                       href: CustomerRoute.SharedTransfer.href({ params: { ...params, gateway: transfer } }),
                     }),
                   DownloadButton(h, site, {
-                    label: invoice.pdf,
+                    label: "PDF",
                     path: addresses.paymentLinks.documents({ params: { token } }),
                   }),
                 ],

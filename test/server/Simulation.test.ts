@@ -4,6 +4,7 @@ import { Array, Effect } from "effect";
 
 import type { InvoiceId } from "#domain/Ids";
 import { known, inquiry, operation } from "#server/Operation";
+import * as Publishing from "#server/Publishing";
 import * as Settings from "#server/Settings";
 import * as Simulation from "#server/Simulation";
 
@@ -48,6 +49,22 @@ layer(World.layer, { buildPerTest: true })("A draft of the rules", (test) => {
     }),
   );
 
+  test.effect("can be an older version, whose days are compared with those that hold now", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ suspendAfter: 10 });
+      const { id } = yield* World.addCustomer("Ada Lovelace");
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-01");
+      yield* operation(Settings.save({ suspendAfter: 14 }));
+      const { entries } = yield* inquiry(Simulation.movedSuspensions({ version: 1 }));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ drafted, now }): ReadonlyArray<string | null> => [now, drafted]),
+        [["2025-03-01", "2025-02-25"]],
+      );
+      assert.isEmpty((yield* inquiry(Simulation.movedSuspensions({ version: 2 }))).entries);
+    }),
+  );
+
   test.effect("has a plan for an invoice beside the one of the rules that hold", () =>
     Effect.gen(function* () {
       yield* World.setRules({ remindDaysBefore: null, overdueNoticeDays: [1], terminateAfter: 20 });
@@ -59,12 +76,19 @@ layer(World.layer, { buildPerTest: true })("A draft of the rules", (test) => {
 
       yield* draft({ overdueNoticeDays: [1, 9], suspendAfter: 10 });
       assert.deepStrictEqual(yield* planOf(id), {
-        now: ["2025-02-01 invoice", "2025-02-16 notice", "2025-02-18 suspension", "2025-03-07 termination"],
+        now: [
+          "2025-02-01 invoice",
+          "2025-02-16 notice",
+          "2025-02-18 suspension",
+          "2025-02-28 deletion_notice",
+          "2025-03-07 termination",
+        ],
         drafted: [
           "2025-02-01 invoice",
           "2025-02-16 notice",
           "2025-02-24 notice",
           "2025-02-25 suspension",
+          "2025-02-28 deletion_notice",
           "2025-03-07 termination",
         ],
       });
@@ -72,6 +96,43 @@ layer(World.layer, { buildPerTest: true })("A draft of the rules", (test) => {
       // Nobody pursues what is paid.
       yield* World.pay(yield* known(Effect.succeed(invoice)), "paid");
       assert.strictEqual(yield* answerOf(inquiry(Simulation.simulateInvoice(id))), "NotFound");
+    }),
+  );
+});
+
+const publish = (rules: Parameters<typeof Publishing.publish>[0]) =>
+  Effect.andThen(operation(Publishing.publish(rules)), World.work);
+
+layer(World.layer, { buildPerTest: true })("Rules that move a suspension", (test) => {
+  test.effect("are told to whoever has heard of another day, and to nobody else", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ remindDaysBefore: null, overdueNoticeDays: [1], suspendAfter: 10, terminateAfter: null });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: ada } = yield* World.addCustomer("Ada Lovelace");
+      const { id: grace } = yield* World.addCustomer("Grace Hopper", { noticeExempt: true });
+      yield* World.running(ada, product);
+      yield* World.running(grace, product);
+      yield* World.liveThrough("2025-02-01");
+      yield* World.liveThrough("2025-02-16");
+      const count = World.mailsOf("SuspensionMoved");
+
+      const sooner = { suspendAfter: 5, tellsCustomers: true };
+      assert.deepStrictEqual(yield* inquiry(Publishing.foresee(sooner)), [{ _tag: "Mails", count: 1 }]);
+      assert.isEmpty(yield* inquiry(Publishing.foresee({ suspendAfter: 5 })));
+      assert.isEmpty(yield* inquiry(Publishing.foresee({ suspendAfter: 10, tellsCustomers: true })));
+      assert.strictEqual(yield* count, 0);
+      yield* publish(sooner);
+      assert.strictEqual(yield* count, 1);
+      // Whoever takes it back knows by the version that they have to hear of it again.
+      World.isWith(yield* inquiry(Settings.version(2)), { tellsCustomers: true });
+
+      yield* publish({ suspendAfter: 7 });
+      yield* publish({ suspendAfter: null, tellsCustomers: true });
+      assert.strictEqual(yield* count, 1);
+      // Another rule moves nothing, whatever is wanted.
+      yield* publish({ companyName: "Aoi", tellsCustomers: true });
+      World.isWith(yield* inquiry(Settings.version(5)), { tellsCustomers: false });
+      assert.strictEqual(yield* count, 1);
     }),
   );
 });

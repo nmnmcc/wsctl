@@ -68,6 +68,7 @@ const blankPrice: Readonly<Record<Change["price"]["_tag"], Change["price"]>> = {
   LoweredByShare: { _tag: "LoweredByShare", rate: noNumber },
   Lowered: { _tag: "Lowered", amount: noNumber },
   Exactly: { _tag: "Exactly", amount: noNumber },
+  Listed: { _tag: "Listed" },
 };
 
 /** What the change is for. */
@@ -215,10 +216,13 @@ export const NewPriceChange = Html.component({
               ? former.change
               : {
                   _tag: "Held",
-                  of: blank.Services,
+                  of:
+                    search.extensions === undefined
+                      ? blank.Services
+                      : { _tag: "Domains", extensions: search.extensions, years: [], statuses: [] },
                   currency: offered[0]?.code ?? "",
                   present: null,
-                  price: blankPrice.RaisedByShare,
+                  price: search.extensions === undefined ? blankPrice.RaisedByShare : blankPrice.Listed,
                 },
           ...beginningOf(words, noticeDays, former, false),
         };
@@ -252,9 +256,11 @@ export const NewPriceChange = Html.component({
                   { label: own.change },
                   ...PriceFields(h, fields, change, words, texts, offered),
                   rest.day,
-                  ...rest.spares,
+                  // What is as in the store already stays as it is.
+                  whole.change.price._tag !== "Listed" && rest.sparesUnlisted,
+                  rest.sparesPromoted,
+                  rest.notice,
                 ),
-                rest.notice,
                 fields.submit(edited === null ? own.plan : words.messages.common.save),
               ),
               Reckoned(h, {

@@ -73,7 +73,7 @@ export const Transfer = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { overview, pageOf, parts, transfer: own } = texts.domains;
+      const { overview, parts, transfer: own } = texts.domains;
       const { domain } = h.props;
       const { actions, autoRenew, expiresOn, handover, id, name, recurring, registrant } = domain;
       const rights = rightsOf(visit, domain);
@@ -109,7 +109,7 @@ export const Transfer = Html.component({
       ];
 
       return Page(h, {
-        props: { title: parts.transfer, headTitle: pageOf(parts.transfer, host), isPrivate: true },
+        props: { title: parts.transfer, headTitle: words.messages.common.about(parts.transfer, host), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {

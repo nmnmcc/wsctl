@@ -44,7 +44,7 @@ export const OfferedUse = <M>(
         // Without another column at its side, each of them keeps its name in a narrow window, as the price needs it.
         { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric], isBeside: true },
         { name: own.includedMonthly, isNumber: true, cell: ({ tariff }) => format.quantity(tariff.included) },
-        { name: own.perUnit, cell: ({ tariff }) => Prices(h, words, currency, tariff) },
+        { name: own.perUnit, isNumber: true, cell: ({ tariff }) => Prices(h, words, currency, tariff) },
       ],
     }),
   );
@@ -64,7 +64,7 @@ export const RunningMeters = <M>(h: Html.H<M>, words: Wording, { cost, running }
       { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric] },
       { name: own.used, isNumber: true, cell: ({ statement }) => usedOf(words, statement.used) },
       { name: own.included, isNumber: true, cell: ({ statement }) => format.quantity(statement.included) },
-      { name: own.perUnit, cell: ({ tariff }) => Prices(h, words, cost.currency, tariff) },
+      { name: own.perUnit, isNumber: true, cell: ({ tariff }) => Prices(h, words, cost.currency, tariff) },
       { name: own.cost, isNumber: true, cell: (meter) => format.money(meter.cost) },
     ],
     sums: [{ label: own.untilNow, value: format.money(cost), isTotal: true }],

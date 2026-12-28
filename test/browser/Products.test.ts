@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
-import { asked, listenTo, opened, wide } from "./person.ts";
+import { asked, listenTo, opened, thereAre, wide } from "./person.ts";
 import { at, firstOf, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
@@ -228,7 +228,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Delete account now");
       yield* seen(page, "Account deleted");
       yield* seen(page, "Delete account");
-      assert.strictEqual(yield* asked(() => page.getByRole("table").last().getByRole("row").count()), 3);
+      yield* thereAre(page.getByRole("table").last().getByRole("row"), 3);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -527,6 +527,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.waitForURL(at("/admin/extensions")));
       yield* isIn(".com", "€12.95");
       yield* isIn(".org", "€19.00");
+
+      // What is new for the domains that customers have is planned with a day, as they hear of it before.
+      yield* choose(".org");
+      yield* follow(page, "Set prices");
+      yield* asked(() => page.getByRole("checkbox", { name: "Existing domains too" }).check());
+      yield* press(page, "Save prices");
+      yield* asked(() => page.waitForURL(/price-changes\/new\?/u));
+      assert.strictEqual(yield* asked(() => page.getByLabel("New price", { exact: true }).inputValue()), "Listed");
+      assert.isTrue(yield* asked(() => page.getByRole("checkbox", { name: ".org", exact: true }).isChecked()));
+      assert.strictEqual(yield* asked(() => page.getByLabel("Exclude prices that differ from the store").count()), 0);
+      yield* go(page, "/admin/extensions");
 
       yield* choose(".com");
       yield* press(page, "Take off sale");

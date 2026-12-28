@@ -24,8 +24,10 @@ export const content: StaffTexts["content"] = {
   },
   articles: {
     category: "分类",
+    address: "页面地址",
     body: "正文",
     bodyHint: "Markdown",
+    search: "标题或正文",
     readers: "读者",
     tags: "标签",
     tagsHint: "以空格分隔",

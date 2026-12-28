@@ -1,9 +1,10 @@
 /** Turns what staff ask for into questions to the database. */
-import { and, count, eq, exists, gte, inArray, isNotNull, lte, sql, type SQLWrapper } from "drizzle-orm";
+import { and, count, eq, exists, gte, inArray, isNotNull, lte, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect } from "effect";
 
 import type { Choices, CustomerConditions, DomainConditions, ServiceConditions } from "#domain/Conditions";
+import type { CustomerId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import type { CountryCode } from "#domain/Text";
 import { LiveServiceStatus } from "#domain/Vocabulary";
@@ -46,6 +47,20 @@ export const ofServices = Effect.fnUntraced(function* (conditions: ServiceCondit
         )
       : undefined,
   );
+});
+
+/** The services of a customer that fit any of some conditions. */
+export const servicesMeant = Effect.fn("Conditions.servicesMeant")(function* (
+  customerId: CustomerId,
+  conditions: ReadonlyArray<ServiceConditions>,
+) {
+  const { read } = yield* Database;
+  const fitting = yield* Effect.forEach(conditions, ofServices);
+  const found = yield* read
+    .select({ id: services.id })
+    .from(services)
+    .where(and(eq(services.customerId, customerId), or(...fitting)));
+  return Array.map(found, ({ id }) => id);
 });
 
 /** Those of the domains in a query that are meant. */

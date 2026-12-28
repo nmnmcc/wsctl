@@ -63,14 +63,14 @@ export const Panel = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { panel: own, parts, title } = texts.services;
+      const { panel: own, parts } = texts.services;
       const { service } = h.props;
       const { id } = service;
       const rights = rightsOf(visit, service);
       const name = titleOf(words, service);
 
       return Page(h, {
-        props: { title: parts.access, headTitle: title(parts.access, name), isPrivate: true },
+        props: { title: parts.access, headTitle: words.messages.common.about(parts.access, name), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {

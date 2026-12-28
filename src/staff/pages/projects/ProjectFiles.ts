@@ -78,6 +78,7 @@ export const ProjectFiles = Html.component({
                   h.span.class("faint small").children(format.fileSize(file.size)),
                   mayRemove(file) &&
                     RemoveButton(h, {
+                      key: file.id,
                       props: {
                         subject: { id, fileId: file.id },
                         label: messages.common.remove,

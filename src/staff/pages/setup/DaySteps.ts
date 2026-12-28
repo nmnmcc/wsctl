@@ -67,7 +67,9 @@ export const stepFields = (
     once: (rule: RuleName) =>
       Equal.equals(cell(rule).value, before[rule])
         ? null
-        : h.div.class("row").children(ValueLines(h, valueOf(rule, published)), undo(cell(rule).set(before[rule]))),
+        : h.div
+            .class("row")
+            .children(ValueLines(h, rule, valueOf(rule, published)), undo(cell(rule).set(before[rule]))),
   };
 };
 

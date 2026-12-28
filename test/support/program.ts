@@ -21,17 +21,19 @@ import { SqlClient, type SqlError } from "effect/sql";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as TestDatabase from "./database.ts";
+import { leash } from "./leash.ts";
 
 export type Environment = Readonly<Record<string, string>>;
 
 /**
  * Starts a command in an environment that has nothing else but where Node.js keeps what it has compiled, as most of a
- * command would be compiling. It ends with the scope.
+ * command would be compiling. It ends with the scope, and a server also with a run that is killed.
  */
 export const start = Effect.fnUntraced(function* (args: ReadonlyArray<string>, env: Environment, directory = ".") {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const isServer = args[0] === "serve";
   return yield* spawner.spawn(
-    ChildProcess.make("node", ["src/main.ts", ...args], {
+    ChildProcess.make("node", [...(isServer ? leash : []), "src/main.ts", ...args], {
       cwd: directory,
       env: {
         PATH: yield* Config.String("PATH"),
@@ -39,7 +41,7 @@ export const start = Effect.fnUntraced(function* (args: ReadonlyArray<string>, e
         ...env,
       },
       extendEnv: false,
-      stdin: "ignore",
+      stdin: isServer ? "pipe" : "ignore",
     }),
   );
 });

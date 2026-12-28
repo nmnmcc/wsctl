@@ -1644,7 +1644,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       name: "Customers in Germany",
       kind: "customers",
       columns: ["customer", "company", "email", "country", "registeredOn"],
-      filters: [{ column: "country", test: "is", value: "DE" }],
+      filters: [{ column: "country", test: "is", value: ["DE", "AT"] }],
     }),
   });
   // The accountant has the figures of each month on its first day.

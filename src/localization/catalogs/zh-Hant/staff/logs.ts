@@ -77,6 +77,7 @@ export const logs: StaffTexts["logs"] = {
     unknown: "未註明",
     reason: "原因",
     filter: "符合的篩選條件",
+    leftOut: "未保存的附件",
     ticket: "工單",
     answers: "所回覆的郵件",
     keep: "將寄件者儲存為聯絡人",
@@ -115,6 +116,7 @@ export const logs: StaffTexts["logs"] = {
     retryAll: "全部重試",
     retried: "已重新啟動工作",
     retriedAll: "已重新啟動全部工作",
+    goingOn: "尚未成功，重試中",
     number: "序號",
     parameters: "參數",
     system: "系統",
@@ -258,4 +260,5 @@ export const logs: StaffTexts["logs"] = {
   today: "今天",
   yesterday: "昨天",
   toList: "全部記錄",
+  search: "內容或客戶",
 };

@@ -6,7 +6,6 @@ import { eq, sql } from "drizzle-orm";
 import { Array, Effect, String } from "effect";
 
 import type { FailureId } from "#domain/Ids";
-import type { Names } from "#domain/Job";
 import type { JobAttempt } from "#domain/Logs";
 
 import { Writer } from "./database/Database.ts";
@@ -22,11 +21,15 @@ export const again = (id: FailureId): string => `${prefix}${id}`;
 export const isTried = ({ attempt, id }: Turn): boolean => attempt > 1 || String.startsWith(prefix)(id);
 
 /** Adds some tries to those of a job. */
-export const add = Effect.fn("Attempts.add")(function* (jobId: string, names: Names, made: ReadonlyArray<JobAttempt>) {
+export const add = Effect.fn("Attempts.add")(function* (
+  jobId: string,
+  about: Pick<typeof attempts.$inferInsert, "matter" | "names" | "subject" | "task">,
+  made: ReadonlyArray<JobAttempt>,
+) {
   const writer = yield* Writer;
   yield* writer
     .insert(attempts)
-    .values({ jobId, names, made })
+    .values({ jobId, ...about, made })
     .onConflictDoUpdate({ target: attempts.jobId, set: { made: sql`${attempts.made} || excluded.made` } });
 });
 

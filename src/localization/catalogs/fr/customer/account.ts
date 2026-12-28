@@ -138,7 +138,7 @@ export const account: CustomerTexts["account"] = {
     unpaid: "Factures impayées",
     quotes: "Devis",
     entered: "Dernière visite",
-    owed: (count, amount) => `${count.text}, ${amount}`,
+    owed: (count, amount) => `${count.text} · ${amount}`,
     overdue: (count) => `${count.text} en retard`,
     withdrawn: "retirées",
     mails: (kind: string) => `E-mails : ${kind}`,

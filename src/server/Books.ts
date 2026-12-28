@@ -17,18 +17,22 @@
  * begin after it.
  */
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Schema, Stream } from "effect";
+import { Array, DateTime, Effect, Option, Record, Schema, Stream } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
+import { PaidBy } from "#domain/Payments";
 import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
 import { Change, type Statement, type StatementLine } from "#domain/Statements";
+import { wholeLine } from "#localization/Contents";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { contentsOf } from "./InvoiceContents.ts";
 import { mailCustomer } from "./Jobs.ts";
+import * as Modules from "./Modules.ts";
 import { Account, auditAccount, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 
@@ -99,7 +103,8 @@ export const movements = (whose: Whose) => sql`movements as (
   select ${transactions.id} as id, ${transactions.customerId} as customer_id, ${transactions.paidOn} as day,
     case when ${transactions.strikeOf} is not null then 'Struck'
       when ${transactions.amount} > 0 then 'Paid' else 'PaidBack' end as kind,
-    ${transactions.gateway} as gateway, ${transactions.reference} as reference, ${transactions.amount} as amount,
+    ${transactions.gateway} as gateway, ${transactions.method} as method, ${transactions.reference} as reference,
+    ${transactions.amount} as amount,
     ${transactions.fee} as fee,
     case when ${transactions.takenAmount} is not null then jsonb_build_object(
       'amount', jsonb_build_object('amount', ${transactions.takenAmount}, 'currency', jsonb_build_object(
@@ -134,7 +139,14 @@ export const isOwnCredit = sql`${creditEntries.reason} ->> '_tag' <> 'Imported'`
 /** The day of a moment, as the operator counts days. */
 export const dayIn = (moment: AnyColumn, zone: string) => sql`(${moment} at time zone ${zone})::date`;
 
-const Row = Schema.Struct({ entry: Schema.Struct({ day: CalendarDate, change: Change, amount: Amount.Amount }) });
+const Row = Schema.Struct({
+  entry: Schema.Struct({
+    day: CalendarDate,
+    change: Change,
+    paidBy: Schema.NullOr(PaidBy),
+    amount: Amount.Amount,
+  }),
+});
 
 const decodeRow = Schema.decodeUnknownEffect(Row);
 
@@ -144,20 +156,20 @@ const changesUntil = Effect.fnUntraced(function* (whose: CustomerId, until: Cale
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
   const query: SQL = sql`with ${documents(whose)}, ${movements(whose)}
-    select jsonb_build_object('day', day::text, 'change', change, 'amount', amount) as entry
+    select jsonb_build_object('day', day::text, 'change', change, 'paidBy', paid_by, 'amount', amount) as entry
     from (
       select day, id,
         jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoiceId', invoice_id, 'invoice', invoice, 'note', note))
           as change,
-        total - funds as amount
+        null::jsonb as paid_by, total - funds as amount
       from documents
       union all
       select day, id, jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoices', invoices, 'taken', taken)),
-        -(allocated + credited)
+        jsonb_build_object('gateway', gateway, 'method', method), -(allocated + credited)
       from movements
       union all
       select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id},
-        jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}), -${creditEntries.amount}
+        jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}), null, -${creditEntries.amount}
       from ${creditEntries}
       where ${grants(whose)}
     ) as changes
@@ -177,9 +189,22 @@ export const statement = Effect.fn("Books.statement")(function* (filter: SpanFil
   const money = (amount: Amount.Amount) => ({ amount, currency: { code: currency.code, decimals: currency.decimals } });
   const [before, within] = Array.span(all, ({ day }) => day < span.from);
   const opening = Amount.sumAll(Array.map(before, ({ amount }) => amount));
+  const contents = yield* contentsOf(
+    Array.flatMap(within, ({ change }) => (change._tag === "Invoiced" ? [change.invoiceId] : [])),
+  );
   const lines = Array.mapAccum(within, opening, (balance, entry): [Amount.Amount, StatementLine] => {
     const after = Amount.sum(balance, entry.amount);
-    return [after, { ...entry, amount: money(entry.amount), balance: money(after) }];
+    const { change } = entry;
+    const isFor = change._tag === "Invoiced" ? Record.get(contents, change.invoiceId) : Option.none();
+    return [
+      after,
+      {
+        ...entry,
+        contents: Option.getOrElse(isFor, Array.empty),
+        amount: money(entry.amount),
+        balance: money(after),
+      },
+    ];
   });
   const [closing, written] = lines;
   return { span, opening: money(opening), lines: written, closing: money(closing) } satisfies Statement;
@@ -188,12 +213,13 @@ export const statement = Effect.fn("Books.statement")(function* (filter: SpanFil
 /** The statement for a spreadsheet. */
 export const file = Effect.fn("Books.file")(function* (session: CustomerSession, filter: SpanFilter) {
   const { lines } = yield* statement(filter);
+  const modules = yield* Modules.namedOpenly;
   return yield* OwnFiles.table(session, "statement", ["day", "description", "amount", "balance"], (words) =>
-    Array.map(lines, ({ amount, balance, change, day }) => ({
-      day: { _tag: "Day", value: day },
-      description: { _tag: "Text", value: Change.match(change, words.messages.statement.change(words.format)) },
-      amount: { _tag: "Money", value: amount },
-      balance: { _tag: "Money", value: balance },
+    Array.map(lines, (line) => ({
+      day: { _tag: "Day", value: line.day },
+      description: { _tag: "Text", value: wholeLine(words, { modules, translate: words.translate }, line) },
+      amount: { _tag: "Money", value: line.amount },
+      balance: { _tag: "Money", value: line.balance },
     })),
   );
 });

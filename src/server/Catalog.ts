@@ -59,11 +59,11 @@ export const savePrices = Effect.fn("Catalog.savePrices")(function* (priced: Rea
 });
 
 /**
- * An address in the store for something with this name, which nothing else of its kind has: that of the name, or else the
+ * An address for the page of something with this name, which nothing else of its kind has: that of the name, or else the
  * same with the first number that is free.
  */
 export const freeSlug = Effect.fn("Catalog.freeSlug")(function* (
-  table: typeof tables.productGroups | typeof tables.products,
+  table: typeof tables.articles | typeof tables.productGroups | typeof tables.products,
   name: string,
 ) {
   const { read } = yield* Database;
@@ -85,8 +85,10 @@ export const freeSlug = Effect.fn("Catalog.freeSlug")(function* (
 });
 
 /** What a form shows of a price. */
-export const shownPrice = (price: typeof tables.prices.$inferSelect) =>
-  Struct.pick(price, ["currency", "cycle", "price", "setupFee"]);
+export const shownPrice = ({ isFixed, ...price }: typeof tables.prices.$inferSelect) => ({
+  ...Struct.pick(price, ["currency", "cycle", "price", "setupFee"]),
+  ...(isFixed ? { isFixed } : {}),
+});
 
 /** What can be chosen for a product or an extension. Only staff with other permissions can change these. */
 export const choices = Effect.gen(function* () {

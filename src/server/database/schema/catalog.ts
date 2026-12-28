@@ -120,6 +120,23 @@ export const currencies = snakeCase.table(
   ],
 );
 
+/**
+ * What one unit of the default currency has been worth in each currency since a moment. Whenever one of the rates changes, a
+ * trigger notes all of them, so that two of the same moment can be compared, whichever currency was the default then.
+ */
+export const currencyRates = snakeCase.table(
+  "currency_rates",
+  {
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code, { onDelete: "cascade" }),
+    since: instant().notNull(),
+    rate: doublePrecision().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.currency, t.since] })],
+);
+
 /** A section of the store. */
 export const productGroups = snakeCase.table(
   "product_groups",
@@ -634,6 +651,8 @@ export const prices = snakeCase.table(
     cycle: cycle().$type<PaidCycle>().notNull(),
     price: bigint({ mode: "number" }).$type<Amount>().notNull(),
     setupFee: bigint({ mode: "number" }).$type<Amount>().notNull(),
+    /** Written by hand, so that it does not follow the exchange rates. */
+    isFixed: boolean().notNull().default(false),
   },
   (t) => [
     unique().on(t.productId, t.currency, t.cycle),

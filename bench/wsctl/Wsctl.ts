@@ -6,6 +6,7 @@ import { password } from "#demo/Browser";
 import { staffEmail } from "#demo/Sample";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { leash } from "../../test/support/leash.ts";
 import { pinned, programCores } from "../Machine.ts";
 import * as Meter from "../Meter.ts";
 import { answering, run } from "../Processes.ts";
@@ -79,12 +80,13 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
         WSCTL_ADMIN_PASSWORD: password,
       },
     };
-    const wsctl = (args: ReadonlyArray<string>, more?: ChildProcess.CommandOptions) =>
-      pinned(core, ["node", "src/main.ts", ...args], { ...options, ...more });
+    const wsctl = (args: ReadonlyArray<string>) => pinned(core, ["node", "src/main.ts", ...args], options);
     const furnish = pinned(core, ["node", "src/demo/furnish.ts", url], options);
     const serving = Effect.gen(function* () {
       const log = `${directory}/${port}.log`;
-      const { all, exitCode, pid } = yield* Effect.orDie(wsctl(["serve"], { stdin: "ignore" }));
+      const { all, exitCode, pid } = yield* Effect.orDie(
+        pinned(core, ["node", ...leash, "src/main.ts", "serve"], options),
+      );
       const ended = yield* Effect.gen(function* () {
         yield* Stream.run(all, fs.sink(log));
         const code = yield* exitCode;

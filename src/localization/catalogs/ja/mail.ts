@@ -60,6 +60,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
   border: "返信はこの行より上にご記入ください",
+  sender: (colleague, company) => `${colleague}（${company}）`,
   refusal: {
     unreadable: "このメールは読み取れません。",
     too_large: "メールのサイズが大きすぎます。",

@@ -193,6 +193,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Mahnung",
     late_fee: "Mahngebühr",
     suspension: "Sperrung",
+    deletion_notice: "Löschankündigung",
     termination: "Löschung",
     cancellation: "Stornierung",
     expiry: "Domain läuft ab",
@@ -597,6 +598,7 @@ export const vocabulary: Messages["vocabulary"] = {
     end: "Gekündigte Dienste beendet",
     last_day: "Dienste an ihrem letzten Tag beendet",
     remind_kept: "Ankündigungen gelöschter Daten gesendet",
+    announce_deletion: "Löschungen angekündigt",
     delete_kept: "Daten beendeter Websites gelöscht",
     resume: "Gesperrte Dienste am vorgesehenen Tag entsperrt",
     suspend: "Überfällige Dienste gesperrt",
@@ -701,9 +703,9 @@ export const vocabulary: Messages["vocabulary"] = {
     portraits: "Bilder des Teams",
   },
   leading: {
-    here: "Zu ihrem Server",
-    elsewhere: "Woandershin",
-    nowhere: "Nirgendwohin",
+    here: "Zeigt auf ihren Server",
+    elsewhere: "Zeigt woandershin",
+    nowhere: "Zeigt nirgendwohin",
     unknown: "Unbekannt",
   },
   certificateState: {

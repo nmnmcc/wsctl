@@ -17,6 +17,7 @@ import * as tables from "#server/database/schema/index";
 import * as Mails from "#server/Mails";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
+import * as Senders from "#server/Senders";
 import * as Templates from "#server/Templates";
 import * as Timeline from "#server/Timeline";
 
@@ -114,6 +115,45 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       assert.deepStrictEqual(yield* sent(about(id, [{ _tag: "Owner" }, { _tag: "Contact", id: lou.id }], [], "news")), [
         [owner],
       ]);
+    }),
+  );
+
+  test.effect("to one customer can come from who writes them, with files that the account keeps from then on", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada", { email: Email.make("ada@example.com") });
+      const other = yield* World.addCustomer("Bob");
+      const writer = yield* addAdmin("Grete");
+      const send = (mailing: Mailing, ...names: ReadonlyArray<string>) =>
+        Attachments.withFiles(
+          Array.map(names, (name) => upload(name, "plan")),
+          (files) => operation(Mails.send(mailing, files)),
+          "accounts",
+          "messages",
+        ).pipe(asAdmin(writer));
+      const offered = yield* inquiry(Senders.offered).pipe(asAdmin(writer));
+      assert.deepStrictEqual(Array.map(offered, Struct.get("name")), ["wsctl", "Grete, wsctl"]);
+      const byName = { ...about(id), sender: { name: "Grete, wsctl", address: null } };
+      const [letter] = yield* delivered(send(byName, "plan.pdf", "prices.pdf"));
+      assert.strictEqual(letter?.from.name, "Grete, wsctl");
+      assert.deepStrictEqual(Array.map(letter?.enclosures ?? [], Struct.get("name")), ["plan.pdf", "prices.pdf"]);
+      const { files } = yield* inquiry(Mails.belongings({ _tag: "Customer", id }));
+      assert.deepStrictEqual(
+        Array.map(files, ({ author, standing, title }) => [title, standing, author]),
+        [
+          ["prices.pdf", "internal", "Grete"],
+          ["plan.pdf", "internal", "Grete"],
+        ],
+      );
+
+      // Nobody writes in the name of a colleague, and what is for one account goes to no other.
+      const refused = (mailing: Mailing, ...names: ReadonlyArray<string>) => answerOf(send(mailing, ...names));
+      assert.strictEqual(
+        yield* refused({ ...about(id), sender: { name: "Ida, wsctl", address: null } }),
+        "sender_not_offered",
+      );
+      const many: Mailing = { ...about(id), audience: { _tag: "Customers", ids: [id, other.id] } };
+      assert.strictEqual(yield* refused(many, "plan.pdf"), "files_for_one_customer");
+      assert.lengthOf((yield* inquiry(Mails.belongings({ _tag: "Customer", id }))).files, 2);
     }),
   );
 

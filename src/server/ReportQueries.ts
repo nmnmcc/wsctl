@@ -17,6 +17,7 @@ import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import type { Relieved } from "./Taxes.ts";
+import { converted, ownCurrency, worth, worths } from "./Worths.ts";
 
 const {
   activities,
@@ -119,9 +120,6 @@ const theCustomer = named("Customer", customers.id, customers.name);
 /** Whoever has written a ticket, who may be nobody that has an account. */
 const theWriter = named("Customer", customers.id, sql`coalesce(${customers.name}, ${tickets.guestName})`);
 
-/** What an amount of the row is worth, by the rates of the operator, so that amounts can be put in an order. */
-export const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
-
 /**
  * The payments of the period, and what was paid back, as negative amounts.
  * Those that an earlier system has booked are in its reports.
@@ -132,7 +130,7 @@ const movements = (question: Question) =>
   sql`movements as (
     select date_trunc('month', ${transactions.paidOn})::date as month, ${customers.currency} as currency,
       ${customers.id} as customer_id, ${transactions.gateway} as gateway,
-      ${transactions.amount} as amount, ${transactions.fee} as fee,
+      ${transactions.amount} as amount, ${transactions.fee} as fee, ${transactions.paidOn} as day,
       (${transactions.amount} > 0) = (${transactions.strikeOf} is null) as is_income,
       case when ${transactions.strikeOf} is null then 1 else -1 end as count
     from ${transactions}
@@ -146,6 +144,28 @@ const flows = {
   refunded: money(sql`-sum(movements.amount) filter (where not movements.is_income)`),
   fees: money(sql`sum(movements.fee)`),
   net: money(sql`sum(movements.amount - movements.fee)`),
+};
+
+const moneyInOwn = (amount: SQL) =>
+  sql`jsonb_build_object('amount', coalesce(${amount}, 0)::bigint, 'currency', ${ownCurrency})`;
+
+/** The same movements in the currency of the operator, by the rates of their days, and how many were in another one. */
+export const incomeAsWhole = (question: Question) => {
+  const amount = converted(sql`movements.amount`);
+  const fee = converted(sql`movements.fee`);
+  return {
+    given: sql`${movements(question)}, worths as (${worths(sql`select day, currency from movements`, question.zone)})`,
+    columns: {
+      received: moneyInOwn(sql`sum(${amount}) filter (where movements.is_income)`),
+      refunded: moneyInOwn(sql`-sum(${amount}) filter (where not movements.is_income)`),
+      fees: moneyInOwn(sql`sum(${fee})`),
+      net: moneyInOwn(sql`sum(${amount} - ${fee})`),
+      foreign: sql`count(*) filter (where not its.is_default)`,
+    },
+    from: sql`from movements
+      join worths using (day, currency)
+      join ${currencies} as its on its.code = movements.currency`,
+  };
 };
 
 /**
@@ -380,6 +400,31 @@ export const outstanding = sql`${invoices.payable} - ${invoices.paid} - ${invoic
 /** By how many days an invoice is overdue. */
 export const lateBy = (today: CalendarDate.CalendarDate) => sql`${today}::date - ${invoices.dueOn}`;
 
+/** All that is unpaid in one row, in the currency of the operator by the rates of now. */
+export const agingAsWhole = ({ today }: Pick<Question, "today">) => {
+  const isLate = sql`${lateBy(today)} > 0`;
+  const inOwn = (sum: SQL) =>
+    moneyInOwn(sql`round(${sum} * 10::float8 ^ (select own.decimals from ${currencies} as own where own.is_default))`);
+  const each = sql`sum(${worth(outstanding)})`;
+  return {
+    columns: {
+      unpaid: inOwn(each),
+      invoices: sql`count(*)`,
+      overdue: inOwn(sql`${each} filter (where ${isLate})`),
+      overdueInvoices: sql`count(*) filter (where ${isLate})`,
+      overdueCustomers: sql`count(distinct ${invoices.customerId}) filter (where ${isLate})`,
+      customers: sql`count(distinct ${invoices.customerId})`,
+      longest: sql`max(${lateBy(today)}) filter (where ${isLate})`,
+      latest: sql`(array_agg(coalesce(${invoices.number}, ${invoices.proforma}) order by ${invoices.dueOn}, ${invoices.id})
+        filter (where ${isLate}))[1]`,
+    },
+    from: sql`from ${invoices}
+      join ${customers} on ${customers.id} = ${invoices.customerId}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      where ${invoices.status} = 'unpaid'`,
+  };
+};
+
 /**
  * What ended in the period, and what will end, as that was asked for. The end
  * of an add-on is that of the service that it is for. What ended without
@@ -481,6 +526,13 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${currencies.code}, sum(movements.amount) desc, movements.gateway`,
   }),
   payments: (question) => ({
+    given: sql`worths as (${worths(
+      sql`select ${transactions.paidOn} as day, ${customers.currency} as currency
+        from ${transactions}
+        join ${customers} on ${customers.id} = ${transactions.customerId}
+        where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}`,
+      question.zone,
+    )})`,
     columns: {
       customer: theCustomer,
       day: transactions.paidOn,
@@ -498,10 +550,12 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       received: money(sql`${transactions.amount}`),
       fees: money(sql`${transactions.fee}`),
       net: money(sql`${transactions.amount} - ${transactions.fee}`),
+      converted: sql`case when not ${currencies.isDefault} then ${moneyInOwn(converted(sql`${transactions.amount}`))} end`,
     },
     from: sql`from ${transactions}
       join ${customers} on ${customers.id} = ${transactions.customerId}
       join ${currencies} on ${currencies.code} = ${customers.currency}
+      join worths on worths.day = ${transactions.paidOn} and worths.currency = ${customers.currency}
       where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}
       order by ${transactions.paidOn} desc, ${transactions.id} desc`,
   }),
@@ -900,6 +954,9 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       )`,
       currency,
       outstanding: money(outstanding),
+      // The rules of the daily work say it, which are no query (see `withNext` in Reports.ts).
+      nextOn: sql`null`,
+      nextStep: sql`null`,
     },
     from: sql`from ${invoices}
       join ${customers} on ${customers.id} = ${invoices.customerId}

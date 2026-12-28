@@ -157,7 +157,11 @@ export const Report = Html.component({
                 h.div
                   .class("figure")
                   .children(
-                    figure === "first_reply" && value._tag === "Decimal" ? format.hours(value.value) : written(value),
+                    figure === "first_reply" && value._tag === "Decimal"
+                      ? format.hours(value.value)
+                      : figure === "longest_overdue" && value._tag === "Count"
+                        ? format.days(value.value)
+                        : written(value),
                   ),
                 beside !== null && h.span.class("faint").children(own.headlines[figure].beside(written(beside))),
               ),

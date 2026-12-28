@@ -60,6 +60,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,
   border: "Bitte antworten Sie oberhalb dieser Zeile",
+  sender: (colleague, company) => `${colleague}, ${company}`,
   refusal: {
     unreadable: "Diese Nachricht lässt sich nicht lesen.",
     too_large: "Diese Nachricht ist zu groß.",

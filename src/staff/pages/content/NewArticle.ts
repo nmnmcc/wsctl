@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { ArticleSettings } from "#domain/Content";
@@ -97,12 +98,12 @@ export const NewArticle = Html.component({
               AsyncResult.all({ categories: h.queries.categories, source }),
               ({ categories, source: from }) =>
                 Array.isReadonlyArrayEmpty(categories)
-                  ? h.p
-                      .class("notice row")
-                      .children(
-                        own.noCategories,
-                        h.a.attr("href", StaffRoute.Articles.href({ search: { edit: "new" } })).children(sections.add),
-                      )
+                  ? Notice(
+                      h,
+                      "info",
+                      own.noCategories,
+                      h.a.attr("href", StaffRoute.Articles.href({ search: { edit: "new" } })).children(sections.add),
+                    )
                   : h.div.class("beside").children(
                       AddForm(h, {
                         props: {
@@ -151,13 +152,13 @@ export const NewArticle = Html.component({
                         .class("stack")
                         .children(
                           from !== null &&
-                            h.p
-                              .class("notice notice-warn")
-                              .children(
-                                h.a
-                                  .attr("href", StaffRoute.Ticket.href({ params: { id: from.id } }))
-                                  .children(own.fromTicket(from.number)),
-                              ),
+                            Notice(
+                              h,
+                              "warn",
+                              h.a
+                                .attr("href", StaffRoute.Ticket.href({ params: { id: from.id } }))
+                                .children(own.fromTicket(from.number)),
+                            ),
                           h.div.class("card").children(PictureForm(h, { props: {} })),
                         ),
                     ),

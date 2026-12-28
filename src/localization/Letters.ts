@@ -26,6 +26,7 @@ const others = {
   chargedOn: "day",
   closesOn: "day",
   dated: "day",
+  deletedOn: "until",
   // The same day for work and for signatures. In some languages the word for the day of a payment says that one owes money.
   doneBy: "dueOn",
   endsAt: "until",
@@ -35,6 +36,7 @@ const others = {
   key: "description",
   keptUntil: "until",
   lastUsed: "at",
+  formerDay: "day",
   forwarded: "mailbox",
   linkUntil: "validUntil",
   lockedUntil: "until",
@@ -280,7 +282,9 @@ const transfer = plain(given("transfer", "{{transfer}}"));
 const cost: Part = (words) => lines("{{items}}", lineOf("total", words));
 
 /** What a person wrote, below their name. */
-const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}}, {{at}}{{/at}}\n{{message}}`);
+const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}} · {{at}}{{/at}}\n{{message}}`);
+/** What was written before that, the latest first. */
+const earlier = plain("{{#earlier}}\n{{actor}} · {{at}}\n{{message}}\n\n{{/earlier}}");
 const by = (who: "actor" | "customer"): Part => plain(`{{${who}}}\n{{message}}`);
 
 /** With what a mail program gets to a mailbox. The two lines are the same everywhere, as no server has others. */
@@ -334,10 +338,20 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
-  InvoicePaid: [rows("total", "paidOn", maybe("payMethod")), link],
+  SuspensionMoved: [rows("balance", "dueOn", maybe("holdings"), maybe("formerDay"), "suspendOn"), transfer, link],
+  InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [
-    rows("balance", "dueOn", maybe("payMethod"), maybe("reason"), maybe("chargeOn"), maybe("suspendOn")),
+    rows(
+      maybe("holdings"),
+      "balance",
+      "dueOn",
+      maybe("payMethod"),
+      maybe("at"),
+      maybe("reason"),
+      maybe("chargeOn"),
+      maybe("suspendOn"),
+    ),
     link,
   ],
   ChargeAhead: [rows("balance", "chargedOn", "payMethod"), link],
@@ -350,7 +364,10 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],
   PaymentRefunded: [rows("amount", "invoice"), link],
   PaymentCredited: [rows("amount", "invoice"), link],
-  PaymentRecorded: [rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("credit")), link],
+  PaymentRecorded: [
+    rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("balance"), maybe("credit")),
+    link,
+  ],
   PayoutRecorded: [rows("amount", "dated", maybe("transaction"), maybe("credit")), link],
   CreditChanged: [rows("changedBy", "reason", "credit"), link],
   CreditNoteIssued: [rows("note", "invoice", "total", "reason"), link],
@@ -378,11 +395,12 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
-  CancellationReceived: [rows("service", maybe("endsOn"), maybe("erasedOn")), link],
-  ServiceEnding: [rows("service", "endsOn", maybe("erasedOn"), maybe("reason")), link],
-  LastDayAhead: [rows("service", "endsOn", maybe("erasedOn"), maybe("plans")), link],
-  ServiceEnded: [rows("service", maybe("erasedOn"))],
-  ServiceDeletedSoon: [rows("service", "erasedOn"), link],
+  CancellationReceived: [rows("service", maybe("endsOn"), maybe("deletedOn")), link],
+  ServiceEnding: [rows("service", "endsOn", maybe("deletedOn"), maybe("reason")), link],
+  LastDayAhead: [rows("service", "endsOn", maybe("deletedOn"), maybe("plans")), link],
+  ServiceEnded: [rows("service", maybe("deletedOn"))],
+  DeletionAhead: [rows("service", "deletedOn", "invoice", "balance"), link],
+  ServiceDeletedSoon: [rows("service", "deletedOn"), link],
   HoldingsGiven: [rows("holdings"), say("no_more_billed"), say("unknown")],
   HoldingsTaken: [rows("holdings"), say("now_billed"), link],
   DomainRegistered: [rows("domain", maybe("expiresOn")), link],
@@ -405,7 +423,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ],
   DomainEnded: [rows("domain", "expiresOn"), say("domain_ended")],
   TicketOpened: [rows("subject"), link],
-  TicketReplied: [saidBy("actor"), link],
+  TicketReplied: [saidBy("actor"), link, earlier],
   TicketLink: [rows("subject", "validUntil"), say("former_links"), link],
   TicketFee: [rows("work", "atMost", "validUntil"), link],
   TicketClosed: [rows("subject", maybe("opinion")), say("reopen"), link],

@@ -189,6 +189,23 @@ layer(World.layer, { buildPerTest: true })("A password", (test) => {
     }),
   );
 
+  test.effect("of staff is counted for as long as the operator says, and closed for another time", () =>
+    Effect.gen(function* () {
+      yield* World.installed({ name: "Root", email: root, password });
+      yield* World.setRules({ blockStaffAfter: 2, blockStaffWithin: 10, blockStaffFor: 60 });
+      const guess = outcome(Entrance.signIn("staff", { email: root, password: wrong }).pipe(at(here)));
+      yield* guess;
+      yield* TestClock.adjust("11 minutes");
+      // The first one is too long ago to count beside this one.
+      assert.notStrictEqual(yield* guess, "closed");
+      assert.strictEqual(yield* guess, "closed");
+      yield* TestClock.adjust("59 minutes");
+      assert.strictEqual(yield* guess, "closed");
+      yield* TestClock.adjust("2 minutes");
+      assert.notStrictEqual(yield* guess, "closed");
+    }),
+  );
+
   test.effect("of staff is guessed no more often from many networks, nor if a colleague signs in meanwhile", () =>
     Effect.gen(function* () {
       const { id } = yield* World.installed({ name: "Root", email: root, password });

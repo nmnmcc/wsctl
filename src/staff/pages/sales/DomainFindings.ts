@@ -7,7 +7,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Moment, Pager } from "#components/Show";
+import { Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { differencesOf } from "#localization/Cells";
@@ -75,7 +75,7 @@ export const DomainFindings = Html.component({
                           ),
                         ),
                     },
-                    { name: texts.logs.when, cell: ({ foundAt }) => Moment(h, words, foundAt) },
+                    { name: texts.logs.when, cell: ({ foundAt }) => Recent(h, words, foundAt) },
                     {
                       name: own.state,
                       cell: ({ domain: { id }, isTaken }) =>

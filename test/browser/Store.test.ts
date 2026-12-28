@@ -20,6 +20,7 @@ import {
   opened,
   settled,
   signIn,
+  thereAre,
   visitor,
   wide,
 } from "./person.ts";
@@ -232,7 +233,7 @@ layer(services, {
       );
       yield* asked(() => page.goto(at("/sites/flow.example")));
       yield* asked(() => page.locator("main .payee").waitFor());
-      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Woandershin/u }).waitFor());
+      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Zeigt woandershin/u }).waitFor());
       yield* looks(page, listenTo(page));
       yield* asked(() => page.goto(order));
       yield* asked(() => page.getByRole("button", { name: "Zahlungsmittel ändern" }).click());
@@ -273,7 +274,7 @@ layer(services, {
       yield* asked(() => sum.getByRole("button", { name: "Angebot senden" }).click());
       yield* asked(() => page.waitForURL("**/quotes/*"));
       yield* asked(() => page.locator("main").getByText("Vor Montag, bitte.").waitFor());
-      assert.strictEqual(yield* asked(() => page.locator("main").getByText(edKey).count()), 2);
+      yield* thereAre(page.locator("main").getByText(edKey), 2);
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("link", { name: "Annehmen" }).click());
       yield* asked(() => inFront.locator("[name=purchaseOrder]").fill("PO-7"));
@@ -446,6 +447,11 @@ layer(services, {
       yield* asked(() => field("account.name").fill("Camille Moreau"));
       yield* asked(() => field("email").fill("camille@example.com"));
       yield* asked(() => field("account.address.country").selectOption("FR"));
+      /** What they have filled in, which stays whatever comes in above it. */
+      const written = Effect.forEach(["account.name", "email", "account.address.country"], (name) =>
+        asked(() => field(name).inputValue()),
+      );
+      const all = ["Camille Moreau", "camille@example.com", "FR"];
       const place = page.locator("main .order-sum button[type=submit]");
       // The code of a promotion stands within the order, but Enter only tries it.
       yield* asked(() => field("promotion").fill("NOTHING"));
@@ -454,13 +460,14 @@ layer(services, {
       assert.strictEqual(yield* asked(() => page.getByText("Nothing charged").count()), 0);
       yield* asked(() => place.click());
       yield* asked(() => page.getByText("Nothing charged, 1 item cannot be ordered").waitFor());
+      assert.deepStrictEqual(yield* written, all);
       assert.isTrue(yield* asked(() => place.getAttribute("aria-disabled").then((is) => is === "true")));
       const others = page.locator("main .order-wrong");
       yield* asked(() => others.getByRole("searchbox").fill("camille-cuisine"));
       yield* asked(() => others.getByRole("button", { name: "Replace by camille-cuisine.org" }).click());
       yield* asked(() => others.waitFor({ state: "detached" }));
       yield* asked(() => page.locator("main .order-sum").getByText("camille-cuisine.org").waitFor());
-      assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
+      assert.deepStrictEqual(yield* written, all);
       yield* asked(() => place.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
     }).pipe(Effect.scoped),
@@ -994,7 +1001,8 @@ layer(services, {
           yield* fillCart(page);
           yield* checkOut(page);
           const country = page.getByRole("combobox", { name: "Land" });
-          // Nothing is chosen before the list has come.
+          // The list has only what is chosen until the page is alive.
+          yield* asked(() => country.locator("option[value=FR]").waitFor({ state: "attached" }));
           const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
           return { first, chosen: yield* asked(() => country.inputValue()) };
         });

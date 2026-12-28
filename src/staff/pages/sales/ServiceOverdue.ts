@@ -12,13 +12,14 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId, ServiceId } from "#domain/Ids";
 import { Leniency, StaffServiceView } from "#domain/Services";
+import { contentsText } from "#localization/Contents";
 
 import { commands } from "../../Client.ts";
 import { InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { contentsText, ListDebtors } from "../billing/Debtors.ts";
+import { ListDebtors } from "../billing/Debtors.ts";
 import { InvoiceState } from "../billing/InvoiceState.ts";
 
 class SpareService extends UiHttpApi.CommandService<SpareService>()("staff/SpareService", {

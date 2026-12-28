@@ -3,7 +3,21 @@ import { inflateSync } from "node:zlib";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Number, Option, Predicate, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Layer,
+  MutableRef,
+  Number,
+  Option,
+  Predicate,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -16,6 +30,7 @@ import * as Billing from "#server/Billing";
 import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import type { Canvas, Element } from "#server/documents/Canvas";
 import {
   correctionPdf,
   enclosures,
@@ -29,6 +44,7 @@ import {
   ticketPdf,
 } from "#server/documents/Documents";
 import * as Fonts from "#server/documents/Fonts";
+import { drawSheet } from "#server/documents/Layout";
 import { type Block, paginate } from "#server/documents/Pages";
 import { Printer } from "#server/documents/Printer";
 import type { Printable, Sheet, Table } from "#server/documents/Sheet";
@@ -223,12 +239,29 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ["Nettobetrag", "105,00 $", false],
           ["USt. (19 % auf 100,00 $)", "19,00 $", false],
           ["Bruttobetrag", "124,00 $", true],
-          ["Bezahlt", "-20,00 $", false],
+          ["Bezahlt", "−20,00 $", false],
           ["Noch zu zahlen", "104,00 $", true],
         ],
       );
       assert.strictEqual(sheet.further?.table.rows.length, 1);
       assert.strictEqual(sheet.notes?.text, "Danke!");
+    }),
+  );
+
+  test.effect("an invoice says when it is charged by itself and with what, as long as that is to happen", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-10");
+      const [invoice] = yield* World.unpaid(id);
+      assert(invoice !== undefined);
+      const facts = Effect.map(sheetOf(invoicePdf(invoice.id)), factsOf);
+      assert.notProperty(yield* facts, "Charged automatically on");
+      yield* World.addPayMethod(id);
+      World.isWith(yield* facts, { "Charged automatically on": "15 Feb 2025", "Payment method": "4242" });
+      yield* World.pay(invoice, "pi_1");
+      assert.notProperty(yield* facts, "Charged automatically on");
     }),
   );
 
@@ -316,7 +349,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const after = yield* sheetOf(receiptPdf(payment));
       assert.deepStrictEqual(Array.map(after.sums, Struct.get("value")), [
         "15,00\u00a0$",
-        "-2,00\u00a0$",
+        "−2,00\u00a0$",
         "13,00\u00a0$",
       ]);
       // What went back is no payment of a customer, and has none of its own.
@@ -346,7 +379,12 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         due: World.begin,
       };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
-      const grouped = ["2 × Hosting: US$20.00", "Help: US$10.00", "Hosting: US$10.00", "Hosting: US$9.00"];
+      const grouped = [
+        "Hosting: 2: US$10.00: US$20.00",
+        "Help: 1: US$10.00: US$10.00",
+        "Hosting: 1: US$10.00: US$10.00",
+        "Hosting: 1: US$9.00: US$9.00",
+      ];
       assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
       const { lines } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
       assert.deepStrictEqual(Array.map(lines, Struct.get("amount")), [2000, 1000, 1000, 900]);
@@ -358,6 +396,34 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: false })));
       yield* World.setRules({ groupLines: false });
       assert.lengthOf(yield* rowsOf((yield* World.onAccount(id, Invoices.raise(bill))).id), 5);
+    }),
+  );
+
+  test.effect("an invoice has the time, the number and the price of each in columns, and says none of them twice", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* operation(World.addExtension(".org", { registrar: null }));
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { quantities: "scaling" } });
+      const service = { ...World.cartProduct(product), quantity: 3 };
+      const { invoice } = yield* World.order(id, { products: [service], domains: [World.cartDomain("example.org")] });
+      const { items } = yield* sheetOf(invoicePdf(invoice.id));
+      assert.deepStrictEqual(Array.map(items?.columns ?? [], Struct.get("title")), [
+        "Description",
+        "Period",
+        "Quantity",
+        "Unit price",
+        "Amount",
+      ]);
+      const [hosting, domain] = items?.rows ?? [];
+      assert.deepStrictEqual(Array.remove(hosting ?? [], 1), ["Plan 1\nexample.com", "3", "US$10.00", "US$30.00"]);
+      assert.match(hosting?.[1] ?? "", /Jan.*Feb/u);
+      assert.match(domain?.[0] ?? "", /example\.org/u);
+      assert.match(domain?.[1] ?? "", /2025.*2026/u);
+      assert.strictEqual(domain?.[2], "1");
+      // Words that staff have written stay whole.
+      const own = { ...subscribed((yield* World.running(id, product)).id), description: "Hosting for a friend" };
+      const written = yield* World.onAccount(id, Invoices.raise({ lines: [own], due: World.begin }));
+      assert.deepStrictEqual(yield* rowsOf(written.id), ["Hosting for a friend: 1: US$10.00: US$10.00"]);
     }),
   );
 
@@ -378,10 +444,13 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         Wiederverkauf: "Ja",
         Vermerk: "Bitte\nzweifach",
       });
-      const lines = ["2 × Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
       assert.deepStrictEqual(
-        Array.map(sheet.items?.rows ?? [], ([what]) => what),
-        lines,
+        Array.map(sheet.items?.rows ?? [], ([what, quantity]) => [what, quantity]),
+        [
+          ["Server\nSystem: Debian", "2"],
+          ["Server\nSystem: Ubuntu", "1"],
+          ["Server", "1"],
+        ],
       );
       const { fields, lines: seen } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
       assert.lengthOf(fields, 5);
@@ -419,8 +488,11 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         ["0815", "Österreich", "Ja", "Bitte\nzweifach"],
       );
       assert.deepStrictEqual(
-        Array.map(items?.rows ?? [], ([what]) => what),
-        ["3 × Server\nRenamed: Windows", "Server"],
+        Array.map(items?.rows ?? [], ([what, quantity]) => [what, quantity]),
+        [
+          ["Server\nRenamed: Windows", "3"],
+          ["Server", "1"],
+        ],
       );
     }),
   );
@@ -608,7 +680,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(factsOf(sheet), { Reason: "Two hours only" });
       assert.deepStrictEqual(sheet.further?.table.rows, [
         ["Total", "US$100.00"],
-        [`Credit note ${sheet.number}`, "-US$40.00"],
+        [`Credit note ${sheet.number}`, "−US$40.00"],
       ]);
       assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
 
@@ -983,6 +1055,18 @@ layer(NodeServices.layer)("Text", (test) => {
     }),
   );
 
+  test.effect("has no line at its end with a sign or two alone", () =>
+    Effect.gen(function* () {
+      const set = typeset(yield* Effect.flatMap(Fonts.find, Fonts.read));
+      const linesOf = (given: string, language: "de" | "ja", width: number) =>
+        Array.map(wrap(set(given, language), width, widthOf), writtenOf);
+      assert.deepStrictEqual(linesOf("報告書の作成を含みます）", "ja", 10), ["報告書の作成を含み", "ます）"]);
+      assert.deepStrictEqual(linesOf("Wartung und Bericht 2", "de", 19), ["Wartung und", "Bericht 2"]);
+      // What cannot be made better stays as it is.
+      assert.deepStrictEqual(linesOf("Wartungsvertrag 2", "de", 15), ["Wartungsvertrag", "2"]);
+    }),
+  );
+
   test.effect(
     "is broken in the time that its length takes, whatever it consists of",
     () =>
@@ -997,7 +1081,107 @@ layer(NodeServices.layer)("Text", (test) => {
   );
 });
 
+/** A line of text on the pages of a sheet. Every letter is half as wide as it is high. */
+interface Drawn {
+  readonly page: number;
+  readonly text: string;
+  readonly x: number;
+  readonly base: number;
+  readonly size: number;
+}
+
+const drawnOf = (sheet: Sheet) =>
+  Effect.gen(function* () {
+    const library = yield* Effect.flatMap(Fonts.find, Fonts.read);
+    const page = MutableRef.make(0);
+    const drawn = MutableRef.make<ReadonlyArray<Drawn>>([]);
+    const element: Element = {
+      add: () => element,
+      draw: (drawing) => {
+        drawing();
+      },
+    };
+    const canvas: Canvas = {
+      begin: () => element,
+      addPage: () => {
+        MutableRef.increment(page);
+      },
+      decorate: (_, drawing) => {
+        drawing();
+      },
+      widthOf: (text, _, size) => (text.length * size) / 2,
+      write: (text, { size }, x, base) => {
+        MutableRef.update(drawn, Array.append({ page: MutableRef.get(page), text, x, base, size }));
+      },
+      rule: () => undefined,
+      shape: () => undefined,
+      picture: () => undefined,
+    };
+    drawSheet(canvas, sheet, { logo: null }, library);
+    return MutableRef.get(drawn);
+  });
+
+const lineWith = (drawn: ReadonlyArray<Drawn>, text: string): Drawn => {
+  const found = Array.findFirst(drawn, (each) => each.text === text);
+  assert.isTrue(Option.isSome(found), `“${text}” in one line`);
+  return Option.getOrThrow(found);
+};
+
+layer(NodeServices.layer)("A page", (test) => {
+  test.effect("has every amount in one line, however large it is", () =>
+    Effect.gen(function* () {
+      const total = "US$ 1.234.567.890.123,45";
+      const drawn = yield* drawnOf({ ...sample, sums: [{ label: "Valor a pagar", value: total, isTotal: true }] });
+      const { size, x } = lineWith(drawn, total);
+      const label = lineWith(drawn, "Valor a pagar");
+      assert.isAbove(size, label.size);
+      assert.isAtLeast(x, label.x + (label.text.length * label.size) / 2);
+    }),
+  );
+
+  test.effect("has some room between a long address and the title", () =>
+    Effect.gen(function* () {
+      const lines = Array.makeBy(9, (index) => `Line ${index}`);
+      const drawn = yield* drawnOf({ ...sample, buyer: { name: "Ada", lines } });
+      const title = lineWith(drawn, sample.heading);
+      const last = lineWith(drawn, "Line 8");
+      assert.isAtLeast(title.base - title.size - last.base, last.size);
+      // One that ends in the window moves nothing.
+      const usual = yield* drawnOf(sample);
+      const short = yield* drawnOf({ ...sample, buyer: { name: "Ada", lines: Array.take(lines, 4) } });
+      assert.strictEqual(lineWith(short, sample.heading).base, lineWith(usual, sample.heading).base);
+    }),
+  );
+
+  test.effect("has what stands beside the sums on one line with them", () =>
+    Effect.gen(function* () {
+      const drawn = yield* drawnOf({
+        ...sample,
+        sums: [{ label: "Net", value: "$9.00", isTotal: false }, ...sample.sums],
+        aside: { title: "Pay to", rows: [{ label: "IBAN", value: "DE00" }], code: "" },
+      });
+      assert.strictEqual(lineWith(drawn, "Pay to").base, lineWith(drawn, "Net").base);
+    }),
+  );
+
+  test.effect("breaks no line at its foot as long as there is room beside it", () =>
+    Effect.gen(function* () {
+      const long = "Registration number: T1234567890123 of the district court";
+      const drawn = yield* drawnOf({ ...sample, foot: ["Example Ltd\n1 Street", long, "IBAN: DE00"] });
+      lineWith(drawn, long);
+      lineWith(drawn, "IBAN: DE00");
+    }),
+  );
+});
+
 const block = (height: number): Block => ({ height, draw: () => undefined });
+
+/** Where two blocks that are apart come, on pages for 10. */
+const topsBelow = (first: number) =>
+  Array.map(paginate([{ blocks: [block(first)] }, { apart: 2, blocks: [block(3)] }], 10), ({ page, top }) => [
+    page,
+    top,
+  ]);
 
 describe("Pages", () => {
   it("hold what fits, and begin with the head of the table that they continue", () => {
@@ -1010,5 +1194,16 @@ describe("Pages", () => {
     for (const { block: each, page, top } of placed) {
       if (top === 0 && page > 0) assert.strictEqual(each, head);
     }
+  });
+
+  it("begin at their top, whatever is apart from what stood above it", () => {
+    assert.deepStrictEqual(topsBelow(4), [
+      [0, 0],
+      [0, 6],
+    ]);
+    assert.deepStrictEqual(topsBelow(6), [
+      [0, 0],
+      [1, 0],
+    ]);
   });
 });

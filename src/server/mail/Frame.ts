@@ -67,11 +67,12 @@ export interface Parts {
 const highest = 40;
 const widest = 240;
 
+/** Only its height is said, as a program that loads no pictures cuts off the name if that is wider than the logo. */
 const imageOf = ({ height, url, width }: Shown, company: string, name: string, display: string): string => {
-  const scale = Math.min(highest / height, widest / width);
+  const high = Math.round(height * Math.min(highest / height, widest / width));
   return (
-    `<img class="${name}" src="${escaped(url)}" alt="${escaped(company)}" width="${Math.round(width * scale)}" ` +
-    `height="${Math.round(height * scale)}" style="display: ${display}; border: 0">`
+    `<img class="${name}" src="${escaped(url)}" alt="${escaped(company)}" height="${high}" ` +
+    `style="display: ${display}; width: auto; height: ${high}px; border: 0">`
   );
 };
 
@@ -110,7 +111,8 @@ const headOf = (kind: string, { company, darkLogo, home, light, logo }: Look): s
 const titleOf = (title: string): string =>
   title === ""
     ? ""
-    : `<h1 class="title" style="${apart}; font-size: 32px; line-height: 40px; font-weight: bold">${escaped(title)}</h1>`;
+    : `<h1 class="title" style="${apart}; font-size: 32px; line-height: 40px; font-weight: bold; ` +
+      `text-wrap: balance; word-break: auto-phrase">${escaped(title)}</h1>`;
 
 /**
  * The page to which a mail leads, as a button of a finger's height. Outlook only gives the cell around the link its
@@ -132,14 +134,24 @@ export const codeOf = (code: string, { light, radius }: Look): string =>
   `<p class="box" style="${apart}; padding: 20px; background: ${light.field}; border-radius: ${radius}px; ` +
   `font-size: 32px; line-height: 40px; font-weight: bold; user-select: all">${lines(code)}</p>`;
 
-/** What a person has written, which is HTML, below who it was. */
+/** What was written earlier, which is HTML, below who it was. */
+export const earlierOf = (by: string, message: string): string =>
+  `<div style="${apart}">
+<p style="margin: 0 0 10px; font-weight: bold">${lines(by)}</p>
+${message}
+</div>`;
+
+/** The same for what the mail is about, which stands out. */
 export const saidOf = (by: string, message: string, { light, radius }: Look): string =>
   `<div class="box" style="${apart}; padding: 20px 20px 4px; background: ${light.field}; border-radius: ${radius}px">
 <p style="margin: 0 0 10px; font-weight: bold">${lines(by)}</p>
 ${message}
 </div>`;
 
-/** The names stand below each other, and the values beside them. Only the last row has no line below it. */
+/**
+ * The names stand below each other, and the values beside them. Only the last row has no line below it. A name is never
+ * broken within a word, so the longest one makes the room that it needs.
+ */
 export const valuesOf = (rows: ReadonlyArray<Line>, open: string, { light }: Look): string =>
   table(
     `${wide}; ${apart}`,
@@ -153,7 +165,7 @@ export const valuesOf = (rows: ReadonlyArray<Line>, open: string, { light }: Loo
               ? `<b class="bad" style="color: ${badOf(false)}">${lines(value)}</b>`
               : lines(value);
         return (
-          `<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: ${light.dim}; ${small}; line-height: 24px${line}">${lines(label)}</td>` +
+          `<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: ${light.dim}; ${small}; line-height: 24px; overflow-wrap: break-word${line}">${lines(label)}</td>` +
           `<td class="line" valign="top" style="padding: 12px 0; line-height: 24px${look === "exact" ? `; ${exact}` : ""}${line}">${shownAs}</td></tr>`
         );
       }),
@@ -192,6 +204,18 @@ const previewed = (preview: string): string =>
     : `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">${previewMark}${escaped(preview)}${filling}</div>\n`;
 
 const atNight = "@media (prefers-color-scheme: dark)";
+
+/** Words and numbers with a hyphen, such as that of an invoice, as far as each finds room on a telephone. */
+const hyphened = /(?<![\p{L}\p{N}-])(?=[\p{L}\p{N}-]{3,16}(?![\p{L}\p{N}-]))[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
+
+/** Has no line end within one of them. Every text in the HTML is escaped, so that only its tags have such brackets. */
+const unparted = (html: string): string =>
+  Array.join(
+    Array.map(String.split(html, /(<[^>]*>)/u), (part, index) =>
+      index % 2 === 0 ? String.replaceAll(hyphened, '<span style="white-space: nowrap">$&</span>')(part) : part,
+    ),
+    "",
+  );
 
 /** What a part says of itself comes first unless this is more important. */
 const sheetOf = (dark: Scheme): string =>
@@ -234,18 +258,16 @@ export const framed = (
     (style: string, name = "faint") =>
     (inner: string) =>
       inner === "" ? "" : `<div class="${name}" style="color: ${light.dim}; ${style}">\n${inner}\n</div>`;
+  const own = [
+    headOf(kind, look),
+    part(small)(header),
+    titleOf(title),
+    content,
+    part(`${smallest}; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid ${light.edge}`, "faint rule")(footer),
+  ];
   const body = pipe(
-    [
-      part(small)(border),
-      headOf(kind, look),
-      part(small)(header),
-      titleOf(title),
-      content,
-      part(
-        `${smallest}; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid ${light.edge}`,
-        "faint rule",
-      )(footer),
-    ],
+    // By the line above it an answer is known, so nothing stands within that.
+    [part(small)(border), ...Array.map(own, unparted)],
     Array.filter(String.isNonEmpty),
     Array.join("\n"),
     // Every text in here is escaped, so that this can only be a link.
@@ -263,7 +285,7 @@ export const framed = (
 ${sheetOf(dark)}
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px">
+<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px; text-wrap: pretty; text-autospace: normal">
 ${previewed(preview)}<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
 ${body}
 </div>

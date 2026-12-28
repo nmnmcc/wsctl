@@ -1,9 +1,10 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
 import { and, between, eq, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, Match, Option, Record, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { InvoiceId } from "#domain/Ids";
 import { convert, type Money, type Quoted } from "#domain/Money";
 import {
   Cell,
@@ -24,6 +25,7 @@ import {
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
 
+import * as Ahead from "./Ahead.ts";
 import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
@@ -35,6 +37,7 @@ import { queries, type Question } from "./ReportQueries.ts";
 import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
+import { converted as convertedThen, worths } from "./Worths.ts";
 
 /** Reports that say what customers pay again and again. */
 const ofRecurring: ReadonlyArray<ReportName> = [
@@ -92,11 +95,47 @@ export const tableOf = Effect.fnUntraced(function* (
   );
 });
 
-const rowsOf = (name: ReportName, question: Question) => {
+const invoiceIn = (row: ReadonlyArray<Cell>): Option.Option<InvoiceId> =>
+  Option.flatMap(Array.head(row), (cell) =>
+    cell._tag === "Record" && cell.value.about?._tag === "Invoice" ? Option.some(cell.value.about.id) : Option.none(),
+  );
+
+/** Unpaid invoices, whose last two cells say what the daily work does next about each and when. */
+const withNext = Effect.fnUntraced(function* <E, R>(rows: Stream.Stream<ReadonlyArray<Cell>, E, R>) {
+  const services = yield* Effect.context<Effect.Services<ReturnType<typeof Ahead.of>>>();
+  return rows.pipe(
+    Stream.grouped(100),
+    Stream.mapEffect((some) =>
+      Effect.map(Ahead.of(Array.getSomes(Array.map(some, invoiceIn))), (ahead) =>
+        Array.map(some, (row): ReadonlyArray<Cell> =>
+          Option.match(
+            invoiceIn(row).pipe(
+              Option.flatMap((id) => HashMap.get(ahead, id)),
+              Option.flatMap(({ next }) => Option.fromNullOr(next)),
+            ),
+            {
+              onNone: () => row,
+              onSome: ({ on, step }) => [
+                ...Array.dropRight(row, 2),
+                Cell.make({ _tag: "Day", value: on }),
+                Cell.make({ _tag: "PursuitStep", value: step }),
+              ],
+            },
+          ),
+        ),
+      ),
+    ),
+    Stream.flattenIterable,
+    Stream.provideContext(services),
+  );
+});
+
+const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question) {
   const { columns, from, given } = queries[name](question);
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
-  return tableOf(Record.toEntries(kinds), columns, from, given);
-};
+  const rows = yield* tableOf(Record.toEntries(kinds), columns, from, given);
+  return name === "unpaid_invoices" ? yield* withNext(rows) : rows;
+});
 
 /** A report with as many rows as a page can show. */
 export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: SpanFilter) {
@@ -326,46 +365,59 @@ export const income = Effect.gen(function* () {
   const { amount, createdAt, paidOn } = transactions;
   const own = yield* Currencies.standard;
   const here = DateTime.setZone(now, settings.timeZone);
-  const sumOf = (isIn: SQL | undefined) => sql`coalesce(sum(${amount}) filter (where ${isIn}), 0)`.mapWith(amount);
   /** On the last day before counts what was there by this time, as today is not over either. */
   const compared = (
     then: DateTime.Zoned,
     beginningOf: (day: CalendarDate.CalendarDate) => CalendarDate.CalendarDate,
   ) => {
     const day = CalendarDate.ofInstant(then);
-    return {
-      now: sumOf(between(paidOn, beginningOf(today), today)),
-      before: sumOf(
-        and(between(paidOn, beginningOf(day), day), or(lt(paidOn, day), lte(createdAt, DateTime.toUtc(then)))),
-      ),
+    const isNow = between(paidOn, beginningOf(today), today);
+    const wasBefore = and(
+      between(paidOn, beginningOf(day), day),
+      or(lt(paidOn, day), lte(createdAt, DateTime.toUtc(then))),
+    );
+    return (what: SQL) => {
+      const sumOf = (isIn: SQL | undefined) => sql`coalesce(sum(${what}) filter (where ${isIn}), 0)`.mapWith(amount);
+      return { now: sumOf(isNow), before: sumOf(wasBefore) };
     };
   };
   const yearBefore = DateTime.subtract(here, { years: 1 });
+  const isMeant = and(
+    eq(transactions.isPast, false),
+    between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today),
+  );
+  const ofToday = compared(DateTime.subtract(here, { days: 1 }), (day) => day);
+  const ofMonth = compared(DateTime.subtract(here, { months: 1 }), (day) => CalendarDate.addMonths(day, 0, 1));
+  const ofYear = compared(yearBefore, CalendarDate.startOfYear);
+  const worth = convertedThen(sql`${amount}`);
+  const days = worths(
+    sql`select ${paidOn} as day, ${customers.currency} as currency
+      from ${transactions} join ${customers} on ${customers.id} = ${transactions.customerId} where ${isMeant}`,
+    DateTime.zoneToString(settings.timeZone),
+  );
   const found = yield* read
     .select({
       currency: { code: currencies.code, decimals: currencies.decimals, rate: currencies.rate },
-      today: compared(DateTime.subtract(here, { days: 1 }), (day) => day),
-      month: compared(DateTime.subtract(here, { months: 1 }), (day) => CalendarDate.addMonths(day, 0, 1)),
-      year: compared(yearBefore, CalendarDate.startOfYear),
+      today: ofToday(sql`${amount}`),
+      month: ofMonth(sql`${amount}`),
+      year: ofYear(sql`${amount}`),
+      ownToday: ofToday(worth),
+      ownMonth: ofMonth(worth),
+      ownYear: ofYear(worth),
     })
     .from(transactions)
     .innerJoin(customers, eq(customers.id, transactions.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .where(
-      and(
-        eq(transactions.isPast, false),
-        between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today),
-      ),
-    )
+    .innerJoin(sql`(${days}) as worths`, sql`worths.day = ${paidOn} and worths.currency = ${customers.currency}`)
+    .where(isMeant)
     .groupBy(currencies.code)
     .orderBy(currencies.code);
-  const totalOf = (span: keyof Earned) => {
-    const summed = (time: "before" | "now") =>
-      Amount.sumAll(Array.map(found, ({ currency, ...sums }) => convert(sums[span][time], currency, own)));
-    return { now: summed("now"), before: summed("before") };
+  const totalOf = (span: "ownMonth" | "ownToday" | "ownYear") => {
+    const all = (time: "before" | "now") => Amount.sumAll(Array.map(found, ({ [span]: sum }) => sum[time]));
+    return { now: all("now"), before: all("before") };
   };
   return {
-    total: earned(own, { today: totalOf("today"), month: totalOf("month"), year: totalOf("year") }),
+    total: earned(own, { today: totalOf("ownToday"), month: totalOf("ownMonth"), year: totalOf("ownYear") }),
     isConverted: Array.some(found, ({ currency }) => currency.code !== own.code),
     currencies: Array.map(found, ({ currency, ...sums }) => earned(currency, sums)),
   } satisfies Income;

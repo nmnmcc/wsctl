@@ -9,8 +9,12 @@ import type { Html } from "effect/ui/html";
 
 import type { Language } from "#domain/Language";
 
+import { Alive } from "./Alive.ts";
 import { IconButton } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
+import { Said } from "./Show.ts";
+import { Steady } from "./Steady.ts";
+import { Walking } from "./Walking.ts";
 import type { Wording } from "./Words.ts";
 
 type Texts = Pick<Wording, "messages">;
@@ -45,7 +49,7 @@ export const Note = <M>(h: Html.H<M>, { hint, id, problem }: Pick<About, "hint" 
         .class("field-problem")
         .attrs({ id: noteOf(id), role: "alert" })
         .children(problem)
-    : hint !== undefined && h.p.class("field-hint").id(noteOf(id)).children(hint);
+    : hint !== undefined && h.p.class("field-hint").id(noteOf(id)).children(Said(h, hint));
 
 /** What a field is called, and whether it can be left out. */
 export const nameOf = <M>(
@@ -67,7 +71,14 @@ export const Field = <M, C extends View.Children<M>[number]>(h: Html.H<M>, words
     Note(h, about),
   );
 
-/** Several controls under one name, which programs that read a page out say before each of them. */
+/** What a group of controls is called. */
+export const Legend = <M, C extends View.Children<M>>(h: Html.H<M>, look: string, ...children: C) =>
+  h.legend(h.span.class(look).children(...children));
+
+/**
+ * Several controls under one name, which programs that read a page out say before each of them. If something is wrong with
+ * all of them together, such as that none was chosen, the focus goes to the first.
+ */
 export const FieldSet = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   words: Texts,
@@ -76,11 +87,14 @@ export const FieldSet = <M, C extends View.Children<M>>(
 ) =>
   h.fieldset
     .class("field")
-    .attr("aria-describedby", saying(about)["aria-describedby"])
+    .attrs(Struct.pick(saying(about), ["aria-describedby", "aria-invalid"]))
     .children(
-      h.legend
-        .class("field-label")
-        .children(...nameOf(h, words, about), ends !== undefined && h.span.class("field-ends").children(ends)),
+      Legend(
+        h,
+        "field-label",
+        ...nameOf(h, words, about),
+        ends !== undefined && h.span.class("field-ends").children(ends),
+      ),
       ...children,
       Note(h, about),
     );
@@ -110,6 +124,9 @@ interface Typed<M> extends About {
   readonly unit?: string | undefined;
   readonly icon?: IconName | undefined;
 }
+
+/** More letters than this may not all be seen in a list that is not open. */
+const seen = 16;
 
 /** What stands in the frame of a field: the control, and what belongs to it at the end. */
 const Box = <M, C extends View.Children<M>>(h: Html.H<M>, ...children: C) => h.div.class("box").children(...children);
@@ -247,12 +264,19 @@ const pickedOf = <M, A extends string>({ onPick, options }: Pick<Chosen<M, A>, "
     Option.getOrUndefined,
   );
 
-const Listed = <M, A extends string>(
+/** The list itself. */
+const Drawn = <M, A extends string>(
   h: Html.H<M>,
   { autocomplete, name, options, value, ...rest }: Chosen<M, A>,
   spoken?: string,
 ) => {
   const { onPick, ...about } = rest;
+  const chosen = pipe(
+    Array.findFirst(options, (option) => option.value === value),
+    Option.map(({ label }) => label),
+    Option.filter((label) => label.length > seen),
+    Option.getOrUndefined,
+  );
   return Box(
     h,
     h.select
@@ -272,8 +296,31 @@ const Listed = <M, A extends string>(
         ),
       ),
     Icon(h, "down"),
-  );
+  ).attr("title", chosen);
 };
+
+/** Lists with more than this are not sent with the page. */
+const many = 50;
+
+/**
+ * A long list, such as that of all countries, has only what is chosen until the page is alive. Every server and browser has
+ * names of its own for a few of them, and what the browser finds under another name than its own it would make anew, with
+ * all that is around it.
+ */
+const Listed = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>, spoken?: string) =>
+  chosen.options.length > many
+    ? Alive(h, {
+        key: chosen.id,
+        view: ({ isAlive }) =>
+          Drawn(
+            h,
+            isAlive
+              ? chosen
+              : { ...chosen, options: Array.filter(chosen.options, ({ value }) => value === chosen.value) },
+            spoken,
+          ),
+      })
+    : Drawn(h, chosen, spoken);
 
 /** One of several, in the list that the device has for that. Its label stands beside it. */
 export const Select = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) => Listed(h, chosen);
@@ -281,8 +328,9 @@ export const Select = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) 
 /** The same in the row of a table, where only those who do not see the table are told what it is. */
 export const BareSelect = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) => Listed(h, chosen, chosen.label);
 
+/** Where something is chosen, be it that there is none, nobody has to be told that it can be left out. */
 export const SelectField = <M, A extends string>(h: Html.H<M>, words: Texts, chosen: Chosen<M, A>) =>
-  Field(h, words, chosen, Select(h, chosen));
+  Field(h, words, { ...chosen, isRequired: chosen.isRequired || chosen.value !== null }, Select(h, chosen));
 
 /** Any number of choices, which open below the names of those that were made. A press beside them closes them. */
 export const Several = <M, A extends string>(
@@ -322,6 +370,7 @@ export const Several = <M, A extends string>(
     h.div
       .class("menu-body menu-choices")
       .attrs({ id: list, popover: "auto", role: "group", "aria-label": label })
+      .onMount(Walking())
       .children(
         h.div.class("menu-head").children(
           h.strong(label),
@@ -473,7 +522,7 @@ export const Segments = <M, A extends string>(
             .attrs({ type: "radio", name, value: option.value })
             .checked(option.value === value)
             .on("change", () => onPick(option.value)),
-          h.span(option.label),
+          Steady(h, option.label),
         ),
       ),
     );

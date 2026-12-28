@@ -133,7 +133,7 @@ export const Leads = Html.component({
               name: own.value,
               cell: ({ values }) =>
                 Array.isReadonlyArrayEmpty(values)
-                  ? "–"
+                  ? null
                   : h.div.children(
                       ...Array.map(values, (value) => h.div.key(value).children(h.code(Breaking(h, value)))),
                     ),
@@ -143,7 +143,7 @@ export const Leads = Html.component({
               : [
                   {
                     name: texts.domains.list.status,
-                    cell: (lead: Lead) => (lead.name === "@" ? LeadingBadge(h, words, leading) : "–"),
+                    cell: (lead: Lead) => lead.name === "@" && LeadingBadge(h, words, leading),
                   },
                 ]),
             { name: null, cell: deed },

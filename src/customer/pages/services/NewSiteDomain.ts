@@ -9,6 +9,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { WantedDomain, wholeName } from "#domain/DomainIdeas";
@@ -181,7 +182,9 @@ const Adding = Html.component({
             {
               name: domainTexts.name,
               cell: ({ name }) =>
-                whole === null ? h.a.attr("href", here(name)).children(format.host(name)) : h.b(format.host(name)),
+                whole === null
+                  ? h.a.attr("href", here(name)).children(Breaking(h, format.host(name)))
+                  : h.b(format.host(name)),
             },
             ...(Array.some(domains, ({ name }) => isInternational(name))
               ? [
@@ -223,7 +226,7 @@ const Adding = Html.component({
       };
 
       return Page(h, {
-        props: { title, headTitle: texts.domains.pageOf(title, format.host(site)), isPrivate: true },
+        props: { title, headTitle: words.messages.common.about(title, format.host(site)), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
@@ -244,8 +247,12 @@ const Adding = Html.component({
                     isRequired: true,
                     value: source,
                     options: [
-                      { value: "register", label: vocabulary.domainKind.register, isOff: !isOpen.register },
-                      { value: "transfer", label: vocabulary.domainKind.transfer, isOff: !isOpen.transfer },
+                      ...Array.map(["register", "transfer"] as const, (value) => ({
+                        value,
+                        label: vocabulary.domainKind[value],
+                        isOff: !isOpen[value],
+                        about: sought === "" && rights.may("orders") ? own.needsName : "",
+                      })),
                       {
                         value: "own",
                         label: domainTexts.sources.own,

@@ -43,14 +43,14 @@ import type { Party } from "#domain/Party";
 import type { ShownDocument } from "#domain/Preview";
 import { companyAccount, companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
-import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { DocumentKind } from "#domain/Vocabulary";
 import { paymentName, wayOf } from "#localization/Cells";
+import { wholeLine } from "#localization/Contents";
 import type { Messages } from "#localization/Messages";
 import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
-import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
+import { depositOf, itemized, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdLine, taxIdOf } from "#localization/TaxId";
 
 import * as BankTransfers from "../BankTransfers.ts";
@@ -70,6 +70,7 @@ import * as Modules from "../Modules.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
 import * as OwnAccount from "../OwnAccount.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
+import * as Payments from "../Payments.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
@@ -318,6 +319,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
         items: {
           columns: {
             description: true,
+            about: true,
             fields: true,
             amount: true,
             taxable: true,
@@ -381,6 +383,9 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
   ];
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
   const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
+  const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
+  const lines = itemized(invoice, items, wording);
+  const isTimed = Array.some(lines, ({ period }) => period !== "");
   const sheet = {
     ...(yield* letterhead({ buyer, seller, language, settings, wording })),
     day: invoice.issuedOn,
@@ -399,6 +404,12 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       ...(dueAsIssued === null || dueAsIssued >= dueOn || status !== "unpaid"
         ? []
         : [{ label: document.extendedTo, value: format.day(dueOn) }]),
+      ...(charge === null
+        ? []
+        : [
+            { label: document.chargeOn, value: format.day(charge.day) },
+            { label: document.method, value: charge.method.label },
+          ]),
       ...(isFinal && Predicate.isNotNull(proforma) ? [{ label: document.proforma, value: proforma }] : []),
       ...(Array.isReadonlyArrayEmpty(replaces)
         ? []
@@ -418,9 +429,18 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     items: {
       columns: [
         { title: document.description, kind: "name" },
+        ...(isTimed ? [{ title: document.period, kind: "word" as const }] : []),
+        { title: document.quantity, kind: "number" },
+        { title: document.unitPrice, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(shown(invoice, items, wording), (line) => [linesOf(line, wording), money(line.amount)]),
+      rows: Array.map(lines, ({ amount, period, quantity, unitPrice, what }) => [
+        what,
+        ...(isTimed ? [period] : []),
+        format.number(quantity),
+        unitPrice === null ? "" : money(unitPrice),
+        money(amount),
+      ]),
       total: null,
     },
     sums,
@@ -565,9 +585,22 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     items: {
       columns: [
         { title: document.description, kind: "name" },
+        ...(isInvoice ? [{ title: document.period, kind: "word" as const }] : []),
+        { title: document.quantity, kind: "number" },
+        { title: document.unitPrice, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: [[product, price]],
+      rows: [
+        [
+          product,
+          ...(isInvoice
+            ? [format.period({ start: today, end: CalendarDate.addMonths(today, 1, CalendarDate.dayOfMonth(today)) })]
+            : []),
+          format.number(1),
+          price,
+          price,
+        ],
+      ],
       total: null,
     },
     sums: sumsOf({ currency, subtotal: total, taxes: [], taxInclusive: false, total }, wording),
@@ -799,7 +832,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const wording = yield* accountWording;
   const { format, messages } = wording;
   const { document, statement: own } = messages;
-  const said = own.change(format);
+  const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const period = format.span(span);
   const money = (amount: Amount.Amount) => format.money({ ...closing, amount });
   const written = (amount: Amount.Amount) => (amount === 0 ? "" : money(amount));
@@ -849,7 +882,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
         [format.day(span.from), own.opening, "", "", format.money(opening)],
         ...Array.map(lines, (line) => [
           format.day(line.day),
-          Change.match(line.change, said),
+          wholeLine(wording, naming, line),
           written(debitOf(line)),
           written(creditOf(line)),
           format.money(line.balance),

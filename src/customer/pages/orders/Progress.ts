@@ -3,7 +3,7 @@ import { Array, Equal, HashSet, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Status } from "#components/Show";
+import { Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -116,7 +116,7 @@ export const Progress = <M>(
     }),
   ];
   return h.div.class("as-is").children(
-    isDelayed && h.p.class("notice notice-warn").attr("role", "status").children(own.delayedBy(operator)),
+    isDelayed && Notice(h, "warn", own.delayedBy(operator)).attr("role", "status"),
     order !== null &&
       Stages(
         h,

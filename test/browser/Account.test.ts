@@ -14,7 +14,7 @@ import { StaffReplyInput } from "#domain/Support";
 import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, obstacles, opened, signIn, thereAre, visitor, wide } from "./person.ts";
 import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
@@ -1054,7 +1054,7 @@ layer(services, {
           yield* asked(() => entry.getByRole("heading", { name }).waitFor());
           yield* asked(() => page.waitForURL("**/account/mails?kind=invoice&open=*"));
           // What the mail led to is a link again, and so is what it is about.
-          assert.strictEqual(yield* asked(() => entry.getByRole("link", { name, exact: true }).count()), 1);
+          yield* thereAre(entry.getByRole("link", { name, exact: true }), 1);
           yield* asked(() => entry.locator('.written a[href*="/invoices/"]').first().waitFor());
         });
       const again = entry.getByRole("button", { name: "Erneut senden" });
@@ -1223,7 +1223,7 @@ layer(services, {
       yield* asked(() => next.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(next, "Robin").click());
       yield* asked(() => next.getByRole("link", { name: renamed }).waitFor());
-      assert.strictEqual(yield* asked(() => next.locator(".menu-entry[aria-current]").count()), 1);
+      yield* thereAre(next.locator(".menu-entry[aria-current]"), 1);
       assert.include(yield* asked(() => next.locator(".menu-entry[aria-current]").innerText()), "Robin");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

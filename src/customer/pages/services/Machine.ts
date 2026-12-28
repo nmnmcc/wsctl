@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import { Meter } from "#components/Control";
 import { Copyable } from "#components/Copyable";
 import { Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Breaking, Facts, Moment } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { MachineRead } from "#domain/Machines";
@@ -223,7 +223,7 @@ export const System = <M>(
                   .children(
                     h.div(
                       h.div(reverse === null ? "–" : format.host(reverse)),
-                      h.div.class("small faint").children(address),
+                      h.div.class("small faint").children(Breaking(h, address)),
                     ),
                     names &&
                       h.a

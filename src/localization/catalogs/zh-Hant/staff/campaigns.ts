@@ -17,7 +17,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   recipients: "收件人",
   name: "內部名稱",
   sender: "寄件者",
-  senderHint: "預設寄件者和郵件範本中的寄件者",
+  senderHint: "預設寄件者、本人姓名和郵件範本中的寄件者",
   conditions: "條件",
   sets: {
     title: "常用條件",

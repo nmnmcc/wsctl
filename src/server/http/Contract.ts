@@ -109,7 +109,7 @@ const sentFor = (ast: SchemaAST.AST): SchemaAST.AST =>
 
 /**
  * What the source calls its schemas, by what they look like in JSON. Several
- * texts look alike there, such as an e-mail address and the name of a host if
+ * texts look alike there, such as an email address and the name of a host if
  * nothing is said of their form. Those are texts to a program and no more.
  */
 const names = Effect.gen(function* () {

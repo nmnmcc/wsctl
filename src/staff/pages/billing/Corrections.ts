@@ -168,7 +168,10 @@ export const Corrections = Html.component({
                           })
                           .children(number),
                     },
-                    { name: setup.numbers.document, cell: ({ kind }) => vocabulary.documentKind[kind] },
+                    {
+                      name: setup.numbers.document,
+                      cell: ({ kind }) => h.span.class("words").children(vocabulary.documentKind[kind]),
+                    },
                     {
                       name: titles.Invoice,
                       cell: ({ invoice: { id, number } }) =>

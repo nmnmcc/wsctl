@@ -5,13 +5,14 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { CertificateBadge, DomainBadge, LeadingBadge, ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView, type ServiceEntry } from "#domain/Services";
-import { isLiveDomain } from "#domain/Vocabulary";
+import { isLiveDomain, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -122,8 +123,8 @@ export const Pieces = Html.component({
       Option.getOrNull(Array.get(addons, index));
 
     const until = (day: CalendarDate | null) => day !== null && own.until(format.day(day));
-    const price = ({ cycle, recurring }: Pick<ServiceEntry, "cycle" | "recurring">) =>
-      recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
+    const price = ({ cycle, recurring, status }: Pick<ServiceEntry, "cycle" | "recurring" | "status">) =>
+      isOpenService(status) && recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
 
     const name = (piece: Piece) =>
       Piece.match(piece, {
@@ -140,16 +141,16 @@ export const Pieces = Html.component({
           registration !== null && may("domains")
             ? h.a
                 .attr("href", CustomerRoute.Domain.href({ params: { name: registration.name } }))
-                .children(format.host(registration.name))
-            : domain !== null && format.host(domain),
+                .children(Breaking(h, format.host(registration.name)))
+            : domain !== null && Breaking(h, format.host(domain)),
         Hosting: () => {
           const space = spaceIn(words, texts, service.space);
           const plan = planOf(words, service);
           return space === null ? plan : own.plan(plan, space);
         },
         Certificate: () => seen !== null && seen.certificate._tag === "Shown" && seen.certificate.issuer,
-        Mail: () => (rights.mail ? MailboxCount(h, { props: { id } }) : null),
-        Backups: () => (rights.backups ? LastBackup(h, { props: { id } }) : null),
+        Mail: () => (rights.mail ? MailboxCount(h, { key: keyOf(piece), props: { id } }) : null),
+        Backups: () => (rights.backups ? LastBackup(h, { key: keyOf(piece), props: { id } }) : null),
         Addon: (which) => {
           const addon = addonIn(which);
           return (
@@ -214,12 +215,18 @@ export const Pieces = Html.component({
         Hosting: () => Array.contains(parts, "plan") && link(own.changePlan, hrefOf(service, "plan"), piece),
         Certificate: () =>
           may("services.change") &&
-          LookButton(h, { props: { subject: id, label: own.check, look: "text", success: own.checked } }),
+          LookButton(h, {
+            key: keyOf(piece),
+            props: { subject: id, label: own.check, look: "text", success: own.checked },
+          }),
         Mail: () => link(own.show, hrefOf(service, "mail"), piece),
         Backups: () =>
           rights.backups
             ? link(own.show, hrefOf(service, "backups"), piece)
-            : OpenPanel(h, { props: { entrance: { id }, to: "backups", label: own.open, look: "text" } }),
+            : OpenPanel(h, {
+                key: keyOf(piece),
+                props: { entrance: { id }, to: "backups", label: own.open, look: "text" },
+              }),
         Addon: () => null,
       });
 

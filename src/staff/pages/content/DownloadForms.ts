@@ -8,6 +8,7 @@ import { Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
 import { DownloadInput } from "#domain/Downloads";
@@ -119,12 +120,12 @@ export const DownloadForms = Html.component({
 
       const adding = (categories: ReadonlyArray<CategoryRecord>) =>
         Array.isReadonlyArrayEmpty(categories)
-          ? h.p
-              .class("notice row")
-              .children(
-                articles.noCategories,
-                h.a.attr("href", StaffRoute.Articles.href({ search: { edit: "new" } })).children(sections.add),
-              )
+          ? Notice(
+              h,
+              "info",
+              articles.noCategories,
+              h.a.attr("href", StaffRoute.Articles.href({ search: { edit: "new" } })).children(sections.add),
+            )
           : AddForm(h, {
               props: {
                 subject: null,

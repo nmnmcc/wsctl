@@ -9,7 +9,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Moment, Pager, Status } from "#components/Show";
+import { Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -109,7 +109,7 @@ export const Mailings = Html.component({
             ]),
             Filter(
               h,
-              FilterText({ label: words.messages.common.search, name: "search", value: sought.search }),
+              FilterText({ label: setup.name, name: "search", value: sought.search }),
               FilterChoice({
                 label: texts.customers.mailing.kind,
                 name: "kind",
@@ -187,7 +187,7 @@ export const Mailings = Html.component({
                             ? own.followUps.when[entry.moment._tag](format.count(entry.moment.days))
                             : entry.startsAt === null
                               ? null
-                              : Moment(h, words, entry.startsAt),
+                              : Recent(h, words, entry.startsAt),
                       },
                       {
                         name: own.conditions,

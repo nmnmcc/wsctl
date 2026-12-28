@@ -57,7 +57,7 @@ import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
-import { wordingFor } from "./Wording.ts";
+import { type Wording, wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
@@ -167,12 +167,16 @@ interface Work extends Written {
 }
 
 const senderOf = (
-  message: Message,
-  { senderAddress, senderName }: Delivery,
+  { mail: { message }, subject: { speaker }, template }: Pick<Written, "mail" | "subject" | "template">,
   { companyName, staffSender }: Settings,
+  { mail: { sender } }: Wording["messages"],
 ) => {
+  const { senderAddress, senderName }: Delivery = template.delivery;
   const usual = kinds[purposeOf(message)] === "staff" && staffSender !== "" ? staffSender : companyName;
-  return { name: senderName ?? usual, address: senderAddress };
+  return {
+    name: senderName ?? (speaker === undefined ? usual : sender(speaker, companyName)),
+    address: senderAddress,
+  };
 };
 
 /**
@@ -245,6 +249,7 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whos
   const composed = compose(
     {
       purpose: purposeOf(mail.message),
+      action: subject.action,
       draft,
       facts: whose === "reader" ? facts : concealed(facts),
       reader: reader.name,
@@ -256,7 +261,7 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whos
     settings,
     url,
   );
-  return { ...composed, language, unsubscribe };
+  return { ...composed, language, messages: wording.messages, unsubscribe };
 });
 
 /**
@@ -272,7 +277,11 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { ticket } = subject;
   const { delivery } = template;
   const isCopy = address !== reader.address;
-  const { facts, language, record, rendition, unsubscribe } = yield* written(work, reader, isCopy ? "copy" : "reader");
+  const { facts, language, messages, record, rendition, unsubscribe } = yield* written(
+    work,
+    reader,
+    isCopy ? "copy" : "reader",
+  );
   // What a copy says others read at once.
   if (reader.gatheredFor !== undefined && !isCopy && canWait(message._tag)) {
     const { link } = facts;
@@ -290,7 +299,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const letter = {
     ...rendition,
     ...(yield* namesOf(work, address, isCopy)),
-    from: senderOf(message, delivery, settings),
+    from: senderOf(work, settings, messages),
     to: reader,
     copies,
     recipient: address,

@@ -11,7 +11,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
 import * as Several from "#components/Several";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -147,7 +147,7 @@ export const Blocks = Html.component({
                 {
                   name: own.until,
                   isShort: true,
-                  cell: (row, { until }) => (until === null ? own.always : Moment(row, words, until)),
+                  cell: (row, { until }) => (until === null ? own.always : Recent(row, words, until)),
                 },
                 { name: own.hits, isNumber: true, cell: (_row, { hits }) => format.number(hits) },
               ],
@@ -179,12 +179,13 @@ export const Blocks = Html.component({
                     .attr("href", StaffRoute.Settings.href({ params: { section: "security" } }))
                     .children(titles.Settings),
                 },
-                Loaded(h, words, h.queries.settings, ({ blockStaffAfter, blockStaffFor }) =>
+                Loaded(h, words, h.queries.settings, ({ blockStaffAfter, blockStaffFor, blockStaffWithin }) =>
                   Facts(h, [
                     [
                       said("blockStaffAfter").label,
                       blockStaffAfter === null ? setup.never : format.number(blockStaffAfter),
                     ],
+                    [said("blockStaffWithin").label, blockStaffAfter === null ? null : format.number(blockStaffWithin)],
                     [said("blockStaffFor").label, blockStaffAfter === null ? null : format.number(blockStaffFor)],
                   ]),
                 ),

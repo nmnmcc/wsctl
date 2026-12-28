@@ -77,7 +77,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The credit
 
       // It pays the invoice that João has not paid, and what is left stays as credit.
       yield* asked(() => front.getByLabel("Amount").fill("20"));
-      yield* asked(() => front.getByText("-US$15.40").waitFor());
+      yield* asked(() => front.getByText("−US$15.40").waitFor());
       yield* asked(() => front.locator(".sum-total").getByText("US$4.60").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
@@ -205,7 +205,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The credit
       const tables = main.getByRole("table");
       const cells = (table: number) =>
         asked(() => tables.nth(table).locator("tbody tr").first().locator("th, td").allInnerTexts());
-      assert.deepStrictEqual((yield* cells(0)).slice(1, 5), ["US$1,200.00", "US$120.00", "-US$55.00", "US$1,265.00"]);
+      assert.deepStrictEqual((yield* cells(0)).slice(1, 5), ["US$1,200.00", "US$120.00", "−US$55.00", "US$1,265.00"]);
       assert.include(yield* cells(1), "Manual");
       assert.include(
         yield* asked(() => main.getByRole("link", { name: "Payment, Lena Schmidt" }).getAttribute("href")),

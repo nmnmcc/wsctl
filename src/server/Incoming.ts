@@ -42,6 +42,8 @@ export interface Arrival {
   readonly message: string;
   /** The mail of wsctl that it answers, if it answers one. */
   readonly answers: MailId | null;
+  /** The names of the files that came with it and were not kept. */
+  readonly leftOut: ReadonlyArray<string>;
 }
 
 /** What became of it. */
@@ -200,7 +202,7 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { answers, occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
       where: { id: IncomingMailId.make(id), RAW: (kept) => given(isTheirs(kept)) },
-      columns: { ...entry, answers: true, message: true, filter: true, occasion: true },
+      columns: { ...entry, answers: true, message: true, filter: true, leftOut: true, occasion: true },
       with: ofTicket,
     }),
   );

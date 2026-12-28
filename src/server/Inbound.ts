@@ -190,19 +190,34 @@ const textOf = (html: string) =>
     ({ text = "" }) => text,
   );
 
-/** The files that the operator accepts. The rest of the message is worth reading without the others. */
-const uploadsOf = ({ attachments }: Mail, settings: Settings): ReadonlyArray<Upload> =>
-  pipe(
-    attachments,
-    Array.flatMap(({ content, filename }) =>
-      Predicate.isNull(filename) || Predicate.isString(content)
-        ? []
-        : [{ name: filename, bytes: content instanceof Uint8Array ? content : new Uint8Array(content) }],
-    ),
-    Array.filter(({ bytes, name }) => isAccepted(name, settings) && bytes.length <= Number(largest(settings))),
-    Array.take(maxAttachments),
-    Array.map(({ bytes, name }) => ({ name, content: Stream.succeed(bytes) })),
+/** The files that came with a message. What has no name is part of the text, such as a picture in it. */
+const filesIn = ({ attachments }: Mail) =>
+  Array.flatMap(attachments, ({ content, filename }) =>
+    Predicate.isNull(filename) || Predicate.isString(content)
+      ? []
+      : [{ name: filename, bytes: content instanceof Uint8Array ? content : new Uint8Array(content) }],
   );
+type NamedFile = ReturnType<typeof filesIn>[number];
+
+/** The names of files that nobody gets, for the log. Nobody needs those of any number of them. */
+const namesOf = (files: ReadonlyArray<NamedFile>): ReadonlyArray<string> =>
+  pipe(
+    files,
+    Array.take(50),
+    Array.map(({ name }) => cleanName(name)),
+    Array.filter(String.isNonEmpty),
+  );
+
+/** The files that the operator accepts, and the names of the others. The rest of the message is worth reading without them. */
+const sorted = (files: ReadonlyArray<NamedFile>, settings: Settings) => {
+  const isFine = ({ bytes, name }: NamedFile) =>
+    isAccepted(name, settings) && bytes.length <= Number(largest(settings));
+  const [taken, beyond] = Array.splitAt(Array.filter(files, isFine), maxAttachments);
+  return {
+    uploads: Array.map(taken, ({ bytes, name }): Upload => ({ name, content: Stream.succeed(bytes) })),
+    leftOut: namesOf([...Array.filter(files, (file) => !isFine(file)), ...beyond]),
+  };
+};
 
 /** Where a message was delivered to first, and then to whom it was written. */
 const recipientsOf = (mail: Mail): ReadonlyArray<Email> =>
@@ -249,6 +264,8 @@ const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Op
     subject: inOneLine(mail.subject ?? ""),
     message: plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain,
     answers: yield* Returns.answered(relativesOf(mail)),
+    // Until it is in a ticket, none of them is kept.
+    leftOut: namesOf(filesIn(mail)),
   } satisfies Incoming.Arrival;
 });
 
@@ -626,7 +643,7 @@ const giveBack = Effect.fnUntraced(function* ({ sender, subject }: Incoming.Arri
   yield* Jobs.mail({ _tag: "Addresses", customerId: null, to: [sender] }, { _tag: "MailRefused", subject, reason });
 });
 
-const nothing = { sender: null, senderName: "", recipient: null, subject: "", message: "", answers: null };
+const nothing = { sender: null, senderName: "", recipient: null, subject: "", message: "", answers: null, leftOut: [] };
 
 /** Reads a message and files it, unless it is of no use. The log has it in any case. */
 const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean, origin: Origin | null) {
@@ -692,12 +709,16 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     if (Option.isSome(returned)) return yield* operation(noteReturned(returned.value));
     if (isAutomatic(mail)) return yield* ignore("automatic");
     if (!isWhole) return yield* refuse("too_large");
-    const uploads = uploadsOf(mail, settings);
+    const { leftOut, uploads } = sorted(filesIn(mail), settings);
     const letter = yield* letterOf(mail, arrival, uploads, own);
     return yield* withFiles(
       uploads,
       (files) =>
-        operation(Effect.tap(file(arrival, letter, department, own, files), (verdict) => record(arrival, verdict))),
+        operation(
+          Effect.tap(file(arrival, letter, department, own, files), (verdict) =>
+            record({ ...arrival, leftOut }, verdict),
+          ),
+        ),
       "attachments",
     );
   });

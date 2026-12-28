@@ -13,7 +13,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Breaking, Day, Facts, Moment, Said, Status } from "#components/Show";
+import { Breaking, Day, Facts, Moment, Recent, Said, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { MailConnection } from "#domain/Connections";
@@ -23,6 +23,7 @@ import { consentPath, recordFor, type SenderRecord, serversOf } from "#domain/Ma
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -143,7 +144,7 @@ export const MailAccount = Html.component({
               key: (mail) => mail.id,
               empty: { add: null },
               columns: [
-                { name: logs.when, isShort: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                { name: logs.when, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                 { name: logs.incoming.from, cell: (mail) => Breaking(h, senderNameIn(texts, mail)) },
                 {
                   name: texts.support.tickets.subject,
@@ -185,8 +186,12 @@ export const MailAccount = Html.component({
               key: (mail) => mail.id,
               empty: { add: null },
               columns: [
-                { name: logs.when, isShort: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                { name: logs.when, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                 { name: logs.mails.to, cell: ({ recipient }) => Breaking(h, recipient) },
+                {
+                  name: texts.titles.Customer,
+                  cell: ({ customer }) => (customer === null ? null : CustomerLink(h, words, visit, customer)),
+                },
                 {
                   name: texts.support.tickets.subject,
                   isName: true,
@@ -195,7 +200,15 @@ export const MailAccount = Html.component({
                       .attr("href", StaffRoute.LogEntry.href({ params: { id: mail.id } }))
                       .children(Said(h, mail.subject)),
                 },
-                { name: logs.calls.result, isShort: true, cell: (mail) => MailBadge(h, texts, mail) },
+                {
+                  name: logs.calls.result,
+                  // What the mail server said is in no language of ours.
+                  cell: (mail) =>
+                    h.div.children(
+                      MailBadge(h, texts, mail),
+                      h.div.class("faint small").children(Breaking(h, mail.returned ?? mail.error ?? "")),
+                    ),
+                },
               ],
             }),
           ),

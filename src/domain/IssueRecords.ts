@@ -6,7 +6,7 @@ import { MailState } from "./Campaigns.ts";
 import { CompensationView } from "./Compensations.ts";
 import { IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { FailureEntry } from "./Logs.ts";
+import { FailureEntry, RetriedEntry } from "./Logs.ts";
 import { Disturbance, Measure, NetworkIssueEdit } from "./NetworkIssues.ts";
 import { ServerHealth } from "./Servers.ts";
 import { TicketEntry } from "./Support.ts";
@@ -96,6 +96,8 @@ export const NetworkIssueDetail = Schema.Struct({
   mails: Schema.Record(IssueMailState, Schema.Int),
   /** What failed on the server from its begin to its end, the latest first, for whoever may see the logs. */
   failures: Schema.Array(FailureEntry),
+  /** What does not work on the server yet and is tried again, as long as the issue lasts, for whoever may see the logs. */
+  retried: Schema.Array(RetriedEntry),
   /** What customers with a service on the server asked in that time, the latest first, for whoever may see the tickets. */
   tickets: Schema.Array(IssueTicket),
   /** The credit that was given for it, for whoever may see what customers pay. */

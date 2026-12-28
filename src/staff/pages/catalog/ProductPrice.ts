@@ -161,56 +161,61 @@ export const ProductPrice = Html.component({
                         : paidFor(effect.prices, { currency: row.currency.code, cycle: row.cycle });
                     return h.div.class("stack stack-l").children(
                       fields.sheet(
-                        Table(h, words, {
-                          rows,
-                          key: ({ index }) => `${index}`,
-                          empty: { add: null },
-                          sums:
-                            effect === null
-                              ? []
-                              : [
-                                  {
-                                    label: messages.document.total,
-                                    value: changeOf(words, effect.monthly),
-                                    isTotal: true,
-                                  },
-                                ],
-                          columns: [
-                            {
-                              name: own.cycle,
-                              cell: ({ currency, cycle }) => own.paid(messages.vocabulary.cycle[cycle], currency.code),
-                            },
-                            { name: own.now, isNumber: true, cell: ({ now }) => format.money(now) },
-                            {
-                              name: own.next,
-                              cell: ({ currency, cycle, index }) =>
-                                h.div.class("cell-field").children(
-                                  fields.amount(cellOf(index, wanted(index)), currency, {
-                                    label: own.paid(messages.vocabulary.cycle[cycle], currency.code),
-                                  }),
-                                ),
-                            },
-                            {
-                              name: own.share,
-                              isNumber: true,
-                              cell: ({ index, now }) =>
-                                Number.isNaN(wanted(index)) ? null : format.shareChange(now.amount, wanted(index)),
-                            },
-                            {
-                              name: titles.Services,
-                              isNumber: true,
-                              cell: (row) => format.number(paid(row)?.count ?? 0),
-                            },
-                            {
-                              name: own.difference,
-                              isNumber: true,
-                              cell: (row) => {
-                                const sum = paid(row);
-                                return sum === null ? null : changeOf(words, sum.monthly);
+                        Part(
+                          h,
+                          { title: texts.catalog.products.tabs.ProductPrices },
+                          Table(h, words, {
+                            rows,
+                            key: ({ index }) => `${index}`,
+                            empty: { add: null },
+                            sums:
+                              effect === null
+                                ? []
+                                : [
+                                    {
+                                      label: messages.document.total,
+                                      value: changeOf(words, effect.monthly),
+                                      isTotal: true,
+                                    },
+                                  ],
+                            columns: [
+                              {
+                                name: own.cycle,
+                                cell: ({ currency, cycle }) =>
+                                  own.paid(messages.vocabulary.cycle[cycle], currency.code),
                               },
-                            },
-                          ],
-                        }),
+                              { name: own.now, isNumber: true, cell: ({ now }) => format.money(now) },
+                              {
+                                name: own.next,
+                                cell: ({ currency, cycle, index }) =>
+                                  h.div.class("cell-field").children(
+                                    fields.amount(cellOf(index, wanted(index)), currency, {
+                                      label: own.paid(messages.vocabulary.cycle[cycle], currency.code),
+                                    }),
+                                  ),
+                              },
+                              {
+                                name: own.share,
+                                isNumber: true,
+                                cell: ({ index, now }) =>
+                                  Number.isNaN(wanted(index)) ? null : format.shareChange(now.amount, wanted(index)),
+                              },
+                              {
+                                name: titles.Services,
+                                isNumber: true,
+                                cell: (row) => format.number(paid(row)?.count ?? 0),
+                              },
+                              {
+                                name: own.difference,
+                                isNumber: true,
+                                cell: (row) => {
+                                  const sum = paid(row);
+                                  return sum === null ? null : changeOf(words, sum.monthly);
+                                },
+                              },
+                            ],
+                          }),
+                        ),
                         fields.group(
                           "terms",
                           { label: own.timing },
@@ -221,9 +226,10 @@ export const ProductPrice = Html.component({
                               options: Array.map(PriceReach.literals, (value) => ({ value, label: own.reach[value] })),
                             }),
                           ),
-                          ...rest.spares,
+                          rest.sparesUnlisted,
+                          rest.sparesPromoted,
+                          rest.notice,
                         ),
-                        rest.notice,
                         fields.submit(edited === null ? own.plan : messages.common.save),
                       ),
                       effect !== null &&

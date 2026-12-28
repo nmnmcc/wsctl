@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Day, Status } from "#components/Show";
+import { Breaking, Day, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { RegistrarFunds } from "#domain/Funds";
@@ -73,7 +73,7 @@ export const FundsParts = <M>(
             {
               name: titles.Domain,
               cell: ({ id, name: domain }) =>
-                h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(domain),
+                h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(Breaking(h, domain)),
             },
             { name: own.expiresOn, cell: ({ expiresOn }) => Day(h, words, expiresOn) },
             { name: own.autoRenew, cell: ({ autoRenew }) => (autoRenew ? common.yes : common.no) },

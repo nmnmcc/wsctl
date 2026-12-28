@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { PlannedTransfer } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
@@ -51,10 +52,14 @@ export const TransferCode = <M>(
     h,
     { title: words.messages.vocabulary.domainKind.transfer },
     failure !== null &&
-      h.div.class("notice notice-bad").children(
-        h.p.children(h.strong(own.failed)),
-        // The registrar wrote it, in whichever language it has.
-        failure !== "" && h.p(failure),
+      Notice(
+        h,
+        "bad",
+        h.div(
+          h.p.children(h.strong(own.failed)),
+          // The registrar wrote it, in whichever language it has.
+          failure !== "" && h.p(failure),
+        ),
       ),
     CodeForm(h, {
       props: { subject: id, initial: { authCode: null }, success: own.codeSaved },

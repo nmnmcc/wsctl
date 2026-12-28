@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { HistoryEntry } from "#domain/History";
@@ -65,7 +65,7 @@ export const Versions = Html.component({
           key: ({ id: version }) => version,
           empty: { add: null },
           columns: [
-            { name: own.versions.time, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+            { name: own.versions.time, cell: ({ createdAt }) => Recent(h, words, createdAt) },
             {
               name: own.versions.change,
               cell: ({ change }) => {

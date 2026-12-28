@@ -1,4 +1,4 @@
-/** What the rules that wait in the draft would do to the invoices that are unpaid, beside what is done by those that hold. */
+/** What other rules would do to the invoices that are unpaid, beside what is done by those that hold. */
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
@@ -6,6 +6,7 @@ import { InvoiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { FlowStep } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { VersionInAddress } from "./SettingsVersions.ts";
 
 /** An invoice whose services would be suspended on another day. */
 export const MovedSuspension = Schema.Struct({
@@ -14,7 +15,7 @@ export const MovedSuspension = Schema.Struct({
   services: Schema.Array(ServiceName),
   /** The day by the rules that hold, or `null` if nothing is suspended. */
   now: Schema.NullOr(CalendarDate),
-  /** The day once the draft is published. */
+  /** The day by the other rules: those of the draft, or of the version that was asked for. */
   drafted: Schema.NullOr(CalendarDate),
 });
 export type MovedSuspension = typeof MovedSuspension.Type;
@@ -22,6 +23,8 @@ export type MovedSuspension = typeof MovedSuspension.Type;
 export const MovedSuspensionFilter = Schema.Struct({
   /** Begins after this invoice, of which the list goes back to the oldest. */
   before: Schema.optionalKey(InvoiceId),
+  /** By the rules of this version, as if they held again, instead of those of the draft. */
+  version: Schema.optionalKey(VersionInAddress),
 });
 export type MovedSuspensionFilter = typeof MovedSuspensionFilter.Type;
 

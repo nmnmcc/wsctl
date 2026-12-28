@@ -14,6 +14,7 @@ export const PursuitStep = Schema.Literals([
   "notice",
   "late_fee",
   "suspension",
+  "deletion_notice",
   "termination",
   "cancellation",
   "expiry",
@@ -39,6 +40,7 @@ export type FlowRules = Pick<
   Settings,
   | "chargeAgain"
   | "chargeDaysBefore"
+  | "deletionNoticeBefore"
   | "domainsDueBefore"
   | "invoiceDaysBefore"
   | "lateFee"
@@ -64,6 +66,28 @@ const at = (step: FlowStep, ...days: ReadonlyArray<number | null>): ReadonlyArra
 
 const lateAt = (step: FlowStep, days: number | null) => at(step, days === null ? null : lateOn(days));
 
+/**
+ * So many days after something was due it is deleted. It is suspended before, its customer hears of the day on the next
+ * morning at the earliest, and knows of it as long as the operator says.
+ */
+const deletedAfter = ({
+  deletionNoticeBefore,
+  suspendAfter,
+  terminateAfter,
+}: Pick<Settings, "deletionNoticeBefore" | "suspendAfter" | "terminateAfter">): number | null =>
+  terminateAfter === null
+    ? null
+    : Math.max(
+        lateOn(terminateAfter),
+        deletionNoticeBefore === null ? 0 : lateOn(suspendAfter ?? 0) + 1 + deletionNoticeBefore,
+      );
+
+/** So many days after something was due its deletion is announced. */
+export const announcedAfter = (rules: Parameters<typeof deletedAfter>[0]): number | null => {
+  const day = deletedAfter(rules);
+  return day === null || rules.deletionNoticeBefore === null ? null : day - rules.deletionNoticeBefore;
+};
+
 /** What happens to a renewal that nobody pays, by the days around the one on which it is due. */
 export const flowOf = (rules: FlowRules, what: Renewed): ReadonlyArray<FlowDay> => {
   const days = [
@@ -75,7 +99,11 @@ export const flowOf = (rules: FlowRules, what: Renewed): ReadonlyArray<FlowDay> 
     // A domain is not suspended. It ends some days after it should have been paid.
     ...(what === "domains"
       ? at("expiry", rules.domainsDueBefore)
-      : [...lateAt("suspension", rules.suspendAfter), ...lateAt("termination", rules.terminateAfter)]),
+      : [
+          ...lateAt("suspension", rules.suspendAfter),
+          ...at("deletion_notice", announcedAfter(rules)),
+          ...at("termination", deletedAfter(rules)),
+        ]),
   ];
   return Array.sortWith(days, Struct.get("day"), Order.Number);
 };

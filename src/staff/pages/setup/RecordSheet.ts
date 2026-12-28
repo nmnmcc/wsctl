@@ -7,11 +7,11 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button, IconButton } from "#components/Button";
-import { BareSelect, Note } from "#components/Control";
+import { BareSelect, Note, TextField } from "#components/Control";
 import { Sorting } from "#components/Sorting";
 import { Words } from "#components/Words";
 import { Language } from "#domain/Language";
-import { NamedValue, putTogether, Section, takenApart } from "#domain/MailText";
+import { buttonIn, NamedValue, putTogether, Section, takenApart } from "#domain/MailText";
 import { Draft } from "#domain/Message";
 import { Variable } from "#domain/Templates";
 
@@ -27,6 +27,7 @@ const Part = Schema.TaggedUnion({
   Values: { id: Schema.Int, rows: Schema.Array(Row) },
   Text: { id: Schema.Int, text: Schema.String },
   Link: { id: Schema.Int },
+  Button: { id: Schema.Int, label: Schema.String, address: Schema.String },
 });
 type Part = typeof Part.Type;
 
@@ -47,6 +48,7 @@ const Message = UiSchema.TaggedEnum({
   SubjectWritten: { text: Schema.String },
   TitleWritten: { text: Schema.String },
   TextWritten: { part: Schema.Int, text: Schema.String },
+  ButtonWritten: { part: Schema.Int, field: Schema.Literals(["address", "label"]), text: Schema.String },
   ValueWritten: { part: Schema.Int, row: Schema.Int, field: Filled, text: Schema.String },
   /** Whether a value is there at all times, or only if there is something to say. */
   Shown: { part: Schema.Int, row: Schema.Int, isAlways: Schema.Boolean },
@@ -55,7 +57,7 @@ const Message = UiSchema.TaggedEnum({
   RowAdded: { part: Schema.Int },
   RowRemoved: { part: Schema.Int, row: Schema.Int },
   /** Above all others, such as a greeting, or below them. */
-  Added: { kind: Schema.Literals(["Values", "Text", "Link"]), isAbove: Schema.Boolean },
+  Added: { kind: Schema.Literals(["Values", "Text", "Link", "Button"]), isAbove: Schema.Boolean },
   Removed: { part: Schema.Int },
 });
 
@@ -75,6 +77,7 @@ const begin = (text: string): Model => {
       ],
       Text: ({ text: said }): readonly [number, Part] => [id + 1, Part.cases.Text.make({ id, text: said })],
       Link: (): readonly [number, Part] => [id + 1, Part.cases.Link.make({ id })],
+      Button: (own): readonly [number, Part] => [id + 1, Part.cases.Button.make({ ...own, id })],
     }),
   );
   return { title, parts, next };
@@ -104,10 +107,13 @@ const saidIn = (value: string): string | null =>
 /** What it is called on the page, in the language of the reader. */
 const Label = Schema.Literals([
   "addValue",
+  "address",
   "always",
   "button",
+  "buttonText",
   "ifGiven",
   "insert",
+  "ownButton",
   "shown",
   "subject",
   "text",
@@ -162,6 +168,8 @@ export const RecordSheet = Html.component({
       SubjectWritten: ({ text }) => tell($.model, text),
       TitleWritten: ({ text }) => tell({ ...$.model, title: text }),
       TextWritten: ({ part: id, text }) => change(id, (part) => (part._tag === "Text" ? { ...part, text } : part)),
+      ButtonWritten: ({ field, part: id, text }) =>
+        change(id, (part) => (part._tag === "Button" ? { ...part, [field]: text } : part)),
       ValueWritten: ({ field, part, row, text }) => inRow(part, row, (each) => ({ ...each, [field]: text })),
       Shown: ({ isAlways, part, row }) =>
         inRow(part, row, (each) => ({ ...each, needs: isAlways ? null : (each.needs ?? saidIn(each.value)) })),
@@ -185,6 +193,7 @@ export const RecordSheet = Html.component({
           Values: () => Part.cases.Values.make({ id: next, rows: [{ ...blank, id: next + 1 }] }),
           Text: () => Part.cases.Text.make({ id: next, text: "" }),
           Link: () => Part.cases.Link.make({ id: next }),
+          Button: () => Part.cases.Button.make({ id: next, label: "", address: "" }),
         }[kind]();
         // The way on stays the last.
         const isBefore = kind !== "Link" && parts.at(-1)?._tag === "Link";
@@ -321,9 +330,52 @@ export const RecordSheet = Html.component({
             h.div.class("row-apart").children(h.h2(own.button), removal(part)),
             h.p.attr("lang", language).children(button),
           ),
+      Button: (part) => {
+        const id = `${paths.body}-${part.id}`;
+        const written = (field: "address" | "label") => (text: string) =>
+          Message.ButtonWritten({ part: part.id, field, text });
+        const isBegun = !isBlank(part.label) || !isBlank(part.address);
+        const { Misshapen, Missing } = common.problem(words.format);
+        const missing = Missing({ _tag: "Missing" });
+        return h.section.class("stack").children(
+          h.div.class("row-apart").children(h.h2(own.ownButton), removal(part)),
+          h.div.class("columns").children(
+            TextField(h, words, {
+              id: `${id}-label`,
+              name: `${id}-label`,
+              label: own.buttonText,
+              value: part.label,
+              isRequired: true,
+              problem: isBegun && isBlank(part.label) ? missing : undefined,
+              onUpdate: written("label"),
+            }),
+            TextField(h, words, {
+              id: `${id}-address`,
+              name: `${id}-address`,
+              type: "url",
+              label: own.address,
+              value: part.address,
+              isRequired: true,
+              problem: !isBegun
+                ? undefined
+                : isBlank(part.address)
+                  ? missing
+                  : Option.isNone(buttonIn(`[-](${String.trim(part.address)})`))
+                    ? Misshapen({ _tag: "Misshapen", shape: "web_address" })
+                    : undefined,
+              onUpdate: written("address"),
+            }),
+          ),
+        );
+      },
     });
     /** What a part is called where it is put into another place. */
-    const nameOf = Part.match({ Values: () => own.values, Text: () => own.text, Link: () => own.button });
+    const nameOf = Part.match({
+      Values: () => own.values,
+      Text: () => own.text,
+      Link: () => own.button,
+      Button: () => own.ownButton,
+    });
 
     return h.div.class("form").children(
       h.section.class("stack").children(
@@ -394,6 +446,12 @@ export const RecordSheet = Html.component({
                 look: "text",
                 onPress: Message.Added({ kind: "Link", isAbove: false }),
               }),
+            Button(h, {
+              label: own.ownButton,
+              icon: "add",
+              look: "text",
+              onPress: Message.Added({ kind: "Button", isAbove: false }),
+            }),
           ),
         ),
       problems.body !== null && Note(h, { id: paths.body, problem: problems.body }),

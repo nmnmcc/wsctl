@@ -1,5 +1,5 @@
 /** The way that the mails of wsctl take, whether they get away on it, and the switch that stops them all. */
-import { and, gt, isNotNull } from "drizzle-orm";
+import { and, gt, gte, isNotNull } from "drizzle-orm";
 import { DateTime, Effect, Struct } from "effect";
 
 import { MailWay } from "#domain/MailAccounts";
@@ -47,7 +47,8 @@ export const state = Effect.gen(function* () {
   // With time, what did not get away is too long ago to tell of.
   yield* beyond;
   const { read } = yield* Database;
-  const { settings } = yield* Office;
+  const { now, settings } = yield* Office;
+  const midnight = DateTime.toUtc(DateTime.startOf(DateTime.setZone(now, settings.timeZone), "day"));
   const last = yield* read.query.emailLogs.findFirst({
     where: { sentAt: { isNotNull: true } },
     columns: { sentAt: true },
@@ -57,7 +58,9 @@ export const state = Effect.gen(function* () {
     way: yield* way,
     on: settings.sendMails,
     sentAt: last?.sentAt ?? null,
+    today: yield* read.$count(emailLogs, gte(emailLogs.sentAt, midnight)),
     failed: yield* failed,
+    returned: yield* returned,
   } satisfies MailSending;
 }).pipe(Effect.withSpan("MailSending.state"));
 

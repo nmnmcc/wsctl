@@ -171,7 +171,7 @@ export const DailyTask = Html.component({
 
       const history = () =>
         Loaded(h, words, h.queries.history, ({ entries, weeks }) =>
-          h.div.class("stack").children(
+          h.div.class("as-is").children(
             Array.some(weeks, ({ done }) => done > 0) &&
               Columns(
                 h,
@@ -216,7 +216,9 @@ export const DailyTask = Html.component({
           ),
         );
 
+      /** Of a task that is off by a setting of its own there is nothing more to say. */
       const rule = ({ condition, limit }: Planned) =>
+        (condition !== null || isLimited(task) || isSwitchable(task)) &&
         Part(
           h,
           { title: own.rule },

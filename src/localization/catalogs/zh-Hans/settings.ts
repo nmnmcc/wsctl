@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "公司",
+    company: "公司资料",
     look: "外观",
     pages: "页面与菜单",
     web: "搜索、统计与脚本",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "公告的最后一天" },
     pageFooter: { label: "每页下方的文字" },
     indexed: { label: "搜索引擎收录" },
-    statistics: { label: "访问统计" },
+    statistics: { label: "统计服务" },
     statisticsAsks: { label: "先征得访客同意" },
     statisticsOrders: { label: "发送已付款的订单", help: "订单编号、金额和产品，不含姓名" },
     ownScripts: { label: "第三方脚本" },
@@ -136,8 +136,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "暂停未付费的服务" },
     unsuspendWhenPaid: { label: "付款后恢复服务" },
+    paymentWaitDays: { label: "付款处理中的最长等待时间" },
     sparesUnreached: { label: "跳过未收到最近一封账单邮件的客户", help: "送达前不暂停也不删除" },
     terminateAfter: { label: "删除未付费的服务", help: "连同全部数据" },
+    deletionNoticeBefore: { label: "预告未付费服务的删除", help: "删除前的天数" },
     cancelOrdersAfter: { label: "取消未付款的订单" },
     remindLastDay: { label: "提醒服务的最后一天" },
     restAfter: { label: "将客户标记为未使用", help: "距上次登录的天数" },
@@ -199,7 +201,7 @@ export const settings: Messages["settings"] = {
       help: "员工在账单和报价单上手写条目的默认值",
     },
 
-    registration: { label: "注册" },
+    registration: { label: "创建账户" },
     verifyEmail: { label: "下单须验证电子邮箱" },
     requiredFields: { label: "必填项目" },
     lockedFields: { label: "仅员工可更改的项目" },
@@ -218,6 +220,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "电话 PIN 码" },
     staffReset: { label: "员工通过邮件重设密码" },
     blockStaffAfter: { label: "员工登录失败次数上限" },
+    blockStaffWithin: { label: "失败次数的计算时段（分钟）" },
     blockStaffFor: { label: "暂停时长（分钟）" },
     staffNetworks: { label: "员工可访问的网络", help: "每行一个；留空则不限" },
     staffIdleMinutes: { label: "员工无操作后退出登录（分钟）" },
@@ -321,7 +324,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商业登记号" },
     invoiceContact: { label: "账单联系人" },
     invoicePhone: { label: "账单联系电话" },
-    bankAccount: { label: "银行账户", help: "留空则为银行转账所用账户" },
+    bankAccount: { label: "IBAN 或账号", help: "留空则为银行转账所用账户" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "账户持有人", help: "留空则为公司名称" },
     untaxedCategory: { label: "无税明细的类别" },

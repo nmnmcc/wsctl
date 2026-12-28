@@ -11,7 +11,6 @@ export const domains: CustomerTexts["domains"] = {
     term: "期限",
     withFee: (fee) => `含過期費用 ${fee}`,
   },
-  pageOf: (part, domain) => `${part}：${domain}`,
   parts: {
     overview: "概覽",
     dns: "DNS",

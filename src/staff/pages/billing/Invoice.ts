@@ -9,7 +9,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Head, Part } from "#components/Record";
-import { Day, Facts, Status } from "#components/Show";
+import { Day, Facts, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { offering, told } from "#components/Toasts";
@@ -360,9 +360,11 @@ export const Invoice = Html.component({
                   ...head,
                   notices: [
                     Sticking(h, customer.id),
-                    isWaiting && h.p.class("notice notice-warn").attr("role", "status").children(own.waiting),
+                    isWaiting && Notice(h, "warn", own.waiting).attr("role", "status"),
                     hold !== null &&
-                      h.p.class("notice").children(
+                      Notice(
+                        h,
+                        "info",
                         Hold.match(hold, {
                           Payment: () => own.awaitHint,
                           Transfer: ({ until }) => own.transferHint(format.day(until)),
