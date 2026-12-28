@@ -11,7 +11,7 @@ import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, obstacles, opened, visitor } from "./person.ts";
+import { asked, browsers, obstacles, opened, ready, visitor } from "./person.ts";
 
 /** All scripts but the one that stands in for them. */
 const scripts = /\/assets\/(?!Early-)[^/]*\.js$/;
@@ -60,11 +60,30 @@ const signedIn = Effect.fnUntraced(function* (context: BrowserContext, address: 
   return page;
 });
 
+/**
+ * Lets the page be taken over, and keeps back that it is until it is let through. In between lies only what the browser
+ * computes, which is a moment on a fast machine and seconds on a slow one.
+ */
+const taken = Effect.fnUntraced(function* (page: Page, release: () => void) {
+  yield* asked(() =>
+    page.evaluate(() => {
+      window.addEventListener(
+        "wsctl:ready",
+        (event) => {
+          event.stopImmediatePropagation();
+          document.documentElement.setAttribute("data-taken", "");
+        },
+        { capture: true, once: true },
+      );
+    }),
+  );
+  release();
+  yield* asked(() => page.locator("html[data-taken]").waitFor());
+  return { finish: asked(() => page.evaluate(() => document.dispatchEvent(new Event("wsctl:ready")))) };
+});
+
 const notice = "Page loading, action queued";
 const stuck = "JavaScript missing or turned off";
-
-/** The page is taken over once what it tells before that is gone. */
-const ready = (page: Page) => asked(() => page.locator("#early").waitFor({ state: "detached" }));
 
 layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
   timeout: "2 minutes",
@@ -256,6 +275,31 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       finish();
       yield* ready(page);
       yield* asked(() => page.getByRole("link", { name: "Dienst kündigen", exact: true }).waitFor({ timeout: 5000 }));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect.each([
+    { when: "before any script has come", isOpen: false, times: 1 },
+    { when: "while the page is taken over", isOpen: true, times: 1 },
+    // Whoever presses it again has the browser close the form by itself.
+    { when: "twice while the page is taken over", isOpen: true, times: 2 },
+  ])("closes a form in front of a page for which Escape is pressed $when", ({ isOpen, times }) =>
+    Effect.gen(function* () {
+      const context = yield* coming();
+      yield* signedIn(context, "/admin/login", staffEmail);
+      const { page, release } = yield* openingIn(context, `${path}/admin/calendar?edit=new`);
+      yield* asked(() => page.locator("dialog[data-open]").waitFor());
+      const { finish } = isOpen ? yield* taken(page, release) : { finish: Effect.sync(release) };
+      assert.strictEqual(yield* asked(() => page.locator("dialog:modal").count()), isOpen ? 1 : 0);
+      yield* Effect.replicateEffect(
+        asked(() => page.keyboard.press("Escape")),
+        times,
+      );
+      yield* asked(() => page.locator("#early").getByText(notice).waitFor());
+      yield* finish;
+      yield* asked(() => page.waitForURL(`**${path}/admin/calendar`));
+      yield* ready(page);
+      assert.strictEqual(yield* asked(() => page.locator("dialog:modal").count()), 0);
     }).pipe(Effect.scoped),
   );
 
