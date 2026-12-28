@@ -42,7 +42,7 @@ import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 import { worth } from "./Worths.ts";
 
-const { allocations, currencies, customerGroups, customers, invoiceItems, invoices, transactions } = tables;
+const { allocations, currencies, customers, invoiceItems, invoices, transactions } = tables;
 
 const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
   sql`(${payable} - ${paid} - ${credit})`;
@@ -145,14 +145,12 @@ export const lines = (place: SQL<string>) =>
         ...Struct.pick(invoices, ["total", "payable", "paid", "credit"]),
         customerId: customers.id,
         name: customers.name,
-        group: { name: customerGroups.name, hue: customerGroups.hue },
         money: { code: currencies.code, decimals: currencies.decimals },
         place,
       })
       .from(invoices)
       .innerJoin(customers, eq(customers.id, invoices.customerId))
-      .innerJoin(currencies, eq(currencies.code, customers.currency))
-      .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId)),
+      .innerJoin(currencies, eq(currencies.code, customers.currency)),
   );
 type Line = Omit<Effect.Success<Effect.Success<ReturnType<typeof lines>>>[number], "place">;
 
@@ -166,8 +164,8 @@ export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) 
     columns: { ...ofPurchase.columns, invoiceId: true, standing: true },
     where: { invoiceId: { in: ids } },
   });
-  return Array.map(found, ({ customerId, group, money, name, ...invoice }): StaffInvoiceEntry => ({
-    ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
+  return Array.map(found, ({ customerId, money, name, ...invoice }): StaffInvoiceEntry => ({
+    ...entryOf({ ...invoice, customer: { id: customerId, name, money } }),
     about: purchasesBilled(
       customerId,
       Array.filter(items, ({ invoiceId }) => invoiceId === invoice.id),

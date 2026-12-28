@@ -1248,7 +1248,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     placedAt: order.createdAt,
     promotion,
     label,
-    customer: Struct.pick(customer, ["id", "name", "group"]),
+    customer: Struct.pick(customer, ["id", "name"]),
     email: customer.email,
     language: customer.language,
     gateway: invoice?.gateway ?? null,

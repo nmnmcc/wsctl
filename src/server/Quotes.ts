@@ -638,7 +638,7 @@ const sideOf = <Owner extends { readonly money: Currency }>({
 
 const recipientOf = (side: Side<typeof CustomerName.Type>): StaffQuoteEntry["recipient"] =>
   side._tag === "Customer"
-    ? { _tag: side._tag, ...Struct.pick(side.customer, ["id", "name", "group"]) }
+    ? { _tag: side._tag, ...Struct.pick(side.customer, ["id", "name"]) }
     : { _tag: side._tag, prospect: side.prospect };
 
 const dayOf = (moment: DateTime.Utc | null, { timeZone }: Pick<Settings, "timeZone">) =>

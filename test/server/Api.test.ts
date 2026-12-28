@@ -491,7 +491,6 @@ const password = Redacted.make("correct horse battery");
 
 const resellers = {
   name: "Resellers",
-  hue: null,
   discount: 0,
   overdueExempt: false,
   separateInvoices: false,

@@ -9,21 +9,25 @@ import type { CustomerView } from "#domain/Accounts";
 import { daysUntil } from "#domain/CalendarDate";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-/** The state of the account, and what is owed. */
+import { GroupTag } from "../../Links.ts";
+
+/** The state of the account, what is owed, and what group they are in. */
 export const Marks = <M>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
-  { money, status }: Pick<typeof CustomerView.Type, "money" | "status">,
+  { group, money, status }: Pick<typeof CustomerView.Type, "group" | "money" | "status">,
 ) => {
-  if (money === undefined) return CustomerBadge(h, words, status);
-  const { overdueSince: since, unpaid } = money;
   const { format, today } = words;
+  const since = money?.overdueSince ?? null;
   return h.span
     .class("row")
     .children(
       CustomerBadge(h, words, status),
       since !== null && Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(since, today)))),
-      unpaid.amount > 0 && Status(h, since === null ? "warn" : "bad", texts.customers.marks.owed(format.money(unpaid))),
+      money !== undefined &&
+        money.unpaid.amount > 0 &&
+        Status(h, since === null ? "warn" : "bad", texts.customers.marks.owed(format.money(money.unpaid))),
+      group !== null && GroupTag(h, group),
     );
 };
 

@@ -39,27 +39,19 @@ export const pageOf = Matter.match({
 const link = <M>(h: Html.H<M>, isOpen: boolean, href: string, name: string) =>
   isOpen ? h.a.attr("href", href).children(Stated(h, name)) : Stated(h, name);
 
-/** The name of a group of customers, with its colour. */
-export const GroupTag = <M>(h: Html.H<M>, { hue, name }: typeof GroupName.Type) => Tag(h, hue, name);
+/** The name of a group of customers. */
+export const GroupTag = <M>(h: Html.H<M>, { name }: typeof GroupName.Type) => Tag(h, null, name);
 
-/**
- * A customer, with the group if it has a colour to be recognised by. Only an erased account has no name, and there is
- * nothing to see of it.
- */
+/** A customer. Only an erased account has no name, and there is nothing to see of it. */
 export const CustomerLink = <M>(
   h: Html.H<M>,
   words: Wording,
   { sees }: Reader,
-  { group, id, name }: typeof CustomerName.Type,
+  { id, name }: typeof CustomerName.Type,
 ) =>
   name === ""
     ? h.span.class("faint").children(words.messages.common.erased)
-    : h.span
-        .class("row")
-        .children(
-          link(h, sees("Customer"), StaffRoute.Customer.href({ params: { id } }), name),
-          group !== null && group.hue !== null && h.small(GroupTag(h, group)),
-        );
+    : link(h, sees("Customer"), StaffRoute.Customer.href({ params: { id } }), name);
 
 /** Someone who signs in on the side of customers. */
 export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof UserName.Type) =>

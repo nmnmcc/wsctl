@@ -589,18 +589,16 @@ export const present = Effect.gen(function* () {
     .with(here)
     .select({
       customer: { id: customers.id, name: customers.name },
-      group: { name: customerGroups.name, hue: customerGroups.hue },
       seenAt: sql`${here.seenAt}`.mapWith(sessions.seenAt),
       count: sql`count(*) over ()`.mapWith(globalThis.Number),
     })
     .from(here)
     .innerJoin(customers, eq(customers.id, here.id))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .orderBy(desc(here.seenAt))
     .limit(size);
   return {
     count: Option.match(Array.head(found), { onNone: () => 0, onSome: Struct.get("count") }),
-    latest: Array.map(found, ({ customer, group, seenAt }) => ({ customer: { ...customer, group }, seenAt })),
+    latest: Array.map(found, Struct.pick(["customer", "seenAt"])),
   } satisfies OnlineCustomers;
 }).pipe(Effect.withSpan("Accounts.present"));
 
@@ -791,7 +789,7 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
       company: customers.company,
       email: customers.email,
       address: customers.address,
-      group: { name: customerGroups.name, hue: customerGroups.hue },
+      group: { name: customerGroups.name },
       status: customers.status,
       createdAt: customers.createdAt,
       lastLoginAt: customers.lastLoginAt,
@@ -897,7 +895,12 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   );
 });
 
-export const groups = Database.use(({ read }) => read.query.customerGroups.findMany({ orderBy: { name: "asc" } }));
+export const groups = Database.use(({ read }) =>
+  read.query.customerGroups.findMany({
+    extras: { customers: ({ id }) => read.$count(customers, eq(customers.groupId, id)) },
+    orderBy: { name: "asc" },
+  }),
+);
 
 const groupSaved = (name: string) => audit({ _tag: "RecordSaved", record: "customerGroup", name });
 

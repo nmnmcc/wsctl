@@ -2418,9 +2418,9 @@ are.
 - **One invoice per service and domain**: each is renewed with an invoice of its own. Otherwise everything that is to be
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
 - **Invoice lines not grouped**, as below.
-- **Colour**, by which staff recognise its customers in lists and tickets.
 
-All but the discount and the colour can also be agreed with one customer alone.
+All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
+where the page of something else says whose it is.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
 **Group similar lines** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.

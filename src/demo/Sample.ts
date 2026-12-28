@@ -1673,7 +1673,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const groupId = yield* accounts.addGroup({
     payload: yield* given(GroupInput, {
       name: "Agencies",
-      hue: "teal",
       discount: 10_000,
       overdueExempt: true,
       separateInvoices: false,

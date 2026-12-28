@@ -120,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
 
       const staff = yield* inquiry(Services.staffView(service.id));
       yield* Schema.decodeEffect(Schema.toType(StaffServiceView), exact)(staff);
-      World.isWith(staff, { notes: "Late before", hasPassword: true, customer: { id, name: "Ada", group: null } });
+      World.isWith(staff, { notes: "Late before", hasPassword: true, customer: { id, name: "Ada" } });
     }),
   );
 

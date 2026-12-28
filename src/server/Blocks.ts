@@ -32,7 +32,7 @@ import * as Limits from "./Limits.ts";
 import { asked, audit, first, known, Office, office } from "./Operation.ts";
 import { Tallies } from "./Tallies.ts";
 
-const { activities, admins, blockDays, blocks, customerGroups, customers, trustedNetworks } = tables;
+const { activities, admins, blockDays, blocks, customers, trustedNetworks } = tables;
 
 type Stored = typeof blocks.$inferSelect;
 
@@ -273,13 +273,11 @@ export const signedInFrom = Effect.fn("Blocks.signedInFrom")(function* (network:
     .select({
       id: customers.id,
       name: customers.name,
-      group: { name: customerGroups.name, hue: customerGroups.hue },
       ip: latest.ip,
       at: latest.at,
     })
     .from(latest)
     .innerJoin(customers, eq(customers.ownerId, latest.userId))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .orderBy(desc(latest.at))
     .limit(mostNamed);
   return Array.map(found, ({ at, ip, ...customer }): SignedInFrom => ({ customer, ip, at }));

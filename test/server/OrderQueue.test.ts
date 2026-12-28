@@ -434,7 +434,7 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
       assert.deepStrictEqual(yield* found({ search: "2001:db8:1:2:ffff::1" }), [other.order.id]);
       assert.lengthOf(yield* found({ search: "2001:db8:1:2::/64" }), 4);
       assert.deepStrictEqual(Array.map(sameAddress.customers, Struct.get("id")), [eve]);
-      World.isWith(sameAddress.orders[0], { customer: { id: bob.id, name: "bob", group: null } });
+      World.isWith(sameAddress.orders[0], { customer: { id: bob.id, name: "bob" } });
     }),
   );
 

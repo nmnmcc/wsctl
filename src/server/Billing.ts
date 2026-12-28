@@ -104,7 +104,7 @@ export const ofEntry = {
 } as const;
 
 type Listed = Pick<Ledger.Invoice, keyof (typeof ofEntry)["columns"]> & {
-  readonly customer: Pick<StaffInvoiceEntry["customer"], "group" | "id" | "name"> & {
+  readonly customer: StaffInvoiceEntry["customer"] & {
     readonly money: StaffInvoiceEntry["total"]["currency"];
   };
 };

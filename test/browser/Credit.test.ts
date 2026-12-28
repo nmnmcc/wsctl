@@ -48,7 +48,7 @@ const holdings = Effect.sync(() => {
         source: {
           _tag: "Payment",
           id: TransactionId.make("01998d5e-7a00-7000-8000-000000000001"),
-          customer: { id: CustomerId.make("01998d5e-7a00-7000-8000-000000000002"), name: "Lena Schmidt", group: null },
+          customer: { id: CustomerId.make("01998d5e-7a00-7000-8000-000000000002"), name: "Lena Schmidt" },
         },
       },
       { gateway: stripe, ...money, kind: "held", reference: "du_1", source: null },

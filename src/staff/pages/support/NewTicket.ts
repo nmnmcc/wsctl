@@ -339,7 +339,7 @@ export const NewTicket = Html.component({
                               TicketCustomer(h, {
                                 key: found.id,
                                 props: {
-                                  customer: Struct.pick(found, ["id", "name", "group"]),
+                                  customer: Struct.pick(found, ["id", "name"]),
                                   contact: Option.getOrNull(Option.map(caller, contactName)),
                                   email: Option.match(caller, {
                                     onNone: () => found.email,

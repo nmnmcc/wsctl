@@ -351,10 +351,7 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
       ({ customer, ...order }) =>
         [
           order.id,
-          // Each order has a line, for which the group of its customer would be too long.
-          h.span
-            .class("row")
-            .children(OrderLink(h, visit, order), CustomerLink(h, words, visit, { ...customer, group: null })),
+          h.span.class("row").children(OrderLink(h, visit, order), CustomerLink(h, words, visit, customer)),
         ] as const,
     ),
     ...Array.map(same.customers, (customer) => [customer.id, CustomerLink(h, words, visit, customer)] as const),

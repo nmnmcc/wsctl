@@ -54,7 +54,7 @@ export const UserAccounts = <M>(
           name: labels.name,
           cell: ({ company, id, name }) =>
             h.div(
-              CustomerLink(h, words, visit, { id, name, group: null }),
+              CustomerLink(h, words, visit, { id, name }),
               company !== "" && h.div.class("small faint").children(company),
             ),
         },

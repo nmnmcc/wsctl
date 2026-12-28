@@ -39,7 +39,6 @@ import {
   ContactPermission,
   ContactState,
   CustomerStatus,
-  Hue,
   LockableField,
   NamedSet,
   NewsChoice,
@@ -624,8 +623,6 @@ export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: S
 
 export const GroupInput = Schema.Struct({
   name: Line,
-  /** By which staff recognise its customers. */
-  hue: Schema.NullOr(Hue),
   /** Is taken off everything that its customers order and renew. */
   discount: Share,
   /** What holds for all customers in the group, whatever their own account says. */
@@ -633,4 +630,9 @@ export const GroupInput = Schema.Struct({
 });
 export type GroupInput = typeof GroupInput.Type;
 
-export const GroupView = Schema.Struct({ ...GroupInput.fields, id: CustomerGroupId });
+export const GroupView = Schema.Struct({
+  ...GroupInput.fields,
+  id: CustomerGroupId,
+  /** How many customers are in it. */
+  customers: Schema.Int,
+});

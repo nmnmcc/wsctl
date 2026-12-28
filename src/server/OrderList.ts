@@ -20,8 +20,7 @@ import { isFrom, matching, searchable } from "./database/Search.ts";
 import { contentsIn, placerOf } from "./Orders.ts";
 import { paidAs, stateNow } from "./OrderStates.ts";
 
-const { admins, currencies, customerGroups, customers, domains, invoices, orderLabels, orders, services, users } =
-  tables;
+const { admins, currencies, customers, domains, invoices, orderLabels, orders, services, users } = tables;
 
 /** Finds orders by their number, their customer, a domain in them, or the address that they came from. */
 const mentioning = Effect.fnUntraced(function* (search: string) {
@@ -140,7 +139,6 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
       currency: { code: currencies.code, decimals: currencies.decimals },
       customer: { id: customers.id, name: customers.name },
       ownerId: customers.ownerId,
-      group: { name: customerGroups.name, hue: customerGroups.hue },
       invoice: { id: invoices.id, number: invoices.number, status: invoices.status },
       gateway: invoices.gateway,
       label: { id: orderLabels.id, name: orderLabels.name, status: orderLabels.status },
@@ -151,7 +149,6 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
     .from(orders)
     .innerJoin(customers, eq(customers.id, orders.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
     .leftJoin(orderLabels, eq(orderLabels.id, orders.labelId))
     .leftJoin(admins, eq(admins.id, orders.adminId))
@@ -162,20 +159,17 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
   const { entries, next } = sequence.partOf(found);
   const inside = yield* contentsIn(Array.map(entries, Struct.get("id")));
   return {
-    entries: Array.map(
-      entries,
-      ({ admin, currency, customer, group, ownerId, total, user, ...order }): StaffOrderEntry => {
-        const { about, contents } = HashMap.getUnsafe(inside, order.id);
-        return {
-          ...order,
-          customer: { ...customer, group },
-          total: { amount: total, currency },
-          placedBy: placerOf(admin, user, ownerId),
-          about,
-          contents,
-        };
-      },
-    ),
+    entries: Array.map(entries, ({ admin, currency, customer, ownerId, total, user, ...order }): StaffOrderEntry => {
+      const { about, contents } = HashMap.getUnsafe(inside, order.id);
+      return {
+        ...order,
+        customer,
+        total: { amount: total, currency },
+        placedBy: placerOf(admin, user, ownerId),
+        about,
+        contents,
+      };
+    }),
     next,
   };
 });

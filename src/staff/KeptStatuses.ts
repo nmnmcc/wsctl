@@ -72,7 +72,7 @@ export const KeptStatuses = <
 ) => {
   /* oxlint-enable typescript/no-unnecessary-type-parameters */
   const { texts, words } = reads;
-  const { customers, setup, support } = texts;
+  const { setup, support } = texts;
   const { statuses: own } = setup;
 
   const inputs = (possible: ReadonlyArray<Meaning>) => (form: Fields.Parts<Looks<Meaning>>) => {
@@ -82,7 +82,7 @@ export const KeptStatuses = <
       fields.optionalSelect(fields.cell("hue"), {
         label: own.hue,
         none: own.usualHue,
-        options: Array.map(Hue.literals, (value) => ({ value, label: customers.groups.hues[value] })),
+        options: Array.map(Hue.literals, (value) => ({ value, label: own.hues[value] })),
       }),
       possible.length > 1 &&
         fields.select(fields.cell("meaning"), {

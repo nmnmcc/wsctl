@@ -164,7 +164,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
-import { itemName, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
+import { itemName, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -1168,7 +1168,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
         ...listed,
         department: { columns: { name: true, closedBy: true, asksOpinion: true, closesAfter: true } },
         opinion: { with: { scores: true } },
-        customer: { columns: { id: true, name: true, email: true, ownerId: true }, with: ofName.with },
+        customer: { columns: { id: true, name: true, email: true, ownerId: true } },
         contact: { columns: { id: true, name: true, email: true, userId: true } },
         aliases: { columns: { id: true, number: true }, orderBy: { id: "asc" } },
         watchers: { columns: { id: true, name: true }, orderBy: { name: "asc", id: "asc" } },
@@ -1970,7 +1970,7 @@ const requesterOf = ({
   Predicate.isNotNull(customer)
     ? Effect.map(known(Effect.succeed(customer.email ?? undefined)), (email) => ({
         _tag: "Customer",
-        ...Struct.pick(customer, ["id", "name", "group"]),
+        ...Struct.pick(customer, ["id", "name"]),
         email,
         contact: Predicate.isNull(contact)
           ? null
@@ -2084,7 +2084,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ord
         before !== undefined && isPlaced ? behind(places, before) : following(before),
       ],
     },
-    with: { ...listed, customer: { ...person, with: ofName.with }, contact: person },
+    with: { ...listed, customer: person, contact: person },
     extras: {
       isNew: ({ id, lastReplyAt }) => sql<boolean>`not exists (select from ${ticketLooks}
         where ${ticketLooks.ticketId} = ${id} and ${ticketLooks.adminId} = ${who.adminId} and ${ticketLooks.at} >= ${lastReplyAt})`,

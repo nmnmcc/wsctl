@@ -141,14 +141,14 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
   const ids = Array.map(found, Struct.get("id"));
   const owners = yield* read.query.customers.findMany({
     where: { id: { in: ids } },
-    with: { group: { columns: { name: true, hue: true } }, money: true, payMethods: Payments.inTurn },
+    with: { money: true, payMethods: Payments.inTurn },
   });
   const inUse = yield* Ways.inUse;
   const overdue = yield* overdueOf(ids, filter);
   const pays = yield* Mergers.payingAmong(ids);
   return {
     entries: Array.flatMap(found, ({ count, id, owed }): ReadonlyArray<Debtor> =>
-      Array.flatMap(owners, ({ group, money: { code, decimals }, payMethods, ...stored }) => {
+      Array.flatMap(owners, ({ money: { code, decimals }, payMethods, ...stored }) => {
         // They owe it for several invoices, each of which is charged by itself. The oldest comes first.
         const due = { payer: stored, gateway: null, amount: Amount.zero };
         const oldest = Record.get(overdue, id).pipe(
@@ -161,7 +161,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
           ? []
           : [
               {
-                customer: { id, name: owner.name, group },
+                customer: { id, name: owner.name },
                 email: owner.email,
                 way: Ahead.wayOf(Payments.methodsAmong(kept, due, inUse, today)[0], null, today),
                 count,

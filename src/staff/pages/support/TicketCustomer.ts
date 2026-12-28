@@ -131,6 +131,7 @@ export const TicketCustomer = Html.component({
               texts.customers.list.status,
               known === null || known.status === "active" ? null : CustomerBadge(h, words, known.status),
             ],
+            [labels.group, known?.group?.name ?? null],
             [own.contact, isBrief ? null : contact],
             [
               texts.support.newTicket.email,
