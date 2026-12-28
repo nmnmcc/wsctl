@@ -147,6 +147,7 @@ export const domains: CustomerTexts["domains"] = {
     registrar: "註冊商",
     other: "其他服務商",
     nth: (number) => `名稱伺服器 ${number}`,
+    recordsEnd: "註冊商處的記錄停用",
     saved: "名稱伺服器已儲存，一天內生效",
   },
   comparison: {

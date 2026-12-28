@@ -58,7 +58,10 @@ export class LookApi extends HttpApiGroup.make("look")
       success: TextsFound,
       error,
     }),
-    /** Says a text on the pages in the words of the operator, in one language or in several at once. */
+    /**
+     * Has a text on the pages wait in the draft in the words of the operator, in one language or in several at once. It
+     * holds once the rule `ownWords` is published.
+     */
     HttpApiEndpoint.put("saveText", "/look/texts", { payload: OwnTextInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",

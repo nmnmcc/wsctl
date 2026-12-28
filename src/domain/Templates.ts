@@ -261,7 +261,7 @@ const ofMessages = {
   PaymentReminder: ["invoice", "balance", "dueOn", "daysLate", "awaitedUntil", "transfer", "link"],
   PaymentRequested: ["invoice", "balance", "dueOn", "transfer", "link"],
   PaymentShared: ["customer", "message", "invoice", "balance", "dueOn", "validUntil", "link"],
-  SharedPaid: ["customer", "invoice", "total"],
+  PaymentReceipt: ["customer", "invoice", "total"],
   MethodRequested: ["customer", "invoice", "balance", "validUntil", "link"],
   PaymentRefunded: ["invoice", "amount", "link"],
   PaymentCredited: ["invoice", "amount", "link"],

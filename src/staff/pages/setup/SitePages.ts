@@ -24,7 +24,7 @@ import { Visit } from "../../Visit.ts";
 import { PageTexts } from "./PageTexts.ts";
 import { Elsewhere, elsewhere, isWritten, PartForm, partFields } from "./PartFields.ts";
 import { PartList } from "./PartList.ts";
-import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { GetSettingsDraft } from "./Parts.ts";
 import { DraftSettings, filled, SaveSettings } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { SitePreview } from "./SitePreview.ts";
@@ -46,7 +46,6 @@ export const SitePages = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     contents: { query: GetStartContents, args: () => ({}) },
   },
@@ -60,7 +59,6 @@ export const SitePages = Html.component({
       const own = setup.front;
       const { format } = words;
       const { edit, part = "headline" } = h.props.route.search;
-      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const contents = Option.getOrNull(AsyncResult.value(h.queries.contents));
 
       const today = CalendarDate.ofInstant(DateTime.setZone(words.openedAt, orUtc(clocksOf(visit.site.timeZone))));
@@ -111,7 +109,7 @@ export const SitePages = Html.component({
                 onSome: (draft) => draft.changes,
               }),
             }),
-            Loaded(h, words, needed, ({ draft: { changes, rules }, settings }) => {
+            Loaded(h, words, h.queries.draft, ({ changes, now: settings, rules }) => {
               const now = { ...settings, ...rules };
               if (edit === "text") {
                 return PageTexts(h, { props: { route: h.props.route, changes, offered: visit.site.languages } });
@@ -120,7 +118,7 @@ export const SitePages = Html.component({
                 h.div.class("stack stack-l").children(
                   SitePreview(h, {
                     props: {
-                      pages: ["home", "store"],
+                      pages: ["home", "overview", "store"],
                       language: visit.site.language,
                       chosen: {},
                       changes,
@@ -162,12 +160,4 @@ export const SitePages = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      GetSettings.layer,
-      GetSettingsDraft.layer,
-      GetStartContents.layer,
-      DraftSettings.layer,
-      SaveSettings.layer,
-    ]),
-  );
+  .pipe(Component.provide([GetSettingsDraft.layer, GetStartContents.layer, DraftSettings.layer, SaveSettings.layer]));

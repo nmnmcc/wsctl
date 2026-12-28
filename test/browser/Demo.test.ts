@@ -372,6 +372,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => link("DNS").click());
       yield* asked(() => main.getByRole("link", { name: "Change: Name servers" }).click());
       yield* asked(() => main.locator("label", { hasText: "Another provider" }).click());
+      yield* asked(() => main.getByText("Records at the registrar no longer used").waitFor());
       yield* asked(() => main.getByRole("textbox", { name: "Name server 1" }).fill("ns1.example.org"));
       yield* asked(() => main.getByRole("textbox", { name: "Name server 2" }).fill("ns2.example.org"));
       yield* asked(() => main.getByRole("button", { name: "Check" }).click());

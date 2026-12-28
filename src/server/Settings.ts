@@ -341,6 +341,7 @@ export const drafted = Effect.gen(function* () {
     orderBy: { changedAt: "desc", rule: "asc" },
   });
   return {
+    now: yield* view,
     rules: yield* Effect.orDie(decodeSome(together(rows))),
     changes: Array.map(rows, ({ admin: by, changedAt, plan, rule }) => ({
       rule,

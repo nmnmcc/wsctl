@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
 import { Beside, Part } from "#components/Record";
 import { Notice } from "#components/Show";
 import { Rows } from "#components/Table";
@@ -13,7 +14,7 @@ import { Amount } from "#domain/Amount";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
 import type { ExtensionEntry } from "#domain/ExtensionPrices";
-import { type ExtensionEdit, usualPeriods } from "#domain/Extensions";
+import { type ExtensionEdit, Script, usualPeriods } from "#domain/Extensions";
 import { abilitiesIn, canHave } from "#domain/Modules";
 import { DomainExtra, ExtensionLabel } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -72,7 +73,12 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
   const own = texts.catalog.extensions;
   const { change: said } = own;
   const { extension, extras: known } = entry;
-  const { acceptanceRequired, lookup, registrar } = form.whole.value;
+  const { acceptanceRequired, letters, lookup, registrar } = form.whole.value;
+  const lettersCell = (value: NonNullable<typeof letters>) => ({
+    path: "letters",
+    value,
+    set: (next: typeof value) => ({ ...form.whole.value, letters: next }),
+  });
   const usual = usualPeriods(extension);
   const graceDays = form.whole.value.graceDays ?? usual.graceDays;
   const redemptionDays = form.whole.value.redemptionDays ?? usual.redemptionDays;
@@ -194,6 +200,31 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
             fields.optionalSelect(cell("label"), { label: own.label, none: own.noLabel, options: labelsOf(words) }),
             fields.integer(cell("shortest"), { label: own.shortest, unit: own.characters }),
             fields.integer(cell("longest"), { label: own.longest, unit: own.characters }),
+            fields.optionalSelect(
+              {
+                path: "letters",
+                value: letters === null ? null : "some",
+                set: (kind) => ({
+                  ...form.whole.value,
+                  letters: kind === null ? null : { single: "", scripts: [] },
+                }),
+              },
+              {
+                label: own.letters.title,
+                none: own.letters.all,
+                options: [{ value: "some", label: own.letters.some }],
+              },
+            ),
+            letters !== null && [
+              fields.text(Form.at(lettersCell(letters), "single"), {
+                label: own.letters.single,
+                hint: own.letters.singleHint,
+              }),
+              fields.checks(Form.at(lettersCell(letters), "scripts"), {
+                label: own.letters.scripts,
+                options: Array.map(Script.literals, (value) => ({ value, label: format.script(value) })),
+              }),
+            ],
             fields.checkbox(cell("authCodeRequired"), { label: own.authCodeRequired }),
             Array.isReadonlyArrayNonEmpty(categories) &&
               fields.checks(cell("categories"), { label: own.categories, options: categories }),

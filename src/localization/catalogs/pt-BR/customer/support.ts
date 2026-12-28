@@ -24,6 +24,7 @@ export const support: CustomerTexts["support"] = {
   },
   lost: {
     title: "Chamado sem conta",
+    earlier: "Abrir um chamado anterior",
     number: "Número do chamado",
     send: "Enviar link",
     sent: "Enviado, se houver chamados assim; válido por 24 horas",

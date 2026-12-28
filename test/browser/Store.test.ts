@@ -115,7 +115,8 @@ layer(services, {
       const receipt = desk.getByRole("dialog");
       yield* asked(() => receipt.locator("[name=reference]").fill("BACS 1"));
       yield* asked(() => receipt.locator("button[type=submit]").click());
-      yield* asked(() => desk.getByText("BACS 1").waitFor());
+      // The log of the invoice names it as well, a moment sooner or later.
+      yield* asked(() => desk.getByText("BACS 1", { exact: true }).waitFor());
 
       yield* asked(() => page.reload());
       yield* asked(() => page.getByRole("link", { name: "Receipt" }).waitFor());
@@ -729,6 +730,9 @@ layer(services, {
       yield* asked(() => search.press("Enter"));
       yield* asked(() => page.waitForURL(`**${at("/help")}?search=business`));
       yield* asked(() => page.locator("main").getByRole("link", { name: "Business", exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main").getByText("Nothing found").count()), 0);
+      yield* asked(() => page.goto(at("/help?search=xylophone")));
+      yield* asked(() => page.locator("main").getByText("Nothing found").waitFor());
       yield* asked(() => page.goto(at("/help?search=cuisine.com")));
       yield* asked(() => page.locator("main").getByRole("link", { name: "cuisine.com" }).click());
       yield* asked(() => page.waitForURL(`**${at("/domain-search")}?name=cuisine.com`));

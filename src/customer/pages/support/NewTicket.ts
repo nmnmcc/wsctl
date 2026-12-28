@@ -85,11 +85,24 @@ const Open: Form.Sender<typeof Question.Type, OpenedTicket, OpenTicket | OpenTic
   },
 };
 
+const readPriority = Schema.decodeUnknownOption(Priority);
+const usualPriority: Priority = "medium";
+
 const QuestionForm = Form.make("QuestionForm", {
   input: Question,
   command: Open,
   args: Function.identity,
-  keeps: (whole) => [Form.at(whole, "subject"), Form.at(whole, "message")],
+  // What a department asks may be a secret, so nothing of that is kept, nor of a guest.
+  keeps: (whole) => [
+    Form.at(whole, "departmentId"),
+    Form.inNotation(Form.at(whole, "serviceId"), { show: (id) => id ?? "", read: (id) => (id === "" ? null : id) }),
+    Form.inNotation(Form.at(whole, "priority"), {
+      show: (priority) => priority,
+      read: (text): Priority => Option.getOrElse(readPriority(text), () => usualPriority),
+    }),
+    Form.at(whole, "subject"),
+    Form.at(whole, "message"),
+  ],
 });
 
 /** Whether whoever writes sees the services of the account, and can say which one they mean. */
@@ -159,7 +172,7 @@ export const NewTicket = Html.component({
       ];
       const contacts = Option.getOrElse(AsyncResult.value(h.queries.contacts), Array.empty);
       // Only who is signed in is known to be the same person when they come back.
-      const kept =
+      const unsentHere =
         session === null ? null : keptOf(unsent, `${session.id} ${CustomerRoute.NewTicket.href({ search })}`);
 
       return Page(h, {
@@ -175,7 +188,7 @@ export const NewTicket = Html.component({
                         label: common.signIn,
                         href: CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
                       }),
-                      LinkButton(h, { label: texts.support.lost.title, href: CustomerRoute.LostTicket.href() }),
+                      LinkButton(h, { label: texts.support.lost.earlier, href: CustomerRoute.LostTicket.href() }),
                     ]
                   : [],
             }),
@@ -187,6 +200,15 @@ export const NewTicket = Html.component({
                     onSome: (first) => {
                       const isOnly = departments.length === 1;
                       const only = isOnly ? first.id : "";
+                      // A department or a service may be gone since it was chosen.
+                      const isThere = (text: string, path: string): boolean =>
+                        path === "departmentId"
+                          ? text === only || Array.some(departments, ({ id }) => id === text)
+                          : path !== "serviceId" || text === "" || Array.some(services, ({ value }) => value === text);
+                      const kept =
+                        unsentHere === null || unsentHere.texts === null
+                          ? unsentHere
+                          : { ...unsentHere, texts: Record.filter(unsentHere.texts, isThere) };
                       const questionsIn = (id: string) =>
                         Array.map(askedBy(departments, id), (field) => questionOf(field));
                       return QuestionForm(h, {
@@ -196,10 +218,10 @@ export const NewTicket = Html.component({
                           kept,
                           initial: {
                             departmentId: only,
-                            questions: questionsIn(only),
+                            questions: questionsIn(kept?.texts?.["departmentId"] ?? only),
                             subject: search.subject ?? "",
                             message: "",
-                            priority: "medium",
+                            priority: usualPriority,
                             copies: [],
                             serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),
                             enclosures: { files: [], limits: site.files.messages },

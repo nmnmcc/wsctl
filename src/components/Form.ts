@@ -47,7 +47,7 @@ import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, restsUntil, Submission } from "./Submission.ts";
 import { told } from "./Toasts.ts";
 import { type Holding, Unsaved } from "./Unsaved.ts";
-import { Kept, type Texts, Unsent, unsentMark, wrote } from "./Unsent.ts";
+import { type Edits, Kept, sent as sentOf, Texts, Unsent, unsentMark, wrote } from "./Unsent.ts";
 import { Untouch } from "./Untouched.ts";
 import { Words } from "./Words.ts";
 
@@ -359,7 +359,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
   const Changing = Schema.Struct({ from: Held, to: Held });
   const Message = UiSchema.TaggedEnum({
     Changed: Changing.fields,
-    Refreshed: { values: Values },
+    /** It has other values from elsewhere, or the browser says what it has kept, of which these texts are new. */
+    Refreshed: { values: Values, came: Texts },
     Pressed: {
       /** What goes along with the button, such as another choice than the one that the form shows. */
       along: Schema.NullOr(Changing),
@@ -409,18 +410,23 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     blamedIn(submission, values)?.set(noSecret) ?? values;
   const textsOf = (values: Whole): Texts =>
     Record.fromIterableWith(keeps(wholeOf(values)), ({ path, value }) => [path, value]);
-  /** What it holds once somebody comes back to it. */
-  const withKept = (values: Whole, kept: Kept | null | undefined): Whole =>
-    Array.reduce(Record.toEntries(kept?.texts ?? {}), values, (whole, [path, text]) =>
+  const withTexts = (values: Whole, texts: Texts): Whole =>
+    Array.reduce(Record.toEntries(texts), values, (whole, [path, text]) =>
       pipe(
         Array.findFirst(keeps(wholeOf(whole)), (cell) => cell.path === path),
         Option.match({ onNone: () => whole, onSome: ({ set }) => set(text) }),
       ),
     );
-  /** What the browser is to keep of it from now on. */
-  const unsentIn = (kept: Kept, values: Whole, known: Whole) => {
-    const texts = textsOf(values);
-    return wrote({ name: kept.name, texts: Equal.equals(texts, textsOf(known)) ? null : texts });
+  /** What it holds once somebody comes back to it. */
+  const withKept = (values: Whole, kept: Kept | null | undefined): Whole => withTexts(values, kept?.texts ?? {});
+  /** What was edited since it held something else. What is as at first is not to be kept any more. */
+  const editsIn = (values: Whole, known: Whole, before: Texts): Edits => {
+    const first = textsOf(known);
+    return pipe(
+      textsOf(values),
+      Record.filter((text, path) => text !== before[path]),
+      Record.map((text, path) => (text === first[path] ? null : text)),
+    );
   };
 
   return Html.component({
@@ -465,9 +471,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         provider: Unsaved,
         optional: true,
         report: ({ known, values }, { kept, subject: about }) =>
-          isFleeting || Equal.equals(values, known) || Equal.equals(values, withKept(known, kept))
+          isFleeting || Equal.equals(values, known)
             ? "nothing"
-            : loses(values, about),
+            : Equal.equals(values, withKept(known, kept))
+              ? "session"
+              : loses(values, about),
       },
       unsent: { provider: Unsent, optional: true },
     },
@@ -487,7 +495,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     onPropsChange: ({ initial, kept }, previous) =>
       Equal.equals(initial, previous.initial) && Equal.equals(kept, previous.kept)
         ? undefined
-        : Message.Refreshed({ values: initial }),
+        : Message.Refreshed({
+            values: initial,
+            came: Record.filter(kept?.texts ?? {}, (text, path) => previous.kept?.texts?.[path] !== text),
+          }),
     subscriptions: ({ model: { changes, known, offered, submission, values } }) => {
       const until = restsUntil(submission);
       const isWaiting =
@@ -544,10 +555,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
             changes: $.model.changes + 1,
             submission: submission._tag === "Done" || isElse ? idle : submission,
           });
-          return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, known));
+          const edits = editsIn(held.values, known, textsOf(values));
+          return Predicate.isNullish(kept) || Record.isEmptyRecord(edits)
+            ? next
+            : next.send(Unsent, wrote(kept.name, edits));
         },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
-        Refreshed: ({ values: next }) => {
+        Refreshed: ({ came, values: next }) => {
           const { awaitsOwn, begun, known, values } = $.model;
           if (Equal.equals(values, known)) {
             // The server may have tidied up what it was sent, such as a space at the end. Whoever only pauses goes on there.
@@ -558,8 +572,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const merged = changed(known, values, next);
           // Whoever goes back takes back what they did, and not what somebody else has done meanwhile.
           const before = changed(known, next, begun);
+          // The browser says what it has kept a moment after the page is there. That holds where nobody has written since.
+          const [now, first] = [textsOf(values), textsOf(known)];
+          const late = Record.filter(came, (_, path) => now[path] === first[path]);
           return isWhole(merged) && isWhole(before)
-            ? { ...$.model, values: merged, known: next, begun: before, awaitsOwn: false }
+            ? { ...$.model, values: withTexts(merged, late), known: next, begun: before, awaitsOwn: false }
             : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
@@ -603,7 +620,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const held = settled(sent);
           const blank = $.set(held).emit(Events.Sent({ result, values: sent }));
           const step = isOnceOnly ? blank.run(Untouch.make({ form: Root })) : blank;
-          const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
+          const next = Predicate.isNullish(kept)
+            ? step
+            : step.send(Unsent, sentOf(kept.name, editsIn(held.values, held.known, {})));
           const said = success === null ? next : next.send(ToastProvider, told(success));
           return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
@@ -611,7 +630,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const { kept, successOtherwise = $.reads.words.messages.common.saved } = $.props;
           const held = settled(sent);
           const next = $.set(held).send(ToastProvider, told(successOtherwise));
-          return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, held.known));
+          return Predicate.isNullish(kept)
+            ? next
+            : next.send(Unsent, sentOf(kept.name, editsIn(held.values, held.known, {})));
         },
         // A field may say only now what is wrong with it, far from the button.
         Failed: ({ failure }) => {

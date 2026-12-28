@@ -49,7 +49,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PaymentReminder: "Reminder sent by staff",
     PaymentRequested: "Payment request for several invoices",
     PaymentShared: "Payment link for somebody else",
-    SharedPaid: "Receipt for a payment by payment link",
+    PaymentReceipt: "Receipt sent to another address",
     MethodRequested: "Payment method requested",
     PaymentRefunded: "Payment refunded",
     PaymentCredited: "Payment converted to credit",

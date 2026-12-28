@@ -22,6 +22,7 @@ import * as Invoices from "#server/Invoices";
 import { inquiry, office, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
+import * as Publishing from "#server/Publishing";
 import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
 import * as SiteClosings from "#server/SiteClosings";
@@ -80,6 +81,7 @@ const close = (closing: Partial<SiteClosingInput>) => operation(SiteClosings.sav
 
 const save = (id: string, text: string) => operation(OwnWords.save({ id, words: { en: text } }));
 const found = (search: string) => inquiry(OwnWords.list({ languages: ["en"], search }));
+const publish = operation(Effect.flatMap(Settings.drafted, ({ rules }) => Publishing.publish(rules)));
 
 layer(services)("What visitors find", (test) => {
   test.effect("is what the operator has written, in the language of whoever reads it", () =>
@@ -237,6 +239,8 @@ layer(services)("What visitors find", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({});
       yield* save("pages.titles.ProductGroup", "Our offers");
+      assert.notInclude(yield* asked("/store"), "Our offers");
+      yield* publish;
       assert.include(yield* asked("/store"), "Our offers</h1>");
       assert.notInclude(yield* asked("/store", "de"), "Our offers");
       assert.deepStrictEqual((yield* found("our OFFERS")).texts, [
@@ -254,9 +258,11 @@ layer(services)("What visitors find", (test) => {
         detail: "{{1}}",
       });
       yield* save(about, "Everything of {{1}}");
+      yield* publish;
       assert.match(yield* asked("/"), /content="Everything of [^"{]+"/);
 
       yield* save("pages.titles.ProductGroup", "");
+      yield* publish;
       assert.notInclude(yield* asked("/store"), "Our offers");
       assert.strictEqual((yield* Effect.flip(save("pages.titles.Nowhere", "Here")))._tag, "NotFound");
     }),

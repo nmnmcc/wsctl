@@ -177,13 +177,20 @@ const keeping = (change: Change | null, known: Contents) =>
 
 export const Basket = Component.define({
   name: "Basket",
+  props: Schema.Struct({
+    /** What is in it in a picture of a page, where nothing runs that could read what is kept. */
+    pictured: Schema.optionalKey(Contents),
+  }),
   model: Schema.Struct({ contents: Contents, isRead: Schema.Boolean }),
   message: Message,
   shares: { value: ({ model }) => model, receives: ["Changed"] },
   // What the browser keeps is newer than what it has of this page in its history.
   restore: false,
 }).make({
-  init: ($) => $.set({ contents: empty, isRead: false }).run(keeping(null, empty)),
+  init: ($) => {
+    const { pictured } = $.props;
+    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined }).run(keeping(null, empty));
+  },
   update: {
     Changed: ($, { change }) => $.run(keeping(change, $.model.contents)),
     CameBack: ($) => $.run(keeping(null, $.model.contents)),

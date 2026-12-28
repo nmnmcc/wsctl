@@ -11,11 +11,13 @@ import { Hold, HoldKind } from "./Hold.ts";
 import {
   ActivityId,
   CorrectionId,
+  CreditEntryId,
   CustomerId,
   DomainId,
   InvoiceId,
   InvoiceItemId,
   JointPaymentId,
+  PayMethodId,
   ServiceId,
   TicketId,
 } from "./Ids.ts";
@@ -26,8 +28,8 @@ import { Objecting } from "./Objections.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { OpenLink } from "./PaymentLinks.ts";
-import { FailureCause, KeptMethod, PaidBy, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
-import { Purchases } from "./Purchases.ts";
+import { FailureCause, KeptMethod, PaidBy, PaymentView, Receivers, StaffPaymentView, WaysToPay } from "./Payments.ts";
+import { Purchase, Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
@@ -115,6 +117,10 @@ export const InvoiceLine = Schema.Struct({
 });
 export type InvoiceLine = typeof InvoiceLine.Type;
 
+/** What the credit of the customer paid of an invoice on a day, or with a negative amount what went back there. */
+export const FromCredit = Schema.Struct({ id: CreditEntryId, day: CalendarDate, amount: Amount });
+export type FromCredit = typeof FromCredit.Type;
+
 /** An attempt to pay that failed. What the provider said about it is for staff. */
 export const FailedPayment = Schema.Struct({
   id: ActivityId,
@@ -122,6 +128,8 @@ export const FailedPayment = Schema.Struct({
   gateway: Schema.String,
   /** The name of the kept payment method, or empty if none was charged. */
   method: Schema.String,
+  /** The same if it is still kept. */
+  payMethodId: Schema.NullOr(PayMethodId),
   /** What was charged, as far as it is known. */
   amount: Schema.NullOr(Money),
   /** Why, if anybody tells. */
@@ -199,8 +207,20 @@ export const OwnInvoiceView = Schema.Struct({
   lastFailed: Schema.Boolean,
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */
   steps: Schema.Array(Pursuit),
+  fromCredit: Schema.Array(FromCredit),
+  receipt: Receivers,
 });
 export type OwnInvoiceView = typeof OwnInvoiceView.Type;
+
+/** A service or a domain that waits for a payment. */
+export const Stake = Schema.Struct({
+  what: Purchase,
+  /** What happens to it next if nobody pays. Nothing if it goes on nevertheless. */
+  next: Schema.NullOr(Pursuit),
+  /** The first day that is not paid for once the payment is there. Nothing if it is for no time. */
+  until: Schema.NullOr(CalendarDate),
+});
+export type Stake = typeof Stake.Type;
 
 /** Several invoices that are paid at once. What was paid in another way meanwhile is not asked for again. */
 export const JointPaymentView = Schema.Struct({
@@ -208,8 +228,11 @@ export const JointPaymentView = Schema.Struct({
   invoices: Schema.Array(Schema.Struct({ ...InvoiceEntry.fields, ...Struct.pick(OwnInvoiceEntry.fields, ["about"]) })),
   /** What is left to pay for all of them, or what is on its way if that is all. */
   balance: Money,
+  /** What waits for that, beginning with what is due first. */
+  stakes: Schema.Array(Stake),
   /** What came for them so far, and what was paid back. */
   payments: Schema.Array(PaymentView),
+  fromCredit: Schema.Array(FromCredit),
   /** The payment that is under way, if one is. */
   awaited: Schema.NullOr(UnderWay),
   /** What of that is net and what is tax. Null if some of it was paid already, or an invoice was corrected. */
@@ -218,6 +241,7 @@ export const JointPaymentView = Schema.Struct({
   ways: Schema.NullOr(WaysToPay),
   /** Whether the last attempt to pay them together is known to have failed, so that nobody waits for it. */
   lastFailed: Schema.Boolean,
+  receipt: Receivers,
 });
 export type JointPaymentView = typeof JointPaymentView.Type;
 

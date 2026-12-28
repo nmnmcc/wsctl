@@ -30,6 +30,8 @@ const NameForm = Form.make("NameForm", options);
 const FilterForm = Form.make("FilterForm", { ...options, isFleeting: true });
 const DraftForm = Form.make("DraftForm", { ...options, loses: () => "window" });
 
+const KeptForm = Form.make("KeptForm", { ...options, keeps: (whole) => [Form.at(whole, "name")] });
+
 const { CannedReplies: replies, Tickets: tickets } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Moved: { route: StaffRoute }, Went: {}, Opened: {}, Sent: {} });
@@ -111,6 +113,36 @@ const Page = Component.provide(
   [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
+/** A page with a text that the browser keeps for whoever is signed in. */
+const PageOfKept = Component.provide(
+  Html.component({
+    name: "PageOfKept",
+    model: Schema.Null,
+    message: UiSchema.TaggedEnum({ Went: {} }),
+    reads: { words: Words },
+  }).make({
+    init: () => null,
+    update: { Went: ($) => $.run(tickets.push().pipe(Command.asNoop)) },
+    view: (h) => {
+      const { words } = h.reads;
+      return Telling(h, words, null, () =>
+        h.main(
+          h.button.on("click", { _tag: "Went" }).children("Weiter"),
+          SessionOver(h, { props: { door: StaffRoute.SignIn.href() } }),
+          KeptForm(h, {
+            props: { subject: null, initial: { name: "" }, kept: { name: "1", texts: { name: "Ada" } } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(fields.text(fields.cell("name"), { label: "Name" }), fields.submit("Senden"));
+            },
+          }),
+        ),
+      );
+    },
+  }),
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+);
+
 const textbox = (name: string) => HtmlLocator.role("textbox", { name });
 const button = (name: string) => HtmlLocator.role("button", { name });
 const question = HtmlLocator.role("alertdialog", { name: shared.common.discarding.question });
@@ -164,6 +196,21 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* SubscriptionRef.set(standing, "over");
         yield* play.expect(over).toBeAbsent();
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
+      }),
+    );
+
+    effect("is not asked about if the browser keeps it, but stays on the page once the session is over", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(PageOfKept, {});
+        const standing = yield* SessionStanding;
+        yield* play.expect(textbox("Name")).toHaveValue("Ada");
+        // A stranger is not shown what is kept, so the page is not asked for again.
+        yield* SubscriptionRef.set(standing, "refuses");
+        yield* play.expect(HtmlLocator.role("alertdialog", { name: shared.denial.unauthorized.unknown })).toExist();
+        yield* SubscriptionRef.set(standing, "lasts");
+        yield* play.expect(textbox("Name")).toHaveValue("Ada");
+        yield* play.click(button("Weiter"));
+        assert.strictEqual(yield* here, "/admin/tickets");
       }),
     );
 

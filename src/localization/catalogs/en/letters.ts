@@ -52,7 +52,7 @@ export const letters: LetterWords = {
     PaymentReminder: "Payment reminder: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, in one payment",
     PaymentShared: "{{invoice}} of {{customer}}, {{balance}}",
-    SharedPaid: "{{invoice}} of {{customer}}, {{total}}, paid",
+    PaymentReceipt: "{{invoice}} of {{customer}}, {{total}}, paid",
     MethodRequested: "Payment method for {{customer}}{{#invoice}}, {{invoice}}{{/invoice}}",
     PaymentRefunded: "Refund for invoice {{invoice}}, {{amount}}",
     PaymentCredited: "Credit from invoice {{invoice}}, {{amount}}",

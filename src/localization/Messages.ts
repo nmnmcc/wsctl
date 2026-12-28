@@ -9,6 +9,7 @@ import type { Activity, HandAction } from "#domain/Activity";
 import type { CommissionColumn, CommissionState, TransferColumn } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
+import type { CalculationColumn } from "#domain/Calculation";
 import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { OwnCorrectionColumn } from "#domain/Corrections";
@@ -580,6 +581,7 @@ export interface ReportWords {
     | ExportColumn
     | JournalColumn
     | OrderColumn
+    | CalculationColumn
     | CommissionColumn
     | TransferColumn
     | ExtensionColumn

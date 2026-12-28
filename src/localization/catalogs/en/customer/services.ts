@@ -289,7 +289,7 @@ export const services = {
     end: "End",
     endOfTerm: (day: string) => `${day}, end of the term`,
     atOnce: (day: string) => `${day}, immediately`,
-    refund: (amount: string) => `Refund ${amount}`,
+    noRefund: "No refund by this cancellation",
     renewal: "Renewal",
     renews: "Automatic",
     expires: "None",

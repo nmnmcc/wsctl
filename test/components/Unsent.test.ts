@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Schema, String } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
 import { Command, Component } from "effect/ui";
@@ -19,7 +19,7 @@ import { Line } from "#domain/Text";
 
 import { reader, router } from "../support/reader.ts";
 
-const Message = Schema.Struct({ subject: Schema.String, message: Line });
+const Message = Schema.Struct({ subject: Schema.String, place: Schema.String, message: Line });
 
 class Send extends Command.Service<Send>()("test/Send", { args: Message, success: Schema.Void, error: Failure }) {}
 
@@ -28,7 +28,7 @@ const MessageForm = Form.make("MessageForm", {
   command: Send,
   args: (message: typeof Message.Type) => message,
   isOnceOnly: true,
-  keeps: (whole) => [Form.at(whole, "message")],
+  keeps: (whole) => [Form.at(whole, "place"), Form.at(whole, "message")],
 });
 
 /** A page of somebody, with a form that has a name. */
@@ -48,13 +48,14 @@ const Page = Component.provide(
         MessageForm(h, {
           props: {
             subject: null,
-            initial: { subject: "", message: "" },
+            initial: { subject: "", place: "Tokio", message: "" },
             kept: Unsent.keptOf(unsent, h.props.form),
           },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
               fields.text(fields.cell("subject"), { label: "Betreff" }),
+              fields.text(fields.cell("place"), { label: "Ort" }),
               fields.text(fields.cell("message"), { label: "Nachricht" }),
               fields.submit("Senden"),
             );
@@ -73,6 +74,7 @@ const Page = Component.provide(
 );
 
 const subject = HtmlLocator.role("textbox", { name: "Betreff" });
+const place = HtmlLocator.role("textbox", { name: "Ort" });
 const message = HtmlLocator.role("textbox", { name: "Nachricht" });
 const send = HtmlLocator.role("button", { name: "Senden" });
 
@@ -106,6 +108,21 @@ layer(inBrowser(KeyValueStore.layerMemory), { buildPerTest: true })("A text that
       yield* again.click(send);
       yield* again.expect(message).toHaveValue("");
       yield* (yield* come("ada")).expect(message).toHaveValue("");
+    }),
+  );
+
+  effect("is gone with the form that was sent, also of a field that this does not have any more", () =>
+    Effect.gen(function* () {
+      const play = yield* come("ada");
+      yield* play.type(message, "Hallo");
+      const store = yield* KeyValueStore.KeyValueStore;
+      const kept = yield* store.get("wsctl-unsent");
+      yield* store.set("wsctl-unsent", String.replace('"message":', '"gone":"Unter uns","message":')(kept ?? ""));
+      const again = yield* come("ada");
+      yield* again.type(message, "Hallo zusammen");
+      assert.include(yield* store.get("wsctl-unsent"), "Unter uns");
+      yield* again.click(send);
+      assert.notInclude(yield* store.get("wsctl-unsent"), "Unter uns");
     }),
   );
 
@@ -163,6 +180,27 @@ layer(inBrowser(slow), { buildPerTest: true })("A browser that takes its time", 
       const store = yield* KeyValueStore.KeyValueStore;
       const [found] = yield* Effect.all([store.get("wsctl-unsent"), TestClock.adjust("1 second")], { concurrency: 2 });
       assert.include(found, "Wann ziehen wir um?");
+    }),
+  );
+
+  effect("has what else was kept of a form come back although somebody goes on writing in it before", () =>
+    Effect.gen(function* () {
+      const passes = Effect.repeat(Effect.andThen(TestClock.adjust("1 second"), TestHost.settle), { times: 2 });
+      const mounted = TestHost.mount(Page, { owner: "ada", form: "1" });
+      const valueOf = (root: Effect.Success<typeof mounted>, field: Locator.Locator) =>
+        HtmlLocator.value(root.get(field));
+      const first = yield* mounted;
+      Locator.fire(first.get(place), "input", { value: "Kyoto" });
+      Locator.fire(first.get(message), "input", { value: "Wann" });
+      yield* passes;
+
+      const again = yield* mounted;
+      Locator.fire(again.get(message), "input", { value: "Wann ziehen wir um?" });
+      yield* passes;
+      assert.deepStrictEqual([valueOf(again, place), valueOf(again, message)], ["Kyoto", "Wann ziehen wir um?"]);
+      const last = yield* mounted;
+      yield* passes;
+      assert.deepStrictEqual([valueOf(last, place), valueOf(last, message)], ["Kyoto", "Wann ziehen wir um?"]);
     }),
   );
 });

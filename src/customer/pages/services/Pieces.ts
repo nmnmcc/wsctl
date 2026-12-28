@@ -27,7 +27,7 @@ import { GetBackups, GetMail } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { sizeOf, usedTogether } from "./Used.ts";
 
-/** How many mailboxes there are, as soon as the panel has said that. */
+/** How many mailboxes and forwards there are, as soon as the panel has said that. */
 const MailboxCount = Html.component({
   name: "MailboxCount",
   props: Schema.Struct({ id: ServiceId }),
@@ -44,12 +44,16 @@ const MailboxCount = Html.component({
       return h.span.attr("aria-live", "polite").children(
         Option.match(AsyncResult.value(h.queries.mail), {
           onNone: () => "–",
-          onSome: ({ mailboxes }) => {
+          onSome: ({ forwards, mailboxes }) => {
             const used = usedTogether(mailboxes);
-            return texts.services.pieces.mailboxes(
-              words.format.count(mailboxes.length),
+            const { format } = words;
+            const boxes = texts.services.pieces.mailboxes(
+              format.count(mailboxes.length),
               used === null ? null : sizeOf(words, used),
             );
+            return Array.isReadonlyArrayNonEmpty(forwards)
+              ? format.list([boxes, texts.domains.leads.forwards(format.count(forwards.length))])
+              : boxes;
           },
         }),
       );

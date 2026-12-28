@@ -277,7 +277,7 @@ export const services: CustomerTexts["services"] = {
     end: "Ende",
     endOfTerm: (day: string) => `${day}, Ende der Laufzeit`,
     atOnce: (day: string) => `${day}, sofort`,
-    refund: (amount: string) => `Erstattung ${amount}`,
+    noRefund: "Keine Erstattung durch diese Kündigung",
     renewal: "Verlängerung",
     renews: "Automatisch",
     expires: "Keine",

@@ -197,6 +197,7 @@ export const rule: Messages["rule"] = {
   notices_not_allowed: "瀏覽器未允許通知",
   premium_yearly: "溢價網域每次僅限一年",
   domain_ascii_only: "此網域後綴僅限字母 a 至 z、數字和連字號",
+  domain_letters: "名稱含有此網域後綴不支援的字元",
   domain_language: "僅含 a 至 z 以外字母的名稱有語言",
   domain_misfit: "名稱對此網域後綴過短或過長",
   domain_not_offered: "網域不提供此年限",

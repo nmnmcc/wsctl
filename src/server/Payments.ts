@@ -97,6 +97,7 @@ import {
 import * as Payables from "./Payables.ts";
 import { verifyPlace } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
+import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import * as PaymentTokens from "./security/PaymentTokens.ts";
 import { Vault } from "./security/Vault.ts";
 import {
@@ -128,6 +129,8 @@ export interface Subject extends Payables.Payment {
     /** Where the receipt goes. Nothing until they have begun to pay. */
     readonly email: Email | null;
   };
+  /** Where whoever pays wants the receipt as well. Without it, it only goes to those of the account. */
+  readonly receipt?: ReceiptAddresses.ReceiptAddress | null | undefined;
 }
 
 /** Keeps a payment method for later, with who has left it if that is known. It is charged after those that are there already. */
@@ -767,7 +770,7 @@ const beginning = (subject: Subject, gateway: GatewayName) =>
   );
 
 /** Keeps who has a provider take what is owed, as it may tell of the payment days later. Answers what is paid. */
-const noteStarter = Effect.fnUntraced(function* (id: PayableId) {
+const noteStarter = Effect.fnUntraced(function* ({ id, receipt = null }: Subject) {
   const writer = yield* Writer;
   const { _tag: who } = yield* Actor;
   const invoices = yield* Payables.openOf(id);
@@ -775,15 +778,16 @@ const noteStarter = Effect.fnUntraced(function* (id: PayableId) {
   const ids = Array.map(invoices, Struct.get("id"));
   yield* writer.update(tables.invoices).set({ startedBy }).where(inArray(tables.invoices.id, ids));
   yield* Payables.noteAttempt(id, false);
+  yield* ReceiptAddresses.note(id, receipt);
   return invoices;
 });
 
 /** Writes into the log that the customer went on to pay at a provider. */
-const noteBegun = ({ customerId, id }: Subject, gateway: GatewayName) =>
+const noteBegun = (subject: Subject, gateway: GatewayName) =>
   operation(
-    withAccount(customerId)(
+    withAccount(subject.customerId)(
       Effect.flatMap(
-        noteStarter(id),
+        noteStarter(subject),
         Effect.forEach(
           Effect.fnUntraced(function* (invoice) {
             const amount = yield* accountMoney(Ledger.balanceOf(invoice));
@@ -816,7 +820,10 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   if (subject.link !== undefined && opened.paysFromKept === true) return yield* new NotFound();
   const payable = yield* beginning(subject, gateway);
   const { amount } = payable;
-  if ("instructions" in opened) return { _tag: "Transfer" } satisfies Checkout;
+  if ("instructions" in opened) {
+    yield* operation(withAccount(subject.customerId)(ReceiptAddresses.note(subject.id, subject.receipt ?? null)));
+    return { _tag: "Transfer" } satisfies Checkout;
+  }
   const begun = yield* opened
     .checkout(payable, visitor)
     .pipe(Modules.logged(gateway, "checkout", payable.number, yield* Payables.concernOf(subject.id)));
@@ -1163,7 +1170,7 @@ const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, label
   if (opened.charge === undefined) return yield* Ledger.refuse("gateway_disabled");
   const payable = yield* beginning(subject, gateway);
   const secret = yield* PaymentTokens.open(token);
-  yield* operation(withAccount(subject.customerId)(noteStarter(subject.id)));
+  yield* operation(withAccount(subject.customerId)(noteStarter(subject)));
   const events = yield* opened
     .charge(payable, secret, reason)
     .pipe(Modules.logged(gateway, "charge", payable.number, yield* Payables.concernOf(subject.id)));
@@ -1191,6 +1198,7 @@ const declined = <E, R>(
       Effect.gen(function* () {
         const invoices = yield* Payables.openOf(id);
         yield* Payables.noteAttempt(id, true);
+        yield* ReceiptAddresses.note(id, null);
         yield* Effect.forEach(
           invoices,
           Effect.fnUntraced(function* (invoice) {

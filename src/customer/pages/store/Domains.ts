@@ -18,9 +18,17 @@ import type { DomainPrices } from "#domain/Extensions";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { type DomainState, type FoundDomain, type FoundSoFar, Look, type StoreExtensions } from "#domain/Store";
+import {
+  type DomainState,
+  type FoundDomain,
+  type FoundSoFar,
+  Look,
+  type StoreExtension,
+  type StoreExtensions,
+} from "#domain/Store";
 import { extensionOf, HostName, isInternational, type NameLanguage } from "#domain/Text";
 import { DomainExtra, type DomainKind, type ExtensionLabel } from "#domain/Vocabulary";
+import { firstOf } from "#localization/Purchases";
 
 import { ListExtensions } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -73,10 +81,24 @@ const moods: Readonly<Record<DomainState, Mood>> = {
   not_offered: "quiet",
   misfit: "quiet",
   ascii_only: "quiet",
+  letters: "quiet",
 };
 
 /** States of names that nobody can have here, whatever their registry says. */
-const isHindered = (state: DomainState): boolean => state === "misfit" || state === "ascii_only";
+const isHindered = (state: DomainState): boolean => state === "misfit" || state === "ascii_only" || state === "letters";
+
+/** So many single letters are named. */
+const mostLetters = 12;
+
+/** Which letters names with an extension can have. */
+export const lettersOf = (words: Wording, texts: StoreTexts, { international, letters }: StoreExtension): string => {
+  const { allLetters, plainLetters } = texts.domain;
+  if (!international) return plainLetters;
+  if (letters === null) return allLetters;
+  const single = Array.fromIterable(letters.single);
+  const names = [plainLetters, ...Array.map(letters.scripts, words.format.script)];
+  return firstOf(words, [...names, ...Array.take(single, mostLetters)], names.length + single.length);
+};
 
 /** Whether a name that was found can be put into the cart as a new domain. */
 export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
@@ -155,6 +177,11 @@ export const StateCell = <M>(
             .children(
               texts.domain.lengths(words.format.host(extension.extension), extension.shortest, extension.longest),
             ),
+        state === "letters" &&
+          extension !== null &&
+          h.div
+            .class("faint small")
+            .children(texts.domain.takes(words.format.host(extension.extension), lettersOf(words, texts, extension))),
         state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
       );
 

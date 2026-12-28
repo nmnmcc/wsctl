@@ -149,6 +149,7 @@ export const domains = {
     registrar: "The registrar",
     other: "Another provider",
     nth: (number: string) => `Name server ${number}`,
+    recordsEnd: "Records at the registrar no longer used",
     saved: "Name servers saved; in effect within a day",
   },
   comparison: {

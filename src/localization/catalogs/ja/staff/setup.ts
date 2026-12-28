@@ -314,9 +314,12 @@ export const setup: StaffTexts["setup"] = {
     page: "ページ",
     pages: {
       home: "トップページ",
+      overview: "トップページ（ログイン後）",
       store: "商品",
+      cart: "カート",
       signIn: "ログイン",
       signUp: "登録",
+      invoice: "請求書",
       mail: "メール",
     },
     width: "画面",

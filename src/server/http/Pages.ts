@@ -34,6 +34,7 @@ import { Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
+import type { Contents } from "#customer/Basket";
 import { CustomerClient } from "#customer/Client";
 import { lacking } from "#customer/Navigation";
 import { pages as customerPages } from "#customer/Pages";
@@ -42,6 +43,7 @@ import * as CustomerTexts from "#customer/Texts";
 import type { Realm, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
+import { InvoiceId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
@@ -74,10 +76,12 @@ import * as Sessions from "../Sessions.ts";
 import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
 import * as SiteClosings from "../SiteClosings.ts";
+import * as Store from "../Store.ts";
 import { siteView } from "../Surroundings.ts";
 import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
+import * as Exemplary from "./Exemplary.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
 import { type Admitted, alongside, nobody, policy, still, widget as widgetPolicy } from "./Policy.ts";
@@ -410,6 +414,8 @@ interface CustomerViewer extends Pick<CustomerVisit, "closedIssues" | "person" |
   readonly wasIn: boolean;
   /** Whether somebody is signed in as staff in the same browser. */
   readonly isStaff: boolean;
+  /** What is in the basket in a picture. Otherwise only the browser knows. */
+  readonly basket?: Contents;
 }
 
 /**
@@ -489,7 +495,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     folder: "customer",
     head: (url, settings) => `${Look.tags(url, settings)}${Look.ownSheet(url, settings)}`,
     typeface: Look.typefaceAt,
-    render: (seen: CustomerViewer & Visit, settings, route, standing) =>
+    render: ({ basket, ...seen }: CustomerViewer & Visit, settings, route, standing) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
         const visit: CustomerVisit = {
@@ -508,7 +514,12 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         return yield* Effect.all({
           rendered: HtmlServer.renderToHtml(
             App,
-            Effect.map(Router.props(CustomerRoute), (props) => ({ ...props, visit, ...catalog })),
+            Effect.map(Router.props(CustomerRoute), (props) => ({
+              ...props,
+              visit,
+              ...(basket === undefined ? {} : { basket }),
+              ...catalog,
+            })),
             unhurried,
           ),
           visit: Effect.orDie(encodeCustomerVisit(visit)),
@@ -575,10 +586,19 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
 /** Where on the site a page is that a preview shows. That for a new account is seen where it asks for the details. */
 const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.CustomerRoute>> = {
   home: CustomerRoute.Home(),
+  overview: CustomerRoute.Home(),
   store: CustomerRoute.Store({ search: {} }),
+  cart: CustomerRoute.Checkout({ search: {} }),
   signIn: CustomerRoute.SignIn({ search: {} }),
   signUp: CustomerRoute.Register({ search: {} }),
+  invoice: CustomerRoute.Invoice({
+    params: { id: InvoiceId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708") },
+    search: {},
+  }),
 };
+
+/** Those that nobody sees without an account. */
+const ofCustomers: ReadonlyArray<PreviewPage> = ["overview", "cart", "invoice"];
 
 /**
  * Shows staff what a visitor would see if the draft of the rules held, and the colours that they are choosing. Nothing
@@ -611,6 +631,8 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
       const route = previewed[page];
       // They come without a cookie, and so are nobody whom wsctl knows.
       const visitor = request.modify({ headers: Headers.remove(request.headers, "cookie") });
+      const isCustomer = Array.contains(ofCustomers, page);
+      const front = yield* inquiry(Store.front({ language, customerId: null }));
       const { made } = yield* seenBy(whole, {
         here: CustomerRoute.print(route),
         reading: { ...readingOf(visitor, settings, { language }), mode },
@@ -619,8 +641,15 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         settings,
         // While the site is closed its pages are as they will be.
         standing: SiteClosings.open,
-        viewer: { person: null, session: null, wasIn: false, closedIssues: [], isStaff: true },
+        viewer: {
+          ...(isCustomer ? Exemplary.viewer(language, front) : { person: null, session: null }),
+          ...(page === "cart" ? { basket: Exemplary.basket(front) } : {}),
+          wasIn: false,
+          closedIssues: [],
+          isStaff: true,
+        },
       }).pipe(
+        Effect.provideService(Backend.IsPicture, isCustomer),
         Effect.provideService(Entrance.Pictured, {
           _tag: "NewAccount",
           email: Email.make("reader@example.com"),

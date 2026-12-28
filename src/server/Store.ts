@@ -33,7 +33,7 @@ import * as Cycle from "#domain/Cycle";
 import { charged, type Fees, type Taxable } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
-import { fits, lengthOf } from "#domain/Extensions";
+import { fits, takes, lengthOf } from "#domain/Extensions";
 import type { CustomerId, ProductGroupId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { PromotionRefusal } from "#domain/Promotions";
@@ -575,7 +575,13 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
 
 /** Why a name of an extension on sale could not be registered here, even if it is free. */
 const hindrance = (name: HostName, extension: StoreExtension): DomainState | null =>
-  !fits(name, extension) ? "misfit" : isInternational(name) && !extension.international ? "ascii_only" : null;
+  !fits(name, extension)
+    ? "misfit"
+    : isInternational(name) && !extension.international
+      ? "ascii_only"
+      : takes(name, extension.letters)
+        ? null
+        : "letters";
 
 export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
   const { settings } = yield* Office;
@@ -590,7 +596,7 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
       const { registrar } = extension;
       return {
         extension: extension.tld,
-        ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest"]),
+        ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest", "letters"]),
         international: yield* Pricing.isInternationalAt(settings, registrar),
         categories: Array.map(extension.categories, Struct.get("id")),
         extras: Array.map(yield* Pricing.extrasAt(registrar, extension), ({ extra, price }) => ({

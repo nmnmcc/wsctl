@@ -8,8 +8,9 @@ import { Path } from "#components/Place";
 import { Figures, Head, Part } from "#components/Record";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
+import { calculated } from "#domain/Calculation";
 import { daysOf } from "#domain/Cycle";
-import type { InvoiceLine, LinePart, OwnInvoiceView } from "#domain/Invoices";
+import type { OwnInvoiceView } from "#domain/Invoices";
 import type { SiteView } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { sumsOf } from "#localization/Sums";
@@ -18,26 +19,6 @@ import { addresses } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Moves } from "./Moves.ts";
 import { StandingOf } from "./Owed.ts";
-
-interface Row extends Pick<InvoiceLine, "period" | "taxable">, Pick<LinePart, "amount" | "name" | "price"> {
-  readonly key: string;
-  /** Nothing if it is for no part of a cycle. */
-  readonly days: Pick<LinePart, "days" | "of"> | null;
-}
-
-/** A line as a sum of days, or as it is if it costs what one cycle does. */
-const rowsOf = ({ amount, description, id, parts, period, taxable }: InvoiceLine): ReadonlyArray<Row> => {
-  const line = { taxable, period };
-  return Array.isReadonlyArrayNonEmpty(parts)
-    ? Array.map(parts, ({ days, name, of, ...part }, index) => ({
-        ...line,
-        ...part,
-        key: `${id} ${index}`,
-        name,
-        days: of === 1 ? null : { days, of },
-      }))
-    : [{ ...line, key: id, name: description, price: amount, days: null, amount }];
-};
 
 export const Amounts = <M>(
   h: Html.H<M>,
@@ -55,7 +36,7 @@ export const Amounts = <M>(
   // It is said once above all lines if it is the same for all of them.
   const [period, ...others] = Array.dedupeWith(Array.map(lines, Struct.get("period")), Equal.equals);
   const common = Array.isReadonlyArrayEmpty(others) ? (period ?? null) : null;
-  const rows = Array.flatMap(lines, rowsOf);
+  const rows = calculated(lines);
   const rate = format.list(Array.map(taxes, (tax) => format.rate(tax.rate)));
   return Page(h, {
     props: { title: own.title, isPrivate: true },
@@ -68,7 +49,10 @@ export const Amounts = <M>(
         Head(h, {
           title: page.title(h.h1),
           state: StandingOf(h, words, texts, invoice),
-          actions: [DownloadButton(h, site, { label: "PDF", path: addresses.documents.invoice({ params: { id } }) })],
+          actions: [
+            DownloadButton(h, site, { label: "PDF", path: addresses.documents.invoice({ params: { id } }) }),
+            DownloadButton(h, site, { label: "CSV", path: addresses.billing.calculationFile({ params: { id } }) }),
+          ],
         }),
         Figures(h, [
           [
