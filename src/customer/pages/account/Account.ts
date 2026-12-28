@@ -7,7 +7,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { WhereFields } from "#components/Address";
+import { GetPlace, ListPlaces, WhereFields } from "#components/Address";
 import { QuestionFields } from "#components/CustomFields";
 import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
@@ -96,6 +96,16 @@ export const Account = Html.component({
     handover: {
       query: GetHandover,
       args: ({ reads: { visit } }) => (isOwner(visit.session) ? {} : undefined),
+    },
+    // The browser builds the form anew, as an answer in it may be secret. What the address and the time zone ask for comes
+    // with the page all the same, so that the form is whole at once.
+    places: { query: ListPlaces, args: () => ({}) },
+    place: {
+      query: GetPlace,
+      args: ({ queries: { account } }) => {
+        const country = Option.getOrNull(AsyncResult.value(account))?.address?.country;
+        return country === undefined ? undefined : { params: { country } };
+      },
     },
   },
 })
@@ -314,8 +324,8 @@ export const Account = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.sections(
-                    Beside(h, beside(account, form.whole.value), inputs(account, form, fields)),
-                    fields.save(),
+                    // On a small screen what stands beside the form comes after it, and after its button.
+                    Beside(h, beside(account, form.whole.value), inputs(account, form, fields), fields.save()),
                   );
                 },
               }),
