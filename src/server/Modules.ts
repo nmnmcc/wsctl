@@ -40,6 +40,7 @@ import {
   type ModuleInput,
   type ModuleName,
   ModuleSettings,
+  OpenSettings,
   type ModuleView,
   type Named,
   type PanelView,
@@ -490,7 +491,7 @@ const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: Acc
   if (Option.isNone(found)) return unset;
   const { enabled, settings } = found.value;
   const open = yield* Effect.orDie(
-    Schema.decodeEffect(Schema.toCodecJson(ModuleSettings))(
+    Schema.decodeEffect(Schema.toCodecJson(OpenSettings))(
       Record.filter(settings, (_, key) => !Array.contains(secrets, key)),
     ),
   );

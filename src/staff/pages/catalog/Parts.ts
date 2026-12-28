@@ -143,9 +143,9 @@ export const ProductChecks = <M, Whole extends object>(
     shelves.products,
     ({ id, status }) => status !== "retired" || Array.contains(cell.value, id),
   );
-  return h.fieldset.class("field").children(
-    h.legend(legend),
-    hint !== undefined && h.p.class("field-hint").children(hint),
+  return fields.group(
+    `${cell.path}.all`,
+    { label: legend, hint },
     h.div.class("columns").children(
       ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ name: label, products: own }) =>
         fields.checks(cell, {

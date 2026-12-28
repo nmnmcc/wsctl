@@ -49,7 +49,7 @@ export const Directions = Html.component({
       const { texts, words } = h.reads;
       const { records } = texts.store.domain;
       const { directions } = h.queries;
-      const Address = (text: string | null) => (text === null ? "–" : h.code(Breaking(h, text)));
+      const Address = (text: string | null) => text !== null && h.code(Breaking(h, text));
       return h.div.attr("aria-live", "polite").children(
         Option.isSome(Schema.decodeOption(HostName)(h.props.name)) &&
           Loaded(h, words, directions, (found) => {

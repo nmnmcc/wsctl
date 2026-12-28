@@ -8,7 +8,7 @@ import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Event } from "#domain/Hooks";
@@ -118,7 +118,7 @@ export const HookDelivery = Html.component({
                     empty: { text: own.noAttempts, add: null },
                     columns: [
                       { name: own.number, isNumber: true, cell: ({ number }) => words.format.number(number) },
-                      { name: logs.when, cell: ({ at }) => Moment(h, words, at) },
+                      { name: logs.when, cell: ({ at }) => Recent(h, words, at) },
                       {
                         name: own.answer,
                         cell: ({ answer, status }) =>

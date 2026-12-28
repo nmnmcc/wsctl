@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Lines } from "#components/Lines";
 import { Part } from "#components/Record";
-import { Facts } from "#components/Show";
+import { Breaking, Facts } from "#components/Show";
 import { CustomerBadge, DomainBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerId, TicketId, UserId } from "#domain/Ids";
@@ -132,7 +132,10 @@ export const TicketCustomer = Html.component({
               known === null || known.status === "active" ? null : CustomerBadge(h, words, known.status),
             ],
             [own.contact, isBrief ? null : contact],
-            [texts.support.newTicket.email, isBrief ? null : h.a.attr("href", `mailto:${email}`).children(email)],
+            [
+              texts.support.newTicket.email,
+              isBrief ? null : h.a.attr("href", `mailto:${email}`).children(Breaking(h, email)),
+            ],
             [
               titles.Services,
               some(services, StaffRoute.Services.href({ search }), (service) => [

@@ -11,7 +11,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Empty, Facts } from "#components/Show";
+import { Empty, Facts, Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -218,7 +218,7 @@ export const ExtensionPrices = Html.component({
                       .children(
                         example !== null && Calculation(example, meantPricing?.rule.markup, money),
                         Array.some(meant, ({ steps }) => Array.every(Kind.literals, (one) => steps[one] === null)) &&
-                          h.p.class("notice notice-warn").children(own.unknown),
+                          Notice(h, "warn", own.unknown),
                         Array.isReadonlyArrayNonEmpty(meant) && Effects(h, words, effectsOf(meant)),
                       ),
                   ),

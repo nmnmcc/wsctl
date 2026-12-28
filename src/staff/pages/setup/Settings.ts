@@ -599,9 +599,10 @@ export const Settings = Html.component({
                   .class("row-apart")
                   .children(
                     h.h2(setup.signUp.title),
-                    h.a
-                      .attr("href", StaffRoute.CustomFields.href({ search: { of: "Customers", edit: "new" } }))
-                      .children(setup.signUp.add),
+                    visit.may("settings.change") &&
+                      h.a
+                        .attr("href", StaffRoute.CustomFields.href({ search: { of: "Customers", edit: "new" } }))
+                        .children(setup.signUp.add),
                   ),
                 SignUpTable(h, words, texts, fields, custom),
               ),

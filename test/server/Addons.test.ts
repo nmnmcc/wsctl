@@ -289,7 +289,7 @@ layer(World.layer, { buildPerTest: true })("A quantity", (test) => {
       World.isWith(yield* accountOf(service.id), { quantity: 7 });
       const { read } = yield* Database;
       const line = yield* read.query.invoiceItems.findFirst({ where: { serviceId: service.id, kind: "service" } });
-      assert.include(line?.description, "7 × Plan 1");
+      assert.include(line?.description, "7\u00a0× Plan 1");
       assert.strictEqual((yield* read.query.products.findFirst())?.stock, 3);
 
       const change = { productId: seats, cycle: "monthly", choices: [] } as const;

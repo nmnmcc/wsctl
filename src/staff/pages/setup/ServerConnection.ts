@@ -8,7 +8,7 @@ import * as Action from "#components/Action";
 import { Button } from "#components/Button";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
-import { Status } from "#components/Show";
+import { BareNotice, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { Fingerprint, type ServerTrouble } from "#domain/Servers";
@@ -88,8 +88,8 @@ export const Trouble = <M, C extends View.Children<M>>(
 ) => {
   const own = setup.servers.connection;
   const { certificate } = trouble;
-  return h.div
-    .class("notice notice-bad stack")
+  return BareNotice(h, "bad")
+    .class("stack")
     .children(
       ...(Predicate.isNull(certificate)
         ? [
@@ -137,11 +137,11 @@ export const ServerConnection = Html.component({
       if (isBrief && (isWell || AsyncResult.isInitial(connection))) return h.div.attr("role", "status");
       return h.div.attr("role", "status").children(
         AsyncResult.isInitial(connection)
-          ? h.p.class("notice").children(Icon(h, "plug"), h.span(own.waits))
+          ? BareNotice(h, "info").children(Icon(h, "plug"), h.span(own.waits))
           : Loaded(h, words, connection, ({ trouble }) =>
               trouble === null
-                ? h.div
-                    .class("notice notice-good stack")
+                ? BareNotice(h, "good")
+                    .class("stack")
                     .children(
                       h.p.class("with-icon").children(Icon(h, "check"), h.span(own.works)),
                       fingerprint !== null && h.p.class("small").children(own.trusted, " ", h.code(fingerprint)),

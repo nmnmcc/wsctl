@@ -27,6 +27,7 @@ export const content: StaffTexts["content"] = {
     address: "Endereço da página",
     body: "Texto",
     bodyHint: "Markdown",
+    search: "Título ou texto",
     readers: "Leitores",
     tags: "Etiquetas",
     tagsHint: "Separadas por espaços",

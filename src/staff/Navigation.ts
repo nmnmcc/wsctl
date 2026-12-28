@@ -706,7 +706,8 @@ const wayTo = (
   const group = area === "setup" ? setupOf(route) : Option.none();
   const steps = [
     ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
-    { label: texts.titles[near.tag], href: near.href() },
+    // Pages that share a place are called there as in the menu, by the name of the place.
+    { label: near === one ? pageName(texts, one) : texts.titles[near.tag], href: near.href() },
     ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
     ...Array.flatMap(Option.toArray(group), ({ group: name, place: at }) => [
       { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },

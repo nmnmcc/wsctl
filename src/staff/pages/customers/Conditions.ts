@@ -358,7 +358,7 @@ export const CustomerInputs = <M, Whole extends object>(
     { label: own.conditions },
     Sets(h, {
       view: ({ sets }) =>
-        h.div.children(
+        h.div.class("as-is").children(
           Array.isReadonlyArrayNonEmpty(sets) &&
             Unfold(
               h,
@@ -372,6 +372,7 @@ export const CustomerInputs = <M, Whole extends object>(
                     .children(
                       fields.changes(set.name, conditions.set(set.conditions)),
                       SetMenu(h, {
+                        key: set.id,
                         props: {
                           subject: set.id,
                           about: set.name,
@@ -400,21 +401,23 @@ export const CustomerInputs = <M, Whole extends object>(
           Array.filter((mailing) => !Equal.equals(mailing.conditions, anyCustomer)),
           Array.dedupeWith((one, other) => Equal.equals(one.conditions, other.conditions)),
         );
-        return h.div.children(
-          Array.isReadonlyArrayNonEmpty(others) &&
-            Unfold(
-              h,
-              own.fromMailing,
-              h.p.class("faint small").children(own.replacesConditions),
-              h.div
-                .class("row")
-                .children(
-                  ...Array.map(others, (mailing) =>
-                    h.div.key(mailing.id).children(fields.changes(mailing.name, conditions.set(mailing.conditions))),
+        return h.div
+          .class("as-is")
+          .children(
+            Array.isReadonlyArrayNonEmpty(others) &&
+              Unfold(
+                h,
+                own.fromMailing,
+                h.p.class("faint small").children(own.replacesConditions),
+                h.div
+                  .class("row")
+                  .children(
+                    ...Array.map(others, (mailing) =>
+                      h.div.key(mailing.id).children(fields.changes(mailing.name, conditions.set(mailing.conditions))),
+                    ),
                   ),
-                ),
-            ),
-        );
+              ),
+          );
       },
     }),
     facet(of("statuses"), own.status, offers.statuses),

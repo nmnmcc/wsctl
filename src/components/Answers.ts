@@ -7,6 +7,7 @@ import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
+import { Steady } from "./Steady.ts";
 import { failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
@@ -76,7 +77,7 @@ export const make = <Answer extends boolean | number | string, Subject, SubjectC
                   "aria-disabled": rights.looksOnly ? "true" : undefined,
                 })
                 .on("click", () => (rights.looksOnly ? undefined : Message.Pressed({ answer: each.value })))
-                .children(each.label),
+                .children(Steady(h, each.label)),
             ),
           ),
         Outcome(h, words, submission),

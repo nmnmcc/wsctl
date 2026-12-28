@@ -14,7 +14,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Checklist, Prose } from "#components/Prose";
 import { Detail, Figures, Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Unfold } from "#components/Unfold";
@@ -196,7 +196,7 @@ export const Note = Html.component({
             key: ({ id }) => id,
             empty: { add: null },
             columns: [
-              { name: own.saved, cell: ({ changedAt }) => Moment(h, words, changedAt) },
+              { name: own.saved, cell: ({ changedAt }) => Recent(h, words, changedAt) },
               { name: own.editor, cell: ({ editor }) => editor.name },
               {
                 name: "",

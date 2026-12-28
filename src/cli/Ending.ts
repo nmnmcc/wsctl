@@ -13,6 +13,7 @@ import {
   Layer,
   Logger,
   Option,
+  pipe,
   Predicate,
   Runtime,
   Schema,
@@ -197,7 +198,13 @@ const typedWrong = (error: CliError.NonShowHelpErrors): string => {
     case "UnrecognizedOption":
       return `There is no option ${error.option}.${guess(error.suggestions)}`;
     default:
-      return `${String.replaceAll(/\s*\n\s*/g, " ")(error.message)}.`;
+      return pipe(
+        error.message,
+        String.replaceAll(/\s*\n\s*/g, " "),
+        // What a path or a schema says is a sentence of its own, and nothing that was expected.
+        String.replace(/Expected: (?:Schema validation failed: |(?=Path ))/u, ""),
+        (message) => `${message}.`,
+      );
   }
 };
 

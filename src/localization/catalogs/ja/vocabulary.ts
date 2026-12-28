@@ -687,8 +687,8 @@ export const vocabulary: Messages["vocabulary"] = {
     portraits: "スタッフの写真",
   },
   leading: {
-    here: "自社サーバー",
-    elsewhere: "他のサーバー",
+    here: "自社サーバーに向いている",
+    elsewhere: "他のサーバーに向いている",
     nowhere: "どこにも向いていない",
     unknown: "不明",
   },

@@ -13,8 +13,6 @@ export const domains = {
     term: "Term",
     withFee: (fee: string) => `Including a late fee of ${fee}`,
   },
-  /** The title of a window that shows a part of a domain. */
-  pageOf: (part: string, domain: string) => `${part}: ${domain}`,
   parts: {
     overview: "Overview",
     dns: "DNS",

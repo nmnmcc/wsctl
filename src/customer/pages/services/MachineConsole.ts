@@ -68,11 +68,11 @@ export const MachineConsole = Html.component({
     },
     view: (h, { access, presses, state }) => {
       const { texts, words } = h.reads;
-      const { console: own, parts, title } = texts.services;
+      const { console: own, parts } = texts.services;
       const { service } = h.props;
       const name = titleOf(words, service);
       return Page(h, {
-        props: { title: parts.console, headTitle: title(parts.console, name), isPrivate: true },
+        props: { title: parts.console, headTitle: words.messages.common.about(parts.console, name), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {

@@ -28,6 +28,7 @@ export const content = {
     address: "Page address",
     body: "Text",
     bodyHint: "Markdown",
+    search: "Title or text",
     readers: "Readers",
     tags: "Tags",
     tagsHint: "Separated by spaces",

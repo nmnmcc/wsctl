@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Moment, Pager } from "#components/Show";
+import { Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProviderPeopleFilter } from "#domain/Identities";
@@ -58,7 +58,7 @@ export const SignInPeople = Html.component({
               {
                 name: own.lastUsed,
                 isShort: true,
-                cell: ({ lastUsedAt }) => (lastUsedAt === null ? null : Moment(h, words, lastUsedAt)),
+                cell: ({ lastUsedAt }) => (lastUsedAt === null ? null : Recent(h, words, lastUsedAt)),
               },
               {
                 name: own.others,

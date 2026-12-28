@@ -880,7 +880,7 @@ export const StaffRoute = Route.union({
       kind: Schema.optionalKey(Kind),
     },
   }),
-  ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
+  ExtensionCategories: Route.make("/admin/extensions/categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
   Setup: Route.make("/admin/setup", { search: { find: text } }),

@@ -15,6 +15,7 @@ import {
   cutOff,
   isInSight,
   listenTo,
+  narrow,
   obstacles,
   opened,
   settled,
@@ -49,6 +50,15 @@ const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
   isSigned: false,
 });
 
+/** Notes what a page has said to pay each time that this was another amount, from the first picture of it on. */
+const watchDue = `window.wsctlDue = [];
+const look = () => {
+  const due = document.querySelector("main .order-due strong")?.textContent;
+  if (due !== window.wsctlDue.at(-1)) window.wsctlDue.push(due ?? null);
+  requestAnimationFrame(look);
+};
+look();`;
+
 const fieldOf = (page: Page, name: string) => page.locator(`main form [name="${name}"]`);
 
 layer(services, {
@@ -73,7 +83,22 @@ layer(services, {
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
         "**/orders/*",
       );
-      yield* asked(() => page.getByText(/^Carried out once .* has arrived$/u).waitFor());
+      const awaited = page.getByText(/^Carried out once .* has arrived$/u);
+      yield* asked(() => awaited.waitFor());
+      // What they pay with goes from the page once they have, and how the order stands is far above it on a phone.
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => page.getByRole("button", { name: "Change payment method" }).click());
+      yield* asked(() =>
+        page
+          .locator("main section:focus")
+          .getByRole("button", { name: /^Pay \D*\d/u })
+          .click(),
+      );
+      yield* asked(() => page.locator("main h1:focus").waitFor());
+      yield* asked(() => awaited.waitFor());
+      assert.isTrue(
+        yield* asked(() => page.locator("main h1").evaluate((title) => title.getBoundingClientRect().top > 0)),
+      );
       const bill = page.locator("main .figures a[href*='/invoices/']");
       const invoice = String.slice(path.length)(
         yield* asked(() => bill.evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname)),
@@ -132,6 +157,20 @@ layer(services, {
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => cart.waitFor({ state: "detached" }));
       assert.strictEqual(new URL(page.url()).pathname, at("/store/web-hosting/starter"));
+
+      // Whoever looks into it goes on reading where they were.
+      const where = asked(() => page.evaluate(() => window.scrollY));
+      yield* asked(() => page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" })));
+      // A click of Playwright scrolls to where the bar would be if it did not stay in sight.
+      yield* asked(() => page.locator("header").getByRole("link", { name: /^Cart/u }).dispatchEvent("click"));
+      yield* asked(() => plan.waitFor());
+      yield* settled(page);
+      assert.strictEqual(yield* where, 200, "while it is open");
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => cart.waitFor({ state: "detached" }));
+      yield* settled(page);
+      assert.strictEqual(yield* where, 200, "once it is closed");
+
       yield* asked(() => page.goto(at("/news")));
       yield* asked(() => page.locator("header").getByRole("link", { name: /^Cart/u }).click());
       yield* asked(() => plan.waitFor());
@@ -194,7 +233,7 @@ layer(services, {
       );
       yield* asked(() => page.goto(at("/sites/flow.example")));
       yield* asked(() => page.locator("main .payee").waitFor());
-      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Woandershin/u }).waitFor());
+      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Zeigt woandershin/u }).waitFor());
       yield* looks(page, listenTo(page));
       yield* asked(() => page.goto(order));
       yield* asked(() => page.getByRole("button", { name: "Zahlungsmittel ändern" }).click());
@@ -408,6 +447,11 @@ layer(services, {
       yield* asked(() => field("account.name").fill("Camille Moreau"));
       yield* asked(() => field("email").fill("camille@example.com"));
       yield* asked(() => field("account.address.country").selectOption("FR"));
+      /** What they have filled in, which stays whatever comes in above it. */
+      const written = Effect.forEach(["account.name", "email", "account.address.country"], (name) =>
+        asked(() => field(name).inputValue()),
+      );
+      const all = ["Camille Moreau", "camille@example.com", "FR"];
       const place = page.locator("main .order-sum button[type=submit]");
       // The code of a promotion stands within the order, but Enter only tries it.
       yield* asked(() => field("promotion").fill("NOTHING"));
@@ -416,13 +460,14 @@ layer(services, {
       assert.strictEqual(yield* asked(() => page.getByText("Nothing charged").count()), 0);
       yield* asked(() => place.click());
       yield* asked(() => page.getByText("Nothing charged, 1 item cannot be ordered").waitFor());
+      assert.deepStrictEqual(yield* written, all);
       assert.isTrue(yield* asked(() => place.getAttribute("aria-disabled").then((is) => is === "true")));
       const others = page.locator("main .order-wrong");
       yield* asked(() => others.getByRole("searchbox").fill("camille-cuisine"));
       yield* asked(() => others.getByRole("button", { name: "Replace by camille-cuisine.org" }).click());
       yield* asked(() => others.waitFor({ state: "detached" }));
       yield* asked(() => page.locator("main .order-sum").getByText("camille-cuisine.org").waitFor());
-      assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
+      assert.deepStrictEqual(yield* written, all);
       yield* asked(() => place.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
     }).pipe(Effect.scoped),
@@ -531,6 +576,9 @@ layer(services, {
           asked(() => name.fill(text)),
           asked(() => name.press("Enter")),
         );
+      // Whoever presses the button without a name is led to where one belongs.
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Add", exact: true }).click());
+      yield* asked(() => page.locator("main [name=name][aria-invalid]:focus").waitFor());
       yield* add("no name");
       yield* asked(() => page.getByText("Format: example.com").waitFor());
       yield* add("nobody.org");
@@ -670,6 +718,29 @@ layer(services, {
       yield* asked(() => use.scrollIntoViewIfNeeded());
       assert.isTrue(yield* inSight(due));
       assert.isTrue(yield* inSight(way));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show the price that the server has sent until somebody changes something", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* asked(() => context.addInitScript(watchDue));
+      const page = yield* opened(context);
+      yield* Effect.forEach(
+        [
+          ["/store/web-hosting/starter", "€15.40"],
+          ["/store/web-hosting/trial", "€0.00"],
+        ] as const,
+        ([address, due]) =>
+          Effect.gen(function* () {
+            yield* asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
+            yield* settled(page);
+            // Before the server has sent it, there is nothing.
+            const said = yield* asked(() => page.evaluate("window.wsctlDue.filter((due) => due !== null)"));
+            assert.deepStrictEqual(said, [due], address);
+          }),
+      );
     }).pipe(Effect.scoped),
   );
 
@@ -930,7 +1001,8 @@ layer(services, {
           yield* fillCart(page);
           yield* checkOut(page);
           const country = page.getByRole("combobox", { name: "Land" });
-          // Nothing is chosen before the list has come.
+          // The list has only what is chosen until the page is alive.
+          yield* asked(() => country.locator("option[value=FR]").waitFor({ state: "attached" }));
           const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
           return { first, chosen: yield* asked(() => country.inputValue()) };
         });
@@ -969,7 +1041,8 @@ layer(services, {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
       yield* asked(() => page.goto(at("/domain-search?name=tokyo-ramen"), { waitUntil: "networkidle" }));
-      const add = page.getByRole("button", { name: /^Add tokyo-ramen\./u });
+      // Until its registry has answered, that of a name is off.
+      const add = page.getByRole("button", { name: /^Add tokyo-ramen\./u, disabled: false });
       const order = page.getByRole("region", { name: "Order" });
       const chosen = yield* asked(() => add.first().getAttribute("aria-label"));
       const name = String.replace("Add ", "")(chosen ?? "");
@@ -1087,12 +1160,11 @@ layer(services, {
         ),
       );
       yield* asked(() => page.goto(at("/domain-search?name=ada"), { waitUntil: "networkidle" }));
-      yield* asked(() =>
-        page
-          .getByRole("row", { name: /ada\.org/u })
-          .getByText("Being checked")
-          .waitFor(),
-      );
+      const row = page.getByRole("row", { name: /ada\.org/u });
+      yield* asked(() => row.getByText("Being checked").waitFor());
+      // Its button is there as well, so that the row does not grow once there is an answer.
+      const add = row.getByRole("button", { name: "Add ada.org" });
+      assert.strictEqual(yield* asked(() => add.getAttribute("aria-disabled")), "true");
     }).pipe(Effect.scoped),
   );
 

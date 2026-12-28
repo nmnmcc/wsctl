@@ -703,9 +703,9 @@ export const vocabulary: Messages["vocabulary"] = {
     portraits: "Photos de l’équipe",
   },
   leading: {
-    here: "Vers son serveur",
-    elsewhere: "Ailleurs",
-    nowhere: "Nulle part",
+    here: "Pointe vers son serveur",
+    elsewhere: "Pointe ailleurs",
+    nowhere: "Ne pointe nulle part",
     unknown: "Inconnu",
   },
   certificateState: {

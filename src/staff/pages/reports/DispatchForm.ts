@@ -25,6 +25,7 @@ import {
 import { DispatchId, ExportId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 import { ReportName, reports } from "#domain/Reports";
+import { clocksOf } from "#domain/Zones";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -117,25 +118,28 @@ export const DispatchForm = Html.component({
         const { whole } = form;
         const { hour, period, rhythm } = whole.value;
         const chosen = fields.cell("reports");
-        const next = Option.flatMap(readTiming({ rhythm, hour }), (timing) =>
-          nextTime(timing, DateTime.setZone(words.openedAt, visit.site.timeZone)),
+        const next = Option.flatMap(
+          Option.all([readTiming({ rhythm, hour }), Option.fromNullOr(clocksOf(visit.site.timeZone))]),
+          ([timing, clocks]) => nextTime(timing, DateTime.setZone(words.openedAt, clocks)),
         );
         return fields.form(
           fields.group(
             chosen.path,
             { label: titles.Reports },
-            ...Array.map(areas, (area) => {
-              const names = reportsIn(area, visit);
-              const count = Array.intersection(names, chosen.value).length;
-              return (
-                Array.isReadonlyArrayNonEmpty(names) &&
-                Unfold(
-                  h,
-                  h.span(labels.areas[area], count > 0 && ` · ${format.number(count)}`),
-                  ...Array.map(names, (name) => fields.member(chosen, name, { label: report.report[name].title })),
-                ).key(area)
-              );
-            }),
+            h.div.class("stack stack-s").children(
+              ...Array.map(areas, (area) => {
+                const names = reportsIn(area, visit);
+                const count = Array.intersection(names, chosen.value).length;
+                return (
+                  Array.isReadonlyArrayNonEmpty(names) &&
+                  Unfold(
+                    h,
+                    h.span(labels.areas[area], count > 0 && ` · ${format.number(count)}`),
+                    ...Array.map(names, (name) => fields.member(chosen, name, { label: report.report[name].title })),
+                  ).key(area)
+                );
+              }),
+            ),
           ),
           Array.isReadonlyArrayNonEmpty(exports) &&
             fields.checks<string>(fields.cell("exports"), {
@@ -187,7 +191,7 @@ export const DispatchForm = Html.component({
               { path: "hour", value: `${hour}`, set: (value) => ({ ...whole.value, hour: Number(value) }) },
               {
                 label: own.hour,
-                hint: DateTime.zoneToString(visit.site.timeZone),
+                hint: visit.site.timeZone,
                 options: Array.map(Array.range(0, 23), (value) => ({ value: `${value}`, label: format.hour(value) })),
               },
             ),

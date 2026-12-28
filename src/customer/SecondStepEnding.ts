@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Icon } from "#components/Icon";
+import { BareNotice } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { commands } from "./Client.ts";
@@ -35,8 +36,7 @@ export const SecondStepEnding = Html.component({
     view: (h, { isKept }) => {
       const { format, messages } = h.reads.words;
       const { recover: own } = messages.entrance;
-      return h.div
-        .class(isKept ? "notice notice-good" : "notice notice-warn")
+      return BareNotice(h, isKept ? "good" : "warn")
         .attr("role", "status")
         .children(
           Icon(h, isKept ? "check" : "warning"),

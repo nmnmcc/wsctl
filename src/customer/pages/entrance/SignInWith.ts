@@ -8,7 +8,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { Segments } from "#components/Control";
 import { changing } from "#components/Everything";
 import { explain, Failure, isRefusal } from "#components/Failure";
@@ -18,7 +18,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { SharedClient } from "#components/SharedClient";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { BegunSignIn } from "#domain/Credentials";
@@ -190,7 +190,7 @@ export const SignInWith = Html.component({
       const { params, search } = h.props.route;
       const { begun, newcomer } = h.queries;
       const isNew = search.do === "register";
-      const again = h.p(h.a.attr("href", CustomerRoute.SignIn.href()).children(common.signIn));
+      const again = LinkButton(h, { label: common.signIn, look: "main", href: CustomerRoute.SignIn.href() });
 
       /** Which account there it is. */
       const told = ({ email, name }: Pick<Described, "email" | "name">) =>
@@ -298,7 +298,7 @@ export const SignInWith = Html.component({
             // What the service says went wrong stands in the address, where anybody can write anything.
             progress._tag === "Failed"
               ? Outcome(h, words, progress)
-              : h.p.class("notice notice-bad").children(words.messages.rule.elsewhere_failed),
+              : Notice(h, "bad", words.messages.rule.elsewhere_failed),
             again,
           );
         }

@@ -1298,6 +1298,7 @@ export const setup: StaffTexts["setup"] = {
     name: "社内用の名前",
     languages: "言語",
     blankHint: "空欄：既定の言語の文面",
+    search: "名前または本文",
     topic: "対象",
     topicHint: "後から変更不可",
     topics: { Customer: "顧客", Service: "サービス", Domain: "ドメイン", Invoice: "請求書", Project: "プロジェクト" },

@@ -9,7 +9,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Moment, Pager } from "#components/Show";
+import { Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -80,7 +80,7 @@ export const Announcements = Html.component({
             ),
             Filter(
               h,
-              FilterText({ label: common.search, name: "search", value: search.search }),
+              FilterText({ label: articles.search, name: "search", value: search.search }),
               FilterChoice({
                 label: common.language,
                 name: "language",
@@ -120,7 +120,7 @@ export const Announcements = Html.component({
                     { name: own.state, isBeside: true, cell: ({ state }) => Published(h, texts, state) },
                     {
                       name: own.publishedAt,
-                      cell: ({ publishedAt }) => publishedAt !== null && Moment(h, words, publishedAt),
+                      cell: ({ publishedAt }) => publishedAt !== null && Recent(h, words, publishedAt),
                     },
                     { name: own.about, cell: ({ about }) => about !== null && SubjectLink(h, h.reads, about) },
                     {

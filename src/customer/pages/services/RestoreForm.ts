@@ -7,6 +7,7 @@ import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Icon, type IconName } from "#components/Icon";
+import { BareNotice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView } from "#domain/Services";
@@ -89,8 +90,7 @@ export const RestoreForm = Html.component({
                 isSwitch: true,
               }),
             Array.isReadonlyArrayNonEmpty(known) &&
-              h.div
-                .class("notice notice-warn")
+              BareNotice(h, "warn")
                 .attr("role", "status")
                 .children(
                   Icon(h, "key"),

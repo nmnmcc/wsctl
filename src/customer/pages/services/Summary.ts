@@ -19,7 +19,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import { isPaying } from "#domain/Hold";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { choiceText } from "#localization/Measures";
 
@@ -214,7 +214,10 @@ export const Summary = Html.component({
         (suspension._tag === "Overdue" && owed !== null && owed.number !== null
           ? own.overdue(owed.number)
           : Suspension.match(suspension, messages.suspension));
-      const plan: readonly [string, string | null] = [texts.home.plan, domain === null ? null : planOf(words, service)];
+      const plan: readonly [string, string | null] = [
+        texts.home.plan,
+        domain === null || parent !== null ? null : planOf(words, service),
+      ];
       const figures =
         status === "suspended"
           ? Figures(h, [
@@ -265,14 +268,16 @@ export const Summary = Html.component({
                     ],
                     [
                       priceName(texts, visit),
-                      h.div(
-                        Prices(h, words, texts, service),
-                        later !== null &&
-                          newPrice !== null &&
-                          h.div
-                            .class("small faint")
-                            .children(messages.common.priceFrom(newPrice, format.day(later.from))),
-                      ),
+                      !isOpenService(status)
+                        ? null
+                        : h.div(
+                            Prices(h, words, texts, service),
+                            later !== null &&
+                              newPrice !== null &&
+                              h.div
+                                .class("small faint")
+                                .children(messages.common.priceFrom(newPrice, format.day(later.from))),
+                          ),
                     ],
                   ]);
 
@@ -470,7 +475,7 @@ export const Summary = Html.component({
               props: {
                 title: Option.isNone(named)
                   ? null
-                  : texts.services.title(texts.services.machine.reverse, named.value.address),
+                  : messages.common.about(texts.services.machine.reverse, named.value.address),
                 name: "reverse",
               },
               slots: {

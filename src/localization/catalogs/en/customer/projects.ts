@@ -15,9 +15,8 @@ export const projects = {
   giveBack: "Return",
   note: "Note",
   reply: "Message",
-  /** What an hour costs. */
-  /** An amount and the hours that it is for. */
-  forTime: (price: string, hours: string) => `${price}, ${hours}`,
+  /** The hours of some work, and what they cost. */
+  forTime: (hours: string, price: string) => `${hours}, ${price}`,
   /** What there is so far, and the most that there may be. */
   ofLimit: (sofar: string, limit: string | null) => (limit === null ? sofar : `${sofar} / ${limit}`),
   ticket: (number: string) => `Ticket ${number}`,

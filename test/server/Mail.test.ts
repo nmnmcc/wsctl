@@ -150,20 +150,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const at = yield* text;
       assert.include(at, "\n\nHello Asha Rao,\n\n");
-      assert.include(at, "16 Jan 2025, 6:30 am GMT+9");
+      assert.include(at, "16 Jan 2025, 6:30\u00a0am GMT+9");
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.users).set({ timeZone: "Europe/Berlin" }).where(eq(tables.users.id, ownerId)),
         ),
       );
-      assert.include(yield* text, "15 Jan 2025, 10:30 pm GMT+1");
+      assert.include(yield* text, "15 Jan 2025, 10:30\u00a0pm GMT+1");
       // What they have chosen for the account counts before that.
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.customers).set({ timeZone: "America/Sao_Paulo" }).where(eq(tables.customers.id, id)),
         ),
       );
-      assert.include(yield* text, "15 Jan 2025, 6:30 pm GMT-3");
+      assert.include(yield* text, "15 Jan 2025, 6:30\u00a0pm GMT-3");
     }),
   );
 
@@ -698,7 +698,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.work;
       const { language, text } = yield* Post.letterTo("grace@example.org");
       assert.strictEqual(language, "de");
-      assert.include(text, "3 × Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
+      assert.include(text, "3\u00a0× Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
       assert.include(text, "Gesamtbetrag: 45,70\u00A0$\n\nGültig bis: 14.02.2025\n");
       assert.notInclude(text, "https://my.example/quotes");
 
@@ -1102,7 +1102,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
             ),
           ),
         );
-        assert.include(letter.text, `Data erased on: 27 Feb 2025\nInvoice: ${invoice.number}\nBalance due: US$10.00\n`);
+        assert.include(
+          letter.text,
+          `Data deleted on: 27 Feb 2025\nInvoice: ${invoice.number}\nBalance due: US$10.00\n`,
+        );
         assert.match(letter.html, new RegExp(`href="[^"]*${invoice.id}[^"]*"[^>]*>Pay now</a>`, "u"));
 
         // Once it is paid there is nothing to say any more.
@@ -1154,9 +1157,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         });
       const later = yield* told("end_of_period");
       assert.include(later, "End: 15 Feb 2025");
-      assert.include(later, "Data erased on: 15 Feb 2025");
+      assert.include(later, "Data deleted on: 15 Feb 2025");
       const now = yield* told("immediate");
-      assert.include(now, "Data erased on: 15 Jan 2025");
+      assert.include(now, "Data deleted on: 15 Jan 2025");
       assert.notInclude(now, "End:");
     }),
   );

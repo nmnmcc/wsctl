@@ -324,4 +324,5 @@ export const logs = {
   today: "Today",
   yesterday: "Yesterday",
   toList: "All entries",
+  search: "Text or customer",
 };

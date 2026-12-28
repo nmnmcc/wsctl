@@ -259,8 +259,8 @@ export const NewPriceChange = Html.component({
                   // What is as in the store already stays as it is.
                   whole.change.price._tag !== "Listed" && rest.sparesUnlisted,
                   rest.sparesPromoted,
+                  rest.notice,
                 ),
-                rest.notice,
                 fields.submit(edited === null ? own.plan : words.messages.common.save),
               ),
               Reckoned(h, {

@@ -15,7 +15,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Moment } from "#components/Show";
+import { Day, Facts, Moment, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AnsweredRequest } from "#domain/ContactRights";
@@ -215,8 +215,8 @@ export const Admin = Html.component({
             columns: [
               { name: devices.device, cell: ({ device }) => messages.device(device) },
               { name: devices.network, cell: ({ ip }) => h.code(ip) },
-              { name: devices.since, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-              { name: profile.keys.lastUsedAt, cell: ({ seenAt }) => Moment(h, words, seenAt) },
+              { name: devices.since, cell: ({ createdAt }) => Recent(h, words, createdAt) },
+              { name: profile.keys.lastUsedAt, cell: ({ seenAt }) => Recent(h, words, seenAt) },
               {
                 name: null,
                 isShort: true,
@@ -251,7 +251,7 @@ export const Admin = Html.component({
               { name: setup.state, cell: (key) => KeyState(h, words, texts, key) },
               {
                 name: profile.keys.lastUsedAt,
-                cell: ({ lastUse }) => (lastUse === null ? setup.never : Moment(h, words, lastUse.at)),
+                cell: ({ lastUse }) => (lastUse === null ? setup.never : Recent(h, words, lastUse.at)),
               },
               {
                 name: profile.keys.expiresAt,
@@ -370,7 +370,7 @@ export const Admin = Html.component({
                     },
                   }),
                 ],
-                notices: [visit.may(needs) && !mayChange && h.p.class("notice").children(setup.beyondYou)],
+                notices: [visit.may(needs) && !mayChange && Notice(h, "info", setup.beyondYou)],
                 figures: Figures(h, [
                   [own.role, h.a.attr("href", StaffRoute.Role.href({ params: { id: roleId } })).children(admin.role)],
                   [own.twoStep, stepsNamed(words, secondSteps)],

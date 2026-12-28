@@ -11,7 +11,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
 import * as Several from "#components/Several";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -147,7 +147,7 @@ export const Blocks = Html.component({
                 {
                   name: own.until,
                   isShort: true,
-                  cell: (row, { until }) => (until === null ? own.always : Moment(row, words, until)),
+                  cell: (row, { until }) => (until === null ? own.always : Recent(row, words, until)),
                 },
                 { name: own.hits, isNumber: true, cell: (_row, { hits }) => format.number(hits) },
               ],

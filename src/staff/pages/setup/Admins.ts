@@ -14,7 +14,7 @@ import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Moment } from "#components/Show";
+import { Breaking, Recent, Stated } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { covers } from "#domain/Permission";
@@ -71,7 +71,7 @@ export const Admins = Html.component({
     update: { Sent: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { profile, setup, titles } = texts;
+      const { customers, profile, setup, titles } = texts;
       const { admins: own } = setup;
       const { common } = words.messages;
       const { form: open, role, search = "", state } = h.props.route.search;
@@ -134,7 +134,7 @@ export const Admins = Html.component({
               return h.div.class("stack").children(
                 Filter(
                   h,
-                  FilterText({ label: common.search, name: "search", value: h.props.route.search.search }),
+                  FilterText({ label: customers.people.search, name: "search", value: h.props.route.search.search }),
                   FilterChoice({
                     label: own.role,
                     name: "role",
@@ -162,10 +162,10 @@ export const Admins = Html.component({
                             h.div(
                               h.a
                                 .attr("href", StaffRoute.Admin.href({ params: { id: admin.id } }))
-                                .children(admin.name),
+                                .children(Stated(h, admin.name)),
                             ),
                             // Until they join, they are called by it.
-                            admin.email !== admin.name && h.small(admin.email),
+                            admin.email !== admin.name && h.small(Breaking(h, admin.email)),
                           ),
                         ),
                     },
@@ -174,7 +174,7 @@ export const Admins = Html.component({
                     { name: own.twoStep, cell: ({ secondSteps }) => stepsNamed(words, secondSteps) },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Recent(h, words, lastLoginAt)),
                     },
                   ],
                 }),

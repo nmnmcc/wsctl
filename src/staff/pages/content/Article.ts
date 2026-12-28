@@ -10,7 +10,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
-import { Facts, Moment, Status, Tag } from "#components/Show";
+import { Facts, Moment, Recent, Status, Tag } from "#components/Show";
 import { Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { type ViewLink, Views, Within } from "#components/Views";
@@ -396,7 +396,7 @@ export const Article = Html.component({
                       },
                       {
                         name: names.lastChanged,
-                        cell: ({ written: last }) => last !== null && Moment(h, words, last.changedAt),
+                        cell: ({ written: last }) => last !== null && Recent(h, words, last.changedAt),
                       },
                       { name: names.changedBy, cell: ({ written: last }) => last?.admin ?? null },
                       {

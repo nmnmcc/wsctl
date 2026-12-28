@@ -6,7 +6,7 @@ order: 12
 
 ## People and accounts
 
-Somebody who signs in on the side of customers is a **person**, with an e-mail address, a password and perhaps two-step
+Somebody who signs in on the side of customers is a **person**, with an email address, a password and perhaps two-step
 sign-in. An **account** has the services, the invoices and the credit, and belongs to one person, its **owner**. So one person
 can own several accounts and work in the accounts of others, all with the same password. Whoever has more than one account
 chooses after signing in, and can switch at any time in the menu with their name. **Accounts** lists all of them, with what
@@ -20,7 +20,7 @@ An address without an account opens the one that was opened last. A page to whic
 not count for that, so no other site chooses in which account somebody goes on.
 
 **Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
-**Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation
+**Members**, **Add member** asks for an email address, for what the member may do, and how far. wsctl sends an invitation
 that works once and for seven days. It says whose account it is, what the member may do there and until when. Whoever accepts it
 is found in the list from then on, with when they were last there and whether they have two-step sign-in. They do so
 
@@ -155,7 +155,7 @@ themselves, and is forgotten anyway after 90 days.
 somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts with
 the first two.
 
-Somebody new enters an e-mail address and gets a [code](#signing-in) there, which shows that it is theirs. Then they say what they
+Somebody new enters an email address and gets a [code](#signing-in) there, which shows that it is theirs. Then they say what they
 are called and in which country they are, and choose a password, or have their device make a [passkey](#two-steps). With a passkey
 come ten recovery codes for the day on which the device is gone. If somebody has an account with the address already, the code signs
 them in there. The page does not say which of both it will be: only the mail does, and so it is known to nobody but whoever reads it.
@@ -164,7 +164,7 @@ Somebody new says who they are at the checkout, on the same page as everything e
 made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
 either. Nobody chooses a password there. The browser with which they ordered is signed in, and from then on they come back with
 a [code from a mail](#signing-in), and can choose a password in **Sign-in and security**, once the address is confirmed.
-Only where you **require a confirmed e-mail address** does the account come before the order. If the address has an account
+Only where you **require a confirmed email address** does the account come before the order. If the address has an account
 already, the page asks them to sign in, and the order goes on with what they had filled in.
 
 In the [block list](#block-list) you turn away addresses of providers that only give out throwaway mailboxes, with
@@ -236,7 +236,7 @@ owner who has never signed in gets the invitation at the new address.
 
 In the same settings you decide what a customer **has to fill in** besides the name and the country, and what they **cannot change by
 themselves** once it is there, such as the name. The country decides about the currency and the taxes. The rest of the address is
-needed for a domain, as its registry asks for it, and wherever the law wants it on an invoice: then have everybody fill it in. They can still fill in what is empty. Everybody writes a telephone number as
+needed for a domain, as its registry asks for it, and wherever the law wants it on an invoice: then have everybody fill it in. They can still fill in what is empty. Everybody writes a phone number as
 it is dialled in the country of their address, and wsctl keeps it with the country calling code. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
 a mail with the old and the new details whenever a customer changes them: each colleague chooses **Changed customer details** in **Profile**.
@@ -978,7 +978,7 @@ ordered, paid and wrote; the
 mails that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
-invoice with name and address), to the panel (the name and the e-mail address), to your mail server or the provider of your
+invoice with name and address), to the panel (the name and the email address), to your mail server or the provider of your
 mail accounts, to a tax authority that you have switched on (the VAT number, with your own), to where your
 [notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 

@@ -454,7 +454,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       "settings.delete",
     ),
 
-    /** The networks to which something is closed, and the domains of e-mail addresses with which nobody makes an account. */
+    /** The networks to which something is closed, and the domains of email addresses with which nobody makes an account. */
     HttpApiEndpoint.get("blocks", "/blocks", { success: Schema.Array(BlockView), error }),
     /** Closes something to an address or a network, or keeps the addresses of a mail domain from making accounts. */
     HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }).annotate(

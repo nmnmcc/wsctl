@@ -236,7 +236,7 @@ export const Plan = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { change: common } = messages.common;
-      const { parts, plan: own, title } = texts.services;
+      const { parts, plan: own } = texts.services;
       const { service } = h.props;
       const { addons, awaitedChange, cycle, id, outlook, owed, parentId, productId, quantity } = service;
       const rights = rightsOf(visit, service);
@@ -366,7 +366,11 @@ export const Plan = Html.component({
       };
 
       return Page(h, {
-        props: { title: parts.plan, headTitle: title(parts.plan, titleOf(words, service)), isPrivate: true },
+        props: {
+          title: parts.plan,
+          headTitle: messages.common.about(parts.plan, titleOf(words, service)),
+          isPrivate: true,
+        },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),

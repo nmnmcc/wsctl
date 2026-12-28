@@ -64,7 +64,8 @@ export const OwnWords = Html.component({
       const { common } = words.messages;
       const own = texts.setup.ownWords;
       const { edit, ...narrowed } = h.props.route.search;
-      const { area, language = beside(words.house), search, view = "own" } = narrowed;
+      const other = beside(words.house);
+      const { area, language = other, search, view = "own" } = narrowed;
       const here = StaffRoute.OwnWords.href;
 
       const said = ({ words: all }: UsualText, of: Language) =>
@@ -126,9 +127,10 @@ export const OwnWords = Html.component({
                   FilterChoice({
                     label: common.language,
                     name: "language",
-                    value: language,
+                    value: narrowed.language,
+                    none: endonyms[other],
                     options: Array.map(
-                      Array.filter(Language.literals, (value) => value !== words.house),
+                      Array.filter(Language.literals, (value) => value !== words.house && value !== other),
                       (value) => ({ value, label: endonyms[value] }),
                     ),
                   }),
@@ -136,7 +138,10 @@ export const OwnWords = Html.component({
                 Table(h, words, {
                   rows: found,
                   key: ({ id }) => id,
-                  empty: { text: common.notFound, add: null },
+                  empty: {
+                    text: area === undefined && search === undefined ? common.nothing : common.notFound,
+                    add: null,
+                  },
                   columns: [
                     {
                       name: endonyms[words.house],
