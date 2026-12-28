@@ -310,8 +310,8 @@ export const MergeCustomers = Html.component({
                                     name: form.id(row.key),
                                     value: side,
                                     "aria-label": words.messages.common.about(
-                                      `${row.name} · ${own[side]}`,
-                                      row.texts[side] || common.notGiven,
+                                      row.name,
+                                      words.messages.common.about(own[side], row.texts[side] || common.notGiven),
                                     ),
                                   })
                                   .checked(row.value === side)

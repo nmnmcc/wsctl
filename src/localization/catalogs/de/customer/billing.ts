@@ -234,6 +234,7 @@ export const billing: CustomerTexts["billing"] = {
     kept: (ending: string) => `Bankkonto ${ending}`,
     other: "Anderes Bankkonto",
     bank: "Bankkonto",
+    holder: "Kontoinhaber/-in",
     number: "IBAN oder Kontonummer",
     confirmation: "Bestätigung",
     waiting: "Beantragte Auszahlungen",

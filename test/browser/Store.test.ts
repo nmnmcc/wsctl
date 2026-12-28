@@ -316,7 +316,7 @@ layer(services, {
       yield* asked(() => other.goto(at("/store"), { waitUntil: "networkidle" }));
       yield* fillCart(other);
       yield* checkOut(other);
-      yield* asked(() => other.locator("main").getByText("Zahlungsempfänger").waitFor());
+      yield* asked(() => other.locator("main").getByText("Kontoinhaber/-in").waitFor());
       assert.strictEqual(yield* asked(() => other.locator("main input[name=way]").count()), 0);
       yield* looks(other, wrong);
       yield* asked(() => other.getByRole("button", { name: "Angebot senden" }).click());
@@ -1092,12 +1092,12 @@ layer(services, {
       const due = asked(() => page.locator("main .order-due strong").innerText());
       const before = yield* due;
       yield* asked(() => land.selectOption("JP"));
-      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
+      yield* asked(() => page.getByText("Verbrauchsteuer 10 %, Japan", { exact: false }).first().waitFor());
       yield* asked(() => said.waitFor({ state: "detached" }));
       assert.notStrictEqual(yield* due, before);
       // Domains are taxed as well, and for the country that was chosen.
       yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
+      yield* asked(() => page.getByText("Verbrauchsteuer 10 %, Japan", { exact: false }).first().waitFor());
     }).pipe(Effect.scoped),
   );
 

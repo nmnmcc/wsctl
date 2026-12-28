@@ -168,7 +168,7 @@ export const ReplyTimes = Html.component({
               usually === null || !globalThis.Number.isFinite(usually) ? {} : { none: format.worked(usually) };
             return h.div.class("cell-field").children(
               fields.optionalDuration(Form.at(cell, which), {
-                label: words.messages.common.about(name, whose),
+                label: words.messages.common.about(whose, name),
                 ...none,
               }),
             );

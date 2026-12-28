@@ -31,11 +31,11 @@ layer(services, {
       const name = department?.name.en ?? "";
 
       yield* asked(() => page.goto(at("/admin/reply-times"), { waitUntil: "networkidle" }));
-      yield* fill("All departments, High", "4");
-      yield* fill("All departments, Later replies", "0:30");
+      yield* fill("All departments: High", "4");
+      yield* fill("All departments: Later replies", "0:30");
       // What a department leaves open is as it is for all.
-      assert.strictEqual(yield* asked(() => page.getByLabel(`${name}, High`).getAttribute("placeholder")), "4:00");
-      yield* fill(`${name}, Medium`, "2");
+      assert.strictEqual(yield* asked(() => page.getByLabel(`${name}: High`).getAttribute("placeholder")), "4:00");
+      yield* fill(`${name}: Medium`, "2");
       yield* asked(() => page.getByRole("switch", { name: "Sunday" }).check());
       yield* fill("Sunday, from", "10:00");
       yield* fill("Sunday, until", "12:30");

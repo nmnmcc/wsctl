@@ -231,6 +231,7 @@ export const billing: CustomerTexts["billing"] = {
     kept: (ending: string) => `銀行帳戶 ${ending}`,
     other: "其他銀行帳戶",
     bank: "銀行帳戶",
+    holder: "戶名",
     number: "IBAN 或帳號",
     confirmation: "確認郵件",
     waiting: "處理中的提取",

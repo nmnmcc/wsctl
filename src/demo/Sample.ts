@@ -297,7 +297,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         name: {
           en: "Consumption tax",
           ja: "消費税",
-          de: "Verbrauchsteuer (Japan)",
+          de: "Verbrauchsteuer",
           fr: "Taxe sur la consommation",
           "pt-BR": "Imposto sobre o consumo",
           "zh-Hans": "消费税",

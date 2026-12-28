@@ -73,7 +73,7 @@ export const SignUpTable = <M>(
     const { path, set, value: isLocked } = among(locked, field);
     return fields.rowSwitch(
       { path, value: isLocked ? null : true, set: (open) => set(open === null) },
-      { label: words.messages.common.about(own.changed, nameOf(field)), start: true },
+      { label: words.messages.common.about(nameOf(field), own.changed), start: true },
     );
   };
 

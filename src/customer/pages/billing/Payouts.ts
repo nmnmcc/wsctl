@@ -163,9 +163,7 @@ export const Payout = Html.component({
                 .key("account")
                 .class("stack")
                 .children(
-                  fields.text(Form.at({ path, set, value: account }, "holder"), {
-                    label: messages.document.transfer.holder,
-                  }),
+                  fields.text(Form.at({ path, set, value: account }, "holder"), { label: own.holder }),
                   fields.text(Form.at({ path, set, value: account }, "number"), { label: own.number }),
                   fields.text(Form.at({ path, set, value: account }, "bic"), { label: "BIC" }),
                   fields.text(Form.at({ path, set, value: account }, "bank"), {

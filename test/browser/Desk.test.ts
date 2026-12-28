@@ -2343,12 +2343,12 @@ layer(services, {
         yield* asked(() => page.setViewportSize(wide));
         yield* asked(() => page.goto(at(`/admin/customers/${one}/merge?other=${other}`), { waitUntil: "networkidle" }));
         const radio = (name: string) => page.getByRole("radio", { name, exact: true });
-        const theirs = radio("Email address, Other account: s.kaya@example.net");
+        const theirs = radio("Email address: Other account: s.kaya@example.net");
         yield* asked(() => theirs.waitFor());
         // What nobody has chosen is as in the account that remains.
-        yield* asked(() => radio("Remaining account, Other account: Selin Kaya").click());
+        yield* asked(() => radio("Remaining account: Other account: Selin Kaya").click());
         assert.isTrue(yield* asked(() => theirs.isChecked()));
-        yield* asked(() => radio("Email address, This account: selin@example.com").click());
+        yield* asked(() => radio("Email address: This account: selin@example.com").click());
         yield* asked(() => page.getByText("Emails", { exact: true }).first().waitFor());
         assert.deepStrictEqual(yield* obstacles(page), []);
         yield* asked(() => page.setViewportSize(narrow));

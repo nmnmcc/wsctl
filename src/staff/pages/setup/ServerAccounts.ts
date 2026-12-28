@@ -271,7 +271,7 @@ export const ServerAccounts = Html.component({
                       id: `settle-${row.key}`,
                       label: words.messages.common.about(
                         own.treatment,
-                        `${own.kinds[kind]} · ${serviceTitle(words, texts, of.service)}`,
+                        words.messages.common.about(own.kinds[kind], serviceTitle(words, texts, of.service)),
                       ),
                       isRequired: true,
                       name: `settle-${row.key}`,
