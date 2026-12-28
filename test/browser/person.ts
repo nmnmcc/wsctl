@@ -557,7 +557,10 @@ const nameless = (page: Page) =>
     Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
   );
 
-/** Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. */
+/**
+ * Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. What is done with
+ * the buttons and fields beside its name is something.
+ */
 const hollow = (page: Page) =>
   Effect.map(
     asked(() =>
@@ -567,6 +570,7 @@ const hollow = (page: Page) =>
           const heading = section.querySelector("h2, h3");
           if (heading === null || heading.closest("section") !== section) return [];
           const head = heading.closest(".row-apart") ?? heading;
+          if (head.querySelector("button, input, select") !== null) return [];
           for (const element of section.querySelectorAll("*")) {
             if (head.contains(element) || element.contains(head) || !element.checkVisibility()) continue;
             if (element.matches("a, button, input, select, textarea, svg, img, iframe")) return [];
