@@ -1243,7 +1243,8 @@ A service is suspended when
 - neither the customer nor the group is marked as **No suspension when overdue**, nor the service as **Never suspend for
   non-payment**, or with a day until which it is not suspended.
 
-You decide the last on the page of a service that is late, under **Overdue**. With **Do not suspend before the end of** it is
+The page of a service that is late or suspended lists all that its customer still has to pay. You decide there, under **Overdue**, when
+it is suspended. With **Do not suspend before the end of** it is
 spared up to that day, and its add-ons with it. The customer goes on to get reminders and overdue notices, unless you switch
 **Send reminders in the meantime** off: then an invoice brings none as long as everything on it is spared.
 
@@ -1925,6 +1926,9 @@ opens that. See [what holds for it](#a-quote-for-a-change-of-a-service).
 A change that comes with the renewal stands at the head of the service, and customers see it on theirs. **Keep current
 plan** takes it back until the renewal is billed. After that, cancel the invoice first. Of the changes of a service only
 one waits: another one takes its place, and it is dropped when the service ends.
+
+While a renewal is billed and unpaid, neither the plan nor the due date can be changed. The page then lists the invoices that are
+to be paid or cancelled first.
 
 To change a service without any of this, such as to a product that is not in the list or for a price of its own, edit it.
 The customer gets a mail when a change was made, but not when staff edit the service.

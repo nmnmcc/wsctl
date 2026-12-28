@@ -1,5 +1,5 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
-import { and, eq, getColumns, gt, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, getColumns, gt, inArray, type SQL, sql } from "drizzle-orm";
 import { Array, Effect, Function, Option, Predicate, Result, Schema, Struct } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
@@ -371,20 +371,13 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
  */
 export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: ServiceId) {
   const { read } = yield* Database;
-  const { invoiceItems: items, invoices, meters, upgrades } = tables;
+  const { invoiceItems: items, invoices, upgrades } = tables;
   return yield* read
     .select({ ...getColumns(items), dueOn: invoices.dueOn, hold: invoices.hold, appliedOn: upgrades.appliedOn })
     .from(items)
     .innerJoin(invoices, eq(invoices.id, items.invoiceId))
     .leftJoin(upgrades, eq(upgrades.id, items.upgradeId))
-    .leftJoin(meters, eq(meters.id, items.meterId))
-    .where(
-      and(
-        eq(invoices.status, "unpaid"),
-        eq(items.standing, "billed"),
-        or(eq(items.serviceId, id), eq(upgrades.serviceId, id), eq(meters.serviceId, id)),
-      ),
-    );
+    .where(and(eq(invoices.status, "unpaid"), eq(items.standing, "billed"), Invoices.linesFor(read, id)));
 });
 type Unpaid = Effect.Success<ReturnType<typeof unpaidLines>>[number];
 

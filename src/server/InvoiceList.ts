@@ -37,6 +37,7 @@ import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 
@@ -120,7 +121,7 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
       ? undefined
       : inArray(
           invoices.id,
-          read.select({ id: invoiceItems.invoiceId }).from(invoiceItems).where(eq(invoiceItems.serviceId, serviceId)),
+          read.select({ id: invoiceItems.invoiceId }).from(invoiceItems).where(Invoices.linesFor(read, serviceId)),
         ),
     issuedFrom === undefined ? undefined : gte(invoices.issuedOn, issuedFrom),
     issuedUntil === undefined ? undefined : lte(invoices.issuedOn, issuedUntil),

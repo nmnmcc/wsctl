@@ -1,5 +1,5 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 import { Array, Effect, Function, Order, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -498,6 +498,16 @@ export const settled = {
 };
 
 /** The lines that somebody has to pay. */
+/** The lines for a service, for changes of it, and for what it has used. */
+export const linesFor = (read: Database["Service"]["read"], id: ServiceId) => {
+  const { invoiceItems: items, meters, upgrades } = tables;
+  return or(
+    eq(items.serviceId, id),
+    inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
+    inArray(items.meterId, read.select({ id: meters.id }).from(meters).where(eq(meters.serviceId, id))),
+  );
+};
+
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
 
 /** The day on which an invoice is charged next by itself, if something is kept to charge. */

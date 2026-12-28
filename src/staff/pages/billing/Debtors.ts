@@ -22,7 +22,7 @@ import { Texts } from "../../Texts.ts";
 import { InvoiceState, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
-export class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
+class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
   ...queries,
   group: "staffBilling",
   endpoint: "debtors",

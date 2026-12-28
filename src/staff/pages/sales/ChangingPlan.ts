@@ -26,6 +26,8 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { WaitsFor } from "../billing/UnpaidInvoices.ts";
 import { Calculation } from "./Calculation.ts";
 
 class ListPlans extends UiHttpApi.QueryService<ListPlans>()("staff/ListPlans", {
@@ -147,14 +149,14 @@ export const ChangingPlan = Html.component({
   model: Schema.Null,
   message: Events,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { plans: { query: ListPlans, args: ({ props: { service } }) => ({ params: { id: service.id } }) } },
 })
   .make({
     init: () => null,
     update: ($, message) => $.emit(message),
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document, vocabulary } = messages;
       const { change: own } = texts.sales;
@@ -356,10 +358,13 @@ export const ChangingPlan = Html.component({
         });
       };
 
-      return Offered(h, words, h.queries.plans, (found) =>
-        Array.isReadonlyArrayNonEmpty(found.plans)
-          ? changing(found.plans, found)
-          : h.p.class("faint").children(common.change.none),
+      return h.div.class("stack stack-l").children(
+        Offered(h, words, h.queries.plans, (found) =>
+          Array.isReadonlyArrayNonEmpty(found.plans)
+            ? changing(found.plans, found)
+            : h.p.class("faint").children(common.change.none),
+        ),
+        WaitsFor(h, visit, service.id, h.queries.plans),
       );
     },
   })
