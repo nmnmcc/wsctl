@@ -19,6 +19,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as PayoutRequests from "#server/PayoutRequests";
+import * as Quotes from "#server/Quotes";
 import * as Selling from "#server/Selling";
 import { withdrawalPage } from "#server/Site";
 import * as Upgrades from "#server/Upgrades";
@@ -544,6 +545,50 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
         ["starter"],
       );
     }),
+  );
+
+  test.effect(
+    "costs what they have used if staff noted with a quote that it was to begin, and nothing without that",
+    () =>
+      Effect.gen(function* () {
+        const { id } = yield* consumer;
+        const productId = yield* plan;
+        const { read } = yield* Database;
+        const acceptedWith = Effect.fnUntraced(function* (beginsAtOnce: boolean) {
+          const quoteId = yield* Quotes.quoteOrder(id, {
+            cart: { products: [World.cartProduct(productId)], domains: [], promotion: null },
+            registrant: World.registrant,
+            notes: "",
+            referrer: null,
+            recipient: null,
+            note: "",
+            days: 14,
+            language: "en",
+          }).pipe(World.asCustomer(id));
+          const invoiceId = yield* operation(
+            Quotes.acceptFor(quoteId, {
+              version: 1,
+              purchaseOrder: "",
+              told: { way: "phone", name: "Ada Lovelace", on: World.begin, note: "" },
+              due: null,
+              notify: false,
+              beginsAtOnce,
+            }),
+          );
+          yield* World.pay({ customerId: id, id: invoiceId }, `transfer-${beginsAtOnce}`);
+          yield* World.work;
+          return yield* known(read.query.orders.findFirst({ where: { invoiceId } }));
+        });
+        const asked = yield* acceptedWith(true);
+        const unasked = yield* acceptedWith(false);
+        // They keep what they were told of their right, also if they are to get no mail about the quote.
+        assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 2);
+        yield* World.setDay("2025-01-20");
+        World.isWith(yield* view(id, asked.id), { begins: "asked" });
+        World.isWith((yield* view(id, asked.id)).refund, { total: World.dollars(1007) });
+        World.isWith(yield* view(id, unasked.id), { begins: "unasked" });
+        World.isWith((yield* view(id, unasked.id)).refund, { total: World.dollars(1800) });
+      }),
   );
 
   test.effect("is told of with the price before anybody orders", () =>

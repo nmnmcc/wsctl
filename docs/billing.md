@@ -2274,7 +2274,9 @@ later, nobody has to be asked.
 
 What waits gets the time that it was paid for from the day on which it starts. An order that [staff place](#orders-that-staff-place)
 does not wait. With **Immediate start requested** you say that they have asked you for it. Without that, all of the money goes back
-if they withdraw.
+if they withdraw. The same question is in the form with which staff [accept a quote](#quotes) for a customer, if the quote orders something or
+changes a service. Whoever can withdraw gets the confirmation with the instructions then in any case, also if you choose that no mail
+goes out about the quote.
 
 ### Withdrawing
 

@@ -1,14 +1,17 @@
 /** How a private customer reads of the right to withdraw from a contract, and makes use of it. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Schema, String } from "effect";
+import { Array, Effect, Schema, String } from "effect";
 import type { BrowserContext } from "playwright-core";
 
 import { joao } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, opened, settled, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, checkOut, fillCart, firstOf, looks, Office, send, services } from "./walk.ts";
 
+const Products = Schema.Array(
+  Schema.Struct({ id: Schema.String, name: Schema.Struct({ en: Schema.optionalKey(Schema.String) }) }),
+);
 const Ordered = Schema.Struct({
   invoice: Schema.Struct({ id: Schema.String }),
   placedOn: Schema.String,
@@ -104,6 +107,77 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
     }).pipe(Effect.scoped),
   );
 
+  it.effect("is thought of when staff accept a quote for a customer that orders something", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* Office;
+      const byHand = yield* firstOf(office, "quotes");
+      const products = yield* asked(() => office.request.get(at("/api/staff/products")));
+      const { id: productId } = yield* Effect.fromOption(
+        Array.findFirst(
+          yield* Schema.decodeUnknownEffect(Products)(yield* asked(() => products.json())),
+          ({ name }) => name.en === "Starter",
+        ),
+      );
+      const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", joao);
+      const made = yield* asked(() =>
+        customer.request.post(at("/api/quotes"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: {
+            cart: {
+              products: [
+                {
+                  productId,
+                  parentId: null,
+                  quantity: 1,
+                  cycle: "monthly",
+                  domain: "quoted.example",
+                  choices: [],
+                  addons: [],
+                },
+              ],
+              domains: [],
+              promotion: null,
+            },
+            registrant: null,
+            notes: "",
+            referrer: null,
+            recipient: null,
+            note: "",
+            days: 14,
+            language: "en",
+          },
+        }),
+      );
+      const quote = yield* Schema.decodeUnknownEffect(Schema.String)(yield* asked(() => made.json()));
+
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const front = page.getByRole("dialog");
+      const accept = front.getByRole("button", { name: "Accept for the customer" });
+      const box = front.getByRole("checkbox", { name: "Immediate start requested" });
+      const opens = Effect.fnUntraced(function* (id: string) {
+        yield* asked(() => page.goto(at(`/admin/quotes/${id}?form=accept`), { waitUntil: "networkidle" }));
+        yield* settled(page);
+        yield* asked(() => accept.waitFor());
+      });
+      // Nobody can withdraw from what staff have written into the lines of a quote.
+      yield* opens(byHand.id);
+      assert.strictEqual(yield* asked(() => box.count()), 0);
+      yield* opens(quote);
+      assert.isFalse(yield* asked(() => box.isChecked()));
+      yield* looks(page, problems);
+      yield* asked(() => box.check());
+      yield* asked(() => accept.click());
+      yield* asked(() => page.waitForURL("**/admin/invoices/*"));
+      const { id } = yield* firstOf(office, "orders?search=quoted.example");
+      yield* asked(() => page.goto(at(`/admin/orders/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByText("Immediate, as requested").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("is set up by staff, who write down what comes by letter", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -117,7 +191,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       const days = main.getByLabel("Withdrawal period in days");
       yield* asked(() => days.first().waitFor());
       assert.deepStrictEqual(
-        yield* asked(() => days.evaluateAll((all) => Array.from(all, (one) => "value" in one && one.value))),
+        yield* asked(() => days.evaluateAll((all) => globalThis.Array.from(all, (one) => "value" in one && one.value))),
         ["14", "7"],
       );
       yield* looks(page, problems);

@@ -106,7 +106,7 @@ const EditForm = Form.about("QuoteForm", QuoteId, {
 });
 
 const AcceptanceForm = Form.about("QuoteAcceptanceForm", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
-  input: Schema.Struct(Struct.omit(QuoteAcceptance.fields, ["version"])),
+  input: Schema.Struct({ ...Struct.omit(QuoteAcceptance.fields, ["version"]), beginsAtOnce: Schema.Boolean }),
   command: AcceptQuote,
   args: (acceptance, { id, version }) => ({ params: { id }, payload: { ...acceptance, version } }),
 });
@@ -121,6 +121,10 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const { Invoice: invoices, Quote: address } = Router.navigable(StaffRoute);
+
+/** Whether more comes of it than an invoice, as it orders something or changes a service. */
+const isOrdering = ({ lines, order }: Pick<StaffQuoteView, "lines" | "order">): boolean =>
+  order !== null || Array.some(lines, ({ isChange }) => isChange === true);
 
 /** The quote as its form holds it. */
 const inputOf = ({ currency, deposit, recipient, ...quote }: StaffQuoteView): QuoteInput => ({
@@ -154,11 +158,12 @@ export const Quote = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document } = messages;
-      const { billing, customers, titles } = texts;
+      const { billing, customers, sales, titles } = texts;
       const own = billing.quote;
       const { form: open } = h.props.route.search;
 
-      const actions = ({ id, isExpired, lines, order, recipient, stage, subject }: StaffQuoteView) => {
+      const actions = (quote: StaffQuoteView) => {
+        const { id, isExpired, order, recipient, stage, subject } = quote;
         const isOpen = stage !== "accepted";
         const isOut = stage === "delivered" || stage === "on_hold";
         // Whoever changes it saves that first.
@@ -198,12 +203,7 @@ export const Quote = Html.component({
                 isFile: true,
                 href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
               },
-              order === null &&
-                !Array.some(lines, ({ isChange }) => isChange === true) && {
-                  name: "duplicate",
-                  label: own.duplicate,
-                  icon: "copy",
-                },
+              !isOrdering(quote) && { name: "duplicate", label: own.duplicate, icon: "copy" },
               watchEntryOf(texts, h.queries.watched, id),
               stage === "delivered" && {
                 name: "on_hold",
@@ -248,6 +248,7 @@ export const Quote = Html.component({
             initial: {
               purchaseOrder: "",
               notify: true,
+              beginsAtOnce: false,
               told: {
                 way: "phone",
                 name: quote.recipient._tag === "Customer" ? quote.recipient.name : "",
@@ -275,6 +276,12 @@ export const Quote = Html.component({
               fields.area(Form.at(told, "note"), { label: own.staffNotes }),
               fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
               fields.checkbox(fields.cell("notify"), { label: billing.refunding.notify }),
+              visit.site.withdrawals &&
+                isOrdering(quote) &&
+                fields.checkbox(fields.cell("beginsAtOnce"), {
+                  label: sales.order.withdrawal.asked,
+                  hint: sales.order.withdrawal.askedHint,
+                }),
               Effects(h, words, invoicesOn(quote, due.value)),
               fields.finish(own.accept, StaffRoute.Quote.href({ params: { id: quote.id } })),
             );
