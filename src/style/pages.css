@@ -1170,6 +1170,11 @@ fieldset:has([value="sharp"]) > .radios {
   & tbody tr + tr > * {
     border-block-start: 1px solid var(--line);
   }
+  /* A sign stands at the height of the words beside it, and makes its row no higher. */
+  & .sign > .icon {
+    margin-block: -0.25rem;
+    vertical-align: middle;
+  }
 }
 .compared-price {
   font: 700 var(--size-32) var(--face);
