@@ -6,6 +6,7 @@ import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
+import { stepping } from "#components/Behind";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { CustomerEntrance } from "#components/Entrance";
 import { Brand, Telling } from "#components/Frame";
@@ -21,7 +22,9 @@ import { Choose } from "#components/Rereading";
 import { Rights } from "#components/Rights";
 import { Lasting } from "#components/Searching";
 import { SessionOver } from "#components/SessionOver";
+import { Notice } from "#components/Show";
 import { SiteClosed } from "#components/SiteClosed";
+import { Steady } from "#components/Steady";
 import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
@@ -142,7 +145,7 @@ const Frame = Html.component({
         .attrs({ lang: foreign(words, text), "data-part": part })
         .children(Prose(h, text.text));
     const above = [
-      site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closedToOthers)),
+      site.isClosed && Notice(h, "warn", h.p(frame.closedToOthers)),
       closingSoon !== null &&
         h.div
           .class("notice")
@@ -355,7 +358,7 @@ const Frame = Html.component({
                         lang,
                         "aria-current": isCurrent ? (pages.length > 1 ? "true" : "page") : undefined,
                       })
-                      .children(label),
+                      .children(Steady(h, label)),
                     pages.length > 1 &&
                       h.ul.children(
                         ...Array.map(pages, (page) =>
@@ -430,8 +433,8 @@ const Frame = Html.component({
               props: waysOn,
               view: () =>
                 main.children(
-                  !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
                   ...pending,
+                  !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
                   lacked === null
                     ? show(h, words, route, session)
                     : deny(h, words, route, { title: titles[lacked.tag], needed: lacked.needed }),
@@ -476,4 +479,5 @@ export const App = Component.provide(Frame, [
   Undo.layer,
   Choose.layer,
   GoingOn.layer,
+  stepping,
 ]);

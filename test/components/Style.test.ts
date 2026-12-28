@@ -32,7 +32,25 @@ const texts = /"([^"]*)"/gu;
 const firsts = (pattern: RegExp) => (text: string) =>
   Array.map(Array.fromIterable(String.matchAll(pattern)(text)), ([, first = ""]) => first);
 
+/** A rule for whatever has a class, wherever it stands. */
+const rule = /^\.([\w-]+)(?=(?:,| \{)$)/gmu;
+
 layer(NodeServices.layer)("The classes of elements", (it) => {
+  it.effect("mean the same in every sheet", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const sheets = Array.filter(yield* files.readDirectory("src/style"), String.endsWith(".css"));
+      const names = yield* Effect.forEach(sheets, (sheet) =>
+        Effect.map(files.readFileString(`src/style/${sheet}`), (text) => Array.dedupe(firsts(rule)(text))),
+      );
+      const all = Array.flatten(names);
+      assert.isNotEmpty(all);
+      assert.deepStrictEqual(
+        Array.filter(all, (name, index) => all.indexOf(name) !== index),
+        [],
+      );
+    }),
+  );
   it.effect("all have a style", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;

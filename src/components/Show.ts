@@ -1,5 +1,5 @@
 /** How single values are shown, the same on every page. */
-import { Array, DateTime, String } from "effect";
+import { Array, DateTime, Predicate, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -26,8 +26,15 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
   h.span
     .class("breaking")
     .children(
-      ...Array.flatMap(String.split(text, /(?<=[@.-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
+      ...Array.flatMap(String.split(text, /(?<=[@./-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
     );
+
+/** An address of mail, of a host or of a page, with nothing else around it. */
+const isAddress = (text: string): boolean => /^\S*(?:@|:\/\/|\p{L}\.\p{L})\S*$/u.test(text);
+
+/** What a cell or a fact says. An address goes on in the next line as one does, without anybody having to think of it. */
+export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) =>
+  Predicate.isString(content) && isAddress(content) ? Breaking(h, content) : content;
 
 /**
  * A text in its parts, between which it may go on in the next line though no browser does that by itself: after a closing
@@ -53,6 +60,20 @@ const signs = {
   info: "info",
   quiet: "minus",
 } as const satisfies Readonly<Record<Mood, IconName>>;
+
+const signsOfNotices = {
+  info: "info",
+  good: "check",
+  warn: "warning",
+  bad: "warning",
+} as const satisfies Partial<Readonly<Record<Mood, IconName>>>;
+
+/** What there is to know, or to be done about it. One that is about something with a sign of its own is drawn with that. */
+export const Notice = <M, C extends View.Children<M>>(
+  h: Html.H<M>,
+  mood: keyof typeof signsOfNotices,
+  ...children: C
+) => h.div.class("notice", mood !== "info" && `notice-${mood}`).children(Icon(h, signsOfNotices[mood]), ...children);
 
 /** The state that something is in. It is a word; the sign before it and its colour only repeat it. */
 export const Status = <M>(h: Html.H<M>, mood: Mood, text: string) =>
@@ -95,7 +116,9 @@ export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[num
     .class("facts")
     .children(
       ...Array.flatMap(all, ([name, value]) =>
-        value === null || value === "" ? [] : [h.dt.key(`${name} name`).children(name), h.dd.key(name).children(value)],
+        value === null || value === ""
+          ? []
+          : [h.dt.key(`${name} name`).children(name), h.dd.key(name).children(Stated(h, value))],
       ),
     );
 };

@@ -11,7 +11,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Dialog } from "#components/Dialog";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { LetInId } from "#domain/Ids";
 import { type LetIn, LetInNumber } from "#domain/LettingIn";
@@ -70,7 +70,7 @@ export const LetIns = Html.component({
 
       const refused = () =>
         h.div.class("front-body stack").children(
-          h.p.class("notice notice-warn").attr("role", "status").children(own.refused),
+          Notice(h, "warn", own.refused).attr("role", "status"),
           LinkButton(h, {
             label: own.change,
             look: "main",

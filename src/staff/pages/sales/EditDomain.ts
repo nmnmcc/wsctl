@@ -11,6 +11,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -122,7 +123,7 @@ export const EditDomain = Html.component({
                     title: domains.registrar,
                     more: isAsked && Button(h, { label: records.again, look: "text", onPress: Message.AskedAgain() }),
                   },
-                  silence !== null && h.p.class("notice notice-bad").children(explain(silence, words)),
+                  silence !== null && Notice(h, "bad", explain(silence, words)),
                   RecordTable(
                     h,
                     words,
@@ -181,7 +182,7 @@ export const EditDomain = Html.component({
                 state: DomainBadge(h, words, domain.status),
                 about: DomainLink(h, words, visit, domain),
               }),
-              h.p.class("notice").children(own.editHint),
+              Notice(h, "info", own.editHint),
               Told(h, { props: { id, isAsked }, view: ({ information }) => editing(information) }),
             ),
         });

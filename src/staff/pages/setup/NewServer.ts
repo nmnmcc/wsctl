@@ -10,7 +10,7 @@ import { Button } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import type { ServerTrial } from "#domain/Servers";
@@ -83,13 +83,13 @@ export const NewServer = Html.component({
             Loaded(h, words, h.queries.panels, (panels) => {
               const first = Array.findFirst(panels, ({ enabled }) => enabled);
               if (Option.isNone(first)) {
-                return h.p
-                  .class("notice")
-                  .children(
-                    own.noPanels,
-                    " ",
-                    h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
-                  );
+                return Notice(
+                  h,
+                  "info",
+                  own.noPanels,
+                  " ",
+                  h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
+                );
               }
               if (isSettled && tried !== null) {
                 const { access, trial } = tried;

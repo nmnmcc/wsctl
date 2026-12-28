@@ -10,7 +10,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Panes } from "#components/Panes";
 import { Head } from "#components/Record";
-import { Empty, type Mood, Status } from "#components/Show";
+import { Empty, type Mood, Notice, Status } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type BooksState, type BooksYear, stateOf } from "#domain/Books";
@@ -110,7 +110,7 @@ export const Books = Html.component({
                     }),
                 ],
               }),
-              !isSetUp && h.div.class("notice").children(own.notSetUp),
+              !isSetUp && Notice(h, "info", own.notSetUp),
               years.length > 1 &&
                 Views(
                   h,

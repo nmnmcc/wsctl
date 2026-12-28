@@ -69,16 +69,15 @@ export const open: Readonly<Record<MenuPage, { readonly icon: IconName; readonly
   Status: { icon: "webhook", href: CustomerRoute.Status.href },
 };
 
-/** Whether the menu leads to where a visitor is, or to the page to which that belongs. */
-export const isAt = (page: MenuPage, { _tag }: CustomerRoute, session: CustomerSession | null): boolean =>
-  _tag === page || (page === "DomainSearch" && (_tag === "Whois" || (session === null && _tag === "Domains")));
-
 /** Whether a page is there for whoever visits. */
 export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
   page === "Status" ? mayRead(site.networkReaders, session !== null) : page === "DomainSearch" ? site.domains : true;
 
-/** The area of each page and the page of the menu to which it belongs, or null for those that are in no area. */
-const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | null>> = {
+/**
+ * The page of the menu to which each page belongs, with the area of whoever is signed in. The store is in none of them,
+ * and what is null belongs nowhere.
+ */
+const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag } | null>> = {
   Products: { area: "products", of: "Products" },
   Sites: { area: "products", of: "Sites" },
   Services: { area: "products", of: "Services" },
@@ -130,12 +129,12 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Files: { area: "account", of: "Mails" },
   Accounts: { area: "account", of: "Accounts" },
   Home: null,
-  Store: null,
-  ProductGroup: null,
-  Product: null,
-  DomainSearch: null,
-  Whois: null,
-  Checkout: null,
+  Store: { area: null, of: "Store" },
+  ProductGroup: { area: null, of: "Store" },
+  Product: { area: null, of: "Store" },
+  DomainSearch: { area: null, of: "DomainSearch" },
+  Whois: { area: null, of: "DomainSearch" },
+  Checkout: { area: null, of: "Store" },
   Referral: null,
   SharedPayment: null,
   SharedTransfer: null,
@@ -158,6 +157,13 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Unsubscribe: null,
   NotFound: null,
 };
+
+/**
+ * Whether the menu leads to where a visitor is, or to the page to which that belongs. The renewal of a domain is no part
+ * of an account for whoever has none.
+ */
+export const isAt = (page: MenuPage, { _tag }: CustomerRoute, session: CustomerSession | null): boolean =>
+  page === (session === null && _tag === "Domains" ? "DomainSearch" : home[_tag]?.of);
 
 const areas = ["products", "billing", "support", "account"] as const satisfies ReadonlyArray<Area>;
 

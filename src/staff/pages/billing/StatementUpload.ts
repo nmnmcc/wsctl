@@ -11,7 +11,7 @@ import { Files } from "#components/Files";
 import * as Form from "#components/Form";
 import { Icon } from "#components/Icon";
 import { currencies } from "#components/Profile";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { failed, Finish, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
@@ -331,8 +331,7 @@ export const StatementUpload = Html.component({
                 table.isKnown
                   ? Unfold(h, texts.imports.columns, h.div.class("stack").children(lists, writing))
                   : h.div.class("stack").children(h.h3(texts.imports.columns), lists, writing),
-                !tellsPayments(cell.value) &&
-                  h.p.class("notice notice-bad").children(said({ _tag: "Misshapen", shape: "statement_columns" })),
+                !tellsPayments(cell.value) && Notice(h, "bad", said({ _tag: "Misshapen", shape: "statement_columns" })),
                 !isBusy &&
                   !isAsked &&
                   Option.isSome(layout) &&

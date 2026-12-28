@@ -15,7 +15,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Prose } from "#components/Prose";
-import { Status, Empty, Moment } from "#components/Show";
+import { Empty, Moment, Tag } from "#components/Show";
 import { Words } from "#components/Words";
 import { peopleIn } from "#components/Writing";
 import { NoteInput } from "#domain/CustomerNotes";
@@ -113,7 +113,7 @@ export const CustomerNotes = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerNotes", (customer) =>
         Loaded(h, words, h.queries.notes, (notes) =>
           h.div.class("stack").children(
-            h.div.class("row").children(Opening(h, { props: { ...adding, look: "main", icon: "add" } })),
+            h.div.class("row").children(Opening(h, { props: { ...adding, look: "main" } })),
             Editing(h, search.edit, notes, {
               adding: {
                 title: own.add,
@@ -152,7 +152,7 @@ export const CustomerNotes = Html.component({
                                 Moment(h, words, createdAt),
                                 editedAt !== null && h.span(` · ${own.edited(words.format.instant(editedAt))}`),
                               ),
-                            sticky && Status(h, "warn", own.sticky),
+                            sticky && Tag(h, null, own.sticky),
                           ),
                         Prose(h, text),
                         h.div.class("row").children(

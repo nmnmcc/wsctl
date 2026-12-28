@@ -15,7 +15,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Detail, Figures, Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AnsweredRequest } from "#domain/ContactRights";
@@ -359,7 +359,7 @@ export const Admin = Html.component({
                     },
                   }),
                 ],
-                notices: [visit.may(needs) && !mayChange && h.p.class("notice").children(setup.beyondYou)],
+                notices: [visit.may(needs) && !mayChange && Notice(h, "info", setup.beyondYou)],
                 figures: Figures(h, [
                   [own.role, h.a.attr("href", StaffRoute.Role.href({ params: { id: roleId } })).children(admin.role)],
                   [own.twoStep, stepsNamed(words, secondSteps)],

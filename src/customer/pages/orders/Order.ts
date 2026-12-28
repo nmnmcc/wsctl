@@ -12,7 +12,7 @@ import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Status } from "#components/Show";
+import { Day, Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
@@ -142,21 +142,21 @@ export const Order = Html.component({
         const notice = () => {
           if (hold === "Transfer" || (isPayable && !hasFailed)) {
             const onceIn = transfer === null ? own.onceArrived : own.afterTransfer(format.money(transfer.amount));
-            return h.div
-              .class("notice")
-              .children(
-                h.div(
-                  h.p(h.strong(own.received)),
-                  h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
-                ),
-              );
+            return Notice(
+              h,
+              "info",
+              h.div(
+                h.p(h.strong(own.received)),
+                h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
+              ),
+            );
           }
           if (!isUnpaid || invoice === null) return null;
-          if (hold === "Payment") return h.p.class("notice").children(billing.invoice.awaited);
+          if (hold === "Payment") return Notice(h, "info", billing.invoice.awaited);
           if (outcome === "pending") {
             return OutcomeNotice(h, texts, { outcome, again: CustomerRoute.Order.href({ params }) });
           }
-          return hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(billing.invoice.noWay);
+          return hold !== null || canBePaid(invoice) ? null : Notice(h, "info", billing.invoice.noWay);
         };
         return Page(h, {
           props: { title: own.title(number), isPrivate: true },

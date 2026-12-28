@@ -7,6 +7,7 @@ import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { inDefault } from "#domain/OwnAmount";
@@ -114,7 +115,7 @@ export const Servers = Html.component({
                         cell: (server) =>
                           h.div.children(
                             h.div.children(nameOf(server)),
-                            h.div.class("faint small").children(server.hostname),
+                            h.div.class("faint small").children(Breaking(h, server.hostname)),
                           ),
                       },
                       { name: own.panel, cell: ({ module }) => moduleName(module, words.naming) },

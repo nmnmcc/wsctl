@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { GetBegun } from "#entrance/Begun";
 import { PasswordStep } from "#entrance/PasswordStep";
@@ -54,7 +55,7 @@ export const SignIn = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            over !== undefined && h.p.class("notice").attr("role", "status").children(texts.entrance.over),
+            over !== undefined && Notice(h, "info", texts.entrance.over).attr("role", "status"),
             Loaded(h, words, begun, (now) =>
               now._tag === "SecondStep"
                 ? SecondStep(h, {

@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Path } from "#components/Place";
 import { Head } from "#components/Record";
-import { Empty, Status } from "#components/Show";
+import { Empty, Notice, Status } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -27,12 +27,12 @@ import { DomainKind } from "#domain/Vocabulary";
 import { decimalOf, written } from "#localization/Sheets";
 
 import { Basket, Change, changing, type Contents, empty } from "../../Basket.ts";
-import { cartHref, OpenCart } from "../../CartSheet.ts";
+import { OpenCart, toCart } from "../../CartSheet.ts";
 import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { canBring, canOrder, nearestTerm, StateCell, usualDomain, yearsIn } from "./Domains.ts";
+import { canBring, canOrder, NameOf, nearestTerm, StateCell, usualDomain, yearsIn } from "./Domains.ts";
 import { type Line, linesIn } from "./Lines.ts";
 import { OrderCard } from "./OrderCard.ts";
 import { domainIn, inquiryOf, PriceBasket, type Priced } from "./Priced.ts";
@@ -363,21 +363,19 @@ export const BulkSearch = Html.component({
                 }),
             },
             columns: [
-              { name: domain.name, cell: ({ found: { name } }) => h.b(format.host(name)) },
+              { name: domain.name, cell: ({ found: { name } }) => NameOf(h, words, name) },
               {
                 name: many.deed,
                 cell: ({ isInCart, wanted }) =>
                   isInCart
-                    ? h.a.attr("href", cartHref).children(store.cart.inside)
-                    : wanted === null
-                      ? "–"
-                      : vocabulary.domainKind[wanted.kind],
+                    ? h.a.attrs(toCart).children(store.cart.inside)
+                    : wanted !== null && vocabulary.domainKind[wanted.kind],
               },
               { name: domain.state, cell: StateIn },
               {
                 name: domain.price,
                 isNumber: true,
-                cell: ({ wanted }) => (wanted === null ? "–" : format.money({ amount: wanted.price, currency })),
+                cell: ({ wanted }) => wanted !== null && format.money({ amount: wanted.price, currency }),
               },
             ],
           }),
@@ -418,8 +416,7 @@ export const BulkSearch = Html.component({
                       .class("stack stack-l")
                       .children(
                         Written(offered, ending),
-                        Array.isReadonlyArrayNonEmpty(others) &&
-                          h.p.class("notice notice-warn").children(many.others(format.list(others))),
+                        Array.isReadonlyArrayNonEmpty(others) && Notice(h, "warn", many.others(format.list(others))),
                         Array.isReadonlyArrayNonEmpty(names) &&
                           Loaded(h, words, h.queries.found, (all) => Listed(all, ending)),
                       ),

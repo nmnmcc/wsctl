@@ -815,12 +815,12 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     { read, show }: Form.Notation<A>,
     { none, unit, ...options }: Counted,
-    between = /[\s,;、]+/,
+    { between = /[\s,;、]+/, joint = " " }: { readonly between?: RegExp; readonly joint?: string } = {},
   ) =>
     inNotation(
       cell,
       {
-        show: (values) => Array.join(Array.map(values, show), ", "),
+        show: (values) => Array.join(Array.map(values, show), joint),
         read: (line) =>
           pipe(
             line,
@@ -1250,12 +1250,12 @@ export const of = <M, Whole extends object>(
     series,
     /** Whole numbers in one line, with spaces or commas between them. */
     integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>
-      series(cell, { ...integers, show: format.decimal }, options),
+      series(cell, { ...integers, show: format.decimal }, options, { joint: ", " }),
     /** Names in one line, with spaces or commas between them. */
     names: (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Counted) => series(cell, plain, options),
     /** The same with names of several words, which only commas divide. */
     phrases: (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Counted) =>
-      series(cell, plain, options, /[,;、]/),
+      series(cell, plain, options, { between: /[,;、]/, joint: ", " }),
     checkbox,
     member,
     everyone,

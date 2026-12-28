@@ -15,6 +15,7 @@ export const Dialog = <M, C extends View.Children<M>>(
   {
     isOpen,
     isQuestion = false,
+    name,
     onClosed,
     title,
   }: {
@@ -22,6 +23,8 @@ export const Dialog = <M, C extends View.Children<M>>(
     readonly isOpen: boolean;
     /** Whether something waits for the answer, so that it is read out at once. */
     readonly isQuestion?: boolean;
+    /** What the address has as long as it is open, if it says that. */
+    readonly name?: string;
     /** Somebody wants to go back to the page. */
     readonly onClosed: M;
   },
@@ -32,6 +35,7 @@ export const Dialog = <M, C extends View.Children<M>>(
     .attrs({
       role: isQuestion ? "alertdialog" : undefined,
       "aria-label": title,
+      "data-name": name,
       // It is there before the script runs, for whoever follows a link to it.
       "data-open": isOpen ? "" : undefined,
     })

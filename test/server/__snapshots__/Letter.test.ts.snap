@@ -253,7 +253,7 @@ exports[`Letters > look like this: TicketReplied 1`] = `
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold">Ticket ABCD2345, new reply</h1>
 <p>Hello Sam Taylor,</p>
 <div class="box" style="margin: 0 0 24px; padding: 20px 20px 4px; background: #f1f1f1; border-radius: 0px">
-<p style="margin: 0 0 10px; font-weight: bold">Sam Taylor, 15 Jan 2025, 12:00 pm UTC</p>
+<p style="margin: 0 0 10px; font-weight: bold">Sam Taylor, 15 Jan 2025, 12:00 pm UTC</p>
 <p>Thank you for your message.</p>
 <p>We have looked into it, and everything works again.</p>
 </div>

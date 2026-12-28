@@ -89,7 +89,6 @@ html {
 body {
   margin: 0;
   font: 400 var(--size-16) var(--face);
-  font-variant-numeric: tabular-nums;
   /* Many devices have the characters of Japanese and Chinese in one weight only, and an order that comes from weight needs the other. */
   font-synthesis: weight;
 }
@@ -122,11 +121,9 @@ fieldset {
   min-inline-size: 0;
   border: 0;
 }
-/* It stands inside of the ground like everything else, and not on its edge. */
+/* Every browser has a place of its own for it on the edge of the group. What is in it stands in the group instead. */
 legend {
-  float: inline-start;
-  inline-size: 100%;
-  padding: 0;
+  display: contents;
 }
 ul,
 ol {
@@ -140,8 +137,20 @@ h4 {
   font: 700 var(--size-16) var(--face);
   overflow-wrap: anywhere;
 }
-:is(h1, h2, h3, h4):lang(ja) {
+/* A line can end after nearly every letter there. What is short goes on in the next one with more than its last. */
+:is(h1, h2, h3, h4, thead th, dt, .field-label):is(:lang(ja), :lang(zh)) {
+  text-wrap: balance;
+}
+:is(h1, h2, h3, h4, thead th, dt, .field-label, .field-hint, .small, .button):lang(ja) {
   word-break: auto-phrase;
+}
+/* The heads of columns are short words there, each of which stays whole. */
+thead th:lang(zh) {
+  word-break: keep-all;
+}
+/* A day stays whole, and its time too. Between them there is a space. */
+time {
+  word-break: keep-all;
 }
 h1 {
   font: 700 var(--size-32) var(--face);
@@ -177,6 +186,16 @@ b {
 }
 small {
   font: 400 var(--size-14) var(--face);
+}
+
+/*
+ * Figures that stand below each other, or that change where they stand, are all as wide. A hyphen would be, too, and tear
+ * words apart, so that all other text has the usual ones, and so has a large sum, which stands alone. Whatever sets the
+ * size of a text would take this back.
+ */
+:is(time, output, [role="timer"], .number, .check-end, .lines-end, .brief > li > :last-child):not(.total > *),
+:is(.number, .check-end, .lines-end, .brief > li > :last-child):not(.total > *) * {
+  font-variant-numeric: tabular-nums !important;
 }
 
 button,
@@ -232,6 +251,10 @@ svg {
 /* A part that has nothing to show now takes no room among others. */
 :where(div, section, ul, ol):empty:where(:is(.stack, .form, .beside, .message) > *) {
   display: none;
+}
+/* So does one that will only say something later. It is still there for those who are told of it then. */
+:where(.stack > .stack):not(:has(> :not(:is(ul, [role="status"]):empty, dialog:not([open])))) {
+  position: absolute;
 }
 /* Where no script runs, none can show it. */
 @media (scripting: none) {

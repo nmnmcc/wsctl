@@ -3,6 +3,7 @@ import { Array, Record, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { explain } from "#components/Failure";
+import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { Refused } from "#domain/Errors";
@@ -30,10 +31,10 @@ export const refusalsOf = <M>(
   nameOf: (id: string) => string | null,
 ) =>
   Array.isReadonlyArrayNonEmpty(refused) &&
-  h.div
-    .class("notice notice-bad")
-    .attr("role", "status")
-    .children(
+  Notice(
+    h,
+    "bad",
+    h.div(
       h.p(words.messages.common.several.refused),
       h.ul.children(
         ...Array.map(
@@ -46,4 +47,5 @@ export const refusalsOf = <M>(
           },
         ),
       ),
-    );
+    ),
+  ).attr("role", "status");

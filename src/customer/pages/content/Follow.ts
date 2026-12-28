@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
+import { Notice } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { isOnErrand, mayAccess } from "#domain/Access";
 import { contactName } from "#domain/Accounts";
@@ -188,7 +189,7 @@ export const Follow = Html.component({
             view: (form) => {
               // It stays, as people read it again while they wait for the mail.
               if (form.submission._tag === "Done") {
-                return h.p.class("notice notice-good").attr("role", "status").children(own.sent);
+                return Notice(h, "good", own.sent).attr("role", "status");
               }
               const fields = Fields.of(h, words, form);
               return fields.form(

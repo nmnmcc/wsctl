@@ -1,5 +1,6 @@
 /** Asks a customer for one payment of several invoices, which all stay. */
 import { Array, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
+import { Empty, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { isPaying } from "#domain/Hold";
@@ -17,6 +18,7 @@ import { PaymentLink } from "#domain/PaymentLinks";
 import { StaffInvoiceGathering } from "#domain/Payments";
 
 import { commands, queries } from "../../Client.ts";
+import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -63,57 +65,66 @@ export const GatherInvoices = Html.component({
       const { billing, titles } = texts;
       const own = billing.gathering;
       const { params, search } = h.props.route;
-      return LoadedPage(h, words, h.queries.unpaid, ({ entries }) => {
-        const payable = Array.filter(entries, ({ hold }) => !isPaying(hold));
-        const form = (first: (typeof payable)[number]) =>
-          GatheringForm(h, {
-            props: {
-              subject: params.id,
-              initial: {
-                invoices: pipe(
-                  Array.map(payable, ({ id }) => id),
-                  Array.filter((id) => search.chosen === undefined || id === search.chosen),
-                ),
-                announce: true,
-              },
+      return ChosenCustomer(h, {
+        props: { chosen: params.id },
+        view: ({ card }) =>
+          LoadedPage(
+            h,
+            words,
+            AsyncResult.all({ customer: card, unpaid: h.queries.unpaid }),
+            ({ customer, unpaid: { entries } }) => {
+              const payable = Array.filter(entries, ({ hold }) => !isPaying(hold));
+              const form = (first: (typeof payable)[number]) =>
+                GatheringForm(h, {
+                  props: {
+                    subject: params.id,
+                    initial: {
+                      invoices: pipe(
+                        Array.map(payable, ({ id }) => id),
+                        Array.filter((id) => search.chosen === undefined || id === search.chosen),
+                      ),
+                      announce: true,
+                    },
+                  },
+                  onEmit: { Sent: ({ result }) => Message.Gathered({ link: result }) },
+                  view: (sheet) => {
+                    const fields = Fields.of(h, words, sheet);
+                    const chosen = fields.cell("invoices");
+                    const total = pipe(
+                      payable,
+                      Array.filter(({ id }) => Array.contains(chosen.value, id)),
+                      Array.map(({ balance }) => balance.amount),
+                      Amount.sumAll,
+                    );
+                    return fields.form(
+                      fields.checks(chosen, {
+                        label: titles.Invoices,
+                        options: Array.map(payable, ({ balance, dueOn, id, number }) => ({
+                          value: id,
+                          label: billing.money.owed(number ?? "", format.money(balance), format.day(dueOn)),
+                        })),
+                      }),
+                      Facts(h, [[messages.document.total, format.money({ ...first.balance, amount: total })]]),
+                      fields.checkbox(fields.cell("announce"), { label: own.announce }),
+                      fields.finish(own.submit, StaffRoute.Invoices.href({ search: { customerId: params.id } })),
+                    );
+                  },
+                });
+              return Page(h, {
+                props: { title: titles.GatherInvoices },
+                view: (page) =>
+                  h.section.class("stack").children(
+                    page.title(h.h1),
+                    Facts(h, [
+                      [titles.Customer, CustomerLink(h, words, visit, customer)],
+                      [own.link, link === null ? null : Copyable(h, { props: { text: link.url } })],
+                    ]),
+                    link === null && (payable[0] === undefined ? Empty(h, { text: own.none }) : form(payable[0])),
+                  ),
+              });
             },
-            onEmit: { Sent: ({ result }) => Message.Gathered({ link: result }) },
-            view: (sheet) => {
-              const fields = Fields.of(h, words, sheet);
-              const chosen = fields.cell("invoices");
-              const total = pipe(
-                payable,
-                Array.filter(({ id }) => Array.contains(chosen.value, id)),
-                Array.map(({ balance }) => balance.amount),
-                Amount.sumAll,
-              );
-              return fields.form(
-                fields.checks(chosen, {
-                  label: titles.Invoices,
-                  options: Array.map(payable, ({ balance, dueOn, id, number }) => ({
-                    value: id,
-                    label: billing.money.owed(number ?? "", format.money(balance), format.day(dueOn)),
-                  })),
-                }),
-                Facts(h, [[messages.document.total, format.money({ ...first.balance, amount: total })]]),
-                fields.checkbox(fields.cell("announce"), { label: own.announce }),
-                fields.finish(own.submit, StaffRoute.Invoices.href({ search: { customerId: params.id } })),
-              );
-            },
-          });
-        return Page(h, {
-          props: { title: titles.GatherInvoices },
-          view: (page) =>
-            h.section.class("stack").children(
-              page.title(h.h1),
-              Facts(h, [
-                [titles.Customer, entries[0] === undefined ? null : CustomerLink(h, words, visit, entries[0].customer)],
-                [own.link, link === null ? null : Copyable(h, { props: { text: link.url } })],
-              ]),
-              link === null && (payable[0] === undefined ? h.p(own.none) : form(payable[0])),
-            ),
-        });
+          ),
       });
     },
   })
-  .pipe(Component.provide([ListUnpaid.layer, Gather.layer]));
+  .pipe(Component.provide([customerQueries, ListUnpaid.layer, Gather.layer]));

@@ -255,7 +255,9 @@ layer(services, {
       yield* showing(other);
       yield* asked(() => rows.getByText(title).waitFor({ state: "detached" }));
       yield* remove;
-      yield* asked(() => beside.getByText("Nothing waiting").waitFor());
+      // The list says so, and nothing beside it says it once more.
+      yield* asked(() => page.getByText("Nothing found").waitFor());
+      assert.strictEqual(yield* asked(() => beside.innerText()), "");
 
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* asked(() => looks.getByRole("button", { name: "List", exact: true }).click());
