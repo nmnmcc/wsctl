@@ -304,8 +304,10 @@ the invoices that they still have to pay.
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
 **Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
 is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
-them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
-customer.
+them. **Sender** is the company as usual, you by name with the usual address, or a sender that an email template has. Under
+**Attached files of the account** you choose files that you keep in the account, under **Files** of the customer. **Other
+files** come from your computer: they go along, and are kept there too, where only staff see them. Beside the recipients
+are the latest emails that the customer got.
 
 ### Send a mail again
 
@@ -405,8 +407,8 @@ words of one of your templates, or of a message of wsctl, in the place of the te
 Each customer gets it in their language, if it has a text in that. Whoever has none gets the **Substitute language**, if you choose
 one, and otherwise yours, or whichever there is.
 
-It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
-[mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
+It comes from your usual **Sender**, or from another one that you choose: from you by name with the usual address, or from a sender of
+your [mail templates](#sender-copies-and-files). Your mail server has to accept those, so only who may change the settings can add one.
 
 The conditions say whom it is for. **Customers without them** means those who have no such service or domain. **Save conditions** keeps
 them under a name, and **Saved conditions** puts them into the next campaign or follow-up. Under a name that is there already

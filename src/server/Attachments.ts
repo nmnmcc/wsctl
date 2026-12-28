@@ -73,7 +73,7 @@ const limitsFor = {
 const losesTraces: Readonly<Record<FilePurpose, boolean>> = { messages: true, pictures: true, downloads: false };
 
 /**
- * Puts files where their kind goes and has an operation record them. They are
+ * Puts files where their kind goes and has an operation record them. What they are for limits them, wherever they stay. They are
  * removed unless it succeeds. Once they are written, nothing but the
  * operation itself decides about that, not even a visitor who leaves.
  */
@@ -81,9 +81,9 @@ export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, 
   uploads: ReadonlyArray<Upload<E, R>>,
   record: (files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E2, R2>,
   kind: keyof typeof limitsFor,
+  purpose: FilePurpose = limitsFor[kind],
 ) {
   const { settings } = yield* office;
-  const purpose = limitsFor[kind];
   const { megabytes, most, types } = limitsOf(settings)[purpose];
   if (uploads.length > most) return yield* refuse("attachments_too_many");
   const random = yield* SecureRandom.SecureRandom;

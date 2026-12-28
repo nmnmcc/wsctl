@@ -91,6 +91,15 @@ layer(Layer.provideMerge(SftpServer.layer, services), {
       yield* asked(() => page.locator("main tbody tr").nth(1).waitFor({ state: "detached" }));
       yield* asked(() => page.locator("main tbody").getByText("lena@example.com").waitFor());
 
+      // Any of the values that are ticked is enough.
+      yield* asked(() => page.getByRole("button", { name: "Add filter" }).click());
+      yield* asked(() => page.getByLabel("Column").nth(1).selectOption({ label: "Status" }));
+      yield* asked(() => page.getByText("Preview once every filter has a value").waitFor());
+      for (const status of ["Active", "Closed"]) {
+        yield* asked(() => page.getByRole("checkbox", { name: status, exact: true }).check());
+      }
+      yield* asked(() => page.locator("main tbody").getByText("lena@example.com").waitFor());
+
       // The grip works with the keys.
       const grip = page.getByRole("button", { name: /Email/u });
       yield* asked(() => grip.focus());
@@ -106,6 +115,7 @@ layer(Layer.provideMerge(SftpServer.layer, services), {
       yield* asked(() => page.goto(at("/admin/exports"), { waitUntil: "networkidle" }));
       const row = page.locator("main tr", { hasText: "Who pays in euros" });
       yield* asked(() => row.getByText("Customer contains Lena").waitFor());
+      yield* asked(() => row.getByText("Active and Closed").waitFor());
       // Who takes its file stands beside it from then on, and what goes out by itself can be told from it.
       const download = row.getByRole("link", { name: "Download (CSV)" });
       yield* asked(() => Promise.all([page.waitForEvent("download"), download.click()]));

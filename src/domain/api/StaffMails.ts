@@ -145,11 +145,13 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
 /** Mails that staff write to customers. */
 export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
-    /** Sends a mail to those who are chosen, and answers how many that are. */
-    HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }).annotate(
-      NeedsOfStaff,
-      "customers.change",
-    ),
+    /**
+     * Sends a mail to those who are chosen, and answers how many that are. Files that come with a mail to one customer go
+     * along, and are kept in the account, where only staff see them.
+     */
+    HttpApiEndpoint.post("send", "/mailings", { payload: withFiles(Mailing), success: Mailed, error })
+      .annotate(NeedsOfStaff, "customers.change")
+      .middleware(UploadLimit),
     /** Sends nothing. It says who would get it. */
     HttpApiEndpoint.post("count", "/mailings/count", { payload: Meant, success: Reach, error }).annotate(
       NeedsOfStaff,

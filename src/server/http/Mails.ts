@@ -62,7 +62,8 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
 
 export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
   handlers.handleAll({
-    send: ({ payload }) => operation(Mails.send(payload)),
+    send: ({ payload }) =>
+      keeping(payload, (input, files) => operation(Mails.send(input, files)), "accounts", "messages"),
     count: ({ payload }) => inquiry(Mails.count(payload)),
     belongings: ({ payload }) => inquiry(Mails.belongings(payload)),
     beginnings: ({ query }) => inquiry(Templates.beginnings(query.topic)),

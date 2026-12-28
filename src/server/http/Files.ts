@@ -4,7 +4,7 @@ import { Etag, HttpServerRequest, HttpServerResponse, Multipart } from "effect/h
 import type { RateLimiter } from "effect/persistence";
 
 import { FilesFor, UploadLimit } from "#domain/api/Files";
-import { limitsOf } from "#domain/Files";
+import { type FilePurpose, limitsOf } from "#domain/Files";
 
 import { Actor } from "../Actor.ts";
 import { type sending, type StoredFile, type Upload, withFiles } from "../Attachments.ts";
@@ -69,7 +69,9 @@ export const keeping = <I, A, E, R>(
   form: Form<I>,
   record: (input: I, files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E, R>,
   kind: Parameters<typeof withFiles>[2],
-) => Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), kind));
+  purpose?: FilePurpose,
+) =>
+  Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), kind, purpose));
 
 /** Nothing that somebody sent does anything when a browser shows it. */
 const harmless = { "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff" };

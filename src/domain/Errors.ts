@@ -151,6 +151,7 @@ export const ProgramRule = Schema.Literals([
   "campaign_not_in_state",
   /** No mail template comes from there. */
   "sender_not_offered",
+  "files_for_one_customer",
   "cancellation_not_offered",
   "certificate_checked",
   "code_wrong",
