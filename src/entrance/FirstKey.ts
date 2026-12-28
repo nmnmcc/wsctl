@@ -1,7 +1,6 @@
 /** With what somebody new signs in from then on: a passkey that their device makes, or a password that they choose. */
 import { Effect, Redacted, Schema } from "effect";
 
-import { type Failure, isRefusal } from "#components/Failure";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { SharedClient } from "#components/SharedClient";
@@ -50,9 +49,3 @@ export const KeyFields = <M, Whole extends object>(
     password.value !== null && fields.newPassword({ ...password, value: password.value }, signIn.password),
   ] as const;
 };
-
-/** The password, if it was refused. */
-export const blamed = <Whole>(failure: Failure, { path, set, value }: Cell<Whole>) =>
-  value !== null && isRefusal(failure, "password_short", "password_leaked", "password_used")
-    ? { path, set, value }
-    : null;

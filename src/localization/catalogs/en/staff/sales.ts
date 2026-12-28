@@ -665,6 +665,15 @@ export const sales = {
     tabs: { dns: "DNS and email", leaving: "Transfer" },
     comparison: { field: "Field", here: "In wsctl", same: "Same" },
     costs: { title: "Costs", term: "Period" },
+    /** The records at the registrar, and what becomes of each once it is published. */
+    records: {
+      value: "Value",
+      changed: "Changed",
+      added: "New",
+      removed: "Deleted",
+      publish: (count: Count) =>
+        plural(count, { one: `Publish ${count.text} change`, other: `Publish ${count.text} changes` }),
+    },
     renews: (name: string) => `${name} renews automatically`,
     expires: (name: string) => `${name} no longer renews`,
     locked: (name: string) => `${name} locked`,

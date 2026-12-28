@@ -189,6 +189,8 @@ answered with nothing, so that it stays as it was filled in. Forms that change s
 
 PDFs are set by `src/server/documents` with the fonts of the Noto family, in a thread of their own, so that a long invoice
 does not hold up requests. Mails are rendered when they are sent and not when they are ordered, with what is true then.
+Everything that a document says is read in one snapshot of the database, and so is a mail together with its files:
+customers pay and announce transfers at any moment, and none of that may be in one half and not in the other.
 
 ## Tests
 

@@ -24,7 +24,7 @@ import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
 import type * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, Office } from "./Operation.ts";
+import { Account, inPart, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import { linesOf } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -275,7 +275,7 @@ const refusePasswords = Effect.fnUntraced(function* (products: HeldOrder["produc
     ),
   );
   if (Option.isSome(index)) {
-    return yield* Ledger.refuse("password_not_held").pipe(Pricing.about(`products.${index.value}`));
+    return yield* Ledger.refuse("password_not_held").pipe(inPart(`products.${index.value}`));
   }
   return undefined;
 });

@@ -171,6 +171,7 @@ export const rule: Messages["rule"] = {
   credit_needs_order: "没有生效的订单",
   correction_exceeds_invoice: "金额超过账单的剩余金额",
   currency_not_offered: "不提供此货币",
+  currency_unknown: "没有这种货币",
   currency_without_rate: "注册商的货币没有汇率",
   cycle_not_offered: "不提供此计费周期",
   datev_not_set_up: "未设置 DATEV 的顾问编号和客户编号",

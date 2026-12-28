@@ -734,6 +734,21 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
     }),
   );
 
+  test.effect("are ones that people pay with, and no code that was mistyped", () =>
+    Effect.gen(function* () {
+      const mistyped = CurrencyCode.make("GPB");
+      assert.strictEqual(
+        yield* refusalOf(Currencies.add({ code: mistyped, decimals: 2, rate: 1 })),
+        "currency_unknown",
+      );
+      const { currencies, others } = yield* inquiry(Currencies.exchangeView);
+      assert.include(others, CurrencyCode.make("GBP"));
+      assert.notInclude(others, mistyped);
+      // What is there already cannot be added once more.
+      assert.deepStrictEqual(Array.intersection(others, Array.map(currencies, Struct.get("code"))), []);
+    }),
+  );
+
   test.effect("change places without anyone being charged anything else", () =>
     Effect.gen(function* () {
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.75 }));

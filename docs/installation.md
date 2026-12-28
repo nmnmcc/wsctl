@@ -309,6 +309,8 @@ User=wsctl
 Group=wsctl
 WorkingDirectory=/opt/wsctl
 EnvironmentFile=/etc/wsctl/wsctl.env
+# Without it, pages are made with checks that are for developers.
+Environment=NODE_ENV=production
 ExecStart=/usr/bin/node src/main.ts serve
 Restart=on-failure
 RestartSec=5

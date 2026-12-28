@@ -147,6 +147,11 @@ export class Database extends Context.Service<
     readonly transaction: <A, E, R>(
       operation: Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, Exclude<E, Failure> | Refused, Exclude<R, Writer>>;
+    /**
+     * Has everything that is read find the database as it is at one moment, whatever others change meanwhile. It keeps a
+     * connection for itself until then, so nothing is made or sent in it, and nothing asks while it reads a `stream`.
+     */
+    readonly snapshot: <A, E, R>(reading: Effect.Effect<A, E, R>) => Effect.Effect<A, E | SqlError.SqlError, R>;
     /** Has the rules looked at now that otherwise wait for the end of the transaction, as for one that is to be undone. */
     readonly hold: Effect.Effect<void, Failure, Writer>;
   }
@@ -174,8 +179,18 @@ export class Database extends Context.Service<
             Effect.catch(explain),
             apart,
           ),
+        // What is remembered may be from before that moment.
+        snapshot: (reading) =>
+          reading.pipe(
+            sql.withTransaction,
+            Effect.provideService(SqlClient.BeginTransaction, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"),
+            apart,
+          ),
         hold: Effect.asVoid(Effect.andThen(Writer, sql`set constraints all immediate`)),
       });
     }),
   );
 }
+
+/** Reads what has to agree with itself, as a document does, at one moment. */
+export const atOnce = <A, E, R>(reading: Effect.Effect<A, E, R>) => Database.use(({ snapshot }) => snapshot(reading));

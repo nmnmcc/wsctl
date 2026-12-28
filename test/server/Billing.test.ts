@@ -150,6 +150,30 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
     }),
   );
 
+  test.effect(
+    "tell staff of each line what its document has in columns: for which time, how many and at which price",
+    () =>
+      Effect.gen(function* () {
+        const { id: customerId } = yield* World.addCustomer();
+        const seats = yield* World.addProduct({ prices: { monthly: 500 }, values: { quantities: "scaling" } });
+        const { invoice } = yield* World.order(customerId, {
+          products: [{ ...World.cartProduct(seats), quantity: 3 }],
+        });
+        const { lines } = yield* staffView(invoice.id);
+        const [line] = lines;
+        assert(line !== undefined);
+        World.isWith(line, { quantity: 3, unitPrice: 500, amount: 1500, isTimed: true });
+        // Neither how many nor when is in the words again.
+        assert.notInclude(line.what, "3");
+        assert.notInclude(line.what, "2025");
+        assert.include(line.description, "2025");
+
+        // What staff write themselves stays as it is.
+        const [written] = (yield* staffView(yield* invoiceFor(customerId, 1000))).lines;
+        World.isWith(written ?? {}, { what: "Work by hand", quantity: 1, unitPrice: 1000, isTimed: false });
+      }),
+  );
+
   test.effect("are seen by nobody else, and as drafts only by staff", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();

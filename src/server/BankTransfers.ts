@@ -22,19 +22,20 @@ import * as Payments from "./Payments.ts";
 
 type Invoices = Array.NonEmptyReadonlyArray<Ledger.Invoice>;
 
-/** What is announced already of what is paid with it. */
-const announcedOf = Effect.fnUntraced(function* (id: PayableId) {
+/** What is paid, and what of it is announced already. Both are of one reading, as customers announce at any moment. */
+const subjectOf = Effect.fnUntraced(function* (id: PayableId) {
   const { customer } = yield* Account;
-  return Array.filter(yield* Payables.invoicesOf(id, customer.id), ({ hold }) => hold?._tag === "Transfer");
+  const invoices = yield* Payables.invoicesOf(id, customer.id);
+  return { id, invoices, announced: Array.filter(invoices, ({ hold }) => hold?._tag === "Transfer") };
 });
+type Subject = Effect.Success<ReturnType<typeof subjectOf>>;
 
 /**
  * What the operator says to whoever pays in this way, if nobody but the customer does anything for it. Whoever has
  * announced a transfer can read it again, even if the way is not offered any more.
  */
-const instructionsOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayName) {
+const instructionsOf = Effect.fnUntraced(function* ({ announced, id }: Subject, gateway: GatewayName) {
   const { customer } = yield* Account;
-  const announced = yield* announcedOf(id);
   if (!Array.some(announced, ({ hold }) => hold?._tag === "Transfer" && hold.gateway === gateway)) {
     yield* Payments.holdTo({ customerId: customer.id, id }, gateway);
   }
@@ -60,13 +61,12 @@ const lastDaysOf = Effect.fnUntraced(function* ({ payee }: Pick<BankTransfer, "p
   return Array.every(awaited, ({ until }) => until >= today) ? awaited : null;
 });
 
-/** What the customer needs to know to make a transfer, or to look up what they have done. */
-export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, gateway: GatewayName) {
-  const { payee, text } = yield* instructionsOf(id, gateway);
+const viewOf = Effect.fnUntraced(function* (subject: Subject, gateway: GatewayName) {
+  const { announced, id } = subject;
+  const { payee, text } = yield* instructionsOf(subject, gateway);
   const way = yield* known(Effect.map(Payments.seen([gateway]), ([found]) => found));
-  const announced = yield* announcedOf(id);
   const isAnnounced = Array.isReadonlyArrayNonEmpty(announced);
-  const invoices = isAnnounced ? announced : yield* Payables.openOf(id);
+  const invoices = isAnnounced ? announced : yield* Payables.openAmong(subject.invoices);
   const owed = yield* accountMoney(Payables.balanceOf(invoices));
   const converted = yield* Payments.conversionOf(id, gateway, owed);
   const awaited = yield* lastDaysOf({ payee }, invoices);
@@ -93,24 +93,39 @@ export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, ga
   } satisfies BankTransfer;
 });
 
+/** What the customer needs to know to make a transfer, or to look up what they have done. */
+export const view = Effect.fn("BankTransfers.view")(function* (id: PayableId, gateway: GatewayName) {
+  return yield* viewOf(yield* subjectOf(id), gateway);
+});
+
 /**
  * The transfer that is waited for if nobody does anything else: the one that was announced, or else one in the way that
  * was chosen, or the first that is offered if none was. Nothing if that is another way, or if something is charged by
  * itself, as it would be paid twice.
  */
-export const expected = Effect.fn("BankTransfers.expected")(function* (id: PayableId) {
-  const { customer } = yield* Account;
-  const [announced] = yield* announcedOf(id);
-  if (announced?.hold?._tag === "Transfer") return yield* view(id, announced.hold.gateway);
-  const invoices = yield* Payables.openOf(id);
-  const charges = yield* Effect.forEach(invoices, Payments.chargeOf);
-  if (Array.some(charges, Predicate.isNotNull)) return yield* new NotFound();
-  const chosen = invoices[0].gateway ?? customer.gateway;
-  const offered = yield* Payments.offeredFor(customer, invoices, Payables.balanceOf(invoices));
-  const ways = Array.filter(offered, (way) => way === chosen);
-  const [way] = yield* OwnAccount.sentTo(Array.isReadonlyArrayEmpty(ways) ? offered : ways);
-  return way === undefined ? yield* new NotFound() : yield* view(id, way);
-}, Effect.option);
+export const expected = Effect.fn("BankTransfers.expected")(
+  function* (id: PayableId) {
+    const { customer } = yield* Account;
+    const subject = yield* subjectOf(id);
+    const [announced] = subject.announced;
+    if (announced?.hold?._tag === "Transfer") return yield* viewOf(subject, announced.hold.gateway);
+    const invoices = yield* Payables.openAmong(subject.invoices);
+    const charges = yield* Effect.forEach(invoices, Payments.chargeOf);
+    if (Array.some(charges, Predicate.isNotNull)) return yield* new NotFound();
+    const chosen = invoices[0].gateway ?? customer.gateway;
+    const offered = yield* Payments.offeredFor(customer, invoices, Payables.balanceOf(invoices));
+    const ways = Array.filter(offered, (way) => way === chosen);
+    const [way] = yield* OwnAccount.sentTo(Array.isReadonlyArrayEmpty(ways) ? offered : ways);
+    return way === undefined ? yield* new NotFound() : yield* viewOf(subject, way);
+  },
+  Effect.asSome,
+  // There is none if the rules forbid it, or if the way cannot be opened. If the database does not answer, nobody knows.
+  Effect.catchTags({
+    ModuleError: () => Effect.succeedNone,
+    NotFound: () => Effect.succeedNone,
+    Refused: () => Effect.succeedNone,
+  }),
+);
 
 /** What stands on a transfer, for those who read beside it what they owe: how much only if that is in another currency. */
 export const rowsOf = (
@@ -138,8 +153,9 @@ export const rowsOf = (
 export const announce = Effect.fn("BankTransfers.announce")(function* (id: PayableId, gateway: GatewayName) {
   const { customer } = yield* Account;
   yield* Limits.allow(["transfer", customer.id], { limit: 30, window: "1 hour" });
-  const instructions = yield* instructionsOf(id, gateway);
-  const invoices = yield* Payables.openOf(id);
+  const subject = yield* subjectOf(id);
+  const instructions = yield* instructionsOf(subject, gateway);
+  const invoices = yield* Payables.openAmong(subject.invoices);
   const awaited = yield* lastDaysOf(instructions, invoices);
   if (Predicate.isNull(awaited)) return yield* Ledger.refuse("transfer_not_awaited");
   return yield* Effect.forEach(awaited, ({ invoice, until }) => Holds.expect(invoice, { gateway, until }), {
@@ -149,5 +165,6 @@ export const announce = Effect.fn("BankTransfers.announce")(function* (id: Payab
 
 /** Takes back what the customer has announced. */
 export const withdraw = Effect.fn("BankTransfers.withdraw")(function* (id: PayableId) {
-  yield* Effect.forEach(yield* announcedOf(id), (invoice) => Holds.release(invoice.id), { discard: true });
+  const { announced } = yield* subjectOf(id);
+  yield* Effect.forEach(announced, (invoice) => Holds.release(invoice.id), { discard: true });
 });

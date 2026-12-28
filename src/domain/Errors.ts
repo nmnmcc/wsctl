@@ -167,6 +167,7 @@ export const ProgramRule = Schema.Literals([
   "credit_below_minimum",
   "credit_needs_order",
   "currency_not_offered",
+  "currency_unknown",
   "currency_without_rate",
   "cycle_not_offered",
   "datev_not_set_up",

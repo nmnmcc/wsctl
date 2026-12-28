@@ -276,7 +276,8 @@ export const Connection = Html.component({
                       title: page.title(h.h1),
                       state: State(h, words, texts, standing),
                       actions: [
-                        ConnectionTest(h, { props: { connection: which, name: label, look: "main" } }),
+                        !account.isMute &&
+                          ConnectionTest(h, { props: { connection: which, name: label, look: "main" } }),
                         Opening(h, {
                           props: {
                             label: messages.common.edit,
@@ -285,15 +286,16 @@ export const Connection = Html.component({
                         }),
                       ],
                     }),
-                    figures(account, standing),
-                    LastDays(h, words, texts, standing.days),
+                    // Where nobody is ever asked, there is nothing to tell of answers.
+                    !account.isMute && figures(account, standing),
+                    !account.isMute && LastDays(h, words, texts, standing.days),
                     h.div
                       .class("columns columns-l")
-                      .children(LastTest(h, words, texts, standing.test), configuration(account)),
+                      .children(!account.isMute && LastTest(h, words, texts, standing.test), configuration(account)),
                     credentials(account, standing),
                     standing.funds !== null && FundsParts(h, words, texts, standing.funds, name),
                     standing.documents !== null && CarriedPart(h, words, texts, visit, standing.documents),
-                    visit.sees("Log") && calls(),
+                    !account.isMute && visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },
                       slots: { form: search.edit === undefined ? null : form(account) },

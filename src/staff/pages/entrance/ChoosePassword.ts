@@ -9,7 +9,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Failure, isRefusal } from "#components/Failure";
+import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -64,10 +64,6 @@ const JoinForm = Form.about("JoinForm", LinkToken, {
   input: Schema.Struct({ name: Line, language: Language, password: Schema.NullOr(Password) }),
   command: Join,
   args: (input, token) => ({ ...input, token }),
-  blames: (failure, whole) => {
-    const { path, set, value } = Form.at(whole, "password");
-    return value !== null && isRefusal(failure, "password_short", "password_leaked") ? { path, set, value } : null;
-  },
 });
 
 const Message = UiSchema.TaggedEnum({

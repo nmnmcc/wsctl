@@ -84,7 +84,7 @@ import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
-import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, first, inPart, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
 import * as OwnAccount from "./OwnAccount.ts";
@@ -240,7 +240,7 @@ const areNamed = (items: ReadonlyArray<Pricing.PricedItem>) =>
     items,
     ({ domain, parentId, product }, index) =>
       needsName(product) && Predicate.isNull(parentId) && Predicate.isNull(domain)
-        ? Ledger.refuse("domain_required").pipe(Pricing.about(`products.${index}`))
+        ? Ledger.refuse("domain_required").pipe(inPart(`products.${index}`))
         : Effect.void,
     { discard: true },
   );
@@ -318,9 +318,9 @@ const addDomains = Effect.fnUntraced(function* (
   // Most domains are for whoever has the account, unless that does not say enough for a registry.
   const whom = Option.orElse(Option.fromNullOr(registrant), () => ownRegistrant(customer));
   if (Option.isNone(whom)) return yield* Ledger.refuse("registrant_required");
-  const placed = yield* verifyRegistrant(whom.value);
+  const placed = yield* verifyRegistrant(whom.value).pipe(inPart("registrant"));
   return yield* Effect.forEach(domains, (domain, index) =>
-    addDomain(ordered, domain, placed, wishes).pipe(Pricing.about(`domains.${index}`)),
+    addDomain(ordered, domain, placed, wishes).pipe(inPart(`domains.${index}`)),
   );
 });
 

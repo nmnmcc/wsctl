@@ -973,6 +973,93 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect(
+    "knows the columns of other systems by the names that these give them, and says for what it takes each",
+    () =>
+      Effect.gen(function* () {
+        yield* setUp;
+        const theirs: Records = {
+          customers: [
+            {
+              "Client ID": "7",
+              "First Name": "Kim",
+              "Last Name": "Lee",
+              Email: "kim@old.example",
+              "Date Created": "2021-04-01",
+              Balance: "5",
+            },
+          ],
+          services: [
+            {
+              ID: "1",
+              "Client ID": "7",
+              Package: "Plan 1",
+              Status: "Active",
+              "Billing Cycle": "Monthly",
+              "Reg Date": "2024-01-01",
+              "Next Due Date": "2031-01-01",
+              "Recurring Amount": "10.00",
+            },
+          ],
+          invoices: [
+            {
+              ID: "70",
+              "Client ID": "7",
+              "Invoice Number": "2024-70",
+              Date: "2024-01-01",
+              "Due Date": "2024-01-15",
+              "Date Paid": "2024-01-10",
+              Status: "Paid",
+              Total: "11.90",
+              "Tax Name": "VAT",
+              "Tax Rate": "19",
+              Tax: "1.90",
+            },
+          ],
+          payments: [
+            {
+              ID: "700",
+              "Client ID": "7",
+              "Invoice ID": "70",
+              Date: "2024-01-10",
+              Amount: "11.90",
+              "Transaction ID": "T-700",
+            },
+          ],
+        };
+        const { entries, faults, guessed, ignored } = yield* run(theirs, trial);
+        assert.deepEqual(faults, []);
+        assert.deepEqual(
+          Array.flatMap(entries, (entry) => entry.problems),
+          [],
+        );
+        assert.deepEqual(ignored, [{ file: "customers", column: "Balance" }]);
+        const taken = (file: string) =>
+          Array.flatMap(guessed, (one) => (one.file === file ? [`${one.column}: ${one.here}`] : []));
+        assert.sameMembers(taken("customers"), [
+          "Client ID: id",
+          "Date Created: registeredOn",
+          "First Name: name",
+          "Last Name: name",
+        ]);
+        assert.sameMembers(taken("payments"), [
+          "Client ID: customer",
+          "Invoice ID: invoice",
+          "Date: paidOn",
+          "Transaction ID: reference",
+        ]);
+        assert.include(taken("invoices"), "Date: issuedOn");
+
+        // The plan has the last word: what it does not want to be read is not.
+        const unread = yield* run(theirs, trial, { unread: { services: ["Package"] } });
+        assert.deepEqual(
+          Array.filter(unread.guessed, ({ column }) => column === "Package"),
+          [],
+        );
+        assert.deepInclude(unread.ignored, { file: "services", column: "Package" });
+      }),
+  );
+
   it.effect("says each name and word once that means nothing here, and what could be meant", () =>
     Effect.gen(function* () {
       yield* setUp;
@@ -993,6 +1080,8 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       assert.sameDeepMembers(Array.fromIterable(tried.unassigned), [
         { file: "customers", column: "country", value: "Freedonia" },
         { file: "services", column: "status", value: "running" },
+        // It is told at once, though the customer of the line is rejected and so is the line.
+        { file: "services", column: "product", value: "Basic 5 GB" },
       ]);
       const next = yield* run(
         {

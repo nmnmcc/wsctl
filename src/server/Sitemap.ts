@@ -6,6 +6,7 @@ import { CustomerRoute } from "#customer/routes";
 import * as Announcements from "./Announcements.ts";
 import * as Content from "./Content.ts";
 import { Database } from "./database/Database.ts";
+import * as Extensions from "./Extensions.ts";
 import { Office } from "./Operation.ts";
 
 interface Place {
@@ -31,7 +32,7 @@ export const places = Effect.gen(function* () {
       },
     },
   });
-  const extension = yield* read.query.tlds.findFirst({ columns: { tld: true }, where: { isOnSale: true } });
+  const sellsDomains = yield* Extensions.areSold;
   const { articles, sections } = yield* Content.readable;
   const announcements = yield* Announcements.listed;
   const always = [
@@ -43,7 +44,7 @@ export const places = Effect.gen(function* () {
   ];
   const all: ReadonlyArray<Place> = [
     ...Array.map(always, ({ href }): Place => ({ path: href() })),
-    ...(extension === undefined ? [] : [{ path: CustomerRoute.DomainSearch.href() }]),
+    ...(sellsDomains ? [{ path: CustomerRoute.DomainSearch.href() }] : []),
     ...(settings.registration ? [{ path: CustomerRoute.Register.href() }] : []),
     ...Array.flatMap(groups, ({ products, slug: group }) => [
       { path: CustomerRoute.ProductGroup.href({ params: { group } }) },

@@ -1,0 +1,100 @@
+diff --git a/dist/internal/dateTime.js b/dist/internal/dateTime.js
+index 0e90889e7bb7c6be94bffa1272866b4135470a04..8abe750e88f4774b21ba29ced75e4e8f473d8e1b 100644
+--- a/dist/internal/dateTime.js
++++ b/dist/internal/dateTime.js
+@@ -340,7 +340,13 @@ export const toUtc = self => makeUtc(self.epochMilliseconds);
+ export const setZone = /*#__PURE__*/dual(isDateTimeArgs, (self, zone, options) => options?.adjustForTimeZone === true ? makeZonedFromAdjusted(self.epochMilliseconds, zone, options?.disambiguation ?? "compatible") : makeZonedProto(self.epochMilliseconds, zone, self.partsUtc));
+ /** @internal */
+ export const setZoneOffset = /*#__PURE__*/dual(isDateTimeArgs, (self, offset, options) => setZone(self, zoneMakeOffset(offset), options));
++// A zone is kept by the name that it was asked for, in any case, and whoever asks may be a stranger.
++const mostZones = 1000;
+ const validZoneCache = /*#__PURE__*/new Map();
++const keepZone = (id, zone) => {
++  if (validZoneCache.size >= mostZones) validZoneCache.clear();
++  validZoneCache.set(id, zone);
++};
+ const formatOptions = {
+   day: "numeric",
+   month: "numeric",
+@@ -362,7 +368,7 @@ const zoneMakeIntl = (format, resolvedId, id = resolvedId) => {
+   zone.id = id;
+   zone.resolvedId = resolvedId;
+   zone.format = format;
+-  validZoneCache.set(id, zone);
++  keepZone(id, zone);
+   return zone;
+ };
+ /** @internal */
+@@ -380,7 +386,7 @@ export const zoneMakeNamedUnsafe = zoneId => {
+     // so keep the supplied name and take only its casing from Intl
+     const resolvedId = format.resolvedOptions().timeZone;
+     const zone = zoneMakeIntl(format, resolvedId, resolvedId.toLowerCase() === zoneId.toLowerCase() ? resolvedId : zoneId);
+-    validZoneCache.set(zoneId, zone);
++    keepZone(zoneId, zone);
+     return zone;
+   } catch {
+     throw new IllegalArgumentError(`Invalid time zone: ${zoneId}`);
+diff --git a/dist/ui/internal/devOn.js b/dist/ui/internal/devOn.js
+index 32c9d17f618046e3803f1a37eeaaeff1998b1b1f..bedd7921ff4ea2a8c26c4d5c9934a03ad4af49fc 100644
+--- a/dist/ui/internal/devOn.js
++++ b/dist/ui/internal/devOn.js
+@@ -44,7 +44,8 @@ export const checkPaths = (inst, tree) => {
+   return author;
+ };
+ const placedBy = /*#__PURE__*/new WeakMap();
+-const authors = /*#__PURE__*/new Set();
++// A frozen tree runs no more checks, so an author may stay in here for good.
++const authors = /*#__PURE__*/new WeakSet();
+ export const checkPlaced = author => {
+   authors.delete(author);
+   if (author.closed || author.rendered === undefined) return;
+diff --git a/src/internal/dateTime.ts b/src/internal/dateTime.ts
+index 7f116f585622e3e6f6617ff2ffd0d66381570258..620c530e6709d8926f53ea7ac521c84fca44865f 100644
+--- a/src/internal/dateTime.ts
++++ b/src/internal/dateTime.ts
+@@ -448,7 +448,13 @@ export const setZoneOffset: {
+   readonly disambiguation?: DateTime.Disambiguation | undefined
+ }): DateTime.Zoned => setZone(self, zoneMakeOffset(offset), options))
+ 
++// A zone is kept by the name that it was asked for, in any case, and whoever asks may be a stranger.
++const mostZones = 1000
+ const validZoneCache = new Map<string, DateTime.TimeZone.Named>()
++const keepZone = (id: string, zone: DateTime.TimeZone.Named): void => {
++  if (validZoneCache.size >= mostZones) validZoneCache.clear()
++  validZoneCache.set(id, zone)
++}
+ 
+ const formatOptions: Intl.DateTimeFormatOptions = {
+   day: "numeric",
+@@ -476,7 +482,7 @@ const zoneMakeIntl = (
+   zone.id = id
+   zone.resolvedId = resolvedId
+   zone.format = format
+-  validZoneCache.set(id, zone)
++  keepZone(id, zone)
+   return zone
+ }
+ 
+@@ -499,7 +505,7 @@ export const zoneMakeNamedUnsafe = (zoneId: string): DateTime.TimeZone.Named =>
+       resolvedId,
+       resolvedId.toLowerCase() === zoneId.toLowerCase() ? resolvedId : zoneId
+     )
+-    validZoneCache.set(zoneId, zone)
++    keepZone(zoneId, zone)
+     return zone
+   } catch {
+     throw new IllegalArgumentError(`Invalid time zone: ${zoneId}`)
+diff --git a/src/ui/internal/devOn.ts b/src/ui/internal/devOn.ts
+index 2612eee5c7c2427b310e75b5510ffefec078e84d..b562b0971facfa868b328813718d0aa9a579a883 100644
+--- a/src/ui/internal/devOn.ts
++++ b/src/ui/internal/devOn.ts
+@@ -61,7 +61,8 @@ export const checkPaths = (
+ }
+ 
+ const placedBy = new WeakMap<Instance, ReadonlySet<string>>()
+-const authors = new Set<Instance>()
++// A frozen tree runs no more checks, so an author may stay in here for good.
++const authors = new WeakSet<Instance>()
+ 
+ export const checkPlaced = (author: Instance): void => {
+   authors.delete(author)
