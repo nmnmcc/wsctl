@@ -236,6 +236,7 @@ describe("The contract", () => {
       "store.awaitStock",
       "store.confirmWait",
       "store.keptStock",
+      "store.withdrawalTerms",
       "store.quote",
       "passes.view",
       "passes.signIn",

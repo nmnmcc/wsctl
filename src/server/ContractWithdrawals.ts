@@ -405,8 +405,8 @@ const wholeIn = (lines: ReadonlyArray<Taken>) =>
 
 /** What an invoice holds beyond its price once some lines are taken back. What was not paid of them pays for that first. */
 const surplusOf = ({ invoice, lines }: Affected): Amount.Amount => {
-  const isOver = invoice.status === "unpaid" && Invoices.isOnlyFor(invoice, wholeIn(lines));
-  const worth = isOver ? invoice.payable : Corrections.worthOf(invoice, lines).total;
+  const isWhole = invoice.status === "unpaid" && Invoices.isOnlyFor(invoice, wholeIn(lines));
+  const worth = isWhole ? invoice.payable : Corrections.worthOf(invoice, lines).total;
   return Amount.max(Amount.zero, Amount.subtract(worth, Ledger.balanceOf(invoice)));
 };
 
