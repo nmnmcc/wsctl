@@ -291,7 +291,7 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
     yield* about(Effect.annotateLogs(Effect.logWarning("A job will be tried again"), { reason }));
     yield* about(Effect.logDebug("Why a job will be tried again", cause));
     const at = yield* DateTime.now;
-    const known = { names: yield* JobStore.namesOf(job), task: taskOf(job), matter: matterOf(job) };
+    const known = { names: yield* JobStore.namesOf(job), task: taskOf(job), matter: matterOf(job), subject };
     yield* onItsOwn(operation(Attempts.add(id, known, [{ at, took, trouble }])), "A try of a job was not written down");
     return yield* new Unsettled();
   }

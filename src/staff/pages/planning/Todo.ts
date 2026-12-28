@@ -14,7 +14,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
@@ -163,7 +163,7 @@ export const Todo = Html.component({
               {
                 name: own.done,
                 isNumber: true,
-                cell: ({ doneAt }) => doneAt !== null && Moment(h, words, doneAt),
+                cell: ({ doneAt }) => doneAt !== null && Recent(h, words, doneAt),
               },
             ],
           }),

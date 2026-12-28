@@ -56,6 +56,9 @@ export const CartProduct = Schema.Struct({
 });
 export type CartProduct = typeof CartProduct.Type;
 
+/** A product as the browser keeps it until it is ordered. What is asked about it may be a password, and comes with the order. */
+export const KeptProduct = Schema.Struct(Struct.omit(CartProduct.fields, ["answers"]));
+
 export const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }));
 
 /** Only a new name in other letters than a to z has a language for its registry. */
@@ -149,10 +152,8 @@ export const isOrderable = [
   ),
 ] as const;
 
-/** Everything of a cart that is left out is not ordered. */
-export const Cart = Schema.Struct({
-  products: Schema.Array(CartProduct).pipe(usually([])),
-  domains: Schema.Array(CartDomain).pipe(usually([])),
+/** What there is in a cart besides products and domains that are new. */
+const others = {
   /** Domains of the customer that shall be paid for in advance. */
   renewals: Schema.Array(CartRenewal).pipe(usually([])),
   /** Services of the customer that shall be paid for one period more. */
@@ -163,5 +164,23 @@ export const Cart = Schema.Struct({
    */
   renewedNames: Schema.Array(NamedRenewal).pipe(usually([])),
   promotion: Schema.NullOr(PromotionCode).pipe(usually(null)),
+};
+
+/** Everything of a cart that is left out is not ordered. */
+export const Cart = Schema.Struct({
+  products: Schema.Array(CartProduct).pipe(usually([])),
+  domains: Schema.Array(CartDomain).pipe(usually([])),
+  ...others,
 }).check(...isOrderable);
 export type Cart = typeof Cart.Type;
+
+/**
+ * A cart before anything is asked about what is in it. That is all that decides what it costs. It holds no secret, so that
+ * a page can be sent with its price.
+ */
+export const KeptCart = Schema.Struct({
+  products: Schema.Array(KeptProduct).pipe(usually([])),
+  domains: Schema.Array(KeptDomain).pipe(usually([])),
+  ...others,
+}).check(...isOrderable);
+export type KeptCart = typeof KeptCart.Type;

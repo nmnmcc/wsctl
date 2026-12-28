@@ -12,7 +12,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { serviceChoice } from "#components/ServiceChoices";
 import { Several } from "#components/Several";
-import { Moment } from "#components/Show";
+import { Day } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -125,7 +125,13 @@ export const Tickets = Html.component({
                       { name: own.number, cell: (_, { number }) => number, isShort: true, room: 5.5 },
                       {
                         name: texts.support.question.service,
-                        cell: (_, { service }) => (service === null ? null : serviceChoice(words, service).label),
+                        // Its domain says which one it is. What it is called as well is on the page of the ticket.
+                        cell: (_, { service }) =>
+                          service === null
+                            ? null
+                            : service.domain === null
+                              ? translate(service.product)
+                              : format.host(service.domain),
                       },
                       { name: own.department, cell: (_, { department }) => translate(department), room: 5.5 },
                       {
@@ -135,7 +141,7 @@ export const Tickets = Html.component({
                       },
                       {
                         name: own.lastReply,
-                        cell: (within, { lastReplyAt }) => Moment(within, words, lastReplyAt),
+                        cell: (within, { lastReplyAt }) => Day(within, words, format.dayOf(lastReplyAt)),
                       },
                       {
                         name: own.rating,

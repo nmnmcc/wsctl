@@ -106,8 +106,8 @@ export const TaxChange = Html.component({
             key: ({ name }) => name,
             columns: [
               { name: null, cell: ({ name }) => name },
-              { name: own.was, isNumber: true, cell: ({ was }) => was || "–" },
-              { name: own.now, isNumber: true, cell: ({ is }) => is || "–" },
+              { name: own.was, isNumber: true, cell: ({ was }) => was || null },
+              { name: own.now, isNumber: true, cell: ({ is }) => is || null },
             ],
           }),
         ),

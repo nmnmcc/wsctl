@@ -1,4 +1,4 @@
-/** The unpaid invoices whose services the draft would have suspended on another day. */
+/** The unpaid invoices whose services the draft, or an older version of the rules, would have suspended on another day. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -10,6 +10,7 @@ import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
+import { VersionNumber } from "#domain/SettingsVersions";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber, serviceTitle } from "../../Links.ts";
@@ -30,6 +31,8 @@ const Message = UiSchema.TaggedEnum({
 
 export const MovedSuspensions = Html.component({
   name: "MovedSuspensions",
+  /** The version whose rules they would be, or null for those of the draft. */
+  props: Schema.Struct({ version: Schema.NullOr(VersionNumber) }),
   /** After which invoices the parts begin that were gone through, and the one that is shown. */
   model: Schema.Array(InvoiceId),
   message: Message,
@@ -37,8 +40,11 @@ export const MovedSuspensions = Html.component({
   queries: {
     moved: {
       query: ListMovedSuspensions,
-      args: ({ model }) => ({
-        query: Option.match(Array.last(model), { onNone: () => ({}), onSome: (before) => ({ before }) }),
+      args: ({ model, props: { version } }) => ({
+        query: {
+          ...Option.match(Array.last(model), { onNone: () => ({}), onSome: (before) => ({ before }) }),
+          ...(version === null ? {} : { version }),
+        },
       }),
     },
   },

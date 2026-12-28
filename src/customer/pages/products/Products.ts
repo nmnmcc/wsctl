@@ -161,7 +161,9 @@ export const Products = Html.component({
               Array.isReadonlyArrayEmpty(found.entries)
                 ? Empty(
                     h,
-                    isNarrowed ? { text: common.notFound } : { text: own.empty, add: part === "ended" ? null : order },
+                    isNarrowed
+                      ? { text: common.notFound }
+                      : { text: own.none[part ?? "all"], add: part === "ended" ? null : order },
                   )
                 : h.div.class("stack").children(
                     Several(

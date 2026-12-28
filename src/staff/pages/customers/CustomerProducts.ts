@@ -10,7 +10,7 @@ import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day } from "#components/Show";
+import { Day, Breaking } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -95,7 +95,8 @@ export const CustomerProducts = Html.component({
       };
       const every = (term: Term) =>
         typeof term === "number" ? sales.order.years(format.count(term)) : vocabulary.cycle[term];
-      const isAutomatic = (does: boolean | null) => (does === null ? null : does ? common.yes : common.no);
+      const isAutomatic = (does: boolean | null) =>
+        does === null ? null : does ? sales.domain.isOn : sales.domain.isOff;
 
       const nameOf = (product: CustomerProduct) =>
         product._tag === "Domain"
@@ -111,11 +112,11 @@ export const CustomerProducts = Html.component({
             more: h.div
               .class("row")
               .children(
+                visit.sees("NewBillable") &&
+                  h.a.attr("href", StaffRoute.NewBillable.href({ params })).children(common.new),
                 h.a
                   .attr("href", StaffRoute.Billables.href({ search: { customerId: params.id, state: "open" } }))
                   .children(common.all),
-                visit.sees("NewBillable") &&
-                  h.a.attr("href", StaffRoute.NewBillable.href({ params })).children(titles.NewBillable),
               ),
           },
           Loaded(h, words, h.queries.billables, ({ entries }) =>
@@ -239,7 +240,9 @@ export const CustomerProducts = Html.component({
                   first: { name: titles.Product },
                   about: (row, product) => {
                     const host = product._tag === "Domain" ? product.name : product.domain;
-                    return [host === null ? null : row.div.class("small faint").children(format.host(host))];
+                    return [
+                      host === null ? null : row.div.class("small faint").children(Breaking(row, format.host(host))),
+                    ];
                   },
                   columns: [
                     {

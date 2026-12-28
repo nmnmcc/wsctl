@@ -151,8 +151,8 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }),
     /**
-     * The unpaid invoices whose services the draft of the rules would have suspended on another day, or not at all, the
-     * newest first.
+     * The unpaid invoices whose services the draft of the rules, or an older version of them, would have suspended on another
+     * day, or not at all, the newest first.
      */
     HttpApiEndpoint.get("movedSuspensions", "/moved-suspensions", {
       query: MovedSuspensionFilter,

@@ -1,5 +1,5 @@
 /** What customers have ordered. Those that wait are a queue, with the order that comes next beside it. */
-import { Array, DateTime, Equal, Number, Option, Schema, Stream, Struct } from "effect";
+import { Array, Equal, Number, Option, Schema, Stream, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
@@ -16,7 +16,7 @@ import { beside, opening, Panes, standingOf, withStanding } from "#components/Pa
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Breaking, Day, Empty } from "#components/Show";
+import { Empty, Recent, Stated } from "#components/Show";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
 import { OrderSequence, OrderState, paymentOf, PaymentState, StaffOrderEntry } from "#domain/Orders";
@@ -210,22 +210,18 @@ export const Orders = Html.component({
         name: own.orders.contents,
         cell: (row, entry) => {
           const hosts = hostsIn(words, entry.about);
-          return row.div.children(
-            contentsName(words, entry.contents),
-            hosts !== null && row.div.class("faint small").children(Breaking(row, hosts)),
-          );
+          return row.div
+            .class("words")
+            .children(
+              contentsName(words, entry.contents),
+              hosts !== null && row.div.class("faint small").children(Stated(row, hosts)),
+            );
         },
       };
       const placed: Column<StaffOrderEntry, "placed"> = {
         name: own.orderedOn,
         by: "placed",
-        // Where there is little room, the time stands below the day.
-        cell: (row, { placedAt }) =>
-          row.div.children(
-            Day(row, words, words.format.dayOf(placedAt)),
-            " ",
-            row.time.attr("datetime", DateTime.formatIso(placedAt)).children(words.format.time(placedAt)),
-          ),
+        cell: (row, { placedAt }) => Recent(row, words, placedAt),
       };
       const payment: Column<StaffOrderEntry, never> = {
         name: own.orders.payment,
@@ -408,7 +404,6 @@ export const Orders = Html.component({
                 open,
                 isOffered: search.open === undefined,
                 back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: list }) },
-                none: own.orders.allDone,
                 list: (isWide) =>
                   h.div.class("stack").children(
                     filters,

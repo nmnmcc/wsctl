@@ -11,17 +11,18 @@ those on the pages in **Settings**. Days are days in your **Time zone**.
 
 With the settings of a new installation, this happens to a service that is paid until 1 July and is not paid for after that:
 
-| Day           | What happens                                                             | Setting                                           |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                          |
-| 24 June       | A reminder                                                               | **Remind before the due date**: 7                 |
-| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0               |
-| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                      |
-| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times |
-| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                    |
-| never         | A late fee is added                                                      | **Charge a late fee**: off                        |
-| never         | The service is deleted with all its data                                 | **Terminate unpaid services**: off                |
-| any day       | The invoice is paid. The service runs again at once                      | **Resume after payment**: on                      |
+| Day           | What happens                                                             | Setting                                            |
+| ------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                           |
+| 24 June       | A reminder                                                               | **Remind before the due date**: 7                  |
+| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0                |
+| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                       |
+| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times  |
+| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                     |
+| never         | A late fee is added                                                      | **Charge a late fee**: off                         |
+| never         | A mail names the day on which the service is deleted                     | **Announce the termination of unpaid services**: 7 |
+| never         | The service is deleted with all its data                                 | **Terminate unpaid services**: off                 |
+| any day       | The invoice is paid. The service runs again at once                      | **Resume after payment**: on                       |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Time of the daily work**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
 next daily work does what is left, and a customer who missed several notices gets one mail.
@@ -76,6 +77,11 @@ Invoices, credit notes, debit notes and pro forma invoices can each have numbers
   database refuses a number that was given before.
 - An invoice that [came from another system](moving-in.md#invoices-of-the-past) keeps its number from there. If that has the format
   of your numbers, they go on behind it.
+
+### What stands on it
+
+Each line has columns for the time that it covers, for how many of something it bills, and for the price of each. A service
+has its domain and its options below its name. Words that you have written on an invoice yourself stay as they are.
 
 ### Custom fields on invoices
 
@@ -166,7 +172,7 @@ chosen no password, it also says how they sign in: with a code that comes by ema
 ### What costs nothing
 
 A product that costs nothing, and has nothing to choose that does, is ordered on its own page, without the cart and the
-checkout. Somebody new writes an e-mail address, a name and a country there, and gets the account with the order. If the
+checkout. Somebody new writes an email address, a name and a country there, and gets the account with the order. If the
 product [ends by itself](#a-last-day), the page names that day, and the one on which a mail reminds of it, unless staff have to do
 something before the days begin.
 
@@ -204,7 +210,7 @@ What an order says before you decide:
 - **Checks** has a line for everything that may be worth a look, also where there is nothing to see. None of it stops
   anything:
   - the country of the customer beside that of the card, which is known if Stripe or Mollie took the payment
-  - the e-mail address: whether somebody has opened a mail there, and whether it is at a provider where anybody opens a mailbox
+  - the email address: whether somebody has opened a mail there, and whether it is at a provider where anybody opens a mailbox
   - when the account was opened, and whether that was less than a day before
   - how many orders came earlier, and how many of them were paid back
   - payments for this order that failed
@@ -223,7 +229,7 @@ Once the order is accepted, **Items** says of each thing how it stands, on which
 each further period costs, with the taxes and discounts of the customer.
 
 **Accept with options** in the menu of the order decides more. For each service you say whether it is set up on acceptance,
-after payment or manually, on which server, with which package of that server, which user name, which password and which
+after payment or manually, on which server, with which package of that server, which username, which password and which
 language, and whether the welcome mail is sent. A server that is full or closed is in the list, but cannot be chosen, and
 languages are there for panels that wsctl can tell one. For each domain you say when it is ordered, and from which registrar.
 Below stands where something is set up at once and who gets a mail. What you leave as it is follows the product, the
@@ -273,7 +279,7 @@ status when its label is deleted.
 The list has a tab for the orders that wait for somebody to accept them, for those whose **set-up failed**, for those that
 **wait for payment** and for those that were cancelled, each with how many there are. A set-up failed if the order was
 accepted and a panel or a registrar could not do what it was asked for. An order waits for payment if it was accepted before
-its invoice was paid. The list finds orders by their number, by the name or the e-mail address of the customer, by a
+its invoice was paid. The list finds orders by their number, by the name or the email address of the customer, by a
 domain in them, and by the IP address or the network that they were placed from. You can narrow it down to those that are paid, unpaid or have nothing to pay, to a label, and to the days on
 which they were placed. **Export** downloads what the list shows then, all pages of it, for a spreadsheet.
 
@@ -342,7 +348,8 @@ There are two ways to plan one:
   service becomes as much dearer or cheaper as its product, once for each of its quantity, so that it still pays for its options.
 - **New price change** on the page **Products → Price changes** is about what customers have, and leaves the store as it is. You choose
   services or domains by product or extension, billing cycle or years, status, currency and present price, and raise or lower their
-  prices by a percentage or an amount, or set them to one.
+  prices by a percentage or an amount, set them to one, or have them pay what the store asks for the same **As in the store**. What
+  the store does not have any more keeps its price.
 
 Beside the form stands what it would do: how many prices of how many customers change, what that brings in more or less by
 the month, when the first and the last of them renew, and what keeps its price for which reason. If any of this has changed by the
@@ -382,7 +389,7 @@ in which you put right what was wrong.
 | **To end**          | Those with a last day, those that customers or staff have end, and suspended ones that are deleted if nobody pays   |
 
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
-customer, domain, address and user name, and **Export** makes a file of what the list has just then.
+customer, domain, address and username, and **Export** makes a file of what the list has just then.
 
 ### Domains of all customers
 
@@ -413,7 +420,7 @@ the last invoice to what comes next if nobody pays and you change nothing: the c
 suspension and the renewal.
 
 - **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
-- **Account** has the server, the package, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
+- **Account** has the server, the package, the username and the password, [where the domain leads](integrations.md#where-domains-lead),
   and how much disk space and traffic is used of what is included.
 - **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
   often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.
@@ -434,7 +441,7 @@ reach that far read dots in its place.
 **Edit** puts the record right, and changes nothing on the server. Beside each field stands what the server has now, in red
 where it is something else, and **Use this** takes that over into the form. Nothing is kept before you save. wsctl finds the
 account by the same signs as [when it compares a whole server](first-steps.md#customers-you-already-have). Below are the price, the cycle, the due date
-and until when it runs. None of that makes an invoice. The user name, the server and the password decide which account the
+and until when it runs. None of that makes an invoice. The username, the server and the password decide which account the
 customer gets into, so they need the permission for passwords.
 
 **Change server** is there at cPanel & WHM if you have several servers. It moves the account with all that is in it
@@ -685,7 +692,7 @@ number are filled in where they have not written any, and can be changed. If it 
 the sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
-your question if your own VAT number is in **Settings → Company**. You find them at the customer, under **VAT number**,
+your question if your own VAT number is in **Settings → Company details**. You find them at the customer, under **VAT number**,
 where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
@@ -1094,7 +1101,8 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 ### Payments that take some days
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
-the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
+the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
+Billing flow** says. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
@@ -1164,7 +1172,8 @@ Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsct
 is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
-charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days.
+charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days. The report **Unpaid invoices**
+and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
@@ -1260,6 +1269,10 @@ service on it is suspended, if one will be. **Suspended services** under **Repor
 **Terminate unpaid services** deletes the account at the panel with all its data, so many days after the **Next due
 date**, or after that day of the invoice. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
 the suspension.
+
+**Announce the termination of unpaid services** sends a mail so many days before, 7 unless you say otherwise. It names the day, what is
+unpaid and how much, and its button leads to paying it. If you put the deletion of a service off, the new day is announced as well. The
+page of the service tells the same day. Nothing is deleted before the day that was announced: where nobody could be told in time, as after an address that did not work, the mail goes first and the deletion follows as many days later. Without a number nobody is told, and the data are gone without a word.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
 
@@ -1389,8 +1402,9 @@ registrar changes the cost.
 - Extensions that you have not sold come to the end of the store, and are registered at the registrar in whose list you
   chose them.
 - The prices of [customer groups](#customer-groups) stay as they are.
-- Domains that customers have keep the price that was agreed. To change that too, make a [price
-  change](#new-prices-for-what-runs).
+- Domains that customers have keep the price that was agreed, unless you tick **Existing domains too**. Then a [price
+  change](#new-prices-for-what-runs) for them is the next step, filled in so that they cost what the store asks from now on. There you
+  choose from which day, and what customers are told.
 
 ### Several extensions at once
 
@@ -1598,7 +1612,7 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 
 ## Statement of account
 
-A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
+A statement shows what a customer owed when a period began, every change in it with what it was for or how it was paid and what they owed after it, and what they
 owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by email** sends it to the customer with the PDF
 in their language.
@@ -1752,7 +1766,7 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company**: the number in the trade register, and a contact with telephone. The bank
+What it says of you is in **Settings → Company details**: the number in the trade register, and a contact with phone. The bank
 account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
 commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
@@ -1938,7 +1952,7 @@ The customer gets a mail when a change was made, but not when staff edit the ser
 A product says in **Quantity** what it means to order several:
 
 - **One**: nobody can. That is how a product begins.
-- **Several, as separate services**: each has its own account, its own user name and its own end. They are on one
+- **Several, as separate services**: each has its own account, its own username and its own end. They are on one
   invoice, with a line for each. One order can have up to 50.
 - **Several in one service**: there is one service with a quantity, such as seats or gigabytes. Its price, its options and
   its setup fee are multiplied by the quantity, and the panel is [told the number](integrations.md#quantities).
@@ -2185,7 +2199,7 @@ with **Delete record**, unless an invoice that is open or paid names it. The add
 
 ### A domain that a customer hands over
 
-Customers hand a domain over by themselves under **Transfer** on its page: they enter an e-mail address below **Hand over**.
+Customers hand a domain over by themselves under **Transfer** on its page: they enter an email address below **Hand over**.
 Whoever reads the mails there gets one, with the domain, who hands it over, and until when it can be accepted: 14 days. The
 customer sees that the offer is open, can withdraw it, and offers the domain to somebody else by offering it anew.
 
@@ -2329,7 +2343,7 @@ To forget a customer for good, [erase](security.md#erasing-a-customer) them once
 
 ## Two accounts of one customer
 
-Some people sign up twice. **Duplicates** in **Customers → Customers** lists accounts two by two that have the same e-mail
+Some people sign up twice. **Duplicates** in **Customers → Customers** lists accounts two by two that have the same email
 address, phone number or postal address, and says what else is the same. Spaces, capitals and accents make no difference.
 What more than ten accounts have in common, such as the number of an agency, says nothing and is left out. If two of them
 are not the same customer, press **Ignore**. They stand below the others from then on, with who has decided it, and
@@ -2337,7 +2351,7 @@ are not the same customer, press **Ignore**. They stand below the others from th
 
 **Merge** there, or **Merge with another account** on the page of a customer, makes one account of two. You choose the
 other one, and see both beside each other: how much each has, and how much it is together. Where they say different things,
-you choose whose words count: which of the two remains, then its name, address, e-mail address, language, group and so on, and
+you choose whose words count: which of the two remains, then its name, address, email address, language, group and so on, and
 what is filled in for [custom fields](fields.md). The page also says what comes of it before you do it, and why two accounts
 cannot be one as soon as both are chosen.
 
@@ -2438,8 +2452,9 @@ keeps the rate that you entered.
 The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
 the late fee and the fixed commission. With **Adjust prices to the exchange rates** they set prices as well: whenever rates are taken, each price in
 another currency is calculated anew from the same price in your default currency, for products, add-ons, options,
-domains and their extras, those of customer groups included. A price that exists only in another currency stays as it
-is, and services and domains that were ordered cost what was agreed.
+domains and their extras, those of customer groups included. The prices of a product have a **Source** for each currency then: **Exchange
+rate** makes them as soon as you enter those in your default currency, and **Manual** leaves them as you write them, such as 9.99
+in another currency. A price that exists only in another currency stays as it is, and services and domains that were ordered cost what was agreed.
 
 **Make default** gives another currency the place of the default one. All amounts that were set in that are converted by the
 exchange rate, so that they are worth the same: fees, limits, commissions, the rates for work by the hour, what servers and
@@ -2456,7 +2471,7 @@ stands how much more or less it is than in as many days before.
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
-each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
+each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
 

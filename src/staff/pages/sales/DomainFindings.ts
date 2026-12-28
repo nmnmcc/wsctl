@@ -8,7 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { differencesOf } from "#localization/Cells";
@@ -76,7 +76,7 @@ export const DomainFindings = Html.component({
                           ),
                         ),
                     },
-                    { name: texts.logs.when, cell: ({ foundAt }) => Moment(h, words, foundAt) },
+                    { name: texts.logs.when, cell: ({ foundAt }) => Recent(h, words, foundAt) },
                     {
                       name: own.state,
                       cell: ({ domain: { id }, isTaken }) =>

@@ -61,13 +61,18 @@ export const timeZones = (
   const kept = zonesOf.get(key);
   if (kept?.day === day) return kept.names;
   const names = Array.map(zones, (value) => {
-    // Some have no name of their own, but are called by how far they are from Greenwich.
-    const said = Array.dedupe(
-      Array.filter(
-        [told(locale, value, "longGeneric", at), told(locale, value, "longOffset", at)],
-        Predicate.isNotNull,
-      ),
-    );
+    // Some have no name of their own, but are called by how far they are from Greenwich. Of one that is newer than the
+    // browser, nothing is known but its technical name.
+    const said = Option.match(DateTime.zoneMakeNamed(value), {
+      onNone: () => [],
+      onSome: () =>
+        Array.dedupe(
+          Array.filter(
+            [told(locale, value, "longGeneric", at), told(locale, value, "longOffset", at)],
+            Predicate.isNotNull,
+          ),
+        ),
+    });
     return { value, label: Array.isReadonlyArrayEmpty(said) ? value : `${value} (${Array.join(said, ", ")})` };
   });
   zonesOf.set(key, { day, names });

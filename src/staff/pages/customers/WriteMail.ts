@@ -7,16 +7,18 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Button, LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
+import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { BareNotice } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { type Audience, type Belongings, Mailing, Meant, topicOf } from "#domain/Mailings";
-import { About, needsConsent } from "#domain/Message";
+import { About, needsConsent, Sender, Topic, usualSender } from "#domain/Message";
 import { type Beginning, OwnTemplateInput, TemplateName } from "#domain/Templates";
 import { find } from "#domain/Translated";
 
@@ -29,15 +31,24 @@ import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { Beginnings, ListBeginnings, ListOwnTemplates } from "../setup/TemplateParts.ts";
 import { Belonging, GetBelongings, keyOf, peopleIn } from "./Belongings.ts";
 import { KindInput } from "./Kinds.ts";
+import { LatestMails, latestLayer } from "./LatestMails.ts";
 import { countLayer, Reached } from "./Reached.ts";
+import { ListSenders, SenderInput } from "./Senders.ts";
 import { Writing } from "./Writing.ts";
 
 const group = "mailings";
+
+const pack = packing(Mailing);
+
+/** A mail with the files that are not kept in the account yet. */
+const Sending = Schema.Struct({ mailing: Mailing, files: Files });
 
 class SendMailing extends UiHttpApi.CommandService<SendMailing>()("staff/SendMailing", {
   ...commands,
   group,
   endpoint: "send",
+  args: Sending.fields,
+  request: ({ files, mailing }) => ({ payload: pack(mailing, files) }),
 }) {}
 
 class KeepTemplate extends UiHttpApi.CommandService<KeepTemplate>()("staff/KeepTemplate", {
@@ -47,17 +58,28 @@ class KeepTemplate extends UiHttpApi.CommandService<KeepTemplate>()("staff/KeepT
 }) {}
 
 /** The mail, and the message of wsctl whose words it began with, as nothing else tells that. */
-const Composed = Schema.Struct({ ...Mailing.fields, begun: Schema.NullOr(TemplateName) });
+const Composed = Schema.Struct({
+  ...Mailing.fields,
+  sender: Sender,
+  begun: Schema.NullOr(TemplateName),
+  enclosures: Enclosures,
+});
 
 type Typed = typeof Composed.Encoded;
 type TypedAudience = typeof Audience.Encoded;
 type Addressee = (typeof Someone)["Encoded"];
 
+/** What is sent of what was written: which message it began with matters only to the page. */
+const sendingOf = ({ enclosures, ...composed }: typeof Composed.Type): typeof Sending.Type => ({
+  mailing: Struct.omit(composed, ["begun"]),
+  files: enclosures.files,
+});
+
 /** It is only sent through its button, which asks once more. Until all is there, the button shows what is missing. */
 const MailingForm = Form.make("MailingForm", {
   input: Composed,
   command: SendMailing,
-  args: (composed) => ({ payload: Struct.omit(composed, ["begun"]) }),
+  args: sendingOf,
 });
 
 const KeepButton = Action.make("KeepButton", OwnTemplateInput, {
@@ -66,12 +88,9 @@ const KeepButton = Action.make("KeepButton", OwnTemplateInput, {
   needs: "settings.change",
 });
 
-const SendButton = Action.make("SendButton", Mailing, {
-  command: SendMailing,
-  args: (payload) => ({ payload }),
-});
+const SendButton = Action.make("SendButton", Sending, { command: SendMailing, args: (sending) => sending });
 
-const read = Schema.decodeOption(Mailing);
+const read = Schema.decodeOption(Composed);
 
 /** One after the other, they cannot be misunderstood. */
 const Step = <M, C extends View.Children<M>>(h: Html.H<M>, index: number, title: string, ...children: C) =>
@@ -102,6 +121,8 @@ const given = ({
   if (invoice !== undefined) return { _tag: "Invoice", id: invoice };
   return { _tag: "Customer", id: customer ?? "" };
 };
+
+const isAbout = Schema.is(Topic);
 
 const Message = UiSchema.TaggedEnum({
   Chosen: { language: Language },
@@ -141,8 +162,10 @@ export const WriteMail = Html.component({
         audience: about,
         draft: { [words.house]: blankDraft },
         templateId: null,
+        sender: usualSender,
         kind: "notice",
         begun: null,
+        enclosures: { files: [], limits: visit.site.files.messages },
       };
       const writing = MailingForm(h, {
         props: { success: null, subject: null, initial },
@@ -154,7 +177,10 @@ export const WriteMail = Html.component({
           const topic = topicOf(audience.value._tag);
           const { value: values } = form.whole;
           const matter = Schema.decodeUnknownOption(About)(values.audience);
-          const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
+          const ofAccount = (
+            key: "people" | "files",
+            draw: (found: Belongings) => ReturnType<typeof fields.checks> | false,
+          ) =>
             Belonging(h, {
               key,
               props: { about: matter },
@@ -188,6 +214,7 @@ export const WriteMail = Html.component({
             );
           };
           const along = ({ files }: Belongings) =>
+            Array.isReadonlyArrayNonEmpty(files) &&
             fields.checks(
               {
                 path: `${audience.path}.files`,
@@ -213,6 +240,7 @@ export const WriteMail = Html.component({
                   { label: own.to.Customer },
                 )
               : h.p(own.to[audience.value._tag]),
+            SenderInput(h, texts, fields, fields.cell("sender")),
             KindInput(texts, fields, fields.cell("kind")),
             // News and offers go to those who want them, whom nobody chooses.
             !needsConsent(values.kind) && ofAccount("people", people),
@@ -233,6 +261,10 @@ export const WriteMail = Html.component({
                       ...values,
                       templateId: Option.getOrNull(Option.map(ownOne, Struct.get("id"))),
                       begun: Option.getOrNull(Option.map(ofWsctl, Struct.get("message"))),
+                      sender: Option.match(ownOne, {
+                        onNone: () => values.sender,
+                        onSome: ({ delivery }) => ({ name: delivery.senderName, address: delivery.senderAddress }),
+                      }),
                       draft: Option.getOrElse(
                         Option.orElse(Option.map(ownOne, Struct.get("drafts")), () =>
                           Option.map(ofWsctl, Struct.get("drafts")),
@@ -274,7 +306,25 @@ export const WriteMail = Html.component({
           });
 
           return fields.sections(
-            Step(h, 1, own.audience, h.div.class("form").children(...audienceFields)),
+            Step(
+              h,
+              1,
+              own.audience,
+              h.div.class("columns columns-l").children(
+                h.div.class("form").children(...audienceFields),
+                Belonging(h, {
+                  key: "mails",
+                  props: { about: matter },
+                  view: ({ found }) =>
+                    h.div.children(
+                      Option.match(AsyncResult.value(found), {
+                        onNone: () => null,
+                        onSome: ({ customerId }) => LatestMails(h, { props: { customerId } }),
+                      }),
+                    ),
+                }),
+              ),
+            ),
             Step(
               h,
               2,
@@ -300,6 +350,8 @@ export const WriteMail = Html.component({
                 },
               ),
               ofAccount("files", along),
+              // What goes to many is the same for all, and nothing of one account.
+              isAbout(audience.value._tag) && fields.files(fields.cell("enclosures"), { label: own.added }),
             ),
             Step(
               h,
@@ -319,10 +371,10 @@ export const WriteMail = Html.component({
                       h.p.class("faint").children(own.unfinished),
                       Submit(h, own.send, form.submission),
                     ),
-                onSome: (subject) =>
+                onSome: (composed) =>
                   SendButton(h, {
                     props: {
-                      subject,
+                      subject: sendingOf(composed),
                       label: own.send,
                       look: "main",
                       doubt: { question: own.question, consequence: own.consequence },
@@ -342,18 +394,20 @@ export const WriteMail = Html.component({
             Head(h, { title: page.title(h.h1) }),
             h.div.attr("role", "status").children(
               sent !== null &&
-                h.div.class("notice notice-good stack").children(
-                  h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
-                  h.div.class("row").children(
-                    Button(h, { label: own.another, onPress: Message.Restarted() }),
-                    visit.sees("Log") &&
-                      LinkButton(h, {
-                        label: texts.logs.views.Mail,
-                        look: "text",
-                        href: StaffRoute.Log.href({ search: { kind: "Mail" } }),
-                      }),
+                BareNotice(h, "good")
+                  .class("stack")
+                  .children(
+                    h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
+                    h.div.class("row").children(
+                      Button(h, { label: own.another, onPress: Message.Restarted() }),
+                      visit.sees("Log") &&
+                        LinkButton(h, {
+                          label: texts.logs.views.Mail,
+                          look: "text",
+                          href: StaffRoute.Log.href({ search: { kind: "Mail" } }),
+                        }),
+                    ),
                   ),
-                ),
             ),
             sent === null && writing,
           ),
@@ -368,6 +422,8 @@ export const WriteMail = Html.component({
       ListOwnTemplates.layer,
       ListBeginnings.layer,
       GetBelongings.layer,
+      ListSenders.layer,
+      latestLayer,
       KeepTemplate.layer,
       ...draftLayers,
     ]),

@@ -40,6 +40,7 @@ import { containing, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
+import { worth } from "./Worths.ts";
 
 const { allocations, currencies, customerGroups, customers, invoiceItems, invoices, transactions } = tables;
 
@@ -131,9 +132,6 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
     search === undefined || search === "" ? undefined : found(search),
   );
 });
-
-/** Amounts of several currencies are compared by what they are worth in the one of the operator. */
-export const worth = (value: SQL) => sql`${value} / 10 ^ ${currencies.decimals} / ${currencies.rate}`;
 
 /** A day as a number, by which a list can be put in order. */
 export const dayNumber = (day: SQLWrapper) => sql`${day} - date '2000-01-01'`;

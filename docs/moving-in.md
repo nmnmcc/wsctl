@@ -33,7 +33,7 @@ your import, and the other system within reach, or [wait for 1.0.0](installation
    none of these. It only looks for them by their names.
 2. **Write the files.** `wsctl import sample moving` makes a folder `moving` with a file of each kind, with every column that it
    can have and a line or two that show what belongs there.
-3. **Try it**, correct what is refused, and try it again until nothing is.
+3. **Try it**, correct what is rejected, and try it again until nothing is.
 4. Make a [backup](operating.md#backups), and **take it over**. That takes less than a minute for a hundred thousand records, as
    a trial does.
 5. Look at what the next daily work would do with it, before it does. `wsctl work --dry-run` [lists all of
@@ -52,8 +52,8 @@ its **Contents**. If there is a [plan](#the-plan), add it with them. Then say ho
 - **Dates**, **Amounts** and **Time zone** are how the files write days and numbers, and where the clock was that their times are
   of.
 
-**Try** does all of the work and takes it back. Below it stands what would come: how many records of each kind are new, as before,
-different there now, or refused, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
+**Try** does all of the work and takes it back. Below it stands what would come: how many records of each kind are new, unchanged,
+changed in the source, or rejected, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
 sides. What nobody here knows gets a line above it, and you choose what it means:
 
 - under **Columns** each column of the files that has no meaning here, such as “VAT number” for `taxId`,
@@ -61,8 +61,8 @@ sides. What nobody here knows gets a line above it, and you choose what it means
   product “Starter” here,
 - under **Already here** each customer whose address [an account here](#a-customer-who-is-here-already) has.
 
-Try it again until nothing is refused. **Import** then does what was tried last. **Import the rest** leaves out [what is
-refused](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
+Try it again until nothing is rejected. **Import** then does what was tried last. **Import the rest** leaves out [what is
+rejected](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
 
 All files together can have 256 MiB, if the [web server in front](installation.md#nginx) lets as much through. The command line
 has no such limit.
@@ -101,7 +101,7 @@ is not as `yes` or `no`. The [plan](#the-plan) can say otherwise.
 | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **`id`**, **`email`**, **`name`**                                                                                                 | Every customer has them. A name is one field, with the given name and the family name in their order          |
 | `reading`                                                                                                                         | How the name is read, in kana, for customers in Japan                                                         |
-| `company`, `taxId`, `phone`                                                                                                       | A telephone number without the code of its country is read as one of the country of the address               |
+| `company`, `taxId`, `phone`                                                                                                       | A phone number without the code of its country is read as one of the country of the address                   |
 | `address1` to `address3`, `district`, `city`, `area`, `postcode`, `country`                                                       | The country is a code of ISO 3166 such as `DE`. The area is a code or a name                                  |
 | `currency`                                                                                                                        | A currency that you have here. Without it, the one of the company                                             |
 | `language`                                                                                                                        | `en`, `de`, `fr`, `ja`, `pt-BR`, `zh-Hans` or `zh-Hant`                                                       |
@@ -139,7 +139,7 @@ and `copies` with the kinds of mail that are copied to the contact, separated by
 `domains.csv` has **`id`**, **`customer`**, **`name`**, **`registeredOn`**, **`recurringAmount`** and **`status`**: `pending`,
 `pending_registration`, `pending_transfer`, `active`, `grace`, `redemption`, `expired`, `cancelled`, `transferred_away` or `fraud`.
 It can have `registrar`, `years`, `firstAmount`, `expiresOn`, `paidUntil`, `endedOn`, `autoRenew`, `nameservers` separated by spaces,
-`gateway` and `notes`. A domain is registered for its customer, who therefore needs an address and a telephone number.
+`gateway` and `notes`. A domain is registered for its customer, who therefore needs an address and a phone number.
 
 A `registrar` and a `gateway` go by the names that their [plugins](plugins.md) give them, such as `namesilo` and `stripe`. A
 plugin that does not come with wsctl has to be installed before the import.
@@ -214,35 +214,35 @@ says it, and the page reads that as well:
 
 `import try` and `import run` list what is wrong with its file, line and column, and with what stood there unless it is a
 password. What is wrong in the same way on many lines stands there once, with how many there are and with what helps. Then comes
-what is worth knowing, and how many records of each kind are new, known, different there now, or refused. Below that are the sums
+what is worth knowing, and how many records of each kind are new, unchanged, changed in the source, or rejected. Below that are the sums
 of the invoices, the payments, what is still to be paid, the credit, and what all services and domains that go on cost in a year
 before taxes, each **there and here**. If they differ, something was left out. Compare what recurs with what the other system
 says of it: a wrong decimal sign or a wrong cycle shows there first.
 
-With `--report tried` the folder `tried` gets a file `report.csv` with a line for each record. What was refused is in `tried/refused` as
+With `--report tried` the folder `tried` gets a file `report.csv` with a line for each record. What was rejected is in `tried/refused` as
 files of their own, with what is wrong in a last column. Correct them there and take that folder over later: what belongs to a
 record that came before finds it. Both folders hold personal data, and only whoever runs the command can read them.
 
-With `--json` both commands answer in JSON. They end with the [code](operating.md#how-commands-end) 1 if something is refused.
+With `--json` both commands answer in JSON. They end with the [code](operating.md#how-commands-end) 1 if something is rejected.
 
-**`import run --leave-out`** takes over all the rest if something is refused. What belongs to a refused record is refused with it:
+**`import run --leave-out`** takes over all the rest if something is rejected. What belongs to a rejected record is rejected with it:
 the services, invoices and tickets of a customer, the payments of an invoice, and the invoice of a payment, so that no
 invoice stands there half paid.
 
-These are refused most often:
+These are rejected most often:
 
-- **An address that is there already.** Somebody has an account here with the e-mail address of a customer of the
+- **An address that is there already.** Somebody has an account here with the email address of a customer of the
   files. [You say](#a-customer-who-is-here-already) whether both are the same.
 - **A name that nothing has here**: a product, a server, a group, a department, a registrar. Set it up, or say in the plan what stands for it.
 - **A number that is there already**, or twice in the files.
 - **Amounts that do not come to the total.**
 
-What cannot be used but does no harm is left out, and the report says so: a telephone number that is none, an area that its
+What cannot be used but does no harm is left out, and the report says so: a phone number that is none, an area that its
 country does not have, a payment provider that you do not use, a hash that wsctl cannot check.
 
 ### A customer who is here already
 
-Who orders in your new store before the move is over has an account here, and is refused by the import with all that belongs to
+Who orders in your new store before the move is over has an account here, and is rejected by the import with all that belongs to
 them. Say that both are the same customer: with **Same customer** under **Already here** on the page, or with their ID under `same`
 in the plan. Then their services, domains, invoices, tickets and credit from there go to the account here, and what you have noted
 about them there becomes a note. The account itself stays as it is, with its name, its address and its password.

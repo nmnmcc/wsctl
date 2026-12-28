@@ -11,7 +11,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Head, Part } from "#components/Record";
-import { Day, Facts, Moment, Status } from "#components/Show";
+import { Day, Facts, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { offering, told } from "#components/Toasts";
@@ -236,7 +236,7 @@ export const Invoice = Html.component({
             key: ({ id }) => id,
             empty: { add: null },
             columns: [
-              { name: texts.logs.when, cell: ({ at }) => Moment(h, words, at) },
+              { name: texts.logs.when, cell: ({ at }) => Recent(h, words, at) },
               {
                 name: document.method,
                 cell: ({ gateway, method }) => (method === "" ? moduleName(gateway, words.naming) : method),
@@ -418,18 +418,19 @@ export const Invoice = Html.component({
                   ...head,
                   notices: [
                     Sticking(h, customer.id),
-                    isWaiting && h.p.class("notice notice-warn").attr("role", "status").children(own.waiting),
+                    isWaiting && Notice(h, "warn", own.waiting).attr("role", "status"),
                     link !== null &&
-                      h.div
-                        .class("notice")
-                        .attr("role", "status")
-                        .children(
-                          h.div
-                            .class("row")
-                            .children(h.strong(billing.gathering.link), Copyable(h, { props: { text: link.url } })),
-                        ),
+                      Notice(
+                        h,
+                        "info",
+                        h.div
+                          .class("row")
+                          .children(h.strong(billing.gathering.link), Copyable(h, { props: { text: link.url } })),
+                      ).attr("role", "status"),
                     hold !== null &&
-                      h.p.class("notice").children(
+                      Notice(
+                        h,
+                        "info",
                         Hold.match(hold, {
                           Payment: () => own.awaitHint,
                           Transfer: ({ until }) => own.transferHint(format.day(until)),

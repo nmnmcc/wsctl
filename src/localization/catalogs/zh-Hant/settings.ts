@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "公司",
+    company: "公司資料",
     look: "外觀",
     pages: "頁面與選單",
     web: "搜尋、統計與指令碼",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "公告的最後一天" },
     pageFooter: { label: "每頁下方的文字" },
     indexed: { label: "搜尋引擎收錄" },
-    statistics: { label: "造訪統計" },
+    statistics: { label: "統計服務" },
     statisticsAsks: { label: "先徵得訪客同意" },
     statisticsOrders: { label: "傳送已付款的訂單", help: "訂單編號、金額和產品，不含姓名" },
     ownScripts: { label: "第三方指令碼" },
@@ -133,8 +133,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "暫停未付款的服務" },
     unsuspendWhenPaid: { label: "付款後恢復服務" },
+    paymentWaitDays: { label: "付款處理中的最長等待時間" },
     sparesUnreached: { label: "略過未收到最近一封帳單郵件的客戶", help: "送達前不暫停也不刪除" },
     terminateAfter: { label: "刪除未付款的服務", help: "連同全部資料" },
+    deletionNoticeBefore: { label: "預告未付款服務的刪除", help: "刪除前的天數" },
     cancelOrdersAfter: { label: "取消未付款的訂單" },
     remindLastDay: { label: "提醒服務的最後一天" },
     restAfter: { label: "將客戶標記為未使用", help: "距上次登入的天數" },
@@ -196,7 +198,7 @@ export const settings: Messages["settings"] = {
       help: "員工在帳單和報價單上手寫項目的預設值",
     },
 
-    registration: { label: "註冊" },
+    registration: { label: "建立帳戶" },
     verifyEmail: { label: "下單須驗證電子郵件地址" },
     requiredFields: { label: "必填項目" },
     lockedFields: { label: "僅員工可變更的項目" },
@@ -215,6 +217,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "電話 PIN 碼" },
     staffReset: { label: "員工透過郵件重設密碼" },
     blockStaffAfter: { label: "員工登入失敗次數上限" },
+    blockStaffWithin: { label: "失敗次數的計算時段（分鐘）" },
     blockStaffFor: { label: "暫停時長（分鐘）" },
     staffNetworks: { label: "員工可存取的網路", help: "每行一個；留空則不限" },
     staffIdleMinutes: { label: "員工無操作後登出（分鐘）" },
@@ -318,7 +321,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商業登記號碼" },
     invoiceContact: { label: "帳單聯絡人" },
     invoicePhone: { label: "帳單聯絡電話" },
-    bankAccount: { label: "銀行帳戶", help: "留空則為銀行轉帳所用帳戶" },
+    bankAccount: { label: "IBAN 或帳號", help: "留空則為銀行轉帳所用帳戶" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "帳戶持有人", help: "留空則為公司名稱" },
     untaxedCategory: { label: "無稅明細的類別" },

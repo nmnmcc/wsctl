@@ -4,6 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { SettingLines } from "#components/Lines";
 import { Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { JointPaymentId } from "#domain/Ids";
@@ -40,22 +41,14 @@ export const OpenLinks = Html.component({
       return Part(
         h,
         { title: own.open },
-        h.ul.class("lines").children(
-          ...Array.map(h.props.links, ({ id, recipient, until }) =>
-            h.li
-              .key(id)
-              .class("row-apart")
-              .children(
-                h.div.children(
-                  h.div(recipient ?? own.anyone),
-                  h.div.class("small faint").children(own.until(format.day(until))),
-                ),
-                Withdraw(h, {
-                  key: id,
-                  props: { subject: id, label: own.withdraw },
-                }),
-              ),
-          ),
+        SettingLines(
+          h,
+          Array.map(h.props.links, ({ id, recipient, until }) => ({
+            key: id,
+            name: recipient ?? own.anyone,
+            about: own.until(format.day(until)),
+            end: Withdraw(h, { key: id, props: { subject: id, label: own.withdraw, look: "text" } }),
+          })),
         ),
       );
     },

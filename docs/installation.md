@@ -38,7 +38,7 @@ It opens a page that asks in three steps for what wsctl needs:
 
 1. **Administrator**: your name, your address, the language in which you see the pages of the staff, and whether you sign in
    with a passkey, which your device makes at the end, or with a password.
-2. **Company**: its name, the e-mail address that customers write to, its address and tax number, the currency, the rate of
+2. **Company**: its name, the email address that customers write to, its address and tax number, the currency, the rate of
    your value added tax if you charge one and whether your prices include it, the time zone, and the language of whoever
    reads none that wsctl speaks. The currency, and whether prices include the tax, follow the country that you choose, and you
    can change both. A postcode that the country does not have is refused, and so is a VAT number of Europe that is not whole.

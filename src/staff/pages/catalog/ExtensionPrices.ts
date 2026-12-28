@@ -4,13 +4,14 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Check } from "#components/Control";
 import { type Effect, Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Empty, Facts } from "#components/Show";
+import { Empty, Facts, Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -63,22 +64,30 @@ const Proposed = Html.component({
 
 const decode = Schema.decodeOption(ExtensionPricing);
 
-const { Extensions: list } = Router.navigable(StaffRoute);
+const { Extensions: list, NewPriceChange: change } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+const Message = UiSchema.TaggedEnum({
+  Included: { isForHeld: Schema.Boolean },
+  Saved: { extensions: ExtensionPricing.fields.extensions },
+});
 
 export const ExtensionPrices = Html.component({
   name: "ExtensionPrices",
   props: Schema.Struct({ route: StaffRoute.subset(["ExtensionPrices"]) }),
-  model: Schema.Null,
+  /** Whether the domains that customers have are to cost the same, which is planned in the next step. */
+  model: Schema.Struct({ isForHeld: Schema.Boolean }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { listed: { query: ListExtensions, args: () => ({ query: {} }) } },
 })
   .make({
-    init: () => null,
-    update: { Saved: ($) => $.run(list.push().pipe(Command.asNoop)) },
-    view: (h) => {
+    init: () => ({ isForHeld: false }),
+    update: {
+      Included: (_, { isForHeld }) => ({ isForHeld }),
+      Saved: ($, { extensions }) =>
+        $.run(($.model.isForHeld ? change.push({ search: { extensions } }) : list.push()).pipe(Command.asNoop)),
+    },
+    view: (h, { isForHeld }) => {
       const { texts, visit, words } = h.reads;
       const { titles } = texts;
       const { format } = words;
@@ -147,7 +156,12 @@ export const ExtensionPrices = Html.component({
         return PricingForm(h, {
           key: Array.join(known, " "),
           props: { subject: null, initial: { extensions: known, registrar, rule: start }, success: own.saved },
-          onEmit: { Sent: () => Message.Saved() },
+          onEmit: {
+            Sent: ({ values }) =>
+              Message.Saved({
+                extensions: Option.match(decode(values), { onNone: () => [], onSome: Struct.get("extensions") }),
+              }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { value } = form.whole;
@@ -187,6 +201,16 @@ export const ExtensionPrices = Html.component({
                         ),
                         fields.checkbox(Form.at(rule, "onlyRaises"), { label: own.onlyRaises }),
                         fields.checkbox(Form.at(rule, "redemption"), { label: ask.withRedemption }),
+                        Array.some(meant, ({ domains }) => domains > 0) &&
+                          (visit.may("services.change")
+                            ? Check(h, {
+                                name: "isForHeld",
+                                label: own.heldToo,
+                                about: own.heldNext,
+                                isChecked: isForHeld,
+                                onToggle: (isChecked) => Message.Included({ isForHeld: isChecked }),
+                              })
+                            : h.p.class("faint").children(own.held)),
                       ),
                     ),
                     h.div
@@ -194,7 +218,7 @@ export const ExtensionPrices = Html.component({
                       .children(
                         example !== null && Calculation(example, meantPricing?.rule.markup, money),
                         Array.some(meant, ({ steps }) => Array.every(Kind.literals, (one) => steps[one] === null)) &&
-                          h.p.class("notice notice-warn").children(own.unknown),
+                          Notice(h, "warn", own.unknown),
                         Array.isReadonlyArrayNonEmpty(meant) && Effects(h, words, effectsOf(meant)),
                       ),
                   ),
@@ -262,16 +286,6 @@ export const ExtensionPrices = Html.component({
                           }),
                         ),
                   ),
-                  Array.some(meant, ({ domains }) => domains > 0) &&
-                    h.p
-                      .class("faint")
-                      .children(
-                        own.held,
-                        visit.may("services.change") && [
-                          " · ",
-                          h.a.attr("href", StaffRoute.NewPriceChange.href()).children(titles.NewPriceChange),
-                        ],
-                      ),
                   Array.isReadonlyArrayNonEmpty(chosen.value) && fields.submit(own.save),
                 );
               },

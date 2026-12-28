@@ -14,7 +14,7 @@ import { QuoteLines } from "#components/QuoteLines";
 import { QuoteMessages } from "#components/QuoteMessages";
 import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Head, Part } from "#components/Record";
-import { Facts, Status } from "#components/Show";
+import { Breaking, Facts, Status } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -332,15 +332,15 @@ export const Quote = Html.component({
                               [customers.fields.company, prospect.company],
                               [
                                 messages.entrance.signIn.email,
-                                h.a.attr("href", `mailto:${prospect.email}`).children(prospect.email),
+                                h.a.attr("href", `mailto:${prospect.email}`).children(Breaking(h, prospect.email)),
                               ],
                               [customers.fields.language, endonyms[prospect.language]],
                             ]),
                           ),
-                        recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
-                        NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
                         staffNotes !== "" &&
                           Part(h, { title: own.staffNotes }, h.p.class("written").children(staffNotes)),
+                        recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
+                        NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
                         History(h, { props: { kind: "Quote", id: quote.id } }),
                       ],
                     },

@@ -6,13 +6,32 @@ import type { Money } from "#domain/Money";
 
 import type { Wording } from "./Words.ts";
 
-/** Several of them stand beside each other, such as amounts of several currencies, which nothing adds up. */
+/** Each stands below its own column. These are the last ones, but for `after` others, such as one with buttons. */
 export const TotalRow = <M>(
   h: Html.H<M>,
   /** How many columns the list has. */
   columns: number,
   name: string,
   totals: Array.NonEmptyReadonlyArray<string>,
+  after: number,
+) =>
+  h.tfoot(
+    h.tr
+      .class("totals")
+      .children(
+        h.th.attrs({ scope: "row", colspan: `${columns - totals.length - after}` }).children(name),
+        ...Array.map(totals, (total, index) => h.td.key(`${index}`).class("number").children(total)),
+        after > 0 && h.td.key("after").attr("colspan", `${after}`),
+      ),
+  );
+
+/** Amounts of several currencies, which nothing adds up, stand beside each other. */
+export const Totals = <M>(
+  h: Html.H<M>,
+  { format, messages: { document } }: Pick<Wording, "format" | "messages">,
+  columns: number,
+  amounts: Array.NonEmptyReadonlyArray<Money>,
+  name: string = document.total,
 ) =>
   h.tfoot(
     h.tr.class("totals").children(
@@ -23,16 +42,7 @@ export const TotalRow = <M>(
         .children(
           h.span
             .class("totals-amounts")
-            .children(...Array.map(totals, (total, index) => h.span.key(`${index}`).children(total))),
+            .children(...Array.map(amounts, (amount, index) => h.span.key(`${index}`).children(format.money(amount)))),
         ),
     ),
   );
-
-/** The same for amounts. */
-export const Totals = <M>(
-  h: Html.H<M>,
-  { format, messages: { document } }: Pick<Wording, "format" | "messages">,
-  columns: number,
-  amounts: Array.NonEmptyReadonlyArray<Money>,
-  name: string = document.total,
-) => TotalRow(h, columns, name, Array.map(amounts, format.money));

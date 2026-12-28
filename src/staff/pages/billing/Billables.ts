@@ -209,9 +209,9 @@ export const Billables = Html.component({
                       {
                         name: own.recorded,
                         by: "recorded",
-                        cell: (_row, { admin, createdAt }) => {
+                        cell: (row, { admin, createdAt }) => {
                           const day = format.day(format.dayOf(createdAt));
-                          return admin === null ? day : own.joined(day, admin);
+                          return row.span.class("words").children(admin === null ? day : own.joined(day, admin));
                         },
                       },
                       {

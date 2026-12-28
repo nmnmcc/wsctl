@@ -16,7 +16,7 @@ import { Icon } from "./Icon.ts";
 import { IsBeside, opening } from "./Panes.ts";
 import { PatchAddress, staying } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
-import { Empty, type Way } from "./Show.ts";
+import { Empty, Stated, type Way } from "./Show.ts";
 import { ownLeast, roomFor } from "./Table.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
@@ -147,25 +147,26 @@ const Rows = Html.component({
     open: Schema.optionalKey(Schema.NullOr(Schema.String)),
     draw: Schema.declare((draw): draw is Draw => Predicate.isFunction(draw)),
   }),
-  /** The row with the focus, and the one that was chosen last. */
-  model: Schema.Struct({ at: Schema.NullOr(Schema.String), from: Schema.NullOr(Schema.String) }),
+  /** The row with the focus, which place it has had, and the row that was chosen last. */
+  model: Schema.Struct({ at: Schema.NullOr(Schema.String), place: Schema.Int, from: Schema.NullOr(Schema.String) }),
   message: Message,
   reads: { chosen: Chosen, isBeside: { provider: IsBeside, optional: true } },
 })
   .make({
-    init: () => ({ at: null, from: null }),
+    init: () => ({ at: null, place: 0, from: null }),
     update: ($, message) => {
       const { assign, choosable, ids, open } = $.props;
       const { chosen } = $.reads;
       const { at, from } = $.model;
       const reached = at !== null && Array.contains(choosable, at) ? [at] : [];
       return Message.match(message, {
-        Reached: ({ id }) => ({ ...$.model, at: id }),
+        Reached: ({ id }) => ({ ...$.model, at: id, place: Math.max(0, ids.indexOf(id)) }),
         Entered: () =>
           Option.match(
             Option.orElse(
               Array.findFirst(ids, (id) => id === at),
-              () => Array.head(ids),
+              // Another one stands there once it is gone.
+              () => Array.get(ids, Math.min($.model.place, ids.length - 1)),
             ),
             { onNone: () => $.model, onSome: (id) => $.set($.model).run(Enter.make({ id })) },
           ),
@@ -381,22 +382,24 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
       .class("list")
       .attr("aria-label", label)
       .children(
-        within.thead(
-          within.tr(
-            chosen !== null &&
-              within.td.class("tick").children(
-                BareCheck(within, {
-                  label: chosen.length === choosable.length ? several.none : several.all,
-                  isChecked: chosen.length === choosable.length,
-                  isPartly: chosen.length > 0 && chosen.length < choosable.length,
-                  onToggle: (isChecked) => Message.Chose({ ids: isChecked ? choosable : [] }),
-                }),
-              ),
-            Title(within, first, sorting),
-            ...Array.map(columns, (column) => Title(within, column, sorting)),
-            next !== undefined && within.td(),
+        // One column without anything to do needs nobody to say what it is.
+        (chosen !== null || sorting !== undefined || next !== undefined || Array.isReadonlyArrayNonEmpty(columns)) &&
+          within.thead(
+            within.tr(
+              chosen !== null &&
+                within.td.class("tick").children(
+                  BareCheck(within, {
+                    label: chosen.length === choosable.length ? several.none : several.all,
+                    isChecked: chosen.length === choosable.length,
+                    isPartly: chosen.length > 0 && chosen.length < choosable.length,
+                    onToggle: (isChecked) => Message.Chose({ ids: isChecked ? choosable : [] }),
+                  }),
+                ),
+              Title(within, first, sorting),
+              ...Array.map(columns, (column) => Title(within, column, sorting)),
+              next !== undefined && within.td(),
+            ),
           ),
-        ),
         ...Array.map(blocks, (block) =>
           within.tbody.key(block.id).children(
             ...(block.group === undefined
@@ -425,17 +428,18 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                     ),
                   within.th.attr("scope", "row").children(
                     page === null
-                      ? title(row)
+                      ? Stated(within, title(row))
                       : (open === undefined ? within.a : staying(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
                           .children(
                             row.id === open
                               ? InSight(within, {
+                                  key: row.id,
                                   props: {},
-                                  view: (here) => here.name(within.span).children(title(row)),
+                                  view: (here) => here.name(within.span).children(Stated(within, title(row))),
                                 })
-                              : title(row),
+                              : Stated(within, title(row)),
                           ),
                     ...(about?.(within, row) ?? []),
                   ),
@@ -452,7 +456,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                         )
                         .style(ownLeast(room))
                         .attr("data-name", column)
-                        .children(cell(within, row)),
+                        .children(Stated(within, cell(within, row))),
                   ),
                   next !== undefined &&
                     within.td

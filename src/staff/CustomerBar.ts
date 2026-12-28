@@ -10,9 +10,11 @@ import { Html } from "effect/ui/html";
 
 import { Button, IconButton } from "#components/Button";
 import { Front } from "#components/Front";
+import { Day, Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import type { CustomerId } from "#domain/Ids";
 import { CustomerName } from "#domain/Reference";
+import { moduleName } from "#localization/Cells";
 
 import { CustomerLink } from "./Links.ts";
 import { AboutCustomer } from "./pages/customers/About.ts";
@@ -54,7 +56,7 @@ export const CustomerBeside = Html.component({
       const { beside, texts, visit, words } = h.reads;
       const { customer } = h.props;
       const found = Option.getOrNull(AsyncResult.value(h.queries.found));
-      const { side } = texts.customers;
+      const { fields: labels, side } = texts.customers;
       if (found === null) return h.span.attr("hidden", "");
       return h.section.class("stack").children(
         h.div.class("row-apart").children(
@@ -83,13 +85,16 @@ export const CustomerBeside = Html.component({
                 onPress: Message.Opened({ isOpen: false }),
               }),
             ),
-            h.div
-              .class("front-body stack")
-              .children(
-                CustomerLink(h, words, visit, customer),
-                Ways(h, words, found, "side"),
-                AboutCustomer(h, { props: { customer: found } }),
-              ),
+            h.div.class("front-body stack").children(
+              CustomerLink(h, words, visit, customer),
+              Ways(h, words, found, "side"),
+              Facts(h, [
+                [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, words.naming)],
+                [labels.lastLogin, found.lastLoginAt === null ? labels.never : Moment(h, words, found.lastLoginAt)],
+                [labels.since, Day(h, words, words.format.dayOf(found.createdAt))],
+              ]),
+              AboutCustomer(h, { props: { customer: found } }),
+            ),
           ),
       );
     },

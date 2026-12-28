@@ -8,14 +8,16 @@ import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Event } from "#domain/Hooks";
 import { HookDeliveryId } from "#domain/Ids";
+import { relatedIn } from "#domain/Matter";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
+import { pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -61,6 +63,7 @@ export const HookDelivery = Html.component({
         const { attempts, createdAt, event, hook, id, nextAt } = delivery;
         const { customer } = event;
         const json = Option.getOrNull(written(event));
+        const matters = relatedIn(event.activity);
         return Page(h, {
           props: { title: titles.HookDelivery },
           view: (page) =>
@@ -88,6 +91,19 @@ export const HookDelivery = Html.component({
                           .children(customer.name)
                       : customer.name,
                 ],
+                [
+                  logs.daily.subject,
+                  Array.isReadonlyArrayNonEmpty(matters)
+                    ? h.span.class("row").children(
+                        ...Array.map(matters, (matter) => {
+                          const { href, tag } = pageOf(matter);
+                          return h.span
+                            .key(matter.id)
+                            .children(visit.sees(tag) ? h.a.attr("href", href).children(titles[tag]) : titles[tag]);
+                        }),
+                      )
+                    : null,
+                ],
                 [logs.when, Moment(h, words, createdAt)],
                 [own.next, nextAt === null ? "–" : Moment(h, words, nextAt)],
               ]),
@@ -102,7 +118,7 @@ export const HookDelivery = Html.component({
                     empty: { text: own.noAttempts, add: null },
                     columns: [
                       { name: own.number, isNumber: true, cell: ({ number }) => words.format.number(number) },
-                      { name: logs.when, cell: ({ at }) => Moment(h, words, at) },
+                      { name: logs.when, cell: ({ at }) => Recent(h, words, at) },
                       {
                         name: own.answer,
                         cell: ({ answer, status }) =>

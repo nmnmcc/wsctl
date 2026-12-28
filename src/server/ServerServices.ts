@@ -14,8 +14,9 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, Office } from "./Operation.ts";
 import { inOwn } from "./ProductSales.ts";
-import { isRecurring, itemName, itemTaxable, monthly, worth } from "./ReportQueries.ts";
+import { isRecurring, itemName, itemTaxable, monthly } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
+import { worth } from "./Worths.ts";
 
 const { currencies, customerGroups, customers, products, services, usageDays } = tables;
 

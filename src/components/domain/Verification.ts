@@ -8,6 +8,7 @@ import { DomainId } from "#domain/Ids";
 
 import * as Action from "../Action.ts";
 import { asked, told } from "../RegistrarClient.ts";
+import { Notice } from "../Show.ts";
 import { Words } from "../Words.ts";
 
 class GetVerification extends UiHttpApi.QueryService<GetVerification>()("registrar/GetVerification", {
@@ -48,12 +49,12 @@ export const Verification = Html.component({
         .attr("role", "status")
         .children(
           (isChanging || isVerified === false) &&
-            h.div
-              .class("notice notice-warn row")
-              .children(
-                h.p(isChanging ? own.changing : own.waiting(email)),
-                ResendButton(h, { props: { subject: id, label: own.resend, success: own.sent } }),
-              ),
+            Notice(
+              h,
+              "warn",
+              h.p(isChanging ? own.changing : own.waiting(email)),
+              ResendButton(h, { props: { subject: id, label: own.resend, success: own.sent } }),
+            ),
         );
     },
   })

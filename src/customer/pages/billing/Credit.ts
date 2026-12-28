@@ -14,7 +14,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Empty, Moment } from "#components/Show";
+import { Empty, Recent } from "#components/Show";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CreditKind, type CreditOffer, type CreditSummary, kindOf } from "#domain/Credit";
@@ -90,6 +90,7 @@ export const Credit = Html.component({
                 isOffered &&
                   LinkButton(h, {
                     label: own.buy,
+                    icon: "add",
                     look: "main",
                     href: CustomerRoute.Credit.href({ search: { ...selection, form: "add" } }),
                   }),
@@ -189,7 +190,7 @@ export const Credit = Html.component({
                         href: () => null,
                         first: { name: texts.billing.owed.contents },
                         columns: [
-                          { name: document.day, cell: (within, { createdAt }) => Moment(within, words, createdAt) },
+                          { name: document.day, cell: (within, { createdAt }) => Recent(within, words, createdAt) },
                           { name: invoices.step, cell: (_, { reason }) => vocabulary.creditKind[kindOf(reason)] },
                           {
                             name: invoices.invoice,

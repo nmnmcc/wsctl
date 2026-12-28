@@ -18,6 +18,7 @@ const day = (text: string) => CalendarDate.make(text);
 
 const rules = {
   terminateAfter: 6,
+  deletionNoticeBefore: null,
   lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 }, minimum: null },
 } as const;
 
@@ -201,6 +202,28 @@ layer(World.layer, { buildPerTest: true })("The plan of the daily work", (test) 
         ...Option.match(Option.fromNullishOr(first), { onNone: () => ({}), onSome: ({ id }) => ({ before: id }) }),
       });
       assert.strictEqual(rest[0]?.id, second?.id);
+    }),
+  );
+
+  test.effect("announces the deletion of a service, and once more if staff put it off after that", () =>
+    Effect.gen(function* () {
+      const { serviceId } = yield* late("Ada");
+      yield* World.setRules({ terminateAfter: 12, deletionNoticeBefore: 7 });
+      const told = Effect.gen(function* () {
+        const { remindedOf, status } = yield* World.serviceNow(serviceId);
+        return [status, remindedOf, yield* World.mailsOf("DeletionAhead")];
+      });
+      yield* liveFor("2025-02-11", 9);
+      assert.deepStrictEqual(yield* told, ["suspended", null, 0]);
+      yield* World.liveThrough("2025-02-20");
+      assert.deepStrictEqual(yield* told, ["suspended", day("2025-02-27"), 1]);
+      yield* World.liveThrough("2025-02-21");
+      assert.deepStrictEqual(yield* postpone(`terminate~${serviceId}`, "2025-03-06"), []);
+      yield* liveFor("2025-02-22", 6);
+      assert.deepStrictEqual(yield* told, ["suspended", day("2025-03-06"), 2]);
+      // The work was not done for some days. Their customer knows the day, so that it holds.
+      yield* World.liveThrough("2025-03-08");
+      assert.deepStrictEqual(yield* told, ["terminated", day("2025-03-06"), 2]);
     }),
   );
 

@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
+import { BareNotice, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { Meant } from "#domain/Mailings";
 
@@ -44,20 +45,18 @@ export const Reached = Html.component({
       .attr("role", "status")
       .children(
         Option.isNone(h.props.meant)
-          ? h.p.class("notice").children(Icon(h, "team"), h.span(own.nobodyYet))
+          ? BareNotice(h, "info").children(Icon(h, "team"), h.span(own.nobodyYet))
           : Loaded(h, words, h.queries.reach, ({ customers, names }) =>
               customers === 0
-                ? h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.nobody))
-                : h.p
-                    .class("notice")
-                    .children(
-                      Icon(h, "team"),
-                      h.span(
-                        h.strong(own.reach(count(customers))),
-                        " ",
-                        customers > names.length ? own.amongThem(list(names)) : list(names),
-                      ),
+                ? Notice(h, "warn", h.span(own.nobody))
+                : BareNotice(h, "info").children(
+                    Icon(h, "team"),
+                    h.span(
+                      h.strong(own.reach(count(customers))),
+                      " ",
+                      customers > names.length ? own.amongThem(list(names)) : list(names),
                     ),
+                  ),
             ),
       );
   },

@@ -501,6 +501,8 @@ export const customers: StaffTexts["customers"] = {
     outsider: "Sieht im Konto nicht, worum es in dieser E-Mail geht",
     owner: "Kontoinhaber/-in",
     along: "Angehängte Dateien des Kontos",
+    added: "Weitere Dateien",
+    latest: "Letzte E-Mails",
     keep: "Als Vorlage speichern",
     kept: "Als Vorlage gespeichert",
     files: "Angehängte Dateien:",

@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ErrandId } from "#domain/Ids";
@@ -50,7 +50,7 @@ export const StaffAccess = Html.component({
                 key: ({ id }) => id,
                 empty: { add: null },
                 columns: [
-                  { name: own.at, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: own.at, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   { name: own.who, cell: ({ staff }) => staff },
                   {
                     name: own.time,
@@ -62,9 +62,7 @@ export const StaffAccess = Html.component({
                     name: own.reason,
                     cell: ({ reason, ticket }) =>
                       ticket === null
-                        ? reason === ""
-                          ? "–"
-                          : reason
+                        ? reason
                         : h.a.attr("href", CustomerRoute.Ticket.href({ params: { number: ticket } })).children(reason),
                   },
                   {
@@ -72,7 +70,7 @@ export const StaffAccess = Html.component({
                     cell: ({ changes, mayChange, others }) =>
                       Array.isReadonlyArrayEmpty(changes) && others === 0
                         ? mayChange
-                          ? "–"
+                          ? null
                           : own.readOnly
                         : h.ul.children(
                             ...Array.map(changes, ({ activity, id }) =>

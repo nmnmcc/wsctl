@@ -255,30 +255,37 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * The words of buttons and lists that go on in another line. Chinese and Japanese may do that after nearly every letter, and
- * so may what is no word, such as an address, a domain or a digest. What a list shows only the beginning of ends anywhere.
+ * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
+ * letter, and so may what is no word, such as a digest. An address does it where one of its parts ends (`Breaking`), and
+ * not within them. What a list shows only the beginning of ends anywhere.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
-    page.locator(":is(.button, .list :is(th, td)):visible").evaluateAll((places) =>
-      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-      places.flatMap((place) => {
-        const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
-        const broken: Array<string> = [];
-        for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
-          if (text.parentElement?.closest(".glimpse") !== null) continue;
-          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-            if (/[@_]|\p{L}\.\p{L}|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
-            const range = document.createRange();
-            range.setStart(text, index);
-            range.setEnd(text, index + word.length);
-            if (word.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+    page
+      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd):visible")
+      .evaluateAll((places) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        places.flatMap((place) => {
+          const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+          const broken: Array<string> = [];
+          for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+            if (text.parentElement?.closest(".glimpse") !== null) continue;
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+            for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
+              if (/_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+              const isAddress = /@|\p{L}\.\p{L}/u.test(word);
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+              for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {
+                const range = document.createRange();
+                range.setStart(text, index + from);
+                range.setEnd(text, index + from + part.length);
+                if (part.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+              }
+            }
           }
-        }
-        return broken;
-      }),
-    ),
+          return broken;
+        }),
+      ),
   );
 
 /** What says of itself that it is chosen, or on. */
@@ -437,6 +444,35 @@ export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
   return [...narrowly, ...between, ...(yield* unreadable(page))];
 });
 
+/**
+ * Notes what a page begins to load although the server has sent it already, so that it goes and comes back before
+ * people's eyes. The script makes anew whatever the server says nothing of: what may hold a secret, and all that is in it.
+ */
+const watchLoading = `window.wsctlReloaded = new Set();
+document.addEventListener("readystatechange", () => {
+  const loading = () => document.querySelector("main .loading");
+  if (document.readyState !== "interactive" || loading() !== null) return;
+  new MutationObserver(() => {
+    const part = loading()?.parentElement?.closest("section, main");
+    if (part) window.wsctlReloaded.add(part.innerText);
+  }).observe(document, { subtree: true, childList: true });
+});`;
+
+/**
+ * Has every page of a browser note that. The script goes into all frames, and one that is sandboxed refuses it with an error, so
+ * this is not for browsers that come to a page with a preview.
+ */
+export const watchReloads = (context: BrowserContext) => asked(() => context.addInitScript(watchLoading));
+
+/** What a page has noted, if its browser was told to watch. */
+export const reloaded = Effect.fnUntraced(function* (page: Page) {
+  const parts = yield* asked(() => page.evaluate("[...(window.wsctlReloaded ?? [])]")).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
+  return Array.map(parts, (text) => `loads what the server has sent already: ${String.takeLeft(200)(text)}`);
+});
+
 /** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */
 export const giveDevice = Effect.fnUntraced(function* (page: Page) {
   const devices = yield* asked(() => page.context().newCDPSession(page));
@@ -501,7 +537,9 @@ export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
         return {
           isSeen: field.checkVisibility(),
           isRefused: field.getAttribute("aria-invalid") === "true",
-          content: isField ? field.value : "",
+          // A choice that has an answer is not blank, also if the answer is that there is none.
+          content:
+            field instanceof HTMLSelectElement ? (field.selectedOptions[0]?.text ?? "") : isField ? field.value : "",
           isOptional: (label?.querySelector(".field-optional") ?? null) !== null,
           label: field.ariaLabel ?? label?.textContent ?? "",
         };
@@ -541,6 +579,90 @@ const swayed = (page: Page) =>
     ),
   );
 
+/**
+ * What is not level with what stands beside it, or has no place of its own: the cells of a row and the two ends of a line
+ * that have one line each and are not at one height, a name that moves its neighbours once it is chosen, and ground that is
+ * left below a table with which its surface ends.
+ */
+const uneven = `(() => {
+  const found = [];
+  const told = (element) => element.outerHTML.slice(0, 200);
+  const isSeen = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  /** The middle of what stands in one line, and how large its text is. */
+  const lineOf = (place) => {
+    let [top, bottom, size] = [Infinity, -Infinity, null];
+    const take = (box) => {
+      if (box.width <= 1) return;
+      [top, bottom] = [Math.min(top, box.top), Math.max(bottom, box.bottom)];
+    };
+    const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+      // What is there for screen readers alone is a point wide.
+      const isHeard = text.parentElement.getBoundingClientRect().width <= 1;
+      if (text.textContent.trim() === "" || isHeard || !isSeen(text.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      [...range.getClientRects()].forEach(take);
+      size ??= parseFloat(getComputedStyle(text.parentElement).fontSize);
+    }
+    for (const part of place.querySelectorAll("input, select, svg, .switch")) if (isSeen(part)) take(part.getBoundingClientRect());
+    return bottom > top && bottom - top < 30 ? { middle: (top + bottom) / 2, size } : null;
+  };
+  for (const row of document.querySelectorAll("tr, .row-apart")) {
+    if (!isSeen(row)) continue;
+    const isRow = getComputedStyle(row).display === "table-row";
+    if (row.localName === "tr" && !isRow) continue;
+    const places = isRow ? [...row.children] : [row.firstElementChild, row.lastElementChild];
+    const lines = places.map((place) => place === null ? null : lineOf(place)).filter((line) => line !== null);
+    const middles = lines.map(({ middle }) => middle);
+    const sizes = lines.flatMap(({ size }) => size === null ? [] : [size]);
+    // Of two sizes of text the feet are at one height, and not the middles.
+    if (Math.max(...sizes) - Math.min(...sizes) > 2) continue;
+    const apart = Math.max(...middles) - Math.min(...middles);
+    if (isRow ? apart > 1.5 : apart > 1.5 && apart < 12) found.push("is not level by " + apart.toFixed(1) + "px: " + told(row));
+  }
+  const chosen = ":is(.views, .segments, .within, .site-menu li) > :is([aria-current]:not([aria-current=false]), [aria-pressed=true], label:has(:checked))";
+  for (const one of document.querySelectorAll(chosen)) {
+    if (!isSeen(one)) continue;
+    const { width } = one.getBoundingClientRect();
+    const input = one.querySelector("input");
+    const said = ["aria-current", "aria-pressed"].map((name) => [name, one.getAttribute(name)]);
+    if (input === null) for (const [name] of said) one.removeAttribute(name);
+    else input.checked = false;
+    const { width: otherwise } = one.getBoundingClientRect();
+    if (input === null) for (const [name, value] of said) if (value !== null) one.setAttribute(name, value);
+    if (input !== null) input.checked = true;
+    if (Math.abs(width - otherwise) > 0.1) found.push("is wider by " + (width - otherwise).toFixed(1) + "px once it is chosen: " + told(one));
+  }
+  for (const table of document.querySelectorAll("main :is(.scroll, .records)")) {
+    if (!isSeen(table)) continue;
+    let part = table;
+    while (part !== null && !part.matches("main, dialog, [popover], .card, .message, td, li")) {
+      let next = part.nextElementSibling;
+      while (next !== null && next.getBoundingClientRect().height === 0) next = next.nextElementSibling;
+      if (next !== null) break;
+      const surface = part.parentElement;
+      if (surface.matches(".card, .message, dialog, [popover], td, li")) break;
+      if (getComputedStyle(surface).backgroundColor !== "rgba(0, 0, 0, 0)") {
+        const left = surface.getBoundingClientRect().bottom - table.getBoundingClientRect().bottom;
+        if (left > 1) found.push("leaves " + left.toFixed(0) + "px below a table: " + told(surface));
+        break;
+      }
+      part = surface;
+    }
+  }
+  // In rows the name of a group is one of them, and stands before its field like all others.
+  for (const legend of document.querySelectorAll("fieldset:not(.form-rows *) > legend > :only-child")) {
+    const first = legend.parentElement.nextElementSibling;
+    if (first?.matches(".field") !== true || !isSeen(legend) || !isSeen(first) || first.getBoundingClientRect().height === 0) continue;
+    if (first.getBoundingClientRect().top < legend.getBoundingClientRect().bottom - 1) found.push("has the name of a group beside it, and not above: " + told(legend.closest("fieldset")));
+  }
+  // One that has a title says by that what it is.
+  for (const notice of document.querySelectorAll(".notice:not(.stack, :has(> .icon))"))
+    if (isSeen(notice)) found.push("is a notice without a sign: " + told(notice));
+  return found;
+})()`;
+
 /** Titles beside the one of the page. What stands beside a list is a part of the page, and its title says so. */
 const rivals = (page: Page) =>
   Effect.map(
@@ -564,6 +686,64 @@ const nameless = (page: Page) =>
       ),
     ),
     Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
+  );
+
+/**
+ * Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. What is done with
+ * the buttons and fields beside its name is something.
+ */
+const hollow = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("section:visible").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((section) => {
+          const heading = section.querySelector("h2, h3");
+          if (heading === null || heading.closest("section") !== section) return [];
+          const head = heading.closest(".row-apart") ?? heading;
+          if (head.querySelector("button, input, select") !== null) return [];
+          for (const element of section.querySelectorAll("*")) {
+            if (head.contains(element) || element.contains(head) || !element.checkVisibility()) continue;
+            if (element.matches("a, button, input, select, textarea, svg, img, iframe")) return [];
+            for (const node of element.childNodes) {
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- As above.
+              if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "") return [];
+            }
+          }
+          return [heading.textContent ?? ""];
+        }),
+      ),
+    ),
+    Array.map((name) => `has a part with nothing in it: ${name}`),
+  );
+
+/**
+ * What shows nothing and still keeps others apart, so that all below it begins lower than on other pages. What stands
+ * beside something else in its row takes no room of its own.
+ */
+const vacant = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("main *").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((element) => {
+          const { parentElement: above } = element;
+          if (above === null || !element.checkVisibility() || element.getBoundingClientRect().height > 0) return [];
+          const { display, flexDirection, rowGap } = getComputedStyle(above);
+          const isColumn = display === "grid" || (display === "flex" && flexDirection === "column");
+          const { display: own, position } = getComputedStyle(element);
+          if (!isColumn || !(Number.parseFloat(rowGap) > 0) || own === "contents" || position === "absolute") return [];
+          const { top } = element.getBoundingClientRect();
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          const isBeside = [...above.children].some((other) => {
+            const box = other.getBoundingClientRect();
+            return box.height > 0 && box.top <= top && box.bottom > top;
+          });
+          return isBeside ? [] : [`${above.className} > ${element.outerHTML}`];
+        }),
+      ),
+    ),
+    Array.map((html) => `keeps others apart and shows nothing: ${String.takeLeft(200)(html)}`),
   );
 
 /** Menus that are called alike, so that nobody who only hears them knows which is which. */
@@ -591,12 +771,23 @@ const namesakes = (page: Page) =>
 export const strays = Effect.fn("strays")(function* (page: Page) {
   const texts = yield* asked(() =>
     page.locator("body :not(script, style, noscript, iframe, option)").evaluateAll((all) => {
-      const found: Array<{ readonly text: string; readonly size: string; readonly weight: string }> = [];
+      const found: Array<{
+        readonly text: string;
+        readonly size: string;
+        readonly weight: string;
+        readonly isEven: boolean;
+        readonly isFigure: boolean;
+      }> = [];
       for (const element of all) {
         if (!element.checkVisibility()) continue;
-        const { fontSize: size, fontWeight: weight } = getComputedStyle(element);
+        const { fontSize: size, fontVariantNumeric, fontWeight: weight } = getComputedStyle(element);
+        const isEven = fontVariantNumeric === "tabular-nums";
+        const isFigure =
+          element.closest("time, output, [role=timer], .number, .check-end, .lines-end, .brief > li > :last-child") !==
+            null && element.closest(".total > *") === null;
         for (const node of element.childNodes) {
-          if (node.nodeType === Node.TEXT_NODE) found.push({ text: node.textContent ?? "", size, weight });
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          found.push({ text: node.textContent ?? "", size, weight, isEven, isFigure });
         }
       }
       return found;
@@ -620,11 +811,25 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
       return found;
     }),
   );
+  const crooked = yield* asked(() => page.evaluate(uneven)).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
   return [
+    ...Array.dedupe(crooked),
+    ...pipe(
+      texts,
+      Array.filter(({ isEven, isFigure, text }) => (isFigure ? !isEven && /\d/u.test(text) : isEven)),
+      Array.map(({ isFigure, text }) =>
+        isFigure ? `has figures of several widths: ${text}` : `has hyphens as wide as figures: ${text}`,
+      ),
+    ),
     ...Array.dedupe(yield* swayed(page)),
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
     ...(yield* nameless(page)),
+    ...(yield* hollow(page)),
+    ...(yield* vacant(page)),
     ...pipe(
       texts,
       Array.filter(

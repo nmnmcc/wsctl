@@ -500,6 +500,8 @@ export const customers: StaffTexts["customers"] = {
     outsider: "此人在帳戶中看不到這封郵件所涉及的內容",
     owner: "帳戶擁有者",
     along: "隨附的帳戶檔案",
+    added: "其他檔案",
+    latest: "最近的郵件",
     keep: "儲存為範本",
     kept: "已儲存為範本",
     files: "附件：",

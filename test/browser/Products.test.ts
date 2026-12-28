@@ -528,6 +528,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* isIn(".com", "€12.95");
       yield* isIn(".org", "€19.00");
 
+      // What is new for the domains that customers have is planned with a day, as they hear of it before.
+      yield* choose(".org");
+      yield* follow(page, "Set prices");
+      yield* asked(() => page.getByRole("checkbox", { name: "Existing domains too" }).check());
+      yield* press(page, "Save prices");
+      yield* asked(() => page.waitForURL(/price-changes\/new\?/u));
+      assert.strictEqual(yield* asked(() => page.getByLabel("New price", { exact: true }).inputValue()), "Listed");
+      assert.isTrue(yield* asked(() => page.getByRole("checkbox", { name: ".org", exact: true }).isChecked()));
+      assert.strictEqual(yield* asked(() => page.getByLabel("Exclude prices that differ from the store").count()), 0);
+      yield* go(page, "/admin/extensions");
+
       yield* choose(".com");
       yield* press(page, "Take off sale");
       yield* asked(() => rowOf(".com").waitFor({ state: "detached" }));

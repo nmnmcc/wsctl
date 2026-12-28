@@ -1,0 +1,82 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eed1c7b9-9ac6-4fe6-827f-eeb7e81011cf",
+  "prevIds": [
+    "c571502d-03c4-4ce0-996d-7922683adb29",
+    "a1d28648-edbe-4dd6-b21a-d5feb99d34a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "articles",
+        "slug"
+      ],
+      "writes": [
+        "s|col|public.articles.slug",
+        "n|col|public.articles.slug",
+        "e|col|public.articles.slug"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "articles"
+      ],
+      "writes": [
+        "s|uq|public.articles.articles_slug_taken",
+        "n|uq|public.articles.articles_slug_taken",
+        "e|uq|public.articles.articles_slug_taken",
+        "n|con|public.articles.articles_slug_taken",
+        "n|rel|public.articles_slug_taken"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public",
+        "n|col|public.articles.slug"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "articles",
+        "name": "slug",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "articles",
+        "name": "articles_slug_taken",
+        "nameExplicit": true,
+        "columns": [
+          "slug"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

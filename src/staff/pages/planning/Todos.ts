@@ -128,7 +128,10 @@ export const Todos = Html.component({
                   Table(h, words, {
                     rows: todos.entries,
                     key: ({ id }) => id,
-                    empty: { text: own.none, add: null },
+                    empty: {
+                      text: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? own.none : words.messages.common.notFound,
+                      add: null,
+                    },
                     columns: [
                       {
                         name: own.what,
@@ -141,7 +144,7 @@ export const Todos = Html.component({
                           ),
                       },
                       { name: own.about, cell: (todo) => todo.about !== null && HitLink(h, words, todo.about) },
-                      { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? own.nobody },
+                      { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? null },
                       {
                         name: own.steps,
                         isShort: true,

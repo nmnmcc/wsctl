@@ -338,7 +338,7 @@ const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter, today:
     case "contains":
       return sql`${asText(value)} ilike ${containing(filter.value)}`;
     case "is":
-      return sql`${asText(value)} = ${filter.value}`;
+      return inArray(asText(value), [...filter.value]);
     case "atLeast":
       return sql`${asNumber(value, isMoney)} >= ${filter.value}`;
     case "atMost":

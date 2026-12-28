@@ -8,13 +8,12 @@ import { PlaceForm } from "#components/Address";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import { Front } from "#components/Front";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
-import { Status } from "#components/Show";
+import { Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { ConnectionView } from "#domain/Connections";
@@ -384,7 +383,7 @@ export const TaxRules = Html.component({
                         },
                       }),
                       Part(h, { title: own.rules }, list(rules, home)),
-                      !now.taxes && h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.areOff)),
+                      !now.taxes && Notice(h, "warn", h.span(own.areOff)),
                       companyAddress !== null &&
                         now.taxes &&
                         TaxTrial(h, {

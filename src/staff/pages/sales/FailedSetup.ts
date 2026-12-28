@@ -11,7 +11,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Figures, Part } from "#components/Record";
-import { Facts, Moment, Status } from "#components/Show";
+import { Facts, Moment, Recent, Status } from "#components/Show";
 import { InvoiceBadge, OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -354,7 +354,7 @@ export const Attempts = Html.component({
           key: (attempt) => attempt.id,
           empty: { add: null },
           columns: [
-            { name: texts.logs.when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+            { name: texts.logs.when, cell: ({ createdAt }) => Recent(h, words, createdAt) },
             {
               name: titles.Server,
               cell: ({ server }) =>

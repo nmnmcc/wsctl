@@ -59,12 +59,12 @@ export const find = Effect.fn("ReadyTexts.find")(function* (ticketId: TicketId, 
   });
   return {
     replies,
-    articles: Array.map(articles, ({ body, category, id: article, title }) => ({
+    articles: Array.map(articles, ({ body, category, id: article, slug, title }) => ({
       id: article,
       title,
       category,
       beginning: beginningOf(body.text, glimpse),
-      link: `[${escaped(title.text)}](${addressIn({ url: url.href }, CustomerRoute.Article.href({ params: { id: article } }))})`,
+      link: `[${escaped(title.text)}](${addressIn({ url: url.href }, CustomerRoute.Article.href({ params: { slug } }))})`,
     })),
   } satisfies ReadyTexts;
 });

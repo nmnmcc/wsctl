@@ -130,6 +130,7 @@ export const PaymentStep = Html.component({
               .children(
                 h.h3(words.translate(account.label)),
                 AccountForm(h, {
+                  key: account.name,
                   props: {
                     kind: "gateway",
                     account,

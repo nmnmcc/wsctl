@@ -7,7 +7,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Pager } from "#components/Pager";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CreditReason } from "#domain/Credit";
@@ -101,7 +101,7 @@ export const CustomerCredit = Html.component({
                     },
                   },
                   { name: own.by, cell: (change) => changerOf(words, change, name) },
-                  { name: own.date, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: own.date, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   { name: own.amount, cell: ({ amount }) => format.money(amount), isNumber: true },
                 ],
               }),

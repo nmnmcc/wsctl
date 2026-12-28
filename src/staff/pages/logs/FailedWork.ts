@@ -7,7 +7,7 @@ import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
@@ -86,7 +86,7 @@ export const FailedWork = Html.component({
               { name: daily.subject, cell: (work) => objectName(texts, work) },
               { name: daily.trouble, cell: ({ task, trouble }) => TroubleText(h, { texts, words }, trouble, task) },
               { name: sales.service.failed.attempts, isNumber: true, cell: ({ tries }) => words.format.number(tries) },
-              { name: sales.service.failed.last, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+              { name: sales.service.failed.last, cell: ({ createdAt }) => Recent(h, words, createdAt) },
               {
                 name: null,
                 isShort: true,

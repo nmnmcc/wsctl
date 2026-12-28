@@ -307,16 +307,21 @@ export const distrust = Effect.fn("Blocks.distrust")(function* (id: TrustedNetwo
 
 /**
  * What closes the way in for staff with a password from where a visitor is: so
- * many failures within that time, for as long. Nothing does if the operator
+ * many failures within some time, for another one. Nothing does if the operator
  * wants that, or trusts the network.
  */
 export const pauseFor = Effect.fnUntraced(function* (ip: string) {
   const { settings } = yield* office;
-  const { blockStaffAfter: most, blockStaffFor } = settings;
+  const { blockStaffAfter: most, blockStaffFor, blockStaffWithin } = settings;
   const visitor = networkOfVisitor(ip);
   return Predicate.isNull(most) || Option.isNone(visitor) || isWithin(yield* trusted, ip)
     ? null
-    : { most, network: visitor.value, pause: Duration.minutes(blockStaffFor) };
+    : {
+        most,
+        network: visitor.value,
+        within: Duration.minutes(blockStaffWithin),
+        pause: Duration.minutes(blockStaffFor),
+      };
 });
 
 /** Closes it, and tells staff which address was tried last. */

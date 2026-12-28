@@ -332,7 +332,6 @@ export const common: Common = {
         other: `${done.text} von ${tasks.text} Aufgaben erledigt`,
       }),
     noTasks: "Keine Aufgaben",
-    worked: (hours: string, minutes: string): string => `${hours} Std. ${minutes} Min.`,
     dueOn: "Fällig",
     done: "Erledigt",
     task: "Aufgabe",
@@ -355,7 +354,7 @@ export const common: Common = {
     nobody: (name) => `Niemand heißt „${name}“`,
     quoteFrom: "Nachricht zitieren",
     insert: "Einfügen",
-    kept: "Entwurf in diesem Browser gespeichert",
+    kept: "Entwürfe werden in diesem Browser gespeichert",
   },
   change: {
     /** What a service becomes with a renewal, if that is planned. */

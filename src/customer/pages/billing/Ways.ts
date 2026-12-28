@@ -25,6 +25,12 @@ export interface Choice {
   readonly isFit: boolean;
 }
 
+/** Whoever makes a transfer stays here and sends the money themselves. Any other provider may lead to a page of its own. */
+const iconOf = (gateway: GatewayName, { modules }: Wording["naming"]): IconName => {
+  const named = modules[gateway];
+  return named?.kind === "gateway" && named.means === "transfer" ? "send" : "external";
+};
+
 /** What is kept comes first, as it takes the least work. */
 export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): ReadonlyArray<Choice> => {
   const { payMethods: common } = words.messages.common;
@@ -59,7 +65,7 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
       value: way.gateway,
       label: ownWayName(way, words) ?? words.translate(way.pay),
       about: "",
-      icon: "external" as const,
+      icon: iconOf(way.gateway, words.naming),
       by: { gateway: way.gateway },
       converts: way.converts,
       isFit: true,

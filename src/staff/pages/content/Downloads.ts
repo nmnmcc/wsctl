@@ -10,7 +10,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Breaking, Moment, Status } from "#components/Show";
+import { Breaking, Status, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -117,7 +117,7 @@ export const Downloads = Html.component({
             ),
             Filter(
               h,
-              FilterText({ label: messages.common.search, name: "search", value: search.search }),
+              FilterText({ label: articles.search, name: "search", value: search.search }),
               FilterChoice({
                 label: articles.category,
                 name: "categoryId",
@@ -187,7 +187,7 @@ export const Downloads = Html.component({
                       isNumber: true,
                       cell: (download) => format.number(download.downloads),
                     },
-                    { name: articles.changed, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
+                    { name: articles.changed, cell: ({ updatedAt }) => Recent(h, words, updatedAt) },
                     { name: own.link, isBeside: true, cell: stateOf },
                   ],
                 }),

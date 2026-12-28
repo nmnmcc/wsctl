@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
-import { Status, Cut, Moment } from "#components/Show";
+import { Cut, Recent, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -229,7 +229,7 @@ export const CustomerContacts = Html.component({
                   },
                   {
                     name: labels.lastLogin,
-                    cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)),
+                    cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Recent(h, words, lastLoginAt)),
                   },
                   {
                     name: null,

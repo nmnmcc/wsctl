@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Notice } from "#components/Show";
 import { DisputeBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -154,10 +154,7 @@ export const Dispute = Html.component({
                         },
                       }),
                   ],
-                  notices: [
-                    Sticking(h, customer.id),
-                    outcome !== null && h.p.class("notice").children(own.outcome[outcome]),
-                  ],
+                  notices: [Sticking(h, customer.id), outcome !== null && Notice(h, "info", own.outcome[outcome])],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, format.money(amount)],

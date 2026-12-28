@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -39,7 +39,7 @@ export const Online = Html.component({
           empty: { text: own.nobody, add: null },
           columns: [
             { name: texts.titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-            { name: own.seen, cell: ({ seenAt }) => Moment(h, words, seenAt) },
+            { name: own.seen, cell: ({ seenAt }) => Recent(h, words, seenAt) },
           ],
         }),
       );

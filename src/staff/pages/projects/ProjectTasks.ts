@@ -205,7 +205,7 @@ export const ProjectTasks = Html.component({
                       texts.projects.project.customer,
                       h.div.class("faint small").children(messages.vocabulary.taskState[stateOfTask(task)]),
                     )
-                  : (task.assignee?.name ?? own.nobody)),
+                  : (task.assignee?.name ?? null)),
             },
             {
               name: shown.dueOn,

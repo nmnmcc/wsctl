@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
 import { type DomainId, FailureId, type ServerId, type ServiceId } from "#domain/Ids";
 import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
-import type { JobAttempt, FailureEntry, FailureFilter, FailureView, RetryInput } from "#domain/Logs";
+import type { JobAttempt, FailureEntry, FailureFilter, FailureView, RetriedEntry, RetryInput } from "#domain/Logs";
 import type { Matter, RecordId } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
@@ -21,7 +21,7 @@ import { after, given, joined, naming } from "./database/Search.ts";
 import { Jobs, mailStaff } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { balanceOf } from "./Ledger.ts";
-import { inLog } from "./Logs.ts";
+import { inLog, ofCall } from "./Logs.ts";
 import { following, Occasion } from "./Occasion.ts";
 import { asked, audit, first } from "./Operation.ts";
 import { ofName, ofOrder } from "./Reference.ts";
@@ -230,8 +230,8 @@ export const view = Effect.fn("Failures.view")(function* (id: FailureId) {
     matter === null || trouble._tag !== "Elsewhere"
       ? undefined
       : yield* read.query.moduleLogs.findFirst({
-          columns: { names: false, occasion: false },
-          with: { customer: ofName },
+          ...ofCall,
+          columns: { ...ofCall.columns, request: true, response: true },
           where: { failed: true, createdAt: { lte: createdAt }, RAW: ({ names }) => naming(names, [matter.id]) },
           orderBy: { id: "desc" },
         });
@@ -381,7 +381,7 @@ export const settle = Effect.fn("Failures.settle")(function* (task: Task) {
 });
 
 /** Whether a job is for a service at a server, or asks the server itself. */
-const isFor = (matter: typeof failures.matter, serverId: ServerId) =>
+const isFor = (matter: SQLWrapper, serverId: ServerId) =>
   sql`(${matter} ->> 'id' = ${serverId}::text or exists (
     select from ${services} where ${services.id}::text = ${matter} ->> 'id' and ${services.serverId} = ${serverId}))`;
 
@@ -405,6 +405,28 @@ export const givenUpAt = Effect.fn("Failures.givenUpAt")(function* (
     limit,
   });
   return found;
+});
+
+/** What a server has not done yet and is asked again, what has failed last first. */
+export const retriedAt = Effect.fn("Failures.retriedAt")(function* (serverId: ServerId, limit: number) {
+  const { read } = yield* Database;
+  const found = yield* read
+    .select()
+    .from(tables.attempts)
+    .where(isFor(tables.attempts.matter, serverId))
+    .orderBy(sql`${tables.attempts.made} -> -1 ->> 'at' desc`)
+    .limit(limit);
+  return Array.flatMap(found, ({ jobId: id, made, matter, subject, task }) =>
+    Array.map(Array.takeRight(made, 1), ({ at: lastAt, trouble }): RetriedEntry => ({
+      id,
+      task,
+      matter,
+      subject,
+      trouble,
+      tries: made.length,
+      lastAt,
+    })),
+  );
 });
 
 /** The jobs that were given up, the latest first. */
@@ -450,7 +472,7 @@ export const retry = Effect.fn("Failures.retry")(function* (id: FailureId) {
   const taken = yield* take(id);
   const { createdAt: at, earlier, job: sealed, matter, names, occasion, task, subject, took, trouble } = taken;
   const job = yield* JobStore.open(sealed);
-  yield* Attempts.add(Attempts.again(id), { names, task, matter }, [...earlier, { at, took, trouble }]);
+  yield* Attempts.add(Attempts.again(id), { matter, names, subject, task }, [...earlier, { at, took, trouble }]);
   // It goes on with what the job was ordered for.
   yield* following(occasion)(
     Effect.gen(function* () {

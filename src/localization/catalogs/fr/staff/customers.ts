@@ -518,6 +518,8 @@ export const customers: StaffTexts["customers"] = {
     outsider: "Ne voit pas dans le compte ce dont parle cet e-mail",
     owner: "Titulaire",
     along: "Fichiers du compte en pièce jointe",
+    added: "Autres fichiers",
+    latest: "Derniers e-mails",
     keep: "Enregistrer comme modèle",
     kept: "Enregistré comme modèle",
     files: "Pièces jointes :",

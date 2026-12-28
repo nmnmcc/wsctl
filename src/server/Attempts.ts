@@ -23,7 +23,7 @@ export const isTried = ({ attempt, id }: Turn): boolean => attempt > 1 || String
 /** Adds some tries to those of a job. */
 export const add = Effect.fn("Attempts.add")(function* (
   jobId: string,
-  about: Pick<typeof attempts.$inferInsert, "matter" | "names" | "task">,
+  about: Pick<typeof attempts.$inferInsert, "matter" | "names" | "subject" | "task">,
   made: ReadonlyArray<JobAttempt>,
 ) {
   const writer = yield* Writer;

@@ -41,7 +41,8 @@ export const topicOf = (audience: Audience["_tag"]): Topic => (isTopic(audience)
 /** A message, and whom it is for. */
 export const Mailing = Schema.Struct({
   audience: Audience,
-  ...Struct.pick(Message.cases.Custom.fields, ["draft", "templateId", "kind"]),
+  /** The sender is the one of the template if none is named. */
+  ...Struct.pick(Message.cases.Custom.fields, ["draft", "templateId", "sender", "kind"]),
 });
 export type Mailing = typeof Mailing.Type;
 
@@ -69,7 +70,11 @@ export const Addressed = Schema.Struct({
 export type Addressed = typeof Addressed.Type;
 
 /** What a mail about something can take from its account: whom it goes to, and what goes along. */
-export const Belongings = Schema.Struct({ people: Schema.Array(Addressed), files: Schema.Array(AccountFileView) });
+export const Belongings = Schema.Struct({
+  customerId: CustomerId,
+  people: Schema.Array(Addressed),
+  files: Schema.Array(AccountFileView),
+});
 export type Belongings = typeof Belongings.Type;
 
 /** To whom of the account a mail goes once more, and in which language. */

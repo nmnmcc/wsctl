@@ -17,7 +17,8 @@ interface Reads {
 export const entryName = ({ texts, words }: Reads) =>
   TimelineEntry.match({
     Activity: ({ activity }) => activityText(words, activity),
-    Call: ({ action, module }) => texts.logs.failures.about(moduleName(module, words.naming), action),
+    Call: ({ action, module, server }) =>
+      texts.logs.failures.about(server?.name ?? moduleName(module, words.naming), action),
     Mail: ({ subject }) => subject,
     Incoming: (mail) => subjectIn(texts, mail),
     Failure: (failure) => workName({ texts, words }, failure),
@@ -36,7 +37,10 @@ export const outcomeOf = ({ logs }: StaffTexts, entry: TimelineEntry): string | 
   });
 
 /** Who did something, and with which key if it was a program. */
-export const doerOf = ({ texts, words }: Reads, { actor, name, program }: ActivityEntry): string => {
+export const doerOf = (
+  { texts, words }: Reads,
+  { actor, name, program }: Pick<ActivityEntry, "actor" | "name" | "program">,
+): string => {
   const doer = name ?? words.messages.vocabulary.actorKind[actor];
   return program === null ? doer : texts.logs.withKey(doer, program);
 };

@@ -124,7 +124,7 @@ export const Orders = Html.component({
                           { name: own.contents, cell: (_, { contents }) => contentsName(words, contents), room: 6.5 },
                           { name: own.product, cell: (_, { about }) => placesName(words, about) },
                           { name: document.day, cell: (within, { placedOn }) => Day(within, words, placedOn) },
-                          { name: own.part, cell: (within, entry) => OrderState(within, words, entry) },
+                          { name: own.part, cell: (within, entry) => OrderState(within, words, entry), isShort: true },
                           {
                             name: own.invoice,
                             cell: (within, { invoice }) =>

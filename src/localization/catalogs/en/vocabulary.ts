@@ -193,6 +193,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Overdue notice",
     late_fee: "Late fee",
     suspension: "Suspension",
+    deletion_notice: "Termination notice",
     termination: "Termination",
     cancellation: "Cancellation",
     expiry: "Domain expires",
@@ -593,6 +594,7 @@ export const vocabulary: Messages["vocabulary"] = {
     end: "Cancelled services ended",
     last_day: "Services ended on their last day",
     remind_kept: "Notices of data deleted soon sent",
+    announce_deletion: "Terminations announced",
     delete_kept: "Data of ended websites deleted",
     resume: "Suspended services resumed on their day",
     suspend: "Overdue services suspended",
@@ -697,9 +699,9 @@ export const vocabulary: Messages["vocabulary"] = {
     portraits: "Pictures of staff",
   },
   leading: {
-    here: "To its server",
-    elsewhere: "Elsewhere",
-    nowhere: "Nowhere",
+    here: "Points to its server",
+    elsewhere: "Points elsewhere",
+    nowhere: "Points nowhere",
     unknown: "Unknown",
   },
   certificateState: {

@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
@@ -54,26 +55,29 @@ export const Standing = Html.component({
         .class("stack")
         .children(
           status === "inactive" &&
-            h.div
-              .class("notice")
-              .children(h.p(state.inactiveHint), ReturnButton(h, { props: { subject: id, label: state.activate } })),
+            Notice(
+              h,
+              "info",
+              h.p(state.inactiveHint),
+              ReturnButton(h, { props: { subject: id, label: state.activate } }),
+            ),
           status !== "closed" &&
             closing !== null &&
-            h.div
-              .class("notice")
-              .children(
-                h.div(
-                  h.p(h.strong(state.closesOn(format.day(closing.closesOn)))),
-                  closing.erasesOn !== null && h.p(state.erasesOn(format.day(closing.erasesOn))),
-                ),
-                h.div
-                  .class("actions")
-                  .children(
-                    visit.sees("EndCustomer") &&
-                      LinkButton(h, { label: state.change, href: StaffRoute.EndCustomer.href({ params: { id } }) }),
-                    KeepButton(h, { props: { subject: id, label: state.keep, success: state.kept } }),
-                  ),
+            Notice(
+              h,
+              "info",
+              h.div(
+                h.p(h.strong(state.closesOn(format.day(closing.closesOn)))),
+                closing.erasesOn !== null && h.p(state.erasesOn(format.day(closing.erasesOn))),
               ),
+              h.div
+                .class("actions")
+                .children(
+                  visit.sees("EndCustomer") &&
+                    LinkButton(h, { label: state.change, href: StaffRoute.EndCustomer.href({ params: { id } }) }),
+                  KeepButton(h, { props: { subject: id, label: state.keep, success: state.kept } }),
+                ),
+            ),
         );
     },
   })

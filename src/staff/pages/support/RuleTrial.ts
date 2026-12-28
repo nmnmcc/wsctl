@@ -120,11 +120,16 @@ export const RuleTrial = Html.component({
               // Those that only the saved version was about stand among them, once there is one.
               ...(hasLost ? [{ name: own.hits, cell: ({ isHit }: Hit) => (isHit ? own.wasHit : "–") }] : []),
               ...(ruleId === null ? [] : [{ name: own.kept, cell: ({ wasHit }: Hit) => (wasHit ? own.wasHit : "–") }]),
-              { name: own.hitAt, isNumber: true, isBeside: true, cell: ({ hitAt }) => format.instantInShort(hitAt) },
+              {
+                name: own.hitAt,
+                isNumber: true,
+                isBeside: true,
+                cell: ({ hitAt }) => format.recent(hitAt, words.openedAt),
+              },
               {
                 name: own.firstReply,
                 isNumber: true,
-                cell: ({ answeredAt }) => (answeredAt === null ? "–" : format.instantInShort(answeredAt)),
+                cell: ({ answeredAt }) => (answeredAt === null ? "–" : format.recent(answeredAt, words.openedAt)),
               },
             ],
           }),

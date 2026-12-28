@@ -14,7 +14,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Head, Part } from "#components/Record";
-import { Empty, Moment, Status } from "#components/Show";
+import { Empty, Status, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
@@ -122,8 +122,8 @@ export const PayMethods = Html.component({
                       }),
                   ],
                 }),
-                kept === "pending" && h.p.class("notice").attr("role", "status").children(shared.pending),
-                kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(shared.failed),
+                kept === "pending" && Notice(h, "info", shared.pending).attr("role", "status"),
+                kept === "failed" && Notice(h, "bad", shared.failed).attr("role", "alert"),
                 Array.isReadonlyArrayNonEmpty(gateways) &&
                   Front(h, {
                     key: "add",
@@ -210,7 +210,7 @@ export const PayMethods = Html.component({
                   key: ({ id }) => id,
                   empty: { text: own.noCharges, add: null },
                   columns: [
-                    { name: document.day, cell: ({ at }) => Moment(h, words, at) },
+                    { name: document.day, cell: ({ at }) => Recent(h, words, at) },
                     {
                       name: invoices.invoice,
                       cell: ({ invoices: paid }) =>

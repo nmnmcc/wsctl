@@ -7,11 +7,12 @@ import { Html } from "effect/ui/html";
 import { Availabilities } from "#components/Availabilities";
 import { LinkButton } from "#components/Button";
 import { Close, Front } from "#components/Front";
+import { Icon } from "#components/Icon";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
-import { Day, Moment, Status as State } from "#components/Show";
+import { Day, Status as State, Recent } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -25,7 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Feed } from "./Feed.ts";
 import { Follow } from "./Follow.ts";
-import { IssueLink, MaintenanceLink, OwnServices } from "./Issues.ts";
+import { IssueLink, maintenanceAddress, OwnServices } from "./Issues.ts";
 
 /** Whoever waits for the end of an outage leaves the page open. */
 const often = "1 minute";
@@ -90,7 +91,7 @@ export const Status = Html.component({
       const name = { name: own.issue, cell: (issue: NetworkIssueView) => IssueLink(h, words, issue) };
       const kind = { name: own.kind, cell: (issue: NetworkIssueView) => vocabulary.issueKind[issue.kind] };
       const server = { name: own.server, cell: (issue: NetworkIssueView) => issue.server };
-      const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Moment(h, words, issue.startsAt) };
+      const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Recent(h, words, issue.startsAt) };
       const state = { name: own.state, cell: (issue: NetworkIssueView) => IssueBadge(h, words, issue.status) };
       const affected = isSignedIn
         ? [
@@ -155,7 +156,7 @@ export const Status = Html.component({
                       kind,
                       server,
                       begin,
-                      { name: own.expected, cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt) },
+                      { name: own.expected, cell: ({ endsAt }) => endsAt !== null && Recent(h, words, endsAt) },
                       state,
                     ],
                   }),
@@ -217,11 +218,20 @@ export const Status = Html.component({
                       name,
                       server,
                       begin,
-                      { name: own.end, cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt) },
+                      { name: own.end, cell: ({ endsAt }) => endsAt !== null && Recent(h, words, endsAt) },
                       ...affected,
                       {
                         name: null,
-                        cell: ({ id, kind: of }) => of === "maintenance" && MaintenanceLink(h, words, visit, id),
+                        cell: ({ id, kind: of, title }) =>
+                          of === "maintenance" &&
+                          h.a
+                            .class("with-icon")
+                            .attrs({
+                              href: maintenanceAddress(words, visit, id),
+                              rel: "external",
+                              "aria-label": messages.common.about("iCal", title.text),
+                            })
+                            .children(Icon(h, "calendar"), "iCal"),
                       },
                     ],
                   }),

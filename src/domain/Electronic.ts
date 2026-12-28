@@ -353,7 +353,7 @@ export interface Source {
   readonly paid: Amount.Amount;
 }
 
-/** Peppol knows no addresses of e-mail, which the list of the EAS has for everyone else. */
+/** Peppol knows no addresses of email, which the list of the EAS has for everyone else. */
 const mailbox = (format: Format, address: string): Endpoint | null =>
   format === "xrechnung" && address !== "" ? { scheme: "EM", value: address } : null;
 

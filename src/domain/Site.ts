@@ -57,7 +57,8 @@ export const SiteView = Schema.Struct({
   logo: Schema.NullOr(Schema.Struct({ light: Shown, dark: Schema.NullOr(Shown) })),
   /** For what the operator has not written in the language of the reader. */
   language: Language,
-  timeZone: Schema.TimeZoneNamedFromString,
+  /** The name of the time zone of the operator, such as `Europe/Berlin`. */
+  timeZone: Schema.String,
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   /** Those that customers can choose. */
@@ -76,7 +77,7 @@ export const SiteView = Schema.Struct({
   sourceUrl: Schema.String,
   /** How visitors can make an account: by themselves, only with an order, or not at all. */
   registration: RegistrationMode,
-  /** Whether nobody orders before they have confirmed their e-mail address, for which they need an account first. */
+  /** Whether nobody orders before they have confirmed their email address, for which they need an account first. */
   verifyEmail: Schema.Boolean,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),
@@ -162,9 +163,13 @@ const office = {
   taxWrittenLines: Schema.Boolean,
   /** Whether what they send about invoices has these as files at first. */
   mailsCarryDocuments: Schema.Boolean,
+  /** For how many days they wait for a payment at first that somebody has announced. */
+  paymentWaitDays: Schema.Int,
   /** Whether taxes are charged at all, and whether prices are written with them. */
   taxes: Schema.Boolean,
   taxInclusive: Schema.Boolean,
+  /** Whether prices in other currencies are made from those in the default one by the exchange rates. */
+  pricesFollowRates: Schema.Boolean,
 };
 /** The rules of the operator that these are. */
 export const officeRules = Struct.keys(office);

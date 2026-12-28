@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
@@ -91,7 +91,7 @@ export const CustomerTaxId = Html.component({
                   },
                   { name: own.reference, cell: ({ reference }) => reference },
                   { name: own.authority, cell: ({ authority }) => moduleName(authority, words.naming) },
-                  { name: own.checkedAt, cell: ({ checkedAt }) => Moment(h, words, checkedAt) },
+                  { name: own.checkedAt, cell: ({ checkedAt }) => Recent(h, words, checkedAt) },
                 ],
               }),
               Pager(h, search.before, checks, (more) => StaffRoute.CustomerTaxId.href({ params, search: more })),

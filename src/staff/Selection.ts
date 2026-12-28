@@ -7,6 +7,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
 
@@ -45,14 +46,14 @@ export const Selection = Html.component({
       const { selection } = texts.sales;
       if (!Array.some([customerId, ...by], Predicate.isNotUndefined)) return h.span.attr("hidden", "");
       const customer = Option.getOrNull(AsyncResult.value(h.queries.customer));
-      return h.p
-        .class("row notice")
-        .children(
-          customer === null
-            ? h.span(selection.text)
-            : h.span.class("row").children(h.span(texts.titles.Customer), CustomerLink(h, words, visit, customer)),
-          h.a.attr("href", whole).children(selection.all),
-        );
+      return Notice(
+        h,
+        "info",
+        customer === null
+          ? h.span(selection.text)
+          : h.span.class("row").children(h.span(texts.titles.Customer), CustomerLink(h, words, visit, customer)),
+        h.a.attr("href", whole).children(selection.all),
+      );
     },
   })
   .pipe(Component.provide(GetCustomer.layer));

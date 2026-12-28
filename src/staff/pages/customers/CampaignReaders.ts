@@ -83,7 +83,7 @@ export const CampaignReaders = Html.component({
           ofKind("skipped", own.receipts.skipped, readership.skipped),
           ofKind("excluded", own.excluded, readership.excluded),
         ]),
-        Filter(h, FilterText({ label: words.messages.common.search, name: "search", value: search })),
+        Filter(h, FilterText({ label: texts.customers.people.search, name: "search", value: search })),
         Loaded(h, words, h.queries.readers, (page) =>
           h.div.class("stack").children(
             Table(h, words, {

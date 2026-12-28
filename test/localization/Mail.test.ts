@@ -34,6 +34,7 @@ const forOperators: Partial<Record<TemplateName, ReadonlyArray<Variable>>> = {
 const optional = (name: TemplateName): ReadonlyArray<Variable> => {
   if (name === "StaffFailure") return ["subject"];
   if (name === "InvoiceOverdue") return ["suspendOn"];
+  if (name === "SuspensionMoved") return ["day"];
   if (name === "QuoteAccepted") return ["deposit", "rest", "restOn"];
   if (name === "StaffEvent") return ["details", "link"];
   if (name === "OrderConfirmation" || name === "QuoteDelivered" || kinds[name] === "support") return ["link"];
@@ -70,8 +71,14 @@ describe("The templates of mails", () => {
   it("name what each mail is about in its subject", () => {
     for (const { at, draft, name } of all) {
       const needed = Array.filter(["invoice", "order", "quote", "domain"] as const, (variable) =>
-        // The invoice for a domain is only among the values.
-        Array.contains<Variable>(variable === "invoice" && kinds[name] === "domain" ? [] : facts[name], variable),
+        // The invoice for a domain or a service is only among the values.
+        Array.contains<Variable>(
+          variable === "invoice" &&
+            Array.some(["domain", "product"] as const, (own) => Array.contains<Variable>(facts[name], own))
+            ? []
+            : facts[name],
+          variable,
+        ),
       );
       for (const variable of needed) assert.include(fill(draft.subject, marks), marks[variable], at);
     }

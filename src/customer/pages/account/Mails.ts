@@ -14,7 +14,7 @@ import { Pager } from "#components/Pager";
 import { opening, Panes } from "#components/Panes";
 import { Figures, Head } from "#components/Record";
 import { PatchAddress, staying } from "#components/Searching";
-import { Day, Empty, Moment } from "#components/Show";
+import { Day, Empty, Moment, Breaking } from "#components/Show";
 import { Words } from "#components/Words";
 import { EmailLogId } from "#domain/Ids";
 import type { MailEntry, MailView } from "#domain/Mail";
@@ -55,7 +55,7 @@ const Written = <M>(h: Html.H<M>, url: string, { body, language }: MailView) =>
     .class("written")
     .attr("lang", language)
     .children(
-      ...Array.map(String.split(/(https?:\/\/\S+)/u)(body), (part, index) =>
+      ...Array.map(Array.filter(String.split(/(https?:\/\/\S+)/u)(body), String.isNonEmpty), (part, index) =>
         String.startsWith(url)(part)
           ? h.a.key(`${index}`).attr("href", part).children(part)
           : h.span.key(`${index}`).children(part),
@@ -108,19 +108,19 @@ export const Mails = Html.component({
           href: CustomerRoute.Mails.href({ search: { ...list, open: id } }),
           isCurrent: id === open,
           link: isWide ? staying(h.a, () => Message.Opened({ id })) : h.a,
-          end: Day(h, words, words.format.dayOf(createdAt)),
+          end: h.span.class("faint small").children(Day(h, words, words.format.dayOf(createdAt))),
         });
 
       const entry = (mail: MailView) => {
         const { about, createdAt, id, isRepeatable, recipients, subject } = mail;
         const way = about === null ? null : wayTo(h.reads, about);
-        return h.article.class("stack stack-l").children(
+        return h.section.class("stack").children(
           Head(h, {
             title: h.h2(subject),
             actions: [
               about?._tag === "Invoice" &&
                 DownloadButton(h, visit.site, {
-                  label: texts.billing.invoice.pdf,
+                  label: "PDF",
                   path: addresses.documents.invoice({ params: { id: about.id } }),
                 }),
               isRepeatable && RepeatButton(h, { props: { subject: id, label: own.repeat, success: own.repeated } }),
@@ -130,7 +130,9 @@ export const Mails = Html.component({
             [own.sent, Moment(h, words, createdAt)],
             [
               own.recipients,
-              h.div.children(...Array.map(recipients, (recipient) => h.div.key(recipient).children(recipient))),
+              h.div.children(
+                ...Array.map(recipients, (recipient) => h.div.key(recipient).children(Breaking(h, recipient))),
+              ),
             ],
             [own.about, way === null ? null : h.a.attr("href", way.href).children(way.label)],
             [own.state, about === null ? null : MatterBadge(h, words, about)],

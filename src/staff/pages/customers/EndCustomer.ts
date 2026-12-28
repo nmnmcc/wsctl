@@ -304,7 +304,7 @@ export const EndCustomer = Html.component({
                                   h.strong(serviceTitle(words, texts, service)),
                                   h.span.class("faint small").children(Moment(h, words, at)),
                                 ),
-                              h.p(reason),
+                              reason !== "" && h.p.class("written").children(reason),
                             ),
                         ),
                       ),

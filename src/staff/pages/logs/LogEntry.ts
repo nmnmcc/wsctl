@@ -8,11 +8,11 @@ import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Breaking, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import { codeOf, TimelineView } from "#domain/Logs";
+import { type CallAttempt, codeOf, TimelineView } from "#domain/Logs";
 import { type Matter, relatedIn } from "#domain/Matter";
 import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
@@ -23,7 +23,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailAgain } from "../customers/MailAgain.ts";
-import { actorOf, entryName } from "./EntryTexts.ts";
+import { actorOf, doerOf, entryName } from "./EntryTexts.ts";
 import { placeOf, senderIn } from "./IncomingParts.ts";
 import { EntryState, LogRows } from "./LogParts.ts";
 import { MailText, MailTrouble } from "./MailParts.ts";
@@ -87,13 +87,17 @@ export const LogEntry = Html.component({
       const ofCustomer = ({ customer }: Pick<TimelineView, "customer">) =>
         [titles.Customer, customer === null ? null : CustomerLink(h, words, visit, customer)] as const;
 
+      /** Who has begun what a call came of. */
+      const starterOf = ({ by }: Pick<CallAttempt, "by">) =>
+        by === null ? words.messages.vocabulary.actorKind.system : doerOf(h.reads, by);
+
       /** Who, for whom and when, as nearly every entry has it. */
-      const known = (entry: TimelineView) =>
+      const known = (entry: TimelineView, doer = actorOf(h.reads, entry)) =>
         [
           ofCustomer(entry),
           [
             entry._tag === "Incoming" ? incoming.from : own.by,
-            entry._tag === "Incoming" ? senderIn(texts, entry) : actorOf(h.reads, entry),
+            entry._tag === "Incoming" ? senderIn(texts, entry) : doer,
           ],
           [own.when, Moment(h, words, entry.createdAt)],
         ] as const;
@@ -113,8 +117,21 @@ export const LogEntry = Html.component({
           ]),
         Call: (entry) => {
           const name = moduleName(entry.module, words.naming);
+          const { server } = entry;
           return Figures(h, [
-            ...known(entry),
+            ...known(
+              entry,
+              Option.match(
+                Array.findFirst(entry.attempts, ({ id }) => id === entry.id),
+                { onNone: () => undefined, onSome: starterOf },
+              ),
+            ),
+            [
+              titles.Server,
+              server === null
+                ? null
+                : link("Server", StaffRoute.Server.href({ params: { id: server.id } }), server.name),
+            ],
             [
               own.failures.system,
               Option.match(Record.get(placesOf(words.naming.modules), entry.module), {
@@ -128,7 +145,7 @@ export const LogEntry = Html.component({
         },
         Mail: (entry) => Figures(h, [...known(entry), [mails.to, entry.recipient]]),
         Incoming: (entry) => {
-          const { answers, filter, reason, recipient, ticket } = entry;
+          const { answers, filter, leftOut, reason, recipient, ticket } = entry;
           const place = placeOf(reason);
           return Figures(h, [
             ...known(entry),
@@ -154,6 +171,7 @@ export const LogEntry = Html.component({
                   : link(place.tag, place.href, incoming.reasons[reason]),
             ],
             [incoming.filter, filter],
+            [incoming.leftOut, Array.isReadonlyArrayEmpty(leftOut) ? null : Breaking(h, format.list(leftOut))],
           ]);
         },
         Failure: (entry) =>
@@ -188,14 +206,16 @@ export const LogEntry = Html.component({
                         h.a
                           .attr("href", StaffRoute.LogEntry.href({ params: { id } }))
                           .attr("aria-current", id === current ? "true" : undefined)
-                          .children(Moment(h, words, createdAt)),
+                          .children(Recent(h, words, createdAt)),
                     },
+                    { name: own.by, cell: starterOf },
                     {
                       name: calls.result,
                       isShort: true,
                       cell: ({ failed }) =>
                         failed ? Status(h, "bad", calls.failed) : Status(h, "good", calls.succeeded),
                     },
+                    { name: own.daily.trouble, cell: ({ problem }) => problem },
                     {
                       name: calls.took,
                       isNumber: true,
@@ -252,7 +272,7 @@ export const LogEntry = Html.component({
                         h.a
                           .attr("href", StaffRoute.LogEntry.href({ params: { id } }))
                           .attr("aria-current", id === mistake.id ? "true" : undefined)
-                          .children(Moment(h, words, createdAt)),
+                          .children(Recent(h, words, createdAt)),
                     },
                     {
                       name: titles.Customer,

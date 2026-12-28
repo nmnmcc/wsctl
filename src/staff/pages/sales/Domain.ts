@@ -8,7 +8,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Moment } from "#components/Show";
+import { Breaking, Day, Facts, Notice, Recent } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
@@ -110,7 +110,7 @@ export const Domain = Html.component({
                   title: page.title(h.h1),
                   state: DomainBadge(h, words, domain.status),
                   ...head,
-                  notices: [...notices, registrar === null && h.p.class("notice").children(own.noRegistrar)],
+                  notices: [...notices, registrar === null && Notice(h, "info", own.noRegistrar)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
@@ -143,7 +143,7 @@ export const Domain = Html.component({
                       Facts(h, [
                         [
                           words.messages.registry.person.email,
-                          h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email),
+                          h.a.attr("href", `mailto:${registrant.email}`).children(Breaking(h, registrant.email)),
                         ],
                         [
                           words.messages.registry.person.phone,
@@ -164,9 +164,9 @@ export const Domain = Html.component({
                         ],
                       ]),
                     ),
+                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                     CustomerBeside(h, { props: { customer } }),
                     NotesAbout(h, { props: { about: { _tag: "Domain", id: domain.id } } }),
-                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                     History(h, { props: { kind: "Domain", id } }),
                   ],
                 },
@@ -234,7 +234,7 @@ export const Domain = Html.component({
                         { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
                         {
                           name: logs.when,
-                          cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt),
+                          cell: ({ createdAt, mail }) => Recent(h, words, mail.sentAt ?? createdAt),
                         },
                         { name: logs.calls.result, cell: ({ mail }) => MailBadge(h, texts, mail) },
                       ],

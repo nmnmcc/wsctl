@@ -7,7 +7,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { DisputeBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -79,7 +79,7 @@ export const Disputes = Html.component({
                       cell: ({ createdAt, id }) =>
                         h.a
                           .attr("href", StaffRoute.Dispute.href({ params: { id } }))
-                          .children(Moment(h, words, createdAt)),
+                          .children(Recent(h, words, createdAt)),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: billing.money.processor, cell: ({ gateway }) => moduleName(gateway, words.naming) },

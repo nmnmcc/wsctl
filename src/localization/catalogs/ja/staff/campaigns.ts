@@ -17,7 +17,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   recipients: "送信先",
   name: "社内用の名前",
   sender: "差出人",
-  senderHint: "通常の差出人とメールテンプレートの差出人",
+  senderHint: "通常の差出人、本人の名前、メールテンプレートの差出人",
   conditions: "条件",
   sets: {
     title: "保存した条件",

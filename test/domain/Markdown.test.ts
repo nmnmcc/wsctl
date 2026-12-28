@@ -110,3 +110,16 @@ describe("The settings for mail in an article", () => {
     assert.strictEqual(beginningOf("Enter these:\n\n::MailSettings\n\nThen save.", 99), "Enter these: Then save.");
   });
 });
+
+describe("The beginning of a text", () => {
+  it("has no words of a picture between its sentences", () => {
+    assert.strictEqual(
+      beginningOf("New racks.\n\n![Four racks](/racks.png)\n\nMore soon.", 99),
+      "New racks. More soon.",
+    );
+  });
+
+  it("keeps an amount together", () => {
+    assert.strictEqual(beginningOf("It is\n96,39\u00a0€ now.", 99), "It is 96,39\u00a0€ now.");
+  });
+});

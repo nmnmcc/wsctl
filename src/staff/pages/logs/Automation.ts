@@ -12,7 +12,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Moment } from "#components/Show";
+import { Recent } from "#components/Show";
 import { Words } from "#components/Words";
 import {
   isGrave,
@@ -143,7 +143,7 @@ export const Automation = Html.component({
                     empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? plan.nothing : common.notFound,
                     first: { name: own.subject },
                     columns: [
-                      { name: plan.date, cell: (row, { at }) => Moment(row, words, at) },
+                      { name: plan.date, cell: (row, { at }) => Recent(row, words, at) },
                       {
                         name: own.what,
                         cell: (row, entry) =>

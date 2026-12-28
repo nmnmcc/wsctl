@@ -16,7 +16,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
-import { Empty } from "#components/Show";
+import { Breaking, Empty } from "#components/Show";
 import { Rows, Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
@@ -362,7 +362,7 @@ export const Notifications = Html.component({
                             h.a.attr("href", StaffRoute.Hook.href({ params: { id } })).children(name),
                         },
                         { name: own.channel, isShort: true, cell: ({ place }) => own.channels[place.channel] },
-                        { name: own.url.Program, cell: ({ place }) => place.name },
+                        { name: own.url.Program, cell: ({ place }) => Breaking(h, place.name) },
                         {
                           name: own.events,
                           isNumber: true,

@@ -10,7 +10,6 @@ export const home = {
   space: "Space",
   certificate: "Certificate",
   renewal: "Renewal",
-  noWebsites: "No websites",
   noTickets: "No open tickets",
   endsOn: (day: string) => `Ends on ${day}`,
   allOffers: "All",

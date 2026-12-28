@@ -12,7 +12,6 @@ import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -48,7 +47,7 @@ export const AboutCustomer = Html.component({
       const { format, messages } = words;
       const { fields: labels } = texts.customers;
       const { customer } = h.props;
-      const { address, fields, gateway, id, postal, taxId, taxIdState, unwanted } = customer;
+      const { address, fields, id, postal, taxId, taxIdState, unwanted } = customer;
       return Facts(h, [
         [labels.reading, customer.reading],
         [
@@ -83,7 +82,6 @@ export const AboutCustomer = Html.component({
           }),
         ),
         [labels.payer, customer.payer?.name ?? null],
-        [labels.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
         [
           labels.unwanted,
           Array.isReadonlyArrayEmpty(unwanted)

@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { Realm } from "#domain/Access";
 import { Mode } from "#domain/Site";
 
+import { Legend } from "./Control.ts";
 import { tell } from "./Cookie.ts";
 import { Icon, IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
@@ -97,7 +98,7 @@ export const AccountMenu = Html.component({
             h.slots.first,
             MenuPart(h, null, ...Array.map(links, (link) => MenuLink(h, link).key(link.href))),
             h.fieldset.class("menu-part modes").children(
-              h.legend.class("menu-title").children(common.appearance),
+              Legend(h, "menu-title", common.appearance),
               ...Array.map(Mode.literals, (value) =>
                 h.label.key(value).children(
                   h.input

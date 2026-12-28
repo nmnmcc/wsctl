@@ -94,6 +94,8 @@ export const settingPlans = snakeCase.table(
     publishAt: instant().notNull(),
     /** What the version is about then. */
     note: text().notNull(),
+    /** Whether customers hear then of other days on which their services are suspended. */
+    tellsCustomers: boolean().notNull().default(false),
     /** Who wanted it. */
     adminId: uuid()
       .$type<AdminId>()
@@ -132,6 +134,8 @@ export const settingVersions = snakeCase.table(
     /** Those that are different from the version before. */
     rules: text().$type<RuleName>().array().notNull(),
     note: text().notNull(),
+    /** Whether customers have heard of other days on which their services are suspended. Whoever takes it back tells them again. */
+    tellsCustomers: boolean().notNull().default(false),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -765,9 +769,10 @@ export const attempts = snakeCase.table("attempts", {
   /** By which the queue knows it. */
   jobId: text().primaryKey(),
   names: json(Names).notNull(),
-  /** What was to be done, and for which record, as with those that were given up. */
   task: json(Task).notNull(),
+  /** What it is about, and what staff know that by. */
   matter: json(Matter),
+  subject: text().notNull(),
   /** The oldest first. */
   made: json(Schema.Array(JobAttempt)).notNull(),
 });

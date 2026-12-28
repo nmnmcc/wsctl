@@ -53,6 +53,9 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "开通费",
     factor: "倍数",
     fill: "按汇率补全缺少的价格",
+    source: "来源",
+    byHand: "手动",
+    byRate: "汇率",
   },
   groups: {
     add: "新建产品组",
@@ -524,6 +527,8 @@ export const catalog: StaffTexts["catalog"] = {
       save: "保存价格",
       saved: "价格已保存",
       held: "已有域名的价格不变",
+      heldToo: "已有域名也改价",
+      heldNext: "下一步：安排生效日期并通知客户",
       others: (extension: string) => `其他货币，${extension}`,
     },
     category: {

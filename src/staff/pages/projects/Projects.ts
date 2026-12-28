@@ -64,8 +64,7 @@ const ProjectRows = Html.component({
         },
         {
           name: own.assignee,
-          cell: (row, { assignee }) =>
-            assignee === null ? row.span.class("faint").children(own.nobody) : assignee.name,
+          cell: (_, { assignee }) => assignee?.name ?? null,
         },
         {
           name: own.state,

@@ -3,7 +3,7 @@ import { Array, DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Recent, Status } from "#components/Show";
 import { DeliveryBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
@@ -52,7 +52,7 @@ export const CarriedPart = <M>(
                 .children(document.numbered(vocabulary.documentKind[kind], number)),
           },
           { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, reader, customer) },
-          { name: own.givenAt, cell: ({ givenAt }) => Moment(h, words, givenAt) },
+          { name: own.givenAt, cell: ({ givenAt }) => Recent(h, words, givenAt) },
           {
             name: own.took,
             isNumber: true,

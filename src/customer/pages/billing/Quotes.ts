@@ -128,14 +128,16 @@ export const Quotes = Html.component({
                           {
                             name: texts.titles.Invoice,
                             cell: (within, { invoices: raised }) =>
-                              within.div.class("row").children(
-                                ...Array.map(raised, ({ id, number }) =>
-                                  within.a
-                                    .key(id)
-                                    .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
-                                    .children(number ?? texts.titles.Invoice),
-                                ),
-                              ),
+                              Array.isReadonlyArrayEmpty(raised)
+                                ? null
+                                : within.div.class("row").children(
+                                    ...Array.map(raised, ({ id, number }) =>
+                                      within.a
+                                        .key(id)
+                                        .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
+                                        .children(number ?? texts.titles.Invoice),
+                                    ),
+                                  ),
                           },
                           { name: document.total, isNumber: true, cell: (_, { total }) => format.money(total) },
                         ],

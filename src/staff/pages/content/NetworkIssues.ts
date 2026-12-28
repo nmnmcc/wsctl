@@ -10,7 +10,7 @@ import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { Moment, Status } from "#components/Show";
+import { Status, Recent } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -150,7 +150,7 @@ export const NetworkIssues = Html.component({
                         cell: ({ status }) =>
                           status === null ? Status(h, "quiet", own.draft) : IssueBadge(h, words, status),
                       },
-                      { name: own.startsAt, cell: ({ startsAt }) => Moment(h, words, startsAt) },
+                      { name: own.startsAt, cell: ({ startsAt }) => Recent(h, words, startsAt) },
                       { name: own.mailed, isNumber: true, cell: ({ mailed }) => format.number(mailed) },
                       { name: setup.servers.lasted, isNumber: true, cell: lasted },
                     ],

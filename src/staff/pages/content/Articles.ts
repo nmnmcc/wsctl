@@ -13,7 +13,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Recent } from "#components/Show";
 import { Sorting } from "#components/Sorting";
 import { Rows, Table } from "#components/Table";
 import { told } from "#components/Toasts";
@@ -202,7 +202,7 @@ export const Articles = Html.component({
       };
 
       const parts = [
-        FilterText({ label: common.search, name: "search", value: search.search }),
+        FilterText({ label: own.search, name: "search", value: search.search }),
         FilterChoice({
           label: own.readers,
           name: "readers",
@@ -276,7 +276,7 @@ export const Articles = Html.component({
                     },
                     { name: own.missed.language, cell: ({ language }) => endonyms[language] },
                     { name: own.missed.times, isNumber: true, cell: ({ times }) => format.number(times) },
-                    { name: own.missed.lastAt, cell: ({ lastAt }) => Moment(h, words, lastAt) },
+                    { name: own.missed.lastAt, cell: ({ lastAt }) => Recent(h, words, lastAt) },
                   ],
                 }),
               ),

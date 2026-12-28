@@ -24,10 +24,10 @@ export const hasNoKey = ({ passkeys, passwordSince }: SignInView): boolean =>
 
 export const FirstKeys = <M>(h: Html.H<M>, words: Wording, { orders }: CustomerTexts, { email }: SignInView) => {
   const { mail, passkeys, password, ways } = words.messages.entrance.security;
-  const rows: Array.NonEmptyReadonlyArray<{ name: string; details: string; missing: SecurityPart | null }> = [
+  const rows: Array.NonEmptyReadonlyArray<{ name: string; details: string | null; missing: SecurityPart | null }> = [
     { name: mail.title, details: email, missing: null },
-    { name: passkeys.title, details: "–", missing: "passkey" },
-    { name: password.title, details: "–", missing: "password" },
+    { name: passkeys.title, details: null, missing: "passkey" },
+    { name: password.title, details: null, missing: "password" },
   ];
   return Part(
     h,

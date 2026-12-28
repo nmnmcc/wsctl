@@ -250,7 +250,6 @@ export const Changes = Html.component({
                 open,
                 isOffered: search.open === undefined,
                 back: { label: own.back, href: StaffRoute.Changes.href({ search: filter }) },
-                none: own.none,
                 list: (isWide) =>
                   h.div.class("stack").children(
                     Several(

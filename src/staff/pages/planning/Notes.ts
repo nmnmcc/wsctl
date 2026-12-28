@@ -170,7 +170,7 @@ export const Notes = Html.component({
                     href: ({ id }) => StaffRoute.Note.href({ params: { id } }),
                     canChoose: ({ right }) => right === "all",
                     about: (row, { pinned }) => (pinned ? [Tag(row, null, own.isPinned)] : []),
-                    empty: own.none,
+                    empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? own.none : messages.common.notFound,
                     first: { name: own.title },
                     columns: [
                       { name: own.author, cell: (_, { author }) => author.name },

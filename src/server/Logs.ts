@@ -13,9 +13,10 @@ import {
 } from "drizzle-orm";
 import { Array, DateTime, Effect, Struct } from "effect";
 
-import { EventName, isOf } from "#domain/Hooks";
-import { ActivityId, type CustomerId, MistakeId, ModuleLogId } from "#domain/Ids";
+import { EventName, isOf, recordsOf } from "#domain/Hooks";
+import { ActivityId, type CustomerId, MistakeId, ModuleLogId, type OccasionId } from "#domain/Ids";
 import type { ActivityEntry, CallAttempt, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
+import { lineOf } from "#domain/Markdown";
 import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 
@@ -25,7 +26,7 @@ import { given, isFrom, joined, matching, searchable, since, within } from "./da
 import { asked, first, known, Office } from "./Operation.ts";
 import { ofMistake, ofName } from "./Reference.ts";
 
-const { customers, invoiceItems, orders } = tables;
+const { customers, invoiceItems, orders, servers } = tables;
 
 /** What each log says of an entry, whatever it is a log of. */
 interface Kept {
@@ -131,7 +132,20 @@ export const activities = Effect.fn("Logs.activities")(function* (
   const { read } = yield* Database;
   const { actor, adminId, area, before, event, network, program } = filter;
   const isMeant = yield* inLog(filter);
-  const events = area === undefined ? undefined : Array.filter(EventName.literals, (name) => isOf(area, name));
+  /** Whether something was done in the area: an event that is only there, or one about a record that is. */
+  const isIn = (activity: AnyColumn) =>
+    area === undefined
+      ? undefined
+      : or(
+          and(
+            inArray(
+              sql`${activity} ->> '_tag'`,
+              Array.filter(EventName.literals, (name) => isOf(area, name)),
+            ),
+            sql`${activity} ->> 'record' is null`,
+          ),
+          inArray(sql`${activity} ->> 'record'`, recordsOf(area)),
+        );
   const found = yield* read.query.activities.findMany({
     ...entry,
     where: {
@@ -143,7 +157,7 @@ export const activities = Effect.fn("Logs.activities")(function* (
         given(
           and(
             isMeant(logged, searchable.activity(logged)),
-            events === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, events),
+            isIn(logged.activity),
             told?.(logged.activity),
             event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
             network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),
@@ -189,8 +203,15 @@ export const consents = Effect.fn("Logs.consents")(function* (customerId: Custom
   return Array.map(found, entryOf);
 });
 
-const call = {
+/** What is told of a call, with which server it was, if it was one. */
+export const ofCall = {
   columns: { id: true, matters: true, module: true, action: true, failed: true, took: true, createdAt: true },
+  extras: {
+    server: ({ names }: typeof tables.moduleLogs) => sql<ModuleLogEntry["server"]>`(
+      select jsonb_build_object('id', ${servers.id}, 'name', ${servers.name}) from ${servers}
+      where jsonb_exists(${names}, ${servers.id}::text) limit 1
+    )`,
+  },
   with: { customer: ofName },
 } as const;
 
@@ -202,7 +223,7 @@ export const calls = Effect.fn("Logs.calls")(function* (
   const { before, module, only } = filter;
   const isMeant = yield* inLog(filter);
   const found: ReadonlyArray<ModuleLogEntry> = yield* read.query.moduleLogs.findMany({
-    ...call,
+    ...ofCall,
     where: {
       id: since(ModuleLogId, before),
       module: given(module),
@@ -215,8 +236,23 @@ export const calls = Effect.fn("Logs.calls")(function* (
   return pageOf(found);
 });
 
-/** So many times before and after a call are told that the same was asked. */
+/** So many times before and after a call are told that the same was asked, and so much of what was said against it. */
 const attemptsAround = 5;
+const longestProblem = 200;
+
+/** Who did the first thing that the log knows of something that was begun. */
+const starterOf = Effect.fnUntraced(function* (occasion: OccasionId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.activities.findFirst({
+    columns: { actor: true, program: true },
+    with: whoActed,
+    where: { occasion },
+    orderBy: { id: "asc" },
+  });
+  return found === undefined || found.actor === "system"
+    ? null
+    : { actor: found.actor, program: found.program, name: nameOf(found) };
+});
 
 /** One time that another system was asked, with what was said, and how the same went before and after it. */
 export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
@@ -224,14 +260,14 @@ export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
   const id = ModuleLogId.make(entryId);
   const { names, occasion, ...found } = yield* asked(
     read.query.moduleLogs.findFirst({
-      ...call,
-      columns: { ...call.columns, names: true, request: true, response: true, occasion: true },
+      ...ofCall,
+      columns: { ...ofCall.columns, names: true, request: true, response: true, occasion: true },
       where: { id },
     }),
   );
   const around = (side: "gt" | "lte", order: "asc" | "desc") =>
     read.query.moduleLogs.findMany({
-      columns: { id: true, failed: true, took: true, createdAt: true },
+      columns: { id: true, failed: true, took: true, createdAt: true, response: true, occasion: true },
       where: {
         module: found.module,
         action: found.action,
@@ -242,7 +278,15 @@ export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
       limit: side === "gt" ? attemptsAround : attemptsAround + 1,
     });
   const later = yield* around("gt", "asc");
-  const attempts: ReadonlyArray<CallAttempt> = [...Array.reverse(later), ...(yield* around("lte", "desc"))];
+  const attempts = yield* Effect.forEach(
+    [...Array.reverse(later), ...(yield* around("lte", "desc"))],
+    ({ occasion: its, response, ...attempt }) =>
+      Effect.map(its === null ? Effect.succeed(null) : starterOf(its), (by): CallAttempt => ({
+        ...attempt,
+        by,
+        problem: attempt.failed ? lineOf(response, longestProblem) : null,
+      })),
+  );
   return { occasion, entry: { ...found, attempts } };
 });
 

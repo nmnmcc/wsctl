@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "Company",
+    company: "Company details",
     look: "Branding",
     pages: "Pages and menus",
     web: "Search, statistics, scripts",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "Last day of the announcement" },
     pageFooter: { label: "Text below every page" },
     indexed: { label: "Listing by search engines" },
-    statistics: { label: "Statistics" },
+    statistics: { label: "Statistics service" },
     statisticsAsks: { label: "Ask visitors first" },
     statisticsOrders: { label: "Report paid orders", help: "Number, amount and products, without a name" },
     ownScripts: { label: "Third-party scripts" },
@@ -130,11 +130,13 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspend unpaid services" },
     unsuspendWhenPaid: { label: "Resume after payment" },
+    paymentWaitDays: { label: "Wait for a payment under way" },
     sparesUnreached: {
       label: "Skip customers who did not get the last invoice email",
       help: "No suspension or termination until one is delivered",
     },
     terminateAfter: { label: "Terminate unpaid services", help: "With all their data" },
+    deletionNoticeBefore: { label: "Announce the termination of unpaid services", help: "Days before the termination" },
     cancelOrdersAfter: { label: "Cancel unpaid orders" },
     remindLastDay: { label: "Remind about the last day of a service" },
     restAfter: { label: "Mark customers as inactive", help: "Days after the last sign-in" },
@@ -181,7 +183,7 @@ export const settings: Messages["settings"] = {
       help: "Preset for lines that staff write on invoices and quotes",
     },
 
-    registration: { label: "Registration" },
+    registration: { label: "Account creation" },
     verifyEmail: { label: "Require a confirmed email address for orders" },
     requiredFields: { label: "Required details" },
     lockedFields: { label: "Details that only staff can change" },
@@ -200,6 +202,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "Phone PIN" },
     staffReset: { label: "Password reset by email for staff" },
     blockStaffAfter: { label: "Failed staff sign-ins before a block" },
+    blockStaffWithin: { label: "Period in which failed attempts count (minutes)" },
     blockStaffFor: { label: "Duration of the block (minutes)" },
     staffNetworks: { label: "Networks from which staff can sign in", help: "One per line; empty for anywhere" },
     staffIdleMinutes: { label: "Staff signed out after inactivity (minutes)" },
@@ -303,7 +306,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Trade register number" },
     invoiceContact: { label: "Contact for invoices" },
     invoicePhone: { label: "Phone for invoices" },
-    bankAccount: { label: "Bank account", help: "Empty: the account for bank transfers" },
+    bankAccount: { label: "IBAN or account number", help: "Empty: the account for bank transfers" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Account holder", help: "Empty: company name" },
     untaxedCategory: { label: "Category of untaxed lines" },

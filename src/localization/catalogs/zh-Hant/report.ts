@@ -233,6 +233,8 @@ export const report: Messages["report"] = {
     difference: "每月差額",
     awaited: "等待",
     remindedOn: "上次提醒",
+    nextOn: "排定日期",
+    nextStep: "已排定",
     overdue: "逾期金額",
     marginShare: "占收入比例",
     breakEven: "損益兩平服務數",

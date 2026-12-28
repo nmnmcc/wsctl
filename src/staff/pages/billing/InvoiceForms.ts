@@ -10,7 +10,7 @@ import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
 import { Collected } from "#domain/Collecting";
-import { PaymentAwaited, usualWait } from "#domain/Hold";
+import { PaymentAwaited } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdrawal } from "#domain/Invoices";
 import { ReceivedPayment, RefundOutcome, StaffPaymentView, WaysToPay } from "#domain/Payments";
@@ -283,7 +283,7 @@ export const InvoiceForms = Html.component({
 
       const awaiting = () =>
         AwaitForm(h, {
-          props: { subject: id, initial: { _tag: "Payment", until: addDays(today, usualWait) } },
+          props: { subject: id, initial: { _tag: "Payment", until: addDays(today, visit.paymentWaitDays) } },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);

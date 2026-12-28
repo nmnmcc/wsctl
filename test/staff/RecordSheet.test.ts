@@ -42,6 +42,9 @@ const SheetPage = Component.provide(
               variables,
               labels: Struct.pick(setup.mails, [
                 "addValue",
+                "address",
+                "buttonText",
+                "ownButton",
                 "always",
                 "button",
                 "ifGiven",
@@ -105,6 +108,17 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
         yield* play.expect(Locator.className("field-problem")).toHaveText("Pflichtfeld");
         yield* play.type(named("Value"), "{{domain}}");
         yield* play.expect(said).toHaveText("Domain: {{domain}} {{link}}");
+      }),
+    );
+
+    effect("has buttons to other pages once they have a name and an address", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(SheetPage, { body: "{{link}}" });
+        yield* play.click(HtmlLocator.role("button", { name: "Button to another page" }));
+        yield* play.type(named("Label"), "Progress");
+        yield* play.expect(said).toHaveText("{{link}}");
+        yield* play.type(named("Address"), "https://status.example.com");
+        yield* play.expect(said).toHaveText("[Progress](https://status.example.com) {{link}}");
       }),
     );
 

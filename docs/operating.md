@@ -30,35 +30,36 @@ Once a day, from the **Time of the daily work** on, wsctl does this, in this ord
 20. deletes the data of ended websites whose day has come,
 21. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
 22. suspends services,
-23. deletes services, if you have set that,
-24. cancels unpaid orders, if you have set that,
-25. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-26. sends the notices about domains that expire or have expired,
-27. orders renewals of domains again that were paid and did not happen,
-28. tells staff where registrars knew something else of domains,
-29. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+23. announces the [deletion of services](billing.md#suspension-and-deletion) for which nobody pays, some days before,
+24. deletes services, if you have set that,
+25. cancels unpaid orders, if you have set that,
+26. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+27. sends the notices about domains that expire or have expired,
+28. orders renewals of domains again that were paid and did not happen,
+29. tells staff where registrars knew something else of domains,
+30. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-30. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
-31. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-32. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-33. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+31. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
+32. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+33. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+34. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-34. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
-35. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-36. looks whether the [files to download](content.md#files-to-download) are where they should be,
-37. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-38. sends the [follow-ups](mail.md#follow-ups) that are due,
-39. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-40. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
-41. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
-42. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+35. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
+36. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+37. looks whether the [files to download](content.md#files-to-download) are where they should be,
+38. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+39. sends the [follow-ups](mail.md#follow-ups) that are due,
+40. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+41. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
+42. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
+43. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-43. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
-44. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
+44. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
+45. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
     nobody has paid for long, if you have set that,
-45. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-46. takes up moves of files that stopped,
-47. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
+46. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+47. takes up moves of files that stopped,
+48. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -101,7 +102,7 @@ to the page of that time.
 It has what each task did, for how much and how long it took, and the records: which invoices were issued and reminded
 of, which cards were charged, which services were suspended or deleted. What could not be done stands above them with the
 reason, and with what became of it since: how often it was tried again, when the last time, and whether it was done then.
-**Run again** has the same tasks done once more.
+**Run again** has the same tasks done once more, and the arrows beside it lead to the days before and after.
 
 What was done stays for as long as **Settings → Data retention** says for the calls of other systems. Who chooses **Summary of the daily work** in their
 profile gets the numbers by mail every day, once the work that began at its hour has ended. The first run comes right after the
@@ -168,10 +169,10 @@ all questions and answers. If something went wrong in wsctl itself, the cause is
 
 For a service that could not be set up, both ask a little more:
 
-- **Try again** shows how its invoice, its order and the server are now, and takes another server, package, domain, user name or
+- **Try again** shows how its invoice, its order and the server are now, and takes another server, package, domain, username or
   password. Without **Notify the customer by email**, the mail about the new service stays away.
-- **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its user
-  name, its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
+- **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its username
+  , its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
   none. If nothing is to come of the order, cancel it on its own page, which also pays back what was paid.
 
 Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**. If its server did not answer,
@@ -290,8 +291,8 @@ The field **Search everything** stands in the bar at the top of every page of th
 magnifying glass there. The key `/` opens it, and so does Ctrl+K, or ⌘K on a Mac. It shows what it finds while you type,
 the arrows choose, and Enter opens. It knows
 
-- customers and their contacts by name, company, e-mail address, phone or tax number,
-- services by domain, user name or IP address, and domains by name,
+- customers and their contacts by name, company, email address, phone or tax number,
+- services by domain, username or IP address, and domains by name,
 - invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - and the pages of the staff by their names.
@@ -331,6 +332,10 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 - The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first, unless
   nothing else waits. Whoever publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
+If **Suspend unpaid services** is among them, the unpaid invoices whose suspension moves stand below. **Email customers who were told
+another suspension date** sends the new day to everybody who got an overdue notice with the old one, and says how many mails that is. It has a
+tick until you take it away. Whoever is not suspended any more gets no mail. **Undo** and **Restore** tell them in the same way.
+
 A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
 first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
 wait for somebody again, and so does another change of it, as nobody has said when that is to hold. The rules without a tick
@@ -346,7 +351,8 @@ has what you look for.
 
 Each time a **Version** of all rules is kept, with its day, whoever published it, and your **Note** on what it is about. The page
 **Versions** shows for each what it changed and how it differs from what holds now. **Restore** has some or all of that as it
-was, which makes a new version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
+was. Before it does, it shows each setting as it is and as it will be, and the unpaid invoices whose suspension moves. That makes a new
+version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
 that has gone out and a service that was terminated stay so. **Undo** in the message after you published does the same for what
 has just been changed.
 
@@ -585,7 +591,8 @@ there on the day it is downloaded. **Order in the file** says which column comes
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. A day can also be **in the last** or **in the next** days, counted from the day on which the file is made, such as
-the payments of the last 30 days, so that the same export serves every month. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+the payments of the last 30 days, so that the same export serves every month. An amount is compared in whole units of the currency of its row. A filter
+that chooses, such as by status, country or payment provider, takes several values, and one of them is enough. A row is in the file when it passes all filters.
 
 Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
 file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an

@@ -13,7 +13,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { Views } from "#components/Views";
@@ -225,7 +225,7 @@ export const CampaignCourse = Html.component({
                         {
                           name: own.reactions.ended,
                           cell: ({ endedNewsAt }: Receipt) =>
-                            endedNewsAt === null ? null : Moment(h, words, endedNewsAt),
+                            endedNewsAt === null ? null : Recent(h, words, endedNewsAt),
                         },
                       ]),
                   { name: own.language, isShort: true, cell: ({ language }) => endonyms[language] },
@@ -236,7 +236,7 @@ export const CampaignCourse = Html.component({
                   },
                   {
                     name: own.followUps.moment,
-                    cell: ({ at: when }) => (when === null ? null : Moment(h, words, when)),
+                    cell: ({ at: when }) => (when === null ? null : Recent(h, words, when)),
                     isNumber: true,
                   },
                 ],

@@ -22,7 +22,7 @@ import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
-import { type Cart, mostOthers, type NamedRenewal, Years } from "#domain/Cart";
+import { type KeptCart, mostOthers, type NamedRenewal, Years } from "#domain/Cart";
 import { Placed } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
 import type { Stranger } from "#domain/Store";
@@ -63,7 +63,7 @@ const Here = Router.navigable(CustomerRoute);
 
 const nothing = { domains: [] };
 
-const cartOf = (renewedNames: ReadonlyArray<NamedRenewal>): Cart => ({
+const cartOf = (renewedNames: ReadonlyArray<NamedRenewal>): KeptCart => ({
   products: [],
   domains: [],
   renewals: [],
@@ -296,7 +296,7 @@ export const RenewNames = Html.component({
                 name: renew.until,
                 cell: ({ found }) => found !== null && found.period !== null && format.day(found.period.end),
               },
-              { name: document.amount, isNumber: true, cell: (row) => priceOf(row) ?? "–" },
+              { name: document.amount, isNumber: true, cell: (row) => priceOf(row) },
             ],
           }),
         h.p.class("faint small").children(renew.stays),

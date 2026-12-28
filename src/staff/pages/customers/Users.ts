@@ -7,7 +7,7 @@ import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { Status, Moment } from "#components/Show";
+import { Status, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -61,7 +61,7 @@ export const Users = Html.component({
                       cell: ({ lastLoginAt, lastLoginIp }) =>
                         lastLoginAt === null
                           ? fields.never
-                          : h.div(Moment(h, words, lastLoginAt), h.div.class("faint small").children(lastLoginIp)),
+                          : h.div(Recent(h, words, lastLoginAt), h.div.class("faint small").children(lastLoginIp)),
                     },
                   ],
                 }),

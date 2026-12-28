@@ -505,6 +505,8 @@ export const customers = {
     outsider: "Cannot see in the account what this email is about",
     owner: "Owner",
     along: "Attached files of the account",
+    added: "Other files",
+    latest: "Latest emails",
     keep: "Save as template",
     kept: "Saved as template",
     files: "Attached files:",

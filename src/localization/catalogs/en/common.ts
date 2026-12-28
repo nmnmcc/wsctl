@@ -358,7 +358,6 @@ export const common = {
         other: `${done.text} of ${tasks.text} tasks done`,
       }),
     noTasks: "No tasks",
-    worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
     dueOn: "Due",
     done: "Done",
     task: "Task",
@@ -384,8 +383,8 @@ export const common = {
     nobody: (name: string): string => `Nobody is called “${name}”`,
     quoteFrom: "Quote a message",
     insert: "Insert",
-    /** Below a text that is there again after the page was closed. */
-    kept: "Draft kept in this browser",
+    /** Below a text, blank or not, that would be there again after the page was closed. */
+    kept: "Drafts are kept in this browser",
   },
   /** Another plan, another term or other options for a running service. */
   change: {

@@ -12,7 +12,7 @@ set there now, and beside the others stands the list of all of them. What you ch
 you press **Publish**, unless you take **Save and publish**, and every version of the rules [can be
 restored](operating.md#changing-the-settings).
 
-**Settings → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail
+**Settings → First steps** is the short way. It lists the four steps without which no customer can come: the email
 address and the postal address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what
 it needs in front of the list, and leads to the next as soon as you save. Below them is what you may need later. Do not put off
 the [backups](operating.md#backups) among it for long. A step is done once there is what it is about, wherever you entered it, and
@@ -92,7 +92,7 @@ Begin with the test mode of the provider.
 ## 6. A server
 
 If a panel shall set up accounts, press **New server** in **Operations → Servers** and enter its **Panel**, **Host
-name**, user name and token. **Test connection** says how far wsctl comes, before anything is saved: whether the name has
+name**, username and token. **Test connection** says how far wsctl comes, before anything is saved: whether the name has
 an address, the port answers, the certificate is trusted and the panel lets wsctl in. If the server signed its
 certificate itself, compare the fingerprint with the one on the server, and trust it. Once wsctl gets in, the form asks
 for the rest, with the IP address already in it, and with the name servers if the panel is cPanel & WHM. A server that cannot
@@ -204,8 +204,8 @@ Servers**, open it and choose **Account check**. wsctl asks the server for all i
 difference between them and its services. It does so every night too, and the list of servers has how many it found.
 
 - An account that is **Only on the server** has the button **Import**. It becomes a service of the customer with the
-  same e-mail address, if they have shown that [it is theirs](security.md#whose-an-address-is), or else of a new
-  customer, or of one whom you choose. An account without an e-mail address stands for postmaster at its domain. Choose
+  same email address, if they have shown that [it is theirs](security.md#whose-an-address-is), or else of a new
+  customer, or of one whom you choose. An account without an email address stands for postmaster at its domain. Choose
   its product: one that is set up with its plan, or a new one with the name of the plan, which the store does not show.
   The service is paid until the day in its cycle on which the account was made, or until a day that you choose. Other
   accounts with the same plan can be taken over at once in the same way. Before you do it, the form says who becomes a
@@ -213,7 +213,7 @@ difference between them and its services. It does so every night too, and the li
 - A service that is **Only in wsctl** has no account on the server. Ending it asks nothing of the server.
 - Where both are there and say something else, choose which of them is right. **Update server** has the panel give the
   account the plan or the state that the service has. **Update wsctl** has the service say what the server says: its domain,
-  user name, IP address, plan or state, or an older day on which it began.
+  username, IP address, plan or state, or an older day on which it began.
 
 Tick what you want to settle, and all of it is done at once. The accounts of resellers stay out, as their customers are
 the resellers'. Taking an account over changes nothing on the server, and nothing is invoiced before the day that the form
@@ -238,7 +238,7 @@ API](api.md):
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
 2. Choose **Add service** on the page of the customer: the product, its options, its server and, once that is
-   chosen, user name and password as they are there, the price that was agreed, and the first day that is not paid for
+   chosen, username and password as they are there, the price that was agreed, and the first day that is not paid for
    in **Next due date**. What is none of your products gets a name of its own. Add-ons follow from the page of the
    service with **New add-on**.
 3. Choose **Add domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
@@ -247,7 +247,7 @@ API](api.md):
 There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.
 If the time before it has not been paid yet, choose **Invoice first payment now**, and the customer gets a mail with the
 invoice. From then on the service is like any other: wsctl invoices it before the next due date, and can suspend, change
-and delete the account that has this name on the server. So check the user name twice. It works for the panels that
+and delete the account that has this name on the server. So check the username twice. It works for the panels that
 [list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
 not](integrations.md#accounts-that-wsctl-did-not-make).
 
@@ -263,8 +263,8 @@ are in the address of the page, so a bookmark keeps them.
 
 Above the customers stand the views **Overdue**, **New**, which are those of the last 30 days,
 [**Duplicates**](billing.md#two-accounts-of-one-customer), **Inactive** and **Closed**.
-Their numbers follow what you search and filter. A search finds a customer by name, company, e-mail address, phone number or
-tax ID, and by the domains and services that they have. If nobody is found for an e-mail address, **New customer** begins
+Their numbers follow what you search and filter. A search finds a customer by name, company, email address, phone number or
+tax ID, and by the domains and services that they have. If nobody is found for an email address, **New customer** begins
 with it. If somebody signs in with that address already, the form shows their accounts, and the new customer is only saved once
 you tick **Link to this user**: they then have both accounts, and read what is meant for either. **Export** has the customers that the list shows, on all its pages.
 

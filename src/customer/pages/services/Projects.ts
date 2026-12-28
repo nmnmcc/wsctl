@@ -8,7 +8,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { ProgressOf } from "#components/Projects";
+import { ProgressLine } from "#components/Projects";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Empty } from "#components/Show";
@@ -100,8 +100,12 @@ export const Projects = Html.component({
                             name: shown.dueOn,
                             cell: (within, { dueOn }) => (dueOn === null ? null : Day(within, words, dueOn)),
                           },
-                          { name: own.progress, cell: (within, { progress }) => ProgressOf(within, words, progress) },
-                          { name: own.state, cell: (within, { status }) => ProjectBadge(within, words, status) },
+                          { name: own.progress, cell: (within, { progress }) => ProgressLine(within, words, progress) },
+                          {
+                            name: own.state,
+                            isBeside: true,
+                            cell: (within, { status }) => ProjectBadge(within, words, status),
+                          },
                           {
                             name: own.fee,
                             isNumber: true,

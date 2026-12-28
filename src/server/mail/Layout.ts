@@ -10,7 +10,7 @@
  */
 import { Array, Data, Option, pipe, Predicate, String } from "effect";
 
-import { type NamedLine, namedLine } from "#domain/MailText";
+import { buttonIn, type NamedLine, namedLine } from "#domain/MailText";
 import { beginningOf, lineOf } from "#domain/Markdown";
 import type { Draft } from "#domain/Message";
 import { accesses, pages } from "#domain/Templates";
@@ -43,10 +43,16 @@ export type Block = Data.TaggedEnum<{
   Words: { readonly text: string };
   Passage: Written;
   /** What a person has written, and the words above it that say who and when. */
-  Said: { readonly text: string; readonly by: string; readonly message: Written };
+  Said: {
+    readonly text: string;
+    readonly by: string;
+    readonly message: Written;
+    /** It is an entry of a list, as what was written earlier is, and not what the mail is about. */
+    readonly isListed: boolean;
+  };
   Code: { readonly text: string };
-  /** The page where the reader goes on. The text is its address. */
-  Action: { readonly text: string };
+  /** The page where the reader goes on. The text is its address, and a button of the operator has a name of its own. */
+  Action: { readonly text: string; readonly label: string | null };
   /** What something costs, line by line, and all of it. */
   Costs: { readonly text: string; readonly rows: ReadonlyArray<Row>; readonly total: Line | null };
   /** Values below each other, each beside its name. */
@@ -68,6 +74,9 @@ const lookOf = (name: string): Look => {
 
 const factIn = new RegExp(`${mark}[^${mark}]*${mark}`, "gu");
 
+/** Whether a fact is a message in a list, such as `earlier.0.message`. */
+const isListed = (name: string): boolean => /^\w+\.\d+\.message$/u.test(name);
+
 /** What a line shows that has nothing but a fact. */
 const aloneOf = (name: string, fact: Fact): Block => {
   const text = textOf(fact);
@@ -85,8 +94,8 @@ const aloneOf = (name: string, fact: Fact): Block => {
           })),
         });
   }
-  if (name === "message") return Block.Passage({ text, html: null });
-  if (name === "link") return Block.Action({ text });
+  if (name === "message" || isListed(name)) return Block.Passage({ text, html: null });
+  if (name === "link") return Block.Action({ text, label: null });
   return name === "code" ? Block.Code({ text }) : Block.Words({ text });
 };
 
@@ -114,6 +123,8 @@ const named = (facts: ByName, line: string, { name: label, value }: NamedLine): 
 const read =
   (facts: ByName) =>
   (line: string): Block => {
+    const own = buttonIn(line);
+    if (Option.isSome(own)) return Block.Action({ text: own.value.address, label: shownIn(facts, own.value.label) });
     const [before, name = "", after, ...rest] = partsIn(String.trim(line));
     const fact = facts[name];
     if (fact !== undefined && before === "" && after === "" && rest.length === 0) return aloneOf(name, fact);
@@ -159,7 +170,14 @@ const blocksOf =
     );
     const [by, message, ...others] = blocks;
     return by?._tag === "Words" && message?._tag === "Passage" && others.length === 0
-      ? [Block.Said({ by: by.text, message, text: `${by.text}\n${message.text}` })]
+      ? [
+          Block.Said({
+            by: by.text,
+            message,
+            text: `${by.text}\n${message.text}`,
+            isListed: Array.some(lines, (line) => isListed(partsIn(line)[1] ?? "")),
+          }),
+        ]
       : blocks;
   };
 

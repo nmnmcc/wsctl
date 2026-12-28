@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { keyOf } from "#domain/Connections";
@@ -110,7 +110,7 @@ export const Systems = Html.component({
                 cell: ({ answered }) =>
                   answered === null || answered.took === null ? null : format.duration(Duration.millis(answered.took)),
               },
-              { name: own.checkedAt, cell: ({ answered }) => answered && Moment(h, words, answered.at) },
+              { name: own.checkedAt, cell: ({ answered }) => answered && Recent(h, words, answered.at) },
             ],
           }),
         ),

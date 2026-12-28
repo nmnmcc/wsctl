@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import type { SiteClosedNotice } from "#domain/SiteClosings";
 
 import { foreign, Prose } from "./Prose.ts";
-import { Facts } from "./Show.ts";
+import { Breaking, Facts } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 export const SiteClosed = <M, Title extends View.Children<M>[number]>(
@@ -23,6 +23,6 @@ export const SiteClosed = <M, Title extends View.Children<M>[number]>(
         [closing.end, endsAt === null ? null : words.format.instant(endsAt)],
       ]),
     text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
-    email !== null && h.p(h.a.attr("href", `mailto:${email}`).children(email)),
+    email !== null && h.p(h.a.attr("href", `mailto:${email}`).children(Breaking(h, email))),
   );
 };
