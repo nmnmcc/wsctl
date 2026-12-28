@@ -15,6 +15,7 @@ import {
   cutOff,
   isInSight,
   listenTo,
+  narrow,
   obstacles,
   opened,
   settled,
@@ -81,7 +82,22 @@ layer(services, {
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
         "**/orders/*",
       );
-      yield* asked(() => page.getByText(/^Carried out once .* has arrived$/u).waitFor());
+      const awaited = page.getByText(/^Carried out once .* has arrived$/u);
+      yield* asked(() => awaited.waitFor());
+      // What they pay with goes from the page once they have, and how the order stands is far above it on a phone.
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => page.getByRole("button", { name: "Change payment method" }).click());
+      yield* asked(() =>
+        page
+          .locator("main section:focus")
+          .getByRole("button", { name: /^Pay \D*\d/u })
+          .click(),
+      );
+      yield* asked(() => page.locator("main h1:focus").waitFor());
+      yield* asked(() => awaited.waitFor());
+      assert.isTrue(
+        yield* asked(() => page.locator("main h1").evaluate((title) => title.getBoundingClientRect().top > 0)),
+      );
       const bill = page.locator("main .figures a[href*='/invoices/']");
       const invoice = String.slice(path.length)(
         yield* asked(() => bill.evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname)),
