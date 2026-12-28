@@ -48,6 +48,9 @@ const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
   isSigned: false,
 });
 
+/** The taxes that are told beside the prices of names, where a test plays what the registries answer. */
+const untaxed = { areIncluded: false, levels: [], country: null };
+
 const fieldOf = (page: Page, name: string) => page.locator(`main form [name="${name}"]`);
 
 layer(services, {
@@ -1057,6 +1060,7 @@ layer(services, {
             contentType: "application/x-ndjson",
             json: {
               currency: sold.currency,
+              taxes: untaxed,
               domains: Array.filter(domains, ({ name }) => String.includes(name)(route.request().postData() ?? "")),
               awaited: [],
             },
@@ -1116,7 +1120,7 @@ layer(services, {
         page.route("**/api/store/domains/answers?*", (route) =>
           route.fulfill({
             contentType: "application/x-ndjson",
-            json: { currency, domains: [found], awaited: [found.name] },
+            json: { currency, taxes: untaxed, domains: [found], awaited: [found.name] },
           }),
         ),
       );
@@ -1139,7 +1143,10 @@ layer(services, {
       // What the registries would say is put in here, and proposals under a length are never answered.
       yield* asked(() =>
         page.route("**/api/store/domains/answers?*", (route) =>
-          route.fulfill({ contentType: "application/x-ndjson", json: { currency, domains: [], awaited: [] } }),
+          route.fulfill({
+            contentType: "application/x-ndjson",
+            json: { currency, taxes: untaxed, domains: [], awaited: [] },
+          }),
         ),
       );
       yield* asked(() =>
@@ -1147,7 +1154,11 @@ layer(services, {
           String.includes("longest=")(route.request().url())
             ? undefined
             : route.fulfill({
-                json: { currency, domains: [{ name: long, state: "available", extension: null, premium: null }] },
+                json: {
+                  currency,
+                  taxes: untaxed,
+                  domains: [{ name: long, state: "available", extension: null, premium: null }],
+                },
               }),
         ),
       );
