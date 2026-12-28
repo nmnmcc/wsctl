@@ -23,6 +23,7 @@ import { changeName } from "#localization/Ordered";
 import { CustomerLink, InvoiceNumber, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
+import { optionsText } from "./Differences.ts";
 import { Recurring } from "./Recurring.ts";
 
 export interface Reads {
@@ -140,12 +141,14 @@ const itemsOf = (
             },
       recurring: service.recurring,
       // An add-on has the domain of its service.
-      about:
-        service.parentId !== null
+      about: [
+        ...(service.parentId !== null
           ? [texts.customers.products.addon]
           : service.domain === null
             ? []
-            : [format.host(service.domain), ...saidOf(service.domain)],
+            : [format.host(service.domain), ...saidOf(service.domain)]),
+        ...(Array.isReadonlyArrayNonEmpty(service.options) ? [optionsText(words, service)] : []),
+      ],
       state: { of: "service" as const, status: service.status },
       billed: service.billed,
     })),
@@ -348,10 +351,7 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
       ({ customer, ...order }) =>
         [
           order.id,
-          // Each order has a line, for which the group of its customer would be too long.
-          h.span
-            .class("row")
-            .children(OrderLink(h, visit, order), CustomerLink(h, words, visit, { ...customer, group: null })),
+          h.span.class("row").children(OrderLink(h, visit, order), CustomerLink(h, words, visit, customer)),
         ] as const,
     ),
     ...Array.map(same.customers, (customer) => [customer.id, CustomerLink(h, words, visit, customer)] as const),

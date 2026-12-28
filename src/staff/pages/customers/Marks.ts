@@ -6,24 +6,29 @@ import { Status } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
+import { daysUntil } from "#domain/CalendarDate";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-/** The state of the account, and what is owed. */
+import { GroupTag } from "../../Links.ts";
+
+/** The state of the account, what is owed, and what group they are in. */
 export const Marks = <M>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
-  { money, status }: Pick<typeof CustomerView.Type, "money" | "status">,
+  { group, money, status }: Pick<typeof CustomerView.Type, "group" | "money" | "status">,
 ) => {
-  const { marks } = texts.customers;
-  if (money === undefined) return CustomerBadge(h, words, status);
-  const { overdue, unpaid } = money;
-  const isLate = overdue.amount > 0;
-  return h.span.class("row").children(
-    CustomerBadge(h, words, status),
-    // If all of it is late, that is said once.
-    unpaid.amount > overdue.amount && Status(h, isLate ? "bad" : "warn", marks.owed(words.format.money(unpaid))),
-    isLate && Status(h, "bad", marks.overdue(words.format.money(overdue))),
-  );
+  const { format, today } = words;
+  const since = money?.overdueSince ?? null;
+  return h.span
+    .class("row")
+    .children(
+      CustomerBadge(h, words, status),
+      since !== null && Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(since, today)))),
+      money !== undefined &&
+        money.unpaid.amount > 0 &&
+        Status(h, since === null ? "warn" : "bad", texts.customers.marks.owed(format.money(money.unpaid))),
+      group !== null && GroupTag(h, group),
+    );
 };
 
 /** The address and the number, which write to the customer and call them. */

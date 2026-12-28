@@ -140,12 +140,21 @@ const toldTo = Effect.fnUntraced(function* (found: Consequences) {
   ];
 });
 
-/** What would come of something that is done to the accounts of some customers, with what the work itself says of that. */
-export const foretold = Effect.fn("Consequences.foretold")(function* <E, R>(
+/** Something that is only there while it is done, such as a document, and what would come of it. */
+export interface Witnessed<A> {
+  readonly seen: A;
+  readonly consequences: Consequences;
+}
+
+/**
+ * What would come of something that is done to the accounts of some customers, with what the work itself says of that, and
+ * with what it has seen meanwhile.
+ */
+export const witnessed = Effect.fn("Consequences.witnessed")(function* <A, E, R>(
   customers: ReadonlyArray<CustomerId>,
-  work: Effect.Effect<Consequences, E, R>,
+  work: Effect.Effect<Witnessed<A>, E, R>,
 ) {
-  const found = yield* Deferred.make<Consequences>();
+  const found = yield* Deferred.make<Witnessed<A>>();
   const ordered = yield* Ref.make<ReadonlyArray<Job>>([]);
   const jobs = yield* Jobs.make({
     ...(yield* Jobs.Jobs),
@@ -160,16 +169,14 @@ export const foretold = Effect.fn("Consequences.foretold")(function* <E, R>(
       const owed = yield* owedBy(customers);
       const paid = yield* paidBy(customers);
       const proposed = yield* proposedTo(customers);
-      const said = yield* work;
+      const { consequences: said, seen } = yield* work;
       const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customers));
       const money = [...(yield* reliefs(owed)), ...bills(owed, paid, yield* owedBy(customers))];
       const withdrawn = proposed - (yield* proposedTo(customers));
       yield* Database.use(({ hold }) => hold);
       const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
-      yield* Deferred.succeed(
-        found,
-        yield* toldTo([...said, ...money, ...counting("Proposals", withdrawn), ...counting("Mails", count), ...moved]),
-      );
+      const all = [...said, ...money, ...counting("Proposals", withdrawn), ...counting("Mails", count), ...moved];
+      yield* Deferred.succeed(found, { seen, consequences: yield* toldTo(all) });
       return yield* new Undone();
     }),
   ).pipe(
@@ -180,6 +187,16 @@ export const foretold = Effect.fn("Consequences.foretold")(function* <E, R>(
   );
   return yield* Deferred.await(found);
 });
+
+/** The same of work that has nothing to show but what it says. */
+export const foretold = <E, R>(customers: ReadonlyArray<CustomerId>, work: Effect.Effect<Consequences, E, R>) =>
+  Effect.map(
+    witnessed(
+      customers,
+      Effect.map(work, (consequences) => ({ seen: null, consequences })),
+    ),
+    Struct.get("consequences"),
+  );
 
 /** What would come of something that is done to the accounts of some customers. */
 export const foreseen = <A, E, R>(customers: ReadonlyArray<CustomerId>, work: Effect.Effect<A, E, R>) =>

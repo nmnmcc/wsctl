@@ -260,6 +260,7 @@ export const rule: Messages["rule"] = {
   module_unreachable: "Panel, registrar, payment provider, mail server, storage or other system not reachable",
   plugin_refused: "Rejected by a plugin; nothing changed",
   address_not_encrypted: "Address without https://",
+  address_known: "Email address belongs to an existing user",
   address_out_of_reach: "Address outside the internet, not in WSCTL_REACHABLE_NETWORKS",
   only_staff: "Only possible for staff",
   number_given: "Number not above the last one issued",

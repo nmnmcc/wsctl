@@ -81,7 +81,7 @@ export const FailedFigures = <M>(
   h: Html.H<M>,
   { texts, visit, words }: { readonly texts: StaffTexts; readonly visit: Reader; readonly words: Wording },
   { customer, order, serverId, serverName }: StaffServiceView,
-  { attempts, triedAt }: FailedSetup,
+  { attempts, nextAt, triedAt }: FailedSetup,
 ) => {
   const { titles } = texts;
   const own = texts.sales.service.failed;
@@ -96,6 +96,7 @@ export const FailedFigures = <M>(
     ],
     [own.attempts, attempts === 0 ? null : words.format.number(attempts)],
     [own.last, Moment(h, words, triedAt)],
+    [own.nextTry, nextAt === null ? null : Moment(h, words, nextAt)],
   ]);
 };
 
@@ -195,7 +196,12 @@ const isWelcomed = ({ failedSetup }: StaffServiceView) => failedSetup?.isWelcome
 /** Tries it once more, with what staff correct. */
 export const SetupAgain = Html.component({
   name: "SetupAgain",
-  props: Schema.Struct({ service: StaffServiceView, back: Schema.String }),
+  props: Schema.Struct({
+    service: StaffServiceView,
+    back: Schema.String,
+    /** Whether the page has a button that tries it again as it was, which is what mostly helps. */
+    isBeside: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -208,7 +214,7 @@ export const SetupAgain = Html.component({
       const { texts, visit, words } = h.reads;
       const { billing, sales, titles } = texts;
       const own = sales.service;
-      const { back, service } = h.props;
+      const { back, isBeside, service } = h.props;
       const { account, domain, id, panel, parent, serverId, username } = service;
       return Loaded(h, words, h.queries.places, ({ servers }) =>
         AgainForm(h, {
@@ -254,7 +260,7 @@ export const SetupAgain = Html.component({
               SetupStates(h, { props: { service } }),
               fields.checkbox({ ...isMailed, value: isMailed.value === true }, { label: billing.refunding.notify }),
               isMailed.value === true && Welcomed(h, { props: { id } }),
-              fields.finish(words.messages.common.retry, back),
+              isBeside ? fields.finish(own.create, back, "side") : fields.finish(words.messages.common.retry, back),
             );
           },
         }),
@@ -368,18 +374,18 @@ export const Attempts = Html.component({
         }),
       );
 
-    return h.div
-      .class("stack stack-l")
-      .children(
-        failedSetup !== null && Array.isReadonlyArrayNonEmpty(failedSetup.latest) && attempted(failedSetup),
-        visit.may("services.commands") &&
-          panel !== null &&
-          Part(
-            h,
-            { title: own.create },
-            SetupAgain(h, { props: { service, back: StaffRoute.Service.href({ params: { id } }) } }),
-          ),
-      );
+    return h.div.class("stack stack-l").children(
+      failedSetup !== null && Array.isReadonlyArrayNonEmpty(failedSetup.latest) && attempted(failedSetup),
+      visit.may("services.commands") &&
+        panel !== null &&
+        Part(
+          h,
+          { title: own.create },
+          SetupAgain(h, {
+            props: { service, back: StaffRoute.Service.href({ params: { id } }), isBeside: true },
+          }),
+        ),
+    );
   },
 });
 

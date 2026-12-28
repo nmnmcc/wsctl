@@ -6,8 +6,8 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Pager } from "#components/Pager";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { ReaderFilter, Readership } from "#domain/Campaigns";
@@ -115,9 +115,7 @@ export const CampaignReaders = Html.component({
                 },
               ],
             }),
-            Pager(h, words, before, nextOf(page), (more) =>
-              at({ kind, ...(search === undefined ? {} : { search }), ...more }),
-            ),
+            Pager(h, before, page, (more) => at({ kind, ...(search === undefined ? {} : { search }), ...more })),
           ),
         ),
       );

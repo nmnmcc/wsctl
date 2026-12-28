@@ -75,7 +75,7 @@ const intent = (changes: Readonly<Record<string, string>> = {}): string =>
       amount_received: "12345",
       currency: '"usd"',
       customer: "null",
-      metadata: `{"wsctl":"${invoiceId}","invoice":"2026-0042"}`,
+      metadata: `{"wsctl":"${invoiceId}","invoice":"2026-0042","turn":"0"}`,
       latest_charge: charged("usd", 388),
       payment_method: visa,
       payment_method_options: '{"card":{"request_three_d_secure":"automatic"}}',
@@ -214,6 +214,7 @@ layer(database())("Stripe", (it) => {
             "payment_intent_data[description]": "Invoice 2026-0042",
             "payment_intent_data[metadata][wsctl]": invoiceId,
             "payment_intent_data[metadata][invoice]": "2026-0042",
+            "payment_intent_data[metadata][turn]": "0",
           },
         ],
       ]);
@@ -706,7 +707,7 @@ layer(database())("Coming back from Stripe", (it) => {
 
 layer(database())("Charging a card that Stripe keeps", (it) => {
   const declined = { status: '"requires_payment_method"', amount_received: "0", latest_charge: "null" };
-  const automatic = { metadata: `{"wsctl":"${invoiceId}","charged":"kept"}` };
+  const automatic = { metadata: `{"wsctl":"${invoiceId}","turn":"0","charged":"kept"}` };
 
   it.effect("takes the amount without the customer", () =>
     Effect.gen(function* () {
@@ -732,12 +733,13 @@ layer(database())("Charging a card that Stripe keeps", (it) => {
             description: "Invoice 2026-0042",
             "metadata[wsctl]": invoiceId,
             "metadata[invoice]": "2026-0042",
+            "metadata[turn]": "0",
             "metadata[charged]": "kept",
           },
         ],
       ]);
       const [, request] = yield* received;
-      assert.strictEqual(request?.headers["idempotency-key"], `charge/${invoiceId}/12345`);
+      assert.strictEqual(request?.headers["idempotency-key"], `charge/${invoiceId}/0/12345`);
       assert.include(request?.body, "latest_charge.balance_transaction");
     }),
   );
@@ -763,6 +765,20 @@ layer(database())("Charging a card that Stripe keeps", (it) => {
         Array.map(yield* calls, ([command]) => command),
         ["GET /v1/payment_intents", "GET /v1/payment_intents/pi_1"],
       );
+    }),
+  );
+
+  it.effect("charges the same amount again once money has come for it or gone back", () =>
+    Effect.gen(function* () {
+      const { gateway, received } = yield* play(stripe, settings, {
+        "GET /v1/payment_intents": listOf(intent()),
+        "POST /v1/payment_intents": ok(intent({ id: '"pi_2"', metadata: `{"wsctl":"${invoiceId}","turn":"1"}` })),
+      });
+      assert.deepStrictEqual(yield* gateway.charge({ ...payable, turn: 1 }, token, "unscheduled"), [
+        { ...paid, reference: "pi_2" },
+      ]);
+      const [, request] = yield* received;
+      assert.strictEqual(request?.headers["idempotency-key"], `charge/${invoiceId}/1/12345`);
     }),
   );
 
@@ -968,6 +984,7 @@ layer(database())("The form of Stripe on the page", (it) => {
             description: "Invoice 2026-0042",
             "metadata[wsctl]": invoiceId,
             "metadata[invoice]": "2026-0042",
+            "metadata[turn]": "0",
             "automatic_payment_methods[enabled]": "true",
           },
         ],

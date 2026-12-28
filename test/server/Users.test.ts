@@ -353,7 +353,9 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const values = { ...opening, name: "Ada’s other firm", email: ada.email };
-      const id = yield* operation(Accounts.create(values));
+      // Whoever makes it has to know that, as Ada reads all that is meant for the new customer.
+      World.isWith(yield* Effect.flip(operation(Accounts.create(values))), { rule: "address_known" });
+      const id = yield* operation(Accounts.create({ ...values, isKnown: true }));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("Invitation"), 0);
       assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
@@ -373,7 +375,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const bills = Email.make("bills@example.org");
-      yield* operation(Accounts.create({ ...opening, name: "Firm", email: ada.email }));
+      yield* operation(Accounts.create({ ...opening, name: "Firm", email: ada.email, isKnown: true }));
       yield* World.onAccount(ada.id, Accounts.moveTo(bills));
       const grace = yield* World.addCustomer("Grace Hopper");
       const member = yield* addMember(grace.id, { email: charles });

@@ -292,6 +292,8 @@ export class Outside extends Context.Service<
     /** The questions that change nothing, by which wsctl finds out whether a connection works or a name is free. */
     readonly questions: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
+    /** When it is the turn of some jobs that are tried again, by the names that the queue has for them. */
+    readonly due: Ref.Ref<ReadonlyArray<{ readonly id: string; readonly at: DateTime.Utc }>>;
     /** Why jobs did not succeed, as the log has it. A test sees nothing else of one that would be tried again later. */
     readonly mishaps: Ref.Ref<ReadonlyArray<string>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
@@ -348,6 +350,7 @@ export class Outside extends Context.Service<
       questions: Ref.make<ReadonlyArray<string>>([]),
       knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
+      due: Ref.make<ReadonlyArray<{ readonly id: string; readonly at: DateTime.Utc }>>([]),
       mishaps: Ref.make<ReadonlyArray<string>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       told: Ref.make<ReadonlyArray<Told>>([]),
@@ -713,6 +716,9 @@ const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gate
   kept: null,
 });
 
+/** What the processor calls a charge. The same one, asked for again, is no other. */
+const chargeOf = ({ number, turn }: Gateway.Payable) => `charge-${number}${turn === 0 ? "" : `-${turn}`}`;
+
 /** What a processor says in a notification. */
 export const Reported = Schema.fromJsonString(
   Schema.Array(
@@ -750,8 +756,8 @@ const gateway = (outside: Outer): Gateway.Gateway => ({
         ? refused("Insufficient funds.")
         : Effect.succeed<ReadonlyArray<Gateway.Event>>([
             Redacted.value(token) === "bank"
-              ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
-              : paidAt(payable, `charge-${payable.number}`),
+              ? { _tag: "Pending", payableId: payable.payableId, reference: chargeOf(payable) }
+              : paidAt(payable, chargeOf(payable)),
           ]),
     ),
   refund: (payment, amount, key) =>
@@ -940,7 +946,7 @@ const asJob = Schema.decodeSync(JobStore.JobText);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It was made from such an object.
 const asIds = Schema.decodeSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Boolean)));
 
-const jobs = ({ waiting }: Outer) =>
+const jobs = ({ due, waiting }: Outer) =>
   makeJobs({
     offer: (job, options) =>
       Effect.flatMap(Occasion, (occasion) =>
@@ -951,8 +957,8 @@ const jobs = ({ waiting }: Outer) =>
               Array.append(all, { id: options?.id, occasion, job: asJob(asText(job)) }),
         ),
       ),
-    // Whatever waits is done when a test says so.
-    due: () => Effect.succeed([]),
+    // Whatever waits is done when a test says so, which can also say when that would be.
+    due: (ids) => Effect.map(Ref.get(due), (all) => Array.filter(all, ({ id }) => Array.contains(ids, id))),
     hurry: () => Effect.void,
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     drop: (keys) =>

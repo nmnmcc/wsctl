@@ -9,9 +9,10 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Empty, Pager, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Empty, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { BankEntryState, type BankEntryView } from "#domain/BankEntries";
@@ -170,7 +171,7 @@ export const BankEntries = Html.component({
                 { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
               ],
             }),
-            Pager(h, words, filter.before, nextOf(page), (more) =>
+            Pager(h, filter.before, page, (more) =>
               StaffRoute.BankEntries.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
             ),
           ),

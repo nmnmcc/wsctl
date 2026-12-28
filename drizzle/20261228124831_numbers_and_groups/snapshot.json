@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8bc0be0f-2ddd-4b77-a3ba-1ae9e00615a9",
+  "prevIds": [
+    "d6178fb4-1634-4cd7-b1b1-a486de8e0614",
+    "ba3b3956-b698-430f-ace3-6f81e1f46887"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "number"
+      ],
+      "writes": [
+        "s|col|public.customers.number",
+        "n|col|public.customers.number",
+        "e|col|public.customers.number"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "hue"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.hue",
+        "n|col|public.customer_groups.hue",
+        "e|col|public.customer_groups.hue"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customers",
+        "customers_searchable"
+      ],
+      "writes": [
+        "s|idx|public.customers_searchable",
+        "n|idx|public.customers_searchable",
+        "e|idx|public.customers_searchable",
+        "n|rel|public.customers_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "a9f3d3554999e62b"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|uq|public.customers.customers_number_key",
+        "n|uq|public.customers.customers_number_key",
+        "e|uq|public.customers.customers_number_key",
+        "n|con|public.customers.customers_number_key",
+        "n|rel|public.customers_number_key"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.number"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "byDefault",
+          "name": "customers_number_seq",
+          "increment": "1",
+          "startWith": "1001",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_number_key",
+        "nameExplicit": false,
+        "columns": [
+          "number"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"customer_groups\",\"hue\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"customers_searchable\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "folded(coalesce(\"name\", '') || ' ' || coalesce(\"reading\", '') || ' ' || coalesce(\"company\", '') || ' ' || coalesce(\"email\", '') || ' ' || coalesce(\"phone\", '') || ' ' || coalesce(\"tax_id\", '') || ' ' || coalesce(\"number\"::text, '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

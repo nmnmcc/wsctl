@@ -15,7 +15,6 @@ import type { CustomerId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { CustomerActions } from "./CustomerActions.ts";
 import { Marks, Ways } from "./Marks.ts";
@@ -72,7 +71,21 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
             title: h.h1(found.name),
             state: h.div
               .class("row")
-              .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
+              .children(
+                Marks(h, { texts, words }, found),
+                h.span
+                  .class("faint")
+                  .children(
+                    Array.join(
+                      [
+                        ...(found.company === "" ? [] : [found.company]),
+                        ...(found.address === null ? [] : [words.format.country(found.address.country)]),
+                        `${found.number}`,
+                      ],
+                      " · ",
+                    ),
+                  ),
+              ),
             about: Ways(h, words, found),
             actions: [
               CustomerActions(h, {

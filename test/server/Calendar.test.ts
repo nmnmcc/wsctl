@@ -278,7 +278,7 @@ layer(World.layer, { buildPerTest: true })("The calendar", (test) => {
         Array.filter((one: CalendarEntry) => one._tag === "Task" && one.task === "invoice"),
       );
       const [ahead] = yield* issuing;
-      const customer = { id, name: "Grace Hopper", group: null };
+      const customer = { id, name: "Grace Hopper" };
       World.isWith(ahead, { count: 1, subject: { _tag: "Customer", customer }, runId: null });
 
       yield* World.setDay("2026-01-11");

@@ -5,6 +5,7 @@ import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import { type Named, type Purchase, purchasesOf } from "#domain/Purchases";
 import type { DomainName, ServiceName } from "#domain/Reference";
 import type { Translated } from "#domain/Translated";
+import type { Standing } from "#domain/Vocabulary";
 
 import { itemName, serviceName } from "./Reference.ts";
 
@@ -88,3 +89,12 @@ export const purchaseOf =
 /** What some lines of a customer are about, after what is known already. What is no longer theirs is told as the line has it. */
 export const purchasesIn = (customerId: CustomerId, lines: ReadonlyArray<Line>, known: ReadonlyArray<Purchase> = []) =>
   purchasesOf([...known, ...Array.map(lines, purchaseOf(customerId))]);
+
+/** What an invoice is for. One that was cancelled has no other lines than those that were taken back. */
+export const purchasesBilled = (
+  customerId: CustomerId,
+  lines: ReadonlyArray<Line & { readonly standing: Standing }>,
+) => {
+  const billed = Array.filter(lines, ({ standing }) => standing === "billed");
+  return purchasesIn(customerId, Array.isReadonlyArrayNonEmpty(billed) ? billed : lines);
+};

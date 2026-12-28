@@ -584,6 +584,10 @@ layer(database())("Authorize.net", (it) => {
           },
         }),
       );
+      // The same amount again is no repeat once money has come for it or gone back.
+      yield* Effect.ignore(gateway.charge({ ...payable, turn: 1 }, card.token, "unscheduled"));
+      const again = Array.filter(yield* calls, ([command]) => command === asked("createTransaction"));
+      assert.include(written(again[3]), `"order":{"invoiceNumber":"2026-0042/2",`);
       const forged = yield* failureOf(gateway.charge(payable, Redacted.make("1/../2"), "renewal"));
       assert.strictEqual(forged.reason, "Refused");
     }),

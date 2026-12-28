@@ -4,8 +4,9 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Pager, Recent } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Pager } from "#components/Pager";
+import { Recent } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProviderPeopleFilter } from "#domain/Identities";
 import { IdentityProviderId } from "#domain/Ids";
@@ -66,7 +67,7 @@ export const SignInPeople = Html.component({
               },
             ],
           }),
-          Pager(h, words, before, nextOf(page), (more) =>
+          Pager(h, before, page, (more) =>
             StaffRoute.IdentityProvider.href({
               params: { id },
               search: { ...(within !== undefined && { do: within }), ...rest, ...more },

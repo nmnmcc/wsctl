@@ -106,7 +106,6 @@ export const places = {
       const found = yield* read.query.customers.findMany({
         where: { id: { in: Array.map(ids, (id) => CustomerId.make(id)) } },
         columns: { ...ofName.columns, company: true, email: true, status: true },
-        with: ofName.with,
       });
       // An erased account is nobody to find.
       return Array.flatMap(found, ({ company, email, status, ...customer }): Hits<Hit> =>

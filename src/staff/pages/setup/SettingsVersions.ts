@@ -12,9 +12,10 @@ import { Leave } from "#components/Leave";
 import { Lines } from "#components/Lines";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Panes } from "#components/Panes";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Empty, Moment, Pager } from "#components/Show";
+import { Day, Empty, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -321,11 +322,8 @@ export const SettingsVersions = Html.component({
                         ),
                         Pager(
                           h,
-                          words,
                           search.before,
-                          isLast
-                            ? undefined
-                            : Option.getOrUndefined(Option.map(Array.last(entries), ({ number }) => number)),
+                          { entries: Array.map(entries, ({ number }) => ({ id: number })), isLast },
                           (more) => StaffRoute.SettingsVersions.href({ search: more }),
                         ),
                       ),

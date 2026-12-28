@@ -1861,8 +1861,14 @@ a > :has(> .breaking) {
 }
 .pager {
   display: flex;
+  align-items: center;
   justify-content: end;
   gap: var(--gap-s);
+
+  /* Which entries are there stands below their names, apart from the ways to others. */
+  & > .number {
+    margin-inline-end: auto;
+  }
 }
 
 /* What happens on which day, each day in a column that is as wide as the time until the next one, if there is room. */

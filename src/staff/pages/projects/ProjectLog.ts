@@ -5,8 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
-import { Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Pager } from "#components/Pager";
 import { Words } from "#components/Words";
 import { activityText } from "#localization/ActivityText";
 
@@ -56,9 +55,7 @@ export const ProjectLog = Html.component({
                     what: activityText(words, activity),
                   })),
                 ),
-            Pager(h, words, search.before, nextOf(found), (more) =>
-              StaffRoute.ProjectLog.href({ params, search: more }),
-            ),
+            Pager(h, search.before, found, (more) => StaffRoute.ProjectLog.href({ params, search: more })),
           ),
         ),
       );

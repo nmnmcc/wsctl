@@ -1,66 +1,46 @@
 /** A domain: what state it is in, who it belongs to, and what can be done with it here and at its registrar. */
 import { Array, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { keptFacts, withGaps } from "#components/CustomFields";
-import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
-import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Breaking, Day, Facts, Moment, Notice, Recent } from "#components/Show";
+import { Breaking, Day, Facts, Notice, Recent } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
-import { type Wording, Words } from "#components/Words";
-import type { DomainExtraView, DomainNotice } from "#domain/Domains";
-import { DomainId } from "#domain/Ids";
+import { Words } from "#components/Words";
+import * as Amount from "#domain/Amount";
+import type { DomainNotice } from "#domain/Domains";
+import type { Money } from "#domain/Money";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { commands } from "../../Client.ts";
-import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
+import { History } from "../../History.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
+import { headOf, HostLines } from "./DomainFrame.ts";
 import { DomainLook } from "./DomainLook.ts";
+import { DomainRegistry, DomainSettings } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
-import { Registrar } from "./Registrar.ts";
 
-class RemoveDomain extends UiHttpApi.CommandService<RemoveDomain>()("staff/RemoveDomain", {
-  ...commands,
-  group: "staffDomains",
-  endpoint: "removeRecord",
-}) {}
-class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("staff/SetAutoRenew", {
-  ...commands,
-  group: "staffDomains",
-  endpoint: "setAutoRenew",
-}) {}
-
-const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId, isAutomatic: Schema.Boolean }), {
-  command: SetAutoRenew,
-  args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
-});
-
-const Deeds = More.make("DomainDeeds", DomainId, {
-  ...watching((id: DomainId) => ({ _tag: "Domain", id })),
-  remove: More.doing({
-    command: RemoveDomain,
-    args: (id: DomainId) => ({ params: { id } }),
-    backTo: () => StaffRoute.Domains.href(),
-  }),
-});
+/** What a renewal costs of something, if it goes on. */
+interface Cost {
+  readonly key: string;
+  readonly name: string;
+  readonly state: string;
+  readonly amount: Money | null;
+}
 
 type Mail = DomainNotice["mails"][number];
 /** Stands for the mails of a notice that is not sent yet. */
@@ -70,19 +50,6 @@ const unsent: Mail = { recipient: "", sentAt: null, error: null, returned: null 
 const proofsOf = ({ mails, ...notice }: DomainNotice) => {
   const proofs: ReadonlyArray<Mail> = Array.isReadonlyArrayEmpty(mails) ? [unsent] : mails;
   return Array.map(proofs, (mail) => ({ ...notice, mail }));
-};
-
-/** An extra with its price, and what becomes of it. */
-const ExtraLine = (
-  { format, messages }: Wording,
-  own: StaffTexts["sales"]["domain"],
-  { endsOn, extra, status, yearly }: DomainExtraView,
-): string => {
-  const { domainExtra, extraStatus } = messages.vocabulary;
-  return format.list([
-    own.extra(domainExtra[extra], format.money(yearly)),
-    endsOn === null ? extraStatus[status] : own.endsOn(format.day(endsOn)),
-  ]);
 };
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
@@ -97,7 +64,6 @@ export const Domain = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) },
-    watched: { query: ListWatched, args: () => ({}) },
   },
 })
   .make({
@@ -109,77 +75,30 @@ export const Domain = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, vocabulary } = messages;
-      const { frame, logs, sales, titles } = texts;
+      const { logs, sales, titles } = texts;
       const { domains, domain: own } = sales;
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { actions, customer, expiresOn, id, order, registrant, registrar } = domain;
+        const { actions, customer, expiresOn, id, order, recurring, registrant, registrar } = domain;
         const name = format.host(domain.name);
         const proofs = Array.flatMap(domain.notices, proofsOf);
 
-        const renewal = domain.autoRenew
-          ? RenewalButton(h, {
-              key: "off",
-              props: {
-                subject: { id, isAutomatic: false },
-                label: own.turnOff,
-                look: "text",
-                doubt: { question: own.turnOffQuestion(name), consequence: own.turnOffConsequence },
-              },
-            })
-          : RenewalButton(h, {
-              key: "on",
-              props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "text" },
-            });
-
-        const asking = (which: "done" | "handover" | "registry") =>
-          StaffRoute.Domain.href({ params: { id }, search: { form: which } });
         const isLive = isLiveDomain(domain.status);
-        const deeds = Deeds(h, {
-          props: {
-            subject: id,
-            shown: 2,
-            entries: [
-              domain.left !== null &&
-                visit.may("services.commands") && {
-                  label: own.recorded[domain.left],
-                  icon: "check",
-                  href: asking("done"),
-                },
-              visit.may("services.change") && {
-                label: common.edit,
-                icon: "edit",
-                href: StaffRoute.EditDomain.href({ params: { id } }),
-              },
-              visit.sees("WriteMail") && {
-                label: texts.customers.customer.write,
-                icon: "mail",
-                href: StaffRoute.WriteMail.href({ search: { domain: id } }),
-              },
-              visit.sees("Whois") && {
-                label: sales.whois.record,
-                icon: "search",
-                href: StaffRoute.Whois.href({ search: { name: domain.name } }),
-              },
-              watchEntryOf(texts, h.queries.watched, id),
-              isLive &&
-                visit.may("services.passwords") && {
-                  label: sales.handover.link,
-                  icon: "team",
-                  href: asking("handover"),
-                },
-              !isLive &&
-                domain.status !== "pending" && {
-                  name: "remove",
-                  label: sales.record.remove,
-                  icon: "delete",
-                  isBad: true,
-                  doubt: { question: sales.record.question(name), consequence: sales.record.consequence },
-                },
-            ],
-          },
-        });
+        /** The domain and what it has beside its name, for the time that a renewal pays for. */
+        const costs: Array.NonEmptyReadonlyArray<Cost> = [
+          { key: "domain", name: titles.Domain, state: vocabulary.domainStatus[domain.status], amount: recurring },
+          ...Array.map(domain.extras, ({ endsOn, extra, status, yearly }) => ({
+            key: extra,
+            name: vocabulary.domainExtra[extra],
+            state: endsOn === null ? vocabulary.extraStatus[status] : own.endsOn(format.day(endsOn)),
+            amount:
+              endsOn === null && status === "active"
+                ? { ...yearly, amount: Amount.times(yearly.amount, domain.years) }
+                : null,
+          })),
+        ];
+        const { notices, ...head } = headOf(h, domain, null);
 
         return Page(h, {
           props: { title: name },
@@ -190,12 +109,13 @@ export const Domain = Html.component({
                 {
                   title: page.title(h.h1),
                   state: DomainBadge(h, words, domain.status),
-                  actions: [deeds],
-                  notices: [Sticking(h, customer.id), registrar === null && Notice(h, "info", own.noRegistrar)],
+                  ...head,
+                  notices: [...notices, registrar === null && Notice(h, "info", own.noRegistrar)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
-                    [sales.price, sales.priceFor(format.money(domain.recurring), format.count(domain.years))],
+                    [own.autoRenew, domain.autoRenew ? own.isOn : own.isOff],
+                    [sales.price, sales.priceFor(format.money(recurring), format.count(domain.years))],
                     [
                       sales.priceChange.next,
                       domain.planned === null
@@ -210,26 +130,7 @@ export const Domain = Html.component({
                     [domains.expiresOn, expiresOn],
                   ]),
                   aside: [
-                    h.section.class("stack").children(
-                      h.h2(own.renewal),
-                      Facts(h, [
-                        [
-                          own.autoRenew,
-                          h.div.class("row").children(h.span(domain.autoRenew ? own.isOn : own.isOff), renewal),
-                        ],
-                        [sales.first, format.money(domain.first)],
-                        [
-                          own.extras,
-                          Array.isReadonlyArrayEmpty(domain.extras)
-                            ? null
-                            : h.div(
-                                ...Array.map(domain.extras, (extra) =>
-                                  h.div.key(extra.extra).children(ExtraLine(words, own, extra)),
-                                ),
-                              ),
-                        ],
-                      ]),
-                    ),
+                    DomainSettings(h, { props: domain }),
                     h.section.class("stack").children(
                       h.h2(own.registrant),
                       PartyLines(h, words, {
@@ -250,45 +151,31 @@ export const Domain = Html.component({
                         ],
                       ]),
                     ),
-                    order !== null &&
-                      Part(
-                        h,
-                        { title: frame.related },
-                        Facts(h, [
-                          [titles.Order, OrderLink(h, visit, order)],
-                          [sales.order.kind, vocabulary.domainKind[domain.kind]],
-                        ]),
-                      ),
+                    Part(
+                      h,
+                      { title: vocabulary.domainKind[domain.kind] },
+                      Facts(h, [
+                        [sales.orderedOn, Day(h, words, domain.registeredOn)],
+                        [sales.first, format.money(domain.first)],
+                        [titles.Order, order === null ? null : OrderLink(h, visit, order)],
+                        [
+                          messages.registry.nameLanguage,
+                          domain.language === null ? null : format.language(domain.language),
+                        ],
+                      ]),
+                    ),
                     domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                     CustomerBeside(h, { props: { customer } }),
                     NotesAbout(h, { props: { about: { _tag: "Domain", id: domain.id } } }),
+                    History(h, { props: { kind: "Domain", id } }),
                   ],
                 },
-                (Array.isReadonlyArrayNonEmpty(domain.nameservers) ||
-                  domain.language !== null ||
-                  domain.syncedAt !== null) &&
-                  Part(
-                    h,
-                    { title: own.registry.title },
-                    Facts(h, [
-                      [
-                        own.nameservers,
-                        Array.isReadonlyArrayEmpty(domain.nameservers)
-                          ? null
-                          : h.div(
-                              ...Array.map(domain.nameservers, (host) => h.div.key(host).children(Breaking(h, host))),
-                            ),
-                      ],
-                      [
-                        messages.registry.nameLanguage,
-                        domain.language === null ? null : format.language(domain.language),
-                      ],
-                      [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
-                    ]),
-                  ),
-                Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
-                Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
-                isLiveDomain(domain.status) && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
+                Array.contains(actions, "sync")
+                  ? DomainRegistry(h, { props: domain })
+                  : // Without a registrar that tells them, there is only what staff have noted.
+                    Array.isReadonlyArrayNonEmpty(domain.nameservers) &&
+                      Part(h, { title: own.nameservers }, HostLines(h, domain.nameservers)),
+                isLive && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
                 Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
                   h.section
                     .class("stack")
@@ -297,10 +184,46 @@ export const Domain = Html.component({
                         .class("row-apart")
                         .children(
                           h.h2(messages.registry.asked.title),
-                          visit.may("services.commands") && h.a.attr("href", asking("registry")).children(common.edit),
+                          visit.may("services.commands") &&
+                            h.a
+                              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "registry" } }))
+                              .children(common.edit),
                         ),
                       Facts(h, withGaps(words, keptFacts(words, domain.registryFields))),
                     ),
+                Part(
+                  h,
+                  { title: own.costs.title },
+                  Table(h, words, {
+                    rows: costs,
+                    key: ({ key }) => key,
+                    columns: [
+                      { name: sales.order.item, cell: ({ name: what }) => what },
+                      { name: own.costs.term, cell: () => sales.order.years(format.count(domain.years)) },
+                      { name: sales.state, cell: ({ state }) => state },
+                      {
+                        name: own.renewal,
+                        isNumber: true,
+                        cell: ({ amount }) => amount && format.money(amount),
+                      },
+                    ],
+                    sums:
+                      costs.length === 1
+                        ? []
+                        : [
+                            {
+                              label: messages.document.total,
+                              value: format.money({
+                                ...recurring,
+                                amount: Amount.sumAll(
+                                  Array.flatMap(costs, ({ amount }) => (amount === null ? [] : [amount.amount])),
+                                ),
+                              }),
+                              isTotal: false,
+                            },
+                          ],
+                  }),
+                ),
                 Array.isReadonlyArrayNonEmpty(proofs) &&
                   h.section.class("stack").children(
                     h.h2(own.notices.title),
@@ -323,7 +246,7 @@ export const Domain = Html.component({
                   ),
               ),
               DomainForms(h, {
-                props: { domain, form: form ?? null },
+                props: { domain, form: form ?? null, back: StaffRoute.Domain.href({ params: { id } }) },
                 onEmit: { Finished: () => Message.Finished() },
               }),
             ),
@@ -331,6 +254,4 @@ export const Domain = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([ListWatched.layer, WatchRecord.layer, GetDomain.layer, SetAutoRenew.layer, RemoveDomain.layer]),
-  );
+  .pipe(Component.provide(GetDomain.layer));

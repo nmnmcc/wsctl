@@ -10,9 +10,10 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status, Day, Pager } from "#components/Show";
+import { Status, Day } from "#components/Show";
 import { Words } from "#components/Words";
 import type { CustomerId } from "#domain/Ids";
 import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
@@ -312,7 +313,7 @@ export const Invoices = Html.component({
                       ],
                     }),
                   ),
-                  Pager(h, words, before, next ?? undefined, (more) =>
+                  Pager(h, before, { entries, next }, (more) =>
                     StaffRoute.Invoices.href({ search: { ...filter, ...more } }),
                   ),
                 ),

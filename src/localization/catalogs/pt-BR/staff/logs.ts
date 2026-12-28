@@ -29,6 +29,7 @@ const onMarks: Readonly<Record<TaskMark, string>> = {
 
 export const logs: StaffTexts["logs"] = {
   when: "Quando",
+  mailTo: (address) => `E-mail para ${address}`,
   entry: "Registro",
   kind: "Tipo",
   by: "Feito por",

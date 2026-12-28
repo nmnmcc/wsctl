@@ -264,6 +264,7 @@ export const rule: Messages["rule"] = {
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
   address_not_encrypted: "Adresse sans https://",
+  address_known: "Adresse e-mail d’un utilisateur existant",
   address_out_of_reach: "Adresse hors d’Internet, absente de WSCTL_REACHABLE_NETWORKS",
   only_staff: "Réservé à l’équipe",
   number_given: "Numéro non supérieur au dernier attribué",

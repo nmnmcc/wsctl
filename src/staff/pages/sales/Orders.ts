@@ -1,31 +1,25 @@
 /** What customers have ordered. Those that wait are a queue, with the order that comes next beside it. */
-import { Array, Number, Option, Schema, Stream, Struct } from "effect";
+import { Array, Equal, Number, Option, Schema, Stream, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText, ofView } from "#components/Filter";
 import { Front } from "#components/Front";
 import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { beside, opening, Panes } from "#components/Panes";
+import { Pager } from "#components/Pager";
+import { beside, opening, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Empty, Pager, Recent, Stated } from "#components/Show";
+import { Empty, Recent, Stated } from "#components/Show";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
-import {
-  OrderSequence,
-  OrderState,
-  paymentOf,
-  PaymentState,
-  type StaffOrderEntry,
-  type StaffOrderFilter,
-} from "#domain/Orders";
+import { OrderSequence, OrderState, paymentOf, PaymentState, StaffOrderEntry } from "#domain/Orders";
 import type { Purchase, Purchases } from "#domain/Purchases";
 import { addressIn } from "#domain/Site";
 import { contentsName } from "#localization/Ordered";
@@ -39,6 +33,7 @@ import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
+import { ordersAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
 import { OrdersActions } from "./ManyOrders.ts";
@@ -59,14 +54,6 @@ class CountOrders extends UiHttpApi.QueryService<CountOrders>()("staff/CountOrde
   refetchInterval,
 }) {}
 
-/** Of those that wait, whoever has waited longest comes first, unless someone asks for another order. */
-const filterOf = (search: Extract<StaffRoute, { readonly _tag: "Orders" }>["search"]): StaffOrderFilter => {
-  const filter = Struct.omit(search, ["edit", "form", "open", "saving"]);
-  return filter.status === "pending" && filter.order === undefined
-    ? { ...filter, order: { by: "placed", isDescending: false } }
-    : filter;
-};
-
 const isNamed = (purchase: Purchase) =>
   purchase._tag === "Domain" || (purchase._tag === "Service" && purchase.domain !== null);
 
@@ -82,55 +69,78 @@ const hostsIn = (words: Wording, { count, first }: Purchases) => {
 
 const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
+  /** The address asks for another order, or for another list. */
+  Asked: { isOfList: Schema.Boolean },
   /** The queue begins with this order. */
   Reached: { id: OrderId },
 });
 
+const standing = (
+  found: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<StaffOrderEntry> }, unknown>,
+  open: string | undefined,
+) => Option.getOrNull(Option.flatMap(AsyncResult.value(found), ({ entries }) => standingOf(entries, open)));
+
 export const Orders = Html.component({
   name: "Orders",
   props: Schema.Struct({ route: StaffRoute.subset(["Orders"]) }),
-  /** Whether an order has room beside the list, which nobody knows before scripts run. */
-  model: Schema.Struct({ isWide: Schema.Boolean }),
+  model: Schema.Struct({
+    /** Whether an order has room beside the list, which nobody knows before scripts run. */
+    isWide: Schema.Boolean,
+    /** The order that is open beside the list, as it stood there when it was opened. */
+    stood: Schema.NullOr(Schema.Struct({ entry: StaffOrderEntry, place: Schema.Int })),
+  }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: filterOf(route.search) }) },
+    orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: ordersAsked(route.search) }) },
     labels: { query: ListLabels, args: () => ({}) },
     counts: {
       query: CountOrders,
       args: ({ props: { route } }) => ({
-        query: Struct.omit(filterOf(route.search), ["before", "order", "status"]),
+        query: Struct.omit(ordersAsked(route.search), ["before", "order", "status"]),
       }),
     },
   },
 })
   .make({
-    init: () => ({ isWide: false }),
+    init: () => ({ isWide: false, stood: null }),
+    onPropsChange: ({ route }, { route: earlier }) => {
+      const isOfList = Equal.equals(ordersAsked(route.search), ordersAsked(earlier.search));
+      return isOfList && route.search.open === earlier.search.open ? undefined : Message.Asked({ isOfList });
+    },
     update: {
-      Measured: (_, { isWide }) => ({ isWide }),
+      Measured: ($, { isWide }) => ({
+        isWide,
+        stood: $.model.stood ?? standing($.queries.orders, $.props.route.search.open),
+      }),
+      Asked: ($, { isOfList }) =>
+        $.evolve({ stood: () => (isOfList ? standing($.queries.orders, $.props.route.search.open) : null) }),
       Reached: ($, { id }) => $.run(opening(id)),
     },
     subscriptions: ({ model: { isWide }, props: { route }, queries: { orders } }) => {
-      const { open, status } = route.search;
+      const { open } = route.search;
       const first = Option.flatMap(AsyncResult.value(orders), ({ entries }) => Array.head(entries));
       return [
         HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
         // The address keeps it from now on, so that it stays when a colleague is done with it first.
         isWide &&
-          status === "pending" &&
+          ordersAsked(route.search).status === "pending" &&
           open === undefined &&
           Option.isSome(first) &&
           Subscription.make("first", first.value.id, (id) => Stream.succeed(Message.Reached({ id }))),
       ];
     },
-    view: (h) => {
+    view: (h, { stood }) => {
       const { texts, visit, words } = h.reads;
       const { common, document } = words.messages;
       const { sales: own, titles } = texts;
       const { search } = h.props.route;
-      const filter = filterOf(search);
-      const isQueue = search.status === "pending";
-      const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["before", "order", "status"])));
+      const { before, ...filter } = ordersAsked(search);
+      /** The list as it is, for whoever comes back to it. Without a word of its state, it would be those that wait. */
+      const whole = { ...filter, status: filter.status ?? ("any" as const) };
+      const list = { ...whole, ...(before === undefined ? {} : { before }) };
+      const isQueue = filter.status === "pending";
+      const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["order", "status"])));
 
       const sorting = OrderSequence.sorting(filter);
       const labels = Option.getOrElse(AsyncResult.value(h.queries.labels), Array.empty);
@@ -139,14 +149,32 @@ export const Orders = Html.component({
       const hasLabels = Array.isReadonlyArrayNonEmpty(labels);
       const mayLabel = visit.may("settings.change");
       const isLabelling = search.form === "labels" && mayLabel && AsyncResult.isSuccess(h.queries.labels);
-      const parts = [
+      const choice = { label: own.state, name: "status" };
+      const each = Array.map(OrderState.literals, (value) => ({ value, label: states[value] }));
+      // The list has those that wait unless it is asked for more, so that going back to them clears the choice.
+      const usual = ordersAsked(Struct.omit(search, ["status"])).status;
+      /** The states that have a view of their own. */
+      const shelves = {
+        pending: states.pending,
+        failed: states.failed,
+        unpaid: states.unpaid,
+        cancelled: states.cancelled,
+      };
+      // The view that is shown asks for the state already.
+      const isOfTab =
+        filter.status === undefined || Array.some(Struct.keys(shelves), (state) => state === filter.status);
+      const byState =
+        usual === undefined
+          ? FilterChoice({ ...choice, value: filter.status, options: each })
+          : FilterChoice({
+              ...choice,
+              none: states[usual],
+              value: filter.status === usual ? undefined : (filter.status ?? "any"),
+              options: [{ value: "any", label: common.all }, ...Array.filter(each, ({ value }) => value !== usual)],
+            });
+      const partsWith = (ofState: ReturnType<typeof FilterChoice>) => [
         FilterText({ label: own.orders.search, name: "search", value: search.search }),
-        FilterChoice({
-          label: own.state,
-          name: "status",
-          value: search.status,
-          options: Array.map(OrderState.literals, (value) => ({ value, label: states[value] })),
-        }),
+        ofState,
         FilterChoice({
           label: own.orders.payment,
           name: "payment",
@@ -172,7 +200,7 @@ export const Orders = Html.component({
       const filters = Loaded(h, words, h.queries.labels, () =>
         Filter(
           h,
-          ...parts,
+          ...partsWith(ofView(isOfTab, byState)),
           FilterOrder(sorting, { customer: titles.Customer, placed: own.orderedOn, total: document.total }),
         ),
       );
@@ -207,6 +235,20 @@ export const Orders = Html.component({
         cell: (row, order) => LabelTag(row, order.label),
       };
 
+      const [ofAll, ...ofStates] = stateViews(words, {
+        names: shelves,
+        counts: Option.getOrElse(counts, () => ({})),
+        all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+        now: filter.status,
+        href: (status) =>
+          StaffRoute.Orders.href({
+            search: {
+              ...Struct.omit(search, ["before", "edit", "form", "open", "saving"]),
+              status: status ?? ("any" as const),
+            },
+          }),
+      });
+
       const adding = {
         label: titles.NewOrder,
         href:
@@ -218,7 +260,7 @@ export const Orders = Html.component({
       const isBare =
         isQueue &&
         search.open === undefined &&
-        search.before === undefined &&
+        before === undefined &&
         Option.exists(AsyncResult.value(h.queries.orders), ({ entries }) => Array.isReadonlyArrayEmpty(entries));
 
       const shared = {
@@ -242,10 +284,7 @@ export const Orders = Html.component({
                     label: texts.reports.exports.export,
                     icon: "download",
                     look: "side",
-                    href: addressIn(
-                      visit.site,
-                      addresses.staffOrders.file({ query: Struct.omit(filter, ["before", "order"]) }),
-                    ),
+                    href: addressIn(visit.site, addresses.staffOrders.file({ query: Struct.omit(filter, ["order"]) })),
                   }).attrs({ rel: "external", download: "" }),
                 !isQueue &&
                   mayLabel &&
@@ -273,27 +312,11 @@ export const Orders = Html.component({
             SavedViews(h, {
               props: {
                 label: own.state,
-                tabs: stateViews(words, {
-                  names: {
-                    pending: states.pending,
-                    failed: states.failed,
-                    unpaid: states.unpaid,
-                    cancelled: states.cancelled,
-                  },
-                  counts: Option.getOrElse(counts, () => ({})),
-                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
-                  now: search.status,
-                  href: (status) =>
-                    StaffRoute.Orders.href({
-                      search: {
-                        ...Struct.omit(search, ["before", "edit", "form", "open", "saving", "status"]),
-                        ...(status && { status }),
-                      },
-                    }),
-                }),
+                // What waits comes first, as that is what the list has by itself.
+                tabs: Array.append(ofStates, ofAll),
                 list: "Orders",
-                asked: { _tag: "Orders", filter: Struct.omit(filter, ["before"]) },
-                parts,
+                asked: { _tag: "Orders", filter },
+                parts: partsWith(FilterChoice({ ...choice, value: filter.status, options: each })),
                 saving: search.saving,
               },
             }),
@@ -306,14 +329,14 @@ export const Orders = Html.component({
                     OrdersActions(h, { props: { route: h.props.route, chosen, labels } }),
                 ],
               };
-              const pager = Pager(h, words, search.before, next ?? undefined, (more) =>
-                StaffRoute.Orders.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+              const pager = Pager(h, before, { entries, next }, (more) =>
+                StaffRoute.Orders.href({ search: { ...whole, ...more } }),
               );
               const selection = Selection(h, {
                 props: {
                   customerId: search.customerId,
                   by: [search.network === undefined ? undefined : "network"],
-                  whole: StaffRoute.Orders.href({ search: Struct.omit(filter, ["before", "customerId", "network"]) }),
+                  whole: StaffRoute.Orders.href({ search: Struct.omit(whole, ["customerId", "network"]) }),
                 },
               });
               if (!isQueue) {
@@ -332,6 +355,8 @@ export const Orders = Html.component({
                         {
                           name: titles.Customer,
                           by: "customer",
+                          // Most names stay whole, as who has ordered for them may stand below.
+                          room: 7,
                           cell: (row, { customer, placedBy }) =>
                             row.div.children(
                               CustomerLink(row, words, visit, customer),
@@ -373,12 +398,14 @@ export const Orders = Html.component({
                 );
               }
               const open = search.open ?? Option.getOrNull(Option.map(Array.head(entries), Struct.get("id")));
-              const place = Array.findFirstIndex(entries, ({ id }) => id === open);
-              const idAt = (index: number) => Option.getOrNull(Option.map(Array.get(entries, index), Struct.get("id")));
+              // One that is dealt with stays where it stood, and the way on goes from there.
+              const shown = withStanding(entries, open ?? undefined, stood);
+              const place = Array.findFirstIndex(shown, ({ id }) => id === open);
+              const idAt = (index: number) => Option.getOrNull(Option.map(Array.get(shown, index), Struct.get("id")));
               return Panes(h, {
                 open,
                 isOffered: search.open === undefined,
-                back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: filter }) },
+                back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: list }) },
                 list: (isWide) =>
                   h.div.class("stack").children(
                     filters,
@@ -389,8 +416,8 @@ export const Orders = Html.component({
                       several,
                       List(h, words, {
                         ...shared,
-                        rows: entries,
-                        href: ({ id }) => StaffRoute.Orders.href({ search: { ...filter, open: id } }),
+                        rows: shown,
+                        href: ({ id }) => StaffRoute.Orders.href({ search: { ...list, open: id } }),
                         open: isWide ? open : undefined,
                         title: ({ number }) => own.order.title(number),
                         about: (row, order) => {
@@ -427,8 +454,8 @@ export const Orders = Html.component({
                     id: open,
                     ...(isOrderForm(search.form) ? { form: search.form } : {}),
                     queue: {
-                      search: filter,
-                      // One that is gone from the queue is followed by the first of those that still wait.
+                      search: { ...filter, ...(before === undefined ? {} : { before }) },
+                      // One that was gone before it was opened here is followed by the first of those that still wait.
                       previous: Option.match(place, { onNone: () => null, onSome: (index) => idAt(index - 1) }),
                       next: idAt(Option.match(place, { onNone: () => 0, onSome: Number.increment })),
                     },

@@ -5,8 +5,9 @@ import { Html } from "effect/ui/html";
 
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
+import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
-import { Day, Pager, Status } from "#components/Show";
+import { Day, Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
 import { type Debtor, DebtorOrder } from "#domain/Debtors";
@@ -20,7 +21,7 @@ import { Texts } from "../../Texts.ts";
 import { InvoiceState, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
-export class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
+class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
   ...queries,
   group: "staffBilling",
   endpoint: "debtors",
@@ -142,7 +143,7 @@ export const Debtors = Html.component({
               ],
             }),
           ),
-          Pager(h, words, orderIn(route.search).before, next ?? undefined, (more) =>
+          Pager(h, orderIn(route.search).before, { entries, next }, (more) =>
             StaffRoute.Invoices.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
           ),
         );

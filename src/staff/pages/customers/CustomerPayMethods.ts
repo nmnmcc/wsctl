@@ -24,7 +24,7 @@ import { Visit } from "../../Visit.ts";
 import { AddMethod, GetMethodLink } from "./AddMethod.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 
-class ListPayMethods extends UiHttpApi.QueryService<ListPayMethods>()("staff/ListPayMethods", {
+export class ListPayMethods extends UiHttpApi.QueryService<ListPayMethods>()("staff/ListPayMethods", {
   ...queries,
   group: "staffBilling",
   endpoint: "payMethods",

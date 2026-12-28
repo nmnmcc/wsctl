@@ -14,7 +14,6 @@ export const billing: StaffTexts["billing"] = {
     add: "Ajouter une ligne",
     taxable: "Taxable",
     cost: (amount: string) => `Montant : ${amount}`,
-    sum: (amount: string) => `Somme : ${amount}`,
   },
   invoices: {
     search: "Numéro, client ou montant",
@@ -73,10 +72,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "Brouillon de facture",
     issue: "Émettre et envoyer",
     issueQuietly: "Émettre sans e-mail",
-    fromCredit: (amount: string) => `Payer ${amount} avec le crédit`,
-    charge: (method: string) => `Débiter ${method}`,
-    chargeQuestion: (amount: string, method: string) => `Débiter ${amount} sur ${method}`,
-    chargeConsequence: "Prélèvement immédiat",
     waiting: "En attente du prestataire de paiement",
     enter: "Enregistrer un paiement",
     otherWay: "Autre",
@@ -121,7 +116,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "Regrouper avec d’autres",
     gather: "Un seul paiement avec d’autres",
     groups: { correct: "Corriger", collect: "Encaisser", combine: "Regrouper et diviser" },
-    moreWays: "Autres moyens de paiement",
   },
   corrections: {
     search: "Numéro, client ou motif",
@@ -130,6 +124,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "Émettre une note de débit",
     reason: "Motif",
     notify: "Envoyer au client",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "Échéance de toute la facture",
+    reminders: "Rappels et relances",
+    anew: "Recommencent",
     takenBack: "Repris",
     empty: "Aucun avoir ni note de débit",
     by: "Émis par",
@@ -145,6 +143,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "Une facture les remplace, avec la première échéance et les sommes versées",
     submit: "Regrouper",
     tooFew: "Moins de deux factures impayées",
+  },
+  collecting: {
+    title: "Encaisser",
+    submit: (amount: string) => `Encaisser ${amount}`,
+    send: "Envoyer le lien",
   },
   gathering: {
     announce: "Envoyer le lien au client par e-mail",
@@ -342,7 +345,6 @@ export const billing: StaffTexts["billing"] = {
   quotes: {
     search: "Numéro ou objet",
     recipient: "Pour",
-    sum: "Avant taxes",
     expired: "Expiré",
   },
   quote: {
@@ -380,6 +382,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "Attend une réponse",
     answer: "Réponse",
     version: "Version",
+    contact: "Rédigé par",
   },
   affiliates: {
     search: "Nom ou code",

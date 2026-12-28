@@ -73,6 +73,8 @@ export const QueueEntry = Schema.Struct({
   /** Who looks after it, if somebody does. */
   assignee: Schema.NullOr(Colleague),
   due: Schema.NullOr(Due),
+  /** The day until which it has to be done as staff have said, if they have. */
+  planned: Schema.NullOr(CalendarDate),
   /** Since when it waits. */
   since: Schema.DateTimeUtc,
 });

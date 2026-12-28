@@ -122,7 +122,7 @@ export const FromCredit = Schema.Struct({ id: CreditEntryId, day: CalendarDate, 
 export type FromCredit = typeof FromCredit.Type;
 
 /** An attempt to pay that failed. What the provider said about it is for staff. */
-const FailedPayment = Schema.Struct({
+export const FailedPayment = Schema.Struct({
   id: ActivityId,
   at: Schema.DateTimeUtc,
   gateway: Schema.String,
@@ -262,6 +262,8 @@ export type InvoiceWay = typeof InvoiceWay.Type;
 export const StaffInvoiceEntry = Schema.Struct({
   ...InvoiceEntry.fields,
   customer: CustomerName,
+  /** What it is for. */
+  about: Purchases,
   /** Nothing unless it is unpaid, and if its customer pays as they like. */
   way: Schema.NullOr(InvoiceWay),
   /** What is done about it next if nobody pays it. */
@@ -395,7 +397,7 @@ const narrowing = {
   /** Part of a number, what a customer is called, or an amount. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
-  /** With a line for this service. */
+  /** With a line for this service, for a change of it, or for what it has used. */
   serviceId: Schema.optionalKey(ServiceId),
   /** A status, or a part of the unpaid ones: those that are late, and those that are left alone. */
   status: Schema.optionalKey(Schema.Literals([...InvoiceStatus.literals, "overdue", "held"])),

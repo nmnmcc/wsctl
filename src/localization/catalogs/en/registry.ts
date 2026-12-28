@@ -119,7 +119,6 @@ export const registry = {
     saved: "Forwarding saved",
   },
   hosts: {
-    list: "Servers",
     none: "None",
     name: "Name",
     addresses: "Addresses",

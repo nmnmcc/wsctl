@@ -1,7 +1,7 @@
 /** What waits for the staff in one list, and who looks after it. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId, CustomerId, InvoiceId, OrderId } from "#domain/Ids";
@@ -109,16 +109,20 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       const { ada, vips } = yield* busy;
       const entries = yield* listFor(ada);
       const kinds = Array.map(entries, tagOf);
-      assert.deepStrictEqual(Array.take(kinds, 4), ["Invoices", "Todo", "Dispute", "Cancellation"]);
-      assert.sameMembers(Array.drop(kinds, 4), ["Ticket", "Order", "Order", "Service", "Failure"]);
+      // An order that is not paid is due with its invoice.
+      const late = ["Invoices", "Order", "Order"];
+      assert.sameMembers(Array.take(kinds, 3), late);
+      assert.deepStrictEqual(Array.take(Array.drop(kinds, 3), 3), ["Todo", "Dispute", "Cancellation"]);
+      assert.sameMembers(Array.drop(kinds, 6), ["Ticket", "Service", "Failure"]);
       // Two invoices of one customer are one entry.
-      World.isWith(entries[0]?.what, { count: 2, customers: 1, total: World.dollars(2000) });
-      World.isWith(entries[2], { due: { _tag: "Moment", at: DateTime.makeUnsafe("2025-02-03T12:00:00Z") } });
-      World.isWith(entries[3]?.what, { cause: "wish", reason: "Too slow" });
+      const together = Array.findFirst(entries, (entry) => tagOf(entry) === "Invoices");
+      World.isWith(Option.getOrUndefined(together)?.what, { count: 2, customers: 1, total: World.dollars(2000) });
+      World.isWith(entries[4], { due: { _tag: "Moment", at: DateTime.makeUnsafe("2025-02-03T12:00:00Z") } });
+      World.isWith(entries[5]?.what, { cause: "wish", reason: "Too slow" });
 
       assert.deepStrictEqual(yield* kindsFor(ada, { kind: "Invoice" }), ["Invoice", "Invoice"]);
-      assert.deepStrictEqual(yield* kindsFor(ada, { due: "late" }), ["Invoices"]);
-      assert.deepStrictEqual(yield* kindsFor(ada, { due: "week" }), ["Invoices", "Todo", "Dispute"]);
+      assert.sameMembers(yield* kindsFor(ada, { due: "late" }), late);
+      assert.sameMembers(yield* kindsFor(ada, { due: "week" }), [...late, "Todo", "Dispute"]);
       assert.sameMembers(yield* kindsFor(ada, { groupId: vips }), ["Invoices", "Order", "Order", "Service"]);
       assert.sameMembers(yield* kindsFor(ada, { search: "quill" }), ["Dispute", "Cancellation", "Ticket", "Failure"]);
       const counts = yield* inquiry(Workbench.counts({ groupId: vips })).pipe(Desk.asAdmin(ada));
@@ -131,6 +135,37 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         ],
       );
     }),
+  );
+
+  test.effect(
+    "is due since it failed if a customer waits for it, and by the day of its invoice if it is an order",
+    () =>
+      Effect.gen(function* () {
+        const ada = yield* Desk.addAdmin("Ada");
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const { id } = yield* World.addCustomer();
+        const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+        const entries = yield* listFor(ada, { kind: "Order" });
+        assert.deepStrictEqual(Array.map(entries, Struct.get("due")), [{ _tag: "Day", day: invoice.dueOn }]);
+        yield* World.pay(invoice, "bank-1");
+        yield* Effect.forEach(yield* listFor(ada, { kind: "Order" }), ({ due }) =>
+          Effect.sync(() => assert.isNull(due, "a paid one has nobody to wait for")),
+        );
+
+        const service = yield* Database.use(({ read }) =>
+          read.query.services.findFirst({ where: { orderId: order.id }, columns: { id: true } }),
+        );
+        const serviceId = service?.id ?? assert.fail("There is no service.");
+        yield* operation(
+          Failures.record({ _tag: "Provision", serviceId, work: "create" }, "ada.example", { _tag: "Fault" }),
+        );
+        yield* operation(Failures.record({ _tag: "TaxRates" }, "EU", { _tag: "Fault" }));
+        const failed = yield* listFor(ada, { kind: "Failure" });
+        assert.deepStrictEqual(
+          Array.map(failed, ({ due }) => due?._tag ?? null),
+          ["Moment", null],
+        );
+      }),
   );
 
   test.effect("is there for those who may see it, and can be given to them alone", () =>
@@ -246,6 +281,12 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
             : [],
         ),
       );
+      /** What staff have said is kept also where it does not count, so that it can be taken back. */
+      const planned = Effect.map(listFor(ada), (all) =>
+        Array.dedupe(
+          Array.flatMap(all, (entry) => (Array.some(entries, ({ id }) => id === entry.id) ? [entry.planned] : [])),
+        ),
+      );
       const plan = (dueOn: string | null) =>
         Workbench.schedule({ entries, dueOn: dueOn === null ? null : CalendarDate.make(dueOn) }).pipe(
           Desk.asAdmin(ada),
@@ -256,6 +297,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         ["Ticket", "2025-02-10"],
         ["Todo", "2025-02-10"],
       ]);
+      assert.deepStrictEqual(yield* planned, [CalendarDate.make("2025-02-10")]);
       yield* plan("2025-02-02");
       assert.sameDeepMembers(yield* dues, [
         ["Dispute", "2025-02-02"],
@@ -268,6 +310,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         ["Ticket", null],
         ["Todo", null],
       ]);
+      assert.deepStrictEqual(yield* planned, [null]);
     }),
   );
 

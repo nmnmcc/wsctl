@@ -109,12 +109,11 @@ export const entriesOf = (
   });
   const { account, state, terms } = own.groups;
 
-  // A set-up that has failed is tried again with the form for it.
-  const creating: More.Entry | false = failedSetup === null &&
-    mayWork &&
+  // With other values a set-up that has failed is tried again by the form for that.
+  const creating: More.Entry | false = mayWork &&
     can.has("create") && {
       name: "create",
-      label: panel === null ? own.activate : own.create,
+      label: failedSetup !== null ? words.messages.common.retry : panel === null ? own.activate : own.create,
       icon: "check",
       isMain: true,
     };

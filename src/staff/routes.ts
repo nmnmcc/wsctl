@@ -25,7 +25,7 @@ import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
-import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
+import { DomainFindingFilter, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
 import { ExportKind } from "#domain/Exports";
@@ -120,7 +120,7 @@ import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
-import { StaffOrderFilter } from "#domain/Orders";
+import { OrderState, StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
@@ -240,6 +240,10 @@ const ofTemplate = {
   /** The earlier words that it is compared with. Without them those are the ones of wsctl. */
   version: Schema.optionalKey(TemplateVersionId),
 };
+
+/** What a page of its own is about, of a domain at its registrar. */
+export const StaffDomainPart = Schema.Literals(["records", "forwards", "servers", "contacts", "leaving"]);
+export type StaffDomainPart = typeof StaffDomainPart.Type;
 
 export const StaffRoute = Route.union({
   Queue: Route.make("/admin", {
@@ -414,6 +418,7 @@ export const StaffRoute = Route.union({
   Orders: Route.make("/admin/orders", {
     search: {
       ...StaffOrderFilter.fields,
+      status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), OrderState])),
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrdersForm),
       edit: asked,
@@ -473,13 +478,16 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "nameservers", "registry"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "registry"])) },
   }),
   EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   /** What the registry says of any name. */
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
-  DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
+  DomainPart: Route.make("/admin/domains/:id/:part", {
+    params: { id: DomainId, part: StaffDomainPart },
+    search: { form: Schema.optionalKey(Schema.Literal("nameservers")) },
+  }),
 
   Invoices: Route.make("/admin/invoices", {
     search: {
@@ -524,7 +532,19 @@ export const StaffRoute = Route.union({
     params: { id: InvoiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "payment", "cancel", "defer", "way", "await", "credit", "debit", "replace", "split"]),
+        Schema.Literals([
+          "edit",
+          "collect",
+          "payment",
+          "cancel",
+          "defer",
+          "way",
+          "await",
+          "credit",
+          "debit",
+          "replace",
+          "split",
+        ]),
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),

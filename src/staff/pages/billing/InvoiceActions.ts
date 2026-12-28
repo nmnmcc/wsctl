@@ -3,26 +3,18 @@
  * its state asks for are beside it, and a menu has all others under headings.
  */
 import { Array, Schema, Struct } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
-import { Button } from "#components/Button";
-import { Doubting } from "#components/Doubt";
-import { explain, Failure } from "#components/Failure";
 import type { IconName } from "#components/Icon";
-import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
-import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
-import { zero } from "#domain/Amount";
 import { Syntax } from "#domain/Electronic";
 import { waitsUntil } from "#domain/Hold";
-import { CustomerId, InvoiceId, PayMethodId } from "#domain/Ids";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
-import { Outcome } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands } from "../../Client.ts";
@@ -41,11 +33,6 @@ class ResendInvoice extends UiHttpApi.CommandService<ResendInvoice>()("staff/Res
   group: "staffBilling",
   endpoint: "resendInvoice",
 }) {}
-class ChargeInvoice extends UiHttpApi.CommandService<ChargeInvoice>()("staff/ChargeInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "charge",
-}) {}
 class HoldInvoice extends UiHttpApi.CommandService<HoldInvoice>()("staff/HoldInvoice", {
   ...commands,
   group: "staffBilling",
@@ -55,11 +42,6 @@ class ReleaseInvoice extends UiHttpApi.CommandService<ReleaseInvoice>()("staff/R
   ...commands,
   group: "staffBilling",
   endpoint: "releaseInvoice",
-}) {}
-class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("staff/PayFromCredit", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "payFromCredit",
 }) {}
 class CopyInvoice extends UiHttpApi.CommandService<CopyInvoice>()("staff/CopyInvoice", {
   ...commands,
@@ -87,7 +69,6 @@ const Deeds = More.make("InvoiceDeeds", Subject, {
     args: ({ id }: typeof Subject.Type) => ({ params: { id }, payload: { announce: false } }),
   }),
   resend: More.doing({ command: ResendInvoice, args: about }),
-  credit: More.doing({ command: PayFromCredit, args: about }),
   collect: More.doing({
     command: HoldInvoice,
     args: ({ id }: typeof Subject.Type) => ({ params: { id }, payload: { _tag: "Collections" as const } }),
@@ -106,112 +87,12 @@ const Deeds = More.make("InvoiceDeeds", Subject, {
   }),
 });
 
-const PayMessage = UiSchema.TaggedEnum({
-  Entered: {},
-  Picked: { method: PayMethodId },
-  Closed: {},
-  Confirmed: {},
-  Charged: { outcome: Outcome },
-  Failed: { failure: Failure },
-});
-const Charged = { Charged: Outcome.fields };
-const PayEvents = UiSchema.TaggedEnum(Charged);
-const { Invoice: address } = Router.navigable(StaffRoute);
-
-/** Notes a payment that has arrived, or takes the money with one of the methods that the customer has kept. */
-const PayButton = Html.component({
-  name: "PayButton",
-  props: Schema.Struct({
-    id: InvoiceId,
-    /** How much is open, as people read it. */
-    sum: Schema.String,
-    methods: Schema.Array(Schema.Struct({ id: PayMethodId, label: Schema.String })),
-  }),
-  model: Schema.Struct({
-    /** The method that was picked, and is asked for once more. */
-    asked: Schema.NullOr(PayMethodId),
-    isCharging: Schema.Boolean,
-  }),
-  message: PayMessage,
-  events: PayEvents,
-  reads: { words: Words, texts: Texts },
-}).make({
-  init: () => ({ asked: null, isCharging: false }),
-  update: {
-    Entered: ($) =>
-      $.run(address.push({ params: { id: $.props.id }, search: { form: "payment" } }).pipe(Command.asNoop)),
-    Picked: ($, { method }) => $.evolve({ asked: () => method }),
-    Closed: ($) => $.evolve({ asked: () => null }),
-    Confirmed: ($) => {
-      const { asked: payMethodId } = $.model;
-      return payMethodId === null
-        ? $.model
-        : $.evolve({ asked: () => null, isCharging: () => true }).run(
-            ChargeInvoice.make({ params: { id: $.props.id }, payload: { payMethodId } }).pipe(
-              Command.match({
-                onSuccess: (outcome) => PayMessage.Charged({ outcome }),
-                onFailure: (failure) => PayMessage.Failed({ failure }),
-              }),
-            ),
-          );
-    },
-    Charged: ($, { outcome }) => $.evolve({ isCharging: () => false }).emit(PayEvents.Charged(outcome)),
-    Failed: ($, { failure }) =>
-      $.evolve({ isCharging: () => false }).send(ToastProvider, told(explain(failure, $.reads.words))),
-  },
-  view: (h, { asked, isCharging }) => {
-    const { texts, words } = h.reads;
-    const own = texts.billing.invoice;
-    const { methods, sum } = h.props;
-    const ways = h.id("ways");
-    return h.div.class("split").children(
-      Button(h, { label: own.enter, look: "main", isBusy: isCharging, onPress: PayMessage.Entered() }),
-      Menu(h, {
-        props: { id: ways, label: own.moreWays, icon: "down" },
-        slots: {
-          button: null,
-          entries: MenuPart(
-            h,
-            null,
-            ...Array.map(methods, ({ id, label }) =>
-              MenuButton(h, {
-                menu: ways,
-                label: own.charge(label),
-                icon: "payment",
-                isOff: isCharging,
-                onPress: PayMessage.Picked({ method: id }),
-              }).key(id),
-            ),
-          ),
-        },
-      }),
-      ...Array.map(
-        Array.filter(methods, ({ id }) => id === asked),
-        ({ label }) =>
-          Doubting(h, words, {
-            doubt: { question: own.chargeQuestion(sum, label), consequence: own.chargeConsequence },
-            isOpen: true,
-            isBad: false,
-            label: own.charge(label),
-            onClosed: PayMessage.Closed(),
-            onConfirmed: PayMessage.Confirmed(),
-          }),
-      ),
-    );
-  },
-});
-
 type FormName = NonNullable<Extract<StaffRoute, { readonly _tag: "Invoice" }>["search"]["form"]>;
-
-const Message = UiSchema.TaggedEnum(Charged);
-/** Whether the money is there already. If not, the processor will tell. */
-const Events = UiSchema.TaggedEnum(Charged);
 
 export const InvoiceActions = Html.component({
   name: "InvoiceActions",
   props: Schema.Struct(
     Struct.pick(StaffInvoiceView.fields, [
-      "balance",
       "customer",
       "dueOn",
       "einvoice",
@@ -224,20 +105,19 @@ export const InvoiceActions = Html.component({
     ]),
   ),
   model: Schema.Null,
-  message: Message,
-  events: Events,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { watched: { query: ListWatched, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: { Charged: ($, { isBooked }) => $.emit(Events.Charged({ isBooked })) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, today } = words;
+      const { messages, today } = words;
       const { common } = messages;
-      const { corrections, invoice: own, pdf } = texts.billing;
-      const { balance, customer, dueOn, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
+      const { collecting, corrections, invoice: own, pdf } = texts.billing;
+      const { customer, dueOn, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
       const { combine, correct, collect } = own.groups;
       const params = { id };
       const isDraft = status === "draft";
@@ -245,12 +125,8 @@ export const InvoiceActions = Html.component({
       /** What it says is final as soon as it is issued, and is corrected by other documents from then on. */
       const isFinal = !isProforma && (isUnpaid || status === "paid");
 
-      const opening = (form: FormName, label: string, icon: IconName, group: string): More.Entry => ({
-        label,
-        icon,
-        group,
-        href: StaffRoute.Invoice.href({ params, search: { form } }),
-      });
+      const opening = (form: FormName, label: string, icon: IconName, group: string) =>
+        ({ label, icon, group, href: StaffRoute.Invoice.href({ params, search: { form } }) }) satisfies More.Entry;
 
       const file: More.Entry = {
         label: pdf,
@@ -272,13 +148,7 @@ export const InvoiceActions = Html.component({
         icon: "undo",
         group: collect,
       };
-      const credit = ways === null ? zero : ways.credit;
-      const crediting: More.Entry = {
-        name: "credit",
-        label: own.fromCredit(format.money({ amount: credit, currency: balance.currency })),
-        icon: "payment",
-        group: collect,
-      };
+      const recording = opening("payment", own.enter, "payment", collect);
       const copying: More.Entry = { name: "copy", label: own.copy, icon: "copy", group: combine };
 
       /** What its state asks for first. */
@@ -287,7 +157,7 @@ export const InvoiceActions = Html.component({
         if (status === "paid") return [resending, file];
         if (!isUnpaid) return [file, copying];
         return [
-          credit > 0 && crediting,
+          ways !== null && recording,
           hold !== null && releasing,
           resending,
           hold === null && dueOn < today ? deferring : file,
@@ -309,7 +179,6 @@ export const InvoiceActions = Html.component({
           isBad: true,
           doubt: { question: own.remove, consequence: own.removeConsequence },
         },
-        credit > 0 && crediting,
         isUnpaid && deferring,
         (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "payment", collect),
         isUnpaid && hold === null && opening("await", own.await, "schedule", collect),
@@ -361,29 +230,14 @@ export const InvoiceActions = Html.component({
       const mayChange = visit.may("billing.change");
       const all = Array.filter(mayChange ? [...first(), ...reads, ...changes] : reads, (entry) => entry !== false);
 
-      const paying = () =>
-        ways !== null && Array.isReadonlyArrayNonEmpty(ways.payMethods)
-          ? PayButton(h, {
-              props: {
-                id,
-                sum: format.money(balance),
-                methods: Array.map(ways.payMethods, Struct.pick(["id", "label"])),
-              },
-              onEmit: { Charged: ({ isBooked }) => Message.Charged({ isBooked }) },
-            })
-          : Opening(h, {
-              props: {
-                label: own.enter,
-                look: "main",
-                href: StaffRoute.Invoice.href({ params, search: { form: "payment" } }),
-              },
-            });
+      /** What brings the money: nobody is charged while a payment is under way, which staff can only note. */
+      const paying = ways === null ? recording : opening("collect", collecting.title, "payment", collect);
 
       return h.div
         .class("actions")
         .children(
           isDraft && IssueButton(h, { props: { subject: id, label: own.issue, look: "main" } }),
-          isUnpaid && mayChange && paying(),
+          isUnpaid && mayChange && Opening(h, { props: { label: paying.label, look: "main", href: paying.href } }),
           Deeds(h, { props: { subject: { id, customerId: customer.id }, entries: Array.dedupe(all), shown: 2 } }),
         );
     },
@@ -394,8 +248,6 @@ export const InvoiceActions = Html.component({
       WatchRecord.layer,
       IssueInvoice.layer,
       ResendInvoice.layer,
-      ChargeInvoice.layer,
-      PayFromCredit.layer,
       HoldInvoice.layer,
       ReleaseInvoice.layer,
       CopyInvoice.layer,

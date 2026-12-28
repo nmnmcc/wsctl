@@ -3,6 +3,7 @@ import { Array, Predicate, Struct } from "effect";
 
 import type { BillableFilter } from "#domain/Billables";
 import type { SavedViewId } from "#domain/Ids";
+import type { StaffOrderFilter } from "#domain/Orders";
 import type { ProjectFilter } from "#domain/Projects";
 import { ViewConditions } from "#domain/SavedViews";
 import type { TicketFilter } from "#domain/Support";
@@ -29,7 +30,7 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
     Queue: ({ filter: { assignee, ...filter } }) =>
       StaffRoute.Queue.href({ search: { ...filter, ...whoseIn(assignee), ...form } }),
     Customers: ({ filter }) => StaffRoute.Customers.href({ search: { ...filter, ...form } }),
-    Orders: ({ filter }) => StaffRoute.Orders.href({ search: { ...filter, ...form } }),
+    Orders: ({ filter }) => StaffRoute.Orders.href({ search: { status: "any", ...filter, ...form } }),
     Services: ({ filter }) => StaffRoute.Services.href({ search: { ...filter, ...form } }),
     Domains: ({ filter }) => StaffRoute.Domains.href({ search: { ...filter, ...form } }),
     Changes: ({ filter }) => StaffRoute.Changes.href({ search: { ...filter, ...form } }),
@@ -56,6 +57,20 @@ export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilt
   if (status !== undefined) return { ...search, status };
   const isSought = search.search !== undefined || search.customerId !== undefined || search.conditions !== undefined;
   return isSought ? search : { ...search, status: "waiting" };
+};
+
+/** Of those that wait, whoever has waited longest comes first. */
+const longest = { order: { by: "placed", isDescending: false } } as const;
+
+/** What the list of orders is asked: those that wait for staff. Whoever looks for something, or for the orders of a customer, wants all. */
+export const ordersAsked = ({ status, ...shown }: Shown<"Orders">): StaffOrderFilter => {
+  const search = Struct.omit(shown, ["edit", "form", "open", "saving"]);
+  if (status === "any") return search;
+  if (status === "pending") return { ...longest, ...search, status };
+  if (status !== undefined) return { ...search, status };
+  const { customerId, network, promotionId, search: text } = search;
+  const isSought = Array.some([customerId, network, promotionId, text], Predicate.isNotUndefined);
+  return isSought ? search : { ...longest, ...search, status: "pending" };
 };
 
 /** What is due first matters most as long as the work goes on. */

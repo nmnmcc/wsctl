@@ -195,15 +195,17 @@ record for `*.tokyo1.example.net`.
 
 ### What staff do with an order
 
-The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does its tab in the list
-of orders: those who have waited longest come first, and in a window with some room the first of them stands beside the list.
-**Accept** does the usual with one press: it sets up everything whose time has come. What waits for its payment goes on
-waiting. The order stays where it is and shows what came of it, until you go to another one.
+The orders that are **Pending** are a queue. **Sales → Orders** begins with it, and [what waits](operating.md#what-waits) leads
+to it as well. Those who have waited longest come first, and in a window with some room the first of them stands beside the
+list. Whoever looks for an order finds it in all of them, whatever has become of it. **Accept** does the usual with one press:
+it sets up everything whose time has come. What waits for its payment goes on waiting. The order stays where it is, in the list
+as well, and shows what came of it, until you go to another one.
 
 What an order says before you decide:
 
-- **Items** says of each thing on which server or through which registrar it is set up, whether that happens on acceptance,
-  after payment or by staff, how often it is billed and what it costs. For domains it says whether the registry has them
+- **Items** says of each thing what was chosen with it, such as the operating system, on which server or through which registrar
+  it is set up, whether that happens on acceptance, after payment or by staff, how often it is billed and what it costs. For
+  domains it says whether the registry has them
   free, and whether they point to your servers.
 - **Checks** has a line for everything that may be worth a look, also where there is nothing to see. None of it stops
   anything:
@@ -623,7 +625,8 @@ product and a search for domains they can choose another one. If their browser t
   rounded, and the taxes are exactly what is left, so that they always add up.
 - Prices that include taxes include those at the address of your company. Who pays no taxes does not pay them either: of 11.90 with 19 %
   in it, they pay 10.00. This is so everywhere, in the shop, in renewals, changes of plan and fixed late fees, and in the
-  lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it.
+  lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it. The form
+  says below the lines what they come to with the taxes of whoever is to pay them.
 - With **Second tax on top of the first**, the second one is charged on the amount with the first.
 - Rates have up to three decimals.
 - A credit note takes back the taxes of what it takes back, at the rates of the invoice. Several of them together never take
@@ -724,8 +727,17 @@ cheques have no number: choose **Other**, say which, and leave the reference emp
 program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
-becomes credit, and to whom the mail goes. The arrow beside the button has the kept payment methods of the customer, to
-charge one of them.
+becomes credit, and to whom the mail goes.
+
+**Collect** on the page of the invoice takes the money instead. Choose where it comes from, each with what it can pay:
+
+- **A kept payment method**, which is charged at once.
+- **Credit** of the customer. If there is none, it cannot be chosen.
+- **Payment link**, with which [anybody can pay](#when-somebody-else-pays) what is left. The page shows the link once, and with
+  **Send email to** the customer gets it.
+
+The first two can pay a part. Write how much, and collect the rest later, also from somewhere else. Above the button stands
+what comes of it. If a charge is declined, nothing is booked, and [the page of the invoice](#one-invoice-at-a-glance) says why.
 
 For everything else, **Record payment** is on the page of a customer, and in **Billing → Payments**, where you first
 choose the customer. **Direction** says which way the money went:
@@ -1014,8 +1026,8 @@ It charges what a customer owes: renewals, and invoices that staff wrote. It doe
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
-What came of each attempt to pay stands in the log of the invoice, which the [API](api.md) gives with everything else that
-happened to it: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
+What came of each attempt to pay stands on [the page of the invoice](#one-invoice-at-a-glance) and in its log, which the
+[API](api.md) gives as well: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
 the provider said if it failed. A customer reads on the page of the invoice which attempts failed, when, and with
 which payment method, and whether its card had expired. The page also names the days ahead on which it is charged, and on
 which something is suspended or ends if nobody pays.
@@ -1187,6 +1199,14 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
 
+### One invoice at a glance
+
+The page of an invoice says at its head how many days it is late, and with what it is to be paid. A card that has expired is red
+there, as it cannot be charged. The line below leads from the last reminder, the last overdue notice and the last charge that
+failed to what comes next if nobody pays: a charge, a notice, a late fee, the suspension of what it is for.
+
+**Failed payments** has each attempt with its reason. **Activity log** has who did what, and which mails went to whom.
+
 ### Reminders of your own
 
 **Overdue** lists the invoices below their customers: whoever has been late for longest comes first, with their address, how they
@@ -1241,7 +1261,8 @@ A service is suspended when
 - neither the customer nor the group is marked as **No suspension when overdue**, nor the service as **Never suspend for
   non-payment**, or with a day until which it is not suspended.
 
-You decide the last on the page of a service that is late, under **Overdue**. With **Do not suspend before the end of** it is
+The page of a service that is late or suspended lists all that its customer still has to pay. You decide there, under **Overdue**, when
+it is suspended. With **Do not suspend before the end of** it is
 spared up to that day, and its add-ons with it. The customer goes on to get reminders and overdue notices, unless you switch
 **Send reminders in the meantime** off: then an invoice brings none as long as everything on it is spared.
 
@@ -1519,12 +1540,13 @@ fee a domain can still be renewed beside the prices of its extension, as ICANN d
 ## Refunds
 
 A payment can be paid back whole or in part with **Refund**, from the page of the invoice that got it. What no invoice
-got is paid back from the page of the transaction. There are three ways:
+got is paid back from the page of the transaction. There are three ways, of which the first that the payment allows is chosen
+at first:
 
 | Way                              | What happens                                           |
 | -------------------------------- | ------------------------------------------------------ |
-| As credit                        | The amount becomes credit of the customer              |
 | The name of the payment provider | wsctl asks the payment provider to send the money back |
+| As credit                        | The amount becomes credit of the customer              |
 | Done already                     | wsctl only notes it, with your reference or without    |
 
 If you have sent it back at the provider, enter the number that the refund has there. wsctl then knows it when the provider
@@ -1633,14 +1655,14 @@ Days are those of your time zone.
 
 ### Totals of a customer
 
-**Totals** on the page of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
+**Totals** below the statement of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
 cancelled and refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for. Below them are the money received, paid back and kept by
 payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
 What a payment provider kept of a payment that a dispute took back, and what it kept for the dispute, stay among the fees.
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
-**Invoice due items** in the menu at the top of that page issues at once what the daily work would invoice today, and
+**Invoice due items** in the menu on the page of the customer issues at once what the daily work would invoice today, and
 asks whether the customer gets the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes
 credit once it is paid.
 
@@ -1652,7 +1674,10 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
   one, they get it as credit, from which you can pay it back.
 - A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
-  choose.
+  choose. An unpaid invoice is due as a whole on that day then, and its reminders start again.
+
+Beside the form stands the document as it would be, with its number, the taxes and the total. Below it is what comes of it: what
+is left to pay of the invoice, what becomes credit, and the new due date.
 
 The PDF of either names the invoice and the reason, and below its sums it says what the invoice comes to with everything
 that corrects it, what was paid of it, and what is left.
@@ -1945,6 +1970,9 @@ opens that. See [what holds for it](#a-quote-for-a-change-of-a-service).
 A change that comes with the renewal stands at the head of the service, and customers see it on theirs. **Keep current
 plan** takes it back until the renewal is billed. After that, cancel the invoice first. Of the changes of a service only
 one waits: another one takes its place, and it is dropped when the service ends.
+
+While a renewal is billed and unpaid, neither the plan nor the due date can be changed. The page then lists the invoices that are
+to be paid or cancelled first.
 
 To change a service without any of this, such as to a product that is not in the list or for a price of its own, edit it.
 The customer gets a mail when a change was made, but not when staff edit the service.
@@ -2408,9 +2436,9 @@ are.
 - **One invoice per service and domain**: each is renewed with an invoice of its own. Otherwise everything that is to be
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
 - **Invoice lines not grouped**, as below.
-- **Colour**, by which staff recognise its customers in lists and tickets.
 
-All but the discount and the colour can also be agreed with one customer alone.
+All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
+where the page of something else says whose it is.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
 **Group similar lines** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.
@@ -2535,6 +2563,9 @@ Above its lines stands what you propose in your own words, and each line can say
 product** fills in a line with the name, the description and the price of a product. **Internal notes** are seen by
 nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
+
+**Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
+recipient. The page of a quote says when it was sent, and what was done with it since.
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,

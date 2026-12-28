@@ -7,7 +7,7 @@ import { Array, DateTime, Duration, Effect, Predicate, Redacted, Struct } from "
 
 import { contactName } from "#domain/Accounts";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { couldInvite, isOver, type Standing } from "#domain/ContactRights";
+import { couldInvite, invitedFor, isOver, type Standing } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
 import type { InvitationView } from "#domain/Users";
@@ -45,7 +45,7 @@ export const send = Effect.fn("Invitations.send")(function* ({
   const { now: sentAt } = yield* Office;
   yield* withdraw(contactId);
   const { digest, token } = yield* Tokens.make;
-  const until = DateTime.addDuration(sentAt, Duration.days(7));
+  const until = DateTime.addDuration(sentAt, Duration.days(invitedFor));
   yield* writer.insert(invitations).values({
     contactId,
     digest,

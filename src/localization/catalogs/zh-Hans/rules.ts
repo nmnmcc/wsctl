@@ -255,6 +255,7 @@ export const rule: Messages["rule"] = {
   module_settings_unfit: "设置或密钥无效",
   plugin_refused: "被插件拒绝；未作更改",
   address_not_encrypted: "地址不以 https:// 开头",
+  address_known: "电子邮件地址属于现有用户",
   address_out_of_reach: "地址不在互联网上，也不在 WSCTL_REACHABLE_NETWORKS 中",
   module_unavailable: "控制面板、注册商、邮件服务器或存储服务不支持",
   merchant_differs: "新的值属于另一个账户",

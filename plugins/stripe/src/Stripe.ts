@@ -614,7 +614,11 @@ const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Typ
 });
 
 /** Says what a payment is for: to us, and to people who look at it at Stripe. */
-const metadataOf = (payable: Gateway.Payable) => ({ wsctl: payable.payableId, invoice: payable.number });
+const metadataOf = (payable: Gateway.Payable) => ({
+  wsctl: payable.payableId,
+  invoice: payable.number,
+  turn: `${payable.turn}`,
+});
 
 /** Marks a payment that wsctl charged from a kept payment method, which it can confirm again, unlike one of the page of Stripe. */
 const fromKept = "kept";
@@ -1110,6 +1114,7 @@ export const stripe = Gateway.make({
           data,
           (intent) =>
             intent.metadata["wsctl"] === metadata.wsctl &&
+            intent.metadata["turn"] === metadata.turn &&
             intent.amount === units &&
             intent.currency === amount.currency.code,
         );
@@ -1145,7 +1150,7 @@ export const stripe = Gateway.make({
                 description,
                 metadata: { ...metadata, charged: fromKept },
               },
-              once(`charge/${metadata.wsctl}/${units}`),
+              once(`charge/${metadata.wsctl}/${metadata.turn}/${units}`),
             ),
         });
         return isUnderway(intent.status)

@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Option, Redacted, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Redacted, Ref, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -12,10 +12,13 @@ import * as Failures from "#server/Failures";
 import { provision } from "#server/Jobs";
 import { refused } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OrderList from "#server/OrderList";
 import * as OwnServices from "#server/OwnServices";
 import * as Provisioning from "#server/Provisioning";
+import * as ServiceList from "#server/ServiceList";
 import * as Services from "#server/Services";
 import * as Withdrawals from "#server/Withdrawals";
+import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
@@ -110,6 +113,49 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
     }),
   );
 
+  test.effect("says so from the first try on, and when the next one is", () =>
+    Effect.gen(function* () {
+      const { due, trouble } = yield* World.Outside;
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, package: "business" });
+      const { invoice, order } = yield* World.order(customerId, {
+        products: [{ ...World.cartProduct(plan), domain: HostName.make("ada.example") }],
+      });
+      yield* World.pay(invoice, `order-${order.number}`);
+      const { read } = yield* Database;
+      const { id } = yield* known(read.query.services.findFirst({ where: { orderId: order.id } }));
+      yield* Ref.set(trouble, World.unreachable);
+      yield* World.work;
+      assert.deepStrictEqual(yield* World.failures, [], "it is tried again by itself");
+
+      const at = DateTime.add(yield* DateTime.now, { minutes: 1 });
+      yield* Ref.set(due, [{ id: `create:${id}`, at }]);
+      World.isWith((yield* viewOf(id)).failedSetup ?? undefined, {
+        attempts: 1,
+        trouble: { _tag: "Elsewhere", detail: "No answer." },
+        isWelcomed: true,
+        nextAt: at,
+      });
+      const states = Effect.gen(function* () {
+        const services = yield* inquiry(ServiceList.list({ status: "failed" }));
+        const orders = yield* inquiry(OrderList.list({ status: "failed" }));
+        return [services.entries.length, orders.entries.length];
+      });
+      assert.deepStrictEqual(yield* states, [1, 1]);
+      // It may work a minute later, so its customer does not have to know yet.
+      const own = OwnServices.view(World.contactOf(customerId, ["services"]), id);
+      assert.isFalse((yield* inquiry(ofAccount(customerId)(own))).isDelayed);
+
+      yield* Ref.set(trouble, undefined);
+      yield* Worker.handle(
+        { _tag: "Provision", serviceId: id, work: "create" },
+        { id: `create:${id}`, attempt: 2, occasion: null },
+      );
+      World.isWith(yield* viewOf(id), { status: "active", failedSetup: null });
+      assert.deepStrictEqual(yield* states, [0, 0]);
+    }),
+  );
+
   test.effect("keeps in mind whether its customer was to be told", () =>
     Effect.gen(function* () {
       const one = yield* refusedOne;
@@ -120,6 +166,21 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
       yield* troubledBy(null);
       assert.isFalse((yield* viewOf(one.id)).failedSetup?.isWelcomed);
       yield* again(one);
+      assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
+    }),
+  );
+
+  test.effect("is tried again as it was, also without a mail to its customer", () =>
+    Effect.gen(function* () {
+      const one = yield* refusedOne;
+      yield* operation(Failures.settleSetup([one.id]));
+      yield* operation(provision(one.id, "createSilently"));
+      yield* troubledBy("The disk is full.");
+      yield* World.work;
+      yield* troubledBy(null);
+      yield* Provisioning.work(one, { _tag: "Create" });
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(one.id), { status: "active" });
       assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
     }),
   );

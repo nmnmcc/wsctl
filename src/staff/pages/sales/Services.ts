@@ -10,11 +10,11 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Breaking, Day, Pager, Status } from "#components/Show";
+import { Day, Status, Breaking } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
 import { Cycle } from "#domain/Cycle";
@@ -243,7 +243,7 @@ export const Services = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, filter.before, nextOf(services), (more) =>
+                Pager(h, filter.before, services, (more) =>
                   StaffRoute.Services.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
                 ),
               ),

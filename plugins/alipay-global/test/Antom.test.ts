@@ -611,6 +611,16 @@ layer(services, { buildPerTest: true })("Alipay through Antom", (it) => {
       }),
     );
 
+    it.effect("are charged the same amount again once money has come for it or gone back", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        const { token } = yield* kept(fake, gateway);
+        const first = yield* gateway.charge(payable, token, "renewal");
+        const second = yield* gateway.charge({ ...payable, turn: 1 }, token, "unscheduled");
+        assert.notStrictEqual(referenceOf(second), referenceOf(first));
+      }),
+    );
+
     it.effect("are declined when Alipay declines, and charged anew next time", () =>
       Effect.gen(function* () {
         const { fake, gateway, received } = yield* setup();

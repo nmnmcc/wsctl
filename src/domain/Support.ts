@@ -39,7 +39,7 @@ import {
 import { Language } from "./Language.ts";
 import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
-import { GroupName, InvoiceName, ServiceName } from "./Reference.ts";
+import { InvoiceName, ServiceName } from "./Reference.ts";
 import { Kept, ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
@@ -598,7 +598,6 @@ export const Requester = Schema.TaggedUnion({
     id: CustomerId,
     name: Schema.String,
     email: Email,
-    group: Schema.NullOr(GroupName),
     /** The contact who opened the ticket for the customer. */
     contact: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String, email: Email })),
   },

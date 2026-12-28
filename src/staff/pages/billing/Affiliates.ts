@@ -11,10 +11,10 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import * as Several from "#components/Several";
-import { Pager, Status } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Status } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { AffiliateEntry, type AffiliateFigures, type AffiliateStanding } from "#domain/Affiliates";
@@ -261,7 +261,7 @@ export const Affiliates = Html.component({
                       ],
                     }),
                   ),
-                  Pager(h, words, before, nextOf(affiliates), (more) =>
+                  Pager(h, before, affiliates, (more) =>
                     StaffRoute.Affiliates.href({ search: { ...search, ...more } }),
                   ),
                   Front(h, {

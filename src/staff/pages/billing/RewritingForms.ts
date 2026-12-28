@@ -99,6 +99,7 @@ export const RewritingForms = Html.component({
                 {
                   currency,
                   language: invoice.language,
+                  payer: invoice.customer.id,
                   ...(Array.some(billed, ({ coversTime }) => coversTime) ? { linesHint: own.editHint } : {}),
                 },
               ),

@@ -130,6 +130,12 @@ export const CustomerActions = Html.component({
           icon: "ticket",
           group: support,
         }),
+        page({
+          href: StaffRoute.NewProject.href({ search }),
+          label: titles.NewProject,
+          icon: "board",
+          group: support,
+        }),
         mayCheckCallers(visit) && {
           href: StaffRoute.Customer.href({ params, search: { form: "call" } }),
           label: call.open,

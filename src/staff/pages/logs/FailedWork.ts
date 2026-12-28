@@ -5,9 +5,10 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
+import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
-import { Pager, Recent } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Recent } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
 
@@ -102,7 +103,7 @@ export const FailedWork = Html.component({
               },
             ],
           }),
-          Pager(h, words, before, nextOf(failures), (search) => StaffRoute.Health.href({ search })),
+          Pager(h, before, failures, (search) => StaffRoute.Health.href({ search })),
         ),
       );
     },

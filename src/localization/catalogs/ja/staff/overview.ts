@@ -17,6 +17,7 @@ export const overview: StaffTexts["overview"] = {
     assign: "担当者を設定",
     plan: "期限を変更",
     planHint: "未指定の場合：それぞれ本来の期限",
+    changed: (count) => `${count.text} 件を変更しました`,
     finish: "完了にする",
     finished: "完了",
     look: { label: "表示", list: "一覧", beside: "一覧とプレビュー" },

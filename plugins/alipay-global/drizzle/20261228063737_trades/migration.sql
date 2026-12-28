@@ -2,9 +2,10 @@ CREATE SCHEMA "alipay_global";
 --> statement-breakpoint
 CREATE TABLE "alipay_global"."charges" (
 	"payable" uuid,
+	"turn" integer,
 	"units" bigint,
 	"trade" text NOT NULL UNIQUE,
-	CONSTRAINT "charges_pkey" PRIMARY KEY("payable","units")
+	CONSTRAINT "charges_pkey" PRIMARY KEY("payable","turn","units")
 );
 --> statement-breakpoint
 CREATE TABLE "alipay_global"."refunds" (

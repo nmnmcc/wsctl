@@ -302,7 +302,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     later: yield* laterFor(id),
     awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),
-    isDelayed: service.status === "pending" && (yield* Failures.setupOf(id)) !== null,
+    isDelayed: service.status === "pending" && (yield* Failures.isGivenUp(id)),
     hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),
     outlook: yield* Outlook.ofService(session, id),

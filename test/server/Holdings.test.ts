@@ -106,7 +106,7 @@ layer(World.layer, { buildPerTest: true })("What another customer takes over", (
       assert.notIncludeMembers(Array.map(named, Struct.get("_tag")), ["Service", "Change"]);
       const [forStaff] = (yield* inquiry(Transitions.list({ serviceId: service.id }))).entries;
       assert(forStaff !== undefined);
-      World.isWith(forStaff, { due: null, customer: { id: bob.id, name: "Bob", group: null } });
+      World.isWith(forStaff, { due: null, customer: { id: bob.id, name: "Bob" } });
       assert.isNotNull((yield* inquiry(Transitions.view(forStaff.id))).invoice);
     }),
   );

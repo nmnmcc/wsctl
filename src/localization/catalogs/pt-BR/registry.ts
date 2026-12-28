@@ -113,7 +113,6 @@ export const registry: RegistryWords = {
     saved: "Encaminhamento salvo",
   },
   hosts: {
-    list: "Servidores",
     none: "Nenhum",
     name: "Nome",
     addresses: "Endereços",

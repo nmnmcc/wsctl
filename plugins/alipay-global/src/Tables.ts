@@ -1,6 +1,6 @@
 /** The tables of the plugin, in the schema named after it. */
 import { type Domain, type Gateway, Tables } from "@nmnmcc/wsctl/plugin";
-import { bigint, boolean, index, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 
 /** Exported, as drizzle-kit creates only the schemas that it finds exported. */
 export const schema = Tables.schema("alipay-global");
@@ -25,21 +25,22 @@ export const trades = schema.table(
 );
 
 /**
- * The request that a charge of a kept account sends for a payable and an
- * amount. A repeated charge sends it again, so that Antom charges once, until
- * it fails.
+ * The request that a charge of a kept account sends for a payable, its turn
+ * and an amount. A repeated charge sends it again, so that Antom charges once,
+ * until it fails.
  */
 export const charges = schema.table(
   "charges",
   {
     payable: uuid().$type<Gateway.PayableId>().notNull(),
+    turn: integer().notNull(),
     units: bigint({ mode: "number" }).notNull(),
     trade: text()
       .notNull()
       .unique()
       .references(() => trades.id),
   },
-  (t) => [primaryKey({ columns: [t.payable, t.units] })],
+  (t) => [primaryKey({ columns: [t.payable, t.turn, t.units] })],
 );
 
 /** The payment of each refund, by the ID of its request, as the notification of a refund names it only at times. */

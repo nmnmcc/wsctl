@@ -6,8 +6,9 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
+import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
-import { Day, Empty, Pager, Status } from "#components/Show";
+import { Day, Empty, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ComparedTrait, type DuplicateEntry, type DuplicatePage } from "#domain/Duplicates";
@@ -100,8 +101,8 @@ export const Duplicates = Html.component({
       const { search } = h.props.route;
       const foundBy = ({ found }: DuplicateEntry) => format.list(Array.map(found, (trait) => own.traits[trait]));
 
-      const pager = (next: typeof DuplicatePage.Type.next) =>
-        Pager(h, words, search.past, next ?? undefined, ({ before }) =>
+      const pager = (found: typeof DuplicatePage.Type) =>
+        Pager(h, search.past, found, ({ before }) =>
           StaffRoute.Customers.href({
             search: { ...Struct.omit(search, ["past"]), ...(before === undefined ? {} : { past: before }) },
           }),
@@ -191,7 +192,7 @@ export const Duplicates = Html.component({
               .children(
                 Array.isReadonlyArrayEmpty(entries) && Empty(h, { text: own.none }),
                 ...Array.map(entries, pair),
-                pager(next),
+                pager({ entries, next }),
               ),
           ),
         Loaded(h, words, h.queries.ignored, ({ entries, next }) =>
@@ -235,7 +236,7 @@ export const Duplicates = Html.component({
                     },
                   ],
                 }),
-                search.state !== undefined && pager(next),
+                search.state !== undefined && pager({ entries, next }),
               ),
           ),
         ),

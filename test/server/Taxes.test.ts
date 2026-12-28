@@ -179,6 +179,56 @@ layer(World.layer, { buildPerTest: true })("Taxes", (test) => {
   );
 });
 
+layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
+  test.effect("come to what their invoice will, for a customer as for somebody without an account", () =>
+    Effect.gen(function* () {
+      yield* germanShop({ taxInclusive: false });
+      const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
+      const lines = [
+        { amount: Amount.make(1000), taxable: true },
+        { amount: Amount.make(500), taxable: false },
+      ];
+      const summed = yield* inquiry(
+        Billing.sumLines({
+          payer: { _tag: "Customer", id },
+          deposit: { share: Rate.make(30_000), restAfter: 14 },
+          lines,
+        }),
+      );
+      const { subtotal, total } = yield* World.onAccount(
+        id,
+        Invoices.raise({
+          lines: Array.map(lines, (line) => ({ kind: "manual" as const, description: "Work", ...line })),
+          due: CalendarDate.make("2025-02-01"),
+        }),
+      );
+      World.isWith(summed, { subtotal, total });
+      // 30 % of each line with its taxes, and all the rest.
+      assert.deepStrictEqual(summed.deposit, { share: 30_000, restAfter: 14, now: 507, rest: 1183 });
+      assert.deepStrictEqual(Array.map(summed.taxes, Struct.pick(["name", "amount", "base"])), [
+        { name: "VAT", amount: Amount.make(190), base: Amount.make(1000) },
+      ]);
+      const stranger = (country: string | null) =>
+        inquiry(
+          Billing.sumLines({
+            payer: {
+              _tag: "Prospect",
+              address: country === null ? null : { country: CountryCode.make(country), area: "" },
+              taxId: "",
+              language: "de",
+            },
+            deposit: null,
+            lines,
+          }),
+        );
+      // As long as nobody knows where they are, they are where the operator is.
+      World.isWith(yield* stranger(null), { total: 1690 });
+      assert.deepStrictEqual(Array.map((yield* stranger("DE")).taxes, Struct.get("name")), ["USt."]);
+      World.isWith(yield* stranger("US"), { total: 1500, taxes: [] });
+    }),
+  );
+});
+
 const publish = (rates: Readonly<Record<string, number>>) =>
   World.Outside.use(({ rates: published }) =>
     Ref.set(

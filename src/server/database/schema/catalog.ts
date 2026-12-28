@@ -62,7 +62,6 @@ import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
   ExchangeBy,
   ExtensionLabel,
-  type Hue,
   Metric,
   OptionKind,
   PayType,
@@ -709,7 +708,6 @@ export const customerGroups = snakeCase.table(
   {
     id: id<CustomerGroupId>(),
     name: text().notNull(),
-    hue: text().$type<Hue>(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
     overdueExempt: boolean().notNull().default(false),
     separateInvoices: boolean().notNull().default(false),

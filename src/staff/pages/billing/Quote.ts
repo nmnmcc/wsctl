@@ -28,6 +28,7 @@ import { addressIn } from "#domain/Site";
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
+import { History } from "../../History.ts";
 import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { ListProductOffers } from "../../ProductField.ts";
@@ -157,17 +158,27 @@ export const Quote = Html.component({
       const actions = ({ id, isExpired, lines, order, recipient, stage, subject }: StaffQuoteView) => {
         const isOpen = stage !== "accepted";
         const isOut = stage === "delivered" || stage === "on_hold";
+        // Whoever changes it saves that first.
+        const isWritten = open === "edit";
+        const accepting = isOpen &&
+          recipient._tag === "Customer" && {
+            label: own.accept,
+            icon: "check" as const,
+            isMain: isOut && !isWritten,
+            href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
+          };
         return Deeds(h, {
           props: {
             subject: id,
-            shown: 2,
+            shown: isOut ? 4 : 3,
             entries: [
+              isOut && accepting,
               isOpen &&
                 !isExpired && {
                   name: "send",
                   label: stage === "draft" ? own.send : own.sendAgain,
                   icon: "send",
-                  isMain: stage === "draft",
+                  isMain: stage === "draft" && !isWritten,
                   success: own.sent,
                 },
               // What a customer made of a cart is theirs, and is accepted as it stands.
@@ -177,12 +188,7 @@ export const Quote = Html.component({
                   icon: "edit",
                   href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
                 },
-              isOpen &&
-                recipient._tag === "Customer" && {
-                  label: own.accept,
-                  icon: "check",
-                  href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
-                },
+              !isOut && accepting,
               {
                 label: billing.pdf,
                 icon: "download",
@@ -196,9 +202,14 @@ export const Quote = Html.component({
                   icon: "copy",
                 },
               watchEntryOf(texts, h.queries.watched, id),
-              stage === "delivered" && { name: "on_hold", label: own.putOnHold, icon: "schedule" },
-              isOut && { name: "lost", label: own.giveUp, icon: "close" },
-              isOut && { name: "withdrawn", label: own.withdraw, icon: "undo" },
+              stage === "delivered" && {
+                name: "on_hold",
+                label: own.putOnHold,
+                icon: "schedule",
+                group: common.close,
+              },
+              isOut && { name: "lost", label: own.giveUp, icon: "close", group: common.close },
+              isOut && { name: "withdrawn", label: own.withdraw, icon: "undo", group: common.close },
               isOpen && {
                 name: "remove",
                 label: own.remove,
@@ -292,10 +303,12 @@ export const Quote = Html.component({
                         ],
                         [own.number, quote.number],
                         [own.version, format.number(quote.version)],
+                        [own.contact, quote.contact],
                         [document.total, format.money({ amount: quote.total, currency: quote.currency })],
                       ]),
                       timeline: Timeline(h, words, null, [
                         [document.quotedOn, quote.createdOn],
+                        [own.sent, quote.sentOn],
                         [document.validUntil, quote.validUntil],
                       ]),
                       aside: [
@@ -330,6 +343,7 @@ export const Quote = Html.component({
                           Part(h, { title: own.staffNotes }, h.p.class("written").children(staffNotes)),
                         recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
                         NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
+                        History(h, { props: { kind: "Quote", id: quote.id } }),
                       ],
                     },
                     introduction !== "" && Prose(h, introduction),

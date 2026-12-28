@@ -12,10 +12,10 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import * as Several from "#components/Several";
-import { Facts, Moment, Notice, Pager, Recent } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Facts, Moment, Notice, Recent } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { needsOfHook } from "#domain/Hooks";
@@ -248,7 +248,7 @@ export const Hook = Html.component({
                   ],
                 }),
               ),
-              Pager(h, words, before, nextOf(page), (more) =>
+              Pager(h, before, page, (more) =>
                 StaffRoute.Hook.href({ params, search: { ...(of !== undefined && { of }), ...more } }),
               ),
             ),

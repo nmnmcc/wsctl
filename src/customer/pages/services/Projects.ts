@@ -7,12 +7,12 @@ import { Html } from "effect/ui/html";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { ProgressLine } from "#components/Projects";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager } from "#components/Show";
+import { Day, Empty } from "#components/Show";
 import { ProjectBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { purchaseName } from "#localization/Purchases";
@@ -124,7 +124,7 @@ export const Projects = Html.component({
                               },
                       }),
                     ),
-                    Pager(h, words, before, nextOf(found), (more) =>
+                    Pager(h, before, found, (more) =>
                       CustomerRoute.Projects.href({ search: { ...(state === undefined ? {} : { state }), ...more } }),
                     ),
                   ),

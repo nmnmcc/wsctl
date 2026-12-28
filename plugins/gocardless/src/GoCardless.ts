@@ -466,7 +466,7 @@ export const gocardless = Gateway.make({
         const units = yield* toGoCardless(payable.amount);
         // A debit that failed is not tried again by itself, so the next one is a new debit with a key of its day.
         const today = DateTime.formatIsoDate(yield* DateTime.now);
-        return yield* collect(payable, mandate, `charge/${payable.payableId}/${units}/${today}`);
+        return yield* collect(payable, mandate, `charge/${payable.payableId}/${payable.turn}/${units}/${today}`);
       }),
 
       refund: Effect.fn("GoCardless.refund")(function* (reference, amount, key) {

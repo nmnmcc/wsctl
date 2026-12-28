@@ -37,7 +37,6 @@ export const customers: StaffTexts["customers"] = {
   },
   marks: {
     owed: (sum: string) => `未付 ${sum}`,
-    overdue: (sum: string) => `逾期 ${sum}`,
   },
   side: { show: "在頁面旁開啟" },
   profile: {
@@ -65,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "地址已變更",
   },
   list: {
-    search: "姓名、公司、電子郵件、網域、稅號",
+    search: "姓名、公司、電子郵件、客戶編號、網域、稅號",
     status: "狀態",
     fresh: "新客戶",
     late: (n: Count) => `逾期 ${n.text} 天`,
@@ -110,6 +109,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "建立並邀請",
+    known: "電子郵件地址屬於現有使用者",
+    link: "關聯此使用者",
   },
   views: {
     overview: "總覽",
@@ -375,6 +376,8 @@ export const customers: StaffTexts["customers"] = {
     state: "登入",
     twoStep: "兩步驟驗證",
     person: "查看使用者",
+    saveAndInvite: "儲存並邀請",
+    invitation: (days: string) => `邀請，${days}內有效`,
     inviteAgain: "重新邀請",
     invited: "邀請已寄出",
     isPayer: "帳單抬頭",
@@ -464,18 +467,6 @@ export const customers: StaffTexts["customers"] = {
     name: "名稱",
     discount: "折扣",
     discountHint: "自下一張帳單起",
-    hue: "顏色",
-    hues: {
-      red: "紅色",
-      orange: "橙色",
-      yellow: "黃色",
-      green: "綠色",
-      teal: "青色",
-      blue: "藍色",
-      violet: "紫色",
-      pink: "粉紅色",
-    },
-    customers: "檢視客戶",
     question: (name: string) => `刪除群組「${name}」`,
     consequence: "組內客戶失去該群組的折扣和條款",
   },

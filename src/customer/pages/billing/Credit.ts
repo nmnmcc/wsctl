@@ -11,10 +11,10 @@ import { SettingLines } from "#components/Lines";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Empty, Pager, Recent } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Empty, Recent } from "#components/Show";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CreditKind, type CreditOffer, type CreditSummary, kindOf } from "#domain/Credit";
@@ -211,7 +211,7 @@ export const Credit = Html.component({
                         ],
                       }),
                     ),
-                    Pager(h, words, before, nextOf(changes), (more) =>
+                    Pager(h, before, changes, (more) =>
                       CustomerRoute.Credit.href({ search: { ...selection, ...more } }),
                     ),
                   ),

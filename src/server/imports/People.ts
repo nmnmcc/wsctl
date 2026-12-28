@@ -1,7 +1,8 @@
 /** The customers of an import, those who own their accounts, and their contacts. */
-import { Array, Effect, Function, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Effect, Function, Number, Option, pipe, Record, Result, Schema, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 
+import { CustomerNumber } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { ContactId, CustomerId, UserId } from "#domain/Ids";
@@ -10,6 +11,7 @@ import { dialledIn, Phone } from "#domain/Phone";
 import { Terms } from "#domain/Terms";
 import type { CountryCode } from "#domain/Text";
 
+import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Logins from "../Logins.ts";
 import { Office } from "../Operation.ts";
@@ -103,6 +105,23 @@ const phoneOf = ({ country, phone }: { readonly country?: CountryCode; readonly 
 export const gatewayOf = ({ catalog }: Pick<Ground, "catalog">, name: string | undefined) =>
   wherePossible("gateway", name, (text) => Result.getSuccess(catalog.gateway(text)));
 
+/** What stood there for a customer, if it is written as a number is here. */
+const numberIn = (id: string) =>
+  Option.filter(Option.filter(Number.parse(id), Schema.is(CustomerNumber)), (number) => `${number}` === id);
+
+/** Customers go on with the number that they had, unless somebody has it already. */
+const freeNumbers = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {
+  const { read } = yield* Database;
+  const asked = Array.getSomes(
+    Array.map(Array.dedupe(ids), (id) => Option.map(numberIn(id), (number) => [id, number] as const)),
+  );
+  const taken = yield* read.query.customers.findMany({
+    columns: { number: true },
+    where: { number: { in: Array.map(asked, ([, number]) => number) } },
+  });
+  return new Map(Array.filter(asked, ([, number]) => !Array.some(taken, (one) => one.number === number)));
+});
+
 /** The customers, with those who sign in to their accounts. Who owns several of them is one person. */
 export const customers = Effect.fn("People.customers")(function* (ground: Ground, files: Tables) {
   const { now, settings, today } = yield* Office;
@@ -117,6 +136,8 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     Array.dedupe(Array.map(rows, ({ email, ownerEmail = email }) => ownerEmail)),
     (email) => !people.has(email),
   );
+  /** The numbers that customers had there, as far as nobody has them here. */
+  const numbers = yield* freeNumbers(Array.map(rows, ({ id }) => id));
   const newIds = new Map(
     yield* Effect.forEach(newcomers, (email) => Effect.map(random.uuidV7(), (id) => [email, UserId.make(id)] as const)),
   );
@@ -168,6 +189,7 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
         Result.map(priceIn(line, currency.decimals)("credit", record.credit), (credit) => {
           const customer = {
             id: CustomerId.make(recordId),
+            ...(numbers.has(id) ? { number: numbers.get(id) } : {}),
             ownerId: owner,
             groupId: group?.id ?? null,
             currency: currency.code,

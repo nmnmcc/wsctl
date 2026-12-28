@@ -17,6 +17,10 @@ interface Difference {
 export const optionTexts = (words: Wording, { options }: Pick<ServicePlan, "options">) =>
   Array.map(options, (option) => ({ name: words.translate(option.name), value: choiceText(words, option) }));
 
+/** All of that in one line, with the name of each option before it, as "yes" alone would say nothing. */
+export const optionsText = (words: Wording, plan: Pick<ServicePlan, "options">): string =>
+  words.format.list(Array.map(optionTexts(words, plan), ({ name, value }) => words.messages.common.about(name, value)));
+
 /** Of its product, its cycle and its options only what changes. If nothing does, there is only the product. */
 export const differencesOf = (
   words: Wording,

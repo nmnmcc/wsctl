@@ -39,6 +39,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf } from "../../Watch.ts";
 import { wayText } from "../billing/InvoiceState.ts";
+import { UnpaidInvoices } from "../billing/UnpaidInvoices.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
 import { AtServer, Attempts, FailedFigures } from "./FailedSetup.ts";
 import { GetCourse, GetService } from "./GetService.ts";
@@ -50,7 +51,7 @@ import { ServiceAccount } from "./ServiceAccount.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
-import { ServiceLeniency, UnpaidInvoices } from "./ServiceOverdue.ts";
+import { ServiceLeniency } from "./ServiceOverdue.ts";
 import { DismissButton, KeepButton } from "./TakingBack.ts";
 
 class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
@@ -424,7 +425,10 @@ export const Service = Html.component({
                   ],
                 },
                 failedSetup !== null && Attempts(h, { props: { service } }),
-                isLate && visit.sees("Invoices") && UnpaidInvoices(h, { props: { customerId: customer.id } }),
+                // All of them, as a payment is often for more than one thing.
+                isInTrouble &&
+                  visit.sees("Invoices") &&
+                  UnpaidInvoices(h, { props: { of: { customerId: customer.id } } }),
                 ServiceContents(h, h.reads, service, cost),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
                 visit.may("services.commands") &&

@@ -18,6 +18,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { Totals } from "./Totals.ts";
 
 class GetStatement extends UiHttpApi.QueryService<GetStatement>()("staff/GetStatement", {
   ...queries,
@@ -80,6 +81,7 @@ export const CustomerStatement = Html.component({
               invoice: (invoice) => StaffRoute.Invoice.href({ params: { id: invoice } }),
             }),
           ),
+          Totals(h, { props: { id } }),
         ),
       );
     },

@@ -6,9 +6,10 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Pager, Recent } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Recent } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { differencesOf } from "#localization/Cells";
 
@@ -17,7 +18,7 @@ import { CustomerLink, DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { WorkAtRegistrar, WorkButton } from "./Registrar.ts";
+import { WorkAtRegistrar, WorkButton } from "./DomainFrame.ts";
 
 class ListFindings extends UiHttpApi.QueryService<ListFindings>()("staff/ListFindings", {
   ...queries,
@@ -93,7 +94,7 @@ export const DomainFindings = Html.component({
                     },
                   ],
                 }),
-                Pager(h, words, search.before, nextOf(findings), (more) =>
+                Pager(h, search.before, findings, (more) =>
                   StaffRoute.DomainFindings.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
                 ),
               ),

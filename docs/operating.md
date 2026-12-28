@@ -175,10 +175,12 @@ For a service that could not be set up, both ask a little more:
   , its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
   none. If nothing is to come of the order, cancel it on its own page, which also pays back what was paid.
 
-Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**:
+Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**. If its server did not answer,
+wsctl tries it again by itself for some hours, and the page says so from the first time on, with when the **Next attempt** is:
 
 - **Attempts** has the last answers of its panel, with the server that was asked and how long that took.
-- **Set up** and **Mark as set up** are the same two forms.
+- **Try again** at the head does it at once, as it was. **Set up** below does it with what you correct.
+- **Mark as set up** is for an account that you made at the panel by hand.
 - **Test connection** says whether wsctl gets into the server now. What else has failed there is listed below it, and is
   done again together.
 
@@ -199,7 +201,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - invoices that are late, as one entry for each colleague who looks after several,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
-What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
+What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for
+it, and an order that is not paid on the day of its invoice. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
 own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you. The numbers beside **Sales** and
@@ -207,7 +210,7 @@ renews itself while it is open, and the number beside **Workbench** is what wait
 
 In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
 you can do what is to be done without leaving it. `J` and `K` or the arrow keys go through the list, and **Open** leads to the
-page itself. Once something is done it leaves the list, and stays beside it until you go on. wsctl remembers the choice for you
+page itself. Once something is done it stays where it was until you go on, and leaves the list then. wsctl remembers the choice for you
 on every device. On a phone each entry opens its own page.
 
 At first the list has what you look after and what nobody does. **Assigned to** shows that of a colleague, or of everyone.
@@ -217,8 +220,8 @@ They still find all of it on its own page.
 
 Select entries to give them to a colleague who may see them, or to set a day until which they have to be done. For that you need the
 permission to do the work yourself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
-which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list,
-and **Undo** in the message below puts them back. Their own view has [more of each](#to-dos).
+which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list.
+**Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
 **Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
 `GET /api/staff/queue` and `GET /api/staff/queue/done`.
@@ -252,8 +255,8 @@ done once the domain says so.
 
 ### What you are told
 
-The bell at the top of every page opens your notifications, and the number at it says how many are new. Whoever opens them has
-read them. Those that were new have a red square until you close the window, and all stay for two weeks.
+The bell at the top of every page opens your notifications, and the number at it says how many are new. Those have a red square.
+You have read them once you close the window. All stay for two weeks, and what you have not read yet stays until then.
 
 - **Mentions** are the notes and messages in which a colleague has named you with an `@` before your name. You get a mail about
   each as well. Colleagues do not see that you have read what they wrote.
@@ -294,7 +297,7 @@ the arrows choose, and Enter opens. It knows
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - and the pages of the staff by their names.
 
-Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
+Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
 only of their departments. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 

@@ -50,7 +50,12 @@ export interface Payable {
   readonly payableId: PayableId;
   /** The number of the invoice, or those of all of them. */
   readonly number: string;
-  /** What is left to pay. */
+  /**
+   * How often money has come for it or gone back. As long as that is the same, a charge of the same amount is the same
+   * charge, and must take the money once. With another turn it is another one, such as the second half.
+   */
+  readonly turn: number;
+  /** What is to be paid now: what is left to pay, or a part of it. */
   readonly amount: Money;
   /** One line for the statement of whoever pays, in their language. */
   readonly description: string;
@@ -254,7 +259,8 @@ export interface Abilities {
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
    * Charges a kept payment method, saying who started it as the processor
-   * documents it. Repeating it for the same payable and amount charges once.
+   * documents it. Repeating it for the same payable, turn and amount charges
+   * once.
    */
   readonly charge?: (
     payable: Payable,

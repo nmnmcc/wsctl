@@ -16,7 +16,6 @@ export const billing = {
     add: "Add line",
     taxable: "Taxable",
     cost: (amount: string) => `Amount: ${amount}`,
-    sum: (amount: string) => `Sum: ${amount}`,
   },
   invoices: {
     search: "Number, customer or amount",
@@ -59,10 +58,6 @@ export const billing = {
     draftTitle: "Draft invoice",
     issue: "Issue and send",
     issueQuietly: "Issue without email",
-    fromCredit: (amount: string) => `Pay ${amount} from credit`,
-    charge: (method: string) => `Charge ${method}`,
-    chargeQuestion: (amount: string, method: string) => `Charge ${amount} to ${method}`,
-    chargeConsequence: "Debited immediately",
     waiting: "Waiting for the payment provider",
     enter: "Record payment",
     otherWay: "Other",
@@ -107,7 +102,6 @@ export const billing = {
     merge: "Merge with others",
     gather: "One payment with others",
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
-    moreWays: "Other payment methods",
   },
   corrections: {
     search: "Number, customer or reason",
@@ -116,6 +110,10 @@ export const billing = {
     debit: "Issue debit note",
     reason: "Reason",
     notify: "Send to the customer",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "Whole invoice due",
+    reminders: "Reminders and overdue notices",
+    anew: "Start again",
     takenBack: "Credited",
     empty: "No credit notes or debit notes",
     by: "Issued by",
@@ -131,6 +129,11 @@ export const billing = {
     hint: "One invoice replaces them, with their earliest due date and what was paid",
     submit: "Merge",
     tooFew: "Fewer than two unpaid invoices",
+  },
+  collecting: {
+    title: "Collect",
+    submit: (amount: string) => `Collect ${amount}`,
+    send: "Send link",
   },
   gathering: {
     announce: "Email the link to the customer",
@@ -316,7 +319,6 @@ export const billing = {
   quotes: {
     search: "Number or subject",
     recipient: "For",
-    sum: "Before taxes",
     expired: "Expired",
   },
   quote: {
@@ -354,6 +356,7 @@ export const billing = {
     asked: "Waiting for a reply",
     answer: "Reply",
     version: "Version",
+    contact: "Written by",
   },
   affiliates: {
     search: "Name or code",

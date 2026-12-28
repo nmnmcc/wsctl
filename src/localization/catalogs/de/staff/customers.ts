@@ -37,7 +37,6 @@ export const customers: StaffTexts["customers"] = {
   },
   marks: {
     owed: (sum: string) => `${sum} offen`,
-    overdue: (sum: string) => `${sum} überfällig`,
   },
   side: { show: "Neben der Seite öffnen" },
   profile: {
@@ -65,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "Adresse geändert",
   },
   list: {
-    search: "Name, Firma, E-Mail, Domain oder Steuernummer",
+    search: "Name, Firma, E-Mail, Kundennummer, Domain oder Steuernummer",
     status: "Status",
     fresh: "Neu",
     late: (n: Count) => plural(n, { one: `${n.text} Tag überfällig`, other: `${n.text} Tage überfällig` }),
@@ -110,6 +109,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "Anlegen und einladen",
+    known: "E-Mail-Adresse gehört einer vorhandenen Person",
+    link: "Mit dieser Person verknüpfen",
   },
   views: {
     overview: "Übersicht",
@@ -376,6 +377,8 @@ export const customers: StaffTexts["customers"] = {
     state: "Anmeldung",
     twoStep: "Anmeldung in zwei Schritten",
     person: "Person anzeigen",
+    saveAndInvite: "Speichern und einladen",
+    invitation: (days: string) => `Einladung, ${days} gültig`,
     inviteAgain: "Erneut einladen",
     invited: "Einladung gesendet",
     isPayer: "Name auf Rechnungen",
@@ -465,18 +468,6 @@ export const customers: StaffTexts["customers"] = {
     name: "Name",
     discount: "Rabatt",
     discountHint: "Ab der nächsten Rechnung",
-    hue: "Farbe",
-    hues: {
-      red: "Rot",
-      orange: "Orange",
-      yellow: "Gelb",
-      green: "Grün",
-      teal: "Petrol",
-      blue: "Blau",
-      violet: "Violett",
-      pink: "Rosa",
-    },
-    customers: "Konten anzeigen",
     question: (name: string) => `Gruppe „${name}“ löschen`,
     consequence: "Die Konten verlieren Rabatt und Vereinbarungen der Gruppe",
   },

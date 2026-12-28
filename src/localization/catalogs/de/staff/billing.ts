@@ -14,7 +14,6 @@ export const billing: StaffTexts["billing"] = {
     add: "Position hinzufügen",
     taxable: "Steuerpflichtig",
     cost: (amount: string) => `Betrag: ${amount}`,
-    sum: (amount: string) => `Summe: ${amount}`,
   },
   invoices: {
     search: "Nummer, Name oder Betrag",
@@ -57,10 +56,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "Rechnungsentwurf",
     issue: "Ausstellen und senden",
     issueQuietly: "Ohne E-Mail ausstellen",
-    fromCredit: (amount: string) => `${amount} mit Guthaben bezahlen`,
-    charge: (method: string) => `${method} belasten`,
-    chargeQuestion: (amount: string, method: string) => `${amount} von ${method} abbuchen`,
-    chargeConsequence: "Sofortige Abbuchung",
     waiting: "Bestätigung des Zahlungsanbieters steht aus",
     enter: "Zahlung eintragen",
     otherWay: "Anderes",
@@ -107,7 +102,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "Mit anderen zusammenfassen",
     gather: "Eine Zahlung mit anderen",
     groups: { correct: "Korrigieren", collect: "Einziehen", combine: "Zusammenfassen und aufteilen" },
-    moreWays: "Andere Zahlungsmittel",
   },
   corrections: {
     search: "Nummer, Kundschaft oder Grund",
@@ -116,6 +110,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "Nachbelastung ausstellen",
     reason: "Grund",
     notify: "An die Kundschaft senden",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "Gesamte Rechnung fällig",
+    reminders: "Zahlungserinnerungen und Mahnungen",
+    anew: "Beginnen von vorn",
     takenBack: "Zurückgenommen",
     empty: "Keine Rechnungskorrekturen oder Nachbelastungen",
     by: "Ausgestellt von",
@@ -131,6 +129,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "Eine Rechnung ersetzt sie, mit der frühesten Fälligkeit und allem Gezahlten",
     submit: "Zusammenfassen",
     tooFew: "Weniger als zwei unbezahlte Rechnungen",
+  },
+  collecting: {
+    title: "Einziehen",
+    submit: (amount: string) => `${amount} einziehen`,
+    send: "Link senden",
   },
   gathering: {
     announce: "Den Link per E-Mail senden",
@@ -302,7 +305,6 @@ export const billing: StaffTexts["billing"] = {
   quotes: {
     search: "Nummer oder Betreff",
     recipient: "Für",
-    sum: "Vor Steuern",
     expired: "Abgelaufen",
   },
   quote: {
@@ -340,6 +342,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "Wartet auf Antwort",
     answer: "Antwort",
     version: "Version",
+    contact: "Verfasst von",
   },
   affiliates: {
     search: "Name oder Code",

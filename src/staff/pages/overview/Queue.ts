@@ -1,5 +1,5 @@
 /** The first page of the staff: what waits, of every kind, with what is due first, and what they are at beside it. */
-import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, Equal, Option, pipe, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
@@ -12,17 +12,19 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
+import { Pager } from "#components/Pager";
+import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Notice, Pager, Recent } from "#components/Show";
+import { Notice, Recent } from "#components/Show";
 import { told } from "#components/Toasts";
+import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { stepsLeft } from "#domain/Health";
 import { TodoId } from "#domain/Ids";
 import { QueueLook } from "#domain/Vocabulary";
-import { needsOfHanding, type QueueEntry, QueueOrder, type Reference, Waiting } from "#domain/Workbench";
+import { needsOfHanding, QueueEntry, QueueOrder, Waiting } from "#domain/Workbench";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -37,7 +39,7 @@ import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
 import { Preview } from "./Preview.ts";
-import { QueueActions } from "./QueueActions.ts";
+import { AssignWork, Former, QueueActions, ScheduleWork } from "./QueueActions.ts";
 import { askedOf, KindChoice, refetchInterval, Shelves } from "./Shelves.ts";
 import { StaffOnline } from "./StaffOnline.ts";
 
@@ -54,8 +56,21 @@ class LookAtQueue extends UiHttpApi.CommandService<LookAtQueue>()("staff/LookAtQ
 }) {}
 
 /** An entry as the server knows it. Several invoices in one are given away one by one, where they are listed. */
-const referenceOf = ({ id, what }: QueueEntry): Option.Option<Reference> =>
-  Waiting.guards.Invoices(what) ? Option.none() : Option.some({ id, kind: what._tag });
+const referenceOf = ({ assignee, id, planned, what }: QueueEntry) =>
+  Waiting.guards.Invoices(what) ? Option.none() : Option.some({ id, kind: what._tag, assignee, planned });
+
+const entriesOf = (found: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<QueueEntry> }, unknown>) =>
+  Option.match(AsyncResult.value(found), { onNone: () => [], onSome: Struct.get("entries") });
+
+const standing = (found: Parameters<typeof entriesOf>[0], open: string | undefined) =>
+  Option.getOrNull(standingOf(entriesOf(found), open));
+
+/** What an address says of the list itself, and not of what stands in front of it or beside it. */
+const listed = (search: Extract<StaffRoute, { readonly _tag: "Queue" }>["search"]) =>
+  Struct.omit(search, ["form", "open", "saving"]);
+
+/** What is told of several of them, whichever they are. */
+const ofSeveral = "queue";
 
 const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
@@ -64,6 +79,13 @@ const Message = UiSchema.TaggedEnum({
   Looked: { look: QueueLook },
   Kept: {},
   Failed: { failure: Failure },
+  /** The address asks for another entry, or for another list. */
+  Asked: { isOfList: Schema.Boolean },
+  /** Something was said of several of them. */
+  Changed: { count: Schema.Int, former: Former },
+  TookBack: {},
+  Restored: {},
+  NotRestored: { failure: Failure },
 });
 
 export const Queue = Html.component({
@@ -74,13 +96,17 @@ export const Queue = Html.component({
     isWide: Schema.Boolean,
     /** What they have just chosen, until the server has it. */
     look: Schema.NullOr(QueueLook),
+    /** The entry that is open beside the list, as it stood there when it was opened. */
+    stood: Schema.NullOr(Schema.Struct({ entry: QueueEntry, place: Schema.Int })),
+    /** What was said before of those of which something was said last, as long as it can be taken back. */
+    former: Schema.NullOr(Former),
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     queue: {
       query: ListQueue,
-      args: ({ props: { route } }) => ({ query: askedOf(Struct.omit(route.search, ["form", "open", "saving"])) }),
+      args: ({ props: { route } }) => ({ query: askedOf(listed(route.search)) }),
     },
     colleagues: {
       query: ListAssignees,
@@ -94,19 +120,46 @@ export const Queue = Html.component({
   },
 })
   .make({
-    init: () => ({ isWide: false, look: null }),
+    init: () => ({ isWide: false, look: null, stood: null, former: null }),
+    onPropsChange: ({ route }, { route: earlier }) => {
+      const isOfList = Equal.equals(askedOf(listed(route.search)), askedOf(listed(earlier.search)));
+      return isOfList && route.search.open === earlier.search.open ? undefined : Message.Asked({ isOfList });
+    },
     update: {
-      Measured: ($, { isWide }) => $.evolve({ isWide: () => isWide }),
+      Measured: ($, { isWide }) => ({
+        ...$.model,
+        isWide,
+        stood: $.model.stood ?? standing($.queries.queue, $.props.route.search.open),
+      }),
+      Asked: ($, { isOfList }) =>
+        $.evolve({ stood: () => (isOfList ? standing($.queries.queue, $.props.route.search.open) : null) }),
       Turned: ($, { by }) => {
-        const entries = Option.match(AsyncResult.value($.queries.queue), {
-          onNone: () => [],
-          onSome: (found) => found.entries,
-        });
-        return Option.match(turnedBy(entries, $.props.route.search.open, by), {
+        const { open } = $.props.route.search;
+        return Option.match(turnedBy(withStanding(entriesOf($.queries.queue), open, $.model.stood), open, by), {
           onNone: () => $.model,
           onSome: ({ id }) => $.run(opening(id)),
         });
       },
+      Changed: ($, { count, former }) => {
+        const { texts, words } = $.reads;
+        const text = texts.overview.queue.changed(words.format.count(count));
+        return $.evolve({ former: () => former }).send(ToastProvider, undoable(words, ofSeveral, text));
+      },
+      TookBack: ($) => {
+        const settled = Command.match({
+          onSuccess: () => Message.Restored(),
+          onFailure: (failure: Failure) => Message.NotRestored({ failure }),
+        });
+        return $.evolve({ former: () => null }).run(
+          ...Array.map($.model.former ?? [], (payload) =>
+            "dueOn" in payload
+              ? ScheduleWork.make({ payload }).pipe(settled)
+              : AssignWork.make({ payload }).pipe(settled),
+          ),
+        );
+      },
+      Restored: ($) => $.send(ToastProvider, told($.reads.words.messages.common.undone)),
+      NotRestored: ($, { failure }) => $.send(ToastProvider, told(explain(failure, $.reads.words))),
       Looked: ($, { look }) => {
         const next = $.evolve({ look: () => look }).run(
           LookAtQueue.make({ payload: { look } }).pipe(
@@ -121,11 +174,12 @@ export const Queue = Html.component({
       Failed: ($, { failure }) =>
         $.evolve({ look: () => null }).send(ToastProvider, told(explain(failure, $.reads.words))),
     },
-    subscriptions: ({ model: { isWide }, props: { route } }) => [
+    subscriptions: ({ model: { former, isWide }, props: { route } }) => [
+      former !== null && undone(ofSeveral, () => Message.TookBack()),
       HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
       isWide && route.search.open !== undefined && turning((by) => Message.Turned({ by })),
     ],
-    view: (h, { isWide, look: wished }) => {
+    view: (h, { isWide, look: wished, stood }) => {
       const { reads } = h;
       const { texts, visit, words } = reads;
       const { format, messages } = words;
@@ -185,16 +239,21 @@ export const Queue = Html.component({
         const references = Array.getSomes(Array.map(chosen, referenceOf));
         const done = Array.flatMap(chosen, ({ id, what }) => (Waiting.guards.Todo(what) ? [TodoId.make(id)] : []));
         return [
-          Array.isReadonlyArrayNonEmpty(references) && QueueActions(h, { props: { route, chosen: references } }),
+          Array.isReadonlyArrayNonEmpty(references) &&
+            QueueActions(h, {
+              props: { route, chosen: references },
+              onEmit: { Changed: ({ count, former }) => Message.Changed({ count, former }) },
+            }),
           done.length === chosen.length &&
             Array.isReadonlyArrayNonEmpty(done) &&
             FinishButton(h, { props: { todos: done } }),
         ];
       };
 
-      const shown = Struct.omit(route.search, ["form", "open", "saving"]);
+      const shown = listed(route.search);
       const { queue: result } = h.queries;
-      const waiting = Option.match(AsyncResult.value(result), { onNone: () => [], onSome: ({ entries }) => entries });
+      // One that is dealt with stays where it stood, and the way on goes from there.
+      const waiting = withStanding(entriesOf(result), opened, stood);
       // Somebody may just be done with the first one, as long as the list is asked for anew.
       const open = opened ?? (AsyncResult.isWaiting(result) ? undefined : waiting[0]?.id);
       const after = nextAfter(waiting, open);
@@ -211,7 +270,7 @@ export const Queue = Html.component({
               { rows: Array.filter(entries, isTheirs), name: nameOf, actions },
               List(h, words, {
                 label: titles.Queue,
-                rows: entries,
+                rows: hasBeside ? withStanding(entries, opened, stood) : entries,
                 assign: "assign",
                 name: nameOf,
                 href: (entry) =>
@@ -249,9 +308,7 @@ export const Queue = Html.component({
                 ],
               }),
             ),
-            Pager(h, words, before, next ?? undefined, (more) =>
-              StaffRoute.Queue.href({ search: { ...filter, ...more } }),
-            ),
+            Pager(h, before, { entries, next }, (more) => StaffRoute.Queue.href({ search: { ...filter, ...more } })),
           ),
         );
 
@@ -355,6 +412,8 @@ export const Queue = Html.component({
   .pipe(
     Component.provide([
       ListQueue.layer,
+      AssignWork.layer,
+      ScheduleWork.layer,
       ListAssignees.layer,
       ListGroups.layer,
       GetCounts.layer,

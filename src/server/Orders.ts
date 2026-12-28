@@ -1211,13 +1211,15 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
   return yield* auditAccount({ _tag: "OrderNoted", ...reference(order) });
 });
 
-/** What the things in an order cost from now on, and where they are. */
-const goingOn = Effect.fnUntraced(function* ({ customer }: Details) {
+/** What the things in an order cost from now on, where they are, and what was chosen with them. */
+const goingOn = Effect.fnUntraced(function* ({ customer, services }: Details) {
   const { settings } = yield* Office;
+  const chosen = yield* Services.chosenAmong(Array.map(services, Struct.get("choices")));
   const { due } = payerFrom(customer, yield* Taxes.now);
   return {
     keptFor: (service: Details["services"][number]) => ({
       server: service.server ?? service.parent?.server ?? null,
+      options: chosen(service.choices),
       recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
     }),
     heldFor: ({ recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
@@ -1246,7 +1248,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     placedAt: order.createdAt,
     promotion,
     label,
-    customer: Struct.pick(customer, ["id", "name", "group"]),
+    customer: Struct.pick(customer, ["id", "name"]),
     email: customer.email,
     language: customer.language,
     gateway: invoice?.gateway ?? null,

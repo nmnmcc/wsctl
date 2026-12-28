@@ -17,6 +17,7 @@ export const overview: StaffTexts["overview"] = {
     assign: "指派",
     plan: "變更期限",
     planHint: "不填：各項自身的期限",
+    changed: (count) => `已變更 ${count.text} 項`,
     finish: "標為已完成",
     finished: "已完成",
     look: { label: "檢視", list: "清單", beside: "清單和預覽" },

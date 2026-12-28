@@ -49,7 +49,7 @@ import * as OwnFiles from "./OwnFiles.ts";
 import * as Payables from "./Payables.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
-import { ofPurchase, purchasesIn } from "./Purchases.ts";
+import { ofPurchase, purchasesBilled, purchasesIn } from "./Purchases.ts";
 import type * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { ofOrder } from "./Reference.ts";
 import { staleAt } from "./TaxIds.ts";
@@ -80,7 +80,6 @@ const ofOwn = {
   columns: { ...Billing.ofEntry.columns, owed: true, gateway: true, chargesTried: true },
   with: {
     ...Billing.ofEntry.with,
-    // An invoice that was cancelled has no other lines than those that were taken back.
     items: { ...ofPurchase, columns: { ...ofPurchase.columns, standing: true }, where: {} },
     allocations: ofPayments,
   },
@@ -151,10 +150,9 @@ export const paymentsOf = Effect.fn("OwnInvoices.paymentsOf")(function* (id: Inv
 const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<typeof select>>[number]) {
   const { customer } = yield* Account;
   const { items, status } = invoice;
-  const billed = Array.filter(items, ({ standing }) => standing === "billed");
   return {
     ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
-    about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
+    about: purchasesBilled(customer.id, items),
     ...paidWith(invoice),
     charge: yield* Payments.chargeOf(invoice),
     suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,

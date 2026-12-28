@@ -6,6 +6,8 @@ import { InvoiceId, QuoteFileId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
   QuoteAcceptance,
+  QuoteCounts,
+  QuoteCountsFilter,
   QuotedChange,
   QuoteInput,
   QuoteMessageInput,
@@ -24,6 +26,8 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
   .add(
     /** The quotes, the newest first. */
     HttpApiEndpoint.get("list", "/quotes", { query: StaffQuoteFilter, success: Page(StaffQuoteEntry), error }),
+    /** How many quotes match in each part of the list. */
+    HttpApiEndpoint.get("counts", "/quote-counts", { query: QuoteCountsFilter, success: QuoteCounts, error }),
     /** Writes a quote. The customer sees it when it is sent. */
     HttpApiEndpoint.post("add", "/quotes", { payload: QuoteInput, success: QuoteId, error }).annotate(
       NeedsOfStaff,

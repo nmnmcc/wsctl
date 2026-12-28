@@ -10,9 +10,10 @@ import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Breaking, Day, Pager, Status } from "#components/Show";
+import { Status, Day, Breaking } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import {
@@ -400,7 +401,7 @@ export const Customers = Html.component({
                           ],
                         }),
                       ),
-                      Pager(h, words, before, next ?? undefined, (more) =>
+                      Pager(h, before, { entries, next }, (more) =>
                         StaffRoute.Customers.href({ search: { ...filter, ...more } }),
                       ),
                     ),

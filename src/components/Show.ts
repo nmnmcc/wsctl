@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
 
-import { IconButton, LinkIconButton, type Look } from "./Button.ts";
+import { type Look } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
 import { Opening } from "./Opening.ts";
 import type { Wording } from "./Words.ts";
@@ -145,25 +145,3 @@ export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[num
       ),
     );
 };
-
-/** Leads through a list in parts: from the part that begins before an entry to the one after it, and to the newest. */
-export const Pager = <M, Place>(
-  h: Html.H<M>,
-  { messages: { common } }: Wording,
-  current: Place | undefined,
-  next: Place | undefined,
-  href: (more: { readonly before?: Place }) => string,
-) =>
-  current === undefined && next === undefined
-    ? null
-    : h.nav
-        .class("pager")
-        .attr("aria-label", common.pages)
-        .children(
-          current === undefined
-            ? IconButton(h, { label: common.newest, icon: "left", isOff: true })
-            : LinkIconButton(h, { label: common.newest, icon: "left", href: href({}) }),
-          next === undefined
-            ? IconButton(h, { label: common.older, icon: "right", isOff: true })
-            : LinkIconButton(h, { label: common.older, icon: "right", href: href({ before: next }) }),
-        );

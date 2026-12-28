@@ -1,5 +1,5 @@
 /** Quotes: offers with lines of their own, to customers and to people who are not customers yet. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
@@ -105,6 +105,20 @@ export const Deposit = Schema.Struct({
   restAfter: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
 });
 export type Deposit = typeof Deposit.Type;
+
+/** What is due at once and what is due later, if a deposit is asked for. */
+export const DividedDeposit = Schema.NullOr(
+  Schema.Struct({ ...Deposit.fields, now: Amount.Amount, rest: Amount.Amount }),
+);
+
+/** Divides each line, so that the deposit and the rest are together what it costs. */
+export const divided = <One extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<One>, { share }: Deposit) => ({
+  now: Array.map(lines, (line) => ({ ...line, amount: Rate.of(line.amount, share) })),
+  rest: Array.map(lines, (line) => ({
+    ...line,
+    amount: Amount.subtract(line.amount, Rate.of(line.amount, share)),
+  })),
+});
 
 /** One of the steps in which the work is done that a quote offers. */
 export const QuoteStep = Schema.Struct({
@@ -265,8 +279,7 @@ export const QuoteView = Schema.Struct({
   taxes: Schema.Array(Tax.Charged),
   taxInclusive: Schema.Boolean,
   total: Amount.Amount,
-  /** With what is due at once and what is due later. */
-  deposit: Schema.NullOr(Schema.Struct({ ...Deposit.fields, now: Amount.Amount, rest: Amount.Amount })),
+  deposit: DividedDeposit,
   steps: Schema.Array(QuoteStep),
   /** What it has become, the one that is due first before the other. */
   invoices: Schema.Array(InvoiceName),
@@ -283,8 +296,8 @@ const Recipient = Schema.TaggedUnion({ Customer: CustomerName.fields, Prospect: 
 export const StaffQuoteEntry = Schema.Struct({
   ...QuoteEntry.fields,
   recipient: Recipient,
-  /** What the lines cost together, before taxes that are added to it. */
-  sum: Money,
+  /** With the taxes of today, or with those of its invoices. */
+  total: Money,
 });
 export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 
@@ -333,3 +346,18 @@ export const StaffQuoteFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;
+
+export const QuoteCountsFilter = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before", "stage"]));
+export type QuoteCountsFilter = typeof QuoteCountsFilter.Type;
+
+/** How many quotes match in each part of the list, whichever of them is shown. */
+export const QuoteCounts = Schema.Struct({
+  all: Schema.Int,
+  draft: Schema.Int,
+  delivered: Schema.Int,
+  on_hold: Schema.Int,
+  accepted: Schema.Int,
+  lost: Schema.Int,
+  withdrawn: Schema.Int,
+});
+export type QuoteCounts = typeof QuoteCounts.Type;

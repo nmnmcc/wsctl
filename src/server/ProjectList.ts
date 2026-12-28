@@ -46,7 +46,6 @@ import { self } from "./Staff.ts";
 const {
   admins,
   currencies,
-  customerGroups,
   customers,
   invoiceItems,
   projectInvoices,
@@ -214,7 +213,6 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
         ...Struct.pick(getColumns(projects), ["id", "title", "dueOn", "createdAt", "terms", "billableId"]),
         status: Struct.pick(getColumns(projectStatuses), ["id", "name", "hue", "meaning"]),
         customer: { id: customers.id, name: customers.name },
-        group: { name: customerGroups.name, hue: customerGroups.hue },
         money: currencies,
         assignee: { id: admins.id, name: admins.name },
         place: order.place,
@@ -222,7 +220,6 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
       .from(projects)
       .innerJoin(projectStatuses, eq(projectStatuses.id, projects.status))
       .leftJoin(customers, eq(customers.id, projects.customerId))
-      .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
       .leftJoin(currencies, eq(currencies.code, customers.currency))
       .leftJoin(admins, eq(admins.id, projects.assigneeId))
       .where(and(order.where, which))
@@ -251,11 +248,11 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
       Effect.gen(function* () {
         const own = Array.filter(work, ({ projectId }) => projectId === project.id);
         const { done, tasks, waiting } = tasksOf(project.id);
-        const { customer, group, status } = project;
+        const { customer, status } = project;
         return {
           ...Struct.pick(project, ["id", "title", "assignee", "dueOn", "createdAt", "status"]),
           ...summed(own),
-          customer: customer === null ? null : { ...customer, group },
+          customer,
           progress: { tasks, done },
           isWaiting: status.meaning !== "done" && waiting > 0,
           unbilled: yield* unbilledOf(project, Array.map(own, Struct.get("unbilled"))),

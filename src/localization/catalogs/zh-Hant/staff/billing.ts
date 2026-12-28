@@ -12,7 +12,6 @@ export const billing: StaffTexts["billing"] = {
     add: "新增一行",
     taxable: "計稅",
     cost: (amount: string) => `金額：${amount}`,
-    sum: (amount: string) => `合計：${amount}`,
   },
   invoices: {
     search: "編號、客戶或金額",
@@ -55,10 +54,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "帳單草稿",
     issue: "開立並寄送",
     issueQuietly: "開立但不寄郵件",
-    fromCredit: (amount: string) => `以餘額支付 ${amount}`,
-    charge: (method: string) => `從 ${method} 扣款`,
-    chargeQuestion: (amount: string, method: string) => `從 ${method} 扣款 ${amount}`,
-    chargeConsequence: "立即扣款",
     waiting: "等待付款平台確認",
     enter: "登記付款",
     otherWay: "其他",
@@ -101,7 +96,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "與其他帳單合併",
     gather: "與其他帳單一起付款",
     groups: { correct: "更正", collect: "收款", combine: "合併與拆分" },
-    moreWays: "其他付款方式",
   },
   corrections: {
     search: "編號、客戶或原因",
@@ -110,6 +104,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "開立借項通知單",
     reason: "原因",
     notify: "寄送給客戶",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "整張帳單的截止日期",
+    reminders: "付款提醒和逾期通知",
+    anew: "重新開始",
     takenBack: "已沖減",
     empty: "沒有貸項或借項通知單",
     by: "開立人",
@@ -125,6 +123,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "由一張帳單取代，沿用最早的到期日和已付金額",
     submit: "合併",
     tooFew: "未付帳單不足兩張",
+  },
+  collecting: {
+    title: "收款",
+    submit: (amount: string) => `收款 ${amount}`,
+    send: "寄出連結",
   },
   gathering: {
     announce: "將連結以郵件寄給客戶",
@@ -285,7 +288,6 @@ export const billing: StaffTexts["billing"] = {
   quotes: {
     search: "編號或主旨",
     recipient: "對象",
-    sum: "稅前",
     expired: "已過期",
   },
   quote: {
@@ -322,6 +324,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "等待回覆",
     answer: "回覆",
     version: "版本",
+    contact: "撰寫人",
   },
   affiliates: {
     search: "姓名或代碼",

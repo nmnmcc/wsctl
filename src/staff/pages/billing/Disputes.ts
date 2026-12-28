@@ -6,9 +6,10 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager, Recent } from "#components/Show";
+import { Pager } from "#components/Pager";
+import { Recent } from "#components/Show";
 import { DisputeBadge } from "#components/Status";
-import { nextOf, Table } from "#components/Table";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DisputeState } from "#domain/Disputes";
 import { moduleName } from "#localization/Cells";
@@ -96,7 +97,7 @@ export const Disputes = Html.component({
                     { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                   ],
                 }),
-                Pager(h, words, search.before, nextOf(disputes), (more) =>
+                Pager(h, search.before, disputes, (more) =>
                   StaffRoute.Disputes.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
                 ),
               ),

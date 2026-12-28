@@ -7,11 +7,11 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
+import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Breaking, Day, Pager } from "#components/Show";
+import { Day, Breaking } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type CustomerProduct, CustomerProductFilter, CustomerProductKind, termOf } from "#domain/CustomerProducts";
@@ -31,12 +31,12 @@ import { Recurring } from "../sales/Recurring.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListCustomerBillables } from "./Records.ts";
 
-class ListProducts extends UiHttpApi.QueryService<ListProducts>()("staff/ListCustomerProducts", {
+export class ListProducts extends UiHttpApi.QueryService<ListProducts>()("staff/ListCustomerProducts", {
   ...queries,
   group: "holdings",
   endpoint: "ofCustomer",
 }) {}
-class SumProducts extends UiHttpApi.QueryService<SumProducts>()("staff/SumCustomerProducts", {
+export class SumProducts extends UiHttpApi.QueryService<SumProducts>()("staff/SumCustomerProducts", {
   ...queries,
   group: "holdings",
   endpoint: "summary",
@@ -296,9 +296,7 @@ export const CustomerProducts = Html.component({
                   ],
                 }),
               ),
-              Pager(h, words, filter.before, nextOf(products), (more) =>
-                at({ ...Struct.omit(filter, ["before"]), ...more }),
-              ),
+              Pager(h, filter.before, products, (more) => at({ ...Struct.omit(filter, ["before"]), ...more })),
             ),
           ),
           h.div.class("parts").children(billables, sum),

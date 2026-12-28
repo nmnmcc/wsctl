@@ -37,7 +37,7 @@ import { ofCustomer } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import { worth } from "./Worths.ts";
 
-const { creditEntries, currencies, customerGroups, customers } = tables;
+const { creditEntries, currencies, customers } = tables;
 
 /** Changes of a kind, or of any if none is asked for. */
 export const ofKind = (reason: SQLWrapper, kind: CreditKind | undefined): SQL | undefined =>
@@ -190,7 +190,6 @@ export const list = Effect.fn("Credits.list")(function* (filter: CreditHoldingFi
   const found = yield* read
     .select({
       ...Struct.pick(customers, ["id", "name", "appliesCredit", "credit"]),
-      group: { name: customerGroups.name, hue: customerGroups.hue },
       reason: source.reason,
       cause: source.cause,
       invoiceId: source.invoiceId,
@@ -200,7 +199,6 @@ export const list = Effect.fn("Credits.list")(function* (filter: CreditHoldingFi
     })
     .from(customers)
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .innerJoinLateral(source, sql`true`)
     .innerJoinLateral(change, sql`true`)
     .where(and(order.where, meant))
@@ -218,7 +216,7 @@ export const list = Effect.fn("Credits.list")(function* (filter: CreditHoldingFi
   const useOf = yield* usesOf(entries);
   return {
     entries: Array.map(entries, (entry): CreditHolding => ({
-      customer: Struct.pick(entry, ["id", "name", "group"]),
+      customer: Struct.pick(entry, ["id", "name"]),
       credit: { amount: entry.credit, currency: entry.currency },
       source: entry.reason,
       cause: entry.cause,

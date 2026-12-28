@@ -12,10 +12,11 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { QrCode } from "#components/QrCode";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Facts, type Mood, Notice, Pager, Recent, Status } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Day, Facts, type Mood, Notice, Recent, Status } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isOnErrand } from "#domain/Access";
 import {
@@ -297,13 +298,18 @@ export const Affiliate = Html.component({
                   { name: own.commission, isNumber: true, cell: ({ amount }) => format.money(amount) },
                 ],
               }),
-              Pager(h, words, search.commissions, nextOf(found), ({ before }) =>
-                CustomerRoute.Affiliate.href({
-                  search: {
-                    ...Struct.omit(search, ["commissions"]),
-                    ...(before === undefined ? {} : { commissions: before }),
-                  },
-                }),
+              Pager(
+                h,
+                search.commissions,
+                found,
+                ({ before }) =>
+                  CustomerRoute.Affiliate.href({
+                    search: {
+                      ...Struct.omit(search, ["commissions"]),
+                      ...(before === undefined ? {} : { commissions: before }),
+                    },
+                  }),
+                { name: "commissions" },
               ),
             ),
           ),
@@ -325,13 +331,18 @@ export const Affiliate = Html.component({
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                 ],
               }),
-              Pager(h, words, search.payouts, nextOf(found), ({ before }) =>
-                CustomerRoute.Affiliate.href({
-                  search: {
-                    ...Struct.omit(search, ["payouts"]),
-                    ...(before === undefined ? {} : { payouts: before }),
-                  },
-                }),
+              Pager(
+                h,
+                search.payouts,
+                found,
+                ({ before }) =>
+                  CustomerRoute.Affiliate.href({
+                    search: {
+                      ...Struct.omit(search, ["payouts"]),
+                      ...(before === undefined ? {} : { payouts: before }),
+                    },
+                  }),
+                { name: "payouts" },
               ),
             ),
           ),

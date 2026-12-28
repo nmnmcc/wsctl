@@ -27,6 +27,7 @@ import { type ImportFault, ImportFile, type ImportMode, ImportPlan, type ImportR
 import type { Permission } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import { Email } from "#domain/Text";
+import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Automation from "#server/Automation";
 import * as Books from "#server/Books";
@@ -116,6 +117,15 @@ const customer = {
   registeredOn: "2019-03-01",
   credit: "5.00",
 };
+
+/** Another one, with this ID there. */
+const named = (id: string, name: string) => ({ ...customer, id, name, email: `${name}@navy.example` });
+
+/** The number by which staff call a customer. */
+const numberOf = (name: string) =>
+  Database.use(({ read }) =>
+    Effect.map(known(read.query.customers.findFirst({ where: { name } })), Struct.get("number")),
+  );
 
 /** Everything that one customer of the other system had. */
 const everything: Records = {
@@ -346,6 +356,23 @@ const orderOf = Effect.fnUntraced(function* (isTrial: boolean) {
 });
 
 layer(world, { buildPerTest: true })("An import", (it) => {
+  it.effect("leaves customers the number that they had, unless somebody has it, and counts on behind it", () =>
+    Effect.gen(function* () {
+      const { id: here } = yield* World.addCustomer("Ada Lovelace");
+      const taken = yield* numberOf("Ada Lovelace");
+      yield* run({ customers: [named(`${taken}`, "grace"), named("5000", "ken"), named("A-7", "alan")] });
+      assert.strictEqual(yield* numberOf("ken"), 5000);
+      const rest = yield* Effect.forEach(["grace", "alan"], numberOf);
+      yield* World.addCustomer("Barbara Liskov");
+      const next = yield* numberOf("Barbara Liskov");
+      assert.isTrue(Array.every([...rest, next], (number) => number > 5000));
+      assert.lengthOf(Array.dedupe([taken, 5000, next, ...rest]), 5);
+      // Staff find them by it.
+      const { entries } = yield* inquiry(Accounts.list({ search: `${taken}` }));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("id")), [here]);
+    }),
+  );
+
   it.effect("tries everything out without leaving anything, takes it over, and takes nothing over twice", () =>
     Effect.gen(function* () {
       yield* setUp;

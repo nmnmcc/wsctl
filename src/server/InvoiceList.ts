@@ -37,10 +37,12 @@ import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
+import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 import { worth } from "./Worths.ts";
 
-const { allocations, currencies, customerGroups, customers, invoiceItems, invoices, transactions } = tables;
+const { allocations, currencies, customers, invoiceItems, invoices, transactions } = tables;
 
 const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
   sql`(${payable} - ${paid} - ${credit})`;
@@ -120,7 +122,7 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
       ? undefined
       : inArray(
           invoices.id,
-          read.select({ id: invoiceItems.invoiceId }).from(invoiceItems).where(eq(invoiceItems.serviceId, serviceId)),
+          read.select({ id: invoiceItems.invoiceId }).from(invoiceItems).where(Invoices.linesFor(read, serviceId)),
         ),
     issuedFrom === undefined ? undefined : gte(invoices.issuedOn, issuedFrom),
     issuedUntil === undefined ? undefined : lte(invoices.issuedOn, issuedUntil),
@@ -143,22 +145,31 @@ export const lines = (place: SQL<string>) =>
         ...Struct.pick(invoices, ["total", "payable", "paid", "credit"]),
         customerId: customers.id,
         name: customers.name,
-        group: { name: customerGroups.name, hue: customerGroups.hue },
         money: { code: currencies.code, decimals: currencies.decimals },
         place,
       })
       .from(invoices)
       .innerJoin(customers, eq(customers.id, invoices.customerId))
-      .innerJoin(currencies, eq(currencies.code, customers.currency))
-      .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId)),
+      .innerJoin(currencies, eq(currencies.code, customers.currency)),
   );
 type Line = Omit<Effect.Success<Effect.Success<ReturnType<typeof lines>>>[number], "place">;
 
 /** The lines as staff read them, with what is ahead of those that are unpaid. */
 export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) {
-  const ahead = yield* Ahead.of(Array.map(found, Struct.get("id")));
-  return Array.map(found, ({ customerId, group, money, name, ...invoice }): StaffInvoiceEntry => ({
-    ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
+  const { read } = yield* Database;
+  const ids = Array.map(found, Struct.get("id"));
+  const ahead = yield* Ahead.of(ids);
+  const items = yield* read.query.invoiceItems.findMany({
+    ...ofPurchase,
+    columns: { ...ofPurchase.columns, invoiceId: true, standing: true },
+    where: { invoiceId: { in: ids } },
+  });
+  return Array.map(found, ({ customerId, money, name, ...invoice }): StaffInvoiceEntry => ({
+    ...entryOf({ ...invoice, customer: { id: customerId, name, money } }),
+    about: purchasesBilled(
+      customerId,
+      Array.filter(items, ({ invoiceId }) => invoiceId === invoice.id),
+    ),
     ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
   }));
 });

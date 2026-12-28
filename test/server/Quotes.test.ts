@@ -402,6 +402,9 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* missing(staffView(copy));
       const { entries } = yield* inquiry(Quotes.staffList({ search: "shop", customerId }));
       assert.deepStrictEqual(Array.map(entries, Struct.get("id")), [id]);
+      // The list says what is to be paid, as the quote does.
+      assert.deepStrictEqual(Array.map(entries, Struct.get("total")), [World.dollars(before.total)]);
+      World.isWith(yield* inquiry(Quotes.counts({ customerId })), { all: 1, accepted: 1, delivered: 0, draft: 0 });
       assert.deepStrictEqual((yield* inquiry(Quotes.staffList({ stage: "draft" }))).entries, []);
     }),
   );

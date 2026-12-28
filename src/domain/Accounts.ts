@@ -39,7 +39,6 @@ import {
   ContactPermission,
   ContactState,
   CustomerStatus,
-  Hue,
   LockableField,
   NamedSet,
   NewsChoice,
@@ -121,7 +120,16 @@ export type FirstAccount = typeof FirstAccount.Type;
  * An account that staff make. Whoever has the address owns it, and gets a link to
  * choose a password if they have none.
  */
-export const NewCustomer = reachable(Schema.Struct({ ...profile, ...answers, email: Email, currency: CurrencyCode }));
+export const NewCustomer = reachable(
+  Schema.Struct({
+    ...profile,
+    ...answers,
+    email: Email,
+    currency: CurrencyCode,
+    /** Whether it may belong to somebody who signs in with this address already. Without this it is refused then. */
+    isKnown: Schema.optionalKey(Schema.Boolean),
+  }),
+);
 export type NewCustomer = typeof NewCustomer.Type;
 
 /** What staff write down about a customer, apart from custom fields. */
@@ -169,6 +177,11 @@ export const AccountView = Schema.Struct({
   fields: Schema.Array(FilledField),
 });
 
+/** A short number that staff and the customer can say on the telephone. Programs name a customer by the ID. */
+export const CustomerNumber = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2_147_483_647 }));
+/** The first one that is given here. */
+export const firstCustomerNumber = 1001;
+
 /** The account as staff see it. */
 export const CustomerView = Schema.Struct({
   ...CustomerFacts.fields,
@@ -181,6 +194,7 @@ export const CustomerView = Schema.Struct({
   /** Where everything about the account is sent. */
   email: Email,
   id: CustomerId,
+  number: CustomerNumber,
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
   status: CustomerStatus,
@@ -192,8 +206,9 @@ export const CustomerView = Schema.Struct({
       credit: Money,
       /** What is still to be paid for the invoices that were issued. */
       unpaid: Money,
-      /** What of that should have been paid by now. */
+      /** What of that should have been paid by now, and the first day on which something should have been. */
       overdue: Money,
+      overdueSince: Schema.NullOr(CalendarDate),
     }),
   ),
   owner: Schema.Struct({
@@ -202,6 +217,8 @@ export const CustomerView = Schema.Struct({
     email: Email,
     /** Whether they show more than the password to sign in. */
     isTwoStep: Schema.Boolean,
+    /** When they last signed in, to whichever account. */
+    lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   }),
   /** To whom invoices are written, if that is not the customer. */
   payer: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String })),
@@ -261,6 +278,7 @@ export const HeldProducts = Schema.Array(Schema.Struct({ name: TranslatedLine, c
 /** A line in the list of customers. */
 export const CustomerEntry = Schema.Struct({
   id: CustomerId,
+  number: CustomerNumber,
   name: Schema.String,
   company: Schema.String,
   email: Email,
@@ -605,8 +623,6 @@ export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: S
 
 export const GroupInput = Schema.Struct({
   name: Line,
-  /** By which staff recognise its customers. */
-  hue: Schema.NullOr(Hue),
   /** Is taken off everything that its customers order and renew. */
   discount: Share,
   /** What holds for all customers in the group, whatever their own account says. */
@@ -614,4 +630,9 @@ export const GroupInput = Schema.Struct({
 });
 export type GroupInput = typeof GroupInput.Type;
 
-export const GroupView = Schema.Struct({ ...GroupInput.fields, id: CustomerGroupId });
+export const GroupView = Schema.Struct({
+  ...GroupInput.fields,
+  id: CustomerGroupId,
+  /** How many customers are in it. */
+  customers: Schema.Int,
+});

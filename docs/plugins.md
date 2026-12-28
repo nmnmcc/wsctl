@@ -491,6 +491,11 @@ if customers pay by themselves and staff enter what arrives, `instructions`. Wha
 Whoever pays is the `payer` of the payment. That can be somebody to whom the customer has sent a link, and then `holder`
 is `null`: nothing of theirs is kept, neither here nor at the provider.
 
+wsctl repeats a `charge` if it did not hear what came of it, and the money must be taken once all the same. The key by which
+the provider knows a repeated request is made of three things: `payableId`, `amount` and `turn`, which says how often money
+has come for the payment or gone back. Without the turn, the second half of an invoice would be taken for the first one, and
+an invoice whose money a bank has taken back could never be charged again.
+
 What the provider tells is a list of events. `notified`, `returned`, `charge` and `refund` all answer with one:
 
 | Event          | Fields                                                                                                       | When                                                                 |

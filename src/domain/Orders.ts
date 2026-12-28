@@ -31,7 +31,7 @@ import { PaidBy } from "./Payments.ts";
 import { Named, PlanInOrder, Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
-import { AccountChoices } from "./Services.ts";
+import { AccountChoices, ChosenOption } from "./Services.ts";
 import { some } from "./Several.ts";
 import { SiteLead } from "./SiteLeads.ts";
 import { DomainState } from "./Store.ts";
@@ -486,6 +486,8 @@ export const StaffOrderView = Schema.Struct({
       ...OrderedService.fields,
       /** Where it is, or where the service is that it is an add-on for. */
       server: Schema.NullOr(ServerInOrder),
+      /** What was chosen for the options of its product. */
+      options: Schema.Array(ChosenOption),
       ...renewing,
     }),
   ),

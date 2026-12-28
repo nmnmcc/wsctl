@@ -1,13 +1,13 @@
 /** The forms for what corrects an invoice that was issued: credit notes and debit notes. */
 import { Array, Option, pipe, Result, Schema } from "effect";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
-import { CreditNoteInput, DebitNoteInput, restOf } from "#domain/Corrections";
+import { type CorrectionInput, CreditNoteInput, DebitNoteInput, restOf } from "#domain/Corrections";
 import { InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView, usualDays } from "#domain/Invoices";
 
@@ -16,6 +16,7 @@ import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CorrectionPreviewed, readNote } from "./CorrectionPreviewed.ts";
 import { blankLine, LineFields } from "./InvoiceFields.ts";
 import { TimeField } from "./TimeField.ts";
 
@@ -67,6 +68,15 @@ export const CorrectionForms = Html.component({
       const onEmit = { Sent: () => Message.Finished() };
       const reason = { label: own.reason };
 
+      /** The form, and beside it what it would issue. */
+      const beside = <C extends View.Children<typeof Message.Type>>(correction: CorrectionInput | null, ...form: C) =>
+        h.div
+          .class("parts")
+          .children(
+            h.section.class("card stack").children(h.h2(open === "credit" ? own.credit : own.debit), ...form),
+            CorrectionPreviewed(h, { props: { invoice, correction } }),
+          );
+
       const crediting = () => {
         const billed = pipe(
           invoice.lines,
@@ -96,47 +106,50 @@ export const CorrectionForms = Html.component({
                 Result.fromOption(() => undefined),
               ),
             );
-            return fields.form(
-              h.p(own.creditHint),
-              fields.checks(
-                {
-                  path: lines.path,
-                  value: Array.map(chosen, ({ line }) => line.id),
-                  set: (ids) =>
-                    lines.set([
-                      ...Array.filter(lines.value, (each) => Array.contains(ids, each.id)),
-                      ...pipe(
-                        billed,
-                        Array.filter(
-                          (line) => ids.includes(line.id) && !Array.some(chosen, (each) => each.line === line),
+            return beside(
+              readNote(form.whole.value, "Credit"),
+              fields.form(
+                h.p(own.creditHint),
+                fields.checks(
+                  {
+                    path: lines.path,
+                    value: Array.map(chosen, ({ line }) => line.id),
+                    set: (ids) =>
+                      lines.set([
+                        ...Array.filter(lines.value, (each) => Array.contains(ids, each.id)),
+                        ...pipe(
+                          billed,
+                          Array.filter(
+                            (line) => ids.includes(line.id) && !Array.some(chosen, (each) => each.line === line),
+                          ),
+                          Array.map(whole),
                         ),
-                        Array.map(whole),
-                      ),
-                    ]),
-                },
-                {
-                  label: ownLines.title,
-                  options: Array.map(billed, ({ description, id: value, rest }) => ({
-                    value,
-                    label: `${description} · ${format.money({ amount: rest, currency })}`,
-                  })),
-                },
+                      ]),
+                  },
+                  {
+                    label: ownLines.title,
+                    options: Array.map(billed, ({ description, id: value, rest }) => ({
+                      value,
+                      label: `${description} · ${format.money({ amount: rest, currency })}`,
+                    })),
+                  },
+                ),
+                // What a line is for can be longer than a field is wide, so it stands above the field.
+                ...Array.map(chosen, ({ cell, line }) =>
+                  fields
+                    .group(
+                      cell.path,
+                      { label: line.description },
+                      fields.amount(Form.at(cell, "amount"), currency, { label: document.amount }),
+                    )
+                    .key(line.id),
+                ),
+                fields.text(fields.cell("reason"), reason),
+                Array.some(chosen, ({ cell, line }) => line.coversTime && cell.value.amount === line.rest) &&
+                  TimeField(fields, texts, fields.cell("time")),
+                fields.checkbox(fields.cell("notify"), { label: own.notify }),
+                fields.finish(own.credit, back),
               ),
-              // What a line is for can be longer than a field is wide, so it stands above the field.
-              ...Array.map(chosen, ({ cell, line }) =>
-                fields
-                  .group(
-                    cell.path,
-                    { label: line.description },
-                    fields.amount(Form.at(cell, "amount"), currency, { label: document.amount }),
-                  )
-                  .key(line.id),
-              ),
-              fields.text(fields.cell("reason"), reason),
-              Array.some(chosen, ({ cell, line }) => line.coversTime && cell.value.amount === line.rest) &&
-                TimeField(fields, texts, fields.cell("time")),
-              fields.checkbox(fields.cell("notify"), { label: own.notify }),
-              fields.finish(own.credit, back),
             );
           },
         });
@@ -156,22 +169,24 @@ export const CorrectionForms = Html.component({
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            return fields.form(
-              LineFields(h, { texts, visit, words }, form, fields.cell("lines"), {
-                currency,
-                language: invoice.language,
-              }),
-              fields.text(fields.cell("reason"), reason),
-              fields.day(fields.cell("due"), { label: document.dueOn }),
-              fields.checkbox(fields.cell("notify"), { label: own.notify }),
-              fields.finish(own.debit, back),
+            return beside(
+              readNote(form.whole.value, "Debit"),
+              fields.form(
+                LineFields(h, { texts, visit, words }, form, fields.cell("lines"), {
+                  currency,
+                  language: invoice.language,
+                  payer: null,
+                }),
+                fields.text(fields.cell("reason"), reason),
+                fields.day(fields.cell("due"), { label: document.dueOn }),
+                fields.checkbox(fields.cell("notify"), { label: own.notify }),
+                fields.finish(own.debit, back),
+              ),
             );
           },
         });
 
-      return h.section
-        .class("card stack")
-        .children(h.h2(open === "credit" ? own.credit : own.debit), open === "credit" ? crediting() : debiting());
+      return open === "credit" ? crediting() : debiting();
     },
   })
   .pipe(Component.provide([AddCreditNote.layer, AddDebitNote.layer, ListProductOffers.layer]));

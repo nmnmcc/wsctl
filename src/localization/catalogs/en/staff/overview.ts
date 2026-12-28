@@ -21,6 +21,8 @@ export const overview = {
     assign: "Assign",
     plan: "Change due date",
     planHint: "Without a date: own due date of each",
+    changed: (count: Count) =>
+      plural(count, { one: `${count.text} item changed`, other: `${count.text} items changed` }),
     finish: "Mark as done",
     finished: "Done",
     /** How somebody goes through what waits, and the way back to all of it where there is only room for one entry. */

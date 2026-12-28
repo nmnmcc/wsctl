@@ -1199,7 +1199,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
     read.query.projects.findFirst({
       where: { id, ...seenBy(member) },
       with: {
-        customer: { ...ofName, with: { ...ofName.with, money: true } },
+        customer: { ...ofName, with: { money: true } },
         assignee: colleague,
         service: ofCounted,
         state,
@@ -1246,7 +1246,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
   return {
     id,
     title: project.title,
-    customer: customer === null ? null : Struct.pick(customer, ["id", "name", "group"]),
+    customer: customer === null ? null : Struct.pick(customer, ["id", "name"]),
     assignee: project.assignee,
     status: project.state,
     startsOn: project.startsOn,

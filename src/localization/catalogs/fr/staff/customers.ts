@@ -37,7 +37,6 @@ export const customers: StaffTexts["customers"] = {
   },
   marks: {
     owed: (sum: string) => `${sum} à payer`,
-    overdue: (sum: string) => `${sum} en retard`,
   },
   side: { show: "Ouvrir à côté de la page" },
   profile: {
@@ -65,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "Adresse changée",
   },
   list: {
-    search: "Nom, entreprise, e-mail, domaine ou numéro fiscal",
+    search: "Nom, entreprise, e-mail, numéro, domaine ou numéro fiscal",
     status: "État",
     fresh: "Nouveaux",
     late: (n: Count) =>
@@ -122,6 +121,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "Créer et inviter",
+    known: "Adresse e-mail d’un utilisateur existant",
+    link: "Associer à cet utilisateur",
   },
   views: {
     overview: "Vue d’ensemble",
@@ -388,6 +389,8 @@ export const customers: StaffTexts["customers"] = {
     state: "Connexion",
     twoStep: "Connexion en deux étapes",
     person: "Voir la personne",
+    saveAndInvite: "Enregistrer et inviter",
+    invitation: (days: string) => `Invitation, valable ${days}`,
     inviteAgain: "Inviter à nouveau",
     invited: "Invitation envoyée",
     isPayer: "Nom sur les factures",
@@ -482,18 +485,6 @@ export const customers: StaffTexts["customers"] = {
     name: "Nom",
     discount: "Remise",
     discountHint: "Dès la prochaine facture",
-    hue: "Couleur",
-    hues: {
-      red: "Rouge",
-      orange: "Orange",
-      yellow: "Jaune",
-      green: "Vert",
-      teal: "Bleu canard",
-      blue: "Bleu",
-      violet: "Violet",
-      pink: "Rose",
-    },
-    customers: "Voir les clients",
     question: (name: string) => `Supprimer le groupe « ${name} »`,
     consequence: "Ses clients perdent la remise et les conditions du groupe",
   },

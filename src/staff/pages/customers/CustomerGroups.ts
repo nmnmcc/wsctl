@@ -13,10 +13,9 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { GroupInput } from "#domain/Accounts";
 import { CustomerGroupId } from "#domain/Ids";
-import { Hue } from "#domain/Vocabulary";
+import { GroupTerm } from "#domain/Terms";
 
 import { commands } from "../../Client.ts";
-import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListGroups } from "./Groups.ts";
@@ -75,10 +74,6 @@ export const CustomerGroups = Html.component({
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof GroupInput.Encoded>) =>
         fields.form(
           fields.text(fields.cell("name"), { label: own.name }),
-          fields.optionalSelect(fields.cell("hue"), {
-            label: own.hue,
-            options: Array.map(Hue.literals, (value) => ({ value, label: own.hues[value] })),
-          }),
           fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
           fields.checkbox(fields.cell("overdueExempt"), { label: term.overdueExempt }),
           fields.checkbox(fields.cell("separateInvoices"), { label: term.separateInvoices }),
@@ -106,7 +101,6 @@ export const CustomerGroups = Html.component({
                           subject: null,
                           initial: {
                             name: "",
-                            hue: null,
                             discount: 0,
                             overdueExempt: false,
                             separateInvoices: false,
@@ -137,16 +131,31 @@ export const CustomerGroups = Html.component({
                       cell: (group) =>
                         h.a
                           .attr("href", StaffRoute.CustomerGroups.href({ search: { edit: group.id } }))
-                          .children(GroupTag(h, group)),
+                          .children(group.name),
                     },
                     { name: own.discount, cell: ({ discount }) => words.format.rate(discount), isNumber: true },
+                    {
+                      name: texts.customers.terms.title,
+                      cell: (group) =>
+                        words.format.list(
+                          Array.map(
+                            Array.filter(GroupTerm.literals, (one) => group[one]),
+                            (one) => term[one],
+                          ),
+                        ),
+                    },
+                    {
+                      name: texts.titles.Customers,
+                      isNumber: true,
+                      cell: ({ customers, id }) =>
+                        h.a
+                          .attr("href", StaffRoute.Customers.href({ search: { groupId: id } }))
+                          .children(words.format.number(customers)),
+                    },
                     {
                       name: null,
                       cell: ({ id, name }) =>
                         h.div.class("actions").children(
-                          h.a
-                            .attr("href", StaffRoute.Customers.href({ search: { groupId: id } }))
-                            .children(own.customers),
                           RemoveButton(h, {
                             key: id,
                             props: {

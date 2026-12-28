@@ -249,10 +249,15 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
  * signed up with the address, but not shown that it is theirs, may be somebody
  * else and gets nothing.
  */
-export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer, tells = true) {
+export const create = Effect.fn("Accounts.create")(function* (
+  { isKnown = false, ...values }: NewCustomer,
+  tells = true,
+) {
   const { read } = yield* Database;
   const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
   if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
+  // Somebody else would read all that is meant for the new customer.
+  if (before !== undefined && !isKnown) return yield* refuse("address_known");
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
   if (!tells) return id;
@@ -500,7 +505,7 @@ export const staffView = Effect.gen(function* () {
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: ownerId },
-      columns: { id: true, name: true, email: true, totpSecret: true },
+      columns: { id: true, name: true, email: true, totpSecret: true, lastLoginAt: true },
       with: { passkeys: { columns: { id: true } } },
     }),
   );
@@ -515,7 +520,9 @@ export const staffView = Effect.gen(function* () {
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
     columns: { payable: true, paid: true, credit: true, dueOn: true },
+    orderBy: { dueOn: "asc" },
   });
+  const late = Array.filter(unpaid, ({ dueOn }) => dueOn < today);
   const sumOf = (some: typeof unpaid) => accountMoney(Amount.sumAll(Array.map(some, balanceOf)));
   return {
     ...shown,
@@ -525,11 +532,12 @@ export const staffView = Effect.gen(function* () {
           money: {
             credit: yield* accountMoney(credit),
             unpaid: yield* sumOf(unpaid),
-            overdue: yield* sumOf(Array.filter(unpaid, ({ dueOn }) => dueOn < today)),
+            overdue: yield* sumOf(late),
+            overdueSince: late[0]?.dueOn ?? null,
           },
         }
       : {}),
-    owner: { ...Struct.pick(owner, ["id", "name", "email"]), isTwoStep: isTwoStep(owner) },
+    owner: { ...Struct.pick(owner, ["id", "name", "email", "lastLoginAt"]), isTwoStep: isTwoStep(owner) },
     group,
     terms: Struct.pick(customer, Term.literals),
     payer: Predicate.isNull(payerId)
@@ -581,18 +589,16 @@ export const present = Effect.gen(function* () {
     .with(here)
     .select({
       customer: { id: customers.id, name: customers.name },
-      group: { name: customerGroups.name, hue: customerGroups.hue },
       seenAt: sql`${here.seenAt}`.mapWith(sessions.seenAt),
       count: sql`count(*) over ()`.mapWith(globalThis.Number),
     })
     .from(here)
     .innerJoin(customers, eq(customers.id, here.id))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .orderBy(desc(here.seenAt))
     .limit(size);
   return {
     count: Option.match(Array.head(found), { onNone: () => 0, onSome: Struct.get("count") }),
-    latest: Array.map(found, ({ customer, group, seenAt }) => ({ customer: { ...customer, group }, seenAt })),
+    latest: Array.map(found, Struct.pick(["customer", "seenAt"])),
   } satisfies OnlineCustomers;
 }).pipe(Effect.withSpan("Accounts.present"));
 
@@ -778,11 +784,12 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
   const found = yield* read
     .select({
       id: customers.id,
+      number: customers.number,
       name: customers.name,
       company: customers.company,
       email: customers.email,
       address: customers.address,
-      group: { name: customerGroups.name, hue: customerGroups.hue },
+      group: { name: customerGroups.name },
       status: customers.status,
       createdAt: customers.createdAt,
       lastLoginAt: customers.lastLoginAt,
@@ -888,7 +895,12 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   );
 });
 
-export const groups = Database.use(({ read }) => read.query.customerGroups.findMany({ orderBy: { name: "asc" } }));
+export const groups = Database.use(({ read }) =>
+  read.query.customerGroups.findMany({
+    extras: { customers: ({ id }) => read.$count(customers, eq(customers.groupId, id)) },
+    orderBy: { name: "asc" },
+  }),
+);
 
 const groupSaved = (name: string) => audit({ _tag: "RecordSaved", record: "customerGroup", name });
 

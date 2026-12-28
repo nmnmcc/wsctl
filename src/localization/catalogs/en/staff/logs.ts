@@ -20,6 +20,8 @@ const marks: Readonly<Record<TaskMark, string>> = {
 
 export const logs = {
   when: "When",
+  /** Who has got a mail, in the place of whoever did something. */
+  mailTo: (address: string): string => `Email to ${address}`,
   entry: "Entry",
   kind: "Type",
   by: "Done by",

@@ -15,6 +15,7 @@ import type { ChangeStart } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
+import * as InvoiceList from "#server/InvoiceList";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as Orders from "#server/Orders";
@@ -257,6 +258,8 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.setDay("2025-02-09");
       const order = yield* upgrade(id, service.id, { productId: big });
       assert(order !== undefined);
+      const { entries } = yield* inquiry(InvoiceList.list({ serviceId: service.id, status: "unpaid" }));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("id")), [order.id], "it is among what the service costs");
       yield* World.setDay("2025-02-10");
       yield* World.onAccount(id, Renewals.invoice);
       World.isWith(yield* World.invoiceNow(order.id), { status: "cancelled" });

@@ -120,13 +120,22 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
       yield* asked(() => row.getByText("5 Jan 2099").waitFor());
+      yield* asked(() => page.getByText("1 item changed").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => row.getByText("5 Jan 2099").waitFor({ state: "detached" }));
 
-      yield* asked(() => row.getByRole("checkbox").click());
-      yield* asked(() => bar.getByRole("link", { name: "Assign" }).click());
-      yield* asked(() => inFront.getByLabel("Assigned to").selectOption({ label: "Grace Hopper" }));
-      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
-      // It is a colleague's now, and nothing that nobody looks after.
-      yield* asked(() => row.waitFor({ state: "detached" }));
+      const give = Effect.gen(function* () {
+        yield* asked(() => row.getByRole("checkbox").click());
+        yield* asked(() => bar.getByRole("link", { name: "Assign" }).click());
+        yield* asked(() => inFront.getByLabel("Assigned to").selectOption({ label: "Grace Hopper" }));
+        yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+        // It is a colleague's now, and nothing that nobody looks after.
+        yield* asked(() => row.waitFor({ state: "detached" }));
+      });
+      yield* give;
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => row.waitFor());
+      yield* give;
       yield* asked(() => page.getByLabel("Assigned to").selectOption({ label: "Grace Hopper" }));
       yield* asked(() => row.waitFor());
       assert.deepStrictEqual(problems, []);
@@ -227,13 +236,15 @@ layer(services, {
       const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       yield* showing(second);
 
-      // What is done leaves the list, and stays beside it for whoever wants to take that back.
+      // What is done stays where it was for whoever wants to take that back.
       yield* asked(() => page.getByRole("link", { name: title }).click());
       yield* showing(title);
       yield* asked(() => beside.getByRole("button", { name: "Mark as done" }).click());
-      yield* asked(() => rows.getByText(title).waitFor({ state: "detached" }));
-      yield* asked(() => beside.getByRole("button", { name: "Mark as not done" }).click());
+      yield* asked(() => beside.getByRole("button", { name: "Mark as not done" }).waitFor());
+      yield* asked(() => page.waitForLoadState("networkidle"));
       yield* asked(() => rows.getByText(title).waitFor());
+      yield* asked(() => beside.getByRole("button", { name: "Mark as not done" }).click());
+      yield* asked(() => beside.getByRole("button", { name: "Mark as done" }).waitFor());
       assert.strictEqual(yield* asked(() => current.innerText()), title);
 
       // On a phone nothing has room beside the list, and a row leads to the thing itself.

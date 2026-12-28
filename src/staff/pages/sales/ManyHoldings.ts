@@ -213,7 +213,7 @@ const Handling = <M>(
             options: Array.map(DomainJob.literals, (each) => ({ value: each, label: vocabulary.task[each] })),
           },
         ),
-      work.work !== "sync" && certain(sales.domain.costs),
+      work.work !== "sync" && certain(sales.domain.charged),
     ],
     Remove: () => [certain(own.removeHint)],
   });

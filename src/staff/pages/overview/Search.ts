@@ -6,7 +6,8 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Day, Pager } from "#components/Show";
+import { Pager } from "#components/Pager";
+import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -104,7 +105,7 @@ export const Search = Html.component({
                           },
                         ],
                       }),
-                      Pager(h, words, before, next ?? undefined, (more) =>
+                      Pager(h, before, { entries, next }, (more) =>
                         at({ ...(kind === undefined ? {} : { kind }), ...more }),
                       ),
                     ),

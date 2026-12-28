@@ -422,7 +422,7 @@ export const Talk = Html.component({
         requester._tag === "Customer" &&
           TicketCustomer(h, {
             props: {
-              customer: Struct.pick(requester, ["id", "name", "group"]),
+              customer: Struct.pick(requester, ["id", "name"]),
               contact: requester.contact?.name ?? null,
               email: asking.email,
               userId: ticket.userId,

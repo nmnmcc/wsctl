@@ -9,9 +9,9 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
-import { Empty, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import type { PromotionId } from "#domain/Ids";
 import type { PromotionIncome } from "#domain/Promotions";
@@ -196,9 +196,7 @@ export const Promotions = Html.component({
                         ],
                       }),
                     ),
-                Pager(h, words, before, nextOf(promotions), (more) =>
-                  StaffRoute.Promotions.href({ search: { ...search, ...more } }),
-                ),
+                Pager(h, before, promotions, (more) => StaffRoute.Promotions.href({ search: { ...search, ...more } })),
               ),
             ),
           ),

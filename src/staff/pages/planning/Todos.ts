@@ -10,9 +10,9 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Related } from "#domain/Matter";
 import { TodoInput } from "#domain/Todos";
@@ -160,9 +160,7 @@ export const Todos = Html.component({
                       },
                     ],
                   }),
-                  Pager(h, words, before, nextOf(todos), (more) =>
-                    StaffRoute.Todos.href({ search: { ...filter, ...more } }),
-                  ),
+                  Pager(h, before, todos, (more) => StaffRoute.Todos.href({ search: { ...filter, ...more } })),
                 ),
               ),
             ),

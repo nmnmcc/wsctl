@@ -7,10 +7,10 @@ import { Html } from "effect/ui/html";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { beginningOf, foreign } from "#components/Prose";
 import { Beside, Head, Part } from "#components/Record";
-import { Day, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Day } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -118,7 +118,7 @@ export const News = Html.component({
                               ),
                           ),
                         ),
-                      Pager(h, words, before, nextOf(news), (search) =>
+                      Pager(h, before, news, (search) =>
                         CustomerRoute.News.href({ search: { ...(month === undefined ? {} : { month }), ...search } }),
                       ),
                     ),

@@ -522,8 +522,8 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   };
 });
 
-/** What an invoice that stays unpaid costs and ends after today, for its customer, who needs no list of the mails to come. */
-export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
+/** What is done after today about an invoice that stays unpaid, and what happens to what it is for. */
+export const planOf = Effect.fn("Ahead.planOf")(function* (id: InvoiceId) {
   const { settings, today } = yield* Office;
   const inUse = yield* Ways.inUse;
   const [invoice] = yield* find({ id: { in: [id] } });
@@ -531,11 +531,16 @@ export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
   return Array.flatMap(
     plan(invoice, isCharged(invoice, inUse, today), settings, today),
     ({ on, step }): ReadonlyArray<Pursuit> =>
-      step !== "invoice" && step !== "reminder" && step !== "notice" && step !== "deletion_notice" && on > today
-        ? [{ step, on }]
-        : [],
+      step !== "invoice" && step !== "deletion_notice" && on > today ? [{ step, on }] : [],
   );
 });
+
+/** The same of what costs its customer something or ends something of theirs, who needs no list of the mails to come. */
+export const stepsOf = (id: InvoiceId) =>
+  Effect.map(
+    planOf(id),
+    Array.filter(({ step }) => step !== "reminder" && step !== "notice"),
+  );
 
 /**
  * The services and domains of the account for which some invoices are, beginning with the one that is due first: what

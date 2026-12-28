@@ -228,7 +228,7 @@ const customersOf = Effect.fnUntraced(function* (accounts: ReadonlyArray<PanelAc
   const found = yield* read.query.customers.findMany({
     where: { email: { in: [...addresses] } },
     columns: { ...ofName.columns, email: true },
-    with: { ...ofName.with, owner: proof },
+    with: { owner: proof },
   });
   return HashMap.fromIterable(
     pipe(
@@ -484,6 +484,7 @@ const ownerFor = Effect.fnUntraced(function* (
       marketing: "none",
       email,
       currency: code,
+      isKnown: true,
     },
     invites,
   );

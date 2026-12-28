@@ -13,13 +13,16 @@ import * as BillableList from "../BillableList.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
+import * as Collections from "../Collections.ts";
 import * as CorrectionList from "../CorrectionList.ts";
+import * as CorrectionPreviews from "../CorrectionPreviews.ts";
 import * as Credits from "../Credits.ts";
 import { apart } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
 import * as Disputes from "../Disputes.ts";
 import * as Exports from "../Exports.ts";
 import * as Holds from "../Holds.ts";
+import * as InvoiceCourse from "../InvoiceCourse.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
 import * as MethodLinks from "../MethodLinks.ts";
@@ -174,6 +177,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
     simulateInvoice: ({ params }) => inquiry(Simulation.simulateInvoice(params.id)),
     movedSuspensions: ({ query }) => inquiry(Simulation.movedSuspensions(query)),
+    invoiceCourse: ({ params }) => inquiry(InvoiceCourse.of(params.id)),
     invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query.before)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
     editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
@@ -210,6 +214,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     addCreditNote: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
     addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
+    sumLines: ({ payload }) => inquiry(Billing.sumLines(payload)),
+    previewCorrection: ({ params, payload }) => CorrectionPreviews.of(params.id, payload),
     corrections: ({ query }) => inquiry(CorrectionList.list(query)),
     correctionSummary: ({ query }) => inquiry(CorrectionList.summary(query)),
     correctionFile: ({ query }) =>
@@ -232,8 +238,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     addPayment: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Transactions.pay(params.id, payload))),
     foreseePayment: ({ params, payload }) => Transactions.foreseePayment(params.id, payload),
-    charge: ({ params, payload }) => Effect.map(explained(Payments.collect(params.id, payload.payMethodId)), outcome),
-    payFromCredit: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.payFromCredit(params.id))),
+    collect: ({ params, payload }) => explained(Collections.collect(params.id, payload)),
+    foreseeCollection: ({ params, payload }) => Collections.foresee(params.id, payload),
     transactions: ({ query }) => inquiry(Transactions.list(query)),
     transactionSums: ({ query }) => inquiry(Transactions.sums(query)),
     transaction: ({ params }) => inquiry(Transactions.view(params.id)),

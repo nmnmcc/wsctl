@@ -9,10 +9,10 @@ import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Day, Empty } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -144,9 +144,7 @@ export const Orders = Html.component({
                         ],
                       }),
                     ),
-                    Pager(h, words, before, nextOf(found), (more) =>
-                      CustomerRoute.Orders.href({ search: { ...filter, ...more } }),
-                    ),
+                    Pager(h, before, found, (more) => CustomerRoute.Orders.href({ search: { ...filter, ...more } })),
                   ),
             ),
           ),

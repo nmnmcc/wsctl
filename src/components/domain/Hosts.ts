@@ -82,7 +82,7 @@ export const Hosts = Html.component({
               )
             : Part(
                 h,
-                { title: own.list },
+                { title: registry.part.hosts },
                 Table(h, words, {
                   rows: hosts,
                   key: ({ label }) => label,

@@ -24,9 +24,9 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { DomainFields } from "./DomainFields.ts";
+import { GetInformation } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
 import { RecordTable } from "./RecordTable.ts";
-import { GetInformation } from "./Registrar.ts";
 
 class ChangeRecord extends UiHttpApi.CommandService<ChangeRecord>()("staff/EditDomain", {
   ...commands,

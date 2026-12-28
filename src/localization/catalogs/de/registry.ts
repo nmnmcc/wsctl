@@ -113,7 +113,6 @@ export const registry: RegistryWords = {
     saved: "Weiterleitung gespeichert",
   },
   hosts: {
-    list: "Server",
     none: "Keine",
     name: "Name",
     addresses: "Adressen",

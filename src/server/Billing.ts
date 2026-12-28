@@ -19,8 +19,10 @@ import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { kindOf, type OfferedWay, type WaysToPay } from "#domain/Payments";
+import { divided } from "#domain/Quotes";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
+import { LinesInput, type LinesSum } from "#domain/WrittenLines";
 import { shown } from "#localization/Sums";
 
 import type * as Ahead from "./Ahead.ts";
@@ -43,6 +45,7 @@ import {
   among,
   asked,
   auditAccount,
+  ofAccount,
   Office,
   operation,
   withAccount,
@@ -52,8 +55,9 @@ import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
+import * as Taxes from "./Taxes.ts";
 import { movementFrom } from "./Transactions.ts";
-import { wordingFor } from "./Wording.ts";
+import { type Wording, wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
 export const withOwnerOf =
@@ -97,13 +101,13 @@ export const ofEntry = {
 } as const;
 
 type Listed = Pick<Ledger.Invoice, keyof (typeof ofEntry)["columns"]> & {
-  readonly customer: Pick<StaffInvoiceEntry["customer"], "group" | "id" | "name"> & {
+  readonly customer: StaffInvoiceEntry["customer"] & {
     readonly money: StaffInvoiceEntry["total"]["currency"];
   };
 };
 
-/** A line of a list, for staff. Customers get the same without themselves. */
-export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, keyof Ahead.Ahead> => {
+/** A line of a list, for staff, without what it is for. Customers get the same without themselves. */
+export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, "about" | keyof Ahead.Ahead> => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),
@@ -437,6 +441,39 @@ export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: Invoi
   if (invoice.status !== "draft") return yield* Ledger.refuse("invoices_stay");
   yield* writer.delete(tables.invoices).where(eq(tables.invoices.id, id));
   return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
+});
+
+/** What lines come to with the taxes of whoever is to pay them. */
+export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, lines, payer }: LinesInput) {
+  const summed = (taxes: Tax.Policy, { translate }: Wording): LinesSum => {
+    const { subtotal, total } = Tax.compute(taxes, lines);
+    const parts = Predicate.isNull(deposit) ? null : divided(lines, deposit);
+    return {
+      subtotal,
+      taxes: Tax.charges(taxes, lines, translate),
+      taxInclusive: taxes.inclusive,
+      total,
+      deposit:
+        Predicate.isNull(deposit) || Predicate.isNull(parts)
+          ? null
+          : { ...deposit, now: Tax.compute(taxes, parts.now).total, rest: Tax.compute(taxes, parts.rest).total },
+    };
+  };
+  return yield* LinesInput.fields.payer.match(payer, {
+    Customer: ({ id }) =>
+      ofAccount(id)(
+        Effect.gen(function* () {
+          const { customer } = yield* Account;
+          return summed((yield* Taxes.ofAccount(customer)).taxes, yield* accountWording);
+        }),
+      ),
+    Prospect: ({ address, language, taxId }) =>
+      Effect.gen(function* () {
+        const { settings } = yield* Office;
+        const { taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, taxExempt: false });
+        return summed(taxes, wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings));
+      }),
+  });
 });
 
 /** Takes back chosen lines of an invoice, or parts of them. What was paid for them becomes credit. */

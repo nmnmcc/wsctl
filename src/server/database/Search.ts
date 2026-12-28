@@ -47,11 +47,12 @@ export const searchable = {
     company,
     email,
     name,
+    number,
     phone,
     reading,
     taxId,
-  }: Columns<"company" | "email" | "name" | "phone" | "reading" | "taxId">) =>
-    joined(name, reading, company, email, phone, taxId),
+  }: Columns<"company" | "email" | "name" | "number" | "phone" | "reading" | "taxId">) =>
+    joined(name, reading, company, email, phone, taxId, sql`${number}::text`),
   /** The provider writes it in a mail about the dispute. */
   dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),
@@ -78,13 +79,38 @@ export const searchable = {
   transaction: ({ reference }: Columns<"reference">) => joined(reference),
 };
 
+/** How umlauts and their like are written where a keyboard lacks them. What is folded has the first three without their dots. */
+const spellings = [
+  ["ä", "ae"],
+  ["ö", "oe"],
+  ["ü", "ue"],
+  ["å", "aa"],
+  ["æ", "ae"],
+  ["ø", "oe"],
+] as const;
+
+/**
+ * The other ways to write a word: Mueller is Müller, and Soeren is Søren. Whoever looks for one of them means either. Two
+ * letters stand for one only before a consonant and in words that are not short, as Joe is no Jo.
+ */
+const otherwise = (word: string): ReadonlyArray<string> => {
+  const lower: string = String.toLowerCase(word);
+  const plain = Array.reduce(spellings, lower, (text, [letter, two]) => String.replaceAll(letter, two)(text));
+  const short = (letters: ReadonlyArray<(typeof spellings)[number]>) =>
+    Array.reduce(letters, lower, (text, [letter, two]) =>
+      String.replace(new RegExp(`${two}(?=[b-df-hj-np-tv-z])`, "gu"), letter)(text),
+    );
+  // An `oe` may be either, and the last ones in the list are not the same letters once they are folded.
+  return String.length(word) < 5 ? [plain] : [plain, short(spellings), short(Array.reverse(spellings))];
+};
+
 /** What each of the words is that someone looks for. Names of domains are stored in ASCII form. */
 const wanted = (search: string) =>
   pipe(
     normalized("NFKC")(search),
     String.split(/\s+/),
     Array.filter(String.isNonEmpty),
-    Array.map((word) => Array.dedupe([word, toAscii(word)])),
+    Array.map((word) => Array.dedupe([word, toAscii(word), ...otherwise(word)])),
   );
 
 /**

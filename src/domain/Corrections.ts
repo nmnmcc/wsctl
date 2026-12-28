@@ -236,6 +236,10 @@ export const DebitNoteInput = Schema.Struct({
 });
 export type DebitNoteInput = typeof DebitNoteInput.Type;
 
+/** A credit note or debit note that staff write. */
+export const CorrectionInput = Schema.TaggedUnion({ Credit: CreditNoteInput.fields, Debit: DebitNoteInput.fields });
+export type CorrectionInput = typeof CorrectionInput.Type;
+
 type Kept = Tax.Totals & { readonly kind: CorrectionKind };
 
 const combined =

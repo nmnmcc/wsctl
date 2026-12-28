@@ -14,7 +14,7 @@ import { counted } from "#localization/Counted";
 
 import { type Reader, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
-import { optionTexts } from "./Differences.ts";
+import { optionsText } from "./Differences.ts";
 
 interface Reads {
   readonly words: Wording;
@@ -25,12 +25,6 @@ interface Reads {
 type Row = Pick<ServiceEntry, "cycle" | "id" | "product" | "quantity" | "recurring" | "status"> & {
   readonly options: ReadonlyArray<typeof ChosenOption.Type>;
 };
-
-/** What was chosen, with the name of the option before it, as "yes" alone would say nothing. */
-const optionsText = (words: Wording, options: Row["options"]): string =>
-  words.format.list(
-    Array.map(optionTexts(words, { options }), ({ name, value }) => words.messages.common.about(name, value)),
-  );
 
 export const ServiceContents = <M>(
   h: Html.H<M>,
@@ -71,7 +65,7 @@ export const ServiceContents = <M>(
               ? counted(words, translate(row.product), row.quantity)
               : ServiceLink(h, words, visit, { ...row, domain: null }),
         },
-        ...(hasOptions ? [{ name: own.options, cell: (row: Row) => optionsText(words, row.options) }] : []),
+        ...(hasOptions ? [{ name: own.options, cell: (row: Row) => optionsText(words, row) }] : []),
         { name: sales.state, isShort: true, cell: (row) => ServiceBadge(h, words, row.status) },
         {
           name: vocabulary.cycle[cycle],

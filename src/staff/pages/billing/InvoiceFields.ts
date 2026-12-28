@@ -1,11 +1,11 @@
 /** The fields of an invoice, whether it is new or changes. */
-import { Array, pipe, Schema, Struct } from "effect";
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import * as Amount from "#domain/Amount";
+import type { CustomerId } from "#domain/Ids";
 import type { InvoiceEdit } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
@@ -15,6 +15,7 @@ import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ProductField } from "../../ProductField.ts";
+import { LinesTotal, summable } from "./LinesTotal.ts";
 
 export interface Reads {
   readonly texts: StaffTexts;
@@ -33,10 +34,6 @@ export interface WrittenLine {
 /** A line as it is before anything is written. Whether it is taxed at first is for the operator to say. */
 export const blankLine = (taxable: boolean): WrittenLine => ({ description: "", amount: noNumber, taxable });
 
-/** Lines whose amount is not written yet, or cannot be read, do not count. */
-const sumOf = (lines: ReadonlyArray<WrittenLine>) =>
-  pipe(lines, Array.map(Struct.get("amount")), Array.filter(Schema.is(Amount.Amount)), Amount.sumAll);
-
 /** The lines of an invoice or of what is added to one, with what they come to. */
 export const LineFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -47,14 +44,17 @@ export const LineFields = <M, Whole extends object>(
     currency,
     hint,
     language,
+    payer,
   }: {
     readonly currency: Currency;
     /** The language in which the customer reads the lines. */
     readonly language: Language;
     readonly hint?: string | undefined;
+    /** Whose taxes are added to them, unless the page says elsewhere what they come to. */
+    readonly payer: CustomerId | null;
   },
 ) => {
-  const { format, messages } = words;
+  const { messages } = words;
   const own = texts.billing.lines;
   const fields = Fields.of(h, words, form);
   return h.div.class("stack").children(
@@ -80,7 +80,8 @@ export const LineFields = <M, Whole extends object>(
       );
       return lines.set([...written, line]);
     }),
-    h.p(h.strong(own.sum(format.money({ amount: sumOf(lines.value), currency })))),
+    payer !== null &&
+      LinesTotal(h, { props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value) } }),
   );
 };
 
@@ -93,8 +94,10 @@ export const InvoiceFields = <M, Whole extends object>(
     currency,
     language,
     linesHint,
+    payer,
   }: {
     readonly currency: Currency;
+    readonly payer: CustomerId;
     readonly language: Language;
     /** What follows from removing a line. */
     readonly linesHint?: string;
@@ -107,7 +110,7 @@ export const InvoiceFields = <M, Whole extends object>(
     .class("stack")
     .children(
       fields.day(due, { label: document.dueOn }),
-      LineFields(h, reads, form, lines, { currency, hint: linesHint, language }),
+      LineFields(h, reads, form, lines, { currency, hint: linesHint, language, payer }),
       fields.area(notes, { label: document.notes }),
     );
 };

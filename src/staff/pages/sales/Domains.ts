@@ -11,9 +11,10 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Pager, Status } from "#components/Show";
+import { Day, Status } from "#components/Show";
 import { DomainBadge, LeadingBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -306,7 +307,7 @@ export const Domains = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, filter.before, next ?? undefined, (more) =>
+                Pager(h, filter.before, { entries, next }, (more) =>
                   StaffRoute.Domains.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
                 ),
               ),

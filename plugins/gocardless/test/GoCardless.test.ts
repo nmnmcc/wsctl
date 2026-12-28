@@ -384,7 +384,7 @@ layer(database())("GoCardless", (it) => {
         },
       });
       const [sent] = yield* received;
-      assert.strictEqual(sent?.headers["idempotency-key"], `charge/${invoiceId}/12345/2026-11-20`);
+      assert.strictEqual(sent?.headers["idempotency-key"], `charge/${invoiceId}/0/12345/2026-11-20`);
     }),
   );
 

@@ -7,9 +7,9 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { activityText } from "#localization/ActivityText";
 
@@ -85,9 +85,7 @@ export const Done = Html.component({
                     { name: actorKind.admin, cell: ({ name }) => name ?? actorKind.admin },
                   ],
                 }),
-                Pager(h, words, before, nextOf(done), (more) =>
-                  StaffRoute.Done.href({ search: { ...filter, ...more } }),
-                ),
+                Pager(h, before, done, (more) => StaffRoute.Done.href({ search: { ...filter, ...more } })),
               ),
             ),
           ),

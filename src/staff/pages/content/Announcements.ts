@@ -8,9 +8,10 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Pager, Recent } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Recent } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import { spanOfMonth } from "#domain/Spans";
@@ -149,7 +150,7 @@ export const Announcements = Html.component({
                   ],
                 }),
                 Array.isReadonlyArrayNonEmpty(announcements.entries) && LanguageKey(h, h.reads, ["has", "missing"]),
-                Pager(h, words, before, nextOf(announcements), (more) => at({ ...search, ...more })),
+                Pager(h, before, announcements, (more) => at({ ...search, ...more })),
               ),
             ),
           ),

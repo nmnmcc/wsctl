@@ -1,21 +1,19 @@
 /** What the lists and views read of the records that others belong to. */
-import { Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
 import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
 import type { BankAccountId } from "#domain/Ids";
 import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
-import type { CustomerName, GroupName, ProductName, ServiceName } from "#domain/Reference";
+import type { CustomerName, ProductName, ServiceName } from "#domain/Reference";
 import type { CustomItem } from "#domain/Services";
 import * as Tax from "#domain/Tax";
 import type { Taxation, Taxed } from "#domain/TaxRules";
 import type { Translated } from "#domain/Translated";
 
-/** A customer by name and group. */
+/** A customer by name. */
 export const ofName = {
   columns: { id: true, name: true },
-  with: { group: { columns: { name: true, hue: true } } },
 } as const;
 
 /** What the logs and the search say of a time that wsctl has failed. */
@@ -27,19 +25,19 @@ export const ofMistake = {
 /** The same with the currency of all amounts in the account. */
 export const ofCustomer = {
   ...ofName,
-  with: { ...ofName.with, money: { columns: { code: true, decimals: true } } },
+  with: { money: { columns: { code: true, decimals: true } } },
 } as const;
 
 /** A customer with everything that decides what they pay for what was agreed. */
 export const ofPayer = {
   ...ofCustomer,
   columns: { ...ofCustomer.columns, address: true, taxExempt: true, taxId: true, confirmedTaxId: true },
-  with: { ...ofCustomer.with, group: { columns: { name: true, hue: true, discount: true } } },
+  with: { ...ofCustomer.with, group: { columns: { discount: true } } },
 } as const;
 
-export interface Payer extends Omit<typeof CustomerName.Type, "group">, Taxed {
+export interface Payer extends Pick<typeof CustomerName.Type, "id" | "name">, Taxed {
   readonly money: Currency;
-  readonly group: (typeof GroupName.Type & { readonly discount: Rate.Rate }) | null;
+  readonly group: { readonly discount: Rate.Rate } | null;
 }
 
 /** Who pays, and how what was agreed becomes what they pay now. */
@@ -51,7 +49,7 @@ export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer,
   const total = (lines: ReadonlyArray<Tax.Line>): Money => ({ amount: Tax.compute(policy, lines).total, currency });
   const dueOf = (agreed: Agreed, what: Taxable) => due(agreed, terms, what);
   return {
-    customer: { id, name, group: group === null ? null : Struct.pick(group, ["name", "hue"]) },
+    customer: { id, name },
     money: (amount: Amount): Money => ({ amount, currency }),
     due: (agreed: Agreed, what: Taxable): Money => ({ amount: dueOf(agreed, what), currency }),
     /** The same as customers read it in their own account: what they pay in the end, with the taxes. */

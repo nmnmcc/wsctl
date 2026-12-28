@@ -976,6 +976,19 @@ layer(database())("Keeping PayPal accounts", (it) => {
     }),
   );
 
+  it.effect("charges the same amount again once money has come for it or gone back", () =>
+    Effect.gen(function* () {
+      const { gateway, received } = yield* openKeeping({ [create]: order("COMPLETED", capture("COMPLETED")) });
+      yield* Effect.forEach([0, 0, 1], (turn) =>
+        gateway.charge({ ...payable, turn }, Redacted.make("jwgvx8k"), "unscheduled"),
+      );
+      const [, first, repeated, second] = yield* received;
+      assert.strictEqual(repeated?.headers["paypal-request-id"], first?.headers["paypal-request-id"]);
+      assert.notStrictEqual(second?.headers["paypal-request-id"], first?.headers["paypal-request-id"]);
+      assert.include(second?.body, '"invoice_id":"2026-0042/2"');
+    }),
+  );
+
   it.effect("reports a charge that PayPal declines, and takes nothing that needs the customer", () =>
     Effect.gen(function* () {
       const { gateway } = yield* openKeeping({

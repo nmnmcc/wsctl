@@ -37,7 +37,6 @@ export const customers: StaffTexts["customers"] = {
   },
   marks: {
     owed: (sum: string) => `未払い ${sum}`,
-    overdue: (sum: string) => `期限超過 ${sum}`,
   },
   side: { show: "ページの横に表示" },
   profile: {
@@ -65,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "アドレスを変更済み",
   },
   list: {
-    search: "名前、会社名、メール、ドメイン、税務登録番号",
+    search: "名前、会社名、メール、顧客番号、ドメイン、税務登録番号",
     status: "状態",
     fresh: "新規",
     late: (n: Count) => `${n.text} 日超過`,
@@ -110,6 +109,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "作成して招待する",
+    known: "このメールアドレスのユーザーはすでに存在します",
+    link: "このユーザーに関連付ける",
   },
   views: {
     overview: "概要",
@@ -376,6 +377,8 @@ export const customers: StaffTexts["customers"] = {
     state: "ログイン",
     twoStep: "2 段階認証",
     person: "ユーザーを表示する",
+    saveAndInvite: "保存して招待する",
+    invitation: (days: string) => `招待（${days}有効）`,
     inviteAgain: "再び招待する",
     invited: "招待を送信済み",
     isPayer: "請求書の宛名",
@@ -465,18 +468,6 @@ export const customers: StaffTexts["customers"] = {
     name: "名前",
     discount: "割引",
     discountHint: "次の請求書から適用",
-    hue: "色",
-    hues: {
-      red: "赤",
-      orange: "オレンジ",
-      yellow: "黄",
-      green: "緑",
-      teal: "青緑",
-      blue: "青",
-      violet: "紫",
-      pink: "ピンク",
-    },
-    customers: "顧客を表示する",
     question: (name: string) => `グループ「${name}」を削除する`,
     consequence: "顧客への割引と条件の適用が終了",
   },

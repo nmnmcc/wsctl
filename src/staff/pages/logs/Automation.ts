@@ -9,10 +9,10 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Pager, Recent } from "#components/Show";
-import { nextOf } from "#components/Table";
+import { Recent } from "#components/Show";
 import { Words } from "#components/Words";
 import {
   isGrave,
@@ -170,7 +170,7 @@ export const Automation = Html.component({
                   }),
                   Postponing(h, { props: { route, entries: schedule.entries } }),
                 ),
-                Pager(h, words, filter.before, nextOf(schedule), (more) =>
+                Pager(h, filter.before, schedule, (more) =>
                   StaffRoute.Automation.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
                 ),
               ),

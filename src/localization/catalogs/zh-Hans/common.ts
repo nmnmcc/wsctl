@@ -188,9 +188,13 @@ export const common: Common = {
     descending: (name) => `${name}（降序）`,
   },
   otherLanguages: "其他语言",
-  pages: "列表分页",
-  newest: "最新",
-  older: "更早",
+  pages: {
+    label: "列表分页",
+    first: "第一页",
+    previous: "上一页",
+    next: "下一页",
+    of: (range, all) => `第 ${range} 项，共 ${all} 项`,
+  },
   payMethods: {
     method: "付款方式",
     added: "添加日期",

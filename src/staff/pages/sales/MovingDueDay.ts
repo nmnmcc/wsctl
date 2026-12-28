@@ -20,6 +20,8 @@ import { DueDayMove, type Movable } from "#domain/Renewals";
 import { commands, queries } from "../../Client.ts";
 import { serviceTitle } from "../../Links.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { WaitsFor } from "../billing/UnpaidInvoices.ts";
 import { Calculation } from "./Calculation.ts";
 
 class ListMovable extends UiHttpApi.QueryService<ListMovable>()("staff/ListMovable", {
@@ -85,14 +87,14 @@ export const MovingDueDay = Html.component({
   model: Schema.Null,
   message: Events,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { movable: { query: ListMovable, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
     init: () => null,
     update: ($, message) => $.emit(message),
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { change: own } = texts.sales;
       const { id } = h.props;
@@ -274,8 +276,11 @@ export const MovingDueDay = Html.component({
         });
       };
 
-      return Offered(h, words, h.queries.movable, (services) =>
-        h.div.children(Array.isReadonlyArrayNonEmpty(services) && moving(services)),
+      return h.div.class("stack stack-l").children(
+        Offered(h, words, h.queries.movable, (services) =>
+          h.div.children(Array.isReadonlyArrayNonEmpty(services) && moving(services)),
+        ),
+        WaitsFor(h, visit, id, h.queries.movable),
       );
     },
   })

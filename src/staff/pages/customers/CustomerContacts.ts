@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { DetailFields, limitsIn, RightsFields, undecided } from "#components/Contact";
 import { Editing } from "#components/Editing";
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -14,8 +15,8 @@ import { Cut, Recent, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { ContactForm, contactName } from "#domain/Accounts";
-import { setOf } from "#domain/ContactRights";
+import { ContactForm, contactName, type StaffContactView } from "#domain/Accounts";
+import { invitedFor, setOf } from "#domain/ContactRights";
 import { ContactId, CustomerId } from "#domain/Ids";
 import { ContactPermission } from "#domain/Vocabulary";
 
@@ -118,28 +119,40 @@ export const CustomerContacts = Html.component({
       const { contacts: own, fields: labels } = texts.customers;
       const { params, search } = h.props.route;
 
-      const inputs = (form: Fields.Parts<typeof ContactForm.Encoded>) => {
-        const fields = Fields.of(h, words, form);
-        const { set, value } = form.whole;
-        const rights = fields.cell("rights");
-        return fields.form(
-          fields.optionalText(fields.cell("name"), {
-            label: labels.name,
-            isDemanded: rights.value === null || value.address !== null,
-          }),
-          ...DetailFields(
-            h,
-            words,
-            fields,
-            { path: "", value, set: (details) => set({ ...value, ...details }) },
-            { labels: { ...labels, copies: own.copies }, payer: null, region: visit.reading.region },
-          ),
-          fields.switched(rights, { label: own.canSignIn, start: undecided }, (cell) =>
-            RightsFields(h, words, fields, cell, { held: ContactPermission.literals, websites: null }),
-          ),
-          fields.finish(common.save, StaffRoute.CustomerContacts.href({ params })),
-        );
-      };
+      /** The form for somebody new, or for a contact as they were before. */
+      const inputs =
+        (before: typeof StaffContactView.Type | null) => (form: Fields.Parts<typeof ContactForm.Encoded>) => {
+          const fields = Fields.of(h, words, form);
+          const { set, value } = form.whole;
+          const rights = fields.cell("rights");
+          // Whoever waits for one gets another at their new address.
+          const waits = before?.state === "invited" || before?.state === "missed";
+          const isInvited =
+            rights.value !== null &&
+            (before === null || before.rights === null || (waits && value.email !== before.email));
+          return fields.form(
+            fields.optionalText(fields.cell("name"), {
+              label: labels.name,
+              isDemanded: rights.value === null || value.address !== null,
+            }),
+            ...DetailFields(
+              h,
+              words,
+              fields,
+              { path: "", value, set: (details) => set({ ...value, ...details }) },
+              { labels: { ...labels, copies: own.copies }, payer: null, region: visit.reading.region },
+            ),
+            fields.switched(rights, { label: own.canSignIn, start: undecided }, (cell) =>
+              RightsFields(h, words, fields, cell, { held: ContactPermission.literals, websites: null }),
+            ),
+            isInvited &&
+              value.email !== "" &&
+              Effects(h, words, [
+                { icon: "mail", name: own.invitation(words.format.days(invitedFor)), end: value.email },
+              ]),
+            fields.finish(isInvited ? own.saveAndInvite : common.save, StaffRoute.CustomerContacts.href({ params })),
+          );
+        };
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerContacts", (customer) =>
         h.div.class("stack").children(
@@ -175,7 +188,7 @@ export const CustomerContacts = Html.component({
                         },
                       },
                       onEmit: { Sent: () => Message.Saved() },
-                      view: inputs,
+                      view: inputs(null),
                     }),
                 },
                 changing: {
@@ -184,7 +197,7 @@ export const CustomerContacts = Html.component({
                     EditForm(h, {
                       props: { subject: { id: customer.id, contactId: contact.id }, initial: filled(contact) },
                       onEmit: { Sent: () => Message.Saved() },
-                      view: inputs,
+                      view: inputs(contact),
                     }),
                 },
               }),

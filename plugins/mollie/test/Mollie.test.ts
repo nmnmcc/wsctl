@@ -304,7 +304,7 @@ layer(database())("Mollie", (it) => {
           metadata: { wsctl: invoiceId },
         });
         const [sent] = yield* received;
-        assert.strictEqual(sent?.headers["idempotency-key"], `charge/${invoiceId}/123.45/2026-11-20`);
+        assert.strictEqual(sent?.headers["idempotency-key"], `charge/${invoiceId}/0/123.45/2026-11-20`);
         const forged = yield* failureOf(gateway.charge(payable, Redacted.make("cst_1/../payments"), "renewal"));
         assert.strictEqual(forged.reason, "Refused");
       }),

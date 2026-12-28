@@ -37,7 +37,6 @@ export const customers: StaffTexts["customers"] = {
   },
   marks: {
     owed: (sum: string) => `未付 ${sum}`,
-    overdue: (sum: string) => `逾期 ${sum}`,
   },
   side: { show: "在页面旁打开" },
   profile: {
@@ -65,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "地址已更改",
   },
   list: {
-    search: "姓名、公司、邮箱、域名、税号",
+    search: "姓名、公司、邮箱、客户编号、域名、税号",
     status: "状态",
     fresh: "新客户",
     late: (n: Count) => `逾期 ${n.text} 天`,
@@ -110,6 +109,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "创建并邀请",
+    known: "电子邮件地址属于现有用户",
+    link: "关联此用户",
   },
   views: {
     overview: "总览",
@@ -375,6 +376,8 @@ export const customers: StaffTexts["customers"] = {
     state: "登录",
     twoStep: "两步验证",
     person: "查看用户",
+    saveAndInvite: "保存并邀请",
+    invitation: (days: string) => `邀请，${days}内有效`,
     inviteAgain: "重新邀请",
     invited: "邀请已发出",
     isPayer: "账单抬头",
@@ -464,18 +467,6 @@ export const customers: StaffTexts["customers"] = {
     name: "名称",
     discount: "折扣",
     discountHint: "自下一张账单起",
-    hue: "颜色",
-    hues: {
-      red: "红色",
-      orange: "橙色",
-      yellow: "黄色",
-      green: "绿色",
-      teal: "青色",
-      blue: "蓝色",
-      violet: "紫色",
-      pink: "粉色",
-    },
-    customers: "查看客户",
     question: (name: string) => `删除客户组“${name}”`,
     consequence: "组内客户失去该组的折扣和条款",
   },

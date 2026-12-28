@@ -36,7 +36,6 @@ export const customers = {
   },
   marks: {
     owed: (sum: string) => `Owes ${sum}`,
-    overdue: (sum: string) => `${sum} overdue`,
   },
   side: { show: "Open beside the page" },
   profile: {
@@ -65,7 +64,7 @@ export const customers = {
     done: "Address changed",
   },
   list: {
-    search: "Name, company, email, domain or tax ID",
+    search: "Name, company, email, number, domain or tax ID",
     status: "Status",
     fresh: "New",
     late: (n: Count) => plural(n, { one: `${n.text} day overdue`, other: `${n.text} days overdue` }),
@@ -110,6 +109,8 @@ export const customers = {
   },
   add: {
     save: "Create and invite",
+    known: "Email address belongs to an existing user",
+    link: "Link to this user",
   },
   views: {
     overview: "Overview",
@@ -380,6 +381,8 @@ export const customers = {
     state: "Sign-in",
     twoStep: "Two-step sign-in",
     person: "Show person",
+    saveAndInvite: "Save and invite",
+    invitation: (days: string) => `Invitation, valid for ${days}`,
     inviteAgain: "Invite again",
     invited: "Invitation sent",
     isPayer: "Name on invoices",
@@ -469,18 +472,6 @@ export const customers = {
     name: "Name",
     discount: "Discount",
     discountHint: "From the next invoice on",
-    hue: "Colour",
-    hues: {
-      red: "Red",
-      orange: "Orange",
-      yellow: "Yellow",
-      green: "Green",
-      teal: "Teal",
-      blue: "Blue",
-      violet: "Violet",
-      pink: "Pink",
-    },
-    customers: "Show customers",
     question: (name: string) => `Delete group ${name}`,
     consequence: "Its customers lose its discount and terms",
   },

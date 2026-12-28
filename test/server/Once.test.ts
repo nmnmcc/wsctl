@@ -31,6 +31,8 @@ const lee = {
   timeZone: null,
   currency: "USD",
   marketing: "none",
+  // Who is added twice is the same person.
+  isKnown: true,
 };
 
 /** Calls as a program of an administrator does, which has a key of the API. */

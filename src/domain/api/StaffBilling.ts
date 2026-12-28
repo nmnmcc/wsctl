@@ -17,8 +17,10 @@ import {
   ProductOffer,
   ProductOfferFilter,
 } from "../Billables.ts";
-import { Consequences } from "../Consequences.ts";
+import { Collected, Collection } from "../Collecting.ts";
+import { Consequences, CorrectionPreview } from "../Consequences.ts";
 import {
+  CorrectionInput,
   CorrectionSummary,
   CorrectionSummaryFilter,
   CreditNoteInput,
@@ -52,6 +54,7 @@ import {
   PayoutRequestId,
   TransactionId,
 } from "../Ids.ts";
+import { InvoiceCourse } from "../InvoiceCourse.ts";
 import {
   Deferral,
   DueInvoicing,
@@ -77,7 +80,6 @@ import { PaymentLink } from "../PaymentLinks.ts";
 import {
   MoneyIn,
   MoneyOut,
-  Outcome,
   Keepers,
   Keeping,
   PayMethodEdit,
@@ -101,6 +103,7 @@ import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
+import { LinesInput, LinesSum } from "../WrittenLines.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -158,6 +161,8 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Page(MovedSuspension),
       error,
     }),
+    /** How the invoice is paid, what was done about it and tried in vain, and what comes next if nobody pays it. */
+    HttpApiEndpoint.get("invoiceCourse", "/invoices/:id/course", { params: invoice, success: InvoiceCourse, error }),
     /** What has happened to the invoice, the latest first: attempts to pay it, and what staff and wsctl did with it. */
     HttpApiEndpoint.get("invoiceLog", "/invoices/:id/log", {
       params: invoice,
@@ -314,6 +319,18 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: CorrectionId,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /** Says what lines come to for whoever is to pay them, before they are an invoice or a quote. */
+    HttpApiEndpoint.post("sumLines", "/lines/sum", { payload: LinesInput, success: LinesSum, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
+    /** Shows either as it would be, with its taxes, and says what comes of it. It changes nothing. */
+    HttpApiEndpoint.post("previewCorrection", "/invoices/:id/corrections/preview", {
+      params: invoice,
+      payload: CorrectionInput,
+      success: CorrectionPreview,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** The credit notes and debit notes, the newest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
       query: StaffCorrectionFilter,
@@ -405,18 +422,23 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Charges a kept payment method of the customer, and answers what came of it. */
-    HttpApiEndpoint.post("charge", "/invoices/:id/charges", {
+    /**
+     * Has an unpaid invoice paid, or a part of it: charges a kept payment method, takes it from the credit, or makes a link
+     * with which anybody can pay the rest.
+     */
+    HttpApiEndpoint.post("collect", "/invoices/:id/collections", {
       params: invoice,
-      payload: Schema.Struct({ payMethodId: PayMethodId }),
-      success: Outcome,
+      payload: Collection,
+      success: Collected,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Pays with the credit of the customer, as far as it goes. */
-    HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }).annotate(
-      NeedsOfStaff,
-      "billing.change",
-    ),
+    /** Says what that would bring with it if the money comes. It changes nothing. */
+    HttpApiEndpoint.post("foreseeCollection", "/invoices/:id/collections/consequences", {
+      params: invoice,
+      payload: Collection,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** The payments and refunds, the newest first. */
     HttpApiEndpoint.get("transactions", "/transactions", {
       query: TransactionFilter,

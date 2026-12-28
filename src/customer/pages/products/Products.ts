@@ -9,11 +9,11 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager } from "#components/Show";
+import { Day, Empty } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -228,9 +228,7 @@ export const Products = Html.component({
                         ],
                       }),
                     ),
-                    Pager(h, words, route.search.before, nextOf(found), (more) =>
-                      listAt(route, { ...search, ...more }),
-                    ),
+                    Pager(h, route.search.before, found, (more) => listAt(route, { ...search, ...more })),
                   ),
             ),
           ),

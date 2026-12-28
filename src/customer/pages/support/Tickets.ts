@@ -9,11 +9,11 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { serviceChoice } from "#components/ServiceChoices";
 import { Several } from "#components/Several";
-import { Day, Pager } from "#components/Show";
+import { Day } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { TicketTurn } from "#domain/Support";
@@ -150,9 +150,7 @@ export const Tickets = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, words, before, nextOf(tickets), (more) =>
-                  CustomerRoute.Tickets.href({ search: { ...kept, ...more } }),
-                ),
+                Pager(h, before, tickets, (more) => CustomerRoute.Tickets.href({ search: { ...kept, ...more } })),
               );
             }),
           ),

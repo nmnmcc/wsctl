@@ -92,7 +92,7 @@ layer(World.layer, { buildPerTest: true })("Balances at payment providers", (tes
       const paid = yield* Database.use(({ read }) =>
         known(read.query.transactions.findFirst({ where: { customerId: id } })),
       );
-      const customer = { id, name, group: null };
+      const customer = { id, name };
       const [payment] = (yield* Balances.list).movements;
       assert.deepStrictEqual(payment?.source, { _tag: "Payment", id: paid.id, customer });
 

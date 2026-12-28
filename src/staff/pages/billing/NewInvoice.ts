@@ -87,7 +87,7 @@ export const NewInvoice = Html.component({
                             lines: fields.cell("lines"),
                             notes: fields.cell("notes"),
                           },
-                          { currency: customer.currency, language: customer.language },
+                          { currency: customer.currency, language: customer.language, payer: id },
                         ),
                         fields.finish(own.save, StaffRoute.Invoices.href({ search: { customerId: id } })),
                       );

@@ -112,6 +112,27 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
     }),
   );
 
+  test.effect("finds a name with an umlaut or its like also as it is written without one", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* someone("Jörg Müller");
+      yield* someone("Karin Schroeder");
+      yield* someone("Søren Ågård");
+      yield* someone("Joe Bloggs");
+      yield* someone("John Doe");
+      const expected = {
+        mueller: ["Jörg Müller"],
+        JOERG: ["Jörg Müller"],
+        schröder: ["Karin Schroeder"],
+        soeren: ["Søren Ågård"],
+        aagaard: ["Søren Ågård"],
+        joe: ["Joe Bloggs"],
+      };
+      const found = yield* Effect.forEach(Record.keys(expected), named).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(found, Record.values(expected));
+    }),
+  );
+
   test.effect("finds records of every kind, but only those that the role may see", () =>
     Effect.gen(function* () {
       const customerId = yield* someone("Grace Hopper");
