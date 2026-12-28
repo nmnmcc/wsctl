@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Option, Order, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -551,6 +551,50 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("come from whoever answers, with what was said before for those who can read it at the ticket", () =>
+    Effect.gen(function* () {
+      const copied = email("cleo@example.net");
+      const { id } = yield* World.addCustomer("Lena");
+      const { ticketId } = yield* converse(
+        { customerId: id, copies: [{ email: copied, source: "staff" }] },
+        { author: "customer", message: "Is **port 25** open?" },
+      );
+      const ada = yield* Desk.addAdmin("Ada");
+      const add = (values: Omit<typeof tables.ticketReplies.$inferInsert, "ticketId">) =>
+        operation(
+          Writer.use((writer) =>
+            known(
+              first(
+                writer
+                  .insert(tables.ticketReplies)
+                  .values({ ticketId, ...values })
+                  .returning({ replyId: tables.ticketReplies.id }),
+              ),
+            ),
+          ),
+        );
+      yield* add({ author: "staff", internal: true, message: "A difficult one." });
+      yield* add({ author: "customer", message: String.repeat(3000)("x") });
+      const { replyId } = yield* add({ author: "staff", adminId: ada, message: "Use port 465." });
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "TicketReplied", replyId });
+      const { from, html, text } = yield* Post.onlyLetter;
+      assert.strictEqual(from.name, "Ada, wsctl");
+      const parts = ["Use port 465.", `${String.repeat(2000)("x")}…`, "Is port 25 open?"];
+      const places = Array.map(parts, (part) => Option.getOrThrow(String.indexOf(part)(text)));
+      assert.deepStrictEqual(places, Array.sort(places, Order.Number));
+      assert.include(html, "Is <strong>port 25</strong> open?");
+      assert.notInclude(text, "A difficult one.");
+      const [entry] = yield* entries;
+      assert.include(entry?.body, "Use port 465.");
+      assert.notInclude(entry?.body, "Is port 25 open?");
+
+      // A copy is for somebody who has no page with the conversation.
+      yield* Post.clear;
+      yield* Post.deliver({ _tag: "Addresses", customerId: null, to: [copied] }, { _tag: "TicketReplied", replyId });
+      assert.notInclude((yield* Post.letterTo(copied)).text, "Is port 25 open?");
+    }),
+  );
+
   test("say in their text what a line costs where its name is, and not where its last detail is", () => {
     const [description, amount] = ["VPS S – vps1.example.com\n· System: Debian 13", "€81.00"];
     const { rows, text } = itemsOf([{ description, amount }], catalogs.en);
@@ -1033,6 +1077,62 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.match(html, new RegExp(`href="[^"]*${invoice.id}[^"]*"[^>]*>Pay now</a>`, "u"));
       assert.notInclude(html, "View domain");
       assert.include(text, `Invoice: ${invoice.number}\n`);
+    }),
+  );
+
+  test.effect(
+    "before a service is deleted that nobody pays for name the day and what is unpaid, and lead to paying it",
+    () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ terminateAfter: 12 });
+        const { id } = yield* World.addCustomer();
+        const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+        yield* World.liveThrough("2025-02-01");
+        yield* World.liveThrough("2025-02-18");
+        const [invoice] = yield* World.unpaid(id);
+        assert(invoice !== undefined);
+        yield* Post.clear;
+        yield* World.liveThrough("2025-02-20");
+        const letter = yield* known(
+          Effect.map(Post.letters, (all) =>
+            Option.getOrUndefined(
+              Array.findFirst(all, ({ subject }) =>
+                String.includes("terminated on 27 Feb 2025 without payment")(subject),
+              ),
+            ),
+          ),
+        );
+        assert.include(letter.text, `Data erased on: 27 Feb 2025\nInvoice: ${invoice.number}\nBalance due: US$10.00\n`);
+        assert.match(letter.html, new RegExp(`href="[^"]*${invoice.id}[^"]*"[^>]*>Pay now</a>`, "u"));
+
+        // Once it is paid there is nothing to say any more.
+        yield* World.pay(invoice, "late");
+        yield* World.work;
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), { _tag: "DeletionAhead", serviceId });
+        assert.deepStrictEqual(yield* Post.letters, []);
+      }),
+  );
+
+  test.effect("about another day of a suspension name it and the one that was told before", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ suspendAfter: 10 });
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-01");
+      const [invoice] = yield* World.unpaid(id);
+      const { id: invoiceId } = yield* known(Effect.succeed(invoice));
+      const deliver = (was: CalendarDate | null) =>
+        Effect.andThen(Post.clear, Post.deliver(toCustomer(id), { _tag: "SuspensionMoved", invoiceId, was }));
+      yield* deliver(CalendarDate.make("2025-02-20"));
+      const { subject, text } = yield* Post.onlyLetter;
+      assert.include(subject, "suspension now on 25 Feb 2025");
+      assert.include(text, "Previous suspension date: 20 Feb 2025\nSuspension on: 25 Feb 2025\n");
+      yield* deliver(null);
+      assert.notInclude((yield* Post.onlyLetter).text, "Previous suspension date");
+      // It is as it was told, so that there is nothing to correct.
+      yield* deliver(CalendarDate.make("2025-02-25"));
+      assert.isEmpty(yield* Post.letters);
     }),
   );
 

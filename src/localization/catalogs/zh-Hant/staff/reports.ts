@@ -241,6 +241,10 @@ export const reports: StaffTexts["reports"] = {
     refunded: { label: "退款", beside: (value: string) => `此前：${value}` },
     fees: { label: "手續費", beside: (value: string) => `此前：${value}` },
     net: { label: "淨額", beside: (value: string) => `此前：${value}` },
+    unpaid: { label: "未付金額", beside: (value: string) => `帳單數：${value}` },
+    overdue: { label: "逾期金額", beside: (value: string) => `帳單數：${value}` },
+    overdue_customers: { label: "逾期客戶", beside: (value: string) => `有未付帳單的客戶：${value}` },
+    longest_overdue: { label: "最長逾期", beside: (value: string) => `帳單 ${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what}（${currency}）`,

@@ -241,6 +241,8 @@ export const setup = {
     },
     also: "More about taxes",
     letterhead: "Invoice preview",
+    /** At a field that is empty although a format of invoices needs it. */
+    neededFor: (format: string): string => `Required for ${format}`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
     /** How much the optional features are used. */
@@ -272,6 +274,8 @@ export const setup = {
       /** Behind a number that somebody types. */
       daysBefore: (count: Count) => plural(count, { one: `day before`, other: `days before` }),
       daysAfter: (count: Count) => plural(count, { one: `day after`, other: `days after` }),
+      beforeDeletion: (count: Count) =>
+        plural(count, { one: `day before termination`, other: `days before termination` }),
       /** For whom a step is not done, below its name. */
       except: (customers: Count) =>
         plural(customers, { one: `Except ${customers.text} customer`, other: `Except ${customers.text} customers` }),
@@ -1174,6 +1178,10 @@ export const setup = {
     addValue: "Add value",
     textAbove: "Text at the top",
     valueName: "Name",
+    /** A button that leads wherever the operator wants, by its own name. */
+    ownButton: "Button to another page",
+    buttonText: "Label",
+    address: "Address",
     value: "Value",
     shown: "Shown",
     always: "Always",
@@ -1211,6 +1219,7 @@ export const setup = {
       dueBy: "Respond by",
       dueOn: "Due date",
       earned: "Commission earned",
+      earlier: "Earlier messages",
       email: "Sign-in address",
       end: "End",
       ending: "End of the account number",
@@ -1401,6 +1410,7 @@ export const setup = {
     shut: "Locked",
     twoStep: "Two-step sign-in",
     lastLogin: "Last sign-in",
+    addedOn: "Added on",
     sendReset: "Send password reset link",
     inviteAgain: "Send invitation again",
     linkSent: "Link sent",
@@ -1491,6 +1501,8 @@ export const setup = {
       plural(count, { one: `Restore ${count.text} setting`, other: `Restore ${count.text} settings` }),
     /** The note of a version that has settings of an older one. */
     restored: (number: string): string => `From version ${number}`,
+    /** Whether a publication tells those who heard of another day in an overdue notice. */
+    tellCustomers: "Email customers who were told another suspension date",
   },
   roles: {
     add: "New role",

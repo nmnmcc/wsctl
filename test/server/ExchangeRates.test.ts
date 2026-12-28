@@ -132,6 +132,20 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
 
       yield* taking;
       assert.lengthOf(yield* taken, 2, "nothing changed");
+
+      // What was written by hand stays, also where a page asks what the rates would do.
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.prices)
+            .set({ price: Amount.make(1111), isFixed: true })
+            .where(eq(tables.prices.cycle, "monthly")),
+        ),
+      );
+      yield* taking;
+      const { product } = yield* inJpy;
+      assert.strictEqual(product[0]?.price, 1111);
+      assert.isEmpty((yield* inquiry(Currencies.exchangeView)).prices);
     }),
   );
 

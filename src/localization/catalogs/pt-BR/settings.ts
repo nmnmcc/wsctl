@@ -136,11 +136,13 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspender serviços não pagos" },
     unsuspendWhenPaid: { label: "Reativar após o pagamento" },
+    paymentWaitDays: { label: "Aguardar um pagamento em andamento" },
     sparesUnreached: {
       label: "Ignorar clientes que não receberam o último e-mail de fatura",
       help: "Sem suspensão nem exclusão até a entrega de um e-mail",
     },
     terminateAfter: { label: "Excluir serviços não pagos", help: "Com todos os dados" },
+    deletionNoticeBefore: { label: "Avisar da exclusão de serviços não pagos", help: "Dias antes da exclusão" },
     cancelOrdersAfter: { label: "Cancelar pedidos não pagos" },
     remindLastDay: { label: "Lembrar do último dia de um serviço" },
     restAfter: { label: "Marcar clientes como inativos", help: "Dias após o último acesso" },
@@ -221,6 +223,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "PIN de telefone" },
     staffReset: { label: "Redefinição de senha por e-mail para a equipe" },
     blockStaffAfter: { label: "Falhas de acesso da equipe antes de uma pausa" },
+    blockStaffWithin: { label: "Período em que as falhas contam (minutos)" },
     blockStaffFor: { label: "Duração da pausa (minutos)" },
     staffNetworks: { label: "Redes de onde a equipe tem acesso", help: "Uma por linha; vazio para qualquer lugar" },
     staffIdleMinutes: { label: "Saída da equipe por inatividade (minutos)" },

@@ -198,7 +198,12 @@ const latest = Effect.gen(function* () {
 /** Keeps the rules as they are now as a version, in which those are others than before. */
 export const keep = Effect.fnUntraced(function* (
   value: Written,
-  { author, note = "", rules = [] }: { author: AdminId | null; note?: string; rules?: ReadonlyArray<RuleName> },
+  {
+    author,
+    note = "",
+    rules = [],
+    tellsCustomers = false,
+  }: { author: AdminId | null; note?: string; rules?: ReadonlyArray<RuleName>; tellsCustomers?: boolean },
 ) {
   const writer = yield* Writer;
   const { now: publishedAt } = yield* Office;
@@ -211,6 +216,7 @@ export const keep = Effect.fnUntraced(function* (
           value: Struct.pick(value, RuleName.literals),
           rules: [...rules],
           note,
+          tellsCustomers,
           adminId: author,
           publishedAt,
         })
@@ -235,7 +241,11 @@ export const namesOf = Effect.fnUntraced(function* (rules: ReadonlyArray<RuleNam
 });
 
 /** Saves some of the rules, or all, which makes a version if any is another than before. The log names those. */
-export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given }: GuardedPublication) {
+export const save = Effect.fn("Settings.save")(function* ({
+  note = "",
+  tellsCustomers = false,
+  ...given
+}: GuardedPublication) {
   const now = yield* locked;
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...(yield* placed(given)) };
@@ -248,7 +258,12 @@ export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given 
   const { ip } = columns(yield* Actor);
   const isAway = Array.isReadonlyArrayNonEmpty(next.staffNetworks) && !isWithin(next.staffNetworks, ip);
   if (Array.contains(changed, "staffNetworks") && isAway) return yield* refuse("staff_networks_without_own");
-  const number = yield* keep(after, { author: yield* actingAdmin, rules: changed, note });
+  const number = yield* keep(after, {
+    author: yield* actingAdmin,
+    rules: changed,
+    note,
+    tellsCustomers: tellsCustomers && Array.contains(changed, "suspendAfter"),
+  });
   // What is now as it was to be does not wait any more.
   yield* drop(met(yield* waiting, after));
   if (Array.isReadonlyArrayNonEmpty(Array.intersection(changed, lifetimes))) yield* Sessions.shorten(next);
@@ -344,7 +359,7 @@ export const proposed = Effect.gen(function* () {
   return yield* Effect.orDie(decode({ ...written, ...together(drafts) }));
 }).pipe(Effect.withSpan("Settings.proposed"));
 
-type Row = Omit<typeof settingVersions.$inferSelect, "adminId" | "value"> & {
+type Row = Omit<typeof settingVersions.$inferSelect, "adminId" | "tellsCustomers" | "value"> & {
   readonly admin: { readonly name: string } | null;
 };
 const versionOf = ({ admin: by, note, number, publishedAt, rules }: Row): SettingsVersion => ({
@@ -357,7 +372,7 @@ const versionOf = ({ admin: by, note, number, publishedAt, rules }: Row): Settin
 
 const newestFirst = {
   with: { admin },
-  columns: { value: false, adminId: false },
+  columns: { value: false, adminId: false, tellsCustomers: false },
   orderBy: { number: "desc" },
 } as const;
 
@@ -399,5 +414,6 @@ export const version = Effect.fn("Settings.version")(function* (number: number) 
     until: next?.publishedAt ?? null,
     values: yield* Effect.orDie(decode(row.value)),
     before,
+    tellsCustomers: row.tellsCustomers,
   } satisfies SettingsVersionView;
 });

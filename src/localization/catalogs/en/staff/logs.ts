@@ -119,6 +119,8 @@ export const logs = {
     retryAll: "Try all again",
     retried: "Job started again",
     retriedAll: "All jobs started again",
+    /** What did not work yet and is tried again by itself. */
+    goingOn: "Failed so far, being retried",
     number: "No.",
     parameters: "Parameters",
     system: "System",
@@ -162,6 +164,7 @@ export const logs = {
       late_fee: "Add late fees",
       give_up: "Cancel long unpaid invoices",
       remind_last_day: "Send reminders about last days",
+      announce_deletion: "Announce the termination of a service",
       end: "End cancelled services",
       last_day: "End services on their last day",
       remind_kept: "Announce the deletion of kept data",

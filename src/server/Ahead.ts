@@ -3,7 +3,7 @@
  * are to be paid, and what the daily work does about them on which day. The
  * days are those of `Pursuit`, by which the daily work goes as well.
  */
-import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -164,14 +164,50 @@ const suspensions = (invoice: Pursued, suspendAfter: number | null): ReadonlyArr
         );
       });
 
-const terminations = (invoice: Pursued, terminateAfter: number | null): ReadonlyArray<Stop> =>
-  terminateAfter === null || invoice.customer.isUnreached
-    ? []
-    : Array.flatMap(lateServices(invoice), ({ service, since }) =>
-        isSuspended(service)
-          ? [{ id: service.id, since, on: movedBy(service.postponements, "terminate")(lateBy(since, terminateAfter)) }]
-          : [],
-      );
+/** The same for one that is deleted, and when its customer is told of that day, unless they were. */
+interface Deletion extends Stop {
+  readonly customerId: CustomerId;
+  readonly announcedOn: CalendarDate.CalendarDate | null;
+}
+
+/**
+ * The day on which a service is deleted whose time is over on another one. A day that was announced is kept. Otherwise its
+ * customer is told first, from some day on, and nothing is deleted before so many days have passed since.
+ */
+const deletionDay = (
+  { remindedOf }: Pick<Service, "remindedOf">,
+  over: CalendarDate.CalendarDate,
+  toldFrom: CalendarDate.CalendarDate,
+  notice: number | null,
+): CalendarDate.CalendarDate => {
+  if (notice === null) return over;
+  return remindedOf !== null && remindedOf >= over
+    ? remindedOf
+    : CalendarDate.max(over, CalendarDate.addDays(toldFrom, notice));
+};
+
+/** The services of an invoice that are deleted for it. */
+const terminations = (
+  invoice: Pursued,
+  { deletionNoticeBefore, suspendAfter, terminateAfter }: Settings,
+  today: CalendarDate.CalendarDate,
+): ReadonlyArray<Deletion> => {
+  if (terminateAfter === null || invoice.customer.isUnreached) return [];
+  const until = waitsUntil(invoice.hold);
+  return Array.flatMap(lateServices(invoice), ({ service, since }) => {
+    if (!isSuspended(service)) return [];
+    const { customerId, id, postponements, remindedOf } = service;
+    const late = movedBy(postponements, "terminate")(lateBy(since, terminateAfter));
+    const over = until === null ? late : CalendarDate.max(late, CalendarDate.addDays(until, 1));
+    // It is suspended once the work of a day is done, so that nobody is told before the next one.
+    const next = Array.map(suspensionDay(service, since, suspendAfter), (day) => CalendarDate.addDays(day, 1));
+    const on = deletionDay(service, over, Array.reduce(next, today, CalendarDate.max), deletionNoticeBefore);
+    const isTold = deletionNoticeBefore === null || (remindedOf !== null && remindedOf >= over);
+    return [
+      { id, customerId, since, on, announcedOn: isTold ? null : CalendarDate.addDays(on, -deletionNoticeBefore) },
+    ];
+  });
+};
 
 /** The days on which an invoice is given up, and with it an order that waits for its payment. */
 const cancellations = (
@@ -228,8 +264,9 @@ const nextOf = (invoice: Found, isCharged: boolean, { settings, today }: Office[
   const next = following(notices, Math.max(invoice.remindersSent, reachedBy(notices, issuedOn)));
   const notice = next === null ? null : CalendarDate.max(next, remindedFrom(invoice, today));
   const isLate = notice !== null && notice > dueOn;
+  const ends = terminations(invoice, settings, today);
   const steps = [
-    ...at("termination", daysOf(terminations(invoice, settings.terminateAfter))),
+    ...at("termination", daysOf(ends)),
     ...at("suspension", daysOf(suspensions(invoice, settings.suspendAfter))),
     ...(isLeft(invoice)
       ? []
@@ -244,6 +281,7 @@ const nextOf = (invoice: Found, isCharged: boolean, { settings, today }: Office[
           ),
           ...at(isLate ? "notice" : "reminder", isLate && customer.noticeExempt ? [] : [notice]),
         ]),
+    ...at("deletion_notice", Array.map(ends, Struct.get("announcedOn"))),
     ...Array.flatMap(items, ({ domain }): ReadonlyArray<Pursuit> =>
       domain !== null && isLiveDomain(domain.status) && domain.expiresOn !== null && domain.expiresOn >= today
         ? [{ step: "expiry", on: domain.expiresOn }]
@@ -278,7 +316,7 @@ export const plan = (
     Array.filter((day) => day > issuedOn),
     Array.map(notBefore(remindedFrom(invoice, today))),
   );
-  const { suspendAfter, terminateAfter } = settings;
+  const { deletionNoticeBefore, suspendAfter, terminateAfter } = settings;
   const ends = isSpared(invoice)
     ? []
     : Array.flatMap(lateServices(invoice), ({ service, since }) =>
@@ -290,9 +328,17 @@ export const plan = (
                 terminateAfter === null
                   ? []
                   : [
-                      CalendarDate.max(
-                        suspension,
-                        movedBy(service.postponements, "terminate")(lateBy(since, terminateAfter)),
+                      deletionDay(
+                        service,
+                        CalendarDate.max(
+                          suspension,
+                          movedBy(service.postponements, "terminate")(lateBy(since, terminateAfter)),
+                        ),
+                        CalendarDate.max(
+                          CalendarDate.addDays(suspension, 1),
+                          isSuspended(service) ? today : suspension,
+                        ),
+                        deletionNoticeBefore,
                       ),
                     ],
             }))
@@ -322,6 +368,14 @@ export const plan = (
             ...pursued("cancellation", cancellations(invoice, settings)),
           ]),
       ...pursued("suspension", Array.map(ends, Struct.get("suspension"))),
+      ...pursued(
+        "deletion_notice",
+        deletionNoticeBefore === null
+          ? []
+          : Array.map(Array.flatMap(ends, Struct.get("termination")), (on) =>
+              CalendarDate.addDays(on, -deletionNoticeBefore),
+            ),
+      ),
       ...pursued("termination", Array.flatMap(ends, Struct.get("termination"))),
       ...planned(
         "expiry",
@@ -475,7 +529,9 @@ export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
   return Array.flatMap(
     plan(invoice, isCharged(invoice, inUse, today), settings, today),
     ({ on, step }): ReadonlyArray<Pursuit> =>
-      step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
+      step !== "invoice" && step !== "reminder" && step !== "notice" && step !== "deletion_notice" && on > today
+        ? [{ step, on }]
+        : [],
   );
 });
 
@@ -549,11 +605,29 @@ export const stopsOf = Effect.fn("Ahead.stopsOf")(function* (customers: Readonly
       Array.map(lateServices(invoice), ({ service, since }) => ({ id: service.id, on: since })),
     ),
     suspensions: inTime((invoice) => suspensions(invoice, settings.suspendAfter)),
-    terminations: inTime((invoice) => terminations(invoice, settings.terminateAfter)),
+    terminations: Array.flatMap(found, (invoice) => terminations(invoice, settings, today)),
   };
 });
 
 /** The day on which the daily work suspends each service of some customers if nothing is paid until then. */
 export const suspensionsOf = Effect.fn("Ahead.suspensionsOf")(function* (customers: ReadonlyArray<CustomerId>) {
   return earliest((yield* stopsOf(customers)).suspensions);
+});
+
+/** The day on which each service of some customers is deleted if nothing is paid until then, and when that is announced. */
+export const deletionsOf = Effect.fn("Ahead.deletionsOf")(function* (customers: ReadonlyArray<CustomerId>) {
+  const { terminations: all } = yield* stopsOf(customers);
+  return Array.map(
+    Record.values(Array.groupBy(all, ({ id }) => id)),
+    Array.min(Order.mapInput(Order.String, ({ on }: Deletion) => on)),
+  );
+});
+
+/** The same day of one service. There is none if it is not suspended for want of payment, or if it is never deleted. */
+export const deletionOf = Effect.fn("Ahead.deletionOf")(function* ({
+  customerId,
+  id,
+}: Pick<Services.Service, "customerId" | "id">) {
+  const found = Array.findFirst(yield* deletionsOf([customerId]), (deletion) => deletion.id === id);
+  return Option.match(found, { onNone: () => null, onSome: ({ on }) => on });
 });

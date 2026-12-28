@@ -17,7 +17,7 @@ import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import type { Relieved } from "./Taxes.ts";
-import { converted, ownCurrency, worths } from "./Worths.ts";
+import { converted, ownCurrency, worth, worths } from "./Worths.ts";
 
 const {
   activities,
@@ -119,9 +119,6 @@ const named = (kind: RelatedKind, id: SQLWrapper, name: SQLWrapper) =>
 const theCustomer = named("Customer", customers.id, customers.name);
 /** Whoever has written a ticket, who may be nobody that has an account. */
 const theWriter = named("Customer", customers.id, sql`coalesce(${customers.name}, ${tickets.guestName})`);
-
-/** What an amount of the row is worth, by the rates of the operator, so that amounts can be put in an order. */
-export const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
 
 /**
  * The payments of the period, and what was paid back, as negative amounts.
@@ -402,6 +399,31 @@ export const outstanding = sql`${invoices.payable} - ${invoices.paid} - ${invoic
 
 /** By how many days an invoice is overdue. */
 export const lateBy = (today: CalendarDate.CalendarDate) => sql`${today}::date - ${invoices.dueOn}`;
+
+/** All that is unpaid in one row, in the currency of the operator by the rates of now. */
+export const agingAsWhole = ({ today }: Pick<Question, "today">) => {
+  const isLate = sql`${lateBy(today)} > 0`;
+  const inOwn = (sum: SQL) =>
+    moneyInOwn(sql`round(${sum} * 10::float8 ^ (select own.decimals from ${currencies} as own where own.is_default))`);
+  const each = sql`sum(${worth(outstanding)})`;
+  return {
+    columns: {
+      unpaid: inOwn(each),
+      invoices: sql`count(*)`,
+      overdue: inOwn(sql`${each} filter (where ${isLate})`),
+      overdueInvoices: sql`count(*) filter (where ${isLate})`,
+      overdueCustomers: sql`count(distinct ${invoices.customerId}) filter (where ${isLate})`,
+      customers: sql`count(distinct ${invoices.customerId})`,
+      longest: sql`max(${lateBy(today)}) filter (where ${isLate})`,
+      latest: sql`(array_agg(coalesce(${invoices.number}, ${invoices.proforma}) order by ${invoices.dueOn}, ${invoices.id})
+        filter (where ${isLate}))[1]`,
+    },
+    from: sql`from ${invoices}
+      join ${customers} on ${customers.id} = ${invoices.customerId}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      where ${invoices.status} = 'unpaid'`,
+  };
+};
 
 /**
  * What ended in the period, and what will end, as that was asked for. The end

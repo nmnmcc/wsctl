@@ -18,7 +18,13 @@ const once = Schema.makeFilter(
   expects("unique"),
 );
 
-const price = { currency: CurrencyCode, price: Price, setupFee: Price };
+const price = {
+  currency: CurrencyCode,
+  price: Price,
+  setupFee: Price,
+  /** It stays as it is where the prices follow the exchange rates. */
+  isFixed: Schema.optionalKey(Schema.Literal(true)),
+};
 const limit = Schema.isMaxLength(500);
 
 export const Prices = Schema.Array(Schema.Struct({ ...price, cycle: PaidCycle })).check(limit, once);

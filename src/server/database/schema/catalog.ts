@@ -651,6 +651,8 @@ export const prices = snakeCase.table(
     cycle: cycle().$type<PaidCycle>().notNull(),
     price: bigint({ mode: "number" }).$type<Amount>().notNull(),
     setupFee: bigint({ mode: "number" }).$type<Amount>().notNull(),
+    /** Written by hand, so that it does not follow the exchange rates. */
+    isFixed: boolean().notNull().default(false),
   },
   (t) => [
     unique().on(t.productId, t.currency, t.cycle),

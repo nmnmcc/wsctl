@@ -56,6 +56,7 @@ test still arrives.
 | Order confirmation                                                       | An order was placed                                                                                                                                      |
 | New invoice                                                              | An invoice was issued on which something is left to pay                                                                                                  |
 | Payment reminder, Overdue notice                                         | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                                                                                         |
+| Suspension date changed                                                  | You have [changed](operating.md#changing-the-settings) when unpaid services are suspended, and an overdue notice had named another day                   |
 | Payment under way                                                        | [One was begun that takes some days](billing.md#payments-that-take-some-days), such as a bank debit                                                      |
 | Payment received, Automatic payment failed                               | An invoice was paid, with what it was for, or a kept card was declined, with what depends on it and what comes next                                      |
 | No payment method to charge                                              | [An invoice to be charged has nothing kept for its provider](billing.md#the-payment-provider-of-a-service-and-of-an-invoice)                             |
@@ -65,6 +66,7 @@ test still arrives.
 | Payment refunded, Payment converted to credit                            | Money went back, and staff chose to tell the customer                                                                                                    |
 | Payment recorded, Payout recorded                                        | Staff have [entered money](billing.md#paying) that came or was paid out, and chose to tell the customer. What is still open of an invoice stands with it |
 | Service ready, Service suspended, Service resumed, Service ended         | The panel has done it                                                                                                                                    |
+| Unpaid service will be terminated soon                                   | A suspended service is [deleted](billing.md#suspension-and-deletion) in some days if nobody pays. It names the day and what is unpaid                    |
 | Password of a service                                                    | [A service is ready](billing.md#one-service), or staff have changed its password. It has a link that shows it once                                       |
 | Temporary access to a website                                            | A customer [lets somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel). It goes to the address that they entered     |
 | Consent to forwarded emails                                              | A customer [forwards mail to somebody outside the account](integrations.md#mail-to-somebody-else). It goes to them                                       |
@@ -247,6 +249,7 @@ The lines of a text decide how the mail looks. None of this needs a mark of its 
 | `{{code}}`                                                                       | the code in large letters                                                                                                                                    |
 | `{{message}}`, in mails about tickets, quotes and projects                       | the message as its page shows it, with its links, lists and code. A line above it says who has written it                                                    |
 | `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**                                                                                                |
+| `[Progress](https://status.example.com)`, with a name and an address of yours    | a button with that name, which leads there. **Button to another page** in the editor writes it                                                               |
 
 Within a sentence, each of them is a word like any other. Whoever reads mails without HTML gets the text just as it is written
 here, with the address in full.
@@ -259,6 +262,10 @@ it also stands on the screen of a locked telephone.
 
 Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text, under
 **Sender, copies and files**.
+
+An answer to a ticket comes in the name of whoever wrote it and of your company, such as “Ada, Aoi Hosting”, unless the mail has a
+sender of its own. Below its button stand the five messages before it, which `{{#earlier}}` has. Of a long one there is the beginning.
+Those who only [get copies](support.md#what-customers-do-in-a-ticket) do not learn what was said before, as they cannot open the ticket either.
 
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
   tickets.
@@ -290,7 +297,8 @@ get](#what-is-sent-and-to-whom), a link leads the owner of an account there.
 - Tick some in **Customers → Customers**, and **Write email** goes to those.
 - **Write to customers** in the list of orders is for those who placed the orders that you chose there.
 
-The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
+The text can insert the same words as a template. If the conditions ask for services, such as those on one server, the list of services in
+a mailing has only those, each with its server. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
 
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under

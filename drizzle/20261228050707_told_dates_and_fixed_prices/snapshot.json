@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c571502d-03c4-4ce0-996d-7922683adb29",
+  "prevIds": [
+    "51d17197-bff1-440a-821f-33a085cdd679"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "prices",
+        "is_fixed"
+      ],
+      "writes": [
+        "s|col|public.prices.is_fixed",
+        "n|col|public.prices.is_fixed",
+        "e|col|public.prices.is_fixed"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "attempts",
+        "task"
+      ],
+      "writes": [
+        "s|col|public.attempts.task",
+        "n|col|public.attempts.task",
+        "e|col|public.attempts.task"
+      ],
+      "reads": [
+        "n|tbl|public.attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "attempts",
+        "matter"
+      ],
+      "writes": [
+        "s|col|public.attempts.matter",
+        "n|col|public.attempts.matter",
+        "e|col|public.attempts.matter"
+      ],
+      "reads": [
+        "n|tbl|public.attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "attempts",
+        "subject"
+      ],
+      "writes": [
+        "s|col|public.attempts.subject",
+        "n|col|public.attempts.subject",
+        "e|col|public.attempts.subject"
+      ],
+      "reads": [
+        "n|tbl|public.attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setting_plans",
+        "tells_customers"
+      ],
+      "writes": [
+        "s|col|public.setting_plans.tells_customers",
+        "n|col|public.setting_plans.tells_customers",
+        "e|col|public.setting_plans.tells_customers"
+      ],
+      "reads": [
+        "n|tbl|public.setting_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setting_versions",
+        "tells_customers"
+      ],
+      "writes": [
+        "s|col|public.setting_versions.tells_customers",
+        "n|col|public.setting_versions.tells_customers",
+        "e|col|public.setting_versions.tells_customers"
+      ],
+      "reads": [
+        "n|tbl|public.setting_versions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prices",
+        "name": "is_fixed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attempts",
+        "name": "task",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attempts",
+        "name": "matter",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attempts",
+        "name": "subject",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setting_plans",
+        "name": "tells_customers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setting_versions",
+        "name": "tells_customers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

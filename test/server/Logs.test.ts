@@ -13,6 +13,7 @@ import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
+import { begun } from "#server/Occasion";
 import { auditAccount, inquiry, known, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Sight from "#server/Sight";
@@ -94,6 +95,37 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       assert.deepStrictEqual(yield* asked({ search: "REFUND" }), ["refund"]);
       assert.deepStrictEqual(yield* asked({ search: "no." }), ["refund"]);
       assert.deepStrictEqual(yield* asked({ search: "%" }), []);
+    }),
+  );
+
+  test.effect("says which server was asked, who had it asked, and how the same went at other times", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const admin = yield* addAdmin("Grete");
+      const { id: serverId } = yield* Database.use(({ read }) => known(read.query.servers.findFirst()));
+      const concern = { customerId, matters: [{ _tag: "Server", id: serverId }] } as const;
+      const ask = Modules.logged("cpanel", "create", "kim", concern);
+      yield* Effect.exit(refused("The disk\nis full.").pipe(ask));
+      yield* begun(
+        Effect.andThen(
+          World.onAccount(customerId, auditAccount({ _tag: "ProfileChanged" })).pipe(asAdmin(admin)),
+          Effect.void.pipe(ask),
+        ),
+      );
+      const { entries } = yield* inquiry(Logs.calls({}));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ server }) => server?.name),
+        ["One", "One"],
+      );
+      const { id } = yield* known(Effect.succeed(entries[0]));
+      const { entry } = yield* inquiry(Logs.callOf(id));
+      assert.deepStrictEqual(
+        Array.map(entry.attempts, ({ by, failed, problem }) => [failed, by?.name, problem]),
+        [
+          [false, "Grete", null],
+          [true, undefined, "Refused: The disk is full."],
+        ],
+      );
     }),
   );
 

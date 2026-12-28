@@ -139,6 +139,34 @@ export const BillingFlow = Html.component({
         const { every } = known.chargeAgain ?? { every: 3 };
         const fee = cell("lateFee");
         const notices = cell("overdueNoticeDays");
+        const announced = cell("deletionNoticeBefore");
+        // It counts from the deletion, so that it comes before that whenever that is.
+        const deletionNotice: ReadonlyArray<DayStep> =
+          cell("terminateAfter").value === null
+            ? []
+            : [
+                {
+                  key: "deletionNoticeBefore",
+                  name: said("deletionNoticeBefore").label,
+                  except: exceptFor(sparing.terminateAfter),
+                  mail: "DeletionAhead",
+                  place: (known.terminateAfter ?? 30) - (known.deletionNoticeBefore ?? 7),
+                  day:
+                    announced.value === null
+                      ? null
+                      : h.div.class("cell-field").children(
+                          fields.integer(
+                            { ...announced, value: announced.value },
+                            {
+                              label: said("deletionNoticeBefore").label,
+                              unit: own.beforeDeletion(count(announced.value)),
+                            },
+                          ),
+                        ),
+                  before: once("deletionNoticeBefore"),
+                  isOn: fields.rowSwitch(announced, { label: said("deletionNoticeBefore").label, start: 7 }),
+                },
+              ];
         const steps: ReadonlyArray<DayStep> = [
           ...invoiced,
           possibly("remindDaysBefore", 7, "before", "InvoiceReminder"),
@@ -202,6 +230,7 @@ export const BillingFlow = Html.component({
             }),
           },
           possibly("suspendAfter", 3, "after", "ServiceSuspended"),
+          ...deletionNotice,
           possibly("terminateAfter", 30, "after", "ServiceEnded"),
           possibly("cancelInvoicesAfter", 90, "after", null),
         ];
@@ -266,6 +295,10 @@ export const BillingFlow = Html.component({
                               { label: own.rules },
                               fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
                               fields.checkbox(cell("sparesUnreached"), said("sparesUnreached")),
+                              fields.integer(cell("paymentWaitDays"), {
+                                ...said("paymentWaitDays"),
+                                unit: setup.settings.units.days(count(cell("paymentWaitDays").value)),
+                              }),
                               fee.value !== null &&
                                 ChargeFields(h, texts, fields, Form.at({ ...fee, value: fee.value }, "fee"), currency),
                               // A share of a small invoice may be less than what it costs to ask for it.
@@ -281,7 +314,7 @@ export const BillingFlow = Html.component({
                       },
                     }),
                 }),
-                visit.may("billing") && MovedSuspensions(h, {}),
+                visit.may("billing") && MovedSuspensions(h, { props: { version: null } }),
               );
             }),
           ),

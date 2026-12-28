@@ -12,9 +12,9 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import * as Navigation from "../../Navigation.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 
-const Saying = Schema.Struct({ rules: RulesChange, note: Schema.String });
+const Saying = Schema.Struct({ rules: RulesChange, note: Schema.String, tellsCustomers: Schema.Boolean });
 type Saying = typeof Saying.Type;
-const said = ({ note, rules }: Saying) => ({ payload: { ...rules, note } });
+const said = ({ rules, ...saying }: Saying) => ({ payload: { ...rules, ...saying } });
 
 const Usual = Action.make("Publish", Saying, { command: SaveSettings, args: said, needs: "settings.change" });
 /** Whoever publishes these is asked again who they are. */

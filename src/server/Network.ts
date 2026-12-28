@@ -374,6 +374,9 @@ const meanwhile = Effect.fnUntraced(function* (serverId: ServerId, begin: DateTi
     : [];
   return {
     failures: grants(permissions, "logs") ? yield* Failures.givenUpAt(serverId, createdAt, shownBeside) : [],
+    // What is still tried after an issue has nothing to do with it.
+    retried:
+      Predicate.isNull(end) && grants(permissions, "logs") ? yield* Failures.retriedAt(serverId, shownBeside) : [],
     tickets: Array.map(opened, ({ state: status, ...ticket }) => ({ ...ticket, status })),
   };
 });
@@ -420,7 +423,7 @@ export const issueRecord = Effect.fn("Network.issueRecord")(function* (id: Netwo
     summary: Predicate.isNull(summary) ? null : { ...summary, author: summary.admin?.name ?? null },
     mails: yield* outcomes([id, ...Array.map(updates, Struct.get("id"))]),
     ...(Predicate.isNull(server)
-      ? { failures: [], tickets: [] }
+      ? { failures: [], retried: [], tickets: [] }
       : yield* meanwhile(server.id, issue.startsAt, issue.stage === "over" ? issue.endsAt : null)),
     compensation: grants((yield* self).permissions, "billing") ? yield* Compensations.view(id) : null,
   } satisfies NetworkIssueDetail;

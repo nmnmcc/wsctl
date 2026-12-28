@@ -275,7 +275,14 @@ const ofSubject = {
   domain: { columns: { id: true, name: true, status: true }, with: { customer: ofName } },
 } as const;
 
-const ofEntry = { columns: { id: true, runId: true, task: true, trouble: true }, with: ofSubject } as const;
+const ofEntry = {
+  columns: { id: true, runId: true, task: true, trouble: true },
+  // The ID tells when it was written, which is at once.
+  extras: {
+    at: ({ id }: typeof tables.dailyEntries) => sql`uuid_extract_timestamp(${id})`.mapWith(tables.dailyRuns.orderedAt),
+  },
+  with: ofSubject,
+} as const;
 
 const entriesOf = Effect.fnUntraced(function* (runId: DailyRunId, { before, only, task }: DailyEntryFilter) {
   const { read } = yield* Database;
@@ -430,6 +437,7 @@ const entryOf = (entry: Entry, tries: ReadonlyArray<Try>): DailyEntry => {
   );
   return {
     id: entry.id,
+    at: entry.at,
     task: entry.task,
     trouble: entry.trouble,
     subject: subjectOf(entry),

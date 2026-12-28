@@ -115,6 +115,7 @@ export const logs: StaffTexts["logs"] = {
     retryAll: "全部重試",
     retried: "已重新啟動工作",
     retriedAll: "已重新啟動全部工作",
+    goingOn: "尚未成功，重試中",
     number: "序號",
     parameters: "參數",
     system: "系統",

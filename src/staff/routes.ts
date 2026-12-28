@@ -450,8 +450,10 @@ export const StaffRoute = Route.union({
   PriceChanges: Route.make("/admin/price-changes", {
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
   }),
-  /** With one that was withdrawn, as which the form begins. */
-  NewPriceChange: Route.make("/admin/price-changes/new", { search: PlannedBefore.fields }),
+  /** With one that was withdrawn, as which the form begins, or with extensions whose domains are to cost what the store asks. */
+  NewPriceChange: Route.make("/admin/price-changes/new", {
+    search: { ...PlannedBefore.fields, extensions: Schema.optionalKey(Schema.Array(Extension)) },
+  }),
   PriceChange: Route.make("/admin/price-changes/:id", {
     params: { id: PriceChangeId },
     search: {
@@ -1067,7 +1069,11 @@ export const StaffRoute = Route.union({
     search: { view: Schema.optionalKey(Schema.Literals(["errors", "reserved", "valid"])) },
   }),
   SettingsVersions: Route.make("/admin/setup/versions", {
-    search: { number: Schema.optionalKey(VersionInAddress), before: Schema.optionalKey(VersionInAddress) },
+    search: {
+      number: Schema.optionalKey(VersionInAddress),
+      before: Schema.optionalKey(VersionInAddress),
+      do: Schema.optionalKey(Schema.Literal("restore")),
+    },
   }),
   Roles: Route.make("/admin/roles", {
     search: {

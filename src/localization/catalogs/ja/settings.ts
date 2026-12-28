@@ -136,8 +136,10 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "未払いのサービスを停止する" },
     unsuspendWhenPaid: { label: "支払い後に再開する" },
+    paymentWaitDays: { label: "処理中のお支払いを待つ期間" },
     sparesUnreached: { label: "最後の請求メールが届いていない顧客を除外する", help: "届くまで停止も削除もなし" },
     terminateAfter: { label: "未払いのサービスを削除する", help: "すべてのデータを含む" },
+    deletionNoticeBefore: { label: "未払いのサービスの削除を予告する", help: "削除までの日数" },
     cancelOrdersAfter: { label: "未払いの注文を取り消す" },
     remindLastDay: { label: "サービスの最終日をお知らせする" },
     restAfter: { label: "顧客を未利用とする", help: "最後のログインからの日数" },
@@ -218,6 +220,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "電話用 PIN" },
     staffReset: { label: "スタッフのメールによるパスワード再設定" },
     blockStaffAfter: { label: "停止までのスタッフのログイン失敗回数" },
+    blockStaffWithin: { label: "失敗を数える期間（分）" },
     blockStaffFor: { label: "停止する時間（分）" },
     staffNetworks: { label: "スタッフがアクセスできるネットワーク", help: "1 行に 1 件。空欄の場合はどこからでも可" },
     staffIdleMinutes: { label: "操作がないスタッフのログアウト（分）" },

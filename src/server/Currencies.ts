@@ -178,6 +178,7 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
       .where(
         and(
           eq(prices.currency, to.code),
+          eq(prices.isFixed, false),
           eq(product.currency, from.code),
           eq(product.cycle, prices.cycle),
           same([product.productId, prices.productId], [product.valueId, prices.valueId]),
@@ -329,7 +330,7 @@ const repriced = Effect.fnUntraced(function* (own: Currency, next: ReadonlyArray
   const found = yield* read.query.products.findMany({
     where: { status: { ne: "retired" } },
     columns: { id: true, name: true },
-    with: { prices: { columns: { currency: true, cycle: true, price: true } } },
+    with: { prices: { columns: { currency: true, cycle: true, price: true, isFixed: true } } },
     orderBy: { position: "asc" },
   });
   return Array.flatMap(found, ({ id, name, prices: listed }) => {
@@ -343,7 +344,7 @@ const repriced = Effect.fnUntraced(function* (own: Currency, next: ReadonlyArray
         Array.flatMap(Array.fromOption(priceIn(cycle, currency.code)), (now) => {
           const then = convert(price, own, currency);
           const { code, decimals } = currency;
-          return then === now.price
+          return now.isFixed || then === now.price
             ? []
             : [
                 {

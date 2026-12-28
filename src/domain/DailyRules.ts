@@ -5,7 +5,7 @@ import { DailyCount, DailyTask } from "./DailyWork.ts";
 import { daysAhead } from "./Following.ts";
 import { DailyRunId } from "./Ids.ts";
 import { splittableFor } from "./Mergers.ts";
-import { chargedOn } from "./Pursuit.ts";
+import { announcedAfter, chargedOn } from "./Pursuit.ts";
 import type { sectionOf, Settings, SettingsChange } from "./Settings.ts";
 
 /** What the tasks are about. */
@@ -39,6 +39,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   delete_kept: "services",
   resume: "services",
   suspend: "services",
+  announce_deletion: "services",
   terminate: "services",
   withdraw: "services",
   expire: "domains",
@@ -128,6 +129,7 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   delete_kept: ({ keepEndedFor }) => (keepEndedFor === null ? null : ownDay),
   resume: () => ownDay,
   suspend: ({ suspendAfter }) => after("due", suspendAfter),
+  announce_deletion: (rules) => after("due", announcedAfter(rules)),
   terminate: ({ terminateAfter }) => after("due", terminateAfter),
   withdraw: ({ cancelOrdersAfter }) => after("due", cancelOrdersAfter),
   expire: () => ownDay,
@@ -177,6 +179,7 @@ export const offOf = {
   give_up: { cancelInvoicesAfter: null },
   remind_last_day: { remindLastDay: null },
   suspend: { suspendAfter: null },
+  announce_deletion: { deletionNoticeBefore: null },
   terminate: { terminateAfter: null },
   withdraw: { cancelOrdersAfter: null },
   notice: { domainNoticesBefore: [], domainNoticesAfter: [] },
@@ -198,6 +201,7 @@ export const ruleOf: { readonly [Task in DailyTask]?: keyof typeof sectionOf } =
   remind_last_day: "remindLastDay",
   delete_kept: "keepEndedFor",
   suspend: "suspendAfter",
+  announce_deletion: "deletionNoticeBefore",
   terminate: "terminateAfter",
   withdraw: "cancelOrdersAfter",
   notice: "domainNoticesBefore",
@@ -220,6 +224,7 @@ export const SwitchableTask = DailyTask.pick([
   "give_up",
   "remind_last_day",
   "suspend",
+  "announce_deletion",
   "terminate",
   "withdraw",
   "notice",

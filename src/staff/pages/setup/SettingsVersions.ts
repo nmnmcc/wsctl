@@ -5,7 +5,9 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
+import { Front } from "#components/Front";
 import { Leave } from "#components/Leave";
 import { Lines } from "#components/Lines";
 import { Loaded, LoadedPage } from "#components/Loaded";
@@ -27,7 +29,8 @@ import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettings, GetSetupState } from "./Parts.ts";
-import { isLook, needOf, publish, publishButton, publishedAs } from "./Publishing.ts";
+import { isLook, needOf, publish, publishedAs } from "./Publishing.ts";
+import { Restoring } from "./Restoring.ts";
 import { comparisonIn } from "./RuleValues.ts";
 import { filled, SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 
@@ -66,7 +69,14 @@ const Events = UiSchema.TaggedEnum({ Restored });
 /** One version, with what is different now. */
 const Version = Html.component({
   name: "SettingsVersion",
-  props: Schema.Struct({ number: VersionNumber, current: VersionNumber }),
+  props: Schema.Struct({
+    number: VersionNumber,
+    current: VersionNumber,
+    /** Where it is shown, and where the step before it is restored stands in front of it. */
+    back: Schema.String,
+    restoring: Schema.String,
+    isRestoring: Schema.Boolean,
+  }),
   model: Schema.Struct({ chosen: Schema.Array(RuleName) }),
   message: UiSchema.TaggedEnum({ Chose: { rules: Schema.Array(RuleName) }, Restored }),
   events: Events,
@@ -85,7 +95,7 @@ const Version = Html.component({
     },
     view: (h, { chosen }) => {
       const { texts, visit, words } = h.reads;
-      const { current, number } = h.props;
+      const { back, current, isRestoring, number, restoring: ahead } = h.props;
       const { settings, setup } = texts;
       const { versions: own } = setup;
       const { format } = words;
@@ -104,19 +114,31 @@ const Version = Html.component({
         const previous = { ...values, ...before };
 
         return h.section.class("stack stack-l").children(
-          h.div.class("row-apart").children(
-            h.h2(own.version(format.number(number))),
-            Array.isReadonlyArrayNonEmpty(ready) &&
-              publishButton(restoring)(h, {
-                key: "restore",
-                props: {
-                  subject: { rules: restoring, note: own.restored(format.number(number)) },
-                  label: own.restore(format.count(ready.length)),
-                  look: "main",
-                },
-                onEmit: { Done: ({ result }) => ({ _tag: "Restored" as const, rules: ready, number: result }) },
-              }),
-          ),
+          h.div
+            .class("row-apart")
+            .children(
+              h.h2(own.version(format.number(number))),
+              Array.isReadonlyArrayNonEmpty(ready) &&
+                LinkButton(h, { label: own.restore(format.count(ready.length)), href: ahead, look: "main" }),
+            ),
+          Front(h, {
+            props: {
+              title:
+                isRestoring && Array.isReadonlyArrayNonEmpty(ready) ? own.restore(format.count(ready.length)) : null,
+              name: "do",
+            },
+            slots: {
+              form:
+                isRestoring &&
+                Array.isReadonlyArrayNonEmpty(ready) &&
+                Restoring(h, {
+                  props: { rules: restoring, from: number, current, back },
+                  onEmit: {
+                    Restored: ({ number: next }) => ({ _tag: "Restored" as const, rules: ready, number: next }),
+                  },
+                }),
+            },
+          }),
           note !== "" && h.p(note),
           Figures(h, [
             [own.publishedAt, Moment(h, words, publishedAt)],
@@ -182,15 +204,7 @@ const Version = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      GetVersion.layer,
-      GetSettings.layer,
-      ListDepartments.layer,
-      SaveSettings.layer,
-      SaveSafeguards.layer,
-    ]),
-  );
+  .pipe(Component.provide([GetVersion.layer, GetSettings.layer, ListDepartments.layer]));
 
 const Message = UiSchema.TaggedEnum({
   Restored,
@@ -241,12 +255,12 @@ export const SettingsVersions = Html.component({
             }),
           ),
         ),
-      Found: ($, { version: { before, number, rules } }) => {
+      Found: ($, { version: { before, number, rules, tellsCustomers } }) => {
         const { texts, words } = $.reads;
         const note = texts.setup.versions.restored(words.format.number(number - 1));
         return $.run(
           publish<typeof Message.Type>(
-            { rules: before, note },
+            { rules: before, note, tellsCustomers },
             {
               onSuccess: (next) => Message.Restored({ rules, number: next }),
               onFailure: (failure) => Message.Failed({ failure }),
@@ -299,7 +313,9 @@ export const SettingsVersions = Html.component({
                             key: `${entry.number}`,
                             name: own.version(written(entry.number)),
                             about: about(entry),
-                            href: StaffRoute.SettingsVersions.href({ search: { ...search, number: entry.number } }),
+                            href: StaffRoute.SettingsVersions.href({
+                              search: { ...Struct.omit(search, ["do"]), number: entry.number },
+                            }),
                             isCurrent: entry.number === shown,
                             end: Day(h, words, words.format.dayOf(entry.publishedAt)),
                           })),
@@ -316,7 +332,15 @@ export const SettingsVersions = Html.component({
                       ),
                     entry: Version(h, {
                       key: `${shown}`,
-                      props: { number: shown, current: state.version.number },
+                      props: {
+                        number: shown,
+                        current: state.version.number,
+                        back: StaffRoute.SettingsVersions.href({ search: Struct.omit(search, ["do"]) }),
+                        restoring: StaffRoute.SettingsVersions.href({
+                          search: { ...search, number: shown, do: "restore" },
+                        }),
+                        isRestoring: search.do === "restore",
+                      },
                       onEmit: { Restored: (restored) => Message.Restored(restored) },
                     }),
                   }),

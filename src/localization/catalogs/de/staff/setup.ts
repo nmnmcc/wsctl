@@ -227,6 +227,7 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "Mehr zu Steuern",
     letterhead: "Vorschau der Rechnung",
+    neededFor: (format: string): string => `Für ${format} erforderlich`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} von ${all} eingerichtet`,
     /** How much the optional features are used. */
@@ -254,6 +255,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-Mails", charges: "Abbuchungen", services: "Dienste" },
       daysBefore: (count: Count) => plural(count, { one: `Tag davor`, other: `Tage davor` }),
       daysAfter: (count: Count) => plural(count, { one: `Tag danach`, other: `Tage danach` }),
+      beforeDeletion: (count: Count) => plural(count, { one: `Tag vor dem Löschen`, other: `Tage vor dem Löschen` }),
       except: (customers: Count) =>
         plural(customers, {
           one: `Außer ${customers.text} Kundenkonto`,
@@ -1124,6 +1126,9 @@ export const setup: StaffTexts["setup"] = {
     addValue: "Wert hinzufügen",
     textAbove: "Text am Anfang",
     valueName: "Name",
+    ownButton: "Schaltfläche zu einer anderen Seite",
+    buttonText: "Beschriftung",
+    address: "Adresse",
     value: "Wert",
     shown: "Anzeige",
     always: "Immer",
@@ -1161,6 +1166,7 @@ export const setup: StaffTexts["setup"] = {
       dueBy: "Antwort bis",
       dueOn: "Fälligkeit",
       earned: "Verdiente Provision",
+      earlier: "Frühere Nachrichten",
       email: "Anmeldeadresse",
       end: "Ende",
       ending: "Ende der Kontonummer",
@@ -1351,6 +1357,7 @@ export const setup: StaffTexts["setup"] = {
     shut: "Gesperrt",
     twoStep: "Anmeldung in zwei Schritten",
     lastLogin: "Letzte Anmeldung",
+    addedOn: "Angelegt am",
     sendReset: "Passwortlink senden",
     inviteAgain: "Einladung erneut senden",
     linkSent: "Link gesendet",
@@ -1437,6 +1444,7 @@ export const setup: StaffTexts["setup"] = {
         other: `${count.text} Einstellungen wiederherstellen`,
       }),
     restored: (number: string): string => `Aus Version ${number}`,
+    tellCustomers: "Kunden per E-Mail informieren, denen ein anderes Sperrdatum genannt wurde",
   },
   roles: {
     add: "Neue Rolle",
