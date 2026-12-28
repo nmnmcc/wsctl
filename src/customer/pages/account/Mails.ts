@@ -123,7 +123,8 @@ export const Mails = Html.component({
                   label: "PDF",
                   path: addresses.documents.invoice({ params: { id: about.id } }),
                 }),
-              isRepeatable && RepeatButton(h, { props: { subject: id, label: own.repeat, success: own.repeated } }),
+              isRepeatable &&
+                RepeatButton(h, { key: id, props: { subject: id, label: own.repeat, success: own.repeated } }),
             ],
           }),
           Figures(h, [
