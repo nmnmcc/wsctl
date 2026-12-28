@@ -9,6 +9,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Function,
   Layer,
   Option,
   pipe,
@@ -147,6 +148,8 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly folder: Wanted["side"];
   /** What the head of a page says of the look. */
   readonly head: (url: URL, settings: Settings) => string;
+  /** Where the typeface is that its pages have in place of the one of wsctl. */
+  readonly typeface: (url: URL, settings: Settings) => string | null;
   readonly render: (
     visit: Viewer & Visit,
     settings: Settings,
@@ -345,7 +348,12 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     const captcha = yield* Captcha.admitted;
     const head = [
       zoneOf(reading),
-      tags({ side: side.folder, page: side.page(viewer, route), language: reading.language }),
+      tags({
+        side: side.folder,
+        page: side.page(viewer, route),
+        language: reading.language,
+        typeface: side.typeface(url, settings),
+      }),
       isOpen && isKnown ? addressesOf(new URL(here, url), side.languages(settings)) : "",
       side.head(url, settings),
     ];
@@ -480,6 +488,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
     folder: "customer",
     head: (url, settings) => `${Look.tags(url, settings)}${Look.ownSheet(url, settings)}`,
+    typeface: Look.typefaceAt,
     render: (seen: CustomerViewer & Visit, settings, route, standing) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
@@ -546,6 +555,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     page: (_, { _tag }) => _tag,
     folder: "staff",
     head: Look.staffTags,
+    typeface: Function.constNull,
     render: (seen: { readonly session: StaffSession | null } & Visit, settings) => {
       const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
       const catalog = catalogs[visit.reading.language];
