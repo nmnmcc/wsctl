@@ -279,7 +279,7 @@ export const Extensions = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
-                Opening(h, { props: { ...add, needs: "catalog.change" } }),
+                Opening(h, { props: { ...add, needs: "catalog.change", look: "main", icon: "add" } }),
                 LinkButton(h, { label: titles.ExtensionCosts, href: StaffRoute.ExtensionCosts.href() }),
                 LinkButton(h, { label: titles.ExtensionCategories, href: StaffRoute.ExtensionCategories.href() }),
                 LinkButton(h, {
