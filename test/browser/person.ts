@@ -442,11 +442,15 @@ document.addEventListener("readystatechange", () => {
   }).observe(document, { subtree: true, childList: true });
 });`;
 
-/** Has a page note that from the next one on. */
-export const watchReloads = (page: Page) => asked(() => page.addInitScript(watchLoading));
+/**
+ * Has every page of a browser note that. The script goes into all frames, and one that is sandboxed refuses it with an error, so
+ * this is not for browsers that come to a page with a preview.
+ */
+export const watchReloads = (context: BrowserContext) => asked(() => context.addInitScript(watchLoading));
 
+/** What a page has noted, if its browser was told to watch. */
 export const reloaded = Effect.fnUntraced(function* (page: Page) {
-  const parts = yield* asked(() => page.evaluate("[...window.wsctlReloaded]")).pipe(
+  const parts = yield* asked(() => page.evaluate("[...(window.wsctlReloaded ?? [])]")).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
     Effect.orDie,
   );
