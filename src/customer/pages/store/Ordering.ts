@@ -9,7 +9,7 @@ import type { FrameView } from "#domain/Front";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { type FirstOrder, Placement } from "#domain/Orders";
-import type { PayMethodView, WayToPay } from "#domain/Payments";
+import { Keepable, type PayMethodView, type WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { CartQuote } from "#domain/Store";
 import { OptionalCode } from "#domain/Text";
@@ -25,6 +25,8 @@ export const OrderInput = Schema.Struct({
   purchaseOrder: OptionalCode,
   /** The value of the way by which it is paid. There is none for what costs nothing. */
   way: Schema.NullOr(Schema.String),
+  /** Whether what it is paid with is kept, if that way can do that. */
+  keeps: Schema.Boolean,
   /** What is asked of each product, by its ID in the basket. */
   products: Schema.Record(Schema.String, Schema.Struct({ questions: Questions })),
   /**
@@ -44,6 +46,8 @@ export const OrderWay = Schema.Struct({
   label: Schema.String,
   gateway: GatewayName,
   payMethodId: Schema.NullOr(PayMethodId),
+  /** What can become of what it is paid with. */
+  keeps: Keepable,
 });
 export type OrderWay = typeof OrderWay.Type;
 
@@ -69,6 +73,7 @@ export const orderWays = (
       label: methodName(method),
       gateway: method.gateway,
       payMethodId: method.id,
+      keeps: "nothing" as const,
     }),
   ),
   ...Array.map(ways, (way) => ({
@@ -76,11 +81,28 @@ export const orderWays = (
     label: ownWayName(way, words) ?? moduleName(way.gateway, words.naming),
     gateway: way.gateway,
     payMethodId: null,
+    keeps: way.keeps,
   })),
 ];
 
 export const wayIn = (ways: ReadonlyArray<OrderWay>, chosen: string | null): OrderWay | null =>
   Option.getOrNull(Array.findFirst(ways, ({ value }) => value === chosen));
+
+/** The way that an order is paid in, once it was chosen. */
+export const ChosenWay = Schema.Struct({
+  ...OrderWay.fields,
+  /** Whether they want what they pay with to be kept. */
+  isKept: Schema.Boolean,
+});
+export type ChosenWay = typeof ChosenWay.Type;
+
+export const wayChosen = (
+  ways: ReadonlyArray<OrderWay>,
+  { keeps, way }: Pick<typeof OrderInput.Type, "keeps" | "way">,
+): ChosenWay | null => {
+  const chosen = wayIn(ways, way);
+  return chosen === null ? null : { ...chosen, isKept: keeps && chosen.keeps !== "nothing" };
+};
 
 const nothing = { questions: [] };
 
@@ -146,6 +168,8 @@ export const beginningOrder = (
           Option.match({ onNone: () => null, onSome: ({ value }) => value }),
         )
       : null,
+    // That is agreed to, and never taken for granted.
+    keeps: false,
     notes: "",
     purchaseOrder: "",
     products: Record.fromEntries(Array.map(products, ({ id, others }) => [id, asking(others)])),

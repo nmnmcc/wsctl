@@ -223,6 +223,11 @@ export const common = {
     year: "Year",
     address: "Separate billing address",
     keep: "Save",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "Save for later payments",
+      charged: "Save for automatic charges",
+    },
     add: "New payment method",
     addWith: (provider: string) => `Add with ${provider}`,
     edit: "Edit payment method",

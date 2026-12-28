@@ -212,6 +212,11 @@ export const common: Common = {
     year: "Ano",
     address: "Endereço de cobrança próprio",
     keep: "Salvar",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "Salvar para pagamentos futuros",
+      charged: "Salvar para cobranças automáticas",
+    },
     add: "Nova forma de pagamento",
     addWith: (provider: string) => `Adicionar com ${provider}`,
     edit: "Editar a forma de pagamento",

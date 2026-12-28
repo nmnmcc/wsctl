@@ -126,6 +126,8 @@ export class BillingApi extends HttpApiGroup.make("billing")
         credit,
         /** The order that the invoice is the first payment of, if they are to come back to that and not to the invoice. */
         order: Schema.optionalKey(OrderId),
+        /** Whether whoever pays has agreed that what they pay with is kept. Without that, nothing is. */
+        keeps: Schema.optionalKey(Schema.Boolean),
       }),
       success: Checkout,
       error: limited,

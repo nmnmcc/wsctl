@@ -319,7 +319,11 @@ export const FoundDomain = Schema.Struct({
 export type FoundDomain = typeof FoundDomain.Type;
 
 /** The wanted name comes first if it was a whole one. */
-export const FoundDomains = Schema.Struct({ currency: Currency, domains: Schema.Array(FoundDomain) });
+export const FoundDomains = Schema.Struct({
+  currency: Currency,
+  taxes: ListedTaxes,
+  domains: Schema.Array(FoundDomain),
+});
 export type FoundDomains = typeof FoundDomains.Type;
 
 /** The same while some registries have not answered yet: all names at first, and later those of which more is known. */
@@ -331,8 +335,8 @@ export const FoundSoFar = Schema.Struct({
 export type FoundSoFar = typeof FoundSoFar.Type;
 
 /** All that is known once more has become known. */
-export const joined = (before: FoundSoFar, { awaited, currency, domains }: FoundSoFar): FoundSoFar => ({
-  currency,
+export const joined = (before: FoundSoFar, { awaited, domains }: FoundSoFar): FoundSoFar => ({
+  ...before,
   domains: Array.map(before.domains, (known) =>
     Option.getOrElse(
       Array.findFirst(domains, ({ name }) => name === known.name),

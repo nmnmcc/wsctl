@@ -8,7 +8,7 @@ import { Failure } from "#components/Failure";
 import { WantedDomain } from "#domain/DomainIdeas";
 import { ListedNames } from "#domain/DomainList";
 import type { Reading } from "#domain/Site";
-import { FoundSoFar, joined, type ListLook, Look, Narrowing } from "#domain/Store";
+import { FoundSoFar, joined, ListLook, type Look, Narrowing } from "#domain/Store";
 
 import { CustomerClient, outside, queries } from "../../Client.ts";
 
@@ -72,7 +72,7 @@ const gathered = <E, R>(told: Effect.Effect<Stream.Stream<FoundSoFar, E, R>, E, 
 /** Whether a name can be had with each extension. */
 export class FollowDomains extends Query.StreamService<FollowDomains>()("customer/FollowDomains", {
   ...answers,
-  args: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+  args: { ...ListLook.fields, ...Narrowing.fields, wanted: WantedDomain },
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
@@ -86,7 +86,7 @@ export class FollowDomains extends Query.StreamService<FollowDomains>()("custome
 /** The same for each name of a list. */
 export class FollowNames extends Query.StreamService<FollowNames>()("customer/FollowNames", {
   ...answers,
-  args: { ...Look.fields, names: ListedNames },
+  args: { ...ListLook.fields, names: ListedNames },
 }) {
   static readonly layer = this.toLayer(
     Effect.map(

@@ -124,8 +124,8 @@ export const Order = Html.component({
         const hold = isUnpaid ? (invoice?.hold ?? null) : null;
         /** The last day on which the money of a transfer is waited for. */
         const awaited = hold === "Transfer" ? (invoice?.awaited?.until ?? null) : null;
-        const outcome =
-          invoice === null ? null : outcomeOf(search.payment === "begun" ? undefined : search.payment, invoice);
+        const hasBegun = search.payment === "begun" || search.payment === "begun_keeping";
+        const outcome = invoice === null ? null : outcomeOf(hasBegun ? undefined : search.payment, invoice);
         // Whoever waits for a payment shall not pay twice without meaning to.
         const isPayable = isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && outcome !== "pending";
         const isSharing = isPayable && search.edit === "share";
@@ -312,7 +312,8 @@ export const Order = Html.component({
                       charge: invoice.charge,
                       back: null,
                       order: params.id,
-                      begins: search.payment === "begun",
+                      begins: hasBegun,
+                      keeps: search.payment === "begun_keeping",
                     },
                     onEmit: {
                       Begun: () => Message.Begun(),

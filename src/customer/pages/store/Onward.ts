@@ -11,7 +11,7 @@ import type { CustomerVisit } from "#domain/Site";
 import { CustomerClient } from "../../Client.ts";
 import { CustomerRoute, OrderPayment } from "../../routes.ts";
 import { payNow } from "../billing/PayNow.ts";
-import { OrderWay } from "./Ordering.ts";
+import { ChosenWay } from "./Ordering.ts";
 
 export const Onward = Schema.TaggedUnion({
   /** To the page of the order, with what there is to say of its payment. */
@@ -46,33 +46,42 @@ export const arriving = ({ session }: CustomerVisit, { id, invoice }: Placed, on
 };
 
 /** Whether there is something to pay for an order at once, and somebody who may do that has chosen how. */
-export const isPaidAtOnce = ({ session }: CustomerVisit, { invoice }: Placed, way: OrderWay | null): way is OrderWay =>
+export const isPaidAtOnce = (
+  { session }: CustomerVisit,
+  { invoice }: Placed,
+  way: ChosenWay | null,
+): way is ChosenWay =>
   way !== null && invoice.status === "unpaid" && (session === null || mayAccess(session, "billing"));
 
 /** Pays for an order. It stays placed whatever comes of that, and then they can pay on its page. */
 export class PayOrder extends Command.Service<PayOrder>()("customer/PayOrder", {
-  args: { placed: Placed, way: OrderWay },
+  args: { placed: Placed, way: ChosenWay },
   success: Onward,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(CustomerClient, ({ billing }) => ({ placed: { id: order, invoice }, way: { gateway, payMethodId } }) => {
-      if (payMethodId !== null) {
-        return Effect.map(payNow({ billing }, invoice, payMethodId), (payment) =>
-          Order.make({ payment: payment === "pending" || payment === "failed" ? payment : null }),
-        );
-      }
-      const params = { id: invoice.id };
-      return billing.checkOut({ params, payload: { gateway, order } }).pipe(
-        Effect.flatMap((checkout): Effect.Effect<Onward> => {
-          if (checkout._tag === "Redirect") return Effect.succeed(Processor.make({ url: checkout.url.href }));
-          if (checkout._tag !== "Transfer") return Effect.succeed(Order.make({ payment: "begun" }));
-          return Effect.match(billing.announceTransfer({ params: { ...params, gateway } }), {
-            onSuccess: () => Order.make({ payment: null }),
-            onFailure: () => Transfer.make({ gateway }),
-          });
-        }),
-        Effect.orElseSucceed(() => Order.make({ payment: null })),
-      );
-    }),
+    Effect.map(
+      CustomerClient,
+      ({ billing }) =>
+        ({ placed: { id: order, invoice }, way: { gateway, isKept, payMethodId } }) => {
+          if (payMethodId !== null) {
+            return Effect.map(payNow({ billing }, invoice, payMethodId), (payment) =>
+              Order.make({ payment: payment === "pending" || payment === "failed" ? payment : null }),
+            );
+          }
+          const params = { id: invoice.id };
+          return billing.checkOut({ params, payload: { gateway, order, keeps: isKept } }).pipe(
+            Effect.flatMap((checkout): Effect.Effect<Onward> => {
+              if (checkout._tag === "Redirect") return Effect.succeed(Processor.make({ url: checkout.url.href }));
+              if (checkout._tag !== "Transfer")
+                return Effect.succeed(Order.make({ payment: isKept ? "begun_keeping" : "begun" }));
+              return Effect.match(billing.announceTransfer({ params: { ...params, gateway } }), {
+                onSuccess: () => Order.make({ payment: null }),
+                onFailure: () => Transfer.make({ gateway }),
+              });
+            }),
+            Effect.orElseSucceed(() => Order.make({ payment: null })),
+          );
+        },
+    ),
   );
 }

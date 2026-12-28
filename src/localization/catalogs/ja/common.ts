@@ -205,6 +205,11 @@ export const common: Common = {
     year: "年",
     address: "専用の請求先住所",
     keep: "保存",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "次回以降の支払い用に保存",
+      charged: "自動引き落とし用に保存",
+    },
     add: "お支払い方法を追加",
     addWith: (provider: string) => `${provider} で追加`,
     edit: "お支払い方法を編集",

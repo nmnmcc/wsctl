@@ -9,7 +9,7 @@ import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "e
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Radios, Switch } from "#components/Control";
+import { Check, Radios, Switch } from "#components/Control";
 import { Effects } from "#components/Effects";
 import { ProviderForm } from "#components/Element";
 import { Leave } from "#components/Leave";
@@ -70,7 +70,7 @@ const credit = Schema.optionalKey(Amount.Positive);
 
 const CheckOutButton = Action.make(
   "CheckOutButton",
-  Schema.Struct({ id: PayableId, gateway: GatewayName, credit, order }),
+  Schema.Struct({ id: PayableId, gateway: GatewayName, credit, order, keeps: Schema.Boolean }),
   { command: CheckOut, args: ({ id, ...payload }) => ({ params: { id }, payload }) },
 );
 const PayButton = Action.make("PayButton", Schema.Struct({ id: PayableId, payMethodId: PayMethodId, credit }), {
@@ -94,6 +94,8 @@ const Message = UiSchema.TaggedEnum({
   Announced: { gateway: GatewayName, isAwaited: Schema.Boolean },
   ChoseWay: { way: Schema.String },
   SwitchedCredit: { isOn: Schema.Boolean },
+  /** They want what they pay with to be kept, or do not want that any more. */
+  SwitchedKeeping: { isOn: Schema.Boolean },
 });
 
 const Events = UiSchema.TaggedEnum({
@@ -118,6 +120,8 @@ export const Payment = Html.component({
     order,
     /** Whether it begins by itself, in the way that they have chosen with their order. */
     begins: Schema.optionalKey(Schema.Boolean),
+    /** Whether they have said already that what they pay with shall be kept. */
+    keeps: Schema.optionalKey(Schema.Boolean),
     /** The page that this is in front of, if it is. */
     back: Schema.NullOr(Schema.String),
     /** With what somebody pays who is not the customer. */
@@ -127,6 +131,7 @@ export const Payment = Html.component({
     /** Nothing was chosen as long as it is null, and then the first one that is fit stands there. */
     way: Schema.NullOr(Schema.String),
     usesCredit: Schema.Boolean,
+    keeps: Schema.Boolean,
     /** What the customer finishes on the page, the form of the provider or a code to scan, or why they cannot. */
     shown: Schema.NullOr(Shown),
     gateway: Schema.NullOr(GatewayName),
@@ -151,10 +156,11 @@ export const Payment = Html.component({
 })
   .make({
     init: ($) => {
-      const { begins = false, begun, id, order: ordered, ways } = $.props;
+      const { begins = false, begun, id, keeps = false, order: ordered, ways } = $.props;
       const next = $.set({
         way: begun?.gateway ?? null,
         usesCredit: true,
+        keeps,
         shown: begun?.shown ?? null,
         gateway: begun?.gateway ?? null,
       });
@@ -162,7 +168,7 @@ export const Payment = Html.component({
       if (!begins || ordered === undefined || Option.isNone(chosen)) return next;
       const { gateway } = chosen.value;
       return next.run(
-        CheckOut.make({ params: { id }, payload: { gateway, order: ordered } }).pipe(
+        CheckOut.make({ params: { id }, payload: { gateway, order: ordered, keeps } }).pipe(
           Command.match({
             onSuccess: (checkout) => Message.CheckedOut({ checkout, gateway }),
             // The button is still there, and tells what stands in the way.
@@ -175,6 +181,7 @@ export const Payment = Html.component({
       // What another way has shown is no longer what the customer wants to do.
       ChoseWay: ($, { way }) => ({ ...$.model, way, shown: null, gateway: null }),
       SwitchedCredit: ($, { isOn }) => ({ ...$.model, usesCredit: isOn, shown: null, gateway: null }),
+      SwitchedKeeping: ($, { isOn }) => ({ ...$.model, keeps: isOn }),
       CheckedOut: ($, { checkout, gateway }) =>
         Checkout.match(checkout, {
           Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
@@ -213,7 +220,7 @@ export const Payment = Html.component({
       Array.some([scanned, scannedByOther], (asked) => AsyncResult.isSuccess(asked) && asked.value.isPaid) &&
         Subscription.make("paid", [], () => Stream.fromEffect(Effect.succeed(Message.Charged({ isBooked: false })))),
     ],
-    view: (h, { shown, usesCredit, way: chosen }) => {
+    view: (h, { keeps, shown, usesCredit, way: chosen }) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { common, document } = words.messages;
@@ -245,7 +252,7 @@ export const Payment = Html.component({
           ? CheckOutButton(h, {
               key: by.gateway,
               props: {
-                subject: { ...paid, ...by, ...(ordered === undefined ? {} : { order: ordered }) },
+                subject: { ...paid, ...by, keeps, ...(ordered === undefined ? {} : { order: ordered }) },
                 label,
                 look: "main",
               },
@@ -318,6 +325,16 @@ export const Payment = Html.component({
                 onPick: (value) => Message.ChoseWay({ way: value }),
               })
             : h.p(own.noWay)),
+        // Whoever pays for somebody else leaves nothing here.
+        link === undefined &&
+          shown === null &&
+          way !== null &&
+          way.keeps !== "nothing" &&
+          Check(h, {
+            label: common.payMethods.keeps[way.keeps],
+            isChecked: keeps,
+            onToggle: (isOn) => Message.SwitchedKeeping({ isOn }),
+          }),
         shown?._tag === "Scan" && scan(shown),
         shown?._tag === "Elsewhere" && h.div.class("notice notice-warn").children(saying(shown.text)),
         shown?._tag === "Embedded" &&

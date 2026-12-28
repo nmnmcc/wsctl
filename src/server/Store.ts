@@ -664,18 +664,14 @@ const counterFor = (visitor: Visitor) =>
       const { read } = yield* Database;
       const { settings } = yield* Office;
       const { buyer } = yield* shopperOf(visitor);
-      const { currency, extensions: offered } = yield* extensions(visitor);
+      const { currency, extensions: offered, taxes } = yield* extensions(visitor);
       const to = yield* known(read.query.currencies.findFirst({ where: { code: currency.code } }));
       const pricesOf = yield* Premiums.pricer;
       const premiumOf = (costs: PremiumCosts | null): FoundDomain["premium"] => {
         const prices = Predicate.isNull(costs) ? null : pricesOf(costs, to);
         const taxed = { taxable: settings.taxDomains };
-        return Predicate.isNull(prices)
-          ? null
-          : {
-              register: charged(prices.register, buyer.terms, taxed),
-              renew: charged(prices.renew, buyer.terms, taxed),
-            };
+        const shown = (price: Amount.Amount) => listed(charged(price, buyer.terms, taxed), buyer, taxed);
+        return Predicate.isNull(prices) ? null : { register: shown(prices.register), renew: shown(prices.renew) };
       };
       const extensionFor = (name: HostName) =>
         Option.getOrNull(Array.findFirst(offered, (one) => Option.contains(extensionOf(name), one.extension)));
@@ -692,7 +688,7 @@ const counterFor = (visitor: Visitor) =>
           premium: premiumOf(costs),
         } satisfies FoundDomain;
       };
-      return { buyer, currency, domainOf, misfits, offered, settings };
+      return { buyer, listed: { currency, taxes }, domainOf, misfits, offered, settings };
     }),
   );
 
@@ -728,12 +724,12 @@ const searchFor = Effect.fnUntraced(function* ({ wanted, ...narrowing }: Search,
 /** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
 export const findDomains = Effect.fn("Store.findDomains")(function* (search: Search, visitor: Visitor) {
   const { counter, names } = yield* searchFor(search, visitor);
-  const { currency, domainOf, misfits } = counter;
+  const { domainOf, listed: listing, misfits } = counter;
   // Nobody is asked about names that could not be registered here anyway.
   const answers = yield* Registration.check(Array.filter(names, (name) => !misfits(name)));
   const found = HashMap.fromIterable(Array.map(answers, (answer) => [answer.name, answer] as const));
   return {
-    currency,
+    ...listing,
     domains: Array.map(names, (name) =>
       domainOf(
         name,
@@ -746,7 +742,7 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (search: Sea
 /** What becomes known of some names. All of them stand there at once, before anybody has answered. */
 const following = (
   names: ReadonlyArray<HostName>,
-  { currency, domainOf }: Pick<Effect.Success<ReturnType<typeof counterFor>>, "currency" | "domainOf">,
+  { domainOf, listed: listing }: Pick<Effect.Success<ReturnType<typeof counterFor>>, "domainOf" | "listed">,
 ) => {
   const domains = Array.map(names, (name) => domainOf(name, uncertain));
   // Nobody is asked about names that could not be registered here anyway.
@@ -754,13 +750,13 @@ const following = (
     extension !== null && state === uncertain.status ? [name] : [],
   );
   return Stream.concat(
-    Stream.succeed<FoundSoFar>({ currency, domains, awaited }),
+    Stream.succeed<FoundSoFar>({ ...listing, domains, awaited }),
     Registration.answers(awaited).pipe(
       Stream.mapAccum(
         () => awaited,
         (before, answers): readonly [ReadonlyArray<HostName>, ReadonlyArray<FoundSoFar>] => {
           const left = Array.difference(before, Array.map(answers, Struct.get("name")));
-          return [left, [{ currency, domains: Array.map(answers, (one) => domainOf(one.name, one)), awaited: left }]];
+          return [left, [{ ...listing, domains: Array.map(answers, (one) => domainOf(one.name, one)), awaited: left }]];
         },
       ),
     ),
@@ -798,7 +794,7 @@ export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
   visitor: Visitor,
 ) {
   yield* countSearch;
-  const { buyer, currency, domainOf, misfits, offered } = yield* counterFor(visitor);
+  const { buyer, domainOf, listed: listing, misfits, offered } = yield* counterFor(visitor);
   const fitsIn = isShort(narrowing);
   /** The search tells about what is wanted most already. */
   const isWanted = (name: HostName) =>
@@ -815,7 +811,7 @@ export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
     suits: (name) => fitsIn(name) && !misfits(name) && !isWanted(name),
   });
   return {
-    currency,
+    ...listing,
     domains: Array.map(answers, (answer) => domainOf(answer.name, answer)),
   } satisfies FoundDomains;
 });

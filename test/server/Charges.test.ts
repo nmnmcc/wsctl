@@ -411,6 +411,27 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
     }),
   );
 
+  test.effect("keeps what somebody pays with only if they have agreed to that", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(product)] });
+      const { id, number } = invoice;
+      const subject = { customerId, id };
+      const { calls } = yield* World.Outside;
+      const ways = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways: all }) => all?.gateways);
+      assert.deepStrictEqual(Array.map((yield* ways) ?? [], Struct.pick(["gateway", "keeps"])), [
+        { gateway: "stripe", keeps: "charged" },
+      ]);
+      yield* Payments.checkout(subject, "stripe", computer);
+      yield* Payments.checkout({ ...subject, keeps: true }, "stripe", computer);
+      assert.deepStrictEqual(Array.filter(yield* Ref.get(calls), String.startsWith("checkout")), [
+        `checkout ${number}`,
+        `checkout ${number} and keep`,
+      ]);
+    }),
+  );
+
   test.effect("charges nothing kept with a provider that was switched off", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

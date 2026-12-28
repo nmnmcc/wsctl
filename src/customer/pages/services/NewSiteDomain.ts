@@ -25,7 +25,8 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDomains } from "../domains/Queries.ts";
 import { canBring, canOrder, firstTerm, newPrice, StateCell, termPrice } from "../store/Domains.ts";
-import { FollowDomains, lookOf } from "../store/Queries.ts";
+import { TaxNote } from "../store/PriceList.ts";
+import { FollowDomains, listLookOf } from "../store/Queries.ts";
 import { SearchForm } from "../store/SearchForm.ts";
 import { LeadOn } from "./LeadOn.ts";
 import { LeadOrder } from "./LeadOrder.ts";
@@ -72,7 +73,7 @@ const Adding = Html.component({
         pipe(
           wishOf(sought),
           Option.map((wanted) => ({
-            ...lookOf(visit.reading),
+            ...listLookOf(visit.reading),
             wanted,
             // Whoever knows the whole name wants to know of no other.
             ...(wanted.extension === null ? {} : { extension: wanted.extension }),
@@ -172,32 +173,35 @@ const Adding = Html.component({
           onSome: (term) => termPrice(words, texts.store, currency, term),
         });
       };
-      const Finds = ({ awaited, currency, domains }: FoundSoFar) =>
-        Table(h, words, {
-          rows: domains,
-          key: ({ name }) => name,
-          empty: { add: null },
-          columns: [
-            {
-              name: domainTexts.name,
-              cell: ({ name }) =>
-                whole === null ? h.a.attr("href", here(name)).children(format.host(name)) : h.b(format.host(name)),
-            },
-            ...(Array.some(domains, ({ name }) => isInternational(name))
-              ? [
-                  {
-                    name: domainTexts.code,
-                    cell: ({ name }: FoundDomain) => (isInternational(name) ? h.code(name) : "–"),
-                  },
-                ]
-              : []),
-            {
-              name: domainTexts.state,
-              cell: (one) => StateCell(h, words, texts.store, one, Array.contains(awaited, one.name)),
-            },
-            { name: texts.services.list.price, cell: (one) => priceOf(currency, one), isNumber: true },
-          ],
-        });
+      const Finds = ({ awaited, currency, domains, taxes }: FoundSoFar) =>
+        h.div.class("stack").children(
+          Table(h, words, {
+            rows: domains,
+            key: ({ name }) => name,
+            empty: { add: null },
+            columns: [
+              {
+                name: domainTexts.name,
+                cell: ({ name }) =>
+                  whole === null ? h.a.attr("href", here(name)).children(format.host(name)) : h.b(format.host(name)),
+              },
+              ...(Array.some(domains, ({ name }) => isInternational(name))
+                ? [
+                    {
+                      name: domainTexts.code,
+                      cell: ({ name }: FoundDomain) => (isInternational(name) ? h.code(name) : "–"),
+                    },
+                  ]
+                : []),
+              {
+                name: domainTexts.state,
+                cell: (one) => StateCell(h, words, texts.store, one, Array.contains(awaited, one.name)),
+              },
+              { name: texts.services.list.price, cell: (one) => priceOf(currency, one), isNumber: true },
+            ],
+          }),
+          TaxNote(h, words, texts.store, taxes),
+        );
 
       const rest = () => {
         const website = { site, serviceId: service.id, hasMail: rights.mail };

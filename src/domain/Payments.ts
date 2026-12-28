@@ -139,10 +139,17 @@ export const Element = Schema.TaggedUnion({
 export type Element = typeof Element.Type;
 
 /**
+ * What can become of what somebody pays with, if they want that: nothing, or it is kept, or it is also charged by itself
+ * when something is due.
+ */
+export const Keepable = Schema.Literals(["nothing", "kept", "charged"]);
+export type Keepable = typeof Keepable.Type;
+
+/**
  * A way to pay as customers see it: the name that the operator gave it, and
  * else the words of its provider on the button.
  */
-export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes, pay: Words });
+export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes, pay: Words, keeps: Keepable });
 export type WayToPay = typeof WayToPay.Type;
 
 /** A way to pay something, with the currency that it takes instead of the one of the customer, if it takes another. */

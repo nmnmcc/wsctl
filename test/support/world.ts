@@ -675,8 +675,8 @@ export const Reported = Schema.fromJsonString(
 
 const gateway = (outside: Outer): Gateway.Gateway => ({
   trial: asked(outside, "trial"),
-  checkout: ({ number }) =>
-    Effect.as(called(outside, `checkout ${number}`), {
+  checkout: ({ keeps, number }) =>
+    Effect.as(called(outside, `checkout ${number}${keeps ? " and keep" : ""}`), {
       _tag: "Redirect",
       url: new URL(`https://pay.example/${number}`),
     }),

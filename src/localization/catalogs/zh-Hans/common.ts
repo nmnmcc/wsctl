@@ -205,6 +205,11 @@ export const common: Common = {
     year: "年",
     address: "单独的账单地址",
     keep: "保存",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "保存用于以后付款",
+      charged: "保存用于自动扣款",
+    },
     add: "新建付款方式",
     addWith: (provider: string) => `通过 ${provider} 添加`,
     edit: "编辑付款方式",

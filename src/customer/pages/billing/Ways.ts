@@ -21,6 +21,7 @@ export interface Choice {
   readonly icon: IconName;
   readonly by: { readonly payMethodId: PayMethodId } | { readonly gateway: GatewayName };
   readonly converts: OfferedWay["converts"];
+  readonly keeps: OfferedWay["keeps"];
   /** Whether it can be chosen for someone who chose nothing. */
   readonly isFit: boolean;
 }
@@ -51,6 +52,7 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
           icon: "payment" as const,
           by: { payMethodId: id },
           converts: conversionOf(gateway),
+          keeps: "nothing" as const,
           isFit: !isOver,
         };
       }),
@@ -62,6 +64,7 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
       icon: "external" as const,
       by: { gateway: way.gateway },
       converts: way.converts,
+      keeps: way.keeps,
       isFit: true,
     })),
   ];

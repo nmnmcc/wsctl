@@ -803,6 +803,12 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
       ]);
       const found = yield* Store.findDomains({ wanted: World.wish("ada"), category: country }, guest);
       assert.deepStrictEqual<unknown>(Array.map(found.domains, Struct.get("name")), ["ada.co.uk"]);
+      // What was found costs what the list says, also for whoever reads prices with taxes.
+      const reader: Store.Visitor = { ...guest, prices: "with_taxes" };
+      const listing = yield* inquiry(Store.extensions(reader));
+      const { domains, taxes } = yield* Store.findDomains({ wanted: World.wish("ada") }, reader);
+      assert.deepStrictEqual(taxes, listing.taxes);
+      assert.deepStrictEqual(Array.map(domains, Struct.get("extension")), listing.extensions);
     }),
   );
 });
@@ -879,8 +885,8 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
         "all names stand there at once",
       );
       assert.strictEqual(all.length, 4, "once more for each registry");
-      const { currency, domains } = yield* Store.findDomains(about, guest);
-      assert.deepStrictEqual(knownFrom(all), Option.some({ currency, domains, awaited: [] }));
+      const found = yield* Store.findDomains(about, guest);
+      assert.deepStrictEqual(knownFrom(all), Option.some({ ...found, awaited: [] }));
 
       const registries = yield* Registries;
       const kept = yield* seen("ada.de").pipe(

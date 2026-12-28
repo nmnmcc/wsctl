@@ -36,7 +36,8 @@ import { canBring, canOrder, nearestTerm, StateCell, usualDomain, yearsIn } from
 import { type Line, linesIn } from "./Lines.ts";
 import { OrderCard } from "./OrderCard.ts";
 import { domainIn, inquiryOf, PriceBasket, type Priced } from "./Priced.ts";
-import { FollowNames, ListExtensions, listLookOf, lookOf } from "./Queries.ts";
+import { TaxNote } from "./PriceList.ts";
+import { FollowNames, ListExtensions, listLookOf } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
 const { Checkout, DomainSearch: Here } = Router.navigable(CustomerRoute);
@@ -200,7 +201,7 @@ export const BulkSearch = Html.component({
           Option.flatMap((offered) => endingOf(route.search, offered)),
           Option.map((ending) => Array.take(namesIn(route.search.names ?? "", ending).names, mostListed)),
           Option.filter((names) => Array.isReadonlyArrayNonEmpty(names)),
-          Option.map((names) => ({ ...lookOf(reads.visit.reading), names })),
+          Option.map((names) => ({ ...listLookOf(reads.visit.reading), names })),
           Option.getOrUndefined,
         ),
     },
@@ -316,7 +317,7 @@ export const BulkSearch = Html.component({
           },
         });
 
-      const Listed = ({ currency }: FoundSoFar, ending: Extension) => {
+      const Listed = ({ currency, taxes }: FoundSoFar, ending: Extension) => {
         const chosen = chosenFrom(rows, left);
         return h.div.children(
           Array.isReadonlyArrayNonEmpty(chosen) &&
@@ -381,6 +382,7 @@ export const BulkSearch = Html.component({
               },
             ],
           }),
+          TaxNote(h, words, store, taxes),
         );
       };
 

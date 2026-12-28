@@ -57,7 +57,7 @@ import { forOwner, HandedOn, HandedOnPart, HandOnForm, titleOf, waysOn } from ".
 import { type Line, linesIn, Removal } from "./Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
-import { beginningOrder, OrderWay, orderWays, wayIn } from "./Ordering.ts";
+import { beginningOrder, ChosenWay, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum, payLabel } from "./OrderSum.ts";
 import { OrderForm, PlaceOrder } from "./PlaceOrder.ts";
@@ -128,7 +128,7 @@ const Message = UiSchema.TaggedEnum({
   Named: { registrant: RegistrantWritten },
   HandedOn: { handedOn: HandedOn },
   KeptBack: {},
-  Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
+  Ordered: { placed: Placed, way: Schema.NullOr(ChosenWay) },
   Quoted: { id: QuoteId },
   Led: { placed: Placed, onward: Onward },
   Turned: { isByCode: Schema.Boolean },
@@ -505,7 +505,7 @@ export const Checkout = Html.component({
               Sent: ({ result, values }) =>
                 Match.valueTags(result, {
                   Ordered: ({ placed }) =>
-                    Message.Ordered({ placed, way: goesTo === null ? wayIn(paidBy, values.order.way) : null }),
+                    Message.Ordered({ placed, way: goesTo === null ? wayChosen(paidBy, values.order) : null }),
                   Quoted: ({ id }) => Message.Quoted({ id }),
                 }),
             },
@@ -592,7 +592,7 @@ export const Checkout = Html.component({
               },
             },
             onEmit: {
-              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(paidBy, values.order.way) }),
+              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayChosen(paidBy, values.order) }),
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
