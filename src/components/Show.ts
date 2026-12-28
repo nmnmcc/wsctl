@@ -26,11 +26,11 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
   h.span
     .class("breaking")
     .children(
-      ...Array.flatMap(String.split(text, /(?<=[@.-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
+      ...Array.flatMap(String.split(text, /(?<=[@./-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
     );
 
-/** An address of mail or of a host, with nothing else around it. */
-const isAddress = (text: string): boolean => /^\S*(?:@|\p{L}\.\p{L})\S*$/u.test(text);
+/** An address of mail, of a host or of a page, with nothing else around it. */
+const isAddress = (text: string): boolean => /^\S*(?:@|:\/\/|\p{L}\.\p{L})\S*$/u.test(text);
 
 /** What a cell or a fact says. An address goes on in the next line as one does, without anybody having to think of it. */
 export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) =>

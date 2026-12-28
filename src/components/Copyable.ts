@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import { Button, IconButton, Look } from "./Button.ts";
-import { Breaking } from "./Show.ts";
+import { Breaking, Stated } from "./Show.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
 
@@ -48,7 +48,7 @@ export const Copyable = Html.component({
   view: (h, { outcome }) => {
     const { copy, notCopied } = h.reads.words.messages.common;
     const { href, isAlone = false, isName = false, label, look = "side", text } = h.props;
-    const shown = isName ? Breaking(h, text) : h.span(text);
+    const shown = isName ? Breaking(h, text) : h.span(Stated(h, text));
     const icon = outcome === "copied" ? "check" : "copy";
     const onPress = Message.Pressed();
     return h.span
