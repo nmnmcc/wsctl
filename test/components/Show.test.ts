@@ -9,6 +9,10 @@ describe("A text in a narrow cell", () => {
     assert.deepStrictEqual(partsOf("订单 2033435543，¥2,464，已支付"), ["订单 2033435543，", "¥2,464，已支付"]);
   });
 
+  it("goes on in the next line before the ending of a file", () => {
+    assert.deepStrictEqual(partsOf("各 20 MB まで：.jpg、.zip"), ["各 20 MB まで：", ".jpg、", ".zip"]);
+  });
+
   it("needs no help where the browser goes on by itself", () => {
     assert.deepStrictEqual(partsOf("Order 9246252439, €96.39, Lena Schmidt"), [
       "Order 9246252439, €96.39, Lena Schmidt",
