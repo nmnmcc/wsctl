@@ -254,6 +254,7 @@ export const ProgramRule = Schema.Literals([
   "only_staff",
   "option_quantity_out_of_range",
   "order_brings_nothing_back",
+  "order_has_no_failure",
   "order_is_pending",
   "order_label_unfit",
   "order_not_pending",

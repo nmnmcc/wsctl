@@ -7,8 +7,8 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
+import { OpenDispute } from "./Disputes.ts";
 import { Doer } from "./History.ts";
-import { MoneyOnItsWay } from "./Hold.ts";
 import { Leading } from "./Hosted.ts";
 import {
   CustomerId,
@@ -21,7 +21,7 @@ import {
   ServiceId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { FailureEntry } from "./Logs.ts";
+import { AwaitedRetry, FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
@@ -213,7 +213,6 @@ const order = {
 };
 
 /** With the money that is waited for already, so that nobody pays twice. */
-const OwnInvoiceOfOrder = Schema.Struct({ ...InvoiceName.fields, awaits: Schema.NullOr(MoneyOnItsWay) });
 
 /** A service as it was ordered, which stays so in its order whatever becomes of it. */
 export const OrderedAs = Schema.Struct({ ...Named.fields, cycle: Cycle });
@@ -243,7 +242,7 @@ const contained = {
 /** A line in the list of a customer's orders. */
 export const OrderEntry = Schema.Struct({
   ...order,
-  invoice: Schema.NullOr(OwnInvoiceOfOrder),
+  invoice: Schema.NullOr(InvoiceName),
   status: OwnOrderStatus,
   /** Whether it was accepted, but something in it is still to be set up or registered. */
   isUnderWay: Schema.Boolean,
@@ -339,7 +338,7 @@ const ChangedService = Schema.Struct({
 /** An order as its customer sees it, with what came of it. */
 export const OrderView = Schema.Struct({
   ...order,
-  invoice: Schema.NullOr(OwnInvoiceOfOrder),
+  invoice: Schema.NullOr(InvoiceName),
   status: OwnOrderStatus,
   /** Whether it was accepted, but something in it is still to be set up or registered. */
   isUnderWay: Schema.Boolean,
@@ -452,7 +451,7 @@ export const OrderChecks = Schema.Struct({
   /** Orders of the customer that were marked as fraud. */
   frauds: Schema.Array(OrderName),
   /** The invoices that the customer owes, without that of the order, for whoever may see billing. */
-  owed: Schema.optionalKey(Schema.Array(Schema.Struct({ invoice: InvoiceName, balance: Money, dueOn: CalendarDate }))),
+  owed: Schema.optionalKey(Schema.Array(Schema.Struct({ invoice: InvoiceName, balance: Money }))),
 });
 export type OrderChecks = typeof OrderChecks.Type;
 
@@ -514,10 +513,14 @@ export const StaffOrderView = Schema.Struct({
       paidBy: Schema.NullOr(PaidBy),
       /** How much of it can go back through the payment provider. */
       returnable: Money,
+      /** The dispute about it that is not over. */
+      dispute: Schema.NullOr(OpenDispute),
     }),
   ),
-  /** What could not be done for its services and domains, and can be tried again. */
+  /** What wsctl has given up of what was to be done for its services and domains. It can be tried again. */
   failures: Schema.Array(FailureEntry),
+  /** What did not succeed so far, and is tried again by itself. */
+  retried: Schema.Array(AwaitedRetry),
   /** What waits to be set up, with what is known of it so far. */
   waiting: Schema.Struct({
     services: Schema.Array(

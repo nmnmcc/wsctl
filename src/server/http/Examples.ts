@@ -107,7 +107,6 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   hostname: ["server1.example.com"],
   "identity provider.name": ["Example ID"],
   invoice: ["INV-1024"],
-  "invoice.awaits": [null],
   "invoice.hold": [null],
   "invoice.number": ["INV-1024"],
   "invoice.status": ["unpaid"],

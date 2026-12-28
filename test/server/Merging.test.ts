@@ -259,11 +259,11 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
     Effect.gen(function* () {
       const { id, invoice, otherId } = yield* owing;
       const found = yield* Merging.foresee(id, mergerWith(otherId));
-      const { id: invoiceId, number, status } = invoice;
+      const { dueOn, id: invoiceId, number, status } = invoice;
       assert.deepStrictEqual(found, [
         {
           _tag: "Settled",
-          invoice: { id: invoiceId, number, status },
+          invoice: { id: invoiceId, number, status, dueOn, hold: null },
           from: World.dollars(4000),
           to: World.dollars(2500),
           on: CalendarDate.make("2025-01-23"),

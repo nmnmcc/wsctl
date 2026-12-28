@@ -84,11 +84,11 @@ export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry
 
 /** How it stands, as far as that says more than that it waits. */
 export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what }: QueueEntry) => {
-  const own = () => (record === null ? null : HitBadge(h, words, record));
+  const own = () => (record === null ? null : HitBadge(h, { texts, words }, record));
   const overdue = () => Status(h, "bad", texts.billing.overdue);
   return Waiting.match(what, {
     Ticket: own,
-    Order: ({ invoice }) => (invoice === null ? own() : InvoiceBadge(h, words, invoice.status)),
+    Order: ({ invoice }) => (invoice === null ? own() : InvoiceBadge(h, words, invoice)),
     Service: own,
     Cancellation: ({ cause }) => Status(h, "info", words.messages.vocabulary.endCause[cause]),
     Invoice: overdue,

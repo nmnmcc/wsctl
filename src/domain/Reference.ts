@@ -1,6 +1,8 @@
 /** What a view says of another record: what it is called, and the ID that leads to it. */
 import { Schema } from "effect";
 
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
+import { HoldKind } from "./Hold.ts";
 import { CustomerId, DomainId, InvoiceId, OrderId, ProductId, ServiceId, UserId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -28,4 +30,13 @@ export const InvoiceName = Schema.Struct({
   id: InvoiceId,
   number: Schema.NullOr(Schema.String),
   status: InvoiceStatus,
+  dueOn: CalendarDate,
+  /** Why it is left alone although it is unpaid. */
+  hold: Schema.NullOr(HoldKind),
 });
+
+/** Whether an invoice should have been paid. It is late from the day after it was due. */
+export const isLate = (
+  { dueOn, status }: Pick<typeof InvoiceName.Type, "dueOn" | "status">,
+  today: CalendarDate,
+): boolean => status === "unpaid" && isBefore(dueOn, today);

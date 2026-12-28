@@ -439,7 +439,18 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "server", "reading", "limit"]),
+        Schema.Literals([
+          "fields",
+          "handover",
+          "suspend",
+          "password",
+          "end",
+          "keep",
+          "hand",
+          "server",
+          "reading",
+          "limit",
+        ]),
       ),
     },
   }),
@@ -466,7 +477,13 @@ export const StaffRoute = Route.union({
   }),
   ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId }, search: PlannedBefore.fields }),
   Changes: Route.make("/admin/changes", {
-    search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
+    search: {
+      ...TransitionFilter.fields,
+      open: Schema.optionalKey(TransitionId),
+      /** The form in front of the one that is open. */
+      form: Schema.optionalKey(Schema.Literal("keep")),
+      saving,
+    },
   }),
   Domains: Route.make("/admin/domains", {
     search: { ...StaffDomainFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
@@ -536,6 +553,7 @@ export const StaffRoute = Route.union({
           "defer",
           "way",
           "await",
+          "remind",
           "credit",
           "debit",
           "replace",

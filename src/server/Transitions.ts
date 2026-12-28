@@ -186,7 +186,7 @@ const changesWith = Effect.fnUntraced(function* (ids: ReadonlyArray<TransitionId
       service: { ...ofService, with: { ...ofService.with, customer: ofPayer } },
       lines: {
         columns: { amount: true },
-        with: { invoice: { columns: { ...ofInvoice.columns, customerId: true } } },
+        with: { invoice: { ...ofInvoice, columns: { ...ofInvoice.columns, customerId: true } } },
         orderBy: { id: "asc" },
       },
     },
@@ -405,7 +405,7 @@ export const view = Effect.fn("Transitions.view")(function* (id: TransitionId) {
   );
   return {
     ...told,
-    invoice: invoice === undefined ? null : Struct.pick(invoice, ["id", "number", "status"]),
+    invoice: invoice === undefined ? null : Struct.omit(invoice, ["customerId"]),
     isRevocable: state === "scheduled" && (change === undefined || !isBilled(change, service)),
     endings:
       kind === "cancellation" && state === "scheduled" && told.day !== null

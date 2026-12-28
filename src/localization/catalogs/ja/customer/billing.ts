@@ -26,7 +26,6 @@ export const billing: CustomerTexts["billing"] = {
     due: "お支払い期限",
     charge: "自動引き落とし",
     suspension: "停止日",
-    late: (days: Count): string => `${days.text} 日延滞`,
   },
   amounts: {
     title: "金額の内訳",

@@ -9,6 +9,7 @@ import { Closure } from "./Closing.ts";
 import { OpenRequest, PermissionGrant, Rights, RightsForm } from "./ContactRights.ts";
 import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
+import { OpenDispute } from "./Disputes.ts";
 import { Receiving } from "./Electronic.ts";
 import { ContactId, CustomerGroupId, CustomerId, ProductId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -209,6 +210,8 @@ export const CustomerView = Schema.Struct({
       /** What of that should have been paid by now, and the first day on which something should have been. */
       overdue: Money,
       overdueSince: Schema.NullOr(CalendarDate),
+      /** Their payments that somebody disputes, the one that has to be answered first before the others. */
+      disputes: Schema.Array(OpenDispute),
     }),
   ),
   owner: Schema.Struct({

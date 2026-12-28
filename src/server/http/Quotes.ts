@@ -1,4 +1,4 @@
-import { Effect, Struct } from "effect";
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
@@ -8,6 +8,7 @@ import * as Ledger from "../Ledger.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as QuoteMessages from "../QuoteMessages.ts";
 import * as Quotes from "../Quotes.ts";
+import { invoiceName } from "../Reference.ts";
 import * as Store from "../Store.ts";
 import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
@@ -38,7 +39,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
         return yield* changeOwn(
           Quotes.accept(params.id, payload, admitted(session, "orders")).pipe(
             Effect.flatMap(Ledger.invoiceOf),
-            Effect.map(Struct.pick(["id", "number", "status"])),
+            Effect.map(invoiceName),
           ),
         );
       }),

@@ -7,7 +7,7 @@ import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Period } from "./Cycle.ts";
 import { Format } from "./Electronic.ts";
-import { Hold, HoldKind } from "./Hold.ts";
+import { Hold } from "./Hold.ts";
 import {
   ActivityId,
   CorrectionId,
@@ -42,14 +42,11 @@ import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 export const InvoiceEntry = Schema.Struct({
   ...InvoiceName.fields,
   issuedOn: CalendarDate,
-  dueOn: CalendarDate,
   total: Money,
   /** What is still to be paid, with everything that corrects it. */
   balance: Money,
   /** Whether it is a proforma, which becomes an invoice with another number when it is paid. */
   isProforma: Schema.Boolean,
-  /** Why it is left alone although it is unpaid. */
-  hold: Schema.NullOr(HoldKind),
 });
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
@@ -268,6 +265,8 @@ export const StaffInvoiceEntry = Schema.Struct({
   way: Schema.NullOr(InvoiceWay),
   /** What is done about it next if nobody pays it. */
   next: Schema.NullOr(Pursuit),
+  /** Whether somebody disputes a payment of it, and that is not over. */
+  isDisputed: Schema.Boolean,
 });
 export type StaffInvoiceEntry = typeof StaffInvoiceEntry.Type;
 

@@ -78,6 +78,7 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
 import * as Described from "./Described.ts";
+import * as Disputes from "./Disputes.ts";
 import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -534,6 +535,7 @@ export const staffView = Effect.gen(function* () {
             unpaid: yield* sumOf(unpaid),
             overdue: yield* sumOf(late),
             overdueSince: late[0]?.dueOn ?? null,
+            disputes: yield* Disputes.open,
           },
         }
       : {}),

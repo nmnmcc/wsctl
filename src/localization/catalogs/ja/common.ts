@@ -135,6 +135,7 @@ export const common: Common = {
   undone: "元に戻しました",
   effects: "影響",
   moreEffects: (count) => `ほか ${count} 件`,
+  late: (days: Count): string => `${days.text} 日延滞`,
   about: (what, name) => `${what}：${name}`,
   places: {
     name: "並び順",

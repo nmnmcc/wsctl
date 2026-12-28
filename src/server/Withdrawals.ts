@@ -2,7 +2,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Array, Boolean, Effect, Predicate, Result, Struct } from "effect";
 
-import * as CalendarDate from "#domain/CalendarDate";
 import type { Consequence } from "#domain/Consequences";
 import { restOf } from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
@@ -28,6 +27,7 @@ import { ofCustomer } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
 
@@ -295,10 +295,10 @@ const billAgain = Effect.fnUntraced(function* (
     ),
   ];
   if (Array.isReadonlyArrayEmpty(lines)) return;
-  const { settings, today } = yield* Office;
+  const { settings } = yield* Office;
   const { total } = yield* Invoices.raise({
     lines,
-    due: CalendarDate.addDays(today, settings.firstInvoiceDays),
+    due: yield* TimeToPay.forOrder(old.gateway),
     orderId: isFirst ? id : undefined,
     announce: settings.mailFirstInvoice,
   });

@@ -270,6 +270,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "Order already processed",
   order_not_cancellable: "Order can no longer be cancelled",
   order_brings_nothing_back: "Nothing in this order can be restored",
+  order_has_no_failure: "Nothing in this order failed",
   order_is_pending: "Order already pending",
   order_label_unfit: "Label is for orders with another status",
   order_not_refunded: "Order cancelled, amount now credit of the account; refund by the payment provider failed",

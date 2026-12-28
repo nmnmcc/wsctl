@@ -97,7 +97,7 @@ const EndingEffects = Html.component({
       const own = texts.sales.service.ending;
       const { course, ending, service } = h.props;
       const known = Option.getOrNull(AsyncResult.value(h.queries.quotes));
-      const refund = known?.chosen?.refund ?? null;
+      const unused = known?.chosen?.credit ?? null;
       const days = Option.getOrElse(AsyncResult.value(h.queries.days), () => []);
       const used = Option.getOrNull(Array.last(days))?.diskMegabytes ?? null;
       const found = Option.getOrElse(AsyncResult.value(h.queries.found), () => []);
@@ -123,8 +123,8 @@ const EndingEffects = Html.component({
           })),
         ),
         ending.isRefunded &&
-          refund !== null &&
-          refund.amount > 0 && { icon: "payment", name: own.credit, end: format.money(refund) },
+          unused !== null &&
+          unused.amount > 0 && { icon: "payment", name: own.credit, end: format.money(unused) },
         isTold && mailTo(words, texts.frame.consequences.mails, course.readers === null ? [] : [course.readers.owner]),
       ];
       return h.div.children(
@@ -177,8 +177,8 @@ export const EndingService = Html.component({
 
       return Loaded(h, words, h.queries.quotes, ({ due, today }: EndingQuotes) => {
         const days = [
-          ...(due === null ? [] : [{ value: due.endsOn, label: next.due, refund: due.refund }]),
-          ...(mayEndNow ? [{ value: today.endsOn, label: next.today, refund: today.refund }] : []),
+          ...(due === null ? [] : [{ value: due.endsOn, label: next.due, credit: due.credit }]),
+          ...(mayEndNow ? [{ value: today.endsOn, label: next.today, credit: today.credit }] : []),
         ];
         const [first] = days;
         // What was said before is what is changed.
@@ -211,10 +211,10 @@ export const EndingService = Html.component({
                 {
                   label: next.on,
                   options: [
-                    ...Array.map(days, ({ label, refund, value: day }) => ({
+                    ...Array.map(days, ({ credit, label, value: day }) => ({
                       value: day,
                       label: label(format.day(day)),
-                      end: next.refund(format.money(refund)),
+                      end: next.unused(format.money(credit)),
                     })),
                     { value: "chosen", label: next.chosen },
                   ],

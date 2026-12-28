@@ -1272,6 +1272,13 @@ layer(services, {
       yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Stop waiting" }).click());
       yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor({ state: "detached" }));
+
+      // Its own page has the same for one alone.
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Send reminder" }).click());
+      yield* asked(() => effects.first().getByText("Emails").waitFor());
+      yield* asked(() => inFront.getByRole("button", { name: "Send 1 email" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("Sent", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -2156,9 +2163,11 @@ layer(services, {
       assert.strictEqual(yield* asked(() => form.getByLabel("Day", { exact: true }).inputValue()), "2099-12-31");
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => form.waitFor({ state: "detached" }));
-      yield* asked(() => page.locator("main").getByRole("button", { name: "Keep service" }).click());
-      const doubt = page.getByRole("alertdialog");
-      yield* asked(() => doubt.getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Keep service" }).click());
+      // Whoever has read that it ends reads that it does not.
+      yield* asked(() => form.getByRole("checkbox", { name: "Notify the customer by email", checked: true }).waitFor());
+      yield* asked(() => form.getByText("lena@example.com").waitFor());
+      yield* asked(() => form.getByRole("button", { name: "Keep service" }).click());
       yield* asked(() => page.getByRole("heading", { name: "Ends on 31 Dec 2099" }).waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -2448,8 +2457,8 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
-      yield* asked(() => page.locator("main article").getByRole("button", { name: "Keep service" }).click());
-      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.locator("main article").getByRole("link", { name: "Keep service" }).click());
+      yield* asked(() => page.getByRole("dialog").getByRole("button", { name: "Keep service" }).click());
       yield* asked(() => page.locator("main article .head").getByText("Withdrawn").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: /^Cancellations/u }).click());
@@ -2601,7 +2610,7 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at(`/admin/services/${id}`), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByText("Setup failed").waitFor());
+      yield* asked(() => page.locator(".head").getByText("Setup failed").waitFor());
       yield* asked(() =>
         page
           .getByText(/already has an account named/u)
@@ -2634,7 +2643,7 @@ layer(services, {
       const questions = questionsFor(page, "/staff/failures");
       yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
       yield* asked(() => page.waitForURL(`**/admin/services/${id}`));
-      yield* asked(() => page.getByText("Setup failed").waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".head").getByText("Setup failed").waitFor({ state: "detached" }));
       yield* asked(() => page.getByRole("main").getByText("Active", { exact: true }).first().waitFor());
       assert.deepStrictEqual(questions, [], "what was given up is gone once it is tried again");
       assert.deepStrictEqual(problems, []);

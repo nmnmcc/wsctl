@@ -17,13 +17,14 @@ import {
 import { MistakeEntry } from "./Logs.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
+import { OrderState } from "./Orders.ts";
 import type { Permission } from "./Permission.ts";
 import { ProjectStatus } from "./Projects.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 import { HostName } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
-import { CustomerStatus, DomainStatus, OrderStatus, QuoteStage, ServiceStatus } from "./Vocabulary.ts";
+import { CustomerStatus, DomainStatus, QuoteStage, ServiceStatus } from "./Vocabulary.ts";
 
 /** A record that was found, with what one recognises it by. */
 export const Hit = Schema.TaggedUnion({
@@ -32,6 +33,8 @@ export const Hit = Schema.TaggedUnion({
   Service: {
     service: ServiceName,
     status: ServiceStatus,
+    /** Whether its panel could not set it up so far. */
+    hasFailed: Schema.Boolean,
     /** What it costs in each period from now on. */
     recurring: Money,
     cycle: Cycle,
@@ -47,7 +50,7 @@ export const Hit = Schema.TaggedUnion({
     customer: CustomerName,
   },
   Invoice: { invoice: InvoiceName, total: Money, customer: CustomerName },
-  Order: { order: OrderName, status: OrderStatus, total: Money, customer: CustomerName },
+  Order: { order: OrderName, state: OrderState, total: Money, customer: CustomerName },
   Quote: {
     id: QuoteId,
     number: Schema.String,

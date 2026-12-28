@@ -20,6 +20,7 @@ import { Visit } from "../../Visit.ts";
 import { ChangingPlan } from "./ChangingPlan.ts";
 import { GetService } from "./GetService.ts";
 import { MovingDueDay } from "./MovingDueDay.ts";
+import { WaitingChange } from "./WaitingChange.ts";
 
 const Message = UiSchema.TaggedEnum({ Changed: { invoice: Schema.NullOr(InvoiceName) } });
 
@@ -75,6 +76,7 @@ export const ServiceChange = Html.component({
                   isCurrent: isDay,
                 },
               ]),
+              WaitingChange(h, h.reads, service),
               Figures(h, [
                 [titles.Customer, CustomerLink(h, words, visit, customer)],
                 [messages.common.change.plan, counted(words, words.translate(product), quantity)],

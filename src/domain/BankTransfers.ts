@@ -35,7 +35,7 @@ export const BankTransfer = Schema.Struct({
   owed: Money,
   /** What the customer writes on the transfer, by which it is told from others: the numbers of the invoices. */
   reference: Schema.String,
-  invoices: Schema.Array(Schema.Struct({ ...InvoiceName.fields, dueOn: CalendarDate, balance: Money })),
+  invoices: Schema.Array(Schema.Struct({ ...InvoiceName.fields, balance: Money })),
   /** Whether the customer has announced it. */
   isAnnounced: Schema.Boolean,
   /** The last day on which the money is waited for once it is announced, or nothing if it cannot be. */

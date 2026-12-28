@@ -11,7 +11,6 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Direction } from "#domain/Payments";
@@ -24,6 +23,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { PaymentState } from "./PaymentState.ts";
 
 class ListTransactions extends UiHttpApi.QueryService<ListTransactions>()("staff/ListTransactions", {
   ...queries,
@@ -164,11 +164,9 @@ export const Transactions = Html.component({
                       { name: document.method, cell: (_, transaction) => wayOf(transaction, messages, words.naming) },
                       {
                         name: document.reference,
-                        cell: (row, { isStruck, note, reference }) =>
+                        cell: (row, { note, reference, ...payment }) =>
                           row.div(
-                            row.div
-                              .class("row")
-                              .children(reference, isStruck && Status(row, "quiet", billing.money.struck)),
+                            row.div.class("row").children(reference, PaymentState(row, words, texts, payment)),
                             note !== "" && row.div.class("faint small").children(note),
                           ),
                       },

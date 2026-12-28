@@ -33,7 +33,7 @@ import { containing, given } from "./database/Search.ts";
 import * as Modules from "./Modules.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
-import { ofInvoice } from "./Reference.ts";
+import { invoiceName, ofInvoice } from "./Reference.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** What says of a note where that went what it took back. */
@@ -263,7 +263,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
   const change = (part: keyof typeof was) => ({ was: was[part], now: now[part] });
   return {
     ...Struct.pick(note, ["id", "kind", "number", "issuedOn", "reason"]),
-    invoice: Struct.pick(invoice, ["id", "number", "status"]),
+    invoice: invoiceName(invoice),
     amount: yield* accountMoney(Corrections.changeOf(note.kind, note.total)),
     destination: destinationOf(note),
     lines: Array.map(shown(invoice, lines, wording), ({ amount, description }) => ({

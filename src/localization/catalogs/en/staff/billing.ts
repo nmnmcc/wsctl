@@ -21,7 +21,6 @@ export const billing = {
     search: "Number, customer or amount",
     hold: "On hold",
     draft: "Draft",
-    late: (n: Count) => plural(n, { one: `${n.text} day overdue`, other: `${n.text} days overdue` }),
     drafts: "Drafts",
     views: "Parts of the list",
     ended: (method: string) => `${method}, expired`,
@@ -311,6 +310,8 @@ export const billing = {
     automatic: "Automatic charge",
     refundable: "Refundable",
     arrived: "Received",
+    /** A payment of which a part went back. */
+    returned: (amount: string) => `${amount} refunded`,
     processor: "Payment provider",
     struck: "Reversed",
     strikeQuestion: (reference: string) => `Reverse ${reference}`,
@@ -487,6 +488,14 @@ export const billing = {
     reason: "Reason",
     opened: "Opened",
     none: "No disputes",
+    disputed: "Disputed",
+    /** What stands beside a disputed payment as long as nothing is decided. */
+    open: {
+      answer: (moment: string) => `Payment disputed, respond by ${moment}`,
+      answerNow: "Payment disputed, respond now",
+      waits: "Payment disputed, decision pending",
+    },
+    refundHint: "The bank may take this money back as well",
     until: (moment: string) => `until ${moment}`,
     payment: "Payment",
     dueBy: "Respond by",

@@ -72,7 +72,7 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
             state: h.div
               .class("row")
               .children(
-                Marks(h, { texts, words }, found),
+                Marks(h, { texts, visit, words }, found),
                 h.span
                   .class("faint")
                   .children(

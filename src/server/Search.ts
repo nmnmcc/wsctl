@@ -41,7 +41,9 @@ import {
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { closeness, matching, searchable } from "./database/Search.ts";
+import { hasFailed } from "./Failures.ts";
 import { asked } from "./Operation.ts";
+import { statesOf } from "./OrderStates.ts";
 import * as Projects from "./Projects.ts";
 import {
   itemTaxable,
@@ -137,14 +139,21 @@ export const places = {
       const found = yield* read.query.services.findMany({
         where: { id: { in: Array.map(ids, (id) => ServiceId.make(id)) } },
         columns: { id: true, domain: true, custom: true, status: true, cycle: true, recurringAmount: true },
+        extras: { hasFailed },
         with: { product: { columns: { ...ofProduct.columns, taxable: true } }, customer: ofPayer },
       });
       const taxation = yield* Taxes.now;
-      return Array.map(found, ({ customer: payer, cycle, recurringAmount, status, ...service }) => {
-        const { customer, due } = payerFrom(payer, taxation);
-        const recurring = due(recurringAmount, itemTaxable(service));
-        return [service.id, { _tag: "Service", service: serviceName(service), status, recurring, cycle, customer }];
-      });
+      return Array.map(
+        found,
+        ({ customer: payer, cycle, hasFailed: isUnmade, recurringAmount, status, ...service }) => {
+          const { customer, due } = payerFrom(payer, taxation);
+          const recurring = due(recurringAmount, itemTaxable(service));
+          return [
+            service.id,
+            { _tag: "Service", service: serviceName(service), status, hasFailed: isUnmade, recurring, cycle, customer },
+          ];
+        },
+      );
     }),
   }),
   Domain: place({
@@ -172,6 +181,7 @@ export const places = {
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.invoices.findMany({
+        ...ofInvoice,
         where: { id: { in: Array.map(ids, (id) => InvoiceId.make(id)) } },
         columns: { ...ofInvoice.columns, total: true },
         with: { customer: ofCustomer },
@@ -190,13 +200,18 @@ export const places = {
       const { read } = yield* Database;
       const found = yield* read.query.orders.findMany({
         where: { id: { in: Array.map(ids, (id) => OrderId.make(id)) } },
-        columns: { ...ofOrder.columns, status: true, total: true },
+        columns: { ...ofOrder.columns, total: true },
         with: { customer: ofCustomer },
       });
-      return Array.map(found, ({ customer: { money: currency, ...customer }, status, total, ...order }) => [
-        order.id,
-        { _tag: "Order", order, status, total: { amount: total, currency }, customer },
-      ]);
+      const states = yield* statesOf(Array.map(found, Struct.get("id")));
+      return Array.flatMap(found, ({ customer: { money: currency, ...customer }, total, ...order }): Hits<Hit> =>
+        Option.match(HashMap.get(states, order.id), {
+          onNone: () => [],
+          onSome: (state) => [
+            [order.id, { _tag: "Order", order, state, total: { amount: total, currency }, customer }],
+          ],
+        }),
+      );
     }),
   }),
   Quote: place({

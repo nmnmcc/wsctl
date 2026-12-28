@@ -368,9 +368,8 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
         frauds: [],
         owed: [
           {
-            invoice: { id: invoice.id, number: invoice.number, status: "unpaid" },
+            invoice: { id: invoice.id, number: invoice.number, status: "unpaid", dueOn: World.begin, hold: null },
             balance: World.dollars(1000),
-            dueOn: World.begin,
           },
         ],
       });

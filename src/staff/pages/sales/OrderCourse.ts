@@ -1,5 +1,5 @@
 /** What has become of an order: when it was placed, paid and accepted, how it stands, and when more is due for it. */
-import { Array, DateTime, Option, Order } from "effect";
+import { Array, DateTime, Option, Order, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Course, type Step } from "#components/Timeline";
@@ -7,7 +7,8 @@ import { type CalendarDate, isBefore } from "#domain/CalendarDate";
 import { isBeginning } from "#domain/Job";
 import type { StaffOrderView } from "#domain/Orders";
 
-import { type Reads, stateNames } from "./OrderParts.ts";
+import { stateNames } from "../../States.ts";
+import { type Reads } from "./OrderParts.ts";
 
 /** Something at its time, as long as that is known. */
 interface Dated extends Omit<Step, "when"> {
@@ -21,7 +22,7 @@ const step =
 export const OrderCourse = <M>(
   h: Html.H<M>,
   { texts, words }: Omit<Reads, "visit">,
-  { acceptedAt, dueOn, failures, payment, placedAt, renewsOn, state }: StaffOrderView,
+  { acceptedAt, dueOn, failures, payment, placedAt, renewsOn, retried, state }: StaffOrderView,
 ) => {
   const { format, today } = words;
   const { document } = words.messages;
@@ -51,9 +52,14 @@ export const OrderCourse = <M>(
     state === "failed"
       ? atMoment(
           name,
-          Option.match(
-            Array.findFirst(failures, ({ task }) => isBeginning(task)),
-            { onNone: () => null, onSome: ({ createdAt }) => createdAt },
+          pipe(
+            [
+              ...Array.map(failures, ({ createdAt: at, task }) => ({ at, task })),
+              ...Array.map(retried, ({ lastAt: at, task }) => ({ at, task })),
+            ],
+            Array.findFirst(({ task }) => isBeginning(task)),
+            Option.map(({ at }) => at),
+            Option.getOrNull,
           ),
         )
       : state === "pending" || state === "unpaid"

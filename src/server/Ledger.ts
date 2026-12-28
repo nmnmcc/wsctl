@@ -697,8 +697,8 @@ export const isCredited = ({ id }: Transaction) =>
 /**
  * Books money that was, or is about to be, paid back through a gateway. The
  * same refund counts once, so that one made here and the notification that
- * follows do not add up. Answers with the parts of the invoices and their
- * credit notes, and with nothing if the refund was known already.
+ * follows do not add up. Answers with the refund, the parts of the invoices and
+ * their credit notes, and with nothing if the refund was known already.
  */
 export const payBack = Effect.fn("Ledger.payBack")(function* (
   payment: Booked,
@@ -739,7 +739,7 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
       return [];
     }),
   );
-  return Option.some(Array.flatten(made));
+  return Option.some({ refundId: refund.id, parts: Array.flatten(made) });
 });
 
 /**

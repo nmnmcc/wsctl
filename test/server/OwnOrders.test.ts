@@ -177,7 +177,7 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
       yield* World.onAccount(id, BankTransfers.announce(invoice.id, "banktransfer"));
       World.isWith(yield* viewOf(id, order.id), { isCancellable: true, givenUpOn: "2025-01-29" });
       // The list says it like the page: the money is waited for.
-      World.isWith((yield* listOf(id))[0]?.invoice ?? undefined, { status: "unpaid", awaits: "Transfer" });
+      World.isWith((yield* listOf(id))[0]?.invoice ?? undefined, { status: "unpaid", hold: "Transfer" });
       yield* World.setRules({ cancelOrdersAfter: 2 });
       // It is not given up before the last day on which the money is waited for.
       World.isWith(yield* viewOf(id, order.id), { givenUpOn: "2025-01-23" });

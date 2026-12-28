@@ -167,7 +167,7 @@ export const SearchField = Html.component({
             group: names[kind],
             icon: iconOfHit[kind],
             about: summaryOf(words, hit),
-            state: HitBadge(h, words, hit),
+            state: HitBadge(h, { texts, words }, hit),
           };
         }),
       ),

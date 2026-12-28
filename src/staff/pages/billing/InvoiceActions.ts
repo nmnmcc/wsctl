@@ -12,9 +12,10 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Words } from "#components/Words";
 import { Syntax } from "#domain/Electronic";
-import { waitsUntil } from "#domain/Hold";
+import { isRemindable, waitsUntil } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
+import { isLate } from "#domain/Reference";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands } from "../../Client.ts";
@@ -116,7 +117,7 @@ export const InvoiceActions = Html.component({
       const { texts, visit, words } = h.reads;
       const { messages, today } = words;
       const { common } = messages;
-      const { collecting, corrections, invoice: own, pdf } = texts.billing;
+      const { collecting, corrections, invoice: own, pdf, reminder } = texts.billing;
       const { customer, dueOn, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
       const { combine, correct, collect } = own.groups;
       const params = { id };
@@ -148,6 +149,8 @@ export const InvoiceActions = Html.component({
         icon: "undo",
         group: collect,
       };
+      const isOverdue = isLate({ dueOn, status }, today);
+      const reminding = isUnpaid && isRemindable(hold?._tag) && opening("remind", reminder.title, "mail", collect);
       const recording = opening("payment", own.enter, "payment", collect);
       const copying: More.Entry = { name: "copy", label: own.copy, icon: "copy", group: combine };
 
@@ -159,8 +162,8 @@ export const InvoiceActions = Html.component({
         return [
           ways !== null && recording,
           hold !== null && releasing,
-          resending,
-          hold === null && dueOn < today ? deferring : file,
+          isOverdue ? reminding : resending,
+          hold === null && isOverdue ? deferring : file,
         ];
       };
       const changes: ReadonlyArray<More.Entry | false> = [
@@ -179,6 +182,7 @@ export const InvoiceActions = Html.component({
           isBad: true,
           doubt: { question: own.remove, consequence: own.removeConsequence },
         },
+        reminding,
         isUnpaid && deferring,
         (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "payment", collect),
         isUnpaid && hold === null && opening("await", own.await, "schedule", collect),

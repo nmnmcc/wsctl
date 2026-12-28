@@ -271,6 +271,27 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
     }),
   );
 
+  test.effect("says how much of it went back, and its customer hears of that if staff want it", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* receive(customerId, "T-1", 1000, []);
+      const returned = Effect.gen(function* () {
+        const { entries } = yield* inquiry(Transactions.list({ customerId, direction: "in" }));
+        const viewed = yield* viewOf(id);
+        assert.deepStrictEqual(entries[0]?.returned, viewed.returned, "the list says the same");
+        return viewed.returned.amount;
+      });
+      assert.strictEqual(yield* returned, 0);
+      yield* refund(id, 400);
+      assert.strictEqual(yield* returned, 400);
+      assert.strictEqual(yield* World.mailsOf("PayoutRecorded"), 0);
+      yield* refund(id, 600, { notify: true });
+      assert.strictEqual(yield* returned, 1000);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("PayoutRecorded"), 1);
+    }),
+  );
+
   test.effect("goes back from the invoice that is chosen, or first from what none got", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();

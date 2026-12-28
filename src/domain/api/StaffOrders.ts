@@ -56,6 +56,14 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       "orders.change",
     ),
     /**
+     * Has everything in the order tried again now that a panel or a registrar could not do, whether wsctl has given it up or
+     * waits for its next try.
+     */
+    HttpApiEndpoint.post("tryAgain", "/orders/:id/retry", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
      * Cancels the order or marks it as fraud, with what was not set up yet, and says what becomes of what was paid. To give
      * that back needs `billing.refunds` too, and to have what runs deleted `services.commands`.
      */
@@ -84,6 +92,11 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       payload: Schema.Struct({ orders }),
       ...several,
     }).annotate(NeedsOfStaff, "orders.change"),
+    /** Has several orders tried again, each by itself. The answer has those in which nothing had failed. */
+    HttpApiEndpoint.post("trySeveralAgain", "/order-retries", {
+      payload: Schema.Struct({ orders }),
+      ...several,
+    }).annotate(NeedsOfStaff, "services.commands"),
     /** Refuses several orders, each by itself. The answer has those for which that was not possible. */
     HttpApiEndpoint.post("refuseSeveral", "/order-refusals", {
       payload: Schema.Struct({ orders, ...Refusal.fields }),

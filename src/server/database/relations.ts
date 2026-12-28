@@ -394,6 +394,7 @@ export const relations = defineRelations(schema, (r) => ({
     credit: r.many.creditEntries(),
     refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
     refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
+    disputes: r.many.disputes({ from: r.transactions.id, to: r.disputes.transactionId }),
     bankEntry: r.one.bankEntries({ from: r.transactions.id, to: r.bankEntries.transactionId }),
     settlement: r.one.settlements({
       from: r.transactions.id.through(r.settledPayments.transactionId),

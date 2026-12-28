@@ -91,6 +91,7 @@ import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Domains from "../Domains.ts";
+import * as Endings from "../Endings.ts";
 import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
@@ -620,6 +621,18 @@ const placeIn = (
   nameservers: Array.join(server?.nameservers ?? [], "\n"),
 });
 
+/** When something is next to be paid for a service, and how much. */
+const renewalOf = Effect.fnUntraced(function* (
+  service: Parameters<typeof priceOf>[0] & Parameters<typeof Services.nextPayment>[0],
+) {
+  const price = yield* priceOf(service);
+  const renewsOn = Services.nextPayment(service);
+  return (wording: Wording) => ({
+    renewsOn: renewsOn === null ? "" : wording.format.day(renewsOn),
+    price: renewsOn === null ? "" : price(wording),
+  });
+});
+
 const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
   Effect.fnUntraced(function* (id: ServiceId) {
     const vault = yield* Vault;
@@ -630,12 +643,10 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
       "customer",
     );
     const server = yield* wayIn(service);
-    const price = yield* priceOf(service);
-    const renewsOn = Services.nextPayment(service);
+    const renewal = yield* renewalOf(service);
     const facts = (wording: Wording, { getsIn }: Reader) => ({
       ...factsOf(wording),
-      renewsOn: renewsOn === null ? "" : wording.format.day(renewsOn),
-      price: renewsOn === null ? "" : price(wording),
+      ...renewal(wording),
       ...placeIn(service, server),
       username: service.username,
       password: getsIn ? password : hidden(password),
@@ -1220,6 +1231,15 @@ const abouts = {
       }),
     };
   }),
+  AccountStays: Effect.fnUntraced(function* ({ customerId }) {
+    const { read } = yield* Database;
+    // It may be to close once more by now.
+    const { name: customer } = yield* asked(
+      read.query.customers.findFirst({ where: { id: customerId, closing: { isNull: true } }, columns: { name: true } }),
+    );
+    const { href: link } = yield* Effect.provideService(Site.homePage, Site.Within, customerId);
+    return { facts: () => ({ customer, link }) };
+  }),
   AccountClosed: Effect.fnUntraced(function* ({ customerId }) {
     const { customer, erasesOn } = yield* closingOf(customerId);
     return { facts: ({ format }) => ({ customer, until: erasesOn === null ? "" : format.day(erasesOn) }) };
@@ -1641,6 +1661,13 @@ const abouts = {
     // One that has come has a mail of its own.
     if (!isAhead) return yield* new NotFound();
     return { facts };
+  }),
+  ServiceKept: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    // It may be to end once more by now.
+    if ((yield* Endings.openOf(serviceId)) !== undefined) return yield* new NotFound();
+    const renewal = yield* renewalOf(service);
+    return { facts: (wording) => ({ ...factsOf(wording), ...renewal(wording) }) };
   }),
   LastDayAhead: Effect.fnUntraced(function* ({ serviceId }) {
     const { read } = yield* Database;

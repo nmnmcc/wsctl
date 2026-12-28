@@ -4,7 +4,15 @@ import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
 import { type DomainId, FailureId, type ServerId, type ServiceId } from "#domain/Ids";
 import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
-import type { JobAttempt, FailureEntry, FailureFilter, FailureView, RetriedEntry, RetryInput } from "#domain/Logs";
+import type {
+  AwaitedRetry,
+  FailureEntry,
+  FailureFilter,
+  FailureView,
+  JobAttempt,
+  RetriedEntry,
+  RetryInput,
+} from "#domain/Logs";
 import type { Matter, RecordId } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
@@ -264,6 +272,10 @@ export const isUnmade = (id: SQLWrapper) =>
   sql`(exists (select from ${failures} where ${isSetup(failures, id)})
     or exists (select from ${attempts} where ${isSetup(attempts, id)}))`;
 
+/** Whether a service waits because of that, for a query that says it beside its status. */
+export const hasFailed = ({ id, status }: { readonly id: SQLWrapper; readonly status: SQLWrapper }) =>
+  sql<boolean>`(${status} = 'pending' and ${isUnmade(id)})`;
+
 /** The same of a domain that did not come so far. */
 export const isAwaited = (id: SQLWrapper) =>
   sql`(exists (select from ${failures} where ${isRegistration(failures, id)})
@@ -407,26 +419,40 @@ export const givenUpAt = Effect.fn("Failures.givenUpAt")(function* (
   return found;
 });
 
+/** How a job stands that did not succeed so far. */
+const retriedFrom = ({ jobId: id, made, matter, subject, task }: typeof attempts.$inferSelect) =>
+  Array.map(Array.takeRight(made, 1), ({ at: lastAt, trouble }): RetriedEntry => ({
+    id,
+    task,
+    matter,
+    subject,
+    trouble,
+    tries: made.length,
+    lastAt,
+  }));
+
 /** What a server has not done yet and is asked again, what has failed last first. */
 export const retriedAt = Effect.fn("Failures.retriedAt")(function* (serverId: ServerId, limit: number) {
   const { read } = yield* Database;
   const found = yield* read
     .select()
-    .from(tables.attempts)
-    .where(isFor(tables.attempts.matter, serverId))
-    .orderBy(sql`${tables.attempts.made} -> -1 ->> 'at' desc`)
+    .from(attempts)
+    .where(isFor(attempts.matter, serverId))
+    .orderBy(sql`${attempts.made} -> -1 ->> 'at' desc`)
     .limit(limit);
-  return Array.flatMap(found, ({ jobId: id, made, matter, subject, task }) =>
-    Array.map(Array.takeRight(made, 1), ({ at: lastAt, trouble }): RetriedEntry => ({
-      id,
-      task,
-      matter,
-      subject,
-      trouble,
-      tries: made.length,
-      lastAt,
-    })),
-  );
+  return Array.flatMap(found, retriedFrom);
+});
+
+/** What could not be done so far for some records and is tried again by itself, with when that is. */
+export const retriedAbout = Effect.fn("Failures.retriedAbout")(function* (ids: ReadonlyArray<string>) {
+  const { read } = yield* Database;
+  const { due } = yield* Jobs;
+  const found = yield* read.query.attempts.findMany({ where: { RAW: ({ names }) => naming(names, ids) } });
+  const turns = yield* due(Array.map(found, Struct.get("jobId")));
+  return Array.map(Array.flatMap(found, retriedFrom), (entry): AwaitedRetry => ({
+    ...entry,
+    nextAt: Array.findFirst(turns, ({ id }) => id === entry.id).pipe(Option.map(Struct.get("at")), Option.getOrNull),
+  }));
 });
 
 /** The jobs that were given up, the latest first. */
@@ -491,6 +517,22 @@ export const retryAll = Effect.fn("Failures.retryAll")(function* ({ ids }: Retry
     orderBy: { id: "asc" },
   });
   yield* Effect.forEach(found, ({ id }) => retry(id), { discard: true });
+});
+
+/**
+ * Has everything tried again now that could not be done so far for some records, be it that wsctl has given it up or waits
+ * for its next try. Answers whether there was anything.
+ */
+export const retryAbout = Effect.fn("Failures.retryAbout")(function* (ids: ReadonlyArray<string>) {
+  const { hurry } = yield* Jobs;
+  const over = yield* about(ids);
+  const waiting = yield* retriedAbout(ids);
+  yield* Effect.forEach(over, ({ id }) => retry(id), { discard: true });
+  yield* hurry(Array.map(waiting, Struct.get("id")));
+  yield* Effect.forEach(waiting, ({ matter, subject, task }) => audit({ _tag: "JobRetried", task, subject, matter }), {
+    discard: true,
+  });
+  return over.length + waiting.length > 0;
 });
 
 /**

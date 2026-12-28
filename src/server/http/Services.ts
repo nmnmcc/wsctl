@@ -24,6 +24,7 @@ import * as Passes from "../Passes.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Reach from "../Reach.ts";
+import { invoiceName, raisedName } from "../Reference.ts";
 import * as Reinstalling from "../Reinstalling.ts";
 import * as Relocations from "../Relocations.ts";
 import * as Renewals from "../Renewals.ts";
@@ -148,7 +149,9 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     plans: ({ params }) => readOwn(Upgrades.plans(params.id)),
     quoteChange: ({ params, payload }) => readOwn(Upgrades.quote(params.id, payload)),
     change: ({ params, payload }) =>
-      Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) => invoice ?? null),
+      Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) =>
+        invoice === undefined ? null : { ...invoiceName(invoice), order: invoice.order },
+      ),
     addons: ({ params }) => readOwn(Upgrades.addonOffers(params.id)),
   }),
 );
@@ -172,6 +175,10 @@ const subjectOf = (id: ServiceId) => inquiry(Services.subjectOf(id));
 /** Reads the account of the customer whose service it is. */
 const readOwner = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
   Effect.flatMap(subjectOf(id), ({ customerId }) => inquiry(ofAccount(customerId)(effect)));
+
+/** What would come of something that is done to a service, in the account of its customer. */
+const foreseenFor = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(subjectOf(id), ({ customerId }) => foreseen([customerId], withAccount(customerId)(effect)));
 
 /**
  * A service for which staff say what its account at the panel is called. Whose account it is there is decided by that, as
@@ -254,7 +261,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     movable: ({ params: { id } }) => readOwner(id, Renewals.movable(id)),
     quoteDueDays: ({ params: { id }, payload }) => readOwner(id, Renewals.quoteDueDays(id, payload)),
     moveDueDays: ({ params: { id }, payload }) =>
-      operation(Services.withOwnerOf(id)(Renewals.moveDueDays(id, payload))),
+      Effect.map(operation(Services.withOwnerOf(id)(Renewals.moveDueDays(id, payload))), raisedName),
+    foreseeDueDays: ({ params: { id }, payload }) => foreseenFor(id, Renewals.moveDueDays(id, payload)),
     transitions: ({ query }) => inquiry(Transitions.list(query)),
     transitionCounts: ({ query }) => inquiry(Transitions.counts(query)),
     transition: ({ params: { id } }) => inquiry(Transitions.view(id)),
@@ -264,16 +272,15 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
         operation(Services.withOwnerOf(params.id)(Endings.decide(params.id, payload))),
       ),
     quoteEnding: ({ params: { id }, query }) => readOwner(id, Endings.quotes(id, query.on ?? null)),
-    foreseeEnding: ({ params: { id }, payload }) =>
-      Effect.flatMap(subjectOf(id), ({ customerId }) =>
-        foreseen([customerId], withAccount(customerId)(Endings.decide(id, payload))),
-      ),
-    dismissCancellation: ({ params }) => operation(Services.withOwnerOf(params.id)(Endings.dismiss(params.id))),
+    foreseeEnding: ({ params: { id }, payload }) => foreseenFor(id, Endings.decide(id, payload)),
+    dismissCancellation: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(Endings.dismiss(id, payload.isMailed))),
 
     plans: ({ params: { id } }) => readOwner(id, Upgrades.staffPlans(id)),
     quoteChange: ({ params: { id }, payload }) => readOwner(id, Upgrades.staffQuote(id, payload)),
     change: ({ params: { id }, payload }) =>
-      Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), (invoice) => invoice ?? null),
+      Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), raisedName),
+    foreseeChange: ({ params: { id }, payload }) => foreseenFor(id, Upgrades.decide(id, payload)),
     withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(Upgrades.giveUp(id))),
   }),
 );

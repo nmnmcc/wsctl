@@ -165,7 +165,9 @@ export const Order = Html.component({
         const state = () => {
           if (hold !== null) return HoldBadge(h, words, hold);
           if (hasFailed) return Status(h, "bad", billing.invoice.failed);
-          return status === "pending" && isPaid ? InvoiceBadge(h, words, "paid") : OrderState(h, words, order);
+          return status === "pending" && isPaid && invoice !== null
+            ? InvoiceBadge(h, words, invoice)
+            : OrderState(h, words, order);
         };
         /** What there is to know before anything is done. */
         const notice = () => {

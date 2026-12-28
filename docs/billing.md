@@ -106,7 +106,8 @@ and names the pro forma invoice. From then on it never changes.
 
 ## Orders
 
-The invoice of an order is issued with it and due on the same day, or **Time to pay for an order** later. How the rest
+The invoice of an order is issued with it and due on the same day, or **Time to pay for an order** later. Whoever pays by
+transfer has at least as many days as **Wait for announced transfers** says. How the rest
 goes depends on the product, under **Setup timing**:
 
 | Setting                        | The service is set up                                                            |
@@ -240,8 +241,9 @@ With a keyboard, `A` accepts, `R` refuses, and `J` and `K` go to the next and th
 undone for some seconds, as long as nothing was set up. If a colleague accepts an order that you have open, you see that it is
 done, and it is never accepted twice.
 
-If a server or a registrar does not do what the order needs, the order is called **Setup failed**. **Items** says why, and how
-often it was tried, and **Try again** has everything that failed done once more. That needs the permission to change settings.
+If a server or a registrar does not do what the order needs, the order is called **Setup failed**, on its page and wherever
+else it is listed, from the first time on. **Items** says why, how often it was tried, and when wsctl tries it again by itself.
+**Try again** has everything that failed done at once. That needs the permission to have panels do something.
 
 **Reject** asks for the reason, which only staff read, in the log. If it is fraud, the order counts as fraudulent, and otherwise
 as cancelled. What was not set up yet goes, and a credit note takes back what was unpaid for it. An order that you have
@@ -279,11 +281,13 @@ status when its label is deleted.
 The list has a tab for the orders that wait for somebody to accept them, for those whose **set-up failed**, for those that
 **wait for payment** and for those that were cancelled, each with how many there are. A set-up failed if the order was
 accepted and a panel or a registrar could not do what it was asked for. An order waits for payment if it was accepted before
-its invoice was paid. The list finds orders by their number, by the name or the email address of the customer, by a
+its invoice was paid, or if there is nothing in it to accept: one that only renews or [changes](#changing-a-plan) what the
+customer has already is carried out by its payment alone. The list finds orders by their number, by the name or the email address of the customer, by a
 domain in them, and by the IP address or the network that they were placed from. You can narrow it down to those that are paid, unpaid or have nothing to pay, to a label, and to the days on
 which they were placed. **Export** downloads what the list shows then, all pages of it, for a spreadsheet.
 
-Tick some orders [in the list](first-steps.md#lists) to accept, refuse or delete them at once. Those for which a rule
+Tick some orders [in the list](first-steps.md#lists) to accept, refuse or delete them at once, or to try those again
+whose setup failed. Those for which a rule
 forbids it stay as they are and stay ticked, and you read why. **Write to customers** begins a
 [mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once.
 
@@ -1198,6 +1202,7 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 | **Open as PDF**             | all that have a number  | One file with all of them                                            |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
+**Send reminder** is on the page of an invoice as well, with the same form.
 
 ### One invoice at a glance
 
@@ -1557,7 +1562,10 @@ together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoC
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
-Whether the customer gets a mail about it is yours to choose with **Notify the customer by email**.
+Whether the customer gets a mail about it is yours to choose with **Notify the customer by email**, also if no invoice got the
+money.
+
+The payment then says how much of it went back, or that it was refunded as a whole.
 
 What a refund does to the invoice depends on what was paid:
 
@@ -1600,6 +1608,10 @@ mails about **Disputed payments** hear of each new one.
   the bank, after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.
 - **Give up** ends the dispute at Stripe at once: the customer keeps the money.
 - A dispute at PayPal is answered at PayPal. Its page leads there.
+
+As long as a dispute is open, the payment, its invoices and its order are marked as **Disputed** and say until when you can answer.
+So does everything that shows the customer beside it, such as a ticket. The forms that give money back warn of it: if the
+dispute is lost, the customer would have the money twice.
 
 When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
 with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
@@ -1958,7 +1970,7 @@ other with what the store compares them by, and the page shows how the differenc
 now, less so many days of the price so far. **Takes effect** says when the service gets it:
 
 - **Once paid**: the customer gets the invoice, and the change is made when that is paid, as if they had asked for it
-  themselves.
+  themselves. The invoice is due after 14 days, unless you choose another day under **Due date**.
 - **With the renewal**: nothing is due now. The next renewal is billed with the new plan, and the service gets it on the
   first day of that period. This also works for a change that would leave something over that is paid already. If
   the due date moves until then, the change moves with it.
@@ -1967,9 +1979,13 @@ now, less so many days of the price so far. **Takes effect** says when the servi
 A change that costs something once it is paid can also be offered first: **Save as quote** writes [a quote](#quotes) for it and
 opens that. See [what holds for it](#a-quote-for-a-change-of-a-service).
 
-A change that comes with the renewal stands at the head of the service, and customers see it on theirs. **Keep current
-plan** takes it back until the renewal is billed. After that, cancel the invoice first. Of the changes of a service only
-one waits: another one takes its place, and it is dropped when the service ends.
+A change that waits stands at the head of the service and above this form, and customers see it on theirs. One that waits for
+its payment names the invoice, which **Collect** leads to. **Keep current plan** takes the change back, and the invoice with
+it. One that comes with the renewal can be taken back until the renewal is billed. After that, cancel the invoice first.
+
+Of the changes of a service only one waits. Another one takes its place, and so does another due date. Before you order it,
+**Effects** says which invoice goes for it, what the customer gets instead, and how many mails go out. A change that waits is
+dropped when the service ends.
 
 While a renewal is billed and unpaid, neither the plan nor the due date can be changed. The page then lists the invoices that are
 to be paid or cancelled first.
@@ -2172,7 +2188,8 @@ Below, the form says which invoice is withdrawn or reduced, how much is deleted,
 
 The mail says when the service ends. If the domain of the service is with you too and renews itself, the form offers to
 stop that as well. Until the end comes, staff can move it with **Change the end**, or take it back with **Keep service**
-on the page of the service. Customers have **Withdraw cancellation** there, and switching **Auto-renewal** on again on
+on the page of the service. Whoever has heard of the end gets a mail that the service goes on, unless you take the tick away.
+Customers have **Withdraw cancellation** there, and switching **Auto-renewal** on again on
 [their page of renewals](#all-renewals-of-a-customer) does the same. Both take back only what the customer wanted. An end
 that staff have decided for another reason, they cannot take back.
 
@@ -2353,8 +2370,8 @@ you choose today. Otherwise
 - each service that would go on ends when the time that is paid for ends, on its server too, and no domain is renewed any
   more. Whoever does that needs the permission to change services as well,
 - the customer is told the day, so that they can save what they need,
-- the page of the customer says when it closes, and **Keep open** takes that back. What was to end by then still ends,
-  unless you take that back at the service or the domain,
+- the page of the customer says when it closes, and **Keep open** takes that back. The customer gets a mail about that if they
+  were told the day. What was to end by then still ends, unless you take that back at the service or the domain,
 - the [daily work](operating.md#the-daily-work) closes it on the day. If something still runs, such as a service that the
   server did not delete yet or one that was ordered since, it waits until that is over.
 

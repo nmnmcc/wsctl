@@ -294,6 +294,8 @@ export class Outside extends Context.Service<
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
     /** When it is the turn of some jobs that are tried again, by the names that the queue has for them. */
     readonly due: Ref.Ref<ReadonlyArray<{ readonly id: string; readonly at: DateTime.Utc }>>;
+    /** The jobs that were to be done before their next try. */
+    readonly hurried: Ref.Ref<ReadonlyArray<string>>;
     /** Why jobs did not succeed, as the log has it. A test sees nothing else of one that would be tried again later. */
     readonly mishaps: Ref.Ref<ReadonlyArray<string>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
@@ -351,6 +353,7 @@ export class Outside extends Context.Service<
       knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       due: Ref.make<ReadonlyArray<{ readonly id: string; readonly at: DateTime.Utc }>>([]),
+      hurried: Ref.make<ReadonlyArray<string>>([]),
       mishaps: Ref.make<ReadonlyArray<string>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       told: Ref.make<ReadonlyArray<Told>>([]),
@@ -946,7 +949,7 @@ const asJob = Schema.decodeSync(JobStore.JobText);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It was made from such an object.
 const asIds = Schema.decodeSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Boolean)));
 
-const jobs = ({ due, waiting }: Outer) =>
+const jobs = ({ due, hurried, waiting }: Outer) =>
   makeJobs({
     offer: (job, options) =>
       Effect.flatMap(Occasion, (occasion) =>
@@ -959,7 +962,7 @@ const jobs = ({ due, waiting }: Outer) =>
       ),
     // Whatever waits is done when a test says so, which can also say when that would be.
     due: (ids) => Effect.map(Ref.get(due), (all) => Array.filter(all, ({ id }) => Array.contains(ids, id))),
-    hurry: () => Effect.void,
+    hurry: (ids) => Ref.set(hurried, ids),
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     drop: (keys) =>
       Ref.update(waiting, (all) =>

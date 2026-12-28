@@ -56,6 +56,9 @@ const Effects = Html.component({
   view: (h) => h.div.attr("role", "status").children(Consequences(h, h.reads.words, h.reads.texts, h.queries.found)),
 });
 
+/** What the form says of each invoice. */
+const Reminded = Schema.Struct(Struct.pick(StaffInvoiceEntry.fields, ["balance", "customer", "id", "number"]));
+
 const read = Schema.decodeOption(Reminder);
 
 const Refused = { refused: Refusals(Schema.String) };
@@ -63,7 +66,7 @@ const Message = UiSchema.TaggedEnum({ Sent: Refused });
 
 export const Reminders = Html.component({
   name: "Reminders",
-  props: Schema.Struct({ chosen: Schema.NonEmptyArray(StaffInvoiceEntry), back: Schema.String }),
+  props: Schema.Struct({ chosen: Schema.NonEmptyArray(Reminded), back: Schema.String }),
   model: Schema.Null,
   message: Message,
   events: Message,

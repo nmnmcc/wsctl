@@ -71,10 +71,11 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { verifyPlace } from "./Places.ts";
-import { ofCustomer, ofService, serviceName } from "./Reference.ts";
+import { invoiceName, ofCustomer, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
 import { wordingFor } from "./Wording.ts";
 import { newestYear, yearOf } from "./Years.ts";
@@ -482,6 +483,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
       purchaseOrder,
       announce: notify,
     });
+  const atOnce = yield* TimeToPay.forOrder(change?.gateway ?? null);
   const notes = messages.invoice.quote(quote.number, quote.subject);
   // It comes before the invoices, of which it speaks.
   if (notify) yield* mailCustomer(customer.id, { _tag: "QuoteAccepted", quoteId: quote.id });
@@ -490,7 +492,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     Array.map(part, (line) => ({ ...line, description: name(format.rate(share), line.description) }));
   const raiseBoth = Effect.fnUntraced(function* (terms: Deposit) {
     const { now, rest } = divided(lines, terms);
-    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), today);
+    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), atOnce);
     const later = yield* raise(
       named(rest, messages.invoice.rest, Rate.Rate.make(Rate.whole - terms.share)),
       CalendarDate.addDays(today, terms.restAfter),
@@ -511,7 +513,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     yield* writer.delete(quoteOrders).where(eq(quoteOrders.quoteId, quote.id));
     return invoice;
   });
-  const raiseOne = Effect.map(order === undefined ? raise(lines, today) : place(order), (invoice) => ({
+  const raiseOne = Effect.map(order === undefined ? raise(lines, atOnce) : place(order), (invoice) => ({
     due: invoice,
     invoiceId: invoice.id,
     depositInvoiceId: null,
@@ -776,7 +778,7 @@ const inState = (state: OwnQuoteState | undefined): Pick<Wanted, "isExpired" | "
       ? { stages: ["delivered"], isExpired: state === "expired" }
       : { stages: [state] };
 
-type Raised = Pick<Ledger.Invoice, "id" | "number" | "status">;
+type Raised = Parameters<typeof invoiceName>[0];
 
 /** What a quote has become. One invoice may have taken the place of both. */
 const invoicesOf = (raised: { readonly depositInvoice: Raised | null; readonly invoice: Raised | null }) =>
@@ -784,7 +786,7 @@ const invoicesOf = (raised: { readonly depositInvoice: Raised | null; readonly i
     [raised.depositInvoice, raised.invoice],
     Array.filter(Predicate.isNotNull),
     Array.dedupeWith((one, other) => one.id === other.id),
-    Array.map(Struct.pick(["id", "number", "status"])),
+    Array.map(invoiceName),
   );
 
 /** The quotes that the account has received, the newest first. */

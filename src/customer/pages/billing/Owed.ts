@@ -3,13 +3,13 @@ import { Array } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Day, Status } from "#components/Show";
-import { HoldBadge, InvoiceBadge } from "#components/Status";
+import { Day } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import * as CalendarDate from "#domain/CalendarDate";
 import { isPaying } from "#domain/Hold";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
+import { isLate } from "#domain/Reference";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { purchasesName } from "#localization/Purchases";
 
@@ -24,26 +24,8 @@ export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed
   endpoint: "owed",
 }) {}
 
-export const isLate = (
-  { today }: Pick<Wording, "today">,
-  { dueOn, status }: Pick<OwnInvoiceEntry, "dueOn" | "status">,
-): boolean => status === "unpaid" && CalendarDate.isBefore(dueOn, today);
-
 /** Nobody pays again while a payment is under way. */
 export const isPayable = ({ hold, status }: OwnInvoiceEntry): boolean => status === "unpaid" && !isPaying(hold);
-
-/** How an invoice stands: what is unpaid is late from the day after it was due. */
-export const StandingOf = <M>(
-  h: Html.H<M>,
-  words: Wording,
-  { billing: { owed: own } }: CustomerTexts,
-  invoice: OwnInvoiceEntry,
-) =>
-  invoice.hold !== null
-    ? HoldBadge(h, words, invoice.hold)
-    : isLate(words, invoice)
-      ? Status(h, "bad", own.late(words.format.count(CalendarDate.daysUntil(invoice.dueOn, words.today))))
-      : InvoiceBadge(h, words, invoice.status);
 
 const PayLink = <M>(
   h: Html.H<M>,
@@ -88,7 +70,7 @@ export const OwedTable = <M>(
       { name: own.number, cell: (invoice) => numberLink(h, invoice) },
       { name: own.contents, cell: ({ about }) => purchasesName(words, about) },
       { name: own.due, cell: ({ dueOn }) => Day(h, words, dueOn) },
-      { name: listed.status, cell: (invoice) => StandingOf(h, words, texts, invoice) },
+      { name: listed.status, cell: (invoice) => InvoiceBadge(h, words, invoice) },
       { name: own.charge, cell: ({ charge }) => charge !== null && Charged(h, words, charge.method, charge.day) },
       {
         name: own.suspension,
@@ -133,4 +115,4 @@ export const OwedBrief = <M>(
 
 /** Whether any of what is owed is late. */
 export const areLate = (words: Pick<Wording, "today">, invoices: ReadonlyArray<OwnInvoiceEntry>): boolean =>
-  Array.some(invoices, (invoice) => isLate(words, invoice));
+  Array.some(invoices, (invoice) => isLate(invoice, words.today));

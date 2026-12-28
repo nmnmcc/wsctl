@@ -270,6 +270,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "Bestellung bereits bearbeitet",
   order_not_cancellable: "Bestellung nicht mehr stornierbar",
   order_brings_nothing_back: "Nichts in dieser Bestellung lässt sich zurückholen",
+  order_has_no_failure: "In dieser Bestellung ist nichts fehlgeschlagen",
   order_is_pending: "Bestellung bereits ausstehend",
   order_label_unfit: "Label gilt für Bestellungen mit einem anderen Status",
   order_not_refunded:

@@ -32,6 +32,7 @@ import * as Registration from "./Registration.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 
 const HeldOrder = Schema.Struct({
   products: Schema.Array(SoldProduct),
@@ -286,7 +287,6 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   bill: Pick<Invoices.Bill, "announce" | "notes" | "purchaseOrder">,
 ) {
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
   yield* Orders.admit;
   yield* refusePasswords(order.products);
   if (Predicate.isNotNull(order.promotion)) yield* Pricing.lockPromotion(order.promotion);
@@ -306,6 +306,6 @@ export const place = Effect.fn("HeldOrders.place")(function* (
     ...Struct.pick(order, ["notes", "referrer", "registrant"]),
     gateway: null,
     isConfirmed: false,
-    bill: { ...bill, due: CalendarDate.addDays(today, settings.firstInvoiceDays) },
+    bill: { ...bill, due: yield* TimeToPay.forOrder(null) },
   });
 });
