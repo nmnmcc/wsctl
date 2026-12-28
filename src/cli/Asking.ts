@@ -5,6 +5,7 @@ import { Flag, Prompt, TerminalCapabilities } from "effect/cli";
 import * as Problem from "#domain/Problem";
 import { common } from "#localization/catalogs/en/common";
 import * as Format from "#localization/Format";
+import { isSame } from "#server/security/Sameness";
 
 import { codes, Ended } from "./Ending.ts";
 
@@ -98,7 +99,7 @@ export const secret = Effect.fn("Asking.secret")(function* <A>(
       Prompt.Password({
         message: `${message}, once more`,
         validate: (text) =>
-          text === Redacted.value(first) ? Effect.succeed(text) : Effect.fail("Not the same as before"),
+          isSame(Redacted.make(text), first) ? Effect.succeed(text) : Effect.fail("Not the same as before"),
       }),
     ),
   );
