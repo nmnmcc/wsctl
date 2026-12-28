@@ -2,8 +2,8 @@
  * What changed after the invoices of an account were issued, as its customer sees it: credit notes and debit notes, and
  * money that went back without one, such as what was paid too much.
  */
-import { and, type AnyColumn, eq, isNull, lt, sql } from "drizzle-orm";
-import { Array, Effect, Order, pipe, Struct } from "effect";
+import { and, type AnyColumn, count, eq, isNull, lt, sql } from "drizzle-orm";
+import { Array, Effect, Number, Order, pipe, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -11,6 +11,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import {
   corrected,
   type Destination,
+  type DestinationKind,
   OwnCorrectionColumn,
   type OwnCorrectionEntry,
   type OwnCorrectionFilter,
@@ -55,6 +56,13 @@ const destinationOf = ({ granted, kind, returned }: Note): Destination | null =>
   return Array.isReadonlyArrayNonEmpty(granted) ? { _tag: "Credit" } : { _tag: "Invoice" };
 };
 
+/** What is true of the notes whose money went there. */
+const goneTo = {
+  Refund: { kind: "credit_note" as const, returned: true },
+  Credit: { kind: "credit_note" as const, granted: true, NOT: { returned: true } },
+  Invoice: { kind: "credit_note" as const, NOT: { OR: [{ returned: true }, { granted: true }] } },
+} satisfies Readonly<Record<DestinationKind, unknown>>;
+
 const yearOf = (day: AnyColumn) => sql<string>`to_char(${day}, 'YYYY')`;
 
 /** What comes after an entry of the list, whichever of the two it is, and is of a year. */
@@ -78,7 +86,7 @@ const newest = Order.mapInput(Order.flip(Order.String), ({ id }: OwnCorrectionEn
 
 /** What is meant, the latest first. IDs grow with time, those of notes and those of money alike. */
 const find = Effect.fnUntraced(function* (filter: OwnCorrectionFilter, limit?: number) {
-  const { kind, search = "" } = filter;
+  const { destination, kind, search = "" } = filter;
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const like = { ilike: containing(search) };
@@ -93,13 +101,14 @@ const find = Effect.fnUntraced(function* (filter: OwnCorrectionFilter, limit?: n
             invoice: { customerId: customer.id },
             RAW: ({ id, issuedOn }) => given(within(id, issuedOn, filter)),
             ...(search === "" ? {} : { OR: [{ number: like }, { invoice: { number: like } }] }),
+            ...(destination === undefined ? {} : { AND: [goneTo[destination]] }),
           },
           with: { ...ofDestination, invoice: ofInvoice },
           orderBy: { id: "desc" },
           ...some,
         });
   const refunds =
-    kind !== undefined && kind !== "refund"
+    (kind !== undefined && kind !== "refund") || (destination !== undefined && destination !== "Refund")
       ? []
       : yield* read.query.transactions.findMany({
           columns: { id: true, gateway: true, method: true, reference: true, paidOn: true, amount: true, reason: true },
@@ -168,13 +177,19 @@ export const summary = Effect.gen(function* () {
       kind: corrections.kind,
       year: issuedIn,
       total: sql`sum(${corrections.total})`.mapWith(corrections.total),
+      documents: count(),
     })
     .from(corrections)
     .innerJoin(invoices, eq(invoices.id, corrections.invoiceId))
     .where(eq(invoices.customerId, customer.id))
     .groupBy(corrections.kind, issuedIn);
   const refunds = yield* read
-    .select({ year: paidIn, total: sql`-sum(${transactions.amount})`.mapWith(transactions.amount) })
+    .select({
+      year: paidIn,
+      total: sql`-sum(${transactions.amount})`.mapWith(transactions.amount),
+      // Those that a note tells of are no documents of their own.
+      documents: sql<number>`count(*) filter (where ${isUntold(transactions)})::int`,
+    })
     .from(transactions)
     .where(
       and(
@@ -185,10 +200,14 @@ export const summary = Effect.gen(function* () {
     )
     .groupBy(paidIn);
   const now = CalendarDate.yearOf(today);
+  const ofNow = Array.filter(
+    [...notes, ...Array.map(refunds, (refund) => ({ kind: "refund", ...refund }) as const)],
+    ({ year }) => year === now,
+  );
   const of = (kind: OwnCorrectionKind) =>
     pipe(
-      [...notes, ...Array.map(refunds, (refund) => ({ kind: "refund", ...refund }) as const)],
-      Array.filter((sum) => sum.year === now && sum.kind === kind),
+      ofNow,
+      Array.filter((sum) => sum.kind === kind),
       Array.map(Struct.get("total")),
       Amount.sumAll,
       accountMoney,
@@ -197,6 +216,7 @@ export const summary = Effect.gen(function* () {
     credited: yield* of("credit_note"),
     added: yield* of("debit_note"),
     refunded: yield* of("refund"),
+    documents: Number.sumAll(Array.map(ofNow, Struct.get("documents"))),
     years: pipe(
       [...notes, ...refunds],
       Array.map(Struct.get("year")),
@@ -279,6 +299,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
       ({ name }) => name !== "",
     ),
     total: change("total"),
+    ...Struct.pick(invoice, ["seller", "buyer"]),
     einvoice: electronic?.format ?? null,
   } satisfies OwnCorrectionView;
 });

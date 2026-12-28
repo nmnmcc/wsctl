@@ -193,6 +193,8 @@ export const billing = {
     credited: (year: string) => `Credit notes ${year}`,
     added: (year: string) => `Debit notes ${year}`,
     refunded: (year: string) => `Refunded ${year}`,
+    documents: (year: string) => `Documents ${year}`,
+    details: "Details",
     /** What became of it. */
     states: { Invoice: "Deducted", Credit: "Credited", Refund: "Refunded" },
     part: "Item",
