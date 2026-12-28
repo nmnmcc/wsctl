@@ -3,7 +3,7 @@ import { Array, Option, Record, Result, Schema, Struct } from "effect";
 
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
-import { Cart } from "#domain/Cart";
+import { KeptCart } from "#domain/Cart";
 import { answersOf, type AskedField, questionOf } from "#domain/CustomFields";
 import type { FrameView } from "#domain/Front";
 import { PayMethodId } from "#domain/Ids";
@@ -50,7 +50,7 @@ export type OrderWay = typeof OrderWay.Type;
 /** What stands beside the fields: the cart as it was priced, for whom, who brought the customer, and what they can pay with. */
 export const Ordering = Schema.Struct({
   ids: Schema.Array(Schema.String),
-  cart: Cart,
+  cart: KeptCart,
   ...Struct.pick(Placement.fields, ["referrer", "registrant"]),
   total: Amount,
   ways: Schema.Array(OrderWay),

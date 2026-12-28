@@ -16,7 +16,7 @@ wsctl looks under those that these services give; for all others, and if you hav
 selector** at the mail account.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
-was sent, and how many of the last seven days did not get away. **Send test email** sends you one on that way, and shows
+was sent, how many left today, and how many of the last seven days did not get away or came back. **Send test email** sends you one on that way, and shows
 what the mail server says if it does not take it.
 
 Switch off **Send emails** there to stop all of them, for example while you move your customers to wsctl. It acts at
@@ -56,6 +56,7 @@ test still arrives.
 | Order confirmation                                                       | An order was placed                                                                                                                                      |
 | New invoice                                                              | An invoice was issued on which something is left to pay                                                                                                  |
 | Payment reminder, Overdue notice                                         | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                                                                                         |
+| Suspension date changed                                                  | You have [changed](operating.md#changing-the-settings) when unpaid services are suspended, and an overdue notice had named another day                   |
 | Payment under way                                                        | [One was begun that takes some days](billing.md#payments-that-take-some-days), such as a bank debit                                                      |
 | Payment received, Automatic payment failed                               | An invoice was paid, with what it was for, or a kept card was declined, with what depends on it and what comes next                                      |
 | No payment method to charge                                              | [An invoice to be charged has nothing kept for its provider](billing.md#the-payment-provider-of-a-service-and-of-an-invoice)                             |
@@ -65,6 +66,7 @@ test still arrives.
 | Payment refunded, Payment converted to credit                            | Money went back, and staff chose to tell the customer                                                                                                    |
 | Payment recorded, Payout recorded                                        | Staff have [entered money](billing.md#paying) that came or was paid out, and chose to tell the customer. What is still open of an invoice stands with it |
 | Service ready, Service suspended, Service resumed, Service ended         | The panel has done it                                                                                                                                    |
+| Unpaid service will be terminated soon                                   | A suspended service is [deleted](billing.md#suspension-and-deletion) in some days if nobody pays. It names the day and what is unpaid                    |
 | Password of a service                                                    | [A service is ready](billing.md#one-service), or staff have changed its password. It has a link that shows it once                                       |
 | Temporary access to a website                                            | A customer [lets somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel). It goes to the address that they entered     |
 | Consent to forwarded emails                                              | A customer [forwards mail to somebody outside the account](integrations.md#mail-to-somebody-else). It goes to them                                       |
@@ -247,21 +249,27 @@ The lines of a text decide how the mail looks. None of this needs a mark of its 
 | `{{code}}`                                                                       | the code in large letters                                                                                                                                    |
 | `{{message}}`, in mails about tickets, quotes and projects                       | the message as its page shows it, with its links, lists and code. A line above it says who has written it                                                    |
 | `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**                                                                                                |
+| `[Progress](https://status.example.com)`, with a name and an address of yours    | a button with that name, which leads there. **Button to another page** in the editor writes it                                                               |
 
 Within a sentence, each of them is a word like any other. Whoever reads mails without HTML gets the text just as it is written
 here, with the address in full.
 
 Lists of mails show the beginning of a mail beside its subject. wsctl makes that of your text as well: of what it says up to the
 button, without the greeting. It is above the mail beside your text. A password or a link that lets somebody in is never in it, as
-it also stands on the screen of a locked telephone.
+it also stands on the screen of a locked phone.
 
 ### Sender, copies and files
 
 Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text, under
 **Sender, copies and files**.
 
+An answer to a ticket comes in the name of whoever wrote it and of your company, such as “Ada, Aoi Hosting”, unless the mail has a
+sender of its own. Below its button stand the five messages before it, which `{{#earlier}}` has. Of a long one there is the beginning.
+Those who only [get copies](support.md#what-customers-do-in-a-ticket) do not learn what was said before, as they cannot open the ticket either.
+
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
-  tickets.
+  tickets. While you enter it, you see whether its domain has SPF, DKIM and DMARC: without them, mails from there easily count as
+  forged and end up as spam.
 - The readers see who is under **Copies to**, but not who is under **Blind copies to**. When a mail goes to a customer and to their contacts,
   each address gets one copy, in the language of the customer.
 - Copies come without passwords and without links with which someone gets into an account.
@@ -269,7 +277,8 @@ Each mail can have its own sender, people who get a copy, and up to ten files th
 
 ### Around every mail
 
-In **Settings → Emails** are the texts that stand above and below every mail to customers, and the **Signature**. That ends every
+In **Settings → Emails** are the texts that stand above and below every mail to customers, and the **Signature**. A mail beside
+them shows how they look as soon as you save. The signature ends every
 mail that wsctl sends to customers, or stands where a text says `{{signature}}`. Each can be in any language. Without a
 signature of yours the mails of wsctl have none, and `{{signature}}` becomes a greeting with the name of your company.
 
@@ -290,14 +299,17 @@ get](#what-is-sent-and-to-whom), a link leads the owner of an account there.
 - Tick some in **Customers → Customers**, and **Write email** goes to those.
 - **Write to customers** in the list of orders is for those who placed the orders that you chose there.
 
-The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
+The text can insert the same words as a template. If the conditions ask for services, such as those on one server, the list of services in
+a mailing has only those, each with its server. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
 
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
 **Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
 is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
-them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
-customer.
+them. **Sender** is the company as usual, you by name with the usual address, or a sender that an email template has. Under
+**Attached files of the account** you choose files that you keep in the account, under **Files** of the customer. **Other
+files** come from your computer: they go along, and are kept there too, where only staff see them. Beside the recipients
+are the latest emails that the customer got.
 
 ### Send a mail again
 
@@ -397,8 +409,8 @@ words of one of your templates, or of a message of wsctl, in the place of the te
 Each customer gets it in their language, if it has a text in that. Whoever has none gets the **Substitute language**, if you choose
 one, and otherwise yours, or whichever there is.
 
-It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
-[mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
+It comes from your usual **Sender**, or from another one that you choose: from you by name with the usual address, or from a sender of
+your [mail templates](#sender-copies-and-files). Your mail server has to accept those, so only who may change the settings can add one.
 
 The conditions say whom it is for. **Customers without them** means those who have no such service or domain. **Save conditions** keeps
 them under a name, and **Saved conditions** puts them into the next campaign or follow-up. Under a name that is there already
@@ -458,6 +470,8 @@ The page of a follow-up says who gets it in the next 60 days, on which day and f
 a service only the next renewal counts. **Skip** leaves out one of these mails, and until its day has passed you can take it
 in again. Below them stand the mails that went out, with what became of each and the ticket in which somebody has answered.
 **Turn off** and **Turn on** need no form. While you fill in the form, the same list shows whom your conditions mean.
+
+A follow-up has a **Sender** and a **Substitute language** as a campaign has.
 
 A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
 have no other, add a condition on active services with **Customers without them**.
@@ -627,7 +641,10 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Held**: its sender [has no part there](#mails-from-others).
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
-- **Rejected**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+- **Rejected**: the mail server has told its sender why, or a mail has.
+
+The files of a mail that was ignored or rejected are not kept, nor are those that you do not accept in tickets. **Attachments not
+kept** names them, so that you can ask for one that you need.
 
 A mail that was ignored or refused can still become a ticket. On its page, choose the customer whom it is from, or take its
 sender for a guest, and then the department and who takes care of it. The department is the one that the mail was sent to.

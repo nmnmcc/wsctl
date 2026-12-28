@@ -9,7 +9,7 @@ import { Field, Segments, SelectField, Several, TextField } from "#components/Co
 import { Loaded } from "#components/Loaded";
 import { currencies as namesOf } from "#components/Profile";
 import { Part } from "#components/Record";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { type Amount, times as multiplied } from "#domain/Amount";
@@ -296,7 +296,7 @@ export const TriedPromotion = Html.component({
         // The days say enough as long as all are paid equally often.
         const isMixed = Array.dedupe(Array.map(renewals, ({ cycle }) => cycle)).length > 1;
         return h.div.class("stack stack-l").children(
-          rule !== null && h.p.class("notice notice-warn").children(messages.rule[rule]),
+          rule !== null && Notice(h, "warn", messages.rule[rule]),
           Array.isReadonlyArrayNonEmpty(paid) &&
             Rows(h, words, {
               rows: paid,

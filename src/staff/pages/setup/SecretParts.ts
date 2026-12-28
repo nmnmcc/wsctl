@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Close } from "#components/Front";
 import { Opening } from "#components/Opening";
 import { Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { Replacement, type SecretView } from "#domain/Secrets";
@@ -55,11 +55,11 @@ export const SecretList = <M, C extends View.Content<M, any>>(
           ? [
               {
                 name: keys.lastUsedAt,
-                cell: ({ lastUsedAt }: SecretView) => (lastUsedAt === null ? keys.never : Moment(h, words, lastUsedAt)),
+                cell: ({ lastUsedAt }: SecretView) => (lastUsedAt === null ? keys.never : Recent(h, words, lastUsedAt)),
               },
             ]
           : []),
-        { name: keys.expiresAt, cell: ({ endsAt }) => (endsAt === null ? keys.endless : Moment(h, words, endsAt)) },
+        { name: keys.expiresAt, cell: ({ endsAt }) => (endsAt === null ? keys.endless : Recent(h, words, endsAt)) },
         {
           name: null,
           isShort: true,
@@ -67,7 +67,7 @@ export const SecretList = <M, C extends View.Content<M, any>>(
             h.div.children(
               secret.endsAt !== null
                 ? ending(secret)
-                : Opening(h, { props: { label: own.replace, href: replacing, look: "text" } }),
+                : Opening(h, { key: secret.id, props: { label: own.replace, href: replacing, look: "text" } }),
             ),
         },
       ],

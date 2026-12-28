@@ -144,6 +144,7 @@ export const Related = Html.component({
                   FeeBadge(h, words, standing),
                   standing === "offered" &&
                     WithdrawButton(h, {
+                      key: id,
                       props: {
                         subject: { id: ticketId, feeId: id },
                         label: ownFee.withdraw,

@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import { Beside, Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import type { Wording } from "#components/Words";
@@ -172,7 +173,7 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
                   none: own.noRegistrar,
                   options: registrars,
                 })
-              : h.p.class("notice").children(own.noRegistrars),
+              : Notice(h, "info", own.noRegistrars),
             registrar !== null &&
               fields.select(
                 {

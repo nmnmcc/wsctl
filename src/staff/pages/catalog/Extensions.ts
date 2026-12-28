@@ -13,7 +13,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Empty, Moment, Status } from "#components/Show";
+import { Empty, Moment, Notice, Status } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -361,7 +361,7 @@ export const Extensions = Html.component({
                     ],
                   ]),
                   Array.isReadonlyArrayNonEmpty(withoutRate) &&
-                    h.p.class("notice notice-warn").children(own.costs.withoutRate(format.list(withoutRate))),
+                    Notice(h, "warn", own.costs.withoutRate(format.list(withoutRate))),
                   Views(h, catalog.state, [
                     ...views,
                     ...(first === undefined

@@ -54,6 +54,10 @@ export const catalog = {
     setupFee: "Setup fee",
     factor: "Factor",
     fill: "Fill missing prices by exchange rate",
+    /** How the prices in a currency come about. */
+    source: "Source",
+    byHand: "Manual",
+    byRate: "Exchange rate",
   },
   groups: {
     add: "New product group",
@@ -539,6 +543,9 @@ export const catalog = {
       save: "Save prices",
       saved: "Prices saved",
       held: "Existing domains keep their price",
+      /** Has the domains that customers have cost the same. */
+      heldToo: "Existing domains too",
+      heldNext: "Next step: schedule the new price and tell customers",
       others: (extension: string) => `Other currencies, ${extension}`,
     },
     category: {

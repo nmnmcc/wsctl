@@ -81,8 +81,8 @@ export const PriceChanges = Html.component({
                           .attr("href", StaffRoute.PriceChange.href({ params: { id: change.id } }))
                           .children(subjectOf(words, texts, change)),
                     },
-                    { name: own.now, cell: (change) => pricesOf(words, change).now },
-                    { name: own.next, cell: (change) => pricesOf(words, change).next },
+                    { name: own.now, cell: (change) => pricesOf(words, texts, change).now },
+                    { name: own.next, cell: (change) => pricesOf(words, texts, change).next },
                     {
                       name: texts.sales.state,
                       isShort: true,

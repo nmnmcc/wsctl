@@ -28,6 +28,7 @@ const tasks: Readonly<Record<Exclude<PursuitStep, "expiry">, ReadonlyArray<Daily
   notice: ["remind"],
   late_fee: ["late_fee"],
   suspension: ["suspend"],
+  deletion_notice: ["announce_deletion"],
   termination: ["terminate"],
   cancellation: ["give_up", "withdraw"],
 };
@@ -182,8 +183,14 @@ layer(World.layer, { buildPerTest: true })("What comes next for an unpaid invoic
       yield* World.liveThrough("2025-02-28");
       assert.strictEqual(yield* status, "suspended");
       yield* logged(customerId, 4, null);
+      // Whoever could not be told of the day hears of it first, and has as long as everybody else.
       yield* World.liveThrough("2025-03-01");
+      assert.strictEqual(yield* World.mailsOf("DeletionAhead"), 1);
+      yield* World.liveThrough("2025-03-07");
+      assert.strictEqual(yield* status, "suspended");
+      yield* World.liveThrough("2025-03-08");
       assert.strictEqual(yield* status, "terminated");
+      assert.strictEqual(yield* World.mailsOf("DeletionAhead"), 1);
     }),
   );
 

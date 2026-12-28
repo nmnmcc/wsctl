@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Figures } from "#components/Record";
+import { Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
@@ -53,7 +54,7 @@ const edges = /^\n+|\n+$/gu;
 
 /** A text in which what is filled in later stands by its name, without the empty lines around it. */
 const Tagged = <M>(h: Html.H<M>, short: Readonly<Record<Variable, string>>, text: string) =>
-  h.span.class("compared").children(
+  h.span.class("tagged").children(
     ...Array.map(String.split(tag)(String.replace(edges, "")(text)), (part, index) => {
       const name = String.slice(2, -2)(part);
       return isVariable(name) && tag.test(part)
@@ -160,7 +161,7 @@ export const Comparing = Html.component({
       }),
       h.div.class("row").children(
         Option.match(taken, {
-          onNone: () => h.p.class("notice notice-bad").children(own.previewWaits),
+          onNone: () => Notice(h, "bad", own.previewWaits),
           onSome: (draft) =>
             Compared.match(template, {
               Message: ({ message }) =>

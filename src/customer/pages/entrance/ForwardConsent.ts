@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { commands, queries } from "../../Client.ts";
@@ -77,13 +77,10 @@ export const ForwardConsent = Html.component({
             page.title(h.h1),
             Loaded(h, words, h.queries.request, (request) => {
               if (agreed !== null) {
-                return h.p
-                  .class("notice notice-good")
-                  .attr("role", "status")
-                  .children(agreed ? own.agreed : own.declined);
+                return Notice(h, "good", agreed ? own.agreed : own.declined).attr("role", "status");
               }
               if (request === null) {
-                return h.p.class("notice notice-bad").children(words.messages.rule.link_expired);
+                return Notice(h, "bad", words.messages.rule.link_expired);
               }
               const { addresses, customer, reader, until } = request;
               return h.div.class("stack").children(

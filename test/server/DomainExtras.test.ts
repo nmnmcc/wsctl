@@ -60,6 +60,18 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
     }),
   );
 
+  test.effect("is offered at what is paid in the end, for a year as well as until the next renewal", () =>
+    Effect.gen(function* () {
+      yield* World.addTax(null, 20_000);
+      yield* World.setRules({ taxes: true });
+      yield* World.charge({ idProtection: yearly });
+      const { domain } = yield* World.holding();
+      yield* World.setDay("2025-12-16");
+      const [offer] = yield* offers(domain);
+      assert.deepStrictEqual([offer?.yearly.amount, offer?.due.amount], [438, 36]);
+    }),
+  );
+
   test.effect("is paid for until the next renewal if it is ordered later, and begins once it is paid", () =>
     Effect.gen(function* () {
       yield* World.charge({ idProtection: yearly });

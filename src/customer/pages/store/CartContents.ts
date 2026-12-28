@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Button, IconButton, LinkButton } from "#components/Button";
 import { Arriving } from "#components/Loaded";
+import { Breaking } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
@@ -100,7 +101,7 @@ export const CartContents = Html.component({
                   cell: ({ address, lang, name, refusal }) =>
                     h.div.children(
                       (refusal === null ? h.span : h.del).attr("lang", lang).children(name),
-                      address !== null && h.div.class("faint small").children(address),
+                      address !== null && h.div.class("faint small").children(Breaking(h, address)),
                       refusal !== null && h.div.class("small").children(refusal),
                     ),
                 },

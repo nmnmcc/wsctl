@@ -51,6 +51,7 @@ const followUp = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUp
   conditions: { moment, customers: anyCustomer },
   draft,
   sender: usualSender,
+  substitute: null,
   kind: "notice",
   ...values,
 });
@@ -124,7 +125,7 @@ const restOf = (id: CampaignId) =>
 const stopped = Effect.map(Post.letters, (letters) =>
   Array.filter(
     Array.map(letters, ({ subject }) => subject),
-    String.startsWith("Mailing stopped"),
+    String.startsWith("Campaign stopped"),
   ),
 );
 
@@ -476,7 +477,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       assert.deepStrictEqual(halt, { _tag: "Failures", failed: 3, of: 12, detail: "Not now." });
       assert.deepStrictEqual([status, progress.waiting], ["paused", 24]);
       yield* World.work;
-      assert.deepStrictEqual(yield* stopped, ["Mailing stopped: Spring"]);
+      assert.deepStrictEqual(yield* stopped, ["Campaign stopped: Spring"]);
 
       yield* operation(Campaigns.resume(id, { ...goingOn, portion: 12, failureLimit: 25 }));
       assert.isNull((yield* inquiry(Campaigns.find(id))).halt);
@@ -503,8 +504,8 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       assert.deepStrictEqual(yield* restOf(planned), ["draft", true, halt, 0]);
       yield* World.work;
       assert.deepStrictEqual(Array.sort(yield* stopped, Order.String), [
-        "Mailing stopped: Spring",
-        "Mailing stopped: Summer",
+        "Campaign stopped: Spring",
+        "Campaign stopped: Summer",
       ]);
 
       yield* sql`alter table campaign_recipients drop constraint broken`;
@@ -643,6 +644,22 @@ layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => 
         ["fr", "Nouvelles"],
         ["de", "Neues"],
       ]);
+    }),
+  );
+
+  test.effect("lists only the services for which its readers get it", () =>
+    Effect.gen(function* () {
+      const grace = yield* World.addCustomer("Grace");
+      const web = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Web" } } });
+      const mail = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Mail" } } });
+      yield* World.running(grace.id, web);
+      yield* World.running(grace.id, mail);
+      yield* Post.clear;
+      const work = { en: { subject: "Work", body: "{{#services}}\n- {{product}}\n{{/services}}" } };
+      yield* begin(yield* operation(Campaigns.add(campaign({ draft: work, conditions: having({ products: [web] }) }))));
+      const { text } = yield* Post.letterTo(grace.email);
+      assert.include(text, "- Web");
+      assert.notInclude(text, "- Mail");
     }),
   );
 

@@ -235,7 +235,6 @@ export const TaskLists = Html.component({
                 open: edit === "new" ? edit : list?.id,
                 isOffered: edit === undefined,
                 back: { label: texts.titles.TaskLists, href: all },
-                none: own.empty,
                 list: () =>
                   Lines(
                     h,

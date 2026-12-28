@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Record, Redacted, Result, Schema, String } from "effect";
+import { Array, Effect, Record, Redacted, Result, Schema, String } from "effect";
 
 import {
   answersOf,
@@ -8,7 +8,8 @@ import {
   FieldKey,
   givenTo,
   keyOf,
-  type Question,
+  Question,
+  questionOf,
   type Shape,
 } from "#domain/CustomFields";
 import * as Problem from "#domain/Problem";
@@ -172,6 +173,18 @@ describe("Custom fields", () => {
     });
     assert.deepStrictEqual(answersTo(), { tax_office: "", newsletter: false });
   });
+
+  it.effect("are kept with the form that asks them, but not a password that was typed", () =>
+    Effect.gen(function* () {
+      const office = questionOf(asked("tax_office", { _tag: "Line", most: 40, pattern: null }), "Berlin");
+      const panel = questionOf(asked("old_panel", { _tag: "Password", pattern: null }));
+      const typed = panel._tag === "Secret" ? { ...panel, value: Redacted.make("hunter2") } : panel;
+      const Kept = Schema.fromJsonString(Schema.toCodecJson(Schema.toType(Schema.Array(Question))));
+      const kept = yield* Schema.encodeEffect(Kept)([office, typed]);
+      assert.notInclude(kept, "hunter2");
+      assert.deepStrictEqual(yield* Schema.decodeEffect(Kept)(kept), [office, panel]);
+    }),
+  );
 
   it("are called by what their name leaves of Latin letters", () => {
     const names = ["Zweck der Website", "Où est-ce ?", "2. Kontakt!", "用途", String.repeat(9)("Straße ")];

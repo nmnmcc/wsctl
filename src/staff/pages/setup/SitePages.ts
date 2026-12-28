@@ -15,6 +15,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { everyPart, PagePart } from "#domain/Front";
 import type { SettingsForm } from "#domain/Settings";
 import type { Translated } from "#domain/Translated";
+import { clocksOf, orUtc } from "#domain/Zones";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -62,7 +63,7 @@ export const SitePages = Html.component({
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const contents = Option.getOrNull(AsyncResult.value(h.queries.contents));
 
-      const today = CalendarDate.ofInstant(DateTime.setZone(words.openedAt, visit.site.timeZone));
+      const today = CalendarDate.ofInstant(DateTime.setZone(words.openedAt, orUtc(clocksOf(visit.site.timeZone))));
 
       /** What the list says of each part. */
       const aboutIn = (rules: SettingsForm) => {

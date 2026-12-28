@@ -14,7 +14,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { currencies } from "#components/Profile";
 import { Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
@@ -170,7 +170,7 @@ export const Website = Html.component({
                               : Status(h, "good", own.installed),
                       },
                       { name: own.hits, isNumber: true, cell: ({ hits }) => words.format.number(hits) },
-                      { name: own.lastAt, cell: ({ lastAt }) => (lastAt === null ? "–" : Moment(h, words, lastAt)) },
+                      { name: own.lastAt, cell: ({ lastAt }) => (lastAt === null ? "–" : Recent(h, words, lastAt)) },
                     ],
                   }),
                 ),

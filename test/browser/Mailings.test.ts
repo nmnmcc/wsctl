@@ -1,6 +1,6 @@
 /** How staff send a mail to many, and what holds one back that is not as they mean it. */
 import { assert, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, String } from "effect";
 
 import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
@@ -51,6 +51,37 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => page.getByRole("button", { name: "Back to draft" }).click());
       yield* asked(() => send.waitFor());
       yield* asked(() => page.getByLabel("Internal name").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("is no way to write to one customer, who hears from a colleague by name and gets a file along", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers?search=lena@example.com"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: /^Lena/u }).first().click());
+      yield* asked(() => page.waitForURL(/\/admin\/customers\/[^/?]+$/u));
+      const id = String.split(new URL(page.url()).pathname, "/").at(-1) ?? "";
+      yield* asked(() => page.goto(at(`/admin/mailing/write?customer=${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("heading", { name: "Latest emails" }).waitFor());
+      yield* asked(() => main.getByLabel("Sender").selectOption({ label: "Ada, Aoi Hosting" }));
+      yield* asked(() => main.getByLabel("Subject", { exact: true }).fill("Your plan"));
+      yield* asked(() => main.getByLabel("Text", { exact: true }).fill("Here it is."));
+      yield* asked(() =>
+        main
+          .locator("input[type=file]")
+          .setInputFiles({ name: "plan.txt", mimeType: "text/plain", buffer: Buffer.from("The plan") }),
+      );
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => main.getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => main.getByText("Email sent to 1 customer").waitFor());
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/files`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByText("plan.txt").first().waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

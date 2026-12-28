@@ -517,6 +517,8 @@ export const customers: StaffTexts["customers"] = {
     outsider: "Não vê na conta aquilo de que trata este e-mail",
     owner: "Titular",
     along: "Arquivos da conta anexados",
+    added: "Outros arquivos",
+    latest: "Últimos e-mails",
     keep: "Salvar como modelo",
     kept: "Salvo como modelo",
     files: "Arquivos anexados:",

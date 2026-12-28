@@ -37,6 +37,11 @@ export const IncomingView = Schema.Struct({
   filter: Schema.NullOr(Schema.String),
   /** The mail of wsctl that it answers, if the log still has it for whoever reads this. */
   answers: Schema.NullOr(Schema.Struct({ id: EmailLogId, subject: Schema.String })),
+  /**
+   * The names of the files that came with it and were not kept: all of them if nobody got to read the mail, and otherwise
+   * those that are too large, too many or of a type that is not accepted.
+   */
+  leftOut: Schema.Array(Schema.String),
   /** The accounts in which the address of its sender stands, as long as no ticket has the mail. */
   accounts: Schema.Array(CustomerName),
 });

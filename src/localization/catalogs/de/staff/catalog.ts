@@ -53,6 +53,9 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "Einrichtung",
     factor: "Faktor",
     fill: "Fehlende Preise nach Wechselkurs ergänzen",
+    source: "Herkunft",
+    byHand: "Von Hand",
+    byRate: "Wechselkurs",
   },
   groups: {
     add: "Neue Produktgruppe",
@@ -543,6 +546,8 @@ export const catalog: StaffTexts["catalog"] = {
       save: "Preise speichern",
       saved: "Preise gespeichert",
       held: "Vorhandene Domains behalten ihren Preis",
+      heldToo: "Auch vorhandene Domains",
+      heldNext: "Nächster Schritt: neuen Preis planen und Kunden informieren",
       others: (extension: string) => `Andere Währungen, ${extension}`,
     },
     category: {

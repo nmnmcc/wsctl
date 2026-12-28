@@ -320,7 +320,6 @@ export const common: Common = {
     nextInvoice: "次回の請求書",
     progress: (done: Count, tasks: Count): string => `${tasks.text} 件中 ${done.text} 件のタスクが完了`,
     noTasks: "タスクはありません",
-    worked: (hours: string, minutes: string): string => `${hours} 時間 ${minutes} 分`,
     dueOn: "期日",
     done: "完了",
     task: "タスク",
@@ -343,7 +342,7 @@ export const common: Common = {
     nobody: (name) => `「${name}」という名前のスタッフはいません`,
     quoteFrom: "メッセージを引用",
     insert: "挿入",
-    kept: "下書きをこのブラウザーに保存",
+    kept: "下書きはこのブラウザーに保存されます",
   },
   change: {
     /** What a service becomes with a renewal, if that is planned. */

@@ -17,7 +17,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Empty, Moment, Status } from "#components/Show";
+import { Empty, Moment, Notice, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { AdminId, LetInId } from "#domain/Ids";
@@ -220,10 +220,7 @@ export const LettingIn = Html.component({
                   state: Array.isReadonlyArrayNonEmpty(known.waiting) && Status(h, "warn", recover.waits),
                 }),
                 isLetIn !== null &&
-                  h.p
-                    .class("notice", isLetIn ? "notice-good" : "notice-warn")
-                    .attr("role", "status")
-                    .children(isLetIn ? own.done : recover.refused),
+                  Notice(h, isLetIn ? "good" : "warn", isLetIn ? own.done : recover.refused).attr("role", "status"),
                 pipe(
                   Option.all({ admin: found, one: Array.head(known.waiting) }),
                   Option.match({

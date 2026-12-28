@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
-import { Day } from "#components/Show";
+import { Day, Notice } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { type Wording, Words } from "#components/Words";
 import { SwitchableTask, TaskCondition } from "#domain/DailyRules";
@@ -24,7 +24,7 @@ export class GetDailyPlan extends UiHttpApi.QueryService<GetDailyPlan>()("staff/
   group: "logs",
   endpoint: "dailyTasks",
 }) {}
-class GetDailyDays extends UiHttpApi.QueryService<GetDailyDays>()("staff/GetDailyDays", {
+export class GetDailyDays extends UiHttpApi.QueryService<GetDailyDays>()("staff/GetDailyDays", {
   ...queries,
   group: "logs",
   endpoint: "dailyDays",
@@ -93,10 +93,7 @@ export const DailyLate = Html.component({
     update: ($) => $.model,
     view: (h) =>
       Loaded(h, h.reads.words, h.queries.counts, ({ daily }) =>
-        h.div(
-          daily?.isLate === true &&
-            h.p.class("notice notice-bad").attr("role", "alert").children(h.reads.texts.logs.daily.late),
-        ),
+        h.div(daily?.isLate === true && Notice(h, "bad", h.reads.texts.logs.daily.late).attr("role", "alert")),
       ),
   })
   .pipe(Component.provide(GetCounts.layer));

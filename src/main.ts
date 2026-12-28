@@ -129,7 +129,7 @@ const install = Command.make(
     zone: Asking.flag("time-zone", "Time zone that decides when a day begins, such as Asia/Tokyo"),
     code: Asking.flag("currency", "Currency of the company, as a code of ISO 4217 such as BRL"),
     person: Asking.flag("name", "Name of the first administrator"),
-    address: Asking.flag("email", "E-mail address to sign in with"),
+    address: Asking.flag("email", "Email address to sign in with"),
   },
   ({ address, code, company, language: spoken, person, zone }) =>
     Effect.gen(function* () {
@@ -150,7 +150,7 @@ const install = Command.make(
         tidied: (text) => String.toUpperCase(String.trim(text)),
       });
       const name = yield* Asking.answer(person, Line, { name: "name", message: "Your name" });
-      const email = yield* Asking.answer(address, Email, { name: "email", message: "Your e-mail address" });
+      const email = yield* Asking.answer(address, Email, { name: "email", message: "Your email address" });
       const password = yield* Asking.secret(
         yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD")),
         NewPassword,
@@ -180,7 +180,12 @@ const install = Command.make(
 
 const recover = Command.make(
   "recover",
-  { email: Argument.String("email").pipe(Argument.withSchema(Email)) },
+  {
+    email: Argument.String("email").pipe(
+      Argument.withDescription("The email address with which the administrator signs in"),
+      Argument.withSchema(Email),
+    ),
+  },
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
       Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${Redacted.value(link)}`)),
@@ -297,7 +302,7 @@ const installed = Requirements.after(Requirements.withoutPages, atWork);
 
 /** Reading another system and writing a sample need no installation. */
 const importing = Command.make("import").pipe(
-  Command.withDescription("Take over the customers of another system, with all that belongs to them"),
+  Command.withDescription("Import the customers of another system, with all that belongs to them"),
   Command.withSubcommands([
     Command.provide(Importing.whmcs, Layer.provide(Undici.layer, Layer.provide(Reach.layer, NodeDns.layer))),
     Importing.sample,

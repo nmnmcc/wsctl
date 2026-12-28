@@ -70,6 +70,14 @@ const isInSight = (what: Locator) =>
     return box !== null && box.y > 0 && box.y + box.height < wide.height;
   });
 
+/** Notes in the page what moves by itself from now on, by how it begins. */
+const watchMoves = `window.wsctlMoves = [];
+new PerformanceObserver((list) => {
+  for (const { sources, value } of list.getEntries()) {
+    if (value > 0.01) window.wsctlMoves.push(...sources.map(({ node }) => (node?.textContent ?? "").slice(0, 60)));
+  }
+}).observe({ type: "layout-shift" });`;
+
 /** Whether a button is there, and cannot be pressed. */
 const isOff = (button: Locator) => asked(() => button.getAttribute("aria-disabled"));
 
@@ -657,6 +665,35 @@ layer(services, {
       yield* press("n");
       yield* press("b");
       yield* asked(() => page.waitForURL("**/admin/notes**"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see at once that a ticket is closed, though what they have answered still waits to go out", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subject = "The mails are back";
+      yield* writeTicket(office, subject, "cleo@example.com");
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?as=table&search=${encodeURIComponent(subject)}`), { waitUntil: "networkidle" }),
+      );
+      yield* asked(() => page.getByRole("link", { name: subject }).first().click());
+      const main = page.locator("main");
+      yield* asked(() =>
+        main.getByRole("region", { name: "Write" }).getByRole("textbox").first().fill("Good to hear."),
+      );
+      yield* asked(() => main.getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => main.getByRole("button", { name: "Undo" }).waitFor());
+      yield* settled(page);
+      yield* asked(() => main.getByRole("button", { name: "Close ticket" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Reopen" }).waitFor());
+      yield* asked(() => page.waitForLoadState("networkidle"));
+      yield* settled(page);
+      // It stays closed on the page, and the answer can still be taken back.
+      yield* asked(() => main.getByRole("button", { name: "Reopen" }).waitFor({ timeout: 1000 }));
+      yield* asked(() => main.getByRole("button", { name: "Undo" }).waitFor({ timeout: 1000 }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -1899,6 +1936,22 @@ layer(services, {
       yield* asked(() => page.goto(at(`/admin/services/${service.id}?form=suspend`), { waitUntil: "networkidle" }));
       assert.isTrue(yield* isInSight(page.locator("dialog[open]").locator(note)), "the form that suspends");
       assert.deepStrictEqual(yield* obstacles(page), []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see nothing move that they may read already once what sticks to a customer is there", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() =>
+        page.route("**/sticky-notes", (route) => page.waitForTimeout(150).then(() => route.fallback())),
+      );
+      yield* asked(() => page.goto(at("/admin/orders?search=lena"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.evaluate(watchMoves));
+      yield* asked(() => page.locator(".records tbody th a").first().click());
+      yield* asked(() => page.getByText("Wants a call before anything on toechter.de changes.").waitFor());
+      yield* settled(page);
+      assert.deepStrictEqual(yield* asked(() => page.evaluate("window.wsctlMoves")), []);
     }).pipe(Effect.scoped),
   );
 

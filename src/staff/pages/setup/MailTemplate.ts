@@ -10,7 +10,7 @@ import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Status } from "#components/Show";
+import { Notice, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
@@ -166,13 +166,12 @@ export const MailTemplate = Html.component({
                         open: (chosen) => ({ href: at({ language: chosen }) }),
                       },
                       isReplaced &&
-                        h.p
-                          .key("compare")
-                          .class("notice", Array.contains(behind, language) && "notice-warn")
-                          .children(
-                            h.span(Array.contains(behind, language) ? own.behindNote : own.isOwn),
-                            h.a.attr("href", at({ form: "compare" })).children(own.compare),
-                          ),
+                        Notice(
+                          h,
+                          Array.contains(behind, language) ? "warn" : "info",
+                          h.span(Array.contains(behind, language) ? own.behindNote : own.isOwn),
+                          h.a.attr("href", at({ form: "compare" })).children(own.compare),
+                        ).key("compare"),
                       DraftForm(h, {
                         key: `${language} ${resets}`,
                         props: { subject: { message, language }, initial: drafts[language] },

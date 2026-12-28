@@ -44,6 +44,7 @@ export const document: Messages["document"] = {
   signedAt: "地點，日期",
   signature: "簽名",
   description: "項目",
+  period: "期間",
   quantity: "數量",
   unitPrice: "單價",
   // “折扣 10%” could be read as a tenth of the price.
@@ -53,7 +54,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name}（${rate}，應稅金額 ${base}）`,
   gross: "合計（含稅）",
   taxIncluded: (name, rate, base) => `其中${name}（${rate}，應稅金額 ${base}）`,
-  times: (count, what) => `${what} × ${count}`,
+  times: (count, what) => `${what} ×\u00a0${count}`,
+  others: (count) => `另外 ${count.text} 項`,
   valueAddedTax: "增值稅",
   anyTax: "稅",
   past: "本帳單為我們原有系統所開帳單的副本。",

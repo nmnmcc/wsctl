@@ -291,6 +291,8 @@ export const report: Messages["report"] = {
     difference: "Difference per month",
     awaited: "Waiting for",
     remindedOn: "Last reminder",
+    nextOn: "Scheduled for",
+    nextStep: "Scheduled",
     overdue: "Overdue",
     marginShare: "Share of income",
     breakEven: "Services to break even",

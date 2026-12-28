@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
+import { Moment, Notice, Pager, Recent } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -122,7 +122,7 @@ export const ExtensionCosts = Html.component({
                   ),
                 }),
                 Array.isReadonlyArrayEmpty(registrars)
-                  ? h.p.class("notice").children(ask.none)
+                  ? Notice(h, "info", ask.none)
                   : Figures(
                       h,
                       Array.map(
@@ -135,7 +135,7 @@ export const ExtensionCosts = Html.component({
                       ),
                     ),
                 Array.isReadonlyArrayNonEmpty(withoutRate) &&
-                  h.p.class("notice notice-warn").children(ask.withoutRate(format.list(withoutRate))),
+                  Notice(h, "warn", ask.withoutRate(format.list(withoutRate))),
                 Filter(
                   h,
                   FilterText({ label: own.extension, name: "search", value: search.search }),
@@ -196,7 +196,7 @@ export const ExtensionCosts = Html.component({
                       row.div.class("small faint").children(kind === "redemption" ? ask.redemption : own[kind]),
                     ],
                     columns: [
-                      { name: ask.on, cell: (row, { changedAt }) => Moment(row, words, changedAt) },
+                      { name: ask.on, cell: (row, { changedAt }) => Recent(row, words, changedAt) },
                       { name: titles.Domains, isNumber: true, cell: (_, { domains }) => format.number(domains) },
                       { name: ask.before, isNumber: true, cell: (_, { before }) => money(before) },
                       { name: ask.after, isNumber: true, cell: (_, { after }) => money(after) },

@@ -10,7 +10,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Breaking, Facts, Moment } from "#components/Show";
+import { Breaking, Facts, Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
@@ -246,7 +246,9 @@ export const Server = Html.component({
                           own.nameservers,
                           Array.isReadonlyArrayEmpty(nameservers)
                             ? null
-                            : h.div.children(...Array.map(nameservers, (host) => h.div.key(host).children(host))),
+                            : h.div.children(
+                                ...Array.map(nameservers, (host) => h.div.key(host).children(Breaking(h, host))),
+                              ),
                         ],
                       ]),
                     ),
@@ -278,7 +280,7 @@ export const Server = Html.component({
                           isShort: true,
                           cell: ({ kind }) => messages.vocabulary.issueKind[kind],
                         },
-                        { name: own.begin, cell: ({ startsAt }) => Moment(h, words, startsAt) },
+                        { name: own.begin, cell: ({ startsAt }) => Recent(h, words, startsAt) },
                         {
                           name: own.lasted,
                           isNumber: true,

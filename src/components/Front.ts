@@ -17,7 +17,8 @@ export class Close extends Command.Service<Close>()("Close", { args: { name: Sch
     Effect.map(Router.Router, (router) => ({ name }) => {
       const { pathname, searchParams } = new URL(router.location().url, "https://here.invalid");
       searchParams.delete(name);
-      return Effect.asVoid(router.navigate(searchParams.size === 0 ? pathname : `${pathname}?${searchParams}`));
+      const page = searchParams.size === 0 ? pathname : `${pathname}?${searchParams}`;
+      return Effect.asVoid(router.navigate(page, { scroll: false }));
     }),
   );
 }
@@ -46,8 +47,10 @@ const Window = Html.component({
       Dialog(
         h,
         h.reads.words,
-        { title: h.props.title ?? "", isOpen: h.props.title !== null, onClosed: Message.Closed() },
+        { title: h.props.title ?? "", name: h.props.name, isOpen: h.props.title !== null, onClosed: Message.Closed() },
         h.slots.form,
+        // An address leads here also for those who may not do it, and the form is not there for them.
+        h.p.class("front-none").children(h.reads.words.messages.common.forbiddenPage),
         // A page can have several, and only the one that is open is asked about.
         h.props.title !== null && Question(h, { props: { of: "front" } }),
       ),
@@ -74,7 +77,8 @@ export const Front = <M, C extends View.Children<M>[number]>(
     slots: {
       form: Unsaved(h, {
         props: { isInFront: true, title: props.title },
-        view: () => h.div.class("front-body").children(form),
+        // As long as it is not open nothing of it is there, so that it asks the server for nothing.
+        view: () => h.div.class("front-body").children(props.title !== null && form),
       }),
     },
   });

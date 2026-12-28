@@ -8,6 +8,7 @@ import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, Stri
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/CalendarDate";
+import type { ServiceConditions } from "#domain/Conditions";
 import type { DailyCount } from "#domain/DailyWork";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
@@ -82,6 +83,7 @@ import * as Ahead from "../Ahead.ts";
 import type { StoredFile } from "../Attachments.ts";
 import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
+import { servicesMeant } from "../Conditions.ts";
 import { policyOf } from "../Corrections.ts";
 import * as CustomFields from "../CustomFields.ts";
 import * as DailyHistory from "../DailyHistory.ts";
@@ -118,7 +120,7 @@ import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
 import type { Enclosure } from "./Enclosures.ts";
-import { type Fact, type Facts, type FactsFor, hidden, itemsOf, valuesOf } from "./Facts.ts";
+import { type Fact, type Facts, type FactsFor, hidden, itemsOf, textOf, valuesOf } from "./Facts.ts";
 import { drawn, type Passage, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
@@ -146,6 +148,8 @@ interface About<Told extends Facts> {
   /** What is used for this occasion in place of the template of the message. */
   readonly template?: Template | undefined;
   readonly ticket?: Ticket;
+  /** The colleague who speaks in it, and by whose name it comes. */
+  readonly speaker?: string | undefined;
   /** What the button says, if it leads elsewhere this time than in other mails of its kind. */
   readonly action?: MailAction;
   /** What those read whom wsctl does not know, if not the language of the operator. */
@@ -734,7 +738,10 @@ const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for sta
 });
 
 /** Who has written a message in a ticket. */
-const authorOf = Effect.fnUntraced(function* ({ reply, ticket }: Effect.Success<ReturnType<typeof findReply>>) {
+const authorOf = Effect.fnUntraced(function* ({
+  reply,
+  ticket,
+}: Pick<Effect.Success<ReturnType<typeof findReply>>, "reply" | "ticket">) {
   const { settings } = yield* Office;
   if (reply.author === "staff") return reply.admin?.name ?? settings.companyName;
   return reply.sender ?? reply.contact?.name ?? reply.contact?.email ?? ticket.customer?.name ?? ticket.guestName ?? "";
@@ -817,23 +824,65 @@ const aboutClosed = Effect.fnUntraced(function* (id: TicketId) {
 });
 
 /** A ticket for whoever opened it, and for those who get copies. */
+/** So many messages stand below an answer, and so much of each. */
+const mostEarlier = 5;
+const longestEarlier = 2000;
+
+/** What both sides have written before an answer, the latest first. Of what is long, the page has the rest. */
+const earlierThan = Effect.fnUntraced(function* ({
+  reply,
+  ticket,
+}: Pick<Effect.Success<ReturnType<typeof findReply>>, "reply" | "ticket">) {
+  const { read } = yield* Database;
+  const found = yield* read.query.ticketReplies.findMany({
+    where: { ticketId: ticket.id, id: { lt: reply.id }, ...shared },
+    orderBy: { id: "desc" },
+    limit: mostEarlier,
+    with: { admin: true, contact: true },
+  });
+  return yield* Effect.forEach(found, (each) =>
+    Effect.gen(function* () {
+      const passage = yield* passageOf(each);
+      const text = textOf(passage);
+      return {
+        actor: yield* authorOf({ reply: each, ticket }),
+        writtenAt: each.createdAt,
+        message:
+          text.length > longestEarlier
+            ? `${String.trimEnd(String.replace(/\p{Cs}$/u, "")(String.takeLeft(text, longestEarlier)))}…`
+            : passage,
+      };
+    }),
+  );
+});
+
 const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
   const found = yield* findReply(replyId, "for the requester");
   const { reply, ticket, subject } = found;
   const message = yield* passageOf(reply);
   const actor = yield* authorOf(found);
+  const earlier = yield* earlierThan(found);
   const linkFor = yield* linksTo(ticket);
   return {
     ticket: subject,
     language: ticket.language,
-    facts: ({ format }: Wording, reader: Reader) => ({
-      ticket: ticket.number,
-      subject: ticket.subject,
-      actor,
-      at: format.instantWithZone(reply.createdAt),
-      message,
-      link: linkFor(reader),
-    }),
+    speaker: reply.author === "staff" ? reply.admin?.name : undefined,
+    facts: ({ format }: Wording, reader: Reader) => {
+      const link = linkFor(reader);
+      return {
+        ticket: ticket.number,
+        subject: ticket.subject,
+        actor,
+        at: format.instantWithZone(reply.createdAt),
+        message,
+        link,
+        // Whoever only gets copies has no page with what was said before, and does not learn it here.
+        earlier:
+          link === ""
+            ? []
+            : Array.map(earlier, ({ writtenAt, ...each }) => ({ ...each, at: format.instantWithZone(writtenAt) })),
+      };
+    },
   };
 });
 
@@ -876,7 +925,11 @@ const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
 });
 
 /** What a customer has, and what they have to pay. */
-const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
+const aboutCustomer = Effect.fnUntraced(function* (
+  id: CustomerId,
+  /** What asks which of their services it is about. */
+  conditions: ReadonlyArray<ServiceConditions> = [],
+) {
   const { read } = yield* Database;
   const { money: currency } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { money: true } }));
   const having = { customerId: id } as const;
@@ -887,13 +940,17 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
     }),
     (invoice) => Effect.map(Site.invoicePage(invoice.id), ({ href }) => ({ ...invoice, link: href })),
   );
+  const running = yield* read.query.services.findMany({
+    // Add-ons belong to the service that they are for.
+    where: { ...having, parentId: { isNull: true }, status: { in: [...LiveServiceStatus.literals] } },
+    orderBy: { id: "asc" },
+    with: { product: { columns: { name: true } }, server: { columns: { name: true } } },
+  });
+  const meant = Array.isReadonlyArrayEmpty(conditions) ? [] : yield* servicesMeant(id, conditions);
+  const fitting = Array.filter(running, (service) => Array.contains(meant, service.id));
   const services = yield* Effect.forEach(
-    yield* read.query.services.findMany({
-      // Add-ons belong to the service that they are for.
-      where: { ...having, parentId: { isNull: true }, status: { in: [...LiveServiceStatus.literals] } },
-      orderBy: { id: "asc" },
-      with: { product: { columns: { name: true } } },
-    }),
+    // What the mail is about may have moved on before it is written.
+    Array.isReadonlyArrayNonEmpty(fitting) ? fitting : running,
     (service) => Effect.map(Site.servicePage(service.id), ({ href }) => ({ ...service, link: href })),
   );
   const domains = yield* Effect.forEach(
@@ -916,9 +973,10 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
           dueOn: format.day(invoice.dueOn),
           link: invoice.link,
         })),
-        services: Array.map(services, ({ domain, link: page, ...service }) => ({
+        services: Array.map(services, ({ domain, link: page, server, ...service }) => ({
           product: calledIn(wording, service),
           domain: domain === null ? "" : format.host(domain),
+          server: server?.name ?? "",
           link: page,
         })),
         domains: Array.map(domains, ({ expiresOn, link: page, name }) => ({
@@ -1226,6 +1284,23 @@ const abouts = {
         notice: wording.format.number(notice),
         holdings: holdings(wording),
         suspendOn: suspendOn === null ? "" : wording.format.day(suspendOn),
+      }),
+    };
+  }),
+  SuspensionMoved: Effect.fnUntraced(function* ({ invoiceId, was }) {
+    const { facts, invoice } = yield* aboutInvoice("unpaid")({ invoiceId });
+    const suspendOn = yield* Ahead.suspensionOf(invoice);
+    // The rules may be as before again when the mail is written.
+    if (suspendOn === null || suspendOn === was) return yield* new NotFound();
+    const holdings = yield* holdingsOn(invoice.items);
+    const transfer = yield* transferOf(invoiceId, invoice.customerId);
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        ...transfer(wording),
+        holdings: holdings(wording),
+        day: was === null ? "" : wording.format.day(was),
+        suspendOn: wording.format.day(suspendOn),
       }),
     };
   }),
@@ -1578,6 +1653,30 @@ const abouts = {
         endsOn: wording.format.day(endsOn),
         until: until(wording),
         change,
+      }),
+    };
+  }),
+  DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
+    const { factsOf, service } = yield* aboutService("suspended")(serviceId);
+    const until = yield* Ahead.deletionOf(service);
+    const { read } = yield* Database;
+    const lines = yield* Services.unpaidLines(serviceId);
+    const invoices = yield* read.query.invoices.findMany({
+      where: { id: { in: Array.map(lines, Struct.get("invoiceId")) } },
+      orderBy: { dueOn: "asc", id: "asc" },
+      with: withMoney,
+    });
+    const [first] = invoices;
+    // It may have been paid or put off before the mail is written.
+    if (until === null || first === undefined) return yield* new NotFound();
+    const { href: link } = yield* Payables.pageOf({ id: first.id });
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        until: wording.format.day(until),
+        invoice: wording.format.list(Array.map(invoices, nameOf)),
+        balance: wording.format.money(money(Payables.balanceOf(invoices), first.customer.money)),
+        link,
       }),
     };
   }),
@@ -2457,6 +2556,7 @@ const written = Effect.fnUntraced(function* ({
   about,
   draft,
   files = [],
+  meant,
   sender,
   substitute,
   templateId,
@@ -2470,7 +2570,9 @@ const written = Effect.fnUntraced(function* ({
   const along = Array.isReadonlyArrayEmpty(files)
     ? []
     : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
-  const { facts } = yield* Matter.match(about, aboutMatter);
+  const { facts } = yield* about._tag === "Customer"
+    ? aboutCustomer(about.id, meant)
+    : Matter.match(about, aboutMatter);
   return {
     facts,
     template: {

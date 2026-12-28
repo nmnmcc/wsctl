@@ -68,17 +68,19 @@ export const aboutOf = ({ texts, words }: Reads, { record, what }: QueueEntry): 
         ? neededNames(texts, words, what.needs)
         : Waiting.guards.TaxReturn(what)
           ? words.format.span(what.span)
-          : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
+          : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null && record._tag !== "Customer"
             ? shown(words)(record).name
             : "";
 
-/** Whose it is. */
+/** Whose it is. What is about a customer as a whole is theirs, too. */
 export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string | null =>
   Waiting.guards.Invoices(what)
     ? texts.overview.queue.customers(words.format.count(what.customers))
     : record === null
       ? null
-      : holderOf(record);
+      : record._tag === "Customer"
+        ? record.customer.name
+        : holderOf(record);
 
 /** How it stands, as far as that says more than that it waits. */
 export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what }: QueueEntry) => {

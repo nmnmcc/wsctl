@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
-import { isRemindable, PaymentAwaited, usualWait } from "#domain/Hold";
+import { isRemindable, PaymentAwaited } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { Deferral, StaffInvoiceEntry, usualDays, Withdrawal } from "#domain/Invoices";
 import { Refusals } from "#domain/Several";
@@ -193,7 +193,11 @@ export const InvoicesActions = Html.component({
           }),
         await: () =>
           AwaitForm(h, {
-            props: { subject, initial: { _tag: "Payment", until: addDays(today, usualWait) }, success: null },
+            props: {
+              subject,
+              initial: { _tag: "Payment", until: addDays(today, visit.paymentWaitDays) },
+              success: null,
+            },
             onEmit,
             view: (within) => {
               const fields = Fields.of(h, words, within);

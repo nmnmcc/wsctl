@@ -331,6 +331,10 @@ export const reports: StaffTexts["reports"] = {
     refunded: { label: "Reembolsado", beside: (value: string) => `Antes: ${value}` },
     fees: { label: "Tarifas", beside: (value: string) => `Antes: ${value}` },
     net: { label: "Líquido", beside: (value: string) => `Antes: ${value}` },
+    unpaid: { label: "Em aberto", beside: (value: string) => `Faturas: ${value}` },
+    overdue: { label: "Vencido", beside: (value: string) => `Faturas: ${value}` },
+    overdue_customers: { label: "Clientes em atraso", beside: (value: string) => `Com faturas em aberto: ${value}` },
+    longest_overdue: { label: "Maior atraso", beside: (value: string) => `Fatura ${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

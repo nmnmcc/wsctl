@@ -10,6 +10,7 @@ import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
 import { Related } from "./Matter.ts";
 import { Money } from "./Money.ts";
+import { PursuitStep } from "./Pursuit.ts";
 import * as Rate from "./Rate.ts";
 import { Span, type SpanName } from "./Spans.ts";
 import { Suspension } from "./Suspension.ts";
@@ -105,6 +106,7 @@ export const Cell = Schema.TaggedUnion({
   Leading: { value: Leading },
   Certificate: { value: CertificateState },
   Suspension: { value: Suspension },
+  PursuitStep: { value: PursuitStep },
   CreditReason: { value: CreditReason },
   /** Nothing is known, or there is no such thing. */
   Nothing: {},
@@ -269,6 +271,9 @@ export const reports = {
     remindedOn: "Day",
     currency: "Text",
     outstanding: "Money",
+    /** What the daily work does next about it, and on which day, if nobody pays. */
+    nextOn: "Day",
+    nextStep: "PursuitStep",
   }),
   /** What was overdue at the end of each month, as the daily work found it then. */
   overdue_months: about("twelve_months", { month: "Month", currency: "Text", overdue: "Money" }),
@@ -645,6 +650,13 @@ export const HeadlineName = Schema.Literals([
   "refunded",
   "fees",
   "net",
+  /** What is unpaid and how much of it is overdue, beside how many invoices that is. */
+  "unpaid",
+  "overdue",
+  /** How many customers are late, beside how many have something unpaid at all. */
+  "overdue_customers",
+  /** By how many days somebody is late at most, beside the invoice. */
+  "longest_overdue",
 ]);
 export type HeadlineName = typeof HeadlineName.Type;
 

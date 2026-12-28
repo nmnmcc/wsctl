@@ -46,10 +46,13 @@ const orderLooks = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) 
   );
 });
 
+/** Those that run by themselves. An add-on has the name of its service, and nothing of its own to which that could lead. */
+const byItself = { status: { in: [...RunningServiceStatus.literals] }, parentId: { isNull: true as const } };
+
 /** The running hosting services that have a name. */
 const hostedServices = Database.use(({ read }) =>
   read.query.services.findMany({
-    where: { status: { in: [...RunningServiceStatus.literals] }, domain: { isNotNull: true } },
+    where: { ...byItself, domain: { isNotNull: true } },
     columns: { id: true, domain: true },
     orderBy: { id: "asc" },
   }),
@@ -80,6 +83,7 @@ const forget = Effect.gen(function* () {
           and(
             eq(services.id, hostedLooks.serviceId),
             inArray(services.status, RunningServiceStatus.literals),
+            isNull(services.parentId),
             isNotNull(services.domain),
           ),
         ),
@@ -203,7 +207,7 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
   const services = yield* inquiry(
     Database.use(({ read }) =>
       read.query.services.findMany({
-        where: { domain: name, status: { in: [...RunningServiceStatus.literals] } },
+        where: { ...byItself, domain: name },
         columns: { id: true, ip: true },
         with: {
           product: { columns: { module: true, moduleSettings: true } },
@@ -278,7 +282,7 @@ export const lookFor = Effect.fn("Hosted.lookFor")(function* (customerId: Custom
   const { domain } = yield* inquiry(
     asked(
       read.query.services.findFirst({
-        where: { id, customerId, status: { in: [...RunningServiceStatus.literals] }, domain: { isNotNull: true } },
+        where: { ...byItself, id, customerId, domain: { isNotNull: true } },
         columns: { domain: true },
       }),
     ),

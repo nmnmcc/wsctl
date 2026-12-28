@@ -11,7 +11,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Cut, Moment, Status } from "#components/Show";
+import { Cut, Recent, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -185,16 +185,16 @@ export const Members = Html.component({
                     {
                       name: rights.twoStep,
                       isShort: true,
-                      cell: ({ isTwoStep }) => (isTwoStep === null ? "–" : isTwoStep ? rights.on : rights.off),
+                      cell: ({ isTwoStep }) => (isTwoStep === null ? null : isTwoStep ? rights.on : rights.off),
                     },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? "–" : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? null : Recent(h, words, lastLoginAt)),
                     },
                     {
                       name: rights.until,
                       isShort: true,
-                      cell: ({ until }) => (until === null ? "–" : words.format.day(until)),
+                      cell: ({ until }) => (until === null ? null : words.format.day(until)),
                     },
                     {
                       name: own.state,

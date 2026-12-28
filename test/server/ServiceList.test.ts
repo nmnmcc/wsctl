@@ -86,6 +86,8 @@ layer(World.layer, { buildPerTest: true })("The list of services", (test) => {
       });
       assert.deepStrictEqual(yield* inParts, { all: 2, suspended: 1, ending: 1 });
 
+      // Its customer hears of it a week before. Otherwise it would end that much later.
+      yield* World.liveThrough("2025-02-20");
       yield* World.liveThrough(endsOn);
       assert.deepStrictEqual(yield* nextOf(service.id), { ...well, status: "terminated" });
       assert.deepStrictEqual(yield* inParts, { all: 2 });

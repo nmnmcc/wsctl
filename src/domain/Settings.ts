@@ -240,8 +240,9 @@ const safeguards = {
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: setting(Schema.Boolean, true),
 
-  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  /** After how many failed tries within so many minutes nobody signs in as staff from a network, and for how many minutes. */
   blockStaffAfter: setting(Schema.NullOr(counting("named", 1, 100)), 3),
+  blockStaffWithin: setting(counting("named", 1, 10_080), 15),
   blockStaffFor: setting(counting("named", 1, 10_080), 15),
   /** Where staff and their programs have to be to get in. If no network is named, they get in from anywhere. */
   staffNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
@@ -437,9 +438,13 @@ const usual = {
   cancelInvoicesAfter: setting(Schema.NullOr(Days), null),
   suspendAfter: setting(Schema.NullOr(Days), 3),
   unsuspendWhenPaid: setting(Schema.Boolean, true),
+  /** So long a payment is waited for that is under way. Bank debits take less. */
+  paymentWaitDays: setting(Days, 14),
   /** Nothing of a customer is suspended or ended as long as the last mail about an invoice did not reach them. */
   sparesUnreached: setting(Schema.Boolean, false),
   terminateAfter: setting(Schema.NullOr(Days), null),
+  /** How many days before that a mail names the day to the customer. Without a number none does. */
+  deletionNoticeBefore: setting(Schema.NullOr(Days), 7),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
   /** How many days before a service ends by itself its customer is reminded of that. */
   remindLastDay: setting(Schema.NullOr(Days), 3),
@@ -612,7 +617,7 @@ const usual = {
   invoiceFormat: setting(Format, "pdf"),
   /** BT-30: the number of the company in the trade register, which e-invoices need from those without a VAT number. */
   companyRegistration: setting(OptionalLine, ""),
-  /** BT-41 and BT-42: whom buyers can ask about a document. The e-mail address is that of the company. */
+  /** BT-41 and BT-42: whom buyers can ask about a document. The email address is that of the company. */
   invoiceContact: setting(OptionalLine, ""),
   invoicePhone: setting(Schema.NullOr(Phone), null),
   /** BT-84, BT-86 and BT-85: where those transfer the money who pay so. Without a holder it is the company. */
@@ -806,8 +811,10 @@ export const sectionOf: Readonly<
   cancelInvoicesAfter: "flow",
   suspendAfter: "flow",
   unsuspendWhenPaid: "flow",
+  paymentWaitDays: "flow",
   sparesUnreached: "flow",
   terminateAfter: "flow",
+  deletionNoticeBefore: "flow",
   cancelOrdersAfter: "services",
   remindLastDay: "services",
   restAfter: "accounts",
@@ -849,6 +856,7 @@ export const sectionOf: Readonly<
   phonePin: "security",
   staffReset: "security",
   blockStaffAfter: "security",
+  blockStaffWithin: "security",
   blockStaffFor: "security",
   staffNetworks: "security",
   staffIdleMinutes: "security",

@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as More from "#components/More";
 import { Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Breaking, Moment, Status } from "#components/Show";
+import { Breaking, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DispatchView, Rhythm, type Timing } from "#domain/Dispatches";
@@ -89,7 +89,7 @@ export const Dispatches = Html.component({
       const { sending: own } = reports;
 
       const zone = visit.site.timeZone;
-      const isElsewhere = DateTime.zoneToString(format.here(words.openedAt).zone) !== DateTime.zoneToString(zone);
+      const isElsewhere = DateTime.zoneToString(format.here(words.openedAt).zone) !== zone;
 
       const contents = ({ exports, reports: names }: DispatchView) => [
         ...Array.map(names, (name) => ({
@@ -130,7 +130,7 @@ export const Dispatches = Html.component({
                         .class("faint small")
                         .children({ ...messages.common.spans.names, ...own.periods }[dispatch.period]),
                       // The other columns tell the time of whoever reads.
-                      isElsewhere && h.div.class("faint small").children(DateTime.zoneToString(zone)),
+                      isElsewhere && h.div.class("faint small").children(zone),
                     ),
                 },
                 {
@@ -150,12 +150,12 @@ export const Dispatches = Html.component({
                 {
                   name: own.next,
                   isShort: true,
-                  cell: ({ nextAt }) => (nextAt === null ? Status(h, "quiet", own.paused) : Moment(h, words, nextAt)),
+                  cell: ({ nextAt }) => (nextAt === null ? Status(h, "quiet", own.paused) : Recent(h, words, nextAt)),
                 },
                 {
                   name: own.last,
                   isShort: true,
-                  cell: ({ sentAt }) => (sentAt === null ? own.never : Moment(h, words, sentAt)),
+                  cell: ({ sentAt }) => (sentAt === null ? own.never : Recent(h, words, sentAt)),
                 },
                 {
                   name: null,

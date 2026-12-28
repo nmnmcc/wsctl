@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Breaking, Moment, Status } from "#components/Show";
+import { Breaking, Recent, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { type DailyCount, type DailySummary, DailyTask, LimitedTask } from "#domain/DailyWork";
@@ -150,7 +150,7 @@ export const RequestTable = <M>(
         name: own.last,
         cell: (rule) => {
           const { last } = asking[rule];
-          return DateTime.isDateTime(last) ? Moment(h, words, last) : last;
+          return DateTime.isDateTime(last) ? Recent(h, words, last) : last;
         },
       },
       { name: setup.state, isShort: true, cell: control },

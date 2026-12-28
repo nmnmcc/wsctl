@@ -500,6 +500,8 @@ export const customers: StaffTexts["customers"] = {
     outsider: "アカウント内でこのメールの内容を閲覧できない人です",
     owner: "所有者",
     along: "添付するアカウントのファイル",
+    added: "その他のファイル",
+    latest: "最近のメール",
     keep: "テンプレートとして保存",
     kept: "テンプレートとして保存済み",
     files: "添付されるファイル：",

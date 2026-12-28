@@ -10,7 +10,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
-import { Facts, Moment, Status, Tag } from "#components/Show";
+import { Facts, Moment, Recent, Status, Tag } from "#components/Show";
 import { Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { type ViewLink, Views, Within } from "#components/Views";
@@ -21,6 +21,7 @@ import { ArticleId, TicketId } from "#domain/Ids";
 import { endonyms, type Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
+import { RecordLog } from "../../History.ts";
 import { StaffRoute } from "../../routes.ts";
 import { translationMoods } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -134,7 +135,7 @@ export const Article = Html.component({
       const { articles: own } = texts.content;
       const { products, translations: names } = texts.catalog;
       return LoadedPage(h, words, h.queries.article, (article) => {
-        const { id, readers, tickets, title, translations, useful, useless, views } = article;
+        const { id, readers, slug, tickets, title, translations, useful, useless, views } = article;
         const votes = useful + useless;
         const name = words.translate(title);
         const original = Option.match(
@@ -203,7 +204,7 @@ export const Article = Html.component({
                     isRead &&
                     h.a
                       .class("button")
-                      .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
+                      .attrs({ href: CustomerRoute.Article.href({ params: { slug } }), rel: "external" })
                       .children(own.look),
                   ArticleMenu(h, {
                     props: {
@@ -362,6 +363,7 @@ export const Article = Html.component({
                               ),
                             ),
                           h.div.class("card").children(PictureForm(h, { props: {} })),
+                          visit.sees("Log") && h.div.class("card").children(RecordLog(h, { props: { id } })),
                         ],
                         Loaded(h, words, h.queries.categories, (categories) =>
                           ArticleSettingsPart(h, h.reads, article, categories),
@@ -394,7 +396,7 @@ export const Article = Html.component({
                       },
                       {
                         name: names.lastChanged,
-                        cell: ({ written: last }) => last !== null && Moment(h, words, last.changedAt),
+                        cell: ({ written: last }) => last !== null && Recent(h, words, last.changedAt),
                       },
                       { name: names.changedBy, cell: ({ written: last }) => last?.admin ?? null },
                       {

@@ -1,6 +1,6 @@
 /** How staff write the help: an article from its draft to its translations, and the sections that it stands in. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, String } from "effect";
+import { Effect } from "effect";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, entryIn, listenTo, opened, visitor, wide } from "./person.ts";
@@ -28,7 +28,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
       yield* asked(() => page.waitForURL(/articles\/[0-9a-f-]{36}$/u));
       yield* asked(() => main.getByText("Draft", { exact: true }).waitFor());
       const address = page.url();
-      const id = yield* Effect.fromNullishOr(String.split("/")(address).at(-1));
+      yield* asked(() => main.getByRole("textbox", { name: "Page address" }).waitFor());
+      assert.strictEqual(
+        yield* asked(() => main.getByRole("textbox", { name: "Page address" }).inputValue()),
+        "how-to-print-a-mail",
+      );
 
       // Nobody reads it yet, so its translation needs no publishing either.
       yield* asked(() => page.goto(`${address}?language=de`, { waitUntil: "networkidle" }));
@@ -53,7 +57,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
       const { url } = yield* Installation;
       const guest = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const problemsOfGuest = listenTo(guest);
-      const read = asked(() => guest.goto(at(`/help/${id}`), { waitUntil: "networkidle" })).pipe(
+      const read = asked(() => guest.goto(at("/help/how-to-print-a-mail"), { waitUntil: "networkidle" })).pipe(
         Effect.andThen(asked(() => guest.getByText("Open the mail.").waitFor())),
         Effect.andThen(asked(() => guest.getByRole("main").innerText())),
       );

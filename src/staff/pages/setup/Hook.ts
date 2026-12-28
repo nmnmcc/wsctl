@@ -1,5 +1,5 @@
 /** A hook: where it leads, what it tells of, and what has become of that. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,17 +7,19 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import { Front } from "#components/Front";
+import { List } from "#components/List";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Facts, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import * as Several from "#components/Several";
+import { Facts, Moment, Notice, Pager, Recent } from "#components/Show";
+import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { needsOfHook } from "#domain/Hooks";
-import { HookId, SecretId } from "#domain/Ids";
+import { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { activityText } from "#localization/ActivityText";
 
@@ -71,6 +73,11 @@ class EndSecret extends UiHttpApi.CommandService<EndSecret>()("staff/EndHookSecr
   group,
   endpoint: "endSecret",
 }) {}
+class SendSeveralAgain extends UiHttpApi.CommandService<SendSeveralAgain>()("staff/SendSeveralAgain", {
+  ...commands,
+  group,
+  endpoint: "sendSeveralAgain",
+}) {}
 class SendUndelivered extends UiHttpApi.CommandService<SendUndelivered>()("staff/SendUndelivered", {
   ...commands,
   group,
@@ -98,6 +105,11 @@ const EndButton = Action.make("EndButton", Schema.Struct({ id: HookId, secret: S
   args: (params) => ({ params }),
 });
 const AgainButton = Action.make("AgainButton", HookId, { command: SendUndelivered, args });
+const SendChosen = Several.work("SendChosen", HookDeliveryId, {
+  command: SendSeveralAgain,
+  needs: "settings.change",
+  args: (deliveries) => ({ payload: { deliveries } }),
+});
 
 const { Hook: address } = Router.navigable(StaffRoute);
 
@@ -197,36 +209,45 @@ export const Hook = Html.component({
           ]),
           Loaded(h, words, h.queries.deliveries, (page) =>
             h.div.class("stack").children(
-              Table(h, words, {
-                rows: page.entries,
-                key: (delivery) => delivery.id,
-                empty: { text: of === undefined ? own.allDelivered : own.noDeliveries, add: null },
-                columns: [
-                  {
-                    name: own.event,
-                    cell: ({ createdAt, customer, event, id: delivery }) =>
-                      h.div.children(
-                        h.a
-                          .attr("href", StaffRoute.HookDelivery.href({ params: { id: delivery } }))
-                          .children(activityText(words, event)),
-                        h.div
-                          .class("small")
-                          .children(Moment(h, words, createdAt), customer !== null && ` · ${customer.name}`),
-                      ),
-                  },
-                  { name: own.attempts, isNumber: true, cell: ({ attempts }) => format.number(attempts) },
-                  {
-                    name: own.state,
-                    isShort: true,
-                    cell: (delivery) =>
-                      h.div.children(
-                        DeliveryBadge(h, texts, delivery),
-                        delivery.nextAt !== null &&
-                          h.div.class("small").children(own.next, " · ", Moment(h, words, delivery.nextAt)),
-                      ),
-                  },
-                ],
-              }),
+              Several.Several(
+                h,
+                words,
+                {
+                  rows: page.entries,
+                  name: ({ event }) => activityText(words, event),
+                  actions:
+                    mayChange &&
+                    ((chosen) => [
+                      SendChosen(h, { props: { subject: Array.map(chosen, Struct.get("id")), label: own.resend } }),
+                    ]),
+                },
+                List(h, words, {
+                  label: own.deliveries,
+                  rows: page.entries,
+                  name: ({ event }) => activityText(words, event),
+                  href: ({ id: delivery }) => StaffRoute.HookDelivery.href({ params: { id: delivery } }),
+                  empty: of === undefined ? own.allDelivered : own.noDeliveries,
+                  first: { name: own.event },
+                  columns: [
+                    {
+                      name: texts.logs.when,
+                      isShort: true,
+                      cell: (row, { createdAt }) => Recent(row, words, createdAt),
+                    },
+                    { name: texts.titles.Customer, cell: (_row, { customer }) => customer?.name ?? null },
+                    { name: own.attempts, isNumber: true, cell: (_row, { attempts }) => format.number(attempts) },
+                    {
+                      name: own.state,
+                      cell: (row, delivery) =>
+                        row.div.children(
+                          DeliveryBadge(row, texts, delivery),
+                          delivery.nextAt !== null &&
+                            row.div.class("small").children(own.next, " · ", Recent(row, words, delivery.nextAt)),
+                        ),
+                    },
+                  ],
+                }),
+              ),
               Pager(h, words, before, nextOf(page), (more) =>
                 StaffRoute.Hook.href({ params, search: { ...(of !== undefined && { of }), ...more } }),
               ),
@@ -288,12 +309,9 @@ export const Hook = Html.component({
                       ]
                     : [],
                 }),
-                search.copied !== undefined &&
-                  !hook.enabled &&
-                  h.p.class("notice").attr("role", "status").children(own.copied),
-                hook.failingSince !== null &&
-                  h.p.class("notice notice-bad").children(own.failing(format.instant(hook.failingSince))),
-                !mayChange && h.p.class("notice").children(own.beyond),
+                search.copied !== undefined && !hook.enabled && Notice(h, "info", own.copied).attr("role", "status"),
+                hook.failingSince !== null && Notice(h, "bad", own.failing(format.instant(hook.failingSince))),
+                !mayChange && Notice(h, "info", own.beyond),
                 Figures(h, [
                   [
                     connections.succeededAt,
@@ -353,5 +371,6 @@ export const Hook = Html.component({
       ReplaceSecret.layer,
       EndSecret.layer,
       SendUndelivered.layer,
+      SendSeveralAgain.layer,
     ]),
   );

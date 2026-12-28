@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 
 import { Columns } from "#components/Chart";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Moment, Status } from "#components/Show";
+import { Day, Facts, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Choices } from "#components/Views";
 import type { Wording } from "#components/Words";
@@ -127,7 +127,7 @@ export const KeyList = <M>(
         ...(hasOwners ? [] : [{ name: own.networks, cell: (key: ApiKeyView) => networksOf(words, texts, key) }]),
         {
           name: own.lastUsedAt,
-          cell: ({ lastUse }: ApiKeyView) => (lastUse === null ? own.never : Moment(h, words, lastUse.at)),
+          cell: ({ lastUse }: ApiKeyView) => (lastUse === null ? own.never : Recent(h, words, lastUse.at)),
         },
         { name: own.callsFor, isNumber: true, room: 4, cell: (key: ApiKeyView) => format.number(callsOf(key)) },
         {

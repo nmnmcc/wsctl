@@ -124,6 +124,8 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       assert.deepStrictEqual(yield* told({ of: { ...services, products: [big] } }), ["1 of 1", "1050 > 1103 × 1"]);
       assert.deepStrictEqual(yield* told({ present: 1000 }), ["2 of 2", "1000 > 1050 × 2"]);
       assert.deepStrictEqual(yield* told({ of: { ...services, statuses: ["suspended"] } }), ["0 of 0"]);
+      // What costs what the store asks already is not among those that change.
+      assert.deepStrictEqual(yield* told({ price: { _tag: "Listed" } }), ["0 of 0"]);
 
       yield* World.setDay("2025-02-12");
       yield* World.onAccount(ada.id, Renewals.invoice);
@@ -405,6 +407,38 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       yield* World.work;
       assert.deepStrictEqual(yield* storePrice(product), [1200, 9000]);
       assert.strictEqual(yield* priceOf(usual.id), 1200);
+    }),
+  );
+
+  test.effect("can be what the store asks, whatever is spared, and leave alone what it does not have", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, {
+        domains: [World.cartDomain("one.com"), World.cartDomain("two.com")],
+      });
+      yield* World.pay(invoice, "1");
+      yield* World.work;
+      const listed = { of: domains, price: { _tag: "Listed" } } as const;
+      assert.deepStrictEqual(yield* told(listed), ["0 of 0"]);
+      yield* operation(
+        Writer.use((writer) =>
+          Effect.gen(function* () {
+            yield* writer.update(tables.tldPrices).set({ renew: Amount.make(1700) });
+            // Nobody can renew for two years there.
+            yield* writer
+              .update(tables.domains)
+              .set({ years: 2 })
+              .where(eq(tables.domains.name, HostName.make("two.com")));
+          }),
+        ),
+      );
+      const { recurringAmount: before } = yield* World.domainNow((yield* World.onlyDomain).id);
+      const preview = yield* previewOf(held(listed), { sparesUnlisted: true });
+      World.isWith(preview, { count: 1, unmoved: [{ reason: "unsold", count: 1 }] });
+      assert.deepStrictEqual(
+        Array.map(preview.prices, ({ next, now }): ReadonlyArray<number> => [now.amount, next.amount]),
+        [[before, 1700]],
+      );
     }),
   );
 

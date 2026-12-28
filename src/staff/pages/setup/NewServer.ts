@@ -10,7 +10,7 @@ import { Button } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { ModuleName, PanelView } from "#domain/Modules";
@@ -149,13 +149,13 @@ export const NewServer = Html.component({
                 Array.findFirst(panels, ({ enabled }) => enabled),
                 {
                   onNone: () =>
-                    h.p
-                      .class("notice")
-                      .children(
-                        texts.setup.servers.noPanels,
-                        " ",
-                        h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
-                      ),
+                    Notice(
+                      h,
+                      "info",
+                      texts.setup.servers.noPanels,
+                      " ",
+                      h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
+                    ),
                   onSome: ({ name }) => Adding(h, { props: { panels, first: name } }),
                 },
               ),

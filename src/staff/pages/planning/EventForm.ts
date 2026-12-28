@@ -1,5 +1,5 @@
 /** The form for an event. Work at a server can be published with it, and is an issue of the network from then on. */
-import { Array, DateTime, Option, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -121,7 +121,7 @@ export const EventForm = Html.component({
             fields.optionalText(fields.cell("startsAt"), {
               label: own.startsAt,
               type: "time",
-              hint: own.timesHint(DateTime.zoneToString(visit.site.timeZone)),
+              hint: own.timesHint(visit.site.timeZone),
             }),
             fields.optionalText(fields.cell("endsAt"), { label: own.endsAt, type: "time" }),
             fields.optionalSelect(

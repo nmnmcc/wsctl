@@ -6,6 +6,7 @@ import { Html, HtmlSubscription } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Icon } from "#components/Icon";
 import { Reread } from "#components/Rereading";
+import { BareNotice } from "#components/Show";
 import type { CustomerVisit } from "#domain/Site";
 
 import { commands } from "./Client.ts";
@@ -41,8 +42,7 @@ export const UnconfirmedAddress = Html.component({
     subscriptions: () => [HtmlSubscription.onWindow("focus", () => Message.CameBack())],
     view: (h, { hasSentLink }) => {
       const { frame } = h.reads.texts;
-      return h.div
-        .class("notice notice-warn")
+      return BareNotice(h, "warn")
         .attr("role", "status")
         .children(
           Icon(h, "mail"),

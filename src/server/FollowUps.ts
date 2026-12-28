@@ -456,7 +456,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
 }: Effect.Success<typeof due>[number]) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
-  const { draft, id, kind, sender } = followUp;
+  const { draft, id, kind, sender, substitute } = followUp;
   const made = yield* writer
     .insert(mails)
     .values({ followUpId: id, customerId, event, dueOn, sentAt: now })
@@ -472,7 +472,8 @@ export const send = Effect.fn("FollowUps.send")(function* ({
       }
       const about: About =
         serviceId === null ? { _tag: "Customer", id: customerId } : { _tag: "Service", id: serviceId };
-      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, sender, kind });
+      const message = { _tag: "Custom", draft, about, templateId: null, sender, kind } as const;
+      yield* mailKept(mailId, customerId, substitute === null ? message : { ...message, substitute });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
       yield* audit({ _tag: "MessageSent", subject, purpose: about._tag, customers: 1 }, customerId);
     }),

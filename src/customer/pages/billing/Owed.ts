@@ -114,11 +114,19 @@ export const OwedBrief = <M>(
     key: ({ id }) => id,
     empty: { text: own.empty, add: null },
     columns: [
-      { name: own.number, cell: (invoice) => numberLink(h, invoice) },
-      { name: own.due, cell: ({ dueOn }) => Day(h, words, dueOn) },
-      { name: own.charge, cell: ({ charge }) => charge !== null && Charged(h, words, charge.method, charge.day) },
+      { name: own.number, cell: (invoice) => numberLink(h, invoice), room: 5.5 },
+      { name: own.due, cell: ({ dueOn }) => Day(h, words, dueOn), room: 6 },
+      ...(Array.some(invoices, ({ charge }) => charge !== null)
+        ? [
+            {
+              name: own.charge,
+              cell: ({ charge }: OwnInvoiceEntry) => charge !== null && Charged(h, words, charge.method, charge.day),
+              room: 5.5,
+            },
+          ]
+        : []),
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice) },
+      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice), room: 4.5 },
     ],
   });
 };
