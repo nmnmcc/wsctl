@@ -230,6 +230,25 @@ export const setup: StaffTexts["setup"] = {
     neededFor: (format: string): string => `Für ${format} erforderlich`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} von ${all} eingerichtet`,
+    scope: {
+      credit: (customers, credit) =>
+        plural(customers, {
+          one: `${customers.text} Kundenkonto, ${credit}`,
+          other: `${customers.text} Kundenkonten, ${credit}`,
+        }),
+      readers: (customers) =>
+        plural(customers, {
+          one: `Geht an ${customers.text} Kundenkonto`,
+          other: `Geht an ${customers.text} Kundenkonten`,
+        }),
+      pending: (orders) =>
+        plural(orders, { one: `${orders.text} Bestellung wartet`, other: `${orders.text} Bestellungen warten` }),
+      nextTicket: (number) => `Als Nächstes: ${number}`,
+      open: "Offene Anfragen",
+      closing: "Schließen binnen 24 Stunden",
+      extensions: "Endungen im Verkauf",
+      coming: "In Bearbeitung",
+    },
     /** How much the optional features are used. */
     openProjects: (count) =>
       plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),

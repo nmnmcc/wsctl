@@ -457,7 +457,7 @@ this on or set a shorter time.
 Each ticket has a number by which people name it, also in the subjects of mails. At first it is a code that nobody can
 guess. Under **Settings → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have
 capital letters, digits, hyphens, the year, the month and the day, and needs `{{number}}`, which counts up, or
-`{{code}}`. Whoever knows a number cannot read the ticket with it. Visitors need the whole link, and customers sign in.
+`{{code}}`. Below the pattern stands which number comes next. Whoever knows a number cannot read the ticket with it. Visitors need the whole link, and customers sign in.
 
 ## Departments
 

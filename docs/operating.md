@@ -322,7 +322,8 @@ Nothing of it holds yet: customers see the pages as they were, and the daily wor
 draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
 **Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
-**Discard** all of them. The rules with a tick are published together:
+**Discard** all of them. Beside some rules stands how much there is of what they are about, such as how many customers have credit or a
+saved payment method. The rules with a tick are published together:
 
 - A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
   be published until one of both is changed, and the others can.

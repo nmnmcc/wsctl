@@ -87,7 +87,7 @@ import {
   mostEvents,
   mostTags,
   numberAlphabet,
-  numberFrom,
+  numberOn,
   numberLength,
   type OpenedTicket,
   type OpinionInput,
@@ -465,17 +465,11 @@ type Question = Pick<TicketInput, "departmentId" | "message" | "subject"> &
 export const newNumber = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
-  const [year, month = "", day = ""] = String.split(today, "-");
   const counts = String.includes("{{number}}")(settings.ticketNumbers);
   const another = Effect.gen(function* () {
-    const parts = {
-      year,
-      month,
-      day,
-      number: counts ? `${yield* nextOf("ticket")}` : "",
-      code: yield* Tokens.text(numberLength, numberAlphabet),
-    };
-    return TicketNumber.make(numberFrom(settings.ticketNumbers, parts));
+    const number = counts ? `${yield* nextOf("ticket")}` : "";
+    const code = yield* Tokens.text(numberLength, numberAlphabet);
+    return TicketNumber.make(numberOn(settings.ticketNumbers, today, { number, code }));
   });
   const isFree = (number: TicketNumber) =>
     Effect.map(

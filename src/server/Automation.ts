@@ -21,7 +21,18 @@ import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { changing } from "./Filing.ts";
 import { mail, mailStaff } from "./Jobs.ts";
-import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation } from "./Operation.ts";
+import {
+  asked,
+  audit,
+  first,
+  inquiry,
+  type KeptSettings,
+  known,
+  Office,
+  office,
+  onItsOwn,
+  operation,
+} from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import {
   actionColumns,
@@ -277,18 +288,24 @@ const followRules = Effect.gen(function* () {
 });
 
 /**
+ * Whether the side that asked will have been silent for as long as the operator has set by then, be it for all tickets or
+ * for those of a department.
+ */
+export const silentAt =
+  (then: DateTime.Utc, { closeTicketsAfter }: Pick<KeptSettings, "closeTicketsAfter">) =>
+  ({ departmentId, lastReplyAt }: Pick<typeof tickets, "departmentId" | "lastReplyAt">) =>
+    sql`${lastReplyAt} < ${sql.param(then, tickets.lastReplyAt)}
+      - make_interval(hours => (select coalesce(${departments.closesAfter}, ${closeTicketsAfter}::int)
+        from ${departments} where ${departments.id} = ${departmentId}))`;
+
+/**
  * Closes the tickets in which the side that asked has not answered for as long as the operator has set, be it for all of
  * them or for those of a department.
  */
 const closeSilent = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings } = yield* office;
-  const silent = {
-    state: { meaning: "resting" },
-    RAW: ({ departmentId, lastReplyAt }: typeof tickets) => sql`${lastReplyAt} < ${sql.param(now, tickets.lastReplyAt)}
-      - make_interval(hours => (select coalesce(${departments.closesAfter}, ${settings.closeTicketsAfter}::int)
-        from ${departments} where ${departments.id} = ${departmentId}))`,
-  } as const;
+  const silent = { state: { meaning: "resting" }, RAW: silentAt(now, settings) } as const;
   const close = (id: TicketId) =>
     locking(
       id,
