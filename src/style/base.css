@@ -263,8 +263,8 @@ svg {
 }
 /*
  * And so does one in which all is hidden, as whoever looks may do nothing of it, or is in front of the page once it is
- * open. It has no box then, so that a text in it would still be seen. Within what is in front of the page, only what is
- * closed says nothing: all the rest is within a dialog there, too.
+ * open. It has no box then, so that a text in it would still be seen. Within what is in front of the page, only a question
+ * that is closed says nothing: all the rest is within a dialog there, too, and is seen before a script opens that.
  */
 :where(.row, .composer, .stack > div:not([class])):has(> *):not(:has(> :not([hidden], .unseen, dialog))),
 :where(.stack, .field > div, .order-labels > div):not(dialog *):has(> *):not(
@@ -293,8 +293,8 @@ dialog
         .unseen *,
         [hidden],
         [hidden] *,
-        dialog:not([open]),
-        dialog:not([open]) *
+        dialog dialog:not([open]),
+        dialog dialog:not([open]) *
       )
     )
   ) {

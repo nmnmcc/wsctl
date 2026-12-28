@@ -11,7 +11,7 @@ import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, obstacles, opened, visitor } from "./person.ts";
+import { adrift, asked, browsers, obstacles, opened, visitor } from "./person.ts";
 
 /** All scripts but the one that stands in for them. */
 const scripts = /\/assets\/(?!Early-)[^/]*\.js$/;
@@ -226,6 +226,25 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       release();
       yield* ready(page);
       assert.deepStrictEqual(yield* holds(page, ["email"]), [lena]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("sees a form in front of a page as it is once the page is alive", () =>
+    Effect.gen(function* () {
+      const context = yield* coming();
+      yield* signedIn(context, "/admin/login", staffEmail);
+      const { page, release } = yield* openingIn(context, `${path}/admin/calendar?edit=new`);
+      const front = page.locator("dialog[data-open]");
+      const ends = front.getByRole("button", { name: "Save", exact: true });
+      yield* asked(() => ends.waitFor());
+      assert.deepStrictEqual(yield* adrift(page), []);
+      const before = yield* asked(() => ends.boundingBox());
+      release();
+      yield* asked(() => page.locator("dialog:modal").waitFor());
+      yield* asked(() =>
+        front.evaluate((dialog) => Promise.all(dialog.getAnimations().map(({ finished }) => finished))),
+      );
+      assert.deepStrictEqual(yield* asked(() => ends.boundingBox()), before);
     }).pipe(Effect.scoped),
   );
 
