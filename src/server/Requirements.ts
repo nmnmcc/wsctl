@@ -229,11 +229,16 @@ const ofFonts = Fonts.find.pipe(
   Effect.catchTag("ConfigError", () => Effect.succeed([])),
 );
 
-const ofPages = Assets.isBuilt.pipe(
-  Effect.map((isBuilt) => [
-    isBuilt
+const ofPages = Assets.state.pipe(
+  Effect.map((state) => [
+    state === "current"
       ? met("PagesMissing", "The pages are built")
-      : unmet("PagesMissing", "The scripts and styles of the pages are not built. Run `pnpm build`."),
+      : unmet(
+          "PagesMissing",
+          state === "missing"
+            ? "The scripts and styles of the pages are not built. Run `pnpm build`."
+            : "The scripts and styles of the pages were built from another source than this one, so nothing on the pages would react. Run `pnpm build`.",
+        ),
   ]),
   Effect.catchTag("ConfigError", () => Effect.succeed([])),
 );

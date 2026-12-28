@@ -912,6 +912,9 @@ wsctl migrate
 systemctl restart wsctl
 ```
 
+Do not leave out `pnpm build`. The browser goes on with the page that the server has drawn, and with scripts of another source
+nothing on it would react, so `serve` does not start with them and `doctor` says so.
+
 In all three it is `migrate` that brings the tables up to date, those of the [plugins](plugins.md#tables) after those of
 wsctl. It does nothing if they are, so to add or update a plugin is an update too. It may run while wsctl does:
 

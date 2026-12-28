@@ -107,6 +107,15 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         });
         yield* build(old);
         yield* build(next);
+        // Whoever changes the source and builds nothing is told so, before anybody gets a page on which nothing reacts.
+        const part = path.join(next, "src/components/Page.ts");
+        const source = yield* files.readFileString(part);
+        yield* files.writeFileString(part, `${source}\nglobalThis.isLater = true;\n`);
+        const { WSCTL_VITE_URL: __, ...other } = yield* untouched;
+        const outdated = yield* run(["serve"], other, next);
+        assert.include(outdated.err, "built from another source than this one");
+        assert.strictEqual(outdated.code, 78);
+        yield* files.writeFileString(part, source);
         const { WSCTL_VITE_URL: _, ...installed } = yield* untouched;
         const env = {
           ...installed,

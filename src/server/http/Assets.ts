@@ -35,6 +35,7 @@ import {
 
 import { buildHeader } from "#domain/Build";
 import type { Language } from "#domain/Language";
+import { digestOf, Sources, sourcesFile } from "#style/Sources";
 
 import { escaped } from "../Markup.ts";
 import { Site } from "../Site.ts";
@@ -158,20 +159,24 @@ export const fromBuild = (manifest: Manifest, { pathname }: URL): Tags => {
   };
 };
 
-const directory = Effect.flatMap(Path.Path, (path) =>
-  Effect.orDie(path.fromFileUrl(new URL("../../../dist/client/", import.meta.url))),
-);
+const root = Effect.flatMap(Path.Path, (path) => Effect.orDie(path.fromFileUrl(new URL("../../../", import.meta.url))));
+
+const directory = Effect.flatMap(Path.Path, (path) => Effect.map(root, (own) => path.join(own, "dist", "client")));
 
 const manifestFile = Effect.gen(function* () {
   const path = yield* Path.Path;
   return path.join(yield* directory, ".vite", "manifest.json");
 });
 
-/** Whether there is anything to load, be it built or from Vite. */
-export const isBuilt = Effect.gen(function* () {
-  if (Option.isSome(yield* Variables.viteUrl.config)) return true;
+/** Whether there is anything to load, be it built or from Vite, and whether it was built from the source that runs. */
+export const state = Effect.gen(function* () {
+  if (Option.isSome(yield* Variables.viteUrl.config)) return "current";
   const files = yield* FileSystem.FileSystem;
-  return yield* Effect.orDie(files.exists(yield* manifestFile));
+  const path = yield* Path.Path;
+  const built = yield* Effect.option(files.readFileString(path.join(yield* directory, sourcesFile)));
+  if (Option.isNone(built)) return "missing";
+  const { digest, files: from } = yield* Effect.orDie(Schema.decodeEffect(Sources)(built.value));
+  return digest === (yield* digestOf(yield* root, from)) ? "current" : "outdated";
 });
 
 export class Assets extends Context.Service<
