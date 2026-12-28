@@ -1332,6 +1332,7 @@ export const setup: StaffTexts["setup"] = {
     shut: "已禁用",
     twoStep: "两步验证",
     lastLogin: "上次登录",
+    addedOn: "添加日期",
     sendReset: "发送设置密码的链接",
     inviteAgain: "重新发送邀请",
     linkSent: "链接已发送",

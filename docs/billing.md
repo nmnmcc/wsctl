@@ -2429,7 +2429,7 @@ stands how much more or less it is than in as many days before.
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
-each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
+each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
 

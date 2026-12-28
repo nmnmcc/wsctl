@@ -1401,6 +1401,7 @@ export const setup = {
     shut: "Locked",
     twoStep: "Two-step sign-in",
     lastLogin: "Last sign-in",
+    addedOn: "Added on",
     sendReset: "Send password reset link",
     inviteAgain: "Send invitation again",
     linkSent: "Link sent",

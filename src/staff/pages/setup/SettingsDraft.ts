@@ -27,6 +27,7 @@ import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
+import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { isGuardedRule, isLook, needOf, placeOf, publishButton, publishedAs } from "./Publishing.ts";
 import { comparisonIn } from "./RuleValues.ts";
@@ -304,6 +305,7 @@ export const SettingsDraft = Html.component({
                       ],
                     }),
                   ),
+              visit.may("billing") && MovedSuspensions(h, {}),
               // A time leaves out what cannot wait for one, so it stays in reach when nothing is left.
               (time !== null || Array.isReadonlyArrayNonEmpty(ready)) &&
                 h.div.class("card columns").children(

@@ -1332,6 +1332,7 @@ export const setup: StaffTexts["setup"] = {
     shut: "ログイン不可",
     twoStep: "2 段階認証",
     lastLogin: "最終ログイン",
+    addedOn: "追加日",
     sendReset: "パスワード設定用リンクを送信",
     inviteAgain: "招待を再送",
     linkSent: "リンクを送信しました",

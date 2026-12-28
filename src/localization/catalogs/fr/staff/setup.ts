@@ -1427,6 +1427,7 @@ export const setup: StaffTexts["setup"] = {
     shut: "Bloqué",
     twoStep: "Connexion en deux étapes",
     lastLogin: "Dernière connexion",
+    addedOn: "Ajouté le",
     sendReset: "Envoyer un lien de mot de passe",
     inviteAgain: "Renvoyer l’invitation",
     linkSent: "Lien envoyé",

@@ -39,4 +39,11 @@ export const worths = (moved: SQL, zone: string): SQL => {
 };
 
 /** An amount in the currency of the operator, each rounded by itself, so that a sum is that of what is listed. */
-export const converted = (amount: SQL): SQL => sql`round((${amount} * worths.worth)::numeric)::bigint`;
+export const converted = (amount: SQL): SQL => sql`round(((${amount}) * worths.worth)::numeric)::bigint`;
+
+/**
+ * What an amount in the currency of a row is worth in that of the operator by the rates of now, in whole units, so that amounts
+ * of several currencies can be compared and added up.
+ */
+export const worth = (amount: SQL): SQL =>
+  sql`(${amount}) / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;

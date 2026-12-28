@@ -23,6 +23,7 @@ import { consentPath, recordFor, type SenderRecord, serversOf } from "#domain/Ma
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -188,12 +189,24 @@ export const MailAccount = Html.component({
                 { name: logs.when, isShort: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                 { name: logs.mails.to, cell: ({ recipient }) => Breaking(h, recipient) },
                 {
+                  name: texts.titles.Customer,
+                  cell: ({ customer }) => (customer === null ? null : CustomerLink(h, words, visit, customer)),
+                },
+                {
                   name: texts.support.tickets.subject,
                   isName: true,
                   cell: (mail) =>
                     h.a.attr("href", StaffRoute.LogEntry.href({ params: { id: mail.id } })).children(mail.subject),
                 },
-                { name: logs.calls.result, isShort: true, cell: (mail) => MailBadge(h, texts, mail) },
+                {
+                  name: logs.calls.result,
+                  // What the mail server said is in no language of ours.
+                  cell: (mail) =>
+                    h.div.children(
+                      MailBadge(h, texts, mail),
+                      h.div.class("faint small").children(Breaking(h, mail.returned ?? mail.error ?? "")),
+                    ),
+                },
               ],
             }),
           ),
