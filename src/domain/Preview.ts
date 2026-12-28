@@ -8,8 +8,20 @@ import { Language } from "./Language.ts";
 import { Color, Corners, Palette } from "./Look.ts";
 import { Settings } from "./Settings.ts";
 
-/** What is shown: a page as visitors find it, the one that they find while the pages are closed, or a mail. */
-export const PreviewPage = Schema.Literals(["home", "store", "signIn", "signUp", "mail"]);
+/**
+ * What is shown: a page as visitors find it, the first page or an invoice as a customer does who does not exist, a cart
+ * with the first product of the store, or a mail.
+ */
+export const PreviewPage = Schema.Literals([
+  "home",
+  "overview",
+  "store",
+  "cart",
+  "signIn",
+  "signUp",
+  "invoice",
+  "mail",
+]);
 export type PreviewPage = typeof PreviewPage.Type;
 
 /** What the address of a preview says. */

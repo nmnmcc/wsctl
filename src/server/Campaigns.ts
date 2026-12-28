@@ -345,6 +345,23 @@ const entry = {
   with: { admin: { columns: { name: true } } },
 } as const;
 
+/** So many of those written last that a filter asks for. */
+export const newest = Effect.fn("Campaigns.newest")(function* (
+  { stage, ...filter }: Omit<CampaignFilter, "before">,
+  most: number,
+) {
+  const { read } = yield* Database;
+  return yield* read.query.campaigns.findMany({
+    columns: { id: true, name: true },
+    where: {
+      ...(stage === undefined ? {} : { status: { in: [...stageOf[stage]] } }),
+      RAW: (row) => isSought(row, filter),
+    },
+    orderBy: { id: "desc" },
+    limit: most,
+  });
+});
+
 export const list = Effect.fn("Campaigns.list")(function* ({ before, stage, ...filter }: CampaignFilter) {
   const { read } = yield* Database;
   const page = pageOf(

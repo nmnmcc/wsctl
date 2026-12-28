@@ -117,6 +117,14 @@ export const MailingFilter = Schema.Struct({
 });
 export type MailingFilter = typeof MailingFilter.Type;
 
+/** The views of the mails to many: the campaigns that have come so far, or those that go out by themselves. */
+export const MailingView = Schema.Literals([...CampaignStage.literals, "followUps"]);
+export type MailingView = typeof MailingView.Type;
+
+/** What the list of both is asked. */
+export const MailingsFilter = Schema.Struct({ ...MailingFilter.fields, view: Schema.optionalKey(MailingView) });
+export type MailingsFilter = typeof MailingsFilter.Type;
+
 export const CampaignFilter = Schema.Struct({
   ...MailingFilter.fields,
   before: Schema.optionalKey(CampaignId),

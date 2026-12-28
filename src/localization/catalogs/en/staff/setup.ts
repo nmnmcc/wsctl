@@ -355,9 +355,12 @@ export const setup = {
     page: "Page",
     pages: {
       home: "Home",
+      overview: "Home, signed in",
       store: "Products",
+      cart: "Cart",
       signIn: "Sign in",
       signUp: "Create account",
+      invoice: "Invoice",
       mail: "Email",
     },
     width: "Screen",

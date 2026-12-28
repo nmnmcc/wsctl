@@ -97,6 +97,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bic: "8 桁または 11 桁の英数字（例：BYLADEM1001）",
   peppol_id: "アカウントの Peppol ID が未設定",
   buyer_reference: "この形式には Leitweg-ID または購入者参照番号が必要",
+  text_places: "元の文言と同じ、二重波かっこの差し込み項目",
   number_pattern: "英大文字、数字、ハイフンと {{number}} または {{code}}（20 文字まで）",
   web_address: "形式：https://example.com",
   page_address: "形式：https://example.com または /help/terms",
