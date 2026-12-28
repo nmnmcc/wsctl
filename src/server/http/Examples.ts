@@ -158,6 +158,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   plugin: ["stripe"],
   postal: ["Lee Consulting\nInvalidenstraße 116\n10115 Berlin"],
   postcode: ["10115"],
+  postcodes: ["\\d{5}"],
   "project.name": ["New website"],
   promotion: ["SPRING"],
   "promotion.code": ["SPRING"],

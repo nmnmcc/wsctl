@@ -45,7 +45,21 @@ const planOf = ({ columns, timeZone, values, ...plan }: Held): Written => ({
   columns: under(
     meant(columns),
     ({ file }) => file,
-    (own) => Record.fromEntries(Array.map(own, ({ here, there }) => [here, there] as const)),
+    (own) =>
+      under(
+        own,
+        ({ here }) => here,
+        (same) => {
+          const [first, ...others] = Array.map(same, ({ there }) => there);
+          return first === undefined ? "" : Array.isReadonlyArrayEmpty(others) ? first : ([first, ...others] as const);
+        },
+      ),
+  ),
+  // One that means something by its name would be read again if nothing was said of it.
+  unread: under(
+    Array.filter(columns, ({ here }) => here === null),
+    ({ file }) => file,
+    (own) => Array.map(own, ({ there }) => there),
   ),
   values: under(
     meant(values),
@@ -68,13 +82,29 @@ const ofFiles = <A, B>(
     Array.flatMap(Record.toEntries(said?.[file] ?? {}), ([name, what]) => make(file, name, what)),
   );
 
-const heldOf = ({ columns, days = "ymd", decimal = ".", same = [], source, timeZone, values }: Written): Held => ({
+const heldOf = ({
+  columns,
+  days = "ymd",
+  decimal = ".",
+  same = [],
+  source,
+  timeZone,
+  unread = {},
+  values,
+}: Written): Held => ({
   source,
   days,
   decimal,
   timeZone: timeZone ?? null,
   same,
-  columns: ofFiles(columns, (file, here, there) => [{ file, there, here }]),
+  columns: [
+    ...ofFiles(columns, (file, here, there) =>
+      Array.map(Predicate.isString(there) ? [there] : there, (each) => ({ file, there: each, here })),
+    ),
+    ...Array.flatMap(ImportFile.literals, (file) =>
+      Array.map(unread[file] ?? [], (there) => ({ file, there, here: null })),
+    ),
+  ],
   values: ofFiles(values, (file, column, meanings) =>
     Array.map(Record.toEntries(meanings), ([there, here]) => ({ file, column, there, here })),
   ),
@@ -92,11 +122,15 @@ const once = <Entry extends Column>(entries: ReadonlyArray<Entry>, nameOf: (entr
 /** The same plan, with a place for all that a report has found and nobody knows. */
 export const withUnknown = (
   { columns, values, ...plan }: PlanValues,
-  { ignored, unassigned }: Pick<ImportReport, "ignored" | "unassigned">,
+  { guessed, ignored, unassigned }: Pick<ImportReport, "guessed" | "ignored" | "unassigned">,
 ): PlanValues => ({
   ...plan,
   columns: once(
-    [...columns, ...Array.map(ignored, ({ column, file }) => ({ file, there: column, here: null }))],
+    [
+      ...columns,
+      ...Array.map(guessed, ({ column, file, here }) => ({ file, there: column, here })),
+      ...Array.map(ignored, ({ column, file }) => ({ file, there: column, here: null })),
+    ],
     ({ there }) => there,
   ),
   values: once(
@@ -105,15 +139,19 @@ export const withUnknown = (
   ),
 });
 
+/** Only a name is often divided among several columns, which then are read together. */
+const divided = "name";
+
 /** The names here that are still free for a column of a file. */
-export const freeFor = (
+export const freeFor = <Name extends string>(
   { columns }: Pick<PlanValues, "columns">,
   { file, there }: Pick<Column, "file" | "there">,
-  all: ReadonlyArray<string>,
-): ReadonlyArray<string> =>
+  all: ReadonlyArray<Name>,
+): ReadonlyArray<Name> =>
   pipe(
     columns,
     Array.filter((other) => other.file === file && other.there !== there),
     Array.filterMap(({ here }) => (Predicate.isNull(here) ? Result.failVoid : Result.succeed(here))),
-    (taken) => Array.difference(all, taken),
+    Array.filter((here) => here !== divided),
+    (taken) => Array.filter(all, (name) => !Array.contains(taken, name)),
   );

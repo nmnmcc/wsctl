@@ -13,6 +13,7 @@ import * as Keeping from "#server/http/Keeping";
 import { allow } from "#server/Limits";
 import { office } from "#server/Operation";
 
+import { stillThere } from "../support/held.ts";
 import * as World from "../support/world.ts";
 
 /** Counts the answers that are made. */
@@ -211,6 +212,24 @@ layer(services)("What an answer remembers", (test) => {
       const [[found]] = yield* answer;
       assert.include(found, "Partners");
       assert.strictEqual(yield* Ref.get(reads), 2);
+    }),
+  );
+
+  test.effect("is let go after a minute, when nobody can have it again", () =>
+    Effect.gen(function* () {
+      const changes = yield* Changes;
+      const remembered = remembering<object>();
+      const answer = (name: string) =>
+        Effect.flatMap(changes.now, (since) =>
+          changes.witnessed(since, remembered(name, Effect.orDie(Effect.map(groups, (found) => ({ found }))))),
+        );
+      const read = yield* Effect.forEach(Array.range(1, 50), (index) =>
+        Effect.map(answer(`${index}`), ([found]) => new WeakRef(found)),
+      );
+      assert.strictEqual(yield* stillThere(read), 50);
+      yield* TestClock.adjust("1 minute");
+      yield* answer("another");
+      assert.strictEqual(yield* stillThere(read), 0);
     }),
   );
 

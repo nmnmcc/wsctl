@@ -5,6 +5,7 @@ import {
   Context,
   Duration,
   Effect,
+  flow,
   FileSystem,
   Layer,
   Record,
@@ -443,7 +444,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
   it.effect("goes with the mails about its document as the account receives it", () =>
     Effect.gen(function* () {
       yield* office("pdf");
-      const enclosuresOf = yield* Enclosures;
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
       const filesFor = (receiving: Partial<Receiving>) =>
         Effect.gen(function* () {
           const { id: customerId } = yield* publicBuyer(receiving);

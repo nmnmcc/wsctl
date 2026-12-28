@@ -46,7 +46,6 @@ import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
-import { Registry } from "./plugins/Registry.ts";
 import * as SignInServices from "./SignInServices.ts";
 
 const {
@@ -158,14 +157,10 @@ type Tested = Effect.Success<typeof tests>;
 const stateBy = ({ succeededAt, trouble }: Pick<Standing, "succeededAt" | "trouble">) =>
   trouble !== null ? "failing" : succeededAt === null ? "unused" : "good";
 
-/** Whether wsctl never speaks to it, as when staff enter what has come to an account at a bank. */
-const isMute = (kind: AccountKind, name: ModuleName) =>
-  Effect.map(Registry, ({ gateway }) => kind === "gateway" && gateway.get(name)?.nature.means === "transfer");
-
 /** The account at a module, which was set up. */
 const standingOf = Effect.fnUntraced(function* (
   kind: AccountKind,
-  { enabled, label, name }: ModuleView,
+  { enabled, isMute, label, name }: ModuleView,
   tested: Tested,
 ) {
   const connection = { _tag: "Module", kind, name } as const;
@@ -175,8 +170,8 @@ const standingOf = Effect.fnUntraced(function* (
   const known = { trouble, succeededAt: latest([passedAt, succeededAt]) };
   return {
     ...known,
-    what: { ...connection, label },
-    state: !enabled ? "off" : (yield* isMute(kind, name)) ? "on" : stateBy(known),
+    what: { ...connection, label, isMute },
+    state: !enabled ? "off" : isMute ? "on" : stateBy(known),
     answered,
   } satisfies Standing;
 });

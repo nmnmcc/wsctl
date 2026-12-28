@@ -70,7 +70,10 @@ overrides:
   # For validators of addresses that wsctl does not use.
   "zod:optional": "-"
 
-# It writes the text of ligatures and of rarer characters with a blank inside, and many programs then lose letters when
-# somebody searches or copies.
 patchedDependencies:
+  # It kept for good every page that it had rendered on a server, unless NODE_ENV is production, and a time zone for each
+  # way to write its name. test/server/Memory.test.ts and test/domain/Zones.test.ts fail for as long as it does.
+  effect@4.2.2: patches/effect@4.2.2.patch
+  # It writes the text of ligatures and of rarer characters with a blank inside, and many programs then lose letters when
+  # somebody searches or copies.
   pdfkit@0.21.0: patches/pdfkit@0.21.0.patch

@@ -1,11 +1,13 @@
-import { Array, Effect, FileSystem, Record } from "effect";
+import { Array, Effect, FileSystem, Record, Stream } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 import { ImportFile } from "#domain/Imports";
 
 import * as Imports from "../Imports.ts";
+import * as Sample from "../imports/Sample.ts";
 import { inquiry } from "../Operation.ts";
+import { send } from "./Sheets.ts";
 
 export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
   handlers.handleAll({
@@ -22,6 +24,10 @@ export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
         return yield* Imports.perform(Record.fromEntries(yield* Effect.all(files)), plan, mode);
       }),
     names: () => inquiry(Imports.names),
+    sample: ({ params: { file } }) =>
+      Effect.map(Sample.files, (files) =>
+        send({ content: Stream.succeed(files[file]), name: `${file}.csv`, type: "text/csv; charset=utf-8" }),
+      ),
     origins: ({ query }) => inquiry(Imports.origins(query)),
   }),
 );

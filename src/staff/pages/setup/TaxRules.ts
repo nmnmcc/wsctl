@@ -68,10 +68,13 @@ const told =
 
 const single = (rule: TaxRuleView): Row => ({ _tag: "Rule", rule });
 
-/** The rules in rows. Those for the states of the European Union in which no customer is are told in one. */
-const rowsOf = (rules: ReadonlyArray<TaxRuleView>, home: string | null, isUnfolded: boolean): ReadonlyArray<Row> => {
-  const [shown, quiet] = Array.partition(rules, (rule) =>
-    rule.area === null &&
+/** The rules in rows. Those for the other states of the European Union in which no customer is are told in one. */
+export const rowsOf = (
+  rules: ReadonlyArray<TaxRuleView>,
+  home: string | null,
+  isUnfolded: boolean,
+): ReadonlyArray<Row> => {
+  const [quiet, shown] = Array.partition(rules, (rule) =>
     rule.level === 1 &&
     rule.customers === 0 &&
     rule.country !== home &&
@@ -79,9 +82,10 @@ const rowsOf = (rules: ReadonlyArray<TaxRuleView>, home: string | null, isUnfold
       ? Result.succeed(rule)
       : Result.fail(rule),
   );
-  return isUnfolded || quiet.length < few || !Array.isReadonlyArrayNonEmpty(quiet)
-    ? Array.map(rules, single)
-    : [...Array.map(shown, single), { _tag: "Others", rules: quiet }];
+  if (quiet.length < few || !Array.isReadonlyArrayNonEmpty(quiet)) return Array.map(rules, single);
+  // The row that has unfolded them stays above them, and folds them again.
+  const others: Row = { _tag: "Others", rules: quiet };
+  return [...Array.map(shown, single), others, ...(isUnfolded ? Array.map(quiet, single) : [])];
 };
 
 export const TaxRules = Html.component({
@@ -139,9 +143,18 @@ export const TaxRules = Html.component({
             ? own.published
             : own.publishedIn(format.country(source.country));
 
-      const list = (rules: ReadonlyArray<TaxRuleView>, home: string | null) => {
+      const list = (all: ReadonlyArray<TaxRuleView>, home: string | null) => {
+        const isUnfolded = states === "all";
+        // The server knows countries by their codes, and whoever reads knows them by their names. That for all comes last.
+        const [everywhere, some] = Array.partition(all, (rule) =>
+          rule.country === null ? Result.succeed(rule) : Result.fail(rule),
+        );
+        const rules = [
+          ...Array.sortWith(some, ({ country: at }) => (at === null ? "" : format.country(at)), format.order),
+          ...everywhere,
+        ];
         return Table(h, words, {
-          rows: rowsOf(rules, home, states === "all"),
+          rows: rowsOf(rules, home, isUnfolded),
           key: (row) => (row._tag === "Rule" ? row.rule.id : "others"),
           empty: { add: null, text: own.empty },
           columns: [
@@ -151,8 +164,15 @@ export const TaxRules = Html.component({
                 row._tag === "Rule"
                   ? placeOf(row.rule)
                   : h.a
-                      .attr("href", StaffRoute.TaxRules.href({ search: { states: "all" } }))
-                      .children(own.otherStates(format.count(row.rules.length))),
+                      .attrs({
+                        href: StaffRoute.TaxRules.href({ search: isUnfolded ? {} : { states: "all" } }),
+                        "aria-expanded": isUnfolded ? "true" : "false",
+                      })
+                      .children(
+                        own.otherStates(
+                          format.count(Array.dedupe(Array.map(row.rules, ({ country: at }) => at)).length),
+                        ),
+                      ),
             },
             { name: setup.name, cell: told(({ name }) => translate(name)) },
             { name: own.source, cell: told(sourceOf) },

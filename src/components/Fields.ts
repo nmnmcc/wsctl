@@ -69,8 +69,8 @@ export interface Parts<Whole> {
   readonly unsaved: number;
   readonly former: Whole;
   readonly submission: Submission;
-  readonly blamed: string | null;
   readonly wasTried: boolean;
+  readonly isChanged: (path: string) => boolean;
   readonly maySend: boolean;
   readonly isRecord: boolean;
   readonly savesItself: boolean;
@@ -207,9 +207,11 @@ export const of = <M, Whole extends object>(
     problem === undefined ? undefined : Match.valueTags(problem, common.problem(format));
 
   /** What went wrong when it was sent, unless a field says it. */
-  const outcome = form.blamed === null ? Outcome(h, words, form.submission) : null;
+  const outcome = Outcome(h, words, form.submission);
   const saidBy = (path: string): string | undefined =>
-    path === form.blamed && form.submission._tag === "Failed" ? explain(form.submission.failure, words) : undefined;
+    form.submission._tag === "Failed" && form.submission.at === path
+      ? explain(form.submission.failure, words)
+      : undefined;
 
   /** What every field says of itself, whatever it looks like. */
   const about = (
@@ -297,7 +299,7 @@ export const of = <M, Whole extends object>(
         id: form.id(path),
         label: options.label,
         hint: options.hint,
-        problem: said(form.ownProblem(path)),
+        problem: saidBy(path) ?? said(form.ownProblem(path)),
         isRequired: isNeeded,
       },
       ...children,
@@ -357,7 +359,7 @@ export const of = <M, Whole extends object>(
   const chosenIn = (enclosures: Form.Cell<Enclosures, Whole>) => {
     const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
-    const problem = said(problemOfAll(added, limits) ?? form.ownProblem(chosen.path));
+    const problem = saidBy(chosen.path) ?? said(problemOfAll(added, limits) ?? form.ownProblem(chosen.path));
     const problems = Array.map(added, (file) => said(problemOf(file, limits)));
     return h.div.class("stack").children(
       h.ul.class("files").children(
@@ -1053,7 +1055,7 @@ export const of = <M, Whole extends object>(
     form.control(h, path === "" ? "whole" : path, (within, tell) =>
       draw(within, tell, (part) => {
         const whole = path === "" ? part : `${path}.${part}`;
-        return { isRequired: form.refuses(whole, ""), problem: said(form.problem(whole)) ?? null };
+        return { isRequired: form.refuses(whole, ""), problem: saidBy(whole) ?? said(form.problem(whole)) ?? null };
       }),
     );
 
@@ -1164,6 +1166,8 @@ export const of = <M, Whole extends object>(
   return {
     /** Whether whoever looks may send the form, or only sees what it holds. */
     maySend: form.maySend,
+    /** Whether somebody has tried to send a part of it that they have changed. */
+    wasTriedWith: (path: string) => form.wasTried && form.isChanged(path),
     /** The form itself, around its fields. */
     form: around("form"),
     /** A long form, around the sections that it has. */

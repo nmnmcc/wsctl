@@ -29,6 +29,7 @@ import {
   type ImportProblem,
   type ImportReport,
   type RowOf,
+  neededIn,
 } from "#domain/Imports";
 import * as Problem from "#domain/Problem";
 
@@ -58,6 +59,7 @@ export interface Reading {
   readonly tables: Tables;
   readonly faults: ReadonlyArray<ImportProblem>;
   readonly ignored: ReadonlyArray<{ readonly file: ImportFile; readonly column: string }>;
+  readonly guessed: ImportReport["guessed"];
 }
 
 export const problemIn = (
@@ -96,6 +98,8 @@ interface Sheet {
   readonly lines: ReadonlyArray<{ readonly line: number; readonly cells: Cells }>;
   readonly faults: ReadonlyArray<ImportProblem>;
   readonly ignored: ReadonlyArray<string>;
+  /** The columns that go by another name than here, with the one here. */
+  readonly guessed: ReadonlyArray<{ readonly column: string; readonly here: string }>;
 }
 
 const broken = (file: ImportFile, line: number, fault: ImportFault): Sheet => ({
@@ -103,6 +107,7 @@ const broken = (file: ImportFile, line: number, fault: ImportFault): Sheet => ({
   lines: [],
   faults: [problemIn(file, line, null, fault)],
   ignored: [],
+  guessed: [],
 });
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -116,8 +121,14 @@ const textOf = (bytes: Uint8Array): Option.Option<string> =>
 const height = (cells: ReadonlyArray<string>): number =>
   Array.reduce(cells, 1, (lines, cell) => lines + String.split(cell, /\r\n|\r|\n/).length - 1);
 
+/** What the plan says of a file or a column. A name that nothing has says nothing. */
+const saidOf = <A>(said: Readonly<Record<string, Readonly<Record<string, A>>>>, name: string) =>
+  Record.get(said, name).pipe(Option.getOrElse((): Readonly<Record<string, A>> => ({})));
+
 /** Takes a file apart. Every column goes by its name here, also if the file calls it something else. */
-const sheetOf = Effect.fnUntraced(function* (file: ImportFile, bytes: Uint8Array, names: Cells) {
+const sheetOf = Effect.fnUntraced(function* (file: ImportFile, bytes: Uint8Array, plan: ImportPlan) {
+  const names = saidOf(plan.columns, file);
+  const unread = Option.getOrElse(Record.get(plan.unread, file), () => []);
   const text = textOf(bytes);
   if (Option.isNone(text)) return broken(file, 1, { _tag: "NotUtf8" });
   const records = yield* Stream.succeed(text.value).pipe(
@@ -132,39 +143,65 @@ const sheetOf = Effect.fnUntraced(function* (file: ImportFile, bytes: Uint8Array
   const [headings, ...rows] = filled;
 
   const known = columnsOf(file);
-  const theirs = new Map(Array.map(known, (column) => [folded(names[column] ?? column), column] as const));
-  const named = Array.map(headings.cells, (heading) => theirs.get(folded(heading)) ?? null);
-  const behind = columnsBehind(
-    Array.filterMap(Array.zip(headings.cells, named), ([heading, column]) =>
-      column === null ? Result.succeed(heading) : Result.failVoid,
+  const headed = Array.map(headings.cells, (heading, index) => ({ heading, index, name: folded(heading) }));
+  const saidOfColumn = (column: string): ReadonlyArray<string> => {
+    const said = names[column];
+    return said === undefined ? [] : Predicate.isString(said) ? [said] : said;
+  };
+  // What the plan says of a heading holds, whatever that would mean otherwise.
+  const settled = new Set(Array.map([...unread, ...Array.flatMap(known, saidOfColumn)], (heading) => folded(heading)));
+  const named = Array.flatMap(known, (column) => {
+    const said = saidOfColumn(column);
+    const called = Array.isReadonlyArrayNonEmpty(said)
+      ? Array.map(said, folded)
+      : Array.filter([folded(column)], (name) => !settled.has(name));
+    return Array.flatMap(called, (name) =>
+      Array.map(
+        Array.filter(headed, (one) => one.name === name),
+        (one) => ({ ...one, column }),
+      ),
+    );
+  });
+  const guessed = columnsBehind(
+    file,
+    Array.filter(headed, ({ index, name }) => !settled.has(name) && !Array.some(named, (one) => one.index === index)),
+    Array.filter(
+      known,
+      (column) =>
+        Array.isReadonlyArrayEmpty(saidOfColumn(column)) && !Array.some(named, (one) => one.column === column),
     ),
-    Array.filter(known, (column) => names[column] === undefined && !Array.contains(named, column)),
   );
-  const columns = Array.map(
-    Array.zip(headings.cells, named),
-    ([heading, column]) => column ?? behind.get(heading) ?? null,
-  );
-  const twice = Array.filter(known, (column) => Array.filter(columns, (each) => each === column).length > 1);
-  const long = Array.findFirst(rows, ({ cells }) => cells.length > columns.length);
+  const all = [...named, ...guessed];
+  const places = Array.filterMap(known, (column) => {
+    const own = Array.filter(all, (one) => one.column === column);
+    return Array.isReadonlyArrayNonEmpty(own) ? Result.succeed({ column, own }) : Result.failVoid;
+  });
+  const twice = Array.filter(places, ({ own }) => Array.dedupe(Array.map(own, Struct.get("name"))).length < own.length);
+  const long = Array.findFirst(rows, ({ cells }) => cells.length > headed.length);
   return {
-    columns: Array.intersection(known, Array.filter(columns, Predicate.isNotNull)),
+    columns: Array.map(places, Struct.get("column")),
     lines: Array.map(rows, ({ cells, line }) => ({
       line,
       cells: Record.fromEntries(
-        Array.filterMap(Array.zip(columns, cells), ([column, cell]) =>
-          column === null || String.isEmpty(String.trim(cell))
-            ? Result.failVoid
-            : Result.succeed([column, asWritten(cell)] as const),
-        ),
+        Array.filterMap(places, ({ column, own }) => {
+          const parts = Array.filter(
+            Array.map(own, ({ index }) => asWritten(cells[index] ?? "")),
+            (part) => String.isNonEmpty(String.trim(part)),
+          );
+          return Array.isReadonlyArrayNonEmpty(parts)
+            ? Result.succeed([column, Array.join(parts, " ")] as const)
+            : Result.failVoid;
+        }),
       ),
     })),
     faults: [
-      ...Array.map(twice, (column) => problemIn(file, headings.line, column, { _tag: "TwoColumns" })),
+      ...Array.map(twice, ({ column }) => problemIn(file, headings.line, column, { _tag: "TwoColumns" })),
       ...Array.map(Option.toArray(long), ({ line }) => problemIn(file, line, null, { _tag: "Unreadable" })),
     ],
-    ignored: Array.filterMap(Array.zip(columns, headings.cells), ([column, heading]) =>
-      column === null && String.isNonEmpty(heading) ? Result.succeed(heading) : Result.failVoid,
+    ignored: Array.flatMap(headed, ({ heading, index }) =>
+      String.isEmpty(heading) || Array.some(all, (one) => one.index === index) ? [] : [heading],
     ),
+    guessed: Array.map(guessed, ({ column, heading }) => ({ column: heading, here: column })),
   } satisfies Sheet;
 });
 
@@ -207,7 +244,7 @@ export const refusedIn = Effect.fn("Reading.refusedIn")(function* (
     Effect.fnUntraced(function* (file) {
       const bytes = files[file];
       if (bytes === undefined) return [];
-      const { lines } = yield* sheetOf(file, bytes, saidOf(plan.columns, file));
+      const { lines } = yield* sheetOf(file, bytes, plan);
       const own = Array.flatMap(lines, ({ cells, line }) => {
         const reason = reasons[lineName(file, line)];
         const isOfInvoice = file === "lines" && invoices.has(cells["invoice"] ?? "");
@@ -220,10 +257,6 @@ export const refusedIn = Effect.fn("Reading.refusedIn")(function* (
   return Record.fromEntries(Array.flatten(kept)) satisfies Files;
 });
 
-/** What the plan says of a file or a column. A name that nothing has says nothing. */
-const saidOf = <A>(said: Readonly<Record<string, Readonly<Record<string, A>>>>, name: string) =>
-  Record.get(said, name).pipe(Option.getOrElse((): Readonly<Record<string, A>> => ({})));
-
 /** Reads the files. Those that are missing have no records. */
 export const read = Effect.fn("Reading.read")(function* (files: Files, plan: ImportPlan, zone: DateTime.TimeZone) {
   const schemas = columnsFor({ days: plan.days, decimal: plan.decimal, zone });
@@ -232,8 +265,8 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
     const bytes = files[file];
     const sheet: Sheet =
       bytes === undefined
-        ? { columns: [], lines: [], faults: [], ignored: [] }
-        : yield* sheetOf(file, bytes, saidOf(plan.columns, file));
+        ? { columns: [], lines: [], faults: [], ignored: [], guessed: [] }
+        : yield* sheetOf(file, bytes, plan);
     const said = saidOf(plan.values, file);
     const meanings = meaningsIn(file);
     /** What a cell means: what the plan says, or what it can only mean. */
@@ -244,12 +277,7 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
         Option.getOrElse(() => cell),
       );
     const decode = Schema.decodeUnknownResult(schema, { errors: "all" });
-    // A line without anything in it lacks what every line must have.
-    const needed = Result.match(decode({}), {
-      onFailure: ({ issue }) => Array.fromIterable(Problem.ofIssue(issue).keys()),
-      onSuccess: () => [],
-    });
-    const lacking = Array.isReadonlyArrayEmpty(sheet.columns) ? [] : Array.difference(needed, sheet.columns);
+    const lacking = Array.isReadonlyArrayEmpty(sheet.columns) ? [] : Array.difference(neededIn(file), sheet.columns);
     const rows = Array.map(sheet.lines, ({ cells, line }): Row<File> => {
       const meant = Record.filter(Record.map(cells, meaningOf), String.isNonEmpty);
       return {
@@ -270,7 +298,7 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
       ...sheet.faults,
       ...Array.map(lacking, (column) => problemIn(file, 1, column, { _tag: "NoColumn" })),
     ];
-    return { file, rows, faults, ignored: sheet.ignored };
+    return { file, rows, faults, ignored: sheet.ignored, guessed: sheet.guessed };
   });
 
   const tables = yield* Effect.all({
@@ -299,5 +327,6 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
     },
     faults: Array.flatMap(all, ({ faults }) => faults),
     ignored: Array.flatMap(all, ({ file, ignored }) => Array.map(ignored, (column) => ({ file, column }))),
+    guessed: Array.flatMap(all, ({ file, guessed }) => Array.map(guessed, (one) => ({ file, ...one }))),
   } satisfies Reading;
 });

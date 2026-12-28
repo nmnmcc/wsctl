@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Address, type Whereabouts } from "#domain/Address";
 import { Language } from "#domain/Language";
-import { addressLines, formOf, usualForm } from "#domain/Places";
+import { addressLines, formOf, isPostcodeOf, usualForm } from "#domain/Places";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
@@ -166,7 +166,7 @@ export const PartFields = <M, Whole extends object>(
   /** Whether it is refused if it lacks something that addresses there have. */
   isWanted = false,
 ) => {
-  const { common } = words.messages;
+  const { common, rule } = words.messages;
   const country = Schema.decodeOption(CountryCode)(address.value.country);
   return PlaceForm(h, {
     key: address.path,
@@ -180,7 +180,7 @@ export const PartFields = <M, Whole extends object>(
         // While the server is asked, nothing below the address moves, and what was typed stays in sight.
         ...Option.match(Option.isSome(failure) ? place : Option.orElse(place, () => Option.as(country, usualForm)), {
           onNone: () => [],
-          onSome: ({ areas, parts }) =>
+          onSome: ({ areas, parts, postcodes }) =>
             Array.map(parts, (each) => {
               if (each.part === "lines") {
                 return fields.lines(Form.at(address, "lines"), {
@@ -195,6 +195,11 @@ export const PartFields = <M, Whole extends object>(
                 autocomplete: autocomplete[each.part],
                 hint: !isWanted && each.isUsual && cell.value === "" ? common.usualPart : undefined,
                 isDemanded: isWanted && each.isUsual,
+                // One that was there already may stay, whatever it looks like.
+                refused:
+                  each.part === "postcode" && fields.wasTriedWith(address.path) && !isPostcodeOf(cell.value, postcodes)
+                    ? rule.address_postcode_unknown
+                    : undefined,
               };
               return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
                 ? fields.select(cell, {

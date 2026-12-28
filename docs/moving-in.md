@@ -56,10 +56,14 @@ its **Contents**. If there is a [plan](#the-plan), add it with them. Then say ho
 changed in the source, or rejected, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
 sides. What nobody here knows gets a line above it, and you choose what it means:
 
-- under **Columns** each column of the files that has no meaning here, such as “VAT number” for `taxId`,
+- under **Columns** each column of the files that has no meaning here, and each that wsctl has **recognized by its name**, such
+  as “Reg date” for `registeredOn`. Correct it if that is wrong, or choose **Not read**,
 - under **Values** each product, server, status, country or the like that is not here by that name. “Basic 5 GB” there may be the
   product “Starter” here,
 - under **Already here** each customer whose address [an account here](#a-customer-who-is-here-already) has.
+
+**Columns** at the top of the page lists what each file can have, in words and as the files call it, with a **Sample file** to go on
+from.
 
 Try it again until nothing is rejected. **Import** then does what was tried last. **Import the rest** leaves out [what is
 rejected](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
@@ -85,7 +89,10 @@ and one that wsctl does not know is not read, and the report says so.
 
 Capitals, spaces and hyphens in the names of columns, in statuses and in cycles do not matter, and wsctl knows some other words
 that can mean one thing only: “VAT number” is `taxId`, “Next due date” is `paidUntil`, “Semi-Annually” is `semiannually`, and a country or
-a language can stand there by its name, such as “Germany” or “German”.
+a language can stand there by its name, such as “Germany” or “German”. Many exports call the customer “Client ID”, a product
+“Package”, and what a payment provider calls a payment “Transaction ID”, and “Date” is the day of an invoice, a payment or a
+message. “First name” and “Last name” together are the `name`, if no column has all of it. The report says for what each such
+column was taken, and the [plan](#the-plan) can say otherwise.
 
 `id` is the ID of the record in the other system. It can be a number or any other text, and is only compared within one
 file. With it other files refer to the record: `customer` in `services.csv` is an `id` in `customers.csv`, or one that came
@@ -206,7 +213,9 @@ says it, and the page reads that as well:
 - `days` is `ymd`, `dmy` or `mdy`, for days such as 31.12.2026 or 12/31/2026. A day that begins with its year is always understood.
 - `decimal` is the decimal sign, `.` or `,`.
 - `timeZone` is that of the times. Without it, it is that of the company.
-- `columns` says what a column is called in your file, if not as here.
+- `columns` says what a column is called in your file, if not as here. Several that make one stand in a list, and get a space
+  between them: `{"customers": {"address1": ["Street", "House number"]}}`.
+- `unread` has the columns of a file that are not read, although wsctl would recognize their names: `{"invoices": ["Tax"]}`.
 - `values` says what stands here for what stands in a column: that “Basic 5 GB” there is the product “Starter” here.
 - `same` has the IDs of customers who are the same as [those here](#a-customer-who-is-here-already) with their address.
 

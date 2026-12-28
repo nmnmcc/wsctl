@@ -14,7 +14,7 @@ import { StaffReplyInput } from "#domain/Support";
 import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, signIn, thereAre, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, obstacles, opened, ready, signIn, thereAre, visitor, wide } from "./person.ts";
 import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
@@ -161,16 +161,24 @@ layer(services, {
       const { url } = yield* Installation;
       yield* Effect.forEach(
         [
-          { side: "customer", email: lena, path: "/", polled: "**/api/sign-in/requests" },
-          { side: "staff", email: staffEmail, path: "/admin", polled: "**/api/staff/notices" },
+          { side: "customer", email: lena, path: "/", polled: "**/api/sign-in/requests", isAskedAtOnce: true },
+          // Notices come with the page.
+          { side: "staff", email: staffEmail, path: "/admin", polled: "**/api/staff/notices", isAskedAtOnce: false },
         ] as const,
-        ({ email, path, polled, side }) =>
+        ({ email, isAskedAtOnce, path, polled, side }) =>
           Effect.gen(function* () {
             const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
             yield* signIn(context, url, side, email);
             const page = yield* opened(context);
             yield* asked(() => page.clock.install());
-            yield* asked(() => page.goto(at(path), { waitUntil: "networkidle" }));
+            // On a busy machine the network is idle before the scripts begin, and what they ask for first is no answer here.
+            yield* asked(() =>
+              Promise.all([
+                isAskedAtOnce ? page.waitForRequest(polled) : null,
+                page.goto(at(path), { waitUntil: "networkidle" }),
+              ]),
+            );
+            yield* ready(page);
             /** How many seconds ago somebody was there, as the page says when it next asks by itself. */
             const said = Effect.fnUntraced(function* (passes: string) {
               const [request] = yield* asked(() =>

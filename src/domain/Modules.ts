@@ -345,6 +345,8 @@ const described = {
 export const ModuleView = Schema.Struct({
   ...described,
   enabled: Schema.Boolean,
+  /** Whether wsctl never speaks to it, as when staff enter what has come to an account at a bank. There is nothing to test. */
+  isMute: Schema.Boolean,
   /** Nothing if it was never set up. */
   settings: Schema.NullOr(OpenSettings),
   /** Which of its secrets are stored. */
