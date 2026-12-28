@@ -5,6 +5,7 @@ import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { explain, type Failure } from "#components/Failure";
+import { Renewals } from "#components/Renewals";
 import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -161,5 +162,7 @@ export const OrderSum = <M>(
           ),
         Submit(h, sell.submit, submission),
       ),
+      // Not in the bar, which stays in sight on a narrow screen and has to leave room for the form.
+      quote !== null && Renewals(h, words, quote),
     );
 };

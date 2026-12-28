@@ -13,7 +13,11 @@ import { type Wording, Words } from "./Words.ts";
 export const Submission = Schema.TaggedUnion({
   Idle: {},
   Pending: {},
-  Failed: { failure: Failure },
+  Failed: {
+    failure: Failure,
+    /** The path to the field of a form that says it. Otherwise it is said where it was asked for. */
+    at: Schema.NullOr(Schema.String),
+  },
   Done: {},
 });
 export type Submission = typeof Submission.Type;
@@ -21,7 +25,7 @@ export type Submission = typeof Submission.Type;
 export const idle: Submission = { _tag: "Idle" };
 export const pending: Submission = { _tag: "Pending" };
 export const done: Submission = { _tag: "Done" };
-export const failed = (failure: Failure): Submission => ({ _tag: "Failed", failure });
+export const failed = (failure: Failure, at: string | null = null): Submission => ({ _tag: "Failed", failure, at });
 
 /** Until when it was tried too often. Only then can the same be sent again. */
 export const restsUntil = (submission: Submission): DateTime.Utc | null =>
@@ -30,9 +34,9 @@ export const restsUntil = (submission: Submission): DateTime.Utc | null =>
 /** What went wrong, where it was asked for. It stays there until it is tried again. */
 export const Wrong = <M>(h: Html.H<M>, text: string) => Notice(h, "bad", h.span(text)).attr("role", "alert");
 
-/** Says what went wrong, if something did. */
+/** Says what went wrong, if something did and no field says it. */
 export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission) =>
-  submission._tag === "Failed" ? Wrong(h, explain(submission.failure, words)) : null;
+  submission._tag === "Failed" && submission.at === null ? Wrong(h, explain(submission.failure, words)) : null;
 
 const Sending = Html.component({
   name: "Sending",

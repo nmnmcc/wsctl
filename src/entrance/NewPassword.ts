@@ -13,7 +13,7 @@ import { Language } from "#domain/Language";
 import { RecoveryCodes } from "#domain/Password";
 
 import { ChoosePassword } from "./Begun.ts";
-import { blamed, KeyInput } from "./FirstKey.ts";
+import { KeyInput } from "./FirstKey.ts";
 import { FreshCodes } from "./FreshCodes.ts";
 import { Step } from "./Step.ts";
 
@@ -21,7 +21,6 @@ const PasswordForm = Form.about("NewPasswordForm", Schema.NullOr(LinkToken), {
   input: Schema.Struct({ password: KeyInput, endsOthers: Schema.Boolean, language: Language }),
   command: ChoosePassword,
   args: (input, token) => ({ ...input, token }),
-  blames: (failure, whole) => blamed(failure, Form.at(whole, "password")),
 });
 
 const Message = UiSchema.TaggedEnum({ Sent: { chosen: Schema.toType(PasswordChosen) }, Kept: {} });

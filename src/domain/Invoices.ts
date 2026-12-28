@@ -284,6 +284,13 @@ export const StaffInvoiceView = Schema.Struct({
   lines: Schema.Array(
     Schema.Struct({
       ...InvoiceLine.fields,
+      /** What it bills in words, without what the document says of it in columns of its own. */
+      what: Schema.String,
+      quantity: Schema.Int,
+      /** Nothing if the amount cannot be divided by the quantity. */
+      unitPrice: Schema.NullOr(Amount),
+      /** Whether the document has its period in a column, and not in the words. */
+      isTimed: Schema.Boolean,
       /** The debit note that added it. The others are on the invoice itself. */
       correctionId: Schema.NullOr(CorrectionId),
       kind: InvoiceItemKind,

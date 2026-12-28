@@ -1,5 +1,5 @@
 /** What a report of an import says of a record, in the words of a language. The pages and the command line say the same. */
-import { Match } from "effect";
+import { Match, Option, Record } from "effect";
 
 import type { ImportFault, ImportRemark } from "#domain/Imports";
 
@@ -26,6 +26,16 @@ export const importFaultText = (
       return value === undefined ? says : texts.written(value, says);
     },
     Rule: ({ rule }) => rules[rule],
+  });
+
+/** A column in words, with what it is called in the files of wsctl. */
+export const importColumnText = (
+  column: string,
+  { called, columnNames }: Pick<typeof imports, "called" | "columnNames">,
+): string =>
+  Option.match(Record.get<string, string>(columnNames, column), {
+    onNone: () => column,
+    onSome: (name) => called(name, column),
   });
 
 export const importRemarkText = (remark: ImportRemark, format: Format, texts: Texts): string =>

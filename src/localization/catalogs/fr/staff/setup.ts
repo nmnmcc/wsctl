@@ -849,8 +849,6 @@ export const setup: StaffTexts["setup"] = {
   currencies: {
     add: "Nouvelle devise",
     currency: "Devise",
-    code: "Code",
-    codeHint: "Trois lettres, par exemple EUR",
     decimals: "Décimales",
     decimalsHint: "Non modifiables une fois utilisées",
     rate: "Taux de change",

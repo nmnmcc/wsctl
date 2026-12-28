@@ -158,7 +158,8 @@ export const AccountForm = Html.component({
                 words.messages.common.save,
                 back,
                 undefined,
-                wanted !== null &&
+                !account.isMute &&
+                  wanted !== null &&
                   TryButton(h, {
                     props: { subject: { kind, name, settings: wanted }, label: connections.test },
                     onEmit: { Done: ({ result }) => Message.Tried({ result, settings: wanted }) },

@@ -4,7 +4,7 @@ import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
-import { Failure, isRefusal } from "#components/Failure";
+import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
@@ -25,7 +25,6 @@ const AuthenticatorForm = Form.about("AuthenticatorForm", Realm, {
   command: ShowSecondStep,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
-  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
 });
 
 const Message = UiSchema.TaggedEnum({

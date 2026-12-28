@@ -1,6 +1,6 @@
 /** A list and one of its entries: beside each other in a wide window, and one at a time in others. */
-import { Array, Option, Schema } from "effect";
-import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Array, Effect, Option, Schema, Stream } from "effect";
+import { Command, Component, Mount, UiSchema, type View } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { LinkButton } from "./Button.ts";
@@ -123,6 +123,18 @@ const Room = Html.component({
   },
 });
 
+/** Another entry begins at its top, however far the one before it was read. */
+const FromTop = Mount.make(
+  "FromTop",
+  { args: { open: Schema.NullishOr(Schema.String) } },
+  (pane: HTMLElement, _, changes) =>
+    Stream.runForEach(changes, () =>
+      Effect.sync(() => {
+        pane.scrollTop = 0;
+      }),
+    ).pipe(Effect.as(Component.noop)),
+);
+
 // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The page sees through it what both panes need.
 export const Panes = <M, L extends View.Children<M>[number], E extends View.Children<M>[number]>(
   h: Html.H<M>,
@@ -139,7 +151,10 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
     readonly list: (isWide: boolean) => L;
     /** The entry that is open, if there is one. */
     readonly entry: E | null;
-    /** Which one that is. Another one begins at its top, however far the last one was read. */
+    /**
+     * Which one that is, also if nobody has opened it. The pane stays when another one comes, so that nothing is lost of
+     * what somebody has entered in it or has asked for. What belongs to one entry alone has the key of that entry.
+     */
     readonly open: string | null | undefined;
     /** What it is called, for whoever only hears that it is open, or null if the list does not know. */
     readonly called: string | null;
@@ -168,10 +183,11 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
               .class("pane-entry pane-none")
               .children(none !== undefined && Empty(h, { text: none }))
           : h.div
-              .key(`open:${open}`)
+              .key("entry")
               .class("pane-entry", isOffered && "pane-none")
               // It can be longer than the window, and is scrolled by itself then, with the keys as well.
               .attr("tabindex", isWide ? "0" : undefined)
+              .onMount(FromTop({ open }))
               .children(
                 h.div
                   .class("pane-back")

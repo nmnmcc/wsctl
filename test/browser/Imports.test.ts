@@ -50,16 +50,27 @@ layer(services, {
       assert.strictEqual(yield* asked(() => source.inputValue()), "old-panel");
 
       yield* tried("Some rejected");
-      yield* choose("Balance", "credit");
+      yield* choose("Balance", "Credit");
+      // What a heading can mean is chosen already, and can be corrected.
+      const recognized = page.getByRole("combobox", { name: "VAT number", exact: true });
+      assert.strictEqual(yield* asked(() => recognized.inputValue()), "taxId");
       yield* choose("Germania", "Germany");
+      // Also of a line whose customer is rejected.
+      yield* choose("Basic 5 GB", "Starter");
       // Somebody has ordered here before the move is over.
       yield* asked(() => main.getByRole("checkbox", { name: "Same customer" }).check());
       // With all of its parts, which the walk through the pages never sees.
+      const front = page.getByRole("dialog", { name: "Columns" });
+      yield* asked(() => main.getByRole("link", { name: "Columns", exact: true }).click());
+      yield* asked(() => front.getByRole("link", { name: "Invoices", exact: true }).click());
+      yield* asked(() => front.getByRole("row").filter({ hasText: "Invoice date" }).getByText("Required").waitFor());
+      const sample = yield* asked(() => front.getByRole("link", { name: "Sample file" }).getAttribute("href"));
+      const file = yield* asked(() => office.request.get(new URL(sample ?? "", page.url()).href));
+      assert.include(yield* asked(() => file.text()), "issuedOn");
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => front.waitFor({ state: "detached" }));
       const wrong = [...(yield* strays(page)), ...(yield* obstacles(page)), ...(yield* cutOff(page))];
       assert.deepStrictEqual(wrong, []);
-      yield* tried("Some rejected");
-      // The product is only looked at once its customer comes.
-      yield* choose("Basic 5 GB", "Starter");
       yield* tried("Nothing rejected");
 
       yield* asked(() => main.getByRole("button", { name: "Import", exact: true }).click());

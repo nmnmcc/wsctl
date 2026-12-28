@@ -28,6 +28,8 @@ export const ExtensionEntry = Schema.Struct({
   /** Nothing if staff register its domains. */
   registrar: Schema.NullOr(RegistrarName),
   isOnSale: ExtensionView.fields.isOnSale,
+  /** Whether it has a price for new domains in any currency. Without one, nobody can get a domain with it. */
+  isPriced: Schema.Boolean,
   ...Struct.pick(ExtensionEdit.fields, ["acceptanceRequired", "authCodeRequired", "categories", "label"]),
   /** What customers pay who are in no group. */
   prices: Yearly,

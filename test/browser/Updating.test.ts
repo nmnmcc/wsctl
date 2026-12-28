@@ -165,7 +165,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         yield* asked(() => late.getByText("wsctl is set up").waitFor());
 
         // Nothing leads to the first steps by force.
-        yield* Effect.forEach(["/admin/customers", "/admin/settings/company", "/admin/invoices"], (address) =>
+        yield* Effect.forEach(["/admin/customers", "/admin/setup/company", "/admin/invoices"], (address) =>
           Effect.gen(function* () {
             yield* asked(() => page.goto(`${env.WSCTL_URL}${address}`, { waitUntil: "networkidle" }));
             yield* asked(() => page.locator("h1").waitFor());

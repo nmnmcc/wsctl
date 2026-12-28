@@ -3,9 +3,9 @@
  * spaces or hyphens, a few words that say the same, and countries and languages by their names. Nothing else is guessed.
  * The plan of an import has the first say, and says the rest.
  */
-import { Array, Function, Match, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Match, Option, pipe, Record, Result, Schema, String } from "effect";
 
-import { choiceIn, columnsOf, type ImportFile } from "#domain/Imports";
+import { choiceIn, columnsOf, type ImportColumn, type ImportFile } from "#domain/Imports";
 import { endonyms, Language } from "#domain/Language";
 
 import { countries } from "../Places.ts";
@@ -26,22 +26,95 @@ const alsoWords: Readonly<Record<string, ReadonlyArray<string>>> = {
   "pt-BR": ["Portuguese (BR)"],
 };
 
-/** Other names for some columns, which mean the same in every file that has the column. */
-const alsoColumns: Readonly<Record<string, ReadonlyArray<string>>> = {
+/**
+ * Other names for some columns, which mean the same in every file that has the column. Those of the programs that keep the
+ * records of hosts are taken from what these say publicly of their interfaces.
+ */
+const alsoColumns: Readonly<Partial<Record<ImportColumn, ReadonlyArray<string>>>> = {
+  customer: ["Client ID", "Customer ID", "User ID", "Client"],
   email: ["E-mail address"],
-  company: ["Company name"],
-  address1: ["Address", "Street"],
+  company: ["Company name", "Organization"],
+  address1: ["Address", "Address line 1", "Street", "Street address"],
+  address2: ["Address line 2"],
+  address3: ["Address line 3"],
   city: ["Town"],
-  area: ["Province", "Region"],
+  area: ["Province", "Region", "State", "State/Region", "State/Province"],
   postcode: ["Postal code", "ZIP", "ZIP code"],
+  country: ["Country code"],
   phone: ["Phone number", "Telephone", "Telephone number"],
   taxId: ["VAT number", "VAT ID", "Tax number"],
+  currency: ["Currency code"],
+  gateway: ["Payment method", "Payment gateway"],
   cycle: ["Billing cycle"],
+  firstAmount: ["First payment amount"],
   paidUntil: ["Next due date"],
+  endedOn: ["Termination date"],
+  notes: ["Admin notes"],
 };
 
+/** The same for names that mean something else in each file, such as a date. */
+const alsoIn: Readonly<Record<ImportFile, Readonly<Partial<Record<ImportColumn, ReadonlyArray<string>>>>>> = {
+  customers: {
+    id: ["Client ID", "Customer ID", "User ID"],
+    name: ["Full name", "Client name", "Customer name"],
+    group: ["Client group", "Customer group"],
+    registeredOn: ["Date created", "Created", "Created at", "Created on", "Registration date", "Signup date"],
+    verified: ["Email verified"],
+    credit: ["Credit balance"],
+    gateway: ["Default gateway"],
+  },
+  contacts: { id: ["Contact ID"], name: ["Full name", "Contact name"] },
+  services: {
+    id: ["Service ID"],
+    product: ["Package", "Package name", "Product name"],
+    quantity: ["Qty"],
+    domain: ["Domain name"],
+    server: ["Server name"],
+    ip: ["Dedicated IP", "IP address"],
+    registeredOn: ["Reg date", "Registration date", "Start date"],
+    suspendedFor: ["Suspension reason"],
+    subscription: ["Subscription ID"],
+  },
+  domains: {
+    id: ["Domain ID"],
+    name: ["Domain", "Domain name"],
+    years: ["Reg period", "Registration period"],
+    registeredOn: ["Reg date", "Registration date"],
+    expiresOn: ["Expiry date", "Expiration date"],
+    nameservers: ["Name servers"],
+  },
+  invoices: {
+    id: ["Invoice ID"],
+    number: ["Invoice number", "Invoice num", "Invoice no."],
+    issuedOn: ["Date", "Date created", "Invoice date", "Issue date"],
+    dueOn: ["Due date"],
+    paidOn: ["Date paid", "Payment date"],
+    tax1Name: ["Tax name"],
+    tax1Rate: ["Tax rate"],
+    tax1: ["Tax", "Tax amount"],
+    tax2Rate: ["Tax rate 2"],
+  },
+  lines: { invoice: ["Invoice ID"], service: ["Service ID"], domain: ["Domain ID"] },
+  payments: {
+    id: ["Payment ID"],
+    invoice: ["Invoice ID"],
+    reference: ["Transaction ID", "Trans ID", "Transaction number"],
+    paidOn: ["Date", "Date paid", "Payment date"],
+    amount: ["Amount in", "Amount paid"],
+    fee: ["Fees", "Transaction fee"],
+    refundOf: ["Refund ID"],
+  },
+  tickets: { id: ["Ticket ID"], number: ["Ticket number"], service: ["Service ID"] },
+  messages: { id: ["Message ID", "Reply ID"], ticket: ["Ticket ID"], writtenAt: ["Date"] },
+};
+
+/** A name is one field here, and two in many programs. */
+const halves = ["First name", "Last name"] as const;
+
 /** What each name means. One that is told of two things means neither. */
-const byName = (named: ReadonlyArray<readonly [name: string, meaning: string]>): ReadonlyMap<string, string> =>
+const byName = <Meant extends string>(
+  named: ReadonlyArray<readonly [name: string, meaning: Meant]>,
+): ReadonlyMap<string, Meant> =>
   new Map(
     pipe(
       Array.groupBy(named, ([name]) => bare(name)),
@@ -104,29 +177,32 @@ export const meaningsIn = (file: ImportFile): Readonly<Record<string, Meaning>> 
     }),
   );
 
+/** A column of a file by what the file calls it. */
+interface Headed {
+  readonly heading: string;
+}
+
 /**
  * What the headings of a file mean of which nobody knows the column yet, for the columns that no heading has. Where two
- * could be the same column, neither is.
+ * could be the same column, neither is. Only the halves of a name are one column together, in their order.
  */
-export const columnsBehind = (
-  headings: ReadonlyArray<string>,
-  missing: ReadonlyArray<string>,
-): ReadonlyMap<string, string> => {
+export const columnsBehind = <A extends Headed>(
+  file: ImportFile,
+  headed: ReadonlyArray<A>,
+  missing: ReadonlyArray<ImportColumn>,
+): ReadonlyArray<A & { readonly column: ImportColumn }> => {
   const meant = byName(
     Array.flatMap(missing, (column) =>
-      Array.map(
-        Option.getOrElse(Record.get(alsoColumns, column), () => []),
-        (name) => [name, column] as const,
-      ),
+      Array.map([...(alsoColumns[column] ?? []), ...(alsoIn[file][column] ?? [])], (name) => [name, column] as const),
     ),
   );
-  const found = Array.filterMap(headings, (heading) =>
-    Result.map(
-      Result.fromNullishOr(meant.get(bare(heading)), Function.constVoid),
-      (column) => [heading, column] as const,
-    ),
+  const found = Array.flatMap(headed, (one) =>
+    Array.map(Array.fromNullishOr(meant.get(bare(one.heading))), (column) => ({ ...one, column })),
   );
-  return new Map(
-    Array.filter(found, ([, column]) => Array.filter(found, ([, other]) => other === column).length === 1),
-  );
+  const single = Array.filter(found, ({ column }) => Array.countBy(found, (other) => other.column === column) === 1);
+  if (!Array.contains(missing, "name") || Array.some(single, ({ column }) => column === "name")) return single;
+  const parts = Array.map(halves, (half) => Array.filter(headed, ({ heading }) => bare(heading) === bare(half)));
+  return Array.every(parts, ({ length }) => length === 1)
+    ? [...single, ...Array.map(Array.flatten(parts), (one) => ({ ...one, column: "name" as const }))]
+    : single;
 };

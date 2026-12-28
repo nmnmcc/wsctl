@@ -56,6 +56,7 @@ import {
   among,
   asked,
   auditAccount,
+  inPart,
   inquiry,
   known,
   ofAccount,
@@ -612,7 +613,7 @@ export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["re
       const domain = Array.findFirst(domains, ({ id }) => id === domainId);
       if (Option.isNone(domain)) return yield* Ledger.refuse("domain_not_renewable");
       return yield* renewalOf(domain.value, yield* extensionOf(domain.value), years, buyer);
-    }).pipe(Pricing.about(`renewals.${index}`)),
+    }).pipe(inPart(`renewals.${index}`)),
   );
 });
 
@@ -847,7 +848,7 @@ const renewing = Effect.fnUntraced(function* (wanted: WantedCart, buyer: Pricing
     ).pipe(
       // A cart can be older than whoever is signed in now, and says which part of it is not theirs.
       Effect.catchTag("NotFound", () => Ledger.refuse("renewal_not_offered")),
-      Pricing.about(`renewedServices.${index}`),
+      inPart(`renewedServices.${index}`),
     ),
   );
   const renewedServices = Array.flatten(services);

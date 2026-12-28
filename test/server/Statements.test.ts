@@ -370,7 +370,9 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       yield* World.work;
 
       assert.strictEqual(yield* World.mailsOf("Statement"), 1);
-      const enclosed = yield* Effect.flatMap(Enclosures, (of) => of({ _tag: "Statement", customerId: id, span }));
+      const enclosed = yield* Effect.flatMap(Enclosures, (of) =>
+        Effect.flatten(of({ _tag: "Statement", customerId: id, span })),
+      );
       const { content } = Option.getOrThrow(Array.head(enclosed));
       const {
         sheets: [sheet],

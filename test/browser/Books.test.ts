@@ -92,7 +92,7 @@ layer(services, {
       yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
 
-      yield* asked(() => page.goto(at("/admin/settings/books"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/books"), { waitUntil: "networkidle" }));
       const country = page.getByLabel("Country or region").last();
       assert.strictEqual(yield* asked(() => country.inputValue()), "FR");
       yield* asked(() => country.selectOption({ label: "Everywhere" }));
