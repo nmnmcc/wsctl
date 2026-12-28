@@ -42,8 +42,8 @@ export const Settings = Html.component({
     },
     signing: {
       query: GetSigning,
-      args: ({ props: { domain, isWhole }, reads: { visit } }) =>
-        !isWhole && rightsOf(visit, domain).can("sign") ? { params: { id: domain.id } } : undefined,
+      args: ({ props: { domain }, reads: { visit } }) =>
+        rightsOf(visit, domain).can("sign") ? { params: { id: domain.id } } : undefined,
     },
     offers: {
       query: ListExtraOffers,
@@ -119,7 +119,7 @@ export const Settings = Html.component({
           }),
       };
 
-      const signing = !isWhole && can("sign") && signingLine(h, words, domain, h.queries.signing);
+      const signing = can("sign") && signingLine(h, words, domain, h.queries.signing);
 
       const { isChanging, isVerified } = Option.getOrElse(AsyncResult.value(h.queries.verification), () => ({
         isChanging: false,

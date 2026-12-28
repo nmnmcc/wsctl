@@ -222,6 +222,10 @@ export const Summary = Html.component({
               [own.suspended, dayOf(suspendedOn)],
               [own.reason, reason !== false ? h.span.class("late").children(reason) : null],
               [own.toPay, owed === null ? null : format.money(owed.balance)],
+              [
+                messages.common.payMethods.method,
+                outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, words.today),
+              ],
               [own.resumes, dayOf(service.resumesOn)],
               [own.deletion, dayOf(deletedOn)],
             ])

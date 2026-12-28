@@ -162,6 +162,7 @@ export const entrance: Entrance = {
       device: "Dispositivo",
       network: "Endereço de rede",
       since: "Entrada",
+      until: "Válido até",
       isHere: "Este dispositivo",
       others: "Desconectar outros",
       question: "Desconectar outros dispositivos",

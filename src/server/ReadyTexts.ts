@@ -55,7 +55,7 @@ export const find = Effect.fn("ReadyTexts.find")(function* (ticketId: TicketId, 
   );
   const articles = yield* Content.offered(search, {
     language,
-    customer: Predicate.isNull(customerId) ? null : { id: customerId, seesServices: false },
+    customer: Predicate.isNull(customerId) ? null : { id: customerId, seesServices: false, seesMoney: false },
   });
   return {
     replies,

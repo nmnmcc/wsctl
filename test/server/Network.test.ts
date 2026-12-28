@@ -50,7 +50,7 @@ import * as World from "../support/world.ts";
 
 const reader = (id: CustomerId | null = null): Reader => ({
   language: "en",
-  customer: id === null ? null : { id, seesServices: true },
+  customer: id === null ? null : { id, seesServices: true, seesMoney: true },
 });
 
 const onlyServer = Effect.flatMap(Database, ({ read }) => known(read.query.servers.findFirst()));
@@ -390,7 +390,7 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       assert.deepStrictEqual(yield* noticed(reader(customerId)), ["Outage: current", "New switches: planned"]);
       assert.deepStrictEqual(yield* noticed(reader(other)), ["New switches: planned"]);
       // Who may not know which services there are does not learn it here.
-      const contact: Reader = { language: "en", customer: { id: customerId, seesServices: false } };
+      const contact: Reader = { language: "en", customer: { id: customerId, seesServices: false, seesMoney: false } };
       assert.deepStrictEqual(yield* noticed(contact), ["New switches: planned"]);
 
       yield* World.setRules({ networkReaders: "customers" });

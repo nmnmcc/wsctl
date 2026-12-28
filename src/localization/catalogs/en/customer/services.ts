@@ -303,6 +303,7 @@ export const services = {
     unchanged: "No change",
     newPlan: (period: string) => `New plan, ${period}`,
     unused: "Old plan, unused",
+    days: (price: string, days: string, of: string) => `${price} × ${days} ÷ ${of}`,
     price: "New price",
     invoice: "Invoice",
     credit: "Credit",

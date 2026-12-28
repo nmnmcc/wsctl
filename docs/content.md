@@ -68,6 +68,9 @@ At the end, readers say whether the article helped them, and see how many have s
 and each reader once a day. These numbers can be changed under **Views and votes**, for example for an article that came from
 elsewhere.
 
+Whoever looks for something there finds articles, files, their own tickets, and what of your store is called like that. A name
+of a domain leads to the search for domains. A page that is missing offers the same search.
+
 Once somebody can read at least ten articles, their help has a list of the five that are read most.
 
 ### Translations
@@ -191,7 +194,8 @@ was promised, [the bell](operating.md#what-you-are-told) tells that person, unti
 **Give credit** in the menu of an issue is for those whom it has hit: whoever has a paid service on its server that was there
 before the issue was over gets a **Share of the monthly price** of each, 10 % at first, as credit in their account. The form
 names them with what each gets, and the total. It is given once for an issue, to one customer after the other, and the page
-says how many have it. Beside the credit stands your **Text for customers**, and if you like each gets a mail. It takes the
+says how many have it. Beside the credit stands your **Text for customers**, and if you like each gets a mail. Whoever of
+an account may see its invoices reads on the page of the issue what they were given for it. It takes the
 permission to change invoices.
 
 When [a server does not answer](#how-the-servers-are), its page has **New network issue**. The form has the server then, what of

@@ -281,6 +281,7 @@ export const services: CustomerTexts["services"] = {
     unchanged: "未變更",
     newPlan: (period: string) => `新方案，${period}`,
     unused: "原方案未用部分",
+    days: (price: string, days: string, of: string) => `${price} × ${days} ÷ ${of}`,
     price: "新價格",
     invoice: "帳單",
     credit: "餘額",

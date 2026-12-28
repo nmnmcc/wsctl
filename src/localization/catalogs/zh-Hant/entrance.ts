@@ -162,6 +162,7 @@ export const entrance: Entrance = {
       device: "裝置",
       network: "網路位址",
       since: "登入",
+      until: "有效至",
       isHere: "目前裝置",
       others: "登出其他裝置",
       question: "登出其他裝置",

@@ -530,7 +530,7 @@ export const pastIssues = Effect.fn("Network.pastIssues")(function* (reader: Rea
 /** What is wrong with the servers of the services of the account, or will be. */
 export const issuesOfServices = Effect.fn("Network.issuesOfServices")(function* (language: Language) {
   const { customer } = yield* Account;
-  const issues = yield* open({ language, customer: { id: customer.id, seesServices: true } });
+  const issues = yield* open({ language, customer: { id: customer.id, seesServices: true, seesMoney: false } });
   return Array.filter(issues, ({ services }) => Array.isReadonlyArrayNonEmpty(services));
 });
 
@@ -565,6 +565,7 @@ export const issue = Effect.fn("Network.issue")(function* (id: NetworkIssueId, r
             publishedAt: summary.publishedAt,
             author: summary.admin?.name ?? null,
           },
+    compensation: reader.customer?.seesMoney === true ? yield* Compensations.ownOf(id, reader.customer.id) : null,
   };
 });
 

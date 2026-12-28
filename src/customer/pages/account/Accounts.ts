@@ -16,6 +16,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Menu, MenuLink } from "#components/Menu";
 import { Page } from "#components/Page";
+import { languagesFor } from "#components/Profile";
 import { Cut, Day, Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -169,6 +170,7 @@ export const Accounts = Html.component({
       const { accounts: own } = texts.account;
       const { format, messages } = words;
       const { search } = h.props.route;
+      const languages = languagesFor(visit.site, words.language);
       const add =
         visit.site.registration === "closed"
           ? null
@@ -231,6 +233,11 @@ export const Accounts = Html.component({
                         const account = fields.cell("account");
                         return fields.form(
                           AccountFields(h, words, texts, visit, fields, account),
+                          languages.length > 1 &&
+                            fields.select(Form.at(account, "language"), {
+                              label: messages.common.language,
+                              options: languages,
+                            }),
                           ConsentField(texts, words, visit, fields, account),
                           fields.finish(own.create, CustomerRoute.Accounts.href()),
                         );

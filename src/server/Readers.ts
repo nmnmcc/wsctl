@@ -14,8 +14,8 @@ import { Office } from "./Operation.ts";
 
 export interface Reader {
   readonly language: Language;
-  /** The account that they are signed in to, and whether they may know its services. */
-  readonly customer: { readonly id: CustomerId; readonly seesServices: boolean } | null;
+  /** The account that they are signed in to, and whether they may know its services and its money. */
+  readonly customer: { readonly id: CustomerId; readonly seesServices: boolean; readonly seesMoney: boolean } | null;
 }
 
 /** Whether readers see something already, as far as it depends on the time. */

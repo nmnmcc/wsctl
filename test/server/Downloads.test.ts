@@ -54,7 +54,7 @@ const put = (input: DownloadInput, id?: DownloadId, text = "content") =>
 const stranger: Reader = { language: "en", customer: null };
 const customer = (id: CustomerId, seesServices = true): Reader => ({
   language: "en",
-  customer: { id, seesServices },
+  customer: { id, seesServices, seesMoney: true },
 });
 
 const asked = <A, E, R>(effect: Effect.Effect<A, E, R>) =>

@@ -26,6 +26,7 @@ import { OwnServiceView } from "#domain/Services";
 import {
   ChangeInvoice,
   type ChangeQuote,
+  type CycleShare,
   type OwnPlans,
   type PlanOffer,
   ServiceChange,
@@ -136,10 +137,13 @@ const Difference = <M, Way extends View.Children<M>[number]>(
   const { format, messages } = words;
   const { plan: own } = texts.services;
   return Offered(h, words, quoted, (quote) => {
-    const { charge, credit, cycle, due, period, recurring } = quote;
+    const { charge, credit, cycle, due, period, recurring, shares } = quote;
     const { currency } = due;
     const taken = { ...due, amount: Amount.negate(due.amount) };
     const isPaid = due.amount > 0;
+    /** What is paid once has no days. */
+    const formula = ({ days, of, price }: CycleShare) =>
+      of === 1 ? [] : [own.days(format.money(price), format.number(days), format.number(of))];
     const effects: ReadonlyArray<Effect> = [
       ...(isPaid
         ? [{ icon: "invoice" as const, name: own.invoice, end: format.money(due) }]
@@ -171,9 +175,16 @@ const Difference = <M, Way extends View.Children<M>[number]>(
                   "charge",
                   period === null ? messages.common.change.plan : own.newPlan(format.period(period)),
                   format.money(charge),
+                  Array.flatMap(shares.charge, formula),
                 ),
                 credit.amount > 0 &&
-                  Entry(h, "credit", own.unused, format.money({ ...credit, amount: Amount.negate(credit.amount) })),
+                  Entry(
+                    h,
+                    "credit",
+                    own.unused,
+                    format.money({ ...credit, amount: Amount.negate(credit.amount) }),
+                    Array.flatMap(shares.credit, formula),
+                  ),
               ),
             isPaid && Additions(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }),
             Total(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }, quoted),

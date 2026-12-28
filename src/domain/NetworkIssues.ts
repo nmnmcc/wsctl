@@ -3,6 +3,7 @@ import { DateTime, Predicate, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { AdminId, IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
+import { Money } from "./Money.ts";
 import { ServiceName } from "./Reference.ts";
 import { ServerHealth } from "./Servers.ts";
 import { Line } from "./Text.ts";
@@ -142,6 +143,8 @@ export const NetworkIssuePage = Schema.Struct({
   /** The latest first. */
   updates: Schema.Array(IssueUpdate),
   summary: Schema.NullOr(IssueSummary),
+  /** The credit that the account of the reader gets for it, if it has hit them and they may see that. */
+  compensation: Schema.NullOr(Schema.Struct({ amount: Money, givenAt: Schema.NullOr(Schema.DateTimeUtc) })),
 });
 export type NetworkIssuePage = typeof NetworkIssuePage.Type;
 

@@ -85,7 +85,10 @@ export const Recover = Html.component({
 
       const byColleague = ({ colleagues, email, waiting }: Recovery) =>
         h.div.class("stack stack-l").children(
-          Waiting(h, { props: { realm, waiting }, onEmit: { Entered: () => Message.Entered() } }),
+          Waiting(h, {
+            props: { realm, waiting, back: StaffRoute.SignIn.href({ search }) },
+            onEmit: { Entered: () => Message.Entered() },
+          }),
           h.div.class("stack").children(
             h.h2(own.colleagues),
             Array.isReadonlyArrayNonEmpty(colleagues)

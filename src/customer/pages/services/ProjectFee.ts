@@ -13,14 +13,14 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 export const hoursWithin = ({ limit, rate }: ProjectFee): number | null =>
   limit === null || rate === null || rate === 0 ? null : Math.floor((limit * 60) / rate);
 
-/** What all of it costs, or what was billed so far and what it may be at most. */
+/** What all of it costs, or what the time so far comes to and what it may be at most. */
 export const feeText = (
   { projects: own }: CustomerTexts,
   { format }: Wording,
-  { billed, currency, limit, price }: ProjectFee,
+  { billed, currency, limit, price, worked: soFar }: ProjectFee,
 ): string => {
   const money = (amount: ProjectFee["billed"]) => format.money({ amount, currency });
-  return price === null ? own.ofLimit(money(billed), limit === null ? null : money(limit)) : money(price);
+  return price === null ? own.ofLimit(money(soFar ?? billed), limit === null ? null : money(limit)) : money(price);
 };
 
 export const FeePart = <M>(

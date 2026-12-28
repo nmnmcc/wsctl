@@ -131,7 +131,8 @@ export const NetworkIssue = Html.component({
       const { format, messages } = words;
       const { status: own } = texts.content;
       return LoadedPage(h, words, h.queries.issue, (issue) => {
-        const { endsAt, id, kind, nextAt, phase, server, services, startsAt, summary, title, updates } = issue;
+        const { compensation, endsAt, id, kind, nextAt, phase, server, services, startsAt, summary, title, updates } =
+          issue;
         const isOver = phase === "over";
         const now = AsyncResult.isSuccess(h.queries.issue)
           ? DateTime.makeUnsafe(h.queries.issue.timestamp)
@@ -160,6 +161,12 @@ export const NetworkIssue = Html.component({
                 [own.duration, isOver && endsAt !== null ? format.duration(DateTime.distance(startsAt, endsAt)) : null],
                 [own.next, nextAt === null ? null : Moment(h, words, nextAt)],
                 [own.services, visit.session === null ? null : OwnServices(h, words, services)],
+                [
+                  messages.vocabulary.creditCause.compensation,
+                  compensation === null
+                    ? null
+                    : h.a.attr("href", CustomerRoute.Credit.href()).children(format.money(compensation.amount)),
+                ],
               ]),
               Course(h, stepsOf(own, words, issue, now)),
               Beside(

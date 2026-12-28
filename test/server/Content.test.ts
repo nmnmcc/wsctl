@@ -51,7 +51,10 @@ const from = (ip: string) => as({ _tag: "Guest", ip });
 
 /** Whoever is not signed in, or is signed in to an account. */
 const stranger = (language: Language = "en"): Reader => ({ language, customer: null });
-const customer = (id: CustomerId): Reader => ({ language: "en", customer: { id, seesServices: true } });
+const customer = (id: CustomerId): Reader => ({
+  language: "en",
+  customer: { id, seesServices: true, seesMoney: true },
+});
 
 const titlesOf = Array.map(({ title }: ArticleEntry) => title.text);
 const search = (wanted: string, reader = stranger()) =>

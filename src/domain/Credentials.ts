@@ -140,6 +140,16 @@ export type SignInView = typeof SignInView.Type;
 export const hasSecondStep = ({ passkeys, totpSince }: SignInView): boolean =>
   totpSince !== null || Array.isReadonlyArrayNonEmpty(passkeys);
 
+/** What of their second steps somebody has to keep, as it is the last one where the operator demands one. */
+export const lastStep = ({ isDemanded, passkeys, totpSince }: SignInView): "passkey" | "totp" | null =>
+  !isDemanded || (totpSince !== null && Array.isReadonlyArrayNonEmpty(passkeys)) || passkeys.length > 1
+    ? null
+    : totpSince !== null
+      ? "totp"
+      : passkeys.length === 1
+        ? "passkey"
+        : null;
+
 /** The secret of a link that was sent by mail. */
 export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(100)));
 

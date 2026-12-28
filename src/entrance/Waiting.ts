@@ -4,6 +4,7 @@ import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Countdown } from "#components/Countdown";
 import { Failure } from "#components/Failure";
 import { Facts, Status } from "#components/Show";
@@ -47,7 +48,12 @@ const Entering = Html.component({
 
 export const Waiting = Html.component({
   name: "Waiting",
-  props: Schema.Struct({ realm: Realm, waiting: Schema.toType(Recovery.fields.waiting) }),
+  props: Schema.Struct({
+    realm: Realm,
+    waiting: Schema.toType(Recovery.fields.waiting),
+    /** Where the other ways to show who they are stand. */
+    back: Schema.String,
+  }),
   model: Schema.Null,
   message: Entered,
   events: Entered,
@@ -58,8 +64,9 @@ export const Waiting = Html.component({
     update: { Entered: ($) => $.emit(Entered.Entered()) },
     view: (h) => {
       const { words } = h.reads;
-      const { realm, waiting } = h.props;
-      const { code, recover: own } = words.messages.entrance;
+      const { back, realm, waiting } = h.props;
+      const { common, entrance } = words.messages;
+      const { code, recover: own } = entrance;
       return h.div.class("stack").children(
         waiting !== null &&
           h.div.class("waiting").children(
@@ -90,12 +97,15 @@ export const Waiting = Html.component({
           ),
         waiting?.isLetIn === true
           ? Entering(h, { props: { realm }, onEmit: { Entered: () => Entered.Entered() } })
-          : AskButton(h, {
-              props:
-                waiting === null
-                  ? { subject: realm, label: own.ask, look: "main" }
-                  : { subject: realm, label: own.again },
-            }),
+          : h.div.class("row").children(
+              AskButton(h, {
+                props:
+                  waiting === null
+                    ? { subject: realm, label: own.ask, look: "main" }
+                    : { subject: realm, label: own.again },
+              }),
+              waiting !== null && LinkButton(h, { label: common.cancel, href: back }),
+            ),
       );
     },
   })

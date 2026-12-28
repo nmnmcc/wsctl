@@ -162,6 +162,7 @@ export const entrance: Entrance = {
       device: "Gerät",
       network: "Netzadresse",
       since: "Angemeldet",
+      until: "Gültig bis",
       isHere: "Dieses Gerät",
       others: "Andere abmelden",
       question: "Andere Geräte abmelden",

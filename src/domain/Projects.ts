@@ -682,6 +682,11 @@ export const ProjectFee = Schema.Struct({
   /** What was billed so far, and for how many minutes. */
   billed: Amount.Amount,
   minutes: Schema.Int,
+  /**
+   * What the time so far comes to that is charged, billed or not, and at most the limit. Nothing if hours have no price, or
+   * if the customer is not shown them.
+   */
+  worked: Schema.NullOr(Amount.Amount),
 });
 export type ProjectFee = typeof ProjectFee.Type;
 
