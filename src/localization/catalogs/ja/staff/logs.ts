@@ -115,6 +115,7 @@ export const logs: StaffTexts["logs"] = {
     retryAll: "すべて再試行",
     retried: "処理を再開しました",
     retriedAll: "すべての処理を再開しました",
+    goingOn: "失敗したため再試行中",
     number: "番号",
     parameters: "パラメーター",
     system: "システム",

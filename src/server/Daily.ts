@@ -38,12 +38,12 @@ import {
   Number,
   Option,
   Order,
+  pipe,
   Predicate,
   Record,
   Result,
   String,
   Struct,
-  pipe,
 } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -62,6 +62,7 @@ import { LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#doma
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import * as Ahead from "./Ahead.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import * as Closure from "./Closure.ts";
@@ -929,6 +930,32 @@ const suspensions = part({
   act: ({ id }) => provision(id, "suspendOverdue"),
 });
 
+/** The services that are suspended and are to be deleted, each with its day and when that is announced. */
+const deletions = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const suspended = yield* read.query.services.findMany({
+    columns: { customerId: true },
+    where: { status: "suspended" },
+  });
+  return yield* Ahead.deletionsOf(Array.dedupe(Array.map(suspended, Struct.get("customerId"))));
+});
+
+/** Tells of the deletion of services for which nobody pays. A day that was put off is told again. */
+const deletionsAhead = part({
+  find: Effect.gen(function* () {
+    const { today } = yield* Office;
+    return Array.filter(yield* deletions, ({ announcedOn }) => announcedOn !== null && announcedOn <= today);
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ customerId, id, on }) =>
+    withAccount(customerId)(
+      Effect.andThen(
+        Services.update(id, { remindedOf: on }),
+        mailCustomer(customerId, { _tag: "DeletionAhead", serviceId: id }),
+      ),
+    ),
+});
+
 const terminations = part({
   find: onlyIf(
     ({ settings }) => settings.terminateAfter,
@@ -943,8 +970,14 @@ const terminations = part({
             ...(settings.sparesUnreached ? { customer: isReached } : {}),
           },
         });
-        // Staff decide about what staff have suspended.
-        return Array.filter(services, ({ suspension }) => suspension?._tag === "Overdue");
+        const days = yield* deletions;
+        // Staff decide about what staff have suspended, and nothing is deleted before the day of which its customer knows.
+        return Array.filter(
+          services,
+          ({ id, suspension }) =>
+            suspension?._tag === "Overdue" &&
+            Array.some(days, (deletion) => deletion.id === id && deletion.on <= today),
+        );
       }),
   ),
   about: ({ id }) => ({ serviceId: id }),
@@ -1410,6 +1443,7 @@ const parts = {
   delete_kept: keptEnds,
   resume: resumptions,
   suspend: suspensions,
+  announce_deletion: deletionsAhead,
   terminate: terminations,
   withdraw: unpaidOrders,
   expire: expiries,

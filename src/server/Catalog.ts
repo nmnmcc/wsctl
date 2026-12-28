@@ -85,8 +85,10 @@ export const freeSlug = Effect.fn("Catalog.freeSlug")(function* (
 });
 
 /** What a form shows of a price. */
-export const shownPrice = (price: typeof tables.prices.$inferSelect) =>
-  Struct.pick(price, ["currency", "cycle", "price", "setupFee"]);
+export const shownPrice = ({ isFixed, ...price }: typeof tables.prices.$inferSelect) => ({
+  ...Struct.pick(price, ["currency", "cycle", "price", "setupFee"]),
+  ...(isFixed ? { isFixed } : {}),
+});
 
 /** What can be chosen for a product or an extension. Only staff with other permissions can change these. */
 export const choices = Effect.gen(function* () {

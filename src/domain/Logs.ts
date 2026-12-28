@@ -42,6 +42,8 @@ export const ModuleLogEntry = Schema.Struct({
   /** Whose account it was about. */
   customer: Schema.NullOr(CustomerName),
   module: Schema.String,
+  /** The server that was asked, as several can have the same panel. */
+  server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String })),
   action: Schema.String,
   failed: Schema.Boolean,
   /** How long the answer took, in milliseconds. What another system tells by itself took none. */
@@ -51,7 +53,13 @@ export const ModuleLogEntry = Schema.Struct({
 export type ModuleLogEntry = typeof ModuleLogEntry.Type;
 
 /** One of the times that a system was asked the same about the same records. */
-export const CallAttempt = Schema.Struct(Struct.pick(ModuleLogEntry.fields, ["id", "failed", "took", "createdAt"]));
+export const CallAttempt = Schema.Struct({
+  ...Struct.pick(ModuleLogEntry.fields, ["id", "failed", "took", "createdAt"]),
+  /** What was said against it, in one line. */
+  problem: Schema.NullOr(Schema.String),
+  /** Who has begun what it came of. Without anybody wsctl has asked by itself. */
+  by: Schema.NullOr(Schema.Struct(Struct.pick(ActivityEntry.fields, ["actor", "name", "program"]))),
+});
 export type CallAttempt = typeof CallAttempt.Type;
 
 /** The same with what was asked and what was answered, without secrets. */
@@ -85,6 +93,16 @@ export const JobAttempt = Schema.Struct({
   trouble: Trouble,
 });
 export type JobAttempt = typeof JobAttempt.Type;
+
+/** A job that did not succeed so far, and is tried again by itself. */
+export const RetriedEntry = Schema.Struct({
+  ...Struct.pick(FailureEntry.fields, ["task", "subject", "matter", "trouble", "tries"]),
+  /** By which the queue knows it. */
+  id: Schema.String,
+  /** When it had failed the last time. */
+  lastAt: Schema.DateTimeUtc,
+});
+export type RetriedEntry = typeof RetriedEntry.Type;
 
 /** A job that was given up, how often it was tried, and what it was to do, without any secret. */
 export const FailureView = Schema.Struct({

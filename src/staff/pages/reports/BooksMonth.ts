@@ -125,6 +125,7 @@ export const BooksMonth = Html.component({
                     h.div.class("faint small").children(own.count(format.count(entries))),
                   ),
                   Opening(h, {
+                    key: `${rate} ${country}`,
                     props: {
                       label: own.setAccount,
                       needs: "settings.change",

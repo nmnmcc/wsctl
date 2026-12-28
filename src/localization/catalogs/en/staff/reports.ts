@@ -270,6 +270,10 @@ export const reports = {
     refunded: { label: "Refunded", beside: (value: string) => `Before: ${value}` },
     fees: { label: "Fees", beside: (value: string) => `Before: ${value}` },
     net: { label: "Net", beside: (value: string) => `Before: ${value}` },
+    unpaid: { label: "Unpaid", beside: (value: string) => `Invoices: ${value}` },
+    overdue: { label: "Overdue", beside: (value: string) => `Invoices: ${value}` },
+    overdue_customers: { label: "Overdue customers", beside: (value: string) => `With unpaid invoices: ${value}` },
+    longest_overdue: { label: "Longest overdue", beside: (value: string) => `Invoice ${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

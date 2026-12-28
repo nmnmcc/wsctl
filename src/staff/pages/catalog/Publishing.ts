@@ -75,11 +75,11 @@ const PublishInputs = <M>(
             h.div
               .class("was")
               .attrs({ role: "group", "aria-label": texts.permissions.before })
-              .children(ValueLines(h, before)),
+              .children(ValueLines(h, `${part} before`, before)),
             h.div
               .class("becomes")
               .attrs({ role: "group", "aria-label": texts.permissions.after })
-              .children(ValueLines(h, after)),
+              .children(ValueLines(h, `${part} after`, after)),
           ),
         );
     }),

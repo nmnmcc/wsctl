@@ -15,7 +15,7 @@ import { lena, staffEmail } from "#demo/Sample";
 import { freePort } from "../support/program.ts";
 import { inFrontOf } from "../support/tls.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, listenTo, opened, running, visitor, wide } from "./person.ts";
+import { asked, brokenWords, listenTo, opened, running, visitor, wide } from "./person.ts";
 
 const sides = [
   {
@@ -30,7 +30,15 @@ const sides = [
     login: "/admin/login",
     email: staffEmail,
     first: "/admin",
-    pages: ["/admin/customers", "/admin/calendar?view=week", "/admin/custom-fields?edit=new", "/admin/reports"],
+    pages: [
+      "/admin/customers",
+      "/admin/services",
+      "/admin/domains",
+      "/admin/invoices",
+      "/admin/calendar?view=week",
+      "/admin/custom-fields?edit=new",
+      "/admin/reports",
+    ],
   },
 ];
 
@@ -85,6 +93,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           yield* asked(() => page.locator(heading).first().waitFor());
           // Whoever is not signed in would be led away.
           assert.strictEqual(page.url(), `${url}${address}`);
+          // Each browser gives the columns of a list another width, and one of them may be too narrow for a word.
+          assert.deepStrictEqual(yield* brokenWords(page), [], address);
         }),
       );
       // So WebKit calls a question that a page has asked wsctl and then left without the answer.

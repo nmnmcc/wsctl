@@ -41,6 +41,27 @@ export const titled = (text: string): { readonly title: string | null; readonly 
 /** Says something only if there is a fact for it. */
 export const given = (variable: string, text: string): string => `{{#${variable}}}\n${text}\n{{/${variable}}}`;
 
+/** A line that is nothing but the name of a page and its address, which stands in the mail as a button. */
+const ownButton = /^\[([^\][\n]+)\]\((https?:\/\/[^\s()]+)\)$/u;
+
+/** A button of the operator, which leads to any page. */
+export interface OwnButton {
+  readonly label: string;
+  readonly address: string;
+}
+
+export const buttonIn = (line: string): Option.Option<OwnButton> =>
+  Option.map(String.match(ownButton)(String.trim(line)), ([, label = "", address = ""]) => ({ label, address }));
+
+/** What stands in place of such buttons where a mail is only text: the name, and the address below it. */
+export const withoutButtons = (text: string): string =>
+  Array.join(
+    Array.map(String.split(text, "\n"), (line) =>
+      Option.match(buttonIn(line), { onNone: () => line, onSome: ({ address, label }) => `${label}\n${address}` }),
+    ),
+    "\n",
+  );
+
 /** A value with its name. */
 export const NamedValue = Schema.Struct({
   name: Schema.String,
@@ -56,6 +77,8 @@ export const Section = Schema.TaggedUnion({
   Text: { text: Schema.String },
   /** The page to which the mail leads. */
   Link: {},
+  /** Any other page, by a button with a name of its own. */
+  Button: { label: Schema.String, address: Schema.String },
 });
 export type Section = typeof Section.Type;
 
@@ -92,6 +115,8 @@ const openIn = (text: string): number => {
 
 const sectionOf = (paragraph: string): Section => {
   if (paragraph === link || paragraph === given("link", link)) return Section.cases.Link.make({});
+  const own = buttonIn(paragraph);
+  if (Option.isSome(own)) return Section.cases.Button.make(own.value);
   const lines = Option.all(Array.map(String.split("\n")(folded(paragraph)), valueIn));
   return Option.match(
     Option.filter(
@@ -159,6 +184,10 @@ export const putTogether = ({ sections, title }: MailText, language: Language): 
         ),
       Text: ({ text }) => String.trim(text),
       Link: () => link,
+      Button: ({ address, label }) => {
+        const line = `[${String.trim(label)}](${String.trim(address)})`;
+        return Option.isSome(buttonIn(line)) ? line : "";
+      },
     }),
   );
   const head = String.trim(title);

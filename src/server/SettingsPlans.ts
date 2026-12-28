@@ -11,12 +11,18 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { asked, first, inquiry, known, Office, operation } from "./Operation.ts";
+import * as Publishing from "./Publishing.ts";
 import * as Settings from "./Settings.ts";
 
 const { settingDrafts, settingPlans } = tables;
 
 /** Has rules that wait be published by themselves at a time, or without a time only by somebody. */
-export const plan = Effect.fn("SettingsPlans.plan")(function* ({ at, note = "", rules }: SettingsPlan) {
+export const plan = Effect.fn("SettingsPlans.plan")(function* ({
+  at,
+  note = "",
+  rules,
+  tellsCustomers = false,
+}: SettingsPlan) {
   const writer = yield* Writer;
   const now = yield* Settings.locked;
   const { rules: waiting } = yield* Settings.drafted;
@@ -29,7 +35,7 @@ export const plan = Effect.fn("SettingsPlans.plan")(function* ({ at, note = "", 
           first(
             writer
               .insert(settingPlans)
-              .values({ publishAt: at, note, adminId: yield* actingAdmin })
+              .values({ publishAt: at, note, tellsCustomers, adminId: yield* actingAdmin })
               .returning({ id: settingPlans.id }),
           ),
         );
@@ -76,12 +82,15 @@ export const nameOf = (id: SettingsPlanId) => Effect.flatMap(rulesOf(id), Settin
 export const publish = Effect.fn("SettingsPlans.publish")(function* (id: SettingsPlanId) {
   const planned = yield* inquiry(
     Database.use(({ read }) =>
-      read.query.settingPlans.findFirst({ where: { id }, columns: { adminId: true, note: true } }),
+      read.query.settingPlans.findFirst({
+        where: { id },
+        columns: { adminId: true, note: true, tellsCustomers: true },
+      }),
     ),
   );
   // Somebody else was faster.
   if (planned === undefined) return;
-  const { adminId, note } = planned;
+  const { adminId, ...saying } = planned;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -90,7 +99,7 @@ export const publish = Effect.fn("SettingsPlans.publish")(function* (id: Setting
       const { rules } = yield* Settings.drafted;
       const due = yield* rulesOf(id);
       if (Array.isReadonlyArrayNonEmpty(due)) {
-        yield* Settings.save({ ...Struct.pick(rules, due), note });
+        yield* Publishing.publish({ ...Struct.pick(rules, due), ...saying });
       }
       yield* writer.delete(settingPlans).where(eq(settingPlans.id, id));
     }),

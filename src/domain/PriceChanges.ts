@@ -40,6 +40,8 @@ export const NewPrice = Schema.TaggedUnion({
   RaisedByShare: { rate: Rate.Rate },
   Lowered: { amount: Amount.Price },
   LoweredByShare: { rate: Rate.Share },
+  /** What the store asks for the same when the change is planned. */
+  Listed: {},
 });
 export type NewPrice = typeof NewPrice.Type;
 
@@ -70,9 +72,10 @@ export const PriceChange = Schema.TaggedUnion({
 export type PriceChange = typeof PriceChange.Type;
 
 /**
- * A price after a change. Nothing costs less than nothing.
+ * A price after a change. Nothing costs less than nothing. What the store asks for the same counts only where the change
+ * goes by that.
  *
- * **Example** (Five percent more, and five dollars less)
+ * **Example** (Five percent more, five dollars less, and as in the store)
  *
  * ```ts
  * import { deepStrictEqual } from "node:assert/strict";
@@ -86,9 +89,10 @@ export type PriceChange = typeof PriceChange.Type;
  *
  * deepStrictEqual(changed(NewPrice.cases.RaisedByShare.make({ rate: Rate.make(5_000) }), now), 524);
  * deepStrictEqual(changed(NewPrice.cases.Lowered.make({ amount: Amount.make(500) }), now), 0);
+ * deepStrictEqual(changed(NewPrice.cases.Listed.make({}), now, agree(Amount.make(599))), 599);
  * ```
  */
-export const changed = (price: NewPrice, now: Agreed): Agreed => {
+export const changed = (price: NewPrice, now: Agreed, listed: Agreed = now): Agreed => {
   const old = Amount.Amount.make(now);
   const amount = NewPrice.match(price, {
     Exactly: ({ amount: exact }) => exact,
@@ -96,6 +100,7 @@ export const changed = (price: NewPrice, now: Agreed): Agreed => {
     RaisedByShare: ({ rate }) => Amount.sum(old, Rate.of(old, rate)),
     Lowered: ({ amount: less }) => Amount.subtract(old, less),
     LoweredByShare: ({ rate }) => Amount.subtract(old, Rate.of(old, rate)),
+    Listed: () => Amount.Amount.make(listed),
   });
   return agree(Amount.max(Amount.zero, amount));
 };
@@ -109,6 +114,8 @@ export const Unmoved = Schema.Literals([
   "price",
   /** It costs something else than in the store. */
   "unlisted",
+  /** The store does not have it any more, or not for this time, and the new price is that of the store. */
+  "unsold",
   /** A promotion makes it cheaper. */
   "promoted",
   /** The registry says what the name costs. */

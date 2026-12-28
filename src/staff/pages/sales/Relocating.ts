@@ -233,12 +233,12 @@ export const RelocationNotice = Html.component({
       if (step === "fetching") {
         return BareNotice(h, "info")
           .class("stack")
-          .children(h.h2(own.fetching(to.name)), h.p(own.untilThere), staying);
+          .children(h.h2(own.fetching(to.name)), Facts(h, [[own.stops, own.untilThere]]), staying);
       }
       if (step === "stopping") {
         return BareNotice(h, "info")
           .class("stack")
-          .children(h.h2(own.stopping(to.name)), h.p(own.untilThere));
+          .children(h.h2(own.stopping(to.name)), Facts(h, [[own.stops, own.untilThere]]));
       }
       if (step === "left") {
         return BareNotice(h, doubt === null ? "info" : "warn")

@@ -27,10 +27,12 @@ import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
+import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { isGuardedRule, isLook, needOf, placeOf, publishButton, publishedAs } from "./Publishing.ts";
 import { comparisonIn } from "./RuleValues.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
+import { TellingCustomers } from "./TellingCustomers.ts";
 
 class UndoDraft extends UiHttpApi.CommandService<UndoDraft>()("staff/UndoDraft", {
   ...commands,
@@ -67,6 +69,7 @@ const Message = UiSchema.TaggedEnum({
   Chose: { rules: Schema.Array(RuleName) },
   Noted: { note: Schema.String },
   Timed: { at: Schema.String },
+  Told: { tellsCustomers: Schema.Boolean },
   Planned: {},
   Published: { rules: Schema.Array(RuleName), number: VersionNumber },
 });
@@ -83,6 +86,8 @@ export const SettingsDraft = Html.component({
     note: Schema.String,
     /** When they are to hold, as it stands in the field. Without that it is now. */
     at: Schema.String,
+    /** Whether customers hear of other days on which their services are suspended. */
+    tellsCustomers: Schema.Boolean,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -94,13 +99,17 @@ export const SettingsDraft = Html.component({
   },
 })
   .make({
-    init: () => ({ chosen: null, note: "", at: "" }),
+    init: () => ({ chosen: null, note: "", at: "", tellsCustomers: true }),
     update: {
       Chose: ($, { rules }) => ({ ...$.model, chosen: rules }),
       Noted: ($, { note }) => ({ ...$.model, note }),
       Timed: ($, { at }) => ({ ...$.model, at }),
+      Told: ($, { tellsCustomers }) => ({ ...$.model, tellsCustomers }),
       Planned: ($) =>
-        $.set({ chosen: null, note: "", at: "" }).send(ToastProvider, told($.reads.texts.catalog.products.scheduled)),
+        $.set({ chosen: null, note: "", at: "", tellsCustomers: true }).send(
+          ToastProvider,
+          told($.reads.texts.catalog.products.scheduled),
+        ),
       Published: ($, { number, rules }) => {
         const { texts, words } = $.reads;
         return Array.some(rules, isLook)
@@ -111,7 +120,7 @@ export const SettingsDraft = Html.component({
             );
       },
     },
-    view: (h, { at, chosen, note }) => {
+    view: (h, { at, chosen, note, tellsCustomers }) => {
       const { texts, visit, words } = h.reads;
       const { settings, setup, titles } = texts;
       const { versions: own } = setup;
@@ -177,7 +186,7 @@ export const SettingsDraft = Html.component({
                     Plan(h, {
                       key: "plan",
                       props: {
-                        subject: { rules: Array.filter(ready, isPlanned), at: time, note },
+                        subject: { rules: Array.filter(ready, isPlanned), at: time, note, tellsCustomers },
                         label: planning.schedule(count(ready.length)),
                         look: "main",
                       },
@@ -188,7 +197,7 @@ export const SettingsDraft = Html.component({
                     publishButton(publishing)(h, {
                       key: "publish",
                       props: {
-                        subject: { rules: publishing, note },
+                        subject: { rules: publishing, note, tellsCustomers },
                         label: own.publish(count(ready.length)),
                         look: "main",
                       },
@@ -252,8 +261,14 @@ export const SettingsDraft = Html.component({
                             h.a.attr("href", addressOfRules(sectionOf[rule])).children(settings.setting[rule].label),
                         },
                         { name: own.place, cell: (rule) => placeOf(texts, rule) },
-                        { name: texts.permissions.before, cell: (rule) => ValueLines(h, compare(rule, now, next)[0]) },
-                        { name: texts.permissions.after, cell: (rule) => ValueLines(h, compare(rule, now, next)[1]) },
+                        {
+                          name: texts.permissions.before,
+                          cell: (rule) => ValueLines(h, `${rule} before`, compare(rule, now, next)[0]),
+                        },
+                        {
+                          name: texts.permissions.after,
+                          cell: (rule) => ValueLines(h, `${rule} after`, compare(rule, now, next)[1]),
+                        },
                         {
                           name: setup.roles.staff,
                           cell: (rule) =>
@@ -304,27 +319,35 @@ export const SettingsDraft = Html.component({
                       ],
                     }),
                   ),
+              visit.may("billing") && MovedSuspensions(h, { props: { version: null } }),
               // A time leaves out what cannot wait for one, so it stays in reach when nothing is left.
               (time !== null || Array.isReadonlyArrayNonEmpty(ready)) &&
-                h.div.class("card columns").children(
-                  TextField(h, words, {
-                    id: h.id("at"),
-                    name: "at",
-                    type: "datetime-local",
-                    label: planning.publishAt,
-                    hint: planning.publishAtHint,
-                    value: at,
-                    isRequired: false,
-                    onUpdate: (text) => Message.Timed({ at: text }),
-                  }),
-                  TextField(h, words, {
-                    id: h.id("note"),
-                    name: "note",
-                    label: own.note,
-                    value: note,
-                    isRequired: false,
-                    onUpdate: (text) => Message.Noted({ note: text }),
-                  }),
+                h.div.class("card stack").children(
+                  h.div.class("columns").children(
+                    TextField(h, words, {
+                      id: h.id("at"),
+                      name: "at",
+                      type: "datetime-local",
+                      label: planning.publishAt,
+                      hint: planning.publishAtHint,
+                      value: at,
+                      isRequired: false,
+                      onUpdate: (text) => Message.Timed({ at: text }),
+                    }),
+                    TextField(h, words, {
+                      id: h.id("note"),
+                      name: "note",
+                      label: own.note,
+                      value: note,
+                      isRequired: false,
+                      onUpdate: (text) => Message.Noted({ note: text }),
+                    }),
+                  ),
+                  publishing.suspendAfter !== undefined &&
+                    TellingCustomers(h, {
+                      props: { suspendAfter: publishing.suspendAfter, tellsCustomers },
+                      onEmit: { Told: ({ tellsCustomers: tells }) => Message.Told({ tellsCustomers: tells }) },
+                    }),
                 ),
             ),
         });

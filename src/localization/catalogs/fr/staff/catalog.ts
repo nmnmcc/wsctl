@@ -53,6 +53,9 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "Frais d’installation",
     factor: "Facteur",
     fill: "Compléter les prix manquants au taux de change",
+    source: "Origine",
+    byHand: "À la main",
+    byRate: "Taux de change",
   },
   groups: {
     add: "Nouveau groupe de produits",
@@ -575,6 +578,8 @@ export const catalog: StaffTexts["catalog"] = {
       save: "Enregistrer les prix",
       saved: "Prix enregistrés",
       held: "Les domaines existants gardent leur prix",
+      heldToo: "Domaines existants aussi",
+      heldNext: "Étape suivante\u202f: planifier le nouveau prix et prévenir les clients",
       others: (extension: string) => `Autres devises, ${extension}`,
     },
     category: {

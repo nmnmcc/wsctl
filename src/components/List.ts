@@ -423,6 +423,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                           .children(
                             row.id === open
                               ? InSight(within, {
+                                  key: row.id,
                                   props: {},
                                   view: (here) => here.name(within.span).children(Stated(within, title(row))),
                                 })

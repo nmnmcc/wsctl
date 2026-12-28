@@ -24,7 +24,7 @@ import { connectionsOf, CustomerLink, OrderLink, pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ByHand, SetupAgain } from "../sales/FailedSetup.ts";
+import { AtServer, ByHand, SetupAgain } from "../sales/FailedSetup.ts";
 import { GetService } from "../sales/GetService.ts";
 import { objectName, TroubleText, workName } from "./TroubleText.ts";
 
@@ -368,6 +368,8 @@ export const Failure = Html.component({
               ]),
               trouble._tag !== "Elsewhere" && Notice(h, "bad", TroubleText(h, { texts, words }, trouble, task)),
               Beside(h, [parametersOf(failure), answerOf(failure)], attemptsOf(failure)),
+              // Whether it can work now, and what else was not done there.
+              server !== null && AtServer(h, { key: server.id, props: { id: server.id } }),
               Front(h, {
                 props: {
                   name: "do",

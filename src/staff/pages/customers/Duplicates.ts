@@ -157,7 +157,10 @@ export const Duplicates = Html.component({
                     look: "text",
                     href: StaffRoute.MergeCustomers.href({ params: { id: older.id }, search: { other: newer.id } }),
                   }),
-                IgnoreButton(h, { props: { subject: twoOf(entry), label: own.ignore, look: "text" } }),
+                IgnoreButton(h, {
+                  key: keyOf(entry),
+                  props: { subject: twoOf(entry), label: own.ignore, look: "text" },
+                }),
               ),
             ),
             Table(h, words, {
@@ -225,7 +228,10 @@ export const Duplicates = Html.component({
                     {
                       name: null,
                       cell: (entry) =>
-                        RestoreButton(h, { props: { subject: twoOf(entry), label: own.restore, look: "text" } }),
+                        RestoreButton(h, {
+                          key: keyOf(entry),
+                          props: { subject: twoOf(entry), label: own.restore, look: "text" },
+                        }),
                     },
                   ],
                 }),

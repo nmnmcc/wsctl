@@ -250,10 +250,19 @@ export const Settings = Html.component({
           companyAddressAbroad,
           companyEmail,
           companyName,
+          invoiceContact,
+          invoiceFormat,
+          invoicePhone,
           projects,
           renewAhead,
           untaxedCategory,
         } = form.whole.value;
+
+        /** What an XRechnung cannot do without is said where it is missing. */
+        const demanded = (isMissing: boolean) =>
+          isMissing && invoiceFormat === "xrechnung"
+            ? { hint: own.neededFor(vocabulary.einvoiceFormat[invoiceFormat]) }
+            : {};
 
         /** A number of days or hours, and from when they are counted. */
         const counted = (
@@ -316,10 +325,11 @@ export const Settings = Html.component({
                 "registration",
                 taxId,
                 fields.text(cell("companyRegistration"), said("companyRegistration")),
-                fields.text(cell("invoiceContact"), said("invoiceContact")),
+                fields.text(cell("invoiceContact"), { ...said("invoiceContact"), ...demanded(invoiceContact === "") }),
                 fields.optionalText(cell("invoicePhone"), {
                   ...said("invoicePhone"),
-                  ...dialled(words, cell("invoicePhone").value, companyAddress),
+                  ...dialled(words, invoicePhone, companyAddress),
+                  ...demanded(invoicePhone === null),
                 }),
               ),
               group(
@@ -549,6 +559,7 @@ export const Settings = Html.component({
               fields.checkbox(cell("staffReset"), said("staffReset")),
               fields.lines(cell("staffNetworks"), said("staffNetworks")),
               fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
+              fields.integer(cell("blockStaffWithin"), said("blockStaffWithin")),
               fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
               fields.integer(cell("staffIdleMinutes"), said("staffIdleMinutes")),
               fields.integer(cell("staffSessionHours"), said("staffSessionHours")),

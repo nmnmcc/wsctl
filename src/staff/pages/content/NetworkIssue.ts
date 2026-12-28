@@ -23,6 +23,7 @@ import { IssueMailState, type NetworkIssueDetail } from "#domain/IssueRecords";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit } from "#domain/NetworkIssues";
 
 import { commands, queries } from "../../Client.ts";
+import { pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -224,7 +225,7 @@ export const NetworkIssue = Html.component({
         });
 
       return LoadedPage(h, words, h.queries.issue, (issue) => {
-        const { endsAt, failures, kind, mails, nextAt, parts, priority, server, stage, startsAt } = issue;
+        const { endsAt, failures, kind, mails, nextAt, parts, priority, retried, server, stage, startsAt } = issue;
         const { compensation, status, summary, tickets, updates } = issue;
         const title = translate(issue.title);
         const isOver = stage === "over";
@@ -373,6 +374,25 @@ export const NetworkIssue = Html.component({
                           href: StaffRoute.Failure.href({ params: { id: failure.id } }),
                           end: Moment(h, words, failure.createdAt),
                         })),
+                      ),
+                    ),
+                  Array.isReadonlyArrayNonEmpty(retried) &&
+                    Part(
+                      h,
+                      { title: texts.logs.failures.goingOn },
+                      Lines(
+                        h,
+                        texts.logs.failures.goingOn,
+                        Array.map(retried, ({ id: jobId, lastAt, matter, subject, task }) => {
+                          const place = matter === null ? null : pageOf(matter);
+                          return {
+                            key: jobId,
+                            name: vocabulary.task[task],
+                            about: subject,
+                            href: place !== null && visit.sees(place.tag) ? place.href : undefined,
+                            end: Moment(h, words, lastAt),
+                          };
+                        }),
                       ),
                     ),
                   Array.isReadonlyArrayNonEmpty(tickets) &&

@@ -13,6 +13,7 @@ const rules: FlowRules = {
   lateFee: null,
   suspendAfter: 5,
   terminateAfter: 30,
+  deletionNoticeBefore: 7,
   domainsDueBefore: 4,
 };
 const told = (...given: Parameters<typeof flowOf>) => Array.map(flowOf(...given), ({ day, step }) => `${day} ${step}`);
@@ -28,9 +29,20 @@ describe("The flow of a renewal", () => {
       "3 charge",
       "5 notice",
       "5 suspension",
+      "23 deletion_notice",
       "30 termination",
     ]);
     assert.strictEqual(told(rules, "years")[0], "-30 invoice");
+  });
+
+  it("deletes nothing before its customer has known of the day for as long as the operator says", () => {
+    assert.deepStrictEqual(Array.takeRight(told({ ...rules, terminateAfter: 10 }, "months"), 3), [
+      "5 suspension",
+      "6 deletion_notice",
+      "13 termination",
+    ]);
+    const unsaid = { ...rules, terminateAfter: 10, deletionNoticeBefore: null };
+    assert.deepStrictEqual(Array.takeRight(told(unsaid, "months"), 2), ["5 suspension", "10 termination"]);
   });
 
   it("ends for a domain when it expires, as nobody suspends one", () => {

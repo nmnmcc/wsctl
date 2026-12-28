@@ -801,7 +801,7 @@ After **three failed attempts** to sign in as staff within 15 minutes, nobody ca
 for 15 minutes. A passkey still works. Wrong passwords count for whatever address, so that nobody learns whose is one of
 staff, and so do wrong second steps. Whoever comes in takes back only their own wrong passwords. Who is told are
 the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
-most. Both numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
+most. All three numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 
 In **Settings → Block list** you add rules of your own, with a reason for your colleagues and an end if you like. A rule is about
 an address, a network, or a mail domain. For a network you choose what is closed to it:

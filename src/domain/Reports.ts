@@ -645,6 +645,13 @@ export const HeadlineName = Schema.Literals([
   "refunded",
   "fees",
   "net",
+  /** What is unpaid and how much of it is overdue, beside how many invoices that is. */
+  "unpaid",
+  "overdue",
+  /** How many customers are late, beside how many have something unpaid at all. */
+  "overdue_customers",
+  /** By how many days somebody is late at most, beside the invoice. */
+  "longest_overdue",
 ]);
 export type HeadlineName = typeof HeadlineName.Type;
 

@@ -67,7 +67,7 @@ export const SecretList = <M, C extends View.Content<M, any>>(
             h.div.children(
               secret.endsAt !== null
                 ? ending(secret)
-                : Opening(h, { props: { label: own.replace, href: replacing, look: "text" } }),
+                : Opening(h, { key: secret.id, props: { label: own.replace, href: replacing, look: "text" } }),
             ),
         },
       ],

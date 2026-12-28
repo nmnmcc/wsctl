@@ -228,6 +228,14 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
         ],
       });
       assert.strictEqual(statement.closing.amount, yield* owedNow(id));
+      assert.deepStrictEqual(Array.map(statement.lines, Struct.get("paidBy")), [
+        null,
+        null,
+        { gateway: "Bank", method: "" },
+        { gateway: "Bank", method: "" },
+      ]);
+      assert.isNotEmpty(statement.lines[0]?.contents);
+      assert.isEmpty(statement.lines[2]?.contents);
     }),
   );
 
@@ -361,7 +369,7 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
         Array.map(sheet.items?.rows ?? [], (row) => Array.map(row, String.replace(/\u00A0/g, " "))),
         [
           ["01.01.2025", "Anfangssaldo", "", "", "0,00 $"],
-          ["15.01.2025", "Rechnung INV-1", "100,00 $", "", "100,00 $"],
+          ["15.01.2025", "Rechnung INV-1 · Work", "100,00 $", "", "100,00 $"],
         ],
       );
       assert.deepStrictEqual(
