@@ -11,6 +11,7 @@ import { Hold, HoldKind } from "./Hold.ts";
 import {
   ActivityId,
   CorrectionId,
+  CreditEntryId,
   CustomerId,
   DomainId,
   InvoiceId,
@@ -116,6 +117,10 @@ export const InvoiceLine = Schema.Struct({
 });
 export type InvoiceLine = typeof InvoiceLine.Type;
 
+/** What the credit of the customer paid of an invoice on a day, or with a negative amount what went back there. */
+export const FromCredit = Schema.Struct({ id: CreditEntryId, day: CalendarDate, amount: Amount });
+export type FromCredit = typeof FromCredit.Type;
+
 /** An attempt to pay that failed. What the provider said about it is for staff. */
 const FailedPayment = Schema.Struct({
   id: ActivityId,
@@ -202,6 +207,7 @@ export const OwnInvoiceView = Schema.Struct({
   lastFailed: Schema.Boolean,
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */
   steps: Schema.Array(Pursuit),
+  fromCredit: Schema.Array(FromCredit),
   receipt: Receivers,
 });
 export type OwnInvoiceView = typeof OwnInvoiceView.Type;
@@ -226,6 +232,7 @@ export const JointPaymentView = Schema.Struct({
   stakes: Schema.Array(Stake),
   /** What came for them so far, and what was paid back. */
   payments: Schema.Array(PaymentView),
+  fromCredit: Schema.Array(FromCredit),
   /** The payment that is under way, if one is. */
   awaited: Schema.NullOr(UnderWay),
   /** What of that is net and what is tax. Null if some of it was paid already, or an invoice was corrected. */

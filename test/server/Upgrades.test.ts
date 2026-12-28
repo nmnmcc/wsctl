@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Ref, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -15,9 +15,10 @@ import type { ChangeStart } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
-import { first, inquiry, known, operation } from "#server/Operation";
+import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as Orders from "#server/Orders";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
@@ -112,6 +113,36 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com", "change example.com"]);
       assert.strictEqual(yield* World.mailsOf("ServiceChanged"), 1);
       yield* refusal(upgrade(id, service.id, { productId: big }), "upgrade_changes_nothing");
+    }),
+  );
+
+  test.effect("are worked out in a file, day by day, with what is paid back", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.taxRules).values({ name: { en: "VAT" }, level: 1, rate: Rate.Rate.make(20_000) }),
+        ),
+      );
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      yield* World.setDay("2025-01-30");
+      const order = yield* upgrade(id, service.id, { productId: big });
+      assert(order !== undefined);
+      const { content, name } = yield* inquiry(
+        ofAccount(id)(OwnInvoices.calculation(World.contactOf(id, ["billing"]), order.id)),
+      );
+      assert.strictEqual(name, `${order.number}-2025-01-30.csv`);
+      const [heads, ...rows] = String.split("\r\n")(yield* Stream.mkString(Stream.decodeText(content)));
+      assert.strictEqual(heads, "Contents,From,Until,Price,Days,Days in the period,Tax rate,Amount");
+      assert.deepStrictEqual(
+        Array.map(Array.filter(rows, String.isNonEmpty), (row) => Array.takeRight(String.split(",")(row), 7)),
+        [
+          ["2025-01-30", "2025-02-14", "40.00", "16", "31", "20%", "20.65"],
+          ["2025-01-30", "2025-02-14", "10.00", "16", "31", "20%", "-5.16"],
+        ],
+      );
     }),
   );
 

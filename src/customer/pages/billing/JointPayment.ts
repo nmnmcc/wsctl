@@ -96,7 +96,7 @@ export const JointPayment = Html.component({
       };
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {
-        const { awaited, balance, id, invoices, payments, receipt, stakes, ways } = joint;
+        const { awaited, balance, fromCredit, id, invoices, payments, receipt, stakes, ways } = joint;
         // Whoever waits for a payment shall not pay twice without meaning to.
         const isOpen = ways !== null && outcomeOf(payment, joint) !== "pending";
         const unpaid = Array.filter(invoices, ({ status }) => status === "unpaid");
@@ -150,7 +150,7 @@ export const JointPayment = Html.component({
             }),
           );
         const hold = Option.getOrNull(Array.findFirst(invoices, (one) => isPaying(one.hold)))?.hold ?? null;
-        const Paid = Moves(h, words, visit.site, texts, { awaited, balance, charge: null, hold, payments });
+        const Paid = Moves(h, words, visit.site, texts, { awaited, balance, charge: null, fromCredit, hold, payments });
         return Page(h, {
           props: { title: texts.titles.JointPayment },
           view: (page) =>

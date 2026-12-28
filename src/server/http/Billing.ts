@@ -78,6 +78,10 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
     owed: () => readOwn(OwnInvoices.owed),
     invoice: ({ params }) => readOwn(OwnInvoices.view(params.id)),
+    calculationFile: ({ params }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        Effect.map(readOwn(OwnInvoices.calculation(session, params.id)), send),
+      ),
     corrections: ({ query }) => readOwn(OwnCorrections.list(query)),
     correctionSummary: () => readOwn(OwnCorrections.summary),
     correctionsFile: ({ query }) =>

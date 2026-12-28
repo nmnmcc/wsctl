@@ -86,6 +86,15 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, the ways to pay it, and what comes next if nobody does. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }),
+    /**
+     * How the amounts of an invoice come about, as a file for a spreadsheet: a row for each line, or for each part of a
+     * cycle that adds up to it.
+     */
+    HttpApiEndpoint.get("calculationFile", "/invoices/:id/calculation/file", {
+      params: invoice,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** The credit notes and debit notes to them, and money that went back without one, the latest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
       query: OwnCorrectionFilter,

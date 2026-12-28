@@ -1,14 +1,16 @@
 /** The invoices of an account as its customer goes through them, with how each is paid and what comes next. */
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Record, Result, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Record, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
+import { calculated, CalculationColumn } from "#domain/Calculation";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import type { InvoiceId, JointPaymentId, CustomerId } from "#domain/Ids";
 import {
+  type FromCredit,
   type JointPaymentView,
   type Owed,
   OwnInvoiceColumn,
@@ -228,6 +230,25 @@ const receiversOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Invoice
   return { to, others: all.length - to.length } satisfies Receivers;
 });
 
+/** What credit went to some invoices, and what of it came back. What tops it up is no payment from it. */
+const fromCreditOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const entries = yield* read.query.creditEntries.findMany({
+    columns: { id: true, amount: true, reason: true, createdAt: true },
+    where: { invoiceId: { in: [...ids] } },
+    orderBy: { id: "asc" },
+  });
+  const used = Array.filter(entries, ({ reason }) => reason._tag !== "FundsAdded");
+  // What pays several invoices at once is one payment.
+  const together = Array.groupBy(used, ({ createdAt, reason }) => `${DateTime.formatIso(createdAt)} ${reason._tag}`);
+  return Array.map(Record.values(together), (parts): FromCredit => ({
+    id: parts[0].id,
+    day: CalendarDate.ofInstant(DateTime.setZone(parts[0].createdAt, settings.timeZone)),
+    amount: Amount.negate(Amount.sumAll(Array.map(parts, Struct.get("amount")))),
+  }));
+});
+
 /** An invoice of the account with everything that its customer is told of it. */
 export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
   const { read } = yield* Database;
@@ -252,8 +273,42 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     failures: yield* failuresOf(id),
     lastFailed: invoice.lastFailed,
     steps: yield* Ahead.stepsOf(id),
+    fromCredit: yield* fromCreditOf([id]),
     receipt: yield* receiversOf([id]),
   } satisfies OwnInvoiceView;
+});
+
+/** How the amounts of an invoice come about, as a file for a spreadsheet. */
+export const calculation = Effect.fn("OwnInvoices.calculation")(function* (session: CustomerSession, id: InvoiceId) {
+  const { lines, number, taxes, total } = yield* Billing.view(id);
+  const money = (amount: Amount.Amount): Cell => ({ _tag: "Money", value: { ...total, amount } });
+  const nothing: Cell = { _tag: "Nothing" };
+  const [tax, ...others] = taxes;
+  return yield* OwnFiles.table(
+    session,
+    number === null ? "invoice" : String.replace(/[^\p{L}\p{N}-]+/gu, "-")(number),
+    CalculationColumn.literals,
+    ({ format }) =>
+      Array.map(
+        calculated(lines),
+        ({ amount, days, name, period, price, taxable }): Readonly<Record<CalculationColumn, Cell>> => ({
+          contents: { _tag: "Text", value: name },
+          periodStart: period === null ? nothing : { _tag: "Day", value: period.start },
+          // The last day that is paid for, as the invoice has it.
+          periodEnd: period === null ? nothing : { _tag: "Day", value: CalendarDate.addDays(period.end, -1) },
+          price: money(price),
+          days: days === null ? nothing : { _tag: "Count", value: days.days },
+          periodDays: days === null ? nothing : { _tag: "Count", value: days.of },
+          rate:
+            !taxable || tax === undefined
+              ? nothing
+              : Array.isReadonlyArrayEmpty(others)
+                ? { _tag: "Rate", value: tax.rate }
+                : { _tag: "Text", value: format.list(Array.map(taxes, ({ rate }) => format.rate(rate))) },
+          amount: money(amount),
+        }),
+      ),
+  );
 });
 
 /** Several invoices of the account that are paid at once. */
@@ -301,6 +356,7 @@ export const jointView = Effect.fn("OwnInvoices.jointView")(function* (id: Joint
     shares: yield* Billing.sharesOf(open),
     ways: Array.isReadonlyArrayEmpty(open) ? null : yield* Billing.waysFor(customer, id, open, balance),
     lastFailed: yield* Payables.lastFailed(id),
+    fromCredit: yield* fromCreditOf(Array.map(found, Struct.get("id"))),
     receipt: yield* receiversOf(Array.map(open, Struct.get("id"))),
   } satisfies JointPaymentView;
 });

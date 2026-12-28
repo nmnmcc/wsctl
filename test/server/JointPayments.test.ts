@@ -229,6 +229,9 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       yield* World.onAccount(customerId, Billing.payFromCredit(id));
       World.isWith(yield* World.invoiceNow(early), { status: "paid", credit: 1000 });
       World.isWith(yield* World.invoiceNow(late), { status: "unpaid", credit: 500 });
+      // What each of them got was one payment.
+      const { fromCredit } = yield* viewOf(customerId, id);
+      assert.deepStrictEqual(Array.map(fromCredit, Struct.get("amount")), [Amount.Amount.make(1500)]);
       assert.strictEqual(
         yield* answerOf(World.onAccount(customerId, Billing.payFromCredit(id))),
         "amount_exceeds_credit",
