@@ -5,10 +5,12 @@
 import { and, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { Effect, Predicate } from "effect";
 
+import type { ServerId } from "#domain/Ids";
 import { isLiveService, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
+import { known } from "./Operation.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import { ofService } from "./Reference.ts";
 
@@ -24,6 +26,32 @@ export const hasOneUser = Effect.fn("SharedAccounts.hasOneUser")(function* ({
   const product = yield* read.query.products.findFirst({ where: { id: productId }, columns: { module: true } });
   if (Predicate.isNullish(product?.module)) return false;
   return (yield* panelOf(product.module)).nature.oneUser;
+});
+
+/**
+ * All records of one server, as staff may have entered it twice. It counts by which name and at which port it is reached.
+ * One without a port may be any at that name.
+ */
+export const recordsOf = Effect.fn("SharedAccounts.recordsOf")(function* (serverId: ServerId) {
+  const { read } = yield* Database;
+  const { hostname, port } = yield* known(
+    read.query.servers.findFirst({ where: { id: serverId }, columns: { hostname: true, port: true } }),
+  );
+  return Predicate.isNull(port) ? { hostname } : { hostname, port: { OR: [{ eq: port }, { isNull: true as const }] } };
+});
+
+/** Whether any service stands for an account at a server, whosever it is and however it is there. */
+export const isHeld = Effect.fn("SharedAccounts.isHeld")(function* (serverId: ServerId, username: string) {
+  const { read } = yield* Database;
+  const holder = yield* read.query.services.findFirst({
+    columns: { id: true },
+    where: {
+      server: yield* recordsOf(serverId),
+      username,
+      OR: [{ status: { in: [...OpenServiceStatus.literals] } }, { keptUntil: { isNotNull: true } }],
+    },
+  });
+  return holder !== undefined;
 });
 
 /** Another service that stands for the account that one has, for which that stays when this one ends. */
