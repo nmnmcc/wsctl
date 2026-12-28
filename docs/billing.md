@@ -843,7 +843,8 @@ An invoice says how its amounts come about: **Calculation** beside its contents 
 is for a part of a billing period only, the full price and the days of it. That is so for a first period that ends on a fixed
 day of the month, for a change of plan, where the unused days of the old plan stand below the new one, for a last period
 before a service ends, and for a due date that was moved. Below the lines are the net amount and the sum of each tax. A line
-that stands [for several alike](#customer-groups) has only its amount.
+that stands [for several alike](#customer-groups) has only its amount. The payments beside them name also what credit paid, and
+what of it came back. The lines can be kept as a CSV file.
 
 **Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
 [payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.
@@ -859,7 +860,8 @@ tick in the list which. They pay the sum with one payment, in any way that you o
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
 each tax of all of them, as long as nothing of any was paid or corrected. It also lists the payments that have come for them, and
-says which one is on its way, so that nobody pays twice.
+says which one is on its way, so that nobody pays twice. For each product that waits for them it says what happens next if nobody
+pays, such as its suspension, and until when it is paid otherwise. Every form that pays names who gets the receipt by mail.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
