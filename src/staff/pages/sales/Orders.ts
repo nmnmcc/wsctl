@@ -355,6 +355,8 @@ export const Orders = Html.component({
                         {
                           name: titles.Customer,
                           by: "customer",
+                          // Most names stay whole, as who has ordered for them may stand below.
+                          room: 7,
                           cell: (row, { customer, placedBy }) =>
                             row.div.children(
                               CustomerLink(row, words, visit, customer),

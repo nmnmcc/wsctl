@@ -115,6 +115,7 @@ const own = [
   "CustomerTaxId",
   "Customers",
   "Domain",
+  "DomainPart",
   "Domains",
   "Invoice",
   "Invoices",
