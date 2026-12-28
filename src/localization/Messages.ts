@@ -269,8 +269,10 @@ export interface DocumentWords {
   readonly pastLine: string;
   /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
-  /** Several of the same. */
+  /** Several of the same. The number stays in one line with its sign. */
   readonly times: (count: string, what: string) => string;
+  /** The last of a list that names only its first ones: how many there are beside them. */
+  readonly others: (count: Count) => string;
   /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
   readonly reverseCharge: string;
   /** The sum where there is no tax. */

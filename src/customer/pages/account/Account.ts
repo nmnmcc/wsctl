@@ -314,8 +314,8 @@ export const Account = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.sections(
-                    Beside(h, beside(account, form.whole.value), inputs(account, form, fields)),
-                    fields.save(),
+                    // On a small screen what stands beside the form comes after it, and after its button.
+                    Beside(h, beside(account, form.whole.value), inputs(account, form, fields), fields.save()),
                   );
                 },
               }),

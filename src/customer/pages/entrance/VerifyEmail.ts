@@ -17,7 +17,6 @@ import { Page } from "#components/Page";
 import { Reread } from "#components/Rereading";
 import { shared } from "#components/SharedClient";
 import { Facts, Notice } from "#components/Show";
-import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { AddressProof } from "#domain/Credentials";
 
@@ -152,7 +151,9 @@ export const VerifyEmail = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.link, (link) =>
-              link === null ? h.div.class("stack").children(Wrong(h, messages.rule.link_expired), onward) : shown(link),
+              link === null
+                ? h.div.class("stack").children(Notice(h, "bad", messages.rule.link_expired), onward)
+                : shown(link),
             ),
           ),
       });

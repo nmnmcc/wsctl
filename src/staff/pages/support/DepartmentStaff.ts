@@ -74,7 +74,7 @@ export const StaffTable = <M>(
     empty: { add: null },
     columns: [
       {
-        name: own.staff,
+        name: texts.setup.name,
         cell: ({ departments: theirs, id, isInvited, name }) =>
           h.span
             .class("row")

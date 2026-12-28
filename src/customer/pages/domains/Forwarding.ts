@@ -160,7 +160,7 @@ export const Forwarding = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
-      const { forwarding: own, pageOf, parts } = texts.domains;
+      const { forwarding: own, parts } = texts.domains;
       const { domain, search } = h.props;
       const { id, name, redirectsAt } = domain;
       const rights = rightsOf(visit, domain);
@@ -232,7 +232,7 @@ export const Forwarding = Html.component({
       ];
 
       return Page(h, {
-        props: { title: parts.forwarding, headTitle: pageOf(parts.forwarding, host), isPrivate: true },
+        props: { title: parts.forwarding, headTitle: common.about(parts.forwarding, host), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {

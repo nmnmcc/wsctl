@@ -4,7 +4,7 @@ import { Array, DateTime, String, Struct } from "effect";
 import { Permission, PermissionArea, turned } from "#domain/Permission";
 import { texts } from "#localization/catalogs/en/staff/index";
 import * as Format from "#localization/Format";
-import { areasOf, changesOf } from "#staff/Permissions";
+import { areasOf, changesOf, neededName } from "#staff/Permissions";
 
 const format = Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeOffset(0) });
 
@@ -36,6 +36,13 @@ describe("The table of permissions", () => {
     assert.deepStrictEqual(told(["all"], []).length, PermissionArea.literals.length + 15);
     const reports = Array.filter(Permission.literals, String.startsWith("reports.")).length;
     assert.deepStrictEqual(told([], ["reports.income"]), [["Reports", "None", `1 / ${reports}`]]);
+  });
+
+  it("names what somebody lacks as whoever grants it finds it", () => {
+    assert.strictEqual(neededName(texts, "billing"), "Billing · View");
+    assert.strictEqual(neededName(texts, "billing.change"), "Billing · Change");
+    assert.strictEqual(neededName(texts, "reports"), "Reports");
+    assert.strictEqual(neededName(texts, "all"), "Everything, now and in the future");
   });
 
   it("takes each change back alone", () => {

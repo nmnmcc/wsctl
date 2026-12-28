@@ -29,12 +29,16 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
       ...Array.flatMap(String.split(text, /(?<=[@./-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
     );
 
-/** An address of mail, of a host or of a page, with nothing else around it. */
-const isAddress = (text: string): boolean => /^\S*(?:@|:\/\/|\p{L}\.\p{L})\S*$/u.test(text);
+/** Whether there is an address in a text, of mail, of a host or of a page. */
+const hasAddress = (text: string): boolean => /@|:\/\/|\p{L}\.\p{L}/u.test(text);
 
-/** What a cell or a fact says. An address goes on in the next line as one does, without anybody having to think of it. */
+/** What a cell or a fact says. An address in it goes on in the next line as one does, without anybody having to think of it. */
 export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) =>
-  Predicate.isString(content) && isAddress(content) ? Breaking(h, content) : content;
+  Predicate.isString(content) && hasAddress(content)
+    ? h.span.children(
+        ...Array.map(String.split(content, /(?<=\s)/u), (word) => (hasAddress(word) ? Breaking(h, word) : word)),
+      )
+    : content;
 
 /**
  * A text in its parts, between which it may go on in the next line though no browser does that by itself: after a closing

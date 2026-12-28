@@ -142,7 +142,7 @@ export const Quote = Html.component({
                 actions: [
                   ...answers(quote),
                   DownloadButton(h, visit.site, {
-                    label: invoice.pdf,
+                    label: "PDF",
                     path: addresses.documents.quote({ params: { id } }),
                   }),
                   QuoteMenu(h, {

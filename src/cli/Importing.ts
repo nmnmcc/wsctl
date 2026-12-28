@@ -110,7 +110,7 @@ const advice = (plan: ImportPlan, { entries, faults, met, unassigned }: ImportRe
       : []),
     ...(Array.isReadonlyArrayNonEmpty(others)
       ? [
-          `Accounts here have the addresses of these customers, but nobody has confirmed that they are theirs: ${listed(others)}. Have them follow the link in the mail that they got, or change the address of the account here.`,
+          `Accounts here have the addresses of these customers, but nobody has confirmed that they are theirs: ${listed(others)}. Have them follow the link in the email that they got, or change the address of the account here.`,
         ]
       : []),
   ];
@@ -140,13 +140,13 @@ const shortened = (lines: ReadonlyArray<string>, { number }: Format): ReadonlyAr
 
 const endingOf = ({ counts, faults, isDone, isPartial, isTrial, source }: ImportReport): string => {
   const isWhole = Array.isReadonlyArrayEmpty(faults) && Array.every(counts, ({ refused }) => refused === 0);
-  if (isDone) return `Everything${isWhole ? "" : " else"} was taken over from ${source}.`;
-  if (!Array.isReadonlyArrayEmpty(faults)) return "Nothing was taken over, as the files cannot be read as they are.";
+  if (isDone) return `Everything${isWhole ? "" : " else"} was imported from ${source}.`;
+  if (!Array.isReadonlyArrayEmpty(faults)) return "Nothing was imported, as the files cannot be read as they are.";
   if (!isWhole && !isPartial) {
-    return "Nothing was taken over, as something is refused. Correct it, or leave it out with --leave-out.";
+    return "Nothing was imported, as something is rejected. Correct it, or leave it out with --leave-out.";
   }
-  if (isTrial) return "Nothing was taken over, as this was only a trial.";
-  return "Nothing is new, so nothing was taken over.";
+  if (isTrial) return "Nothing was imported, as this was only a trial.";
+  return "Nothing is new, so nothing was imported.";
 };
 
 const reportText = Effect.fnUntraced(function* (report: ImportReport, plan: ImportPlan) {
@@ -160,9 +160,9 @@ const reportText = Effect.fnUntraced(function* (report: ImportReport, plan: Impo
     const text = some(
       [
         [added, "new"],
-        [known, "as before"],
-        [changed, "different there now"],
-        [refused, "refused"],
+        [known, "unchanged"],
+        [changed, "changed in the source"],
+        [refused, "rejected"],
       ],
       words,
       ", ",
@@ -283,7 +283,7 @@ const folder = Argument.Directory("folder", { mustExist: true }).pipe(
 );
 
 const reportInto = Flag.String("report").pipe(
-  Flag.withDescription("Write what became of every record into this new folder, and what was refused to go on from"),
+  Flag.withDescription("Write what became of every record into this new folder, and what was rejected to go on from"),
   Flag.optional,
 );
 
@@ -318,14 +318,14 @@ export const run = Command.make(
   {
     folder,
     isPartial: Flag.Boolean("leave-out").pipe(
-      Flag.withDescription("Leave out what is refused, with all that belongs to it, instead of taking nothing over"),
+      Flag.withDescription("Leave out what is rejected, with all that belongs to it, instead of importing nothing"),
       Flag.withDefault(false),
     ),
     report: reportInto,
     json,
   },
   ({ isPartial, ...asked }) => perform(asked, { isTrial: false, isPartial }),
-).pipe(Command.withDescription("Take everything over at once, or nothing if something is refused"));
+).pipe(Command.withDescription("Import everything at once, or nothing if something is rejected"));
 
 export const sample = Command.make(
   "sample",
@@ -333,7 +333,7 @@ export const sample = Command.make(
   ({ folder: into }) =>
     Effect.gen(function* () {
       yield* writeInto(into, Sample.plan, yield* Sample.files);
-      yield* Console.log(`${into} has a file for each kind of record, and the plan ${planName}.`);
+      yield* Console.log(`${into} has a file for each type of record, and the plan ${planName}.`);
     }),
 ).pipe(Command.withDescription("Write files to go on from, with every column that they can have"));
 

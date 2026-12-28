@@ -70,7 +70,7 @@ export const Admins = Html.component({
     update: { Sent: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { profile, setup, titles } = texts;
+      const { customers, profile, setup, titles } = texts;
       const { admins: own } = setup;
       const { common } = words.messages;
       const { form: open, role, search = "", state } = h.props.route.search;
@@ -133,7 +133,7 @@ export const Admins = Html.component({
               return h.div.class("stack").children(
                 Filter(
                   h,
-                  FilterText({ label: common.search, name: "search", value: h.props.route.search.search }),
+                  FilterText({ label: customers.people.search, name: "search", value: h.props.route.search.search }),
                   FilterChoice({
                     label: own.role,
                     name: "role",

@@ -26,6 +26,7 @@ export const content: StaffTexts["content"] = {
     category: "Kategorie",
     body: "Text",
     bodyHint: "Markdown",
+    search: "Titel oder Text",
     readers: "Leserkreis",
     tags: "Schlagwörter",
     tagsHint: "Durch Leerzeichen getrennt",

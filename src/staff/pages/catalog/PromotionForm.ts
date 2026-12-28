@@ -164,7 +164,7 @@ export const PromotionInputs = <M, Whole extends object>(
     (kind) => domains === null || kind !== "FreeSetup",
   );
 
-  return h.div.class("columns columns-l").children(
+  return h.div.class("parts").children(
     h.div.class("stack stack-l").children(
       h.section.class("form-pairs").children(
         h.div.class("stack").children(

@@ -4,7 +4,6 @@ import { type Count, pluralOf } from "../../../Plural.ts";
 const plural = pluralOf("en");
 
 export const services = {
-  title: (what: string, name: string) => `${what} – ${name}`,
   list: {
     service: "Service",
     status: "Status",
@@ -60,6 +59,8 @@ export const services = {
   /** Another domain for a website, and where it leads. */
   newDomain: {
     source: "Source",
+    /** Why nobody can choose to register or to transfer one yet. */
+    needsName: "Needs a domain name",
     /** How visitors get to the website, with the number that a browser is told. */
     web: { permanent: "Web forwarding, 301", temporary: "Web forwarding, 302" },
     none: "No forwarding",

@@ -209,7 +209,7 @@ export const MailTemplates = Html.component({
         return [
           Filter(
             h,
-            FilterText({ label: messages.common.search, name: "search", value: search.search }),
+            FilterText({ label: ownTemplates.search, name: "search", value: search.search }),
             view !== "staff" &&
               FilterChoice({
                 label: own.about,

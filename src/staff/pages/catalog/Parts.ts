@@ -4,7 +4,6 @@ import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Legend } from "#components/Control";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Chosen, Worked } from "#components/Several";
@@ -144,9 +143,9 @@ export const ProductChecks = <M, Whole extends object>(
     shelves.products,
     ({ id, status }) => status !== "retired" || Array.contains(cell.value, id),
   );
-  return h.fieldset.class("field").children(
-    Legend(h, "field-label", legend),
-    hint !== undefined && h.p.class("field-hint").children(hint),
+  return fields.group(
+    `${cell.path}.all`,
+    { label: legend, hint },
     h.div.class("columns").children(
       ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ name: label, products: own }) =>
         fields.checks(cell, {

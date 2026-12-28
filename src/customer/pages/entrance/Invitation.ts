@@ -17,7 +17,6 @@ import { Page } from "#components/Page";
 import { SharedClient } from "#components/SharedClient";
 import { Facts, Notice, Status } from "#components/Show";
 import { SignOut } from "#components/SignOut";
-import { Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
 import { RecoveryCodes } from "#domain/Password";
@@ -298,7 +297,7 @@ export const Invitation = Html.component({
                 ? h.div.class("stack").children(Notice(h, "good", own.declined).attr("role", "status"), onward("main"))
                 : Loaded(h, words, h.queries.invitation, (invitation) =>
                     invitation === null
-                      ? h.div.class("stack").children(Wrong(h, messages.rule.link_expired), onward("main"))
+                      ? h.div.class("stack").children(Notice(h, "bad", messages.rule.link_expired), onward("main"))
                       : InvitationView.match(invitation, {
                           Open: (open) => (person === null ? asStranger(open) : asPerson(open, person.name)),
                           Over: ({ expiresAt, isAsked, sentAt }) =>

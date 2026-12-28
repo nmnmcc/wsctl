@@ -204,11 +204,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         email: "ada@example.com",
       };
       const found = yield* Effect.forEach(
-        [said({ currency: "ZZZ" }), said({ company: "" }), said({}, { WSCTL_ADMIN_PASSWORD: "short" })],
+        [
+          said({ currency: "ZZZ" }),
+          said({ "time-zone": "Asia/Tokio" }),
+          said({ company: "" }),
+          said({}, { WSCTL_ADMIN_PASSWORD: "short" }),
+        ],
         Effect.map(({ code, err }) => ({ code, err: String.trim(err) })),
       );
       assert.deepStrictEqual(found, [
         { code: 64, err: "--currency: Three letters: EUR, JPY" },
+        { code: 64, err: "--time-zone: Not the name of a time zone, such as Asia/Tokyo" },
         { code: 64, err: "--company: Required" },
         { code: 78, err: "WSCTL_ADMIN_PASSWORD: At least 12 characters" },
       ]);
@@ -241,6 +247,14 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         err: "No administrator has this address.\n",
         code: 65,
       });
+      assert.deepStrictEqual(yield* run(["recover", "nobody"], env), {
+        out: "",
+        err: 'Invalid value for argument <email>: "nobody". Expected an email address. See `wsctl recover --help`.\n',
+        code: 64,
+      });
+      const { code, err } = yield* run(["import", "try", "/not/there"], env);
+      assert.strictEqual(code, 64);
+      assert.include(err, 'argument <folder>: "/not/there". Path does not exist: /not/there. See');
     }),
   );
 
@@ -323,7 +337,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       const env = yield* installedBy(resolve("."));
       const tried = yield* run(["import", "try", folder, "--report", report], env);
       assert.include(tried.out, "✗ services.csv:2 product: No “Starter” in wsctl");
-      assert.include(tried.out, "Nothing was taken over, as something is refused.");
+      assert.include(tried.out, "Nothing was imported, as something is rejected.");
       assert.strictEqual(tried.code, 1, tried.err);
       assert.include(yield* files.readFileString(join(report, "refused", "services.csv")), "problem");
       const { mode } = yield* files.stat(join(report, "report.csv"));
@@ -354,7 +368,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         files.copyFile(join(folder, name), join(customers, name)),
       );
       const done = yield* run(["import", "run", customers], env);
-      assert.include(done.out, "Everything was taken over from old-system.");
+      assert.include(done.out, "Everything was imported from old-system.");
       assert.strictEqual(done.code, 0, done.err);
       const twice = yield* run(["import", "run", customers, "--json"], env);
       assert.strictEqual(twice.code, 0, twice.err);

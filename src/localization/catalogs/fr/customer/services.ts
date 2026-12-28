@@ -4,7 +4,6 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 const plural = pluralOf("fr");
 
 export const services: CustomerTexts["services"] = {
-  title: (what: string, name: string) => `${what} – ${name}`,
   list: {
     service: "Service",
     status: "État",
@@ -56,6 +55,7 @@ export const services: CustomerTexts["services"] = {
   },
   newDomain: {
     source: "Origine",
+    needsName: "Nécessite un nom de domaine",
     web: { permanent: "Redirection web, 301", temporary: "Redirection web, 302" },
     none: "Aucune redirection",
     mail: "Vers les mêmes noms",

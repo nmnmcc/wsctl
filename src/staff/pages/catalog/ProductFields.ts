@@ -184,6 +184,23 @@ export const ProductFields = Html.component({
                 : field.required
                   ? own.required
                   : own.optional;
+          const list = () =>
+            Lines(h, own.title, [
+              ...Array.map(usual, ({ key, name, required, shape }) => ({
+                key,
+                name: words.translate(name),
+                about: own.builtIn(own.kinds[shape._tag]),
+                end: required === "always" ? own.required : own.optional,
+              })),
+              ...Array.map(all, (field) => ({
+                key: field.id,
+                name: words.translate(field.name),
+                about: own.values(own.kinds[field.shape._tag], number(field.filled)),
+                href: at({ field: field.id }),
+                isCurrent: isOf(field.id),
+                end: endOf(field),
+              })),
+            ]);
           return h.div.class("stack").children(
             h.div.children(
               Opening(h, { props: { label: own.add, href: at({ edit: "new" }), look: "side", icon: "add" } }),
@@ -211,31 +228,16 @@ export const ProductFields = Html.component({
             }),
             Array.isReadonlyArrayEmpty(usual) && Array.isReadonlyArrayEmpty(all)
               ? Empty(h, { text: own.empty })
-              : Panes(h, {
-                  open: search.field,
-                  isOffered: search.field === undefined,
-                  back: { label: own.title, href: back },
-                  none: own.empty,
-                  list: () =>
-                    Lines(h, own.title, [
-                      ...Array.map(usual, ({ key, name, required, shape }) => ({
-                        key,
-                        name: words.translate(name),
-                        about: own.builtIn(own.kinds[shape._tag]),
-                        end: required === "always" ? own.required : own.optional,
-                      })),
-                      ...Array.map(all, (field) => ({
-                        key: field.id,
-                        name: words.translate(field.name),
-                        about: own.values(own.kinds[field.shape._tag], number(field.filled)),
-                        href: at({ field: field.id }),
-                        isCurrent: isOf(field.id),
-                        end: endOf(field),
-                      })),
-                    ]),
-                  entry: Option.getOrNull(
-                    Option.map(shown, (field) =>
-                      Entry(
+              : Option.match(shown, {
+                  // What is always asked is only listed, and nothing of it can be opened beside the list.
+                  onNone: list,
+                  onSome: (field) =>
+                    Panes(h, {
+                      open: search.field,
+                      isOffered: search.field === undefined,
+                      back: { label: own.title, href: back },
+                      list,
+                      entry: Entry(
                         h,
                         words,
                         texts,
@@ -249,8 +251,7 @@ export const ProductFields = Html.component({
                         askedWith,
                         Array.map(all, Struct.get("id")),
                       ),
-                    ),
-                  ),
+                    }),
                 }),
           );
         });

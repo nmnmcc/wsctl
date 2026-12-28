@@ -14,19 +14,19 @@ take. A very light colour becomes darker on a light page for that reason.
 
 **Shades** says how far the others may go from your colour, and **Corners** how round buttons, fields and panels are.
 Beside the form stand pages of your own installation as visitors would see them, and a mail, in the light and in the dark, on
-a wide screen or on a telephone. They follow the colour while you choose it. All else is in them as soon as you have saved
+a wide screen or on a phone. They follow the colour while you choose it. All else is in them as soon as you have saved
 it into the draft, and nobody but staff sees any of it before you publish. What the pages have on them, and the page for the
 time of a maintenance, are shown beside their forms in the same way.
 
 ## Logos, icon and typeface
 
-| File                             | Where it is seen                                                       | Types          |
-| -------------------------------- | ---------------------------------------------------------------------- | -------------- |
-| **Logo**                         | At the top of the pages, in the place of your name                     | SVG, PNG, JPEG |
-| **Logo on dark pages**           | The same place, for whoever reads light text on a dark page            | SVG, PNG, JPEG |
-| **Logo in emails and documents** | At the top of mails, invoices and quotes                               | PNG, JPEG      |
-| **Icon**                         | In the tab of the browser, and on the telephone of who keeps the pages | SVG, PNG       |
-| **Typeface**                     | All pages                                                              | WOFF2          |
+| File                             | Where it is seen                                                   | Types          |
+| -------------------------------- | ------------------------------------------------------------------ | -------------- |
+| **Logo**                         | At the top of the pages, in the place of your name                 | SVG, PNG, JPEG |
+| **Logo on dark pages**           | The same place, for whoever reads light text on a dark page        | SVG, PNG, JPEG |
+| **Logo in emails and documents** | At the top of mails, invoices and quotes                           | PNG, JPEG      |
+| **Icon**                         | In the tab of the browser, and on the phone of who keeps the pages | SVG, PNG       |
+| **Typeface**                     | All pages                                                          | WOFF2          |
 
 None of them is necessary. Without a logo your name stands there, and the icon is its first letter in your colour. A file has at
 most one megabyte. The logo is shown up to 40 pixels high, so a PNG should have at least 80.
@@ -162,7 +162,7 @@ does not wait in the draft. **Close now** closes them until you open them, with 
 
 As many hours before the start as **Announcement** says, all pages for customers say when they will be closed, with your
 text. With 0 they do not. In the meantime visitors read the start, the end, your text in their language and your
-e-mail address, or are sent to the address in **Forward to**. Programs and search engines are told that it is for a while
+email address, or are sent to the address in **Forward to**. Programs and search engines are told that it is for a while
 (status 503) and when to come back, so nothing gets lost there.
 
 Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
@@ -196,11 +196,11 @@ Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, whic
 as one may need another. A script takes the code that the maker gives you, without `<script>` around it,
 and the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else.
 If it writes styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Pass on name and email address**, a chat can greet customers by name: its code finds the name in
-`document.currentScript.dataset.wsctlName` and the e-mail address of the account in
+`document.currentScript.dataset.wsctlName` and the email address of the account in
 `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
 
 What runs **Only with consent** is asked about in a window that names each service, where it sends to, and what it learns:
-the pages visited, paid orders, or the name and e-mail address. The settings show that window beside the form. An answer
+the pages visited, paid orders, or the name and email address. The settings show that window beside the form. An answer
 counts for exactly that. If a service learns more later, or talks to another host, visitors are asked again.
 
 All of it runs on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
@@ -236,7 +236,7 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 Documents are black on white, whatever colour your pages have. The address of the customer stands where the window of an
 envelope is, and two short lines at the edge say where to fold the sheet. Beside it are the facts, such as the days, the
 period of supply, the tax number of the customer and the [custom fields](fields.md) that invoices print. The foot of
-every page has your name, address, tax number, number in the trade register and e-mail address.
+every page has your name, address, tax number, number in the trade register and email address.
 
 **Settings → Documents** has what is printed on every invoice and quote besides its figures:
 
@@ -244,14 +244,14 @@ every page has your name, address, tax number, number in the trade register and 
   countries of Central and South America, and A4 for all others.
 - **Width of the logo** in millimetres. The logo is the one for mails and documents, or that of the pages if it is no SVG.
   It is made narrower if it would be higher than 25 mm. Without a logo your name stands there.
-- **Header text**, on the first page beside the logo. Without one the address of your installation and your e-mail
+- **Header text**, on the first page beside the logo. Without one the address of your installation and your email
   address stand there.
 - **Footer text** of every page, below your tax number. Many countries want the court of registration or the
   directors on the letters of a company. That belongs there.
 - **Bank account on documents**: as long as something is to be paid, an invoice says beside its total where to send the money
   and what to write on the transfer, with a QR code for the apps of banks if it is in euros. Corrections and statements say it at
   their foot. The account is the one of [bank transfers](integrations.md#bank-transfer). Whoever has chosen another way to pay,
-  or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company**: that one is
+  or is charged automatically, does not read it, unless you have entered a **Bank account** in **Settings → Company details**: that one is
   always named.
 - **File name**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **PDF attached to emails**, or only a link to the page.

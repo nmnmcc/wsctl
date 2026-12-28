@@ -85,7 +85,7 @@ export const Servers = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { pageOf, servers: own } = texts.domains;
+      const { servers: own } = texts.domains;
       const { domain } = h.props;
       const { hostNameservers, id, name, nameservers } = domain;
       const rights = rightsOf(visit, domain);
@@ -170,7 +170,7 @@ export const Servers = Html.component({
       });
 
       return Page(h, {
-        props: { title: own.title, headTitle: pageOf(own.title, host), isPrivate: true },
+        props: { title: own.title, headTitle: words.messages.common.about(own.title, host), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {
