@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "eee79fa1-71bb-4e9b-a2bf-77866fdc2694",
+  "id": "33a7464f-aa98-432c-8dbf-77ee6f6270c5",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -149,6 +149,19 @@
       "table": "charges",
       "name": "payable",
       "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "turn",
+      "type": "integer",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -330,6 +343,7 @@
       "name": "charges_pkey",
       "columns": [
         "payable",
+        "turn",
         "units"
       ],
       "nameExplicit": false,

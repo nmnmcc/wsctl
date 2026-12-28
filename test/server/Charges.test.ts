@@ -617,6 +617,34 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
   );
 });
 
+layer(World.layer, { buildPerTest: true })("Money that goes back", (test) => {
+  test.effect("is charged again, as the charge of before is not taken for this one", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.addPayMethod(customerId);
+      const { id: method } = yield* firstMethodOf(customerId);
+      const id = yield* written(customerId);
+      yield* Payments.collect(id, method);
+      const { number, status } = yield* World.invoiceNow(id);
+      assert.strictEqual(status, "paid");
+      yield* World.tell({
+        _tag: "Disputed",
+        payment: `charge-${number}`,
+        reference: "du_1",
+        amount: World.dollars(1000),
+        reason: "fraudulent",
+        state: "lost",
+        dueBy: null,
+        fee: null,
+        takesBack: true,
+      });
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0 });
+      yield* Payments.collect(id, method);
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+    }),
+  );
+});
+
 /** Moves the charge of an invoice as its customer does. */
 const move = (customerId: CustomerId, id: InvoiceId, on: string) =>
   World.onAccount(customerId, OwnInvoices.moveCharge(id, CalendarDate.make(on)));

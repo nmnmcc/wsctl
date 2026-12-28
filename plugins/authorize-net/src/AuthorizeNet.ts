@@ -150,9 +150,12 @@ const payableOf = ({ order }: Transaction) =>
     ),
   );
 
-/** The fields of an order. Its number is shown on the page of Authorize.net, and has at most 20 characters. */
+/**
+ * The fields of an order. Its number is shown on the page of Authorize.net, and has at most 20 characters. The same
+ * amount for the same number is a repeat to Authorize.net, so what is charged after money has come or gone has another.
+ */
 const orderOf = (payable: Gateway.Payable) => ({
-  ...(payable.number.length <= 20 ? { invoiceNumber: payable.number } : {}),
+  invoiceNumber: String.slice(-20)(payable.turn === 0 ? payable.number : `${payable.number}/${payable.turn + 1}`),
   description: descriptionOf(payable),
 });
 

@@ -716,6 +716,9 @@ const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gate
   kept: null,
 });
 
+/** What the processor calls a charge. The same one, asked for again, is no other. */
+const chargeOf = ({ number, turn }: Gateway.Payable) => `charge-${number}${turn === 0 ? "" : `-${turn}`}`;
+
 /** What a processor says in a notification. */
 export const Reported = Schema.fromJsonString(
   Schema.Array(
@@ -753,8 +756,8 @@ const gateway = (outside: Outer): Gateway.Gateway => ({
         ? refused("Insufficient funds.")
         : Effect.succeed<ReadonlyArray<Gateway.Event>>([
             Redacted.value(token) === "bank"
-              ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
-              : paidAt(payable, `charge-${payable.number}`),
+              ? { _tag: "Pending", payableId: payable.payableId, reference: chargeOf(payable) }
+              : paidAt(payable, chargeOf(payable)),
           ]),
     ),
   refund: (payment, amount, key) =>

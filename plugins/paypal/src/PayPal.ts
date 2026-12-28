@@ -32,6 +32,12 @@ type Settings = typeof Settings.Type;
 const baseOf = ({ sandbox }: Settings): string =>
   sandbox ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
 
+/**
+ * The number that the customer sees. Unless the operator has told it otherwise, PayPal takes no second payment for the
+ * same one, so what is paid after money has come or gone has another.
+ */
+const numberOf = ({ number, turn }: Gateway.Payable) => (turn === 0 ? number : `${number}/${turn + 1}`);
+
 const locales: Record<Domain.Language, string> = {
   en: "en-US",
   "zh-Hans": "zh-CN",
@@ -456,15 +462,13 @@ export const paypal = Gateway.make({
         return undefined;
       }).pipe(Effect.withSpan("PayPal.trial")),
       checkout: Effect.fn("PayPal.checkout")(function* (payable) {
-        const { amount, cancelUrl, description, payableId, payer, number, returnUrl } = payable;
+        const { amount, cancelUrl, description, payableId, payer, returnUrl } = payable;
         const order = {
           intent: "CAPTURE",
           purchase_units: [
             {
               custom_id: payableId,
-              // The customer sees this one. Unless the operator has told it
-              // otherwise, PayPal takes no second payment for the same number.
-              invoice_id: number,
+              invoice_id: numberOf(payable),
               description,
               amount: { currency_code: amount.currency.code, value: yield* toPayPal(amount) },
             },
@@ -580,19 +584,19 @@ export const paypal = Gateway.make({
             }),
 
             charge: Effect.fn("PayPal.charge")(function* (payable, token, started) {
-              const { amount, description, number, payableId } = payable;
+              const { amount, description, payableId, turn } = payable;
               const value = yield* toPayPal(amount);
               const order = yield* ask(
                 Order,
                 HttpClientRequest.post(`${base}/v2/checkout/orders`, {
-                  headers: yield* nameRequest(`charge/${payableId}/${value} ${amount.currency.code}`),
+                  headers: yield* nameRequest(`charge/${payableId}/${turn}/${value} ${amount.currency.code}`),
                 }).pipe(
                   HttpClientRequest.bodyJsonUnsafe({
                     intent: "CAPTURE",
                     purchase_units: [
                       {
                         custom_id: payableId,
-                        invoice_id: number,
+                        invoice_id: numberOf(payable),
                         description,
                         amount: { currency_code: amount.currency.code, value },
                       },

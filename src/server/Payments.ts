@@ -622,6 +622,7 @@ const payableOf = Effect.fnUntraced(function* ({ id, link, order }: Subject, gat
   return {
     payableId: id,
     number,
+    turn: yield* Payables.turnOf(invoices),
     amount: yield* accountMoney(Payables.balanceOf(invoices)),
     description: messages.invoice.payment(number, settings.companyName),
     ...(link === undefined

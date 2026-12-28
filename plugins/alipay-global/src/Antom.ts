@@ -280,18 +280,21 @@ export const alipayGlobal = Gateway.make({
 
     /**
      * A new payment request, kept before it is sent, so that whatever Antom
-     * tells of it is known to be ours. That of a charge is the one that the
-     * charge sends again.
+     * tells of it is known to be ours. That of a charge, which has a turn, is
+     * the one that the charge sends again.
      */
-    const begin = Effect.fnUntraced(function* (trade: Omit<typeof trades.$inferInsert, "id">) {
+    const begin = Effect.fnUntraced(function* (
+      trade: Omit<typeof trades.$inferInsert, "charge" | "id">,
+      turn: number | null,
+    ) {
       const id = yield* fresh;
       yield* Effect.orDie(
         transaction(
           Effect.gen(function* () {
             const writer = yield* Tables.Writer;
-            yield* writer.insert(trades).values({ id, ...trade });
-            if (trade.charge)
-              yield* writer.insert(charges).values({ payable: trade.payable, units: trade.units, trade: id });
+            yield* writer.insert(trades).values({ id, ...trade, charge: turn !== null });
+            if (turn !== null)
+              yield* writer.insert(charges).values({ payable: trade.payable, turn, units: trade.units, trade: id });
           }),
         ),
       );
@@ -416,18 +419,15 @@ export const alipayGlobal = Gateway.make({
         const known = yield* read
           .select({ trade: charges.trade })
           .from(charges)
-          .where(and(eq(charges.payable, payable.payableId), eq(charges.units, units)))
+          .where(and(eq(charges.payable, payable.payableId), eq(charges.turn, payable.turn), eq(charges.units, units)))
           .pipe(Effect.map(Array.head), Effect.orDie);
         const now = yield* DateTime.now;
         const id = Option.isSome(known)
           ? known.value.trade
-          : yield* begin({
-              payable: payable.payableId,
-              units,
-              currency,
-              expires: DateTime.add(now, paying),
-              charge: true,
-            });
+          : yield* begin(
+              { payable: payable.payableId, units, currency, expires: DateTime.add(now, paying) },
+              payable.turn,
+            );
         const answered = yield* call("/v1/payments/pay", {
           productCode: "AGREEMENT_PAYMENT",
           paymentRequestId: id,
@@ -472,13 +472,7 @@ export const alipayGlobal = Gateway.make({
         const before = yield* tradesOf(payableId);
         const waiting = yield* Effect.filter(Array.filter(before, isOpen(now)), ({ id }) => waits(id));
         yield* Effect.forEach(waiting, ({ id }) => cancel(id), { discard: true });
-        const id = yield* begin({
-          payable: payableId,
-          units,
-          currency,
-          expires: DateTime.add(now, paying),
-          charge: false,
-        });
+        const id = yield* begin({ payable: payableId, units, currency, expires: DateTime.add(now, paying) }, null);
         const telephone = isTelephone(visitor);
         const wallet = walletOf(payer);
         const answered = yield* call("/v1/payments/pay", {

@@ -101,6 +101,7 @@ export const holder: Holder = {
 export const payable: Payable = {
   payableId: InvoiceId.make("019b3a5e-0000-7000-8000-00000000002a"),
   number: "2026-0042",
+  turn: 0,
   amount: money(123_45, "USD", 2),
   description: "Invoice 2026-0042",
   payer: holder,

@@ -3,7 +3,7 @@
  * document, and nobody owes it. It only says for which invoices one payment
  * is, each of which gets its part.
  */
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -91,6 +91,13 @@ export const noteAttempt = Effect.fn("Payables.noteAttempt")(function* (id: Paya
 
 export const balanceOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.balanceOf>[0]>): Amount.Amount =>
   Amount.sumAll(Array.map(invoices, Ledger.balanceOf));
+
+/** How often money has come for some invoices or gone back. Every time adds a share, and none is ever removed. */
+export const turnOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Pick<Ledger.Invoice, "id">>) {
+  const { read } = yield* Database;
+  const { allocations } = tables;
+  return yield* read.$count(allocations, inArray(allocations.invoiceId, Array.map(invoices, Struct.get("id"))));
+});
 
 /** As much as fits into what a bank or a processor keeps with a payment. */
 const longest = 100;
