@@ -89,9 +89,26 @@ const abreast = (columns: ReadonlyArray<ReadonlyArray<Block>>): Block => {
   };
 };
 
-/** Blocks between which a page may end. */
-const each = (blocks: ReadonlyArray<Block>): ReadonlyArray<Group> =>
-  Array.map(blocks, (block) => ({ blocks: [block] }));
+/** Blocks between which a page may end, with some room above the first. */
+const each = (blocks: ReadonlyArray<Block>, apart = 0): ReadonlyArray<Group> =>
+  Array.map(blocks, (block, index) => ({ apart: index === 0 ? apart : 0, blocks: [block] }));
+
+/** The room above a part with a title, and above the sums. */
+const partsApart = 18;
+const sumsApart = 14;
+
+/**
+ * How wide columns are that stand in some room: as wide as they need, and what is left is shared out. Only what needs
+ * more than an equal share gets less than it needs.
+ */
+const sharing = (needed: ReadonlyArray<number>, room: number): ReadonlyArray<number> => {
+  const share = room / needed.length;
+  const narrow = Array.filter(needed, (wide) => wide <= share);
+  const left = room - Number.sumAll(narrow);
+  return narrow.length === needed.length
+    ? Array.map(needed, (wide) => wide + left / needed.length)
+    : Array.map(needed, (wide) => (wide <= share ? wide : left / (needed.length - narrow.length)));
+};
 
 /** Three centimetres, which the camera of a telephone reads from paper. */
 const codeSize = 85;
@@ -191,6 +208,16 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     });
   };
 
+  /** How wide a value can be beside its name. A long one, such as that of a company, leaves room for what it is. */
+  const besideLabel = ({ label }: Fact, style: Style, room: number): number =>
+    Number.max(room / 2, room - gutter - widthOf(label, style));
+
+  /** Nobody can read an amount in two lines, so one that has no room as large as others is written smaller. */
+  const largest = (sum: Fact, room: number): Style => {
+    const fitting = (sumOf.size * besideLabel(sum, strong, room)) / widthOf(sum.value, sumOf);
+    return { ...sumOf, size: Number.clamp(Math.floor(fitting), { minimum: strong.size, maximum: sumOf.size }) };
+  };
+
   /** Labels with their values at the end of the line. */
   const amounts = (
     list: ReadonlyArray<Fact>,
@@ -199,11 +226,11 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     styles: { readonly label: Style; readonly value: Style },
     padding: number,
   ): ReadonlyArray<Block> =>
-    Array.map(list, ({ label, value }) => {
+    Array.map(list, (fact) => {
+      const { label, value } = fact;
       const row = parent.add("TR");
       const natural = widthOf(value, styles.value);
-      // A long value, such as the name of a company, leaves room for what it is.
-      const most = room * 0.7;
+      const most = besideLabel(fact, styles.label, room);
       const left = room - Number.min(natural, most) - gutter;
       return joined([
         space(padding),
@@ -228,7 +255,10 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   };
 
   /** A table whose head is on every page that the table is on. */
-  const table = ({ columns, rows, total }: Table, above: ReadonlyArray<Block>): ReadonlyArray<Group> => {
+  const table = (
+    { columns, rows, total }: Table,
+    { above, apart }: { readonly above: ReadonlyArray<Block>; readonly apart: number },
+  ): ReadonlyArray<Group> => {
     const all = total === null ? rows : [...rows, total];
     const natural = Array.map(columns, ({ kind, title: label }, index) =>
       kind === "text" || kind === "name"
@@ -287,14 +317,15 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
       );
     });
     return Array.isReadonlyArrayEmpty(lines)
-      ? [{ blocks: [opening] }]
+      ? [{ apart, blocks: [opening] }]
       : Array.map(lines, (blocks, index) =>
-          index === 0 ? { blocks: [opening, ...blocks], head: repeated, isHeaded: true } : { blocks, head: repeated },
+          index === 0
+            ? { apart, blocks: [opening, ...blocks], head: repeated, isHeaded: true }
+            : { blocks, head: repeated },
         );
   };
 
   const titled = (label: string): ReadonlyArray<Block> => [
-    space(18),
     ...beside([{ x: margin, width, entries: write(label, heading, width, root.add("H2")) }]),
     space(6),
   ];
@@ -366,7 +397,8 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   const until = (place: number, blocks: ReadonlyArray<Block>): Block =>
     joined([...blocks, space(Number.max(0, place - top - totalOf(blocks)))]);
 
-  const letterhead = until(windowBottom, [until(windowTop, [masthead()]), parties()]);
+  // A long address goes on below the window, and still has some room between it and the title.
+  const letterhead = until(windowBottom, [until(windowTop, [masthead()]), parties(), space(partsApart)]);
 
   /** The title, and what matters most at the end of its last line. */
   const name = (): Block => {
@@ -398,7 +430,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   const items =
     sheet.items === null
       ? [{ blocks: [joined(above)] }]
-      : table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? above : [space(14)]);
+      : table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? { above, apart: 0 } : { above: [], apart: 14 });
 
   /** A code for a telephone, row by row. What it says is written beside it, so that nobody who listens misses it. */
   const scanned = (text: string): Block => {
@@ -429,36 +461,36 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
       return index === last
         ? [
             rule(ink, place.x, right, 4, 4),
-            ...amounts([sum], place, parent, { label: strong, value: sumOf }, 0),
+            ...amounts([sum], place, parent, { label: strong, value: largest(sum, room) }, 0),
             space(4),
           ]
         : [rule(ink, place.x, right, 4, 1), ...amounts([sum], place, parent, { label: strong, value: strong }, 3)];
     });
-    if (aside === null) return joined([space(14), ...rows]);
+    if (aside === null) return joined(rows);
     const listed = root.add("Table");
-    return joined([
-      space(14),
-      abreast([
-        [
-          ...beside([{ x: margin, width: left.room, entries: write(aside.title, strong, left.room, root.add("P")) }]),
-          space(6),
-          ...Array.flatMap(aside.rows, (row) => [
-            rule(hairline, margin, margin + left.room, 0, 0),
-            ...amounts([row], left, listed, { label: body, value: body }, 6),
-          ]),
-          ...(aside.code === "" ? [] : [space(6), scanned(aside.code)]),
-        ],
-        rows,
-      ]),
+    return abreast([
+      [
+        // As much as is above the first of the sums, so that both stand on one line.
+        space(3),
+        ...beside([{ x: margin, width: left.room, entries: write(aside.title, strong, left.room, root.add("P")) }]),
+        space(6),
+        ...Array.flatMap(aside.rows, (row) => [
+          rule(hairline, margin, margin + left.room, 0, 0),
+          ...amounts([row], left, listed, { label: body, value: body }, 6),
+        ]),
+        ...(aside.code === "" ? [] : [space(6), scanned(aside.code)]),
+      ],
+      rows,
     ]);
   };
-  const summed = Array.isReadonlyArrayEmpty(sheet.sums) ? [] : [{ blocks: [sums()] }];
+  const summed = Array.isReadonlyArrayEmpty(sheet.sums) ? [] : each([sums()], sumsApart);
 
-  const further = sheet.further === null ? [] : table(sheet.further.table, titled(sheet.further.title));
+  const further =
+    sheet.further === null ? [] : table(sheet.further.table, { above: titled(sheet.further.title), apart: partsApart });
 
   /** The page on which somebody can agree without a pen. */
   const acceptAt = (address: string): Block =>
-    joined([space(18), ...beside([{ x: margin, width, entries: write(address, body, width, root.add("P")) }])]);
+    joined(beside([{ x: margin, width, entries: write(address, body, width, root.add("P")) }]));
 
   /** A line for a pen, and below it what is written there. */
   const penned = (x: number, room: number, label: string) => [
@@ -475,37 +507,58 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     ]);
   };
 
-  const talk = Array.flatMap(sheet.talk, ({ files, name: who, text, when }) => [
-    ...told(text, [
-      space(12),
-      rule(hairline, margin, right, 0, 8),
-      ...beside([
-        { x: margin, width: half, entries: write(who, marked, half - gutter, root.add("H2")) },
-        { x: margin + half, width: half, isFlushRight: true, entries: write(when, quiet, half, root.add("P")) },
-      ]),
-      space(3),
-    ]),
-    ...(files === "" ? [] : beside([{ x: margin, width, entries: write(files, quiet, width, root.add("P")) }])),
-  ]);
+  const talk = Array.flatMap(sheet.talk, ({ files, name: who, text, when }) =>
+    each(
+      [
+        ...told(text, [
+          rule(hairline, margin, right, 0, 8),
+          ...beside([
+            { x: margin, width: half, entries: write(who, marked, half - gutter, root.add("H2")) },
+            { x: margin + half, width: half, isFlushRight: true, entries: write(when, quiet, half, root.add("P")) },
+          ]),
+          space(3),
+        ]),
+        ...(files === "" ? [] : beside([{ x: margin, width, entries: write(files, quiet, width, root.add("P")) }])),
+      ],
+      12,
+    ),
+  );
+
+  const pageOf = (number: number, count: number) => catalogs[sheet.language].document.page(number, count);
+
+  /** What each column at the foot has room for. */
+  const footLines = Array.map(sheet.foot, (text) => Array.take(String.linesIterator(text), mostInFoot));
+  /** Between these columns. */
+  const footGutter = 14;
+  const footEnd = Number.max(widthOf(pageOf(99, 99), tiny), widthOf(sheet.number, tiny));
+  const footWidths = sharing(
+    Array.map(footLines, (lines) =>
+      Array.reduce(lines, 0, (most, line) =>
+        // A line is as wide as its parts only by and large.
+        Number.max(most, 1 + widthOf(line, tiny)),
+      ),
+    ),
+    width - footEnd - footGutter * sheet.foot.length,
+  );
+  const [, footPlaces] = Array.mapAccum(footWidths, margin, (x, wide) => [x + wide + footGutter, { x, width: wide }]);
 
   /** What stands at the foot of a page: who sends it, and which page it is. Whoever has the pages read to them hears it once. */
   const foot = (page: string, isRead: boolean): Block => {
     const place = Array.join(Array.filter([sheet.number, page], String.isNonEmpty), "\n");
-    const end = Number.max(widthOf(page, tiny), widthOf(sheet.number, tiny));
-    const wide = (width - end - 14 * sheet.foot.length) / sheet.foot.length;
     return joined([
       rule(ink, margin, right, 0, 8),
       ...beside([
-        ...Array.map(sheet.foot, (text, index) => ({
-          x: margin + index * (wide + 14),
-          width: wide,
-          entries: Array.take(write(text, tiny, wide, isRead ? root.add("P") : undefined), mostInFoot),
+        ...Array.zipWith(footLines, footPlaces, (lines, column) => ({
+          ...column,
+          entries: Array.take(
+            write(Array.join(lines, "\n"), tiny, column.width, isRead ? root.add("P") : undefined),
+            mostInFoot,
+          ),
         })),
         { x: margin, width, isFlushRight: true, entries: write(place, tiny, width, undefined) },
       ]),
     ]);
   };
-  const pageOf = (number: number, count: number) => catalogs[sheet.language].document.page(number, count);
   const below = foot(pageOf(1, 1), false).height;
 
   const placed = paginate(
@@ -515,10 +568,10 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
       ...items,
       ...summed,
       ...further,
-      ...each(sheet.notes === null ? [] : told(sheet.notes.text, titled(sheet.notes.title))),
-      ...each(sheet.acceptAt === "" ? [] : [acceptAt(sheet.acceptAt)]),
+      ...each(sheet.notes === null ? [] : told(sheet.notes.text, titled(sheet.notes.title)), partsApart),
+      ...each(sheet.acceptAt === "" ? [] : [acceptAt(sheet.acceptAt)], partsApart),
       ...each(sheet.signing === null ? [] : [signing(sheet.signing)]),
-      ...each(talk),
+      ...talk,
     ],
     paper.height - top - bottom - below - 14,
   );
