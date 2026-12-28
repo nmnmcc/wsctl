@@ -225,13 +225,27 @@ const recover = Command.make(
   },
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
-      Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${Redacted.value(link)}`)),
+      Effect.flatMap(({ hadSecondSteps, link }) =>
+        Console.log(
+          Array.join(
+            [
+              `Choose a new password within an hour: ${Redacted.value(link)}`,
+              ...(hadSecondSteps
+                ? ["Two-step sign-in and all passkeys are removed. Set them up again after that."]
+                : []),
+            ],
+            "\n",
+          ),
+        ),
+      ),
       Effect.catchTag("NotFound", () =>
         Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
       ),
     ),
 ).pipe(
-  Command.withDescription("Let an administrator back in who has lost the password or the authenticator"),
+  Command.withDescription(
+    "Let an administrator back in who has lost the password or the authenticator. Their two-step sign-in and passkeys are removed",
+  ),
   Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
 );
 

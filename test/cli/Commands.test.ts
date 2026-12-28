@@ -10,7 +10,7 @@ import { ImportReport } from "#domain/Imports";
 import * as Variables from "#server/Variables";
 
 import * as TestDatabase from "../support/database.ts";
-import { complete, freePort, installed, installedBy, meddle, run } from "../support/program.ts";
+import { administrator, complete, freePort, installed, installedBy, meddle, run } from "../support/program.ts";
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
@@ -260,6 +260,23 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         const again = yield* run(["install"], env);
         assert.deepStrictEqual(again, { out: "There is an administrator already.\n", err: "", code: 0 });
       }),
+  );
+
+  it.effect("lets an administrator back in, and says that their second steps are gone", () =>
+    Effect.gen(function* () {
+      const { resolve } = yield* Path.Path;
+      const env = yield* installedBy(resolve("."));
+      const plain = yield* run(["recover", administrator.email], env);
+      assert.match(plain.out, /^Choose a new password within an hour: https:\/\/\S+\n$/);
+      yield* meddle(
+        env,
+        (sql) => sql`insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, counter)
+          select id, '\\x01', '\\x02', -7, 'Laptop', true, 0 from admins returning name`,
+      );
+      const { code, out } = yield* run(["recover", administrator.email], env);
+      assert.match(out, /\nTwo-step sign-in and all passkeys are removed\. Set them up again after that\.\n$/);
+      assert.strictEqual(code, 0);
+    }),
   );
 
   it.effect("says what was refused", () =>
