@@ -11,20 +11,20 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
     const period = plural(days, { one: `${days.text} dia`, many: `${days.text} de dias`, other: `${days.text} dias` });
     return Array.join(
       [
-        "Direito de arrependimento",
+        "## Direito de arrependimento",
         `Você tem o direito de desistir deste contrato no prazo de ${period}, sem indicar o motivo.`,
         `O prazo termina ${period} após o dia da celebração do contrato.`,
         `Para exercer esse direito, você deve nos comunicar a decisão de desistir deste contrato por meio de uma declaração inequívoca (por exemplo, carta enviada pelo correio ou e-mail). Você pode usar o modelo de formulário abaixo, mas ele não é obrigatório.\n${company}`,
-        `Você também pode desistir on-line em ${page}. Se usar esse recurso, enviaremos sem demora uma confirmação de recebimento em suporte durável (por exemplo, por e-mail), com o conteúdo da declaração e a data e a hora do envio.`,
+        `Você também pode desistir on-line em <${page}>. Se usar esse recurso, enviaremos sem demora uma confirmação de recebimento em suporte durável (por exemplo, por e-mail), com o conteúdo da declaração e a data e a hora do envio.`,
         "Para cumprir o prazo, basta que a comunicação seja enviada antes do seu término.",
-        "Efeitos da desistência",
+        "## Efeitos da desistência",
         "Se você desistir deste contrato, devolveremos todos os pagamentos recebidos de você, incluindo os custos de entrega (exceto os custos adicionais resultantes da escolha de um tipo de entrega diferente da entrega padrão mais barata que oferecemos), sem demora injustificada e, em qualquer caso, em até 14 dias a partir do dia em que formos informados da sua decisão. Usaremos o mesmo meio de pagamento que você usou na transação original, salvo se você tiver concordado expressamente com outro; em nenhum caso haverá custos para você por essa devolução.",
         "Se você pediu que a prestação dos serviços começasse durante esse prazo, pagará um valor proporcional ao que foi fornecido até nos comunicar a desistência, em relação ao total previsto no contrato.",
         "Você perde esse direito assim que um serviço for totalmente prestado, se pediu que ele começasse durante o prazo e declarou estar ciente disso.",
-        "Modelo de formulário de desistência",
+        "## Modelo de formulário de desistência",
         "(preencha e devolva este formulário apenas se quiser desistir do contrato)",
-        `– Para: ${company}\n– Comunico/Comunicamos (*) que desisto/desistimos (*) do meu/nosso (*) contrato de prestação do seguinte serviço:\n– Pedido em:\n– Nome do(s) consumidor(es):\n– Endereço do(s) consumidor(es):\n– Assinatura do(s) consumidor(es) (somente se este formulário for enviado em papel):\n– Data:`,
-        "(*) Risque o que não se aplica.",
+        `– Para: ${company}\n– Comunico/Comunicamos (\\*) que desisto/desistimos (\\*) do meu/nosso (\\*) contrato de prestação do seguinte serviço:\n– Pedido em:\n– Nome do(s) consumidor(es):\n– Endereço do(s) consumidor(es):\n– Assinatura do(s) consumidor(es) (somente se este formulário for enviado em papel):\n– Data:`,
+        "(\\*) Risque o que não se aplica.",
       ],
       "\n\n",
     );

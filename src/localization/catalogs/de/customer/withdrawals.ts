@@ -26,7 +26,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   must: "Für diese Bestellung nötig",
   order: (order) => `Bestellung ${order}`,
   exempt: (names) => `Kein Widerrufsrecht: ${names}`,
-  countries: (names) => `In ${names}`,
+  countries: (names) => `Gilt in: ${names}`,
   days: (n) => plural(n, { one: `Widerrufsrecht: ${n.text} Tag`, other: `Widerrufsrecht: ${n.text} Tage` }),
   kind: {
     service: "Bestellung",

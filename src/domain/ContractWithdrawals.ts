@@ -27,7 +27,10 @@ export const WithdrawalRule = Schema.Struct({
   /** Among them can be the European Union, which stands for all of its members. */
   countries: Schema.UniqueArray(CountryCode).check(Schema.isMinLength(1), Schema.isMaxLength(250)),
   days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 365 })),
-  /** In the words of the operator. Where they say nothing, it is what the law of the European Union proposes. */
+  /**
+   * In the words of the operator, with the marks of Markdown. Where they say nothing, it is what the law of the European
+   * Union proposes.
+   */
   text: TranslatedNotes,
 });
 export type WithdrawalRule = typeof WithdrawalRule.Type;

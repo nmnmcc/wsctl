@@ -9,7 +9,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   empty: "撤回できる契約はありません",
   made: "撤回の履歴",
   madeAt: "送信日時",
-  signIn: "契約を撤回するにはサインインしてください",
+  signIn: "サインインして契約を撤回",
   used: "利用済み",
   paid: "支払済み",
   receipt: "受領確認の送信先",

@@ -12,7 +12,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   empty: "Nenhum contrato do qual desistir",
   made: "Desistências",
   madeAt: "Enviada em",
-  signIn: "Entre para desistir de um contrato",
+  signIn: "Entrar para desistir de um contrato",
   used: "Usado",
   paid: "Pago",
   receipt: "Confirmação para",
@@ -26,7 +26,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   must: "Necessário para este pedido",
   order: (order) => `Pedido ${order}`,
   exempt: (names) => `Sem direito de arrependimento: ${names}`,
-  countries: (names) => `Em: ${names}`,
+  countries: (names) => `Válido em: ${names}`,
   days: (n) =>
     plural(n, {
       one: `Direito de arrependimento: ${n.text} dia`,

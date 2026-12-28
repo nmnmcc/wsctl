@@ -7,6 +7,8 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { NotedStatement, OrderWithdrawalView } from "#domain/ContractWithdrawals";
 import type { CustomerId, OrderId } from "#domain/Ids";
+import { Language } from "#domain/Language";
+import * as Markdown from "#domain/Markdown";
 import { PayoutAccount } from "#domain/Payouts";
 import { CountryCode } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
@@ -18,6 +20,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as PayoutRequests from "#server/PayoutRequests";
 import * as Selling from "#server/Selling";
+import { withdrawalPage } from "#server/Site";
 import * as Upgrades from "#server/Upgrades";
 import * as WithdrawalRights from "#server/WithdrawalRights";
 
@@ -574,6 +577,25 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
     }),
   );
 
+  test.effect("is explained in every language with a link that leads there and all marks of the model form", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "Hosting *with* [stars]", withdrawals: [europe] });
+      const { href } = yield* inquiry(withdrawalPage);
+      yield* Effect.forEach(
+        Language.literals,
+        Effect.fnUntraced(function* (language) {
+          const [terms] = yield* inquiry(WithdrawalRights.terms(language));
+          const { text } = yield* known(Effect.succeed(terms?.text));
+          assert.deepStrictEqual(Markdown.linksOf(text), [href], language);
+          const read = Markdown.plainOf(text);
+          assert.include(read, "Hosting *with* [stars]");
+          assert.notMatch(read, /\(\)|（）|\\|#/u, language);
+        }),
+        { discard: true },
+      );
+    }),
+  );
+
   test.effect("is also that of whoever writes a letter, which staff note down by its day", () =>
     Effect.gen(function* () {
       const { id } = yield* consumer;
@@ -622,6 +644,15 @@ layer(Post.layer, { buildPerTest: true })("The mails about a contract from which
       assert.include(text, "You have the right to withdraw from this contract within 14 days");
       assert.include(text, "Model withdrawal form");
       assert.include(text, "/withdrawals");
+
+      // What the operator says instead means the same there as on the pages.
+      yield* Post.clear;
+      const own = { ...europe, text: { en: "## Changed your mind?\n\n**Write** to us." } };
+      yield* World.setRules({ taxes: true, withdrawals: [own] });
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "OrderConfirmation", orderId: order.id });
+      const { html, text: written } = yield* Post.onlyLetter;
+      assert.include(written, "Changed your mind?\n\nWrite to us.");
+      assert.include(html, "<strong>Write</strong> to us.");
 
       yield* World.pay(invoice, "transfer-1");
       yield* World.work;

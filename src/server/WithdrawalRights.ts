@@ -1,5 +1,5 @@
 /** Which private customers can withdraw from a contract by the rules of the operator, and what waits for them until then. */
-import { Array, DateTime, Effect, Predicate, String, Struct } from "effect";
+import { Array, DateTime, Effect, Predicate, Record, String, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
@@ -12,10 +12,11 @@ import {
   type WithdrawalTerms,
 } from "#domain/ContractWithdrawals";
 import type { OrderId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
+import { Language } from "#domain/Language";
+import * as Markdown from "#domain/Markdown";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { CountryCode } from "#domain/Text";
-import type { Found } from "#domain/Translated";
+import type { Found, Translated } from "#domain/Translated";
 import type { Withdrawable } from "#domain/Vocabulary";
 
 import { Actor, asCustomer } from "./Actor.ts";
@@ -124,7 +125,10 @@ export const isWaiting = Effect.fn("WithdrawalRights.isWaiting")(function* (orde
   return (yield* Newcomers.awaitsStaff(orderId)) || (yield* isHeld(orderId));
 });
 
-/** What private customers are told of their right: in the words of the operator, or else in those that the law proposes. */
+/**
+ * What private customers are told of their right: in the words of the operator, or else in those that the law proposes. Both
+ * have the marks of Markdown.
+ */
 const toldOf = (
   settings: Settings,
   { days, text }: Pick<WithdrawalRule, "days" | "text">,
@@ -138,10 +142,9 @@ const toldOf = (
       Array.join(
         Array.filter(
           [
-            settings.companyName,
-            ...companyLines(settings, language),
-            settings.companyEmail ?? "",
-            settings.invoicePhone ?? "",
+            ...Array.map([settings.companyName, ...companyLines(settings, language)], Markdown.escaped),
+            settings.companyEmail === null ? "" : `<${settings.companyEmail}>`,
+            Markdown.escaped(settings.invoicePhone ?? ""),
           ],
           String.isNonEmpty,
         ),
@@ -152,11 +155,14 @@ const toldOf = (
     language,
   };
 
+const wordingIn = (language: Language, settings: Settings) =>
+  wordingFor({ language, region: null, timeZone: null }, settings);
+
 /** What visitors read of the right before they order, by the countries in which it holds. */
 export const terms = Effect.fn("WithdrawalRights.terms")(function* (language: Language) {
   const { settings } = yield* Office;
   const page = yield* withdrawalPage;
-  const wording = wordingFor({ language, region: null, timeZone: null }, settings);
+  const wording = wordingIn(language, settings);
   return Array.map(settings.withdrawals, (rule): WithdrawalTerms => ({
     ...Struct.pick(rule, ["countries", "days"]),
     text: toldOf(settings, rule, wording, page),
@@ -164,8 +170,8 @@ export const terms = Effect.fn("WithdrawalRights.terms")(function* (language: La
 });
 
 /**
- * What the confirmation of an order says of the right that came with it. The customer keeps it with that, so it has all of
- * it: what they have asked for, and what they were told before.
+ * What the confirmation of an order says of the right that came with it, in every language that its reader can have. The
+ * customer keeps it with that, so it has all of it: what they have asked for, and what they were told before.
  */
 export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function* (
   customer: Buyer,
@@ -174,14 +180,18 @@ export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function*
   const { settings } = yield* Office;
   const page = yield* withdrawalPage;
   const text = ruleOf(settings, customer)?.text ?? {};
-  return (wording: Wording): string => {
+  const said = (language: Language): string => {
+    const wording = wordingIn(language, settings);
     const { withdrawal } = wording.messages.document;
-    const said = {
+    const asked = {
       asked: [withdrawal.confirmed(withdrawal.request)],
       later: [withdrawal.waits],
       waited: [],
       unasked: [],
     }[begins];
-    return Array.join([...said, toldOf(settings, { days, text }, wording, page).text], "\n\n");
+    return Array.join([...asked, toldOf(settings, { days, text }, wording, page).text], "\n\n");
   };
+  return Record.fromEntries(
+    Array.map(Language.literals, (language) => [language, said(language)]),
+  ) satisfies Translated;
 });

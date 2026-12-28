@@ -343,7 +343,10 @@ export interface DocumentWords {
   };
   /** What private customers read of their right to withdraw from a contract, in its confirmation as before they order. */
   readonly withdrawal: {
-    /** With who the operator is, line by line, and the page on which they can withdraw. */
+    /**
+     * With who the operator is, line by line, and the page on which they can withdraw. This text and what it is given have
+     * the marks of Markdown. The address stands within `<` and `>`, as not every language has a space after it.
+     */
     readonly instructions: (days: Count, company: string, page: string) => string;
     /** What somebody ticks who wants an order to begin at once. */
     readonly request: string;

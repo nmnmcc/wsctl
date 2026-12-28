@@ -1016,19 +1016,25 @@ const aboutCustomer = Effect.fnUntraced(function* (
 const momentIn = ({ format }: Wording, at: DateTime.Utc | null) =>
   Predicate.isNull(at) ? "" : format.instantWithZone(at);
 
-/** An issue of the network, with a text about it in every language in which staff have written it. */
-const aboutIssue = Effect.fnUntraced(function* (
-  { id, title }: Pick<typeof tables.networkIssues.$inferSelect, "id" | "title">,
-  body: Translated,
-) {
-  const { href: link } = yield* Site.networkIssuePage(id);
+/** A text with the marks of Markdown in every language that has it. */
+const drawnIn = Effect.fnUntraced(function* (body: Translated) {
   const written = Array.flatMap(Language.literals, (language) =>
     Array.map(Array.fromNullishOr(body[language]), (text) => ({ language, text })),
   );
   const passages = yield* Effect.forEach(written, ({ language, text }) =>
     Effect.map(drawn(text, { isOwn: true }), (passage) => [language, passage] as const),
   );
-  const message: InEach<Passage> = Record.fromEntries(passages);
+  const found: InEach<Passage> = Record.fromEntries(passages);
+  return found;
+});
+
+/** An issue of the network, with a text about it in every language in which staff have written it. */
+const aboutIssue = Effect.fnUntraced(function* (
+  { id, title }: Pick<typeof tables.networkIssues.$inferSelect, "id" | "title">,
+  body: Translated,
+) {
+  const { href: link } = yield* Site.networkIssuePage(id);
+  const message = yield* drawnIn(body);
   return {
     facts: ({ find, translate }: Wording) => ({
       subject: translate(title),
@@ -1263,7 +1269,7 @@ const abouts = {
     const { customer, factsOf, invoice, isAwaited, right } = yield* findOrder(orderId);
     const { settings } = yield* Office;
     const { href: link } = yield* Site.orderPage(orderId);
-    const withdrawal = right === null ? () => "" : yield* WithdrawalRights.confirmation(customer, right);
+    const withdrawal = right === null ? {} : yield* drawnIn(yield* WithdrawalRights.confirmation(customer, right));
     const unpaid = invoice?.status === "unpaid" ? invoice : null;
     const transfer = unpaid === null ? null : yield* transferOf(unpaid.id, customer.id);
     return {
@@ -1274,7 +1280,7 @@ const abouts = {
         dueOn: unpaid === null ? "" : wording.format.day(unpaid.dueOn),
         event: unpaid !== null && isAwaited ? wording.messages.mail.onceArrived : "",
         link,
-        withdrawal: withdrawal(wording),
+        withdrawal: wording.find(withdrawal)?.text ?? "",
       }),
       ...(unpaid !== null && settings.mailFirstInvoice ? { invoiceId: unpaid.id } : {}),
     };

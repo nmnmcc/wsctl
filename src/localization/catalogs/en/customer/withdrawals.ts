@@ -27,7 +27,7 @@ export const withdrawals = {
   order: (order: string): string => `Order ${order}`,
   /** What of an order nobody can withdraw from. */
   exempt: (names: string): string => `No right of withdrawal: ${names}`,
-  countries: (names: string): string => `In ${names}`,
+  countries: (names: string): string => `Applies in: ${names}`,
   days: (n: Count): string =>
     plural(n, { one: `Right of withdrawal: ${n.text} day`, other: `Right of withdrawal: ${n.text} days` }),
   kind: {
