@@ -119,6 +119,7 @@ const own = [
   "Domains",
   "Invoice",
   "Invoices",
+  "Mailings",
   "NetworkIssues",
   "NewKey",
   "Note",

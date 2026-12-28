@@ -1,5 +1,5 @@
 /** The mails to many: the campaigns, and those that go out by themselves. What is on its way comes first. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,12 +11,13 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { type CampaignEntry, stageOf } from "#domain/Campaigns";
+import { type CampaignEntry, type MailingView, stageOf } from "#domain/Campaigns";
 import type { FollowUpEntry } from "#domain/FollowUps";
 
-import { type MailingView, StaffRoute } from "../../routes.ts";
+import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
+import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ConditionsLine, conditionLayers, GetChoices, ListCampaigns, ListFollowUps } from "./Conditions.ts";
@@ -41,7 +42,7 @@ export const Mailings = Html.component({
     campaigns: {
       query: ListCampaigns,
       args: ({ props: { route } }) => {
-        const { view, ...sought } = route.search;
+        const { saving: _, view, ...sought } = route.search;
         return view === "followUps"
           ? undefined
           : { query: { ...sought, ...(view === undefined ? {} : { stage: view }) } };
@@ -51,7 +52,7 @@ export const Mailings = Html.component({
     ongoing: {
       query: ListCampaigns,
       args: ({ props: { route } }) => {
-        const { before, view, ...sought } = route.search;
+        const { before, saving: _, view, ...sought } = route.search;
         return view === undefined && before === undefined
           ? { query: { ...sought, stage: "ongoing" } as const }
           : undefined;
@@ -60,7 +61,7 @@ export const Mailings = Html.component({
     followUps: {
       query: ListFollowUps,
       args: ({ props: { route } }) => {
-        const { before, view, ...sought } = route.search;
+        const { before, saving: _, view, ...sought } = route.search;
         return (view === undefined && before === undefined) || view === "followUps" ? { query: sought } : undefined;
       },
     },
@@ -74,13 +75,33 @@ export const Mailings = Html.component({
       const { texts, visit, words } = h.reads;
       const { campaigns: own, setup, titles } = texts;
       const { format } = words;
-      const { before, view, ...sought } = h.props.route.search;
+      const { before, saving, view, ...sought } = h.props.route.search;
       const none = { entries: [], isLast: true } as const;
       const ofView = (value: MailingView | undefined, label: string) => ({
         label,
         href: StaffRoute.Mailings.href({ search: value === undefined ? sought : { ...sought, view: value } }),
         isCurrent: view === value,
       });
+
+      const shown = Struct.pick(own.views, ["ongoing", "followUps", "draft", "over"]);
+      const parts = [
+        FilterText({ label: setup.name, name: "search", value: sought.search }),
+        FilterChoice({
+          label: texts.customers.mailing.kind,
+          name: "kind",
+          value: sought.kind,
+          options: kindsIn(texts),
+        }),
+        FilterChoice({
+          label: own.by,
+          name: "author",
+          value: sought.author,
+          options: Option.match(AsyncResult.value(h.queries.choices), {
+            onNone: () => [],
+            onSome: ({ authors }) => Array.map(authors, ({ id, name }) => ({ value: id, label: name })),
+          }),
+        }),
+      ];
 
       return Page(h, {
         props: { title: titles.Mailings },
@@ -100,32 +121,20 @@ export const Mailings = Html.component({
                   }),
               ],
             }),
-            Views(h, titles.Mailings, [
-              ofView(undefined, own.views.all),
-              ofView("ongoing", own.views.ongoing),
-              ofView("followUps", own.views.followUps),
-              ofView("draft", own.views.draft),
-              ofView("over", own.views.over),
-            ]),
-            Filter(
-              h,
-              FilterText({ label: setup.name, name: "search", value: sought.search }),
-              FilterChoice({
-                label: texts.customers.mailing.kind,
-                name: "kind",
-                value: sought.kind,
-                options: kindsIn(texts),
-              }),
-              FilterChoice({
-                label: own.by,
-                name: "author",
-                value: sought.author,
-                options: Option.match(AsyncResult.value(h.queries.choices), {
-                  onNone: () => [],
-                  onSome: ({ authors }) => Array.map(authors, ({ id, name }) => ({ value: id, label: name })),
-                }),
-              }),
-            ),
+            SavedViews(h, {
+              props: {
+                label: titles.Mailings,
+                tabs: [
+                  ofView(undefined, own.views.all),
+                  ...Array.map(Struct.keys(shown), (one) => ofView(one, shown[one])),
+                ],
+                list: "Mailings",
+                asked: { _tag: "Mailings", filter: { ...sought, ...(view === undefined ? {} : { view }) } },
+                parts: [stateCondition("view", own.state, shown), ...parts],
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Loaded(
               h,
               words,
