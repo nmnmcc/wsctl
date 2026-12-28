@@ -114,13 +114,13 @@ export const Mails = Html.component({
       const entry = (mail: MailView) => {
         const { about, createdAt, id, isRepeatable, recipients, subject } = mail;
         const way = about === null ? null : wayTo(h.reads, about);
-        return h.article.class("stack stack-l").children(
+        return h.section.class("stack").children(
           Head(h, {
             title: h.h2(subject),
             actions: [
               about?._tag === "Invoice" &&
                 DownloadButton(h, visit.site, {
-                  label: texts.billing.invoice.pdf,
+                  label: "PDF",
                   path: addresses.documents.invoice({ params: { id: about.id } }),
                 }),
               isRepeatable && RepeatButton(h, { props: { subject: id, label: own.repeat, success: own.repeated } }),
