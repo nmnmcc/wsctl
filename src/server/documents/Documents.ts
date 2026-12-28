@@ -49,7 +49,7 @@ import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
-import { Database, type Failure } from "../database/Database.ts";
+import { atOnce, Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Electronic from "../Electronic.ts";
 import * as Issuing from "../Issuing.ts";
@@ -464,7 +464,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     talk: [],
   } satisfies Sheet;
   return { sheet, electronic } satisfies Issued;
-});
+}, atOnce);
 
 /** The document of an invoice. */
 export const invoicePdf = (id: InvoiceId, customerId?: CustomerId) =>
@@ -715,7 +715,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
     talk: [],
   } satisfies Sheet;
   return { sheet, electronic: correction.electronic } satisfies Issued;
-});
+}, atOnce);
 
 /** The document of a credit note or debit note. */
 export const correctionPdf = (id: CorrectionId, customerId?: CustomerId) =>
@@ -811,14 +811,14 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
     signing: isOpen && held === null ? { place: document.signedAt, name: document.signature } : null,
     talk: [],
   } satisfies Sheet;
-});
+}, atOnce);
 
 /** The document of a quote. */
 export const quotePdf = (id: QuoteId, customerId?: CustomerId) =>
   Effect.flatMap(quoteSheet(id, customerId), (sheet) => publish(null, sheet));
 
 /** The statement of the account for some days, in the language of the customer. */
-export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filter: SpanFilter) {
+const statementSheet = Effect.fn("Documents.statementSheet")(function* (filter: SpanFilter) {
   const { settings, today } = yield* Office;
   const { customer } = yield* Account;
   const { closing, lines, opening, span } = yield* Books.statement(filter);
@@ -833,7 +833,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const creditOf = ({ amount }: (typeof lines)[number]) => Amount.max(Amount.negate(amount.amount), Amount.zero);
   const [debit, credit] = [Amount.sumAll(Array.map(lines, debitOf)), Amount.sumAll(Array.map(lines, creditOf))];
   const buyer = Issuing.buyerOf(customer);
-  return yield* publish(null, {
+  return {
     ...(yield* letterhead({
       buyer,
       seller: Issuing.sellerOf(settings, customer.language),
@@ -895,11 +895,15 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
     acceptAt: "",
     signing: null,
     talk: [],
-  });
-});
+  } satisfies Sheet;
+}, atOnce);
+
+/** The document of a statement. */
+export const statementPdf = (filter: SpanFilter) =>
+  Effect.flatMap(statementSheet(filter), (sheet) => publish(null, sheet));
 
 /** What says that money has come from a customer, and what it was for. What went out, or never moved, has none. */
-export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: TransactionId, customerId?: CustomerId) {
+const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (id: TransactionId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { allocations, amount, credit, customer, gateway, method, paidOn, reference, refunds } = yield* asked(
@@ -923,7 +927,7 @@ export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: Trans
   const refunded = Amount.sumAll(Array.map(refunds, Struct.get("amount")));
   const rest = Amount.subtract(amount, Amount.sumAll(Array.map(allocations, Struct.get("amount"))));
   const isCredit = Array.isReadonlyArrayNonEmpty(credit);
-  return yield* publish(null, {
+  return {
     ...(yield* letterhead({ buyer, seller: Issuing.sellerOf(settings, language), language, settings, wording })),
     day: paidOn,
     title: document.receipt,
@@ -967,13 +971,17 @@ export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: Trans
     acceptAt: "",
     signing: null,
     talk: [],
-  });
-});
+  } satisfies Sheet;
+}, atOnce);
+
+/** The document of a receipt. */
+export const receiptPdf = (id: TransactionId, customerId?: CustomerId) =>
+  Effect.flatMap(receiptSheet(id, customerId), (sheet) => publish(null, sheet));
 
 /** What was said in a ticket, in the language of whoever asked. Notes and what was held back stay with the staff. */
 export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketId) {
   const { settings } = yield* Office;
-  const ticket = yield* Support.staffView(id);
+  const ticket = yield* atOnce(Support.staffView(id));
   const { closedAt, language, lastReplyAt, number, requester, status, subject } = ticket;
   const wording = wordingFor({ language, region: null, timeZone: null }, settings);
   const { format, messages, translate } = wording;
@@ -1086,17 +1094,15 @@ export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer 
 export const ownReceiptPdf = (id: TransactionId) =>
   Effect.flatMap(Account, ({ customer }) => receiptPdf(id, customer.id));
 
-const invoiceFiles = (id: InvoiceId) => Effect.flatMap(invoiceSheet(id), filesOf);
-
-/** The files of all invoices that somebody pays at once. */
-const filesOfPayable = Effect.fnUntraced(function* (id: PayableId) {
+/** All invoices that somebody pays at once. */
+const ofPayable = Effect.fnUntraced(function* (id: PayableId) {
   const { read } = yield* Database;
   const invoices = yield* read.query.invoices.findMany({ where: Payables.paidWith(id), columns: { id: true } });
-  return Array.flatten(yield* Effect.forEach(invoices, (invoice) => invoiceFiles(invoice.id)));
+  return yield* Effect.forEach(invoices, (invoice) => invoiceSheet(invoice.id));
 });
 
-/** The files of the invoices that some money has paid. */
-const filesOfMoney = Effect.fnUntraced(function* (id: TransactionId) {
+/** The invoices that some money has paid. */
+const ofMoney = Effect.fnUntraced(function* (id: TransactionId) {
   const { read } = yield* Database;
   const { allocations } = yield* asked(
     read.query.transactions.findFirst({
@@ -1110,7 +1116,7 @@ const filesOfMoney = Effect.fnUntraced(function* (id: TransactionId) {
       },
     }),
   );
-  return Array.flatten(yield* Effect.forEach(allocations, ({ invoiceId }) => invoiceFiles(invoiceId)));
+  return yield* Effect.forEach(allocations, ({ invoiceId }) => invoiceSheet(invoiceId));
 });
 
 /** Sends a document with the messages about it, unless the operator wants mails without files. */
@@ -1118,31 +1124,31 @@ export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
     const services = yield* Effect.context<Database | Printer | Registry | Site.Site | Storage | Vault>();
-    type Files = Effect.Effect<
-      ReadonlyArray<Enclosure>,
-      NotFound | Failure,
-      Database | Office | Printer | Registry | Site.Site | Storage | Vault
-    >;
-    const made = (files: Files) =>
-      inquiry(files).pipe(
-        Effect.catchTag("NotFound", () => Effect.succeed([])),
+    type Reading<A> = Effect.Effect<A, NotFound | Failure, Database | Office | Registry | Site.Site | Storage | Vault>;
+    const made = (documents: Reading<ReadonlyArray<Issued>>) =>
+      Effect.zipWith(Office, documents, (office, found) =>
+        Effect.forEach(found, filesOf).pipe(
+          Effect.map(Array.flatten),
+          Effect.orDie,
+          Effect.provideService(Office, office),
+          Effect.provide(services),
+        ),
+      ).pipe(
+        inquiry,
+        Effect.catchTag("NotFound", () => Effect.succeed(Effect.succeed([]))),
         Effect.orDie,
         Effect.provide(services),
       );
-    const some = (files: Files) =>
-      made(Effect.flatMap(Office, ({ settings }) => (settings.mailsCarryDocuments ? files : Effect.succeed([]))));
-    const one = (
-      pdf: Effect.Effect<
-        Enclosure,
-        NotFound | Failure,
-        Database | Office | Printer | Registry | Site.Site | Storage | Vault
-      >,
-    ) => some(Effect.map(pdf, Array.of));
-    const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) => some(invoiceFiles(invoiceId));
+    const some = (documents: Reading<ReadonlyArray<Issued>>) =>
+      made(Effect.flatMap(Office, ({ settings }) => (settings.mailsCarryDocuments ? documents : Effect.succeed([]))));
+    const one = (document: Reading<Issued>) => some(Effect.map(document, Array.of));
+    const none = Effect.succeed(Effect.succeed([]));
+    // Only what is issued has an e-invoice.
+    const plain = (sheet: Reading<Sheet>) => one(Effect.map(sheet, (read) => ({ sheet: read, electronic: null })));
+    const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) => one(invoiceSheet(invoiceId));
     const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
-      Predicate.isNull(correctionId)
-        ? Effect.succeed([])
-        : some(Effect.flatMap(correctionSheet(correctionId), filesOf));
+      Predicate.isNull(correctionId) ? none : one(correctionSheet(correctionId));
+    const quoteOf = ({ quoteId }: { readonly quoteId: QuoteId }) => plain(quoteSheet(quoteId));
     return (message) =>
       Match.value(message).pipe(
         Match.tags({
@@ -1152,22 +1158,22 @@ export const enclosures = Layer.effect(
           InvoicePaid: invoiceOf,
           // Whoever sends it has said whether it has files.
           PaymentReminder: ({ invoices, isEnclosed }) =>
-            isEnclosed ? made(Effect.map(Effect.forEach(invoices, invoiceFiles), Array.flatten)) : Effect.succeed([]),
-          PaymentShared: ({ isEnclosed, linkId }) => (isEnclosed ? made(filesOfPayable(linkId)) : Effect.succeed([])),
-          PaymentReceipt: ({ payableId }) => some(filesOfPayable(payableId)),
+            isEnclosed ? made(Effect.forEach(invoices, (id) => invoiceSheet(id))) : none,
+          PaymentShared: ({ isEnclosed, linkId }) => (isEnclosed ? made(ofPayable(linkId)) : none),
+          PaymentReceipt: ({ payableId }) => some(ofPayable(payableId)),
           // What staff write about an invoice takes it along as the mails of wsctl do.
-          Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : Effect.succeed([])),
-          PaymentRecorded: ({ transactionId }) => some(filesOfMoney(transactionId)),
+          Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : none),
+          PaymentRecorded: ({ transactionId }) => some(ofMoney(transactionId)),
           PaymentRefunded: noteOf,
           PaymentCredited: noteOf,
           CreditNoteIssued: noteOf,
           DebitNoteIssued: noteOf,
-          QuoteDelivered: ({ quoteId }) => one(quotePdf(quoteId)),
-          QuoteShared: ({ quoteId }) => one(quotePdf(quoteId)),
-          QuoteAccepted: ({ quoteId }) => one(quotePdf(quoteId)),
-          Statement: ({ customerId, span }) => one(ofAccount(customerId)(statementPdf(span))),
+          QuoteDelivered: quoteOf,
+          QuoteShared: quoteOf,
+          QuoteAccepted: quoteOf,
+          Statement: ({ customerId, span }) => plain(ofAccount(customerId)(statementSheet(span))),
         }),
-        Match.orElse(() => Effect.succeed([])),
+        Match.orElse(() => none),
       );
   }),
 );
