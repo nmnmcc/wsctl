@@ -121,12 +121,23 @@ export const view = Effect.fn("Relocations.view")(function* ({ customerId, id }:
   );
 });
 
+/** Refuses while a backup of a service is made or restored, as half of that would go to the other server. */
+const requireWhole = Effect.fnUntraced(function* (serviceId: ServiceId) {
+  const { read } = yield* Database;
+  const open = yield* read.query.siteBackupRuns.findFirst({
+    columns: { serviceId: true },
+    where: { serviceId, endedAt: { isNull: true } },
+  });
+  yield* open === undefined ? Effect.void : refuse("action_in_progress");
+});
+
 /**
  * Refuses a service whose account cannot go: one that does not run, one for whose account another service stands too, and
  * one with an address below the name of its server.
  */
 const requireMovable = Effect.fnUntraced(function* (service: Services.Service) {
   const { read } = yield* Database;
+  yield* requireWhole(service.id);
   if (!isRunningService(service.status)) return yield* refuse("service_not_active");
   if (service.isTemporaryDomain) return yield* refuse("relocation_temporary");
   const { id, serverId, username } = service;
@@ -385,6 +396,7 @@ const advance = Effect.fnUntraced(function* (subject: Subject, run: Run) {
     service.domain === run.domain;
   if (run.work !== null) return yield* goOnFetching(places, { ...run, work: run.work }, isSame);
   if (!isSame) return failed({ _tag: "Changed" });
+  yield* inquiry(requireWhole(subject.id));
   const { read } = yield* Database;
   const server = yield* inquiry(
     known(read.query.servers.findFirst({ where: { id: run.fromId }, columns: { hostname: true } })),
@@ -427,6 +439,8 @@ const settle = ({ customerId, id }: Subject, run: Run, next: Next) =>
         const step = written.step ?? run.step;
         const isEnded = isOver(step);
         const service = yield* Services.serviceOf(id);
+        // Somebody may have ordered one since the other server was told. It has copied nothing yet.
+        if (step === "fetching" && run.step === "planned") yield* requireWhole(id);
         const nextAt =
           step === "left" && run.step !== "left" ? DateTime.add(now, { days: run.keptFor }) : written.nextAt;
         yield* writer

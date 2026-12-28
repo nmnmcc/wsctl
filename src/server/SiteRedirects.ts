@@ -7,12 +7,12 @@ import { isCircle, type SiteRedirectChange, type SiteRedirects } from "#domain/S
 import { refuse } from "./Ledger.ts";
 import { logged } from "./Modules.ts";
 import { auditAccount, operation, withAccount } from "./Operation.ts";
-import { about, heldOf, running, type Subject } from "./Provisioning.ts";
+import { about, type Errand, heldOf, running, type Subject } from "./Provisioning.ts";
 import * as Services from "./Services.ts";
 
 /** The redirects of a running service at its panel, if that has any to tell of. */
-const redirectsOf = Effect.fnUntraced(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
+const redirectsOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand) {
+  const { module, panel, serverId, service } = yield* running(subject, errand);
   const { domain } = service;
   const { redirects } = panel;
   if (redirects === undefined || Predicate.isNull(domain)) return null;
@@ -28,7 +28,7 @@ const redirectsOf = Effect.fnUntraced(function* (subject: Subject) {
 
 /** Those of a website, or nothing if its panel keeps none that could be changed here. */
 export const view = Effect.fn("SiteRedirects.view")(function* (subject: Subject) {
-  const found = yield* redirectsOf(subject);
+  const found = yield* redirectsOf(subject, "look");
   if (found === null) return null;
   const { held, keeping, redirects } = found;
   const all = yield* redirects.all(held).pipe(keeping("redirects", held.username));
@@ -40,7 +40,7 @@ export const change = Effect.fn("SiteRedirects.change")(function* (
   subject: Subject,
   { added, removed }: SiteRedirectChange,
 ) {
-  const found = yield* redirectsOf(subject);
+  const found = yield* redirectsOf(subject, "change");
   if (found === null) return yield* refuse("module_unavailable");
   const { domain, held, keeping, redirects, service } = found;
   if (added !== null && !added.withRest && !redirects.canBeAlone) return yield* refuse("module_unavailable");

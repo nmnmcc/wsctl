@@ -28,14 +28,13 @@ import { requireProvenActor } from "./Logins.ts";
 import * as MailProfile from "./MailProfile.ts";
 import { logged } from "./Modules.ts";
 import { asked, auditAccount, inquiry, ofAccount, operation, withAccount } from "./Operation.ts";
-import { about, heldOf, running, type Subject } from "./Provisioning.ts";
+import { about, type Errand, heldOf, running, type Subject } from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
-import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
 /** The mail of a running service at its panel, and how the log keeps what the panel is asked. */
-const mailOf = Effect.fnUntraced(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
+const mailOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand) {
+  const { module, panel, serverId, service } = yield* running(subject, errand);
   const { domain } = service;
   if (panel.mail === undefined || Predicate.isNull(domain)) return yield* refuse("module_unavailable");
   const concern = about(subject.customerId, subject.id, serverId);
@@ -63,7 +62,7 @@ const note = (
 
 /** The mailboxes, the forwards and the rest, as the panel tells. */
 export const view = Effect.fn("SiteMail.view")(function* (subject: Subject) {
-  const { held, keeping, mail } = yield* mailOf(subject);
+  const { held, keeping, mail } = yield* mailOf(subject, "look");
   return yield* Effect.all(
     { mailboxes: mail.mailboxes(held), forwards: mail.forwards(held), unmatched: mail.unmatched(held) },
     { concurrency: "unbounded" },
@@ -101,7 +100,7 @@ export const allMailboxes = Effect.fn("SiteMail.allMailboxes")(function* (custom
     ({ id, server }) =>
       Predicate.isNull(server)
         ? Effect.succeed([])
-        : mailOf({ customerId, id }).pipe(
+        : mailOf({ customerId, id }, "look").pipe(
             Effect.flatMap(({ held, keeping, mail }) => mail.mailboxes(held).pipe(keeping("mailboxes", held.username))),
             Effect.map(Array.map(({ address }) => ({ mailbox: address, hostname: server.hostname }))),
             Effect.orElseSucceed(() => []),
@@ -116,8 +115,7 @@ const letters: Limits.Limit = { limit: 10, window: "1 hour" };
 
 /** Makes a mailbox for the domain of a service. */
 export const addMailbox = Effect.fn("SiteMail.addMailbox")(function* (subject: Subject, made: NewMailbox) {
-  yield* inquiry(requireAtRest([subject.id]));
-  const { domain, held, keeping, mail, service } = yield* mailOf(subject);
+  const { domain, held, keeping, mail, service } = yield* mailOf(subject, "change");
   const { customerId, id: serviceId } = subject;
   const { tells } = made;
   if (Predicate.isNotNull(tells)) {
@@ -135,8 +133,8 @@ export const addMailbox = Effect.fn("SiteMail.addMailbox")(function* (subject: S
 });
 
 /** The mail of a service, if this is one of its mailboxes. */
-const withMailbox = Effect.fnUntraced(function* (subject: Subject, address: string) {
-  const found = yield* mailOf(subject);
+const withMailbox = Effect.fnUntraced(function* (subject: Subject, address: string, errand: Errand) {
+  const found = yield* mailOf(subject, errand);
   const { held, keeping, mail } = found;
   const all = yield* mail.mailboxes(held).pipe(keeping("mailboxes", held.username));
   return Array.some(all, (one) => one.address === address) ? found : yield* new NotFound();
@@ -148,16 +146,14 @@ export const editMailbox = Effect.fn("SiteMail.editMailbox")(function* (
   address: string,
   edit: MailboxEdit,
 ) {
-  yield* inquiry(requireAtRest([subject.id]));
-  const { held, keeping, mail, service } = yield* withMailbox(subject, address);
+  const { held, keeping, mail, service } = yield* withMailbox(subject, address, "change");
   yield* mail.editMailbox(held, address, edit).pipe(keeping("mailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxChanged", ...reference, address }));
 });
 
 /** Deletes a mailbox with all that is in it. */
 export const removeMailbox = Effect.fn("SiteMail.removeMailbox")(function* (subject: Subject, address: string) {
-  yield* inquiry(requireAtRest([subject.id]));
-  const { held, keeping, mail, service } = yield* withMailbox(subject, address);
+  const { held, keeping, mail, service } = yield* withMailbox(subject, address, "change");
   yield* mail.removeMailbox(held, address).pipe(keeping("removeMailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxRemoved", ...reference, address }));
 });
@@ -170,10 +166,9 @@ const writeForwards = Effect.fnUntraced(function* (
   asks: boolean,
   wanted: (all: Passages<SiteForward>) => Effect.Effect<SiteForwardsChange, NotFound>,
 ) {
-  yield* inquiry(requireAtRest([subject.id]));
   const { customerId, id } = subject;
   const place = ForwardConsents.atService(id);
-  const { held, keeping, mail, service } = yield* mailOf(subject);
+  const { held, keeping, mail, service } = yield* mailOf(subject, "change");
   const consents = yield* inquiry(ofAccount(customerId)(ForwardConsents.prepare(place, asks)));
   const now = yield* mail.forwards(held).pipe(keeping("forwards", held.username));
   const all = { now, awaited: consents.awaited };
@@ -207,10 +202,9 @@ export const passAgreed = Effect.fn("SiteMail.passAgreed")(function* (subject: S
 
 /** Says what becomes of mail to an address that nobody has. Only a mailbox of the service can get it. */
 export const setUnmatched = Effect.fn("SiteMail.setUnmatched")(function* (subject: Subject, unmatched: Unmatched) {
-  yield* inquiry(requireAtRest([subject.id]));
   const { held, keeping, mail, service } = yield* unmatched._tag === "Kept"
-    ? withMailbox(subject, unmatched.mailbox)
-    : mailOf(subject);
+    ? withMailbox(subject, unmatched.mailbox, "change")
+    : mailOf(subject, "change");
   if (!Array.contains(mail.fates, unmatched._tag)) return yield* refuse("module_unavailable");
   yield* mail.setUnmatched(held, unmatched).pipe(keeping("unmatched", held.username));
   return yield* note(subject, service, (reference) => ({ _tag: "UnmatchedMailChanged", ...reference }));
@@ -218,7 +212,7 @@ export const setUnmatched = Effect.fn("SiteMail.setUnmatched")(function* (subjec
 
 /** A file from which the mail program of a telephone or a computer sets itself up for a mailbox. */
 export const profile = Effect.fn("SiteMail.profile")(function* (subject: Subject, address: string) {
-  const { serverId } = yield* withMailbox(subject, address);
+  const { serverId } = yield* withMailbox(subject, address, "look");
   const { hostname } = yield* inquiry(
     asked(
       Database.use(({ read }) =>

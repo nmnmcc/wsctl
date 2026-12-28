@@ -262,7 +262,7 @@ the copy begins, and why wsctl cannot say for how long the website is interrupte
   which the page of the service and the mail about the move say.
 - **Passwords** stay as they are, and so do the user name and the plan. An address of its own changes.
 
-While an account is copied, nobody can change it in wsctl: not its state, its plan, its password, its mailboxes nor its backups. If
+While an account is copied, nobody can change it in wsctl: not its state, its plan, its password, its mailboxes, its redirects nor its backups. A move whose time comes while a backup is restored waits until that is over. If
 the copy fails, the service stays at the old server and goes on there. That is also so if the servers do not both confirm that the
 account runs at the new one and is suspended at the old one, or if the service was changed in the meantime. After 48
 hours wsctl gives up. The page says why, and whoever ordered it hears of it at the bell. Look then whether the DNS zone at the old

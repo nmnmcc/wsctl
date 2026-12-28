@@ -19,6 +19,7 @@ import { Vault } from "#server/security/Vault";
 import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
 import * as SiteMail from "#server/SiteMail";
+import * as SiteRedirects from "#server/SiteRedirects";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -344,10 +345,47 @@ layer(World.layer, { buildPerTest: true })("A service", (test) => {
       const suspend = Provisioning.work(subject, World.suspending("Holidays"));
       assert.strictEqual(yield* ruleOf(suspend), "action_in_progress");
       assert.strictEqual(yield* ruleOf(SiteMail.removeMailbox(subject, "a@example.com")), "action_in_progress");
+      const redirect = SiteRedirects.change(subject, { added: null, removed: null });
+      assert.strictEqual(yield* ruleOf(redirect), "action_in_progress");
       yield* after("1 minute");
       yield* arrived;
       yield* after("1 minute");
       yield* Provisioning.setPassword(subject, World.password(null));
+    }),
+  );
+
+  test.effect("waits until a backup of it is restored", () =>
+    Effect.gen(function* () {
+      const { admin, subject, there } = yield* setting;
+      yield* order(admin, subject, there, { startsAt: DateTime.add(yield* DateTime.now, { minutes: 1 }) });
+      const restoring = (isOver: boolean) =>
+        operation(
+          Effect.gen(function* () {
+            const writer = yield* Writer;
+            const now = yield* DateTime.now;
+            const run = {
+              step: isOver ? ("done" as const) : ("restoring" as const),
+              nextAt: isOver ? null : now,
+              endedAt: isOver ? now : null,
+            };
+            yield* writer
+              .insert(tables.siteBackupRuns)
+              .values({ serviceId: subject.id, known: [], startedAt: now, ...run })
+              .onConflictDoUpdate({ target: tables.siteBackupRuns.serviceId, set: run });
+          }),
+        );
+      yield* restoring(false);
+      yield* after("1 minute");
+      assert.strictEqual((yield* lastOf(subject))?.step, "planned");
+      assert.deepStrictEqual(yield* told, []);
+      yield* restoring(true);
+      yield* Relocations.run;
+      assert.strictEqual((yield* lastOf(subject))?.step, "fetching");
+      yield* Relocations.cancel(subject).pipe(Desk.asAdmin(admin));
+      yield* play({ fetched: { _tag: "Failed", reason: "ABORTED" } });
+      yield* after("1 minute");
+      yield* restoring(false);
+      assert.strictEqual(yield* ruleOf(order(admin, subject, there)), "action_in_progress");
     }),
   );
 

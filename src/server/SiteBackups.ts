@@ -29,15 +29,15 @@ import * as Limits from "./Limits.ts";
 import * as Machines from "./Machines.ts";
 import { logged } from "./Modules.ts";
 import { auditAccount, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
-import { about, type Anew, heldOf, mayDo, panelOf, running, type Subject } from "./Provisioning.ts";
+import { about, type Anew, type Errand, heldOf, mayDo, panelOf, running, type Subject } from "./Provisioning.ts";
 import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
 type Run = typeof siteBackupRuns.$inferSelect;
 
 /** The backups of a running service at its panel, and how the log keeps what the panel is asked. */
-const backupsOf = Effect.fnUntraced(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
+const backupsOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand) {
+  const { module, panel, serverId, service } = yield* running(subject, errand);
   if (panel.backups === undefined) return yield* refuse("module_unavailable");
   const held = heldOf(service);
   const concern = about(subject.customerId, subject.id, serverId);
@@ -61,7 +61,7 @@ const listed = Effect.fnUntraced(function* ({ backups, held, keeping }: Effect.S
 
 /** The backups of a service, and what was last ordered there. */
 export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
-  const place = yield* backupsOf(subject);
+  const place = yield* backupsOf(subject, "look");
   const { backups, most } = yield* listed(place);
   const run = yield* inquiry(
     Database.use(({ read }) =>
@@ -134,7 +134,7 @@ const often: Limits.Limit = { limit: 10, window: "1 day" };
 
 /** Has a backup made. */
 export const make = Effect.fn("SiteBackups.make")(function* (subject: Subject) {
-  const place = yield* backupsOf(subject);
+  const place = yield* backupsOf(subject, "change");
   if (place.backups.make === undefined) return yield* refuse("module_unavailable");
   yield* Limits.allow(["site backup", subject.id], often);
   const { backups } = yield* listed(place);
@@ -157,7 +157,7 @@ export const snapshotsFor = Effect.fn("SiteBackups.snapshotsFor")(
 
 /** Has a machine kept as it is now, and makes it anew once that is done. */
 export const reinstall = Effect.fn("SiteBackups.reinstall")(function* (subject: Subject, anew: Anew) {
-  const place = yield* backupsOf(subject);
+  const place = yield* backupsOf(subject, "change");
   if (place.backups.snapshots === undefined) return yield* refuse("module_unavailable");
   if (!(yield* mayDo("reinstall"))) return yield* refuse("action_not_offered");
   yield* Limits.allow(["site backup", subject.id], often);
@@ -177,7 +177,7 @@ export const restore = Effect.fn("SiteBackups.restore")(function* (
   backup: string,
   { parts, savesFirst }: Restoring,
 ) {
-  const place = yield* backupsOf(subject);
+  const place = yield* backupsOf(subject, "change");
   const { always, make: makes } = place.backups;
   const shelf = yield* listed(place);
   const { backups } = shelf;
@@ -223,7 +223,7 @@ const advance = Effect.fnUntraced(function* (
     yield* Machines.act(subject, "reinstall", () => reinstalls);
     return { askedAt, step: "done" } satisfies Next;
   }
-  const place = yield* backupsOf(subject);
+  const place = yield* backupsOf(subject, "change");
   const { backups, held, keeping } = place;
   const now = yield* DateTime.now;
   const same: Next = { askedAt, step };
@@ -356,7 +356,7 @@ const expire = Effect.fn("SiteBackups.expire")(function* (id: ServiceId) {
     }),
   );
   if (!isLiveService(service.status)) return yield* expireAt(id, null);
-  const place = yield* backupsOf({ customerId: service.customerId, id });
+  const place = yield* backupsOf({ customerId: service.customerId, id }, "change");
   const { snapshots } = place.backups;
   if (snapshots === undefined) return yield* expireAt(id, null);
   const { backups } = yield* listed(place);
