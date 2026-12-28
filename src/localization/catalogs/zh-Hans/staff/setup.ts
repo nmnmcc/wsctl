@@ -757,8 +757,6 @@ export const setup: StaffTexts["setup"] = {
   currencies: {
     add: "新建货币",
     currency: "货币",
-    code: "代码",
-    codeHint: "三个字母，例如 CNY",
     decimals: "小数位数",
     decimalsHint: "使用后无法更改",
     rate: "汇率",

@@ -757,8 +757,6 @@ export const setup: StaffTexts["setup"] = {
   currencies: {
     add: "通貨の追加",
     currency: "通貨",
-    code: "コード",
-    codeHint: "英字 3 文字（例：JPY）",
     decimals: "小数点以下の桁数",
     decimalsHint: "使用開始後は変更不可",
     rate: "為替レート",

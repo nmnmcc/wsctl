@@ -838,8 +838,6 @@ export const setup: StaffTexts["setup"] = {
   currencies: {
     add: "Nova moeda",
     currency: "Moeda",
-    code: "Código",
-    codeHint: "Três letras, por exemplo BRL",
     decimals: "Casas decimais",
     decimalsHint: "Não podem mudar depois do uso",
     rate: "Taxa de câmbio",

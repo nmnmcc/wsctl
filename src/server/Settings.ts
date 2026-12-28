@@ -29,6 +29,7 @@ import {
   audit,
   decodeSettings,
   first,
+  inPart,
   KeptSettings,
   known,
   Office,
@@ -160,11 +161,18 @@ const placed = Effect.fnUntraced(function* ({
   return {
     ...given,
     ...(yield* Look.named(given)),
-    ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyPlace(companyAddress) }),
-    ...(companyAddressAbroad === undefined ? {} : { companyAddressAbroad: yield* verifyPlace(companyAddressAbroad) }),
+    ...(companyAddress === undefined
+      ? {}
+      : { companyAddress: yield* inPart("companyAddress")(verifyPlace(companyAddress)) }),
+    ...(companyAddressAbroad === undefined
+      ? {}
+      : { companyAddressAbroad: yield* inPart("companyAddressAbroad")(verifyPlace(companyAddressAbroad)) }),
     ...(domainContact === undefined
       ? {}
-      : { domainContact: domainContact === null ? null : yield* verifyRegistrant(domainContact) }),
+      : {
+          domainContact:
+            domainContact === null ? null : yield* inPart("domainContact")(verifyRegistrant(domainContact)),
+        }),
   };
 });
 

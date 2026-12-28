@@ -985,7 +985,7 @@ layer(services, {
       const forms = [
         { path: "/admin/reply-times", field: "targets.high", value: "7", says: "1 change", savesItself: false },
         {
-          path: "/admin/settings/company",
+          path: "/admin/setup/company",
           field: "companyName",
           value: "Midori Hosting",
           says: "Saved automatically",

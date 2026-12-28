@@ -67,6 +67,12 @@ export class ImportsApi extends HttpApiGroup.make("imports")
       .middleware(Confirmed),
     /** What is here that the files of an import can name, such as products and servers. Their plan can say that a name there means one of these. */
     HttpApiEndpoint.get("names", "/imports/names", { success: ImportNames, error }),
+    /** A file as an import wants it, with every column that it can have and a line or two that show what belongs there. */
+    HttpApiEndpoint.get("sample", "/imports/samples/:file", {
+      params: { file: ImportFile },
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** Which record of another system the records here were, the newest record here first. */
     HttpApiEndpoint.get("origins", "/imports/origins", {
       query: OriginSearch,

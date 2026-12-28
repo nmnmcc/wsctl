@@ -1,7 +1,7 @@
 /** How single values are shown. */
 import { assert, describe, it } from "@effect/vitest";
 
-import { partsOf } from "#components/Show";
+import { partsOf, wordsOf } from "#components/Show";
 
 describe("A text in a narrow cell", () => {
   it("goes on in the next line before an amount, which stays whole", () => {
@@ -11,6 +11,18 @@ describe("A text in a narrow cell", () => {
 
   it("goes on in the next line before the ending of a file", () => {
     assert.deepStrictEqual(partsOf("各 20 MB まで：.jpg、.zip"), ["各 20 MB まで：", ".jpg、", ".zip"]);
+  });
+
+  it("keeps the space behind an address, which is no part of its box", () => {
+    assert.deepStrictEqual(wordsOf("“ada@example.com” already in wsctl"), [
+      "“ada@example.com”",
+      " ",
+      "already",
+      " ",
+      "in",
+      " ",
+      "wsctl",
+    ]);
   });
 
   it("needs no help where the browser goes on by itself", () => {

@@ -79,7 +79,7 @@ layer(services, {
       // What a version is about stands in the list, and at the version itself.
       const seen = (text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
 
-      yield* asked(() => page.goto(at("/admin/settings/services"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/services"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByLabel("Length of new passwords").fill("24"));
       yield* press("Save");
       // Three rules of the sample wait already.
@@ -145,7 +145,7 @@ layer(services, {
       });
       const before = yield* wanted;
       for (const tab of [page, other])
-        yield* asked(() => tab.goto(at("/admin/settings/services"), { waitUntil: "networkidle" }));
+        yield* asked(() => tab.goto(at("/admin/setup/services"), { waitUntil: "networkidle" }));
 
       yield* Effect.all([isKept(page), asked(() => page.getByLabel("Length of new passwords").fill("28"))], {
         concurrency: 2,
@@ -228,7 +228,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/look"), { waitUntil: "networkidle" }));
       const colour = page.locator("[name=brandColor]");
       const corners = (shape: string) => page.getByRole("radio", { name: shape }).check();
       /**
@@ -286,7 +286,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/look"), { waitUntil: "networkidle" }));
       const shown = (mode: "Dark" | "Light") =>
         page.frameLocator(`iframe[title="Preview · Home · ${mode}"]`).locator(".brand-logo").first();
       yield* asked(() => page.getByLabel("Logo · Choose file", { exact: true }).setInputFiles(teal));
@@ -327,7 +327,7 @@ layer(services, {
       const before = yield* held;
       yield* asked(() => page.setViewportSize(wide));
 
-      yield* asked(() => page.goto(at("/admin/settings/services"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/services"), { waitUntil: "networkidle" }));
       yield* asked(() => days.fill("33"));
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.getByText("Saved as a draft, not in use yet", { exact: true }).first().waitFor());
@@ -337,7 +337,7 @@ layer(services, {
       yield* asked(() => page.waitForURL(at("/admin/setup/draft")));
       assert.strictEqual(yield* held, before);
 
-      yield* asked(() => page.goto(at("/admin/settings/services"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/services"), { waitUntil: "networkidle" }));
       yield* asked(() => page.setViewportSize(narrow));
       yield* asked(() => days.fill("34"));
       assert.deepStrictEqual(yield* cutOff(page), []);
@@ -366,7 +366,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
 
       // From any page of the settings.
-      yield* asked(() => page.goto(at("/admin/settings/company"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/company"), { waitUntil: "networkidle" }));
       yield* find("network status");
       yield* asked(() => page.getByRole("link", { name: "1 setting", exact: true }).click());
       yield* asked(() =>
@@ -395,12 +395,47 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say at the field what is wrong with it, all at once and not at the end of the form", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/setup/company"), { waitUntil: "networkidle" }));
+      const code = page.locator('[name="companyAddress.postcode"]');
+      const usual = yield* asked(() => code.inputValue());
+      const wrong = page.getByText("Postal code not of the country of the address", { exact: true });
+      const email = page.locator('[name="companyEmail"]');
+      const written = yield* asked(() => email.inputValue());
+      const save = asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+
+      yield* asked(() => code.fill("24"));
+      yield* asked(() => email.fill("nobody"));
+      yield* save;
+      yield* asked(() => wrong.waitFor());
+      assert.strictEqual(yield* asked(() => code.getAttribute("aria-invalid")), "true");
+      assert.strictEqual(yield* asked(() => email.getAttribute("aria-invalid")), "true");
+
+      // The server is the one that refuses it, once nothing else is wrong.
+      yield* asked(() => email.fill(written));
+      yield* save;
+      yield* asked(() => page.locator("[aria-invalid=true]:focus").waitFor());
+      assert.strictEqual(yield* asked(() => wrong.count()), 1);
+      assert.strictEqual(yield* asked(() => page.locator("main").getByRole("alert").count()), 1);
+      yield* asked(() => code.fill(usual));
+      yield* asked(() => wrong.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(
+        Array.filter(problems, (problem) => !String.includes("409")(problem)),
+        [],
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show around the expiry of a domain what happens when, each with its day and its mail", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.goto(at("/admin/settings/domains"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/domains"), { waitUntil: "networkidle" }));
       const line = page.getByRole("group", { name: "Domains", exact: true });
       const notices = page.getByLabel("Expiry notice", { exact: true });
       const enough = page.getByText("Notices as required by ICANN", { exact: true });
@@ -429,7 +464,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/flow"), { waitUntil: "networkidle" }));
       const on = (day: string) => page.getByRole("listitem").filter({ hasText: day });
       const notices = page.getByLabel("Overdue notice", { exact: true });
       const before = yield* asked(() => notices.count());
@@ -450,7 +485,7 @@ layer(services, {
       yield* asked(() => page.getByLabel("Outcome of charges").selectOption({ label: "Successful" }));
       yield* asked(() => rows.filter({ hasText: "+21 days" }).waitFor({ state: "detached" }));
 
-      yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/flow"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => notices.count()), before + 1);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -479,6 +514,26 @@ layer(services, {
       yield* asked(() => own.click());
       yield* asked(() => page.getByText("Numbered with the invoices").waitFor({ state: "detached" }));
       assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("offer the currencies that there are to be added, by their names", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/currencies?edit=new"), { waitUntil: "networkidle" }));
+      const form = page.getByRole("dialog");
+      yield* asked(() => form.getByLabel("Currency", { exact: true }).selectOption({ label: "Kuwaiti Dinar (KWD)" }));
+      // The standard knows how many decimals it has.
+      yield* asked(() => form.locator("[name=decimals]").waitFor());
+      assert.strictEqual(yield* asked(() => form.locator("[name=decimals]").inputValue()), "3");
+      yield* asked(() => form.locator("[name=rate]").fill("0.35"));
+      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("row").filter({ hasText: "Kuwaiti Dinar" }).waitFor());
+      yield* asked(() => page.goto(at("/admin/currencies?edit=new"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => form.locator("option[value=KWD]").count()), 0);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -758,11 +813,11 @@ layer(services, {
       const problems = listenTo(page);
       const paper = page.locator("svg.print");
       const named = (name: RegExp) => asked(() => page.getByRole("img", { name }).waitFor());
-      yield* asked(() => page.goto(at("/admin/settings/einvoicing"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/einvoicing"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Contact for invoices" }).click());
       yield* asked(() => page.getByLabel("Account holder").waitFor());
 
-      yield* asked(() => page.goto(at("/admin/settings/documents"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/documents"), { waitUntil: "networkidle" }));
       yield* named(/^Rechnung /);
       const before = yield* asked(() => paper.getAttribute("viewBox"));
       yield* asked(() => page.getByLabel("Paper", { exact: true }).selectOption("Letter"));
@@ -780,7 +835,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.goto(at("/admin/settings/web"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/web"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: /^\d+ pages in the site map$/ }).waitFor());
       const asking = page.getByRole("complementary").filter({ hasText: "Consent window" });
       const add = asked(() => page.getByRole("button", { name: "Add script" }).click());

@@ -20,7 +20,7 @@ import { Registration } from "#domain/Accounts";
 import type { BegunSignIn } from "#domain/Credentials";
 import { RecoveryCodes } from "#domain/Password";
 import { GetBegun } from "#entrance/Begun";
-import { blamed, KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
+import { KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { Or } from "#entrance/Or";
 import { Steps, titleOf } from "#entrance/Steps";
@@ -63,7 +63,6 @@ const RegistrationForm = Form.about("RegistrationForm", Intent, {
   }),
   command: SignUp,
   args: ({ account, password }, intent) => ({ values: { ...openingOf(account), ...intent }, password }),
-  blames: (failure, whole) => blamed(failure, Form.at(whole, "password")),
 });
 
 const nothing: BegunSignIn = { _tag: "Nothing" };

@@ -151,7 +151,7 @@ const endingOf = ({ counts, faults, isDone, isPartial, isTrial, source }: Import
 
 const reportText = Effect.fnUntraced(function* (report: ImportReport, plan: ImportPlan) {
   const words = yield* format;
-  const { counts, entries, faults, ignored, numbers, sums } = report;
+  const { counts, entries, faults, guessed, ignored, numbers, sums } = report;
   const problems = [...faults, ...Array.flatMap(entries, (entry) => entry.problems)];
   const remarks = Array.flatMap(entries, ({ id, kind, remarks: all }) =>
     Array.map(all, (remark) => `! ${imports.one[kind](id)}: ${remarkText(remark, words)}`),
@@ -178,6 +178,10 @@ const reportText = Effect.fnUntraced(function* (report: ImportReport, plan: Impo
       ...shortened(gathered(problems, words), words),
       ...advice(plan, report),
       ...shortened(remarks, words),
+      ...Array.map(
+        guessed,
+        ({ column, file, here }) => `! ${nameOf(file)}: the column “${column}” is read as ${here}.`,
+      ),
       ...Array.map(ignored, ({ column, file }) => `! ${nameOf(file)}: nothing is read from the column “${column}”.`),
       ...(Array.isReadonlyArrayEmpty(counted) ? [] : [table(counted)]),
       ...(Array.isReadonlyArrayEmpty(summed) ? [] : [table(summed)]),

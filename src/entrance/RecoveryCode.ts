@@ -3,7 +3,6 @@ import { Redacted, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { isRefusal } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
@@ -17,7 +16,6 @@ const CodeForm = Form.about("RecoveryForm", Realm, {
   command: ShowSecondStep,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
-  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
 });
 
 const Entered = UiSchema.TaggedEnum({ Entered: {} });

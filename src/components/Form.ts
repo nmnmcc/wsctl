@@ -35,10 +35,12 @@ import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
 
+import { blamedIn, hasParts, placesIn } from "#domain/Blame";
 import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
 
-import { Failure } from "./Failure.ts";
+import { SaysWrong } from "./Blamed.ts";
+import { Failure, isDenial } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { isTaking } from "./Insertion.ts";
 import { pursued, Purpose } from "./Purpose.ts";
@@ -119,13 +121,22 @@ export const moved = <A, Whole>(cell: Cell<ReadonlyArray<A>, Whole>, index: numb
  * The same with something else at a path, whether or not it may stand there. The part that a path leads through is one that
  * is there, as its name can have dots itself, such as that of a domain.
  */
-const placed = (whole: unknown, path: string, value: unknown): unknown => {
-  if (path === "") return value;
+const placed = (whole: unknown, path: string, change: (value: unknown) => unknown): unknown => {
+  if (path === "") return change(whole);
   const within = (key: string, part: unknown) =>
-    path === key || String.startsWith(`${key}.`)(path) ? placed(part, String.slice(key.length + 1)(path), value) : part;
+    path === key || String.startsWith(`${key}.`)(path)
+      ? placed(part, String.slice(key.length + 1)(path), change)
+      : part;
   if (Array.isArray(whole)) return Array.map(whole, (entry, index) => within(`${index}`, entry));
   return Predicate.isReadonlyObject(whole) ? Record.map(whole, (part, key) => within(key, part)) : whole;
 };
+
+/** What stands at a path. */
+const partAt = (whole: unknown, path: string): Option.Option<unknown> =>
+  Option.map(
+    Array.findFirst(placesIn(whole), (place) => place.path === path),
+    Struct.get("value"),
+  );
 
 /** How a value is written as text, and read again. */
 export interface Notation<A> {
@@ -196,10 +207,6 @@ const differences = (one: unknown, other: unknown): number =>
         )
       : 1;
 
-/** A file, a secret and a moment are each one thing, and have a prototype that says so. */
-const hasParts = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(value) && Object.getPrototypeOf(value) === Object.prototype;
-
 /**
  * What is there now, with the change that made one thing of another. Where nothing was changed, it stays as it is, and what
  * is gone by now stays gone.
@@ -263,8 +270,6 @@ interface Options<A, Whole, Subject, Args, Sent, R, RO> {
   readonly savesItself?: boolean;
   /** What of it is lost if somebody leaves now, where something else keeps it, such as a draft at the server. */
   readonly loses?: (values: Whole, subject: Subject) => Holding;
-  /** The secret that was wrong, if it was that. It is blank again then, gets the focus, and says so itself. */
-  readonly blames?: (failure: Failure, whole: Cell<Whole, Whole>) => Cell<Redacted.Redacted, Whole> | null;
   /** What or whom it is about, where it is done only once somebody has shown again who they are. */
   readonly names?: (input: A) => string;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
@@ -335,7 +340,6 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
   {
     backTo,
     argsOtherwise,
-    blames = Function.constNull,
     command,
     forget = Function.identity,
     input,
@@ -370,6 +374,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     SentOtherwise: { values: Values },
     /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
     Failed: { failure: Failure },
+    /** Whether a field says what was wrong, now that it is drawn. */
+    Looked: { isSaid: Schema.Boolean },
     Rested: {},
     /** Nobody has typed for a while. */
     Paused: {},
@@ -402,11 +408,16 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
 
   const wholeOf = (value: Whole): Cell<Whole, Whole> => ({ path: "", value, set: Function.identity });
-  const blamedIn = (submission: Submission, values: Whole) =>
-    submission._tag === "Failed" ? blames(submission.failure, wholeOf(values)) : null;
-  /** What was sent, without what is typed anew. */
-  const withoutBlamed = (submission: Submission, values: Whole): Whole =>
-    blamedIn(submission, values)?.set(noSecret) ?? values;
+  /** What was sent, without a secret that was wrong. It is typed anew. */
+  const withoutBlamed = (submission: Submission, values: Whole): Whole => {
+    if (submission._tag !== "Failed" || submission.at === null) return values;
+    const blank = placed(values, submission.at, (value) => (Redacted.isRedacted(value) ? noSecret : value));
+    return isWhole(blank) ? blank : values;
+  };
+  const looking = SaysWrong.make({ form: Root }).pipe(Command.map((isSaid) => Message.Looked({ isSaid })));
+  /** Something was refused, at the field that it is about if the form has one for it. */
+  const failedWith = (failure: Failure, values: Whole): Submission =>
+    failed(failure, isDenial(failure) ? Option.getOrNull(blamedIn(failure, values)) : null);
   const textsOf = (values: Whole): Texts =>
     Record.fromIterableWith(keeps(wholeOf(values)), ({ path, value }) => [path, value]);
   /** What it holds once somebody comes back to it. */
@@ -534,10 +545,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const { kept } = $.props;
           const now = changed(from, to, { values, drafts });
           const held = isHeld(now) ? now : to;
-          // What was tried too often does not keep anybody from trying something else.
+          // What was tried too often does not keep anybody from trying something else, and what was refused at a field
+          // is said there until somebody changes that.
           const isElse =
-            restsUntil(submission) !== null &&
-            !Equal.equals(withoutBlamed(submission, values), withoutBlamed(submission, held.values));
+            restsUntil(submission) === null
+              ? submission._tag === "Failed" &&
+                submission.at !== null &&
+                !Equal.equals(partAt(values, submission.at), partAt(held.values, submission.at))
+              : !Equal.equals(withoutBlamed(submission, values), withoutBlamed(submission, held.values));
           const next = $.set({
             ...$.model,
             ...held,
@@ -615,9 +630,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         },
         // A field may say only now what is wrong with it, far from the button.
         Failed: ({ failure }) => {
-          const submission = failed(failure);
+          const submission = failedWith(failure, $.model.values);
           const values = withoutBlamed(submission, $.model.values);
-          return $.set({ ...$.model, values, submission }).run(FormFocusInvalid.make({ ref: Root }));
+          return $.set({ ...$.model, values, submission })
+            .run(FormFocusInvalid.make({ ref: Root }))
+            .run(looking);
+        },
+        Looked: ({ isSaid }) => {
+          const { submission } = $.model;
+          return isSaid || submission._tag !== "Failed"
+            ? $.model
+            : { ...$.model, submission: failed(submission.failure) };
         },
         Rested: () => ({ ...$.model, submission: idle }),
         Paused: () => {
@@ -645,7 +668,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           submission: done,
           awaitsOwn: true,
         }),
-        FailedItself: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
+        FailedItself: ({ failure }) =>
+          $.set({ ...$.model, submission: failedWith(failure, $.model.values) }).run(looking),
       });
     },
     parts: (p, { begun, drafts, known, submission, tried, values }) => {
@@ -670,8 +694,6 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       return {
         whole,
         submission,
-        /** The path of what was wrong, if the server has said that it was that. */
-        blamed: blamedIn(submission, values)?.path ?? null,
         /** What it held at first, or when it was sent, and how many parts of it are different now. */
         known,
         unsaved: differences(known, values),
@@ -697,6 +719,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           ),
         /** Whether someone has tried to send it as it is, so that it tells what is missing. */
         wasTried: tried !== null || submission._tag === "Failed",
+        /** Whether somebody has changed a part since it was sent. */
+        isChanged: (path: string): boolean => !Equal.equals(partAt(values, path), partAt(known, path)),
         /** Whether a part may not be left blank. The schema knows, so no page has to say it. */
         isRequired: <B>(cell: Cell<B, Whole>, blank: B): boolean => problemsOf(cell.set(blank)).has(cell.path),
         /**
@@ -704,7 +728,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
          * the thing around it is, the problem is that of the thing.
          */
         refuses: (path: string, blank: unknown): boolean => {
-          const found = problemsOf(placed(values, path, blank));
+          const found = problemsOf(placed(values, path, () => blank));
           return found.has(path) || (String.endsWith(tag)(path) && found.has(String.slice(0, -tag.length)(path)));
         },
         /**

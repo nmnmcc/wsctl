@@ -485,6 +485,7 @@ export const catalog = {
     views: {
       onSale: "On sale",
       changed: "Cost changed",
+      unpriced: "No price",
       byStaff: "Registered by staff",
       off: "Off sale",
       unsold: "Not sold here",

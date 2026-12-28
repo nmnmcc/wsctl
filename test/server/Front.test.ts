@@ -411,7 +411,7 @@ const writtenFor = Effect.fnUntraced(function* (address: Address, staff: Readonl
   const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [work], due: World.begin }));
   const { content } = yield* inquiry(invoicePdf(invoice.id));
   const { sheets } = yield* Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content));
-  const { text } = yield* answered("/admin/settings/company", staff);
+  const { text } = yield* answered("/admin/setup/company", staff);
   const preview = Option.map(String.match(/<p class="written"[^>]*>([^<]*)<\/p>/u)(text), ([, lines = ""]) =>
     String.split("\n")(lines),
   );
