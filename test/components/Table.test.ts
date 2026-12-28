@@ -1,11 +1,12 @@
 /** Rows of things, and what stands beside their names on a narrow screen. */
 import { layer } from "@effect/vitest";
-import { Array, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
+import { Rights } from "#components/Rights";
 import { type Column, Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -14,7 +15,9 @@ import { reader } from "../support/reader.ts";
 const servers = [{ name: "Tokyo 1", state: "On", web: "Up", mail: "Down" }] as const;
 type Server = (typeof servers)[number];
 
-const columns = {
+const Kind = Schema.Literals(["state", "parts", "both"]);
+
+const columns: Readonly<Record<typeof Kind.Type, ReadonlyArray<Column<Server, string>>>> = {
   state: [
     { name: "Server", cell: ({ name }) => name },
     { name: "Web", cell: ({ web }) => web },
@@ -30,12 +33,12 @@ const columns = {
     { name: "State", isBeside: true, cell: ({ state }) => state },
     { name: "Mail", isBeside: false, cell: ({ mail }) => mail },
   ],
-} satisfies Readonly<Record<string, ReadonlyArray<Column<Server, string>>>>;
+};
 
 const Servers = Component.provide(
   Html.component({
     name: "Servers",
-    props: Schema.Struct({ kind: Schema.Literals(["state", "parts", "both"]) }),
+    props: Schema.Struct({ kind: Kind }),
     model: Schema.Null,
     message: Schema.Never,
     reads: { words: Words },
@@ -52,14 +55,14 @@ const Servers = Component.provide(
         }),
       ),
   }),
-  [{ provider: Words, props: () => reader }],
+  [{ provider: Words, props: () => reader }, Rights],
 );
 
 layer(TestHost.layer(), { buildPerTest: true })("Beside the name of a row", (it) => {
   const beside = Locator.className("cell-beside");
 
   it.effect("stands what the last column says, or the one that is chosen for it", () =>
-    Effect.forEach(Array.make("state", "both"), (kind) =>
+    Effect.forEach(["state", "both"] as const, (kind) =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Servers, { kind });
         yield* play.expect(beside).toHaveText("On");
