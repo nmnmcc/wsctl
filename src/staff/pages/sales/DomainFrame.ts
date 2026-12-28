@@ -141,6 +141,10 @@ export const DomainActions = Html.component({
   })
   .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, WorkAtRegistrar.layer, RemoveDomain.layer]));
 
+/** The name servers of a domain, one below the other. */
+export const HostLines = <M>(h: Html.H<M>, hosts: Array.NonEmptyReadonlyArray<string>) =>
+  h.ul.class("lines").children(...Array.map(hosts, (host) => h.li.key(host).children(h.code(host))));
+
 /** The pages below each tab, with what the registrar has to do for a domain so that they are there. */
 const tabs = {
   dns: { records: ["records"], forwards: ["forwards"] },

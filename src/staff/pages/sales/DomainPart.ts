@@ -25,7 +25,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { DomainForms } from "./DomainForms.ts";
-import { headOf } from "./DomainFrame.ts";
+import { headOf, HostLines } from "./DomainFrame.ts";
 import { DomainSettings } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
 
@@ -82,11 +82,9 @@ export const DomainPart = Html.component({
                   },
                 }),
             },
-            Array.isReadonlyArrayEmpty(nameservers)
-              ? h.p.class("faint").children(words.messages.common.nothing)
-              : h.ul
-                  .class("lines")
-                  .children(...Array.map(nameservers, (host) => h.li.key(host).children(h.code(host)))),
+            Array.isReadonlyArrayNonEmpty(nameservers)
+              ? HostLines(h, nameservers)
+              : h.p.class("faint").children(words.messages.common.nothing),
           ),
           Array.contains(actions, "hosts") && Hosts(h, { props: { id, name } }),
         );

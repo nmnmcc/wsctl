@@ -29,7 +29,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
-import { headOf } from "./DomainFrame.ts";
+import { headOf, HostLines } from "./DomainFrame.ts";
 import { DomainLook } from "./DomainLook.ts";
 import { DomainRegistry, DomainSettings } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
@@ -170,7 +170,11 @@ export const Domain = Html.component({
                     History(h, { props: { kind: "Domain", id } }),
                   ],
                 },
-                Array.contains(actions, "sync") && DomainRegistry(h, { props: domain }),
+                Array.contains(actions, "sync")
+                  ? DomainRegistry(h, { props: domain })
+                  : // Without a registrar that tells them, there is only what staff have noted.
+                    Array.isReadonlyArrayNonEmpty(domain.nameservers) &&
+                      Part(h, { title: own.nameservers }, HostLines(h, domain.nameservers)),
                 isLive && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
                 Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
                   h.section

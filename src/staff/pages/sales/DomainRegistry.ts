@@ -8,7 +8,7 @@ import { GetSigning, signingLine } from "#components/domain/Signing";
 import { SettingLines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Day, Moment, Status } from "#components/Show";
+import { Breaking, Day, Moment, Status } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
@@ -150,7 +150,8 @@ export const DomainRegistry = Html.component({
       const { domain: own, domains, state } = texts.sales;
       const { expiresOn, nameservers, registrar, status, syncedAt } = h.props;
       const hosts = (all: ReadonlyArray<string>) =>
-        Array.isReadonlyArrayNonEmpty(all) && h.div(...Array.map(all, (host) => h.div.key(host).children(host)));
+        Array.isReadonlyArrayNonEmpty(all) &&
+        h.div(...Array.map(all, (host) => h.div.key(host).children(Breaking(h, host))));
       const day = (on: typeof expiresOn) => on !== null && Day(h, words, on);
       return Part(
         h,
