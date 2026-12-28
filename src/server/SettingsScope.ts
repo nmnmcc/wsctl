@@ -9,11 +9,12 @@ import { silentAt } from "./Automation.ts";
 import * as Credits from "./Credits.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Extensions from "./Extensions.ts";
 import { Office } from "./Operation.ts";
 import * as OrderList from "./OrderList.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 
-const { customers, domains, payMethods, ticketStatuses, tickets, tlds } = tables;
+const { customers, domains, payMethods, ticketStatuses, tickets } = tables;
 
 const those = (which: SQL | undefined) => sql<number>`count(*) filter (where ${which})::int`;
 
@@ -49,7 +50,7 @@ export const view = Effect.gen(function* () {
     services: { pending },
     support: yield* ticketsNow,
     domains: {
-      extensions: yield* read.$count(tlds, eq(tlds.isOnSale, true)),
+      extensions: yield* Extensions.countSold,
       live: yield* read.$count(domains, inArray(domains.status, LiveDomainStatus.literals)),
       coming: yield* read.$count(domains, inArray(domains.status, ComingDomainStatus.literals)),
     },

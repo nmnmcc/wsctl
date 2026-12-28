@@ -17,6 +17,7 @@ import {
   CustomerTotals,
   CustomerView,
   GroupInput,
+  GroupSaving,
   GroupView,
   NewCustomer,
   PayerChoice,
@@ -339,6 +340,11 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     ),
     /** The groups of customers. */
     HttpApiEndpoint.get("groups", "/customer-groups", { success: Schema.Array(GroupView), error }),
+    /** Says what the discount of each group that has customers takes off in a month, in the currency of the operator. */
+    HttpApiEndpoint.get("groupSavings", "/customer-groups/savings", {
+      success: Schema.Array(GroupSaving),
+      error,
+    }).annotate(NeedsOfStaff, "billing"),
     /** Adds a group of customers. */
     HttpApiEndpoint.post("addGroup", "/customer-groups", {
       payload: GroupInput,

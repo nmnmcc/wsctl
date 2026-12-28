@@ -10,8 +10,7 @@ export interface Enclosure {
   readonly content: Uint8Array;
 }
 
-/** Makes the files of a message. Without a layer for it there are none. */
-export const Enclosures = Context.Reference<(message: Message) => Effect.Effect<ReadonlyArray<Enclosure>>>(
-  "wsctl/server/mail/Enclosures",
-  { defaultValue: () => () => Effect.succeed([]) },
-);
+/** Reads what the files of a message say, and answers with how they are made from that. Without a layer for it there are none. */
+export const Enclosures = Context.Reference<
+  (message: Message) => Effect.Effect<Effect.Effect<ReadonlyArray<Enclosure>>>
+>("wsctl/server/mail/Enclosures", { defaultValue: () => () => Effect.succeed(Effect.succeed([])) });

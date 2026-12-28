@@ -143,6 +143,7 @@ export const Connections = Html.component({
                       name: null,
                       isShort: true,
                       cell: ({ what }) =>
+                        !(what._tag === "Module" && what.isMute) &&
                         ConnectionTest(h, {
                           key: keyOf(what),
                           props: { connection: what, name: nameOf(words, what), look: "text" },

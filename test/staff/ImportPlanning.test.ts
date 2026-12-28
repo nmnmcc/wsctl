@@ -43,21 +43,44 @@ describe("The plan of an import", () => {
         { file: "customers", column: "Kind" },
         { file: "customers", column: "VAT number" },
       ],
+      guessed: [{ file: "customers", column: "Date created", here: "registeredOn" }],
       unassigned: [
         { file: "services", column: "product", value: "Basic 5 GB" },
         { file: "services", column: "product", value: "Gold" },
         { file: "services", column: "cycle", value: "Now and then" },
       ],
     });
-    assert.deepStrictEqual(next.columns, [...held.columns, { file: "customers", there: "Kind", here: null }]);
+    assert.deepStrictEqual(next.columns, [
+      ...held.columns,
+      { file: "customers", there: "Date created", here: "registeredOn" },
+      { file: "customers", there: "Kind", here: null },
+    ]);
     assert.deepStrictEqual(next.values, [
       ...held.values,
       { file: "services", column: "product", there: "Gold", here: null },
       { file: "services", column: "cycle", there: "Now and then", here: null },
     ]);
-    const { columns, values } = Result.getOrThrow(Schema.decodeResult(PlanInput)(next));
-    assert.deepStrictEqual(columns, plan.columns);
+    const { columns, unread, values } = Result.getOrThrow(Schema.decodeResult(PlanInput)(next));
+    assert.deepStrictEqual(columns, { customers: { taxId: "VAT number", registeredOn: "Date created" } });
+    assert.deepStrictEqual(unread, { customers: ["Kind"] });
     assert.deepStrictEqual(values, plan.values);
+  });
+
+  it("makes one name of its halves, and keeps what somebody does not want to be read", () => {
+    const halves = planOf({
+      source: "old-system",
+      columns: { customers: { name: ["First name", "Last name"] } },
+      unread: { customers: ["Balance"] },
+    });
+    const written = Result.getOrThrow(Schema.encodeResult(PlanInput)(halves));
+    assert.deepStrictEqual(written.columns, [
+      { file: "customers", there: "First name", here: "name" },
+      { file: "customers", there: "Last name", here: "name" },
+      { file: "customers", there: "Balance", here: null },
+    ]);
+    assert.deepStrictEqual(Schema.decodeResult(PlanInput)(written), Result.succeed(halves));
+    // Another half can be added, though the name is taken already.
+    assert.include(freeFor(written, { file: "customers", there: "Balance" }, ["name", "notes"]), "name");
   });
 
   it("gives a name to one column of a file only", () => {

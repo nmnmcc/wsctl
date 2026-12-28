@@ -239,7 +239,7 @@ export class Changes extends Context.Service<
 /** Time passes also where nothing changes: days end, and sessions do. So nothing is remembered for longer. */
 export const longest = Duration.toMillis("1 minute");
 
-/** For each thing that is remembered. The oldest goes first. */
+/** For each thing that is remembered. The oldest goes first, and whatever nobody can have again. */
 const mostRemembered = 10_000;
 
 interface Remembered<A, E> {
@@ -281,8 +281,8 @@ export const remembering = <A, E = never>() => {
         until: now + longest,
       };
       MutableHashMap.remove(all, name);
-      for (const [oldest] of all) {
-        if (MutableHashMap.size(all) < mostRemembered) break;
+      for (const [oldest, { until }] of all) {
+        if (MutableHashMap.size(all) < mostRemembered && now < until) break;
         MutableHashMap.remove(all, oldest);
       }
       MutableHashMap.set(all, name, reading);

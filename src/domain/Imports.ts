@@ -28,7 +28,7 @@ import { AdminId, CustomerId, ImportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
-import { Problem } from "./Problem.ts";
+import { ofIssue, Problem } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Terms } from "./Terms.ts";
 import {
@@ -448,6 +448,9 @@ type Columns = ReturnType<typeof columnsFor>;
 /** The columns of one file. */
 export type ColumnsOf<File extends ImportFile> = Columns[File];
 
+/** What a column of any of the files is called. */
+export type ImportColumn = { readonly [File in ImportFile]: keyof Columns[File]["fields"] }[ImportFile];
+
 /** The files of an import, in the order in which their records need each other. */
 export const ImportFile = Schema.Literals([
   "customers",
@@ -468,7 +471,14 @@ export type RowOf<File extends ImportFile> = Columns[File]["Type"];
 const usual = columnsFor({ days: "ymd", decimal: ".", zone: DateTime.zoneMakeOffset(0) });
 
 /** The columns that a file can have, in their order. */
-export const columnsOf = (file: ImportFile): ReadonlyArray<string> => Struct.keys(usual[file].fields);
+export const columnsOf = (file: ImportFile): ReadonlyArray<ImportColumn> => Struct.keys(usual[file].fields);
+
+/** The columns that a file must have, as a record without what stands there is none. */
+export const neededIn = (file: ImportFile): ReadonlyArray<string> =>
+  Result.match(Schema.decodeUnknownResult(usual[file], { errors: "all" })({}), {
+    onFailure: ({ issue }) => Array.fromIterable(ofIssue(issue).keys()),
+    onSuccess: () => [],
+  });
 
 const Names = Schema.Array(Schema.String);
 
@@ -554,8 +564,16 @@ export const ImportPlan = Schema.Struct({
   decimal: DecimalMark.pipe(usually(".")),
   /** The time zone that the times are of. Without one, it is that of the company. */
   timeZone: Schema.optionalKey(Schema.TimeZoneNamedFromString),
-  /** What the columns are called in the files, by their names here: `{"customers": {"email": "E-Mail"}}`. */
-  columns: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String)).pipe(usually({})),
+  /**
+   * What the columns are called in the files, by their names here: `{"customers": {"email": "E-Mail"}}`. Several that make
+   * one are named in their order, and get a space between them: `{"customers": {"name": ["First name", "Last name"]}}`.
+   */
+  columns: Schema.Record(
+    Schema.String,
+    Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.NonEmptyArray(Schema.String)])),
+  ).pipe(usually({})),
+  /** The columns that are not read although their names say what they are: `{"customers": ["Balance"]}`. */
+  unread: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(usually({})),
   /** What stands in a column is replaced by what it means here: `{"services": {"product": {"Basic 5 GB": "starter"}}}`. */
   values: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String))).pipe(
     usually({}),
@@ -719,6 +737,11 @@ export const ImportReport = Schema.Struct({
   faults: Schema.Array(ImportProblem),
   /** The columns that no record has, by their file. Nothing is read from them. */
   ignored: Schema.Array(Schema.Struct({ file: ImportFile, column: Schema.String })),
+  /**
+   * The columns that are read by another name than here, as theirs can mean one thing only, with what that is called here.
+   * The plan can say otherwise with `columns`, or leave them out with `unread`.
+   */
+  guessed: Schema.Array(Schema.Struct({ file: ImportFile, column: Schema.String, here: Schema.String })),
   /**
    * What stands in the files where one of a few words or the name of something here belongs, and is none, each once. The
    * plan can say with `values` what it means.

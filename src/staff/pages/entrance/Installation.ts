@@ -10,7 +10,7 @@ import { Html } from "effect/ui/html";
 import { blankAddress, CountryField, ListPlaces, PartFields } from "#components/Address";
 import { Button, LinkButton } from "#components/Button";
 import { Countdown } from "#components/Countdown";
-import { Failure, isRefusal } from "#components/Failure";
+import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -85,10 +85,6 @@ const AdministratorForm = Form.make("AdministratorForm", {
   input: AdministratorByLink,
   command: Examine,
   args: (input) => input,
-  blames: (failure, whole) => {
-    const { path, set, value } = Form.at(Form.at(whole, "administrator"), "password");
-    return value !== null && isRefusal(failure, "password_short", "password_leaked") ? { path, set, value } : null;
-  },
 });
 
 const CompanyForm = Form.about(

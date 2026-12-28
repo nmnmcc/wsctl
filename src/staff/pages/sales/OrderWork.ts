@@ -102,16 +102,19 @@ const VisitorMenu = More.make("VisitorMenu", BlockInput, {
   }),
 });
 
+/** An order of which something is told, maybe once another one is open. */
+const Told = Schema.Struct({ id: OrderId, number: Schema.String });
+
 const Message = UiSchema.TaggedEnum({
   Accepted: {},
   Began: { form: OrderForm },
   Turned: { to: Schema.Literals(["next", "previous"]) },
-  Done: { id: OrderId, number: Schema.String, ...Ending.fields },
-  Failed: { failure: Failure },
+  Done: { of: Told, ...Ending.fields },
+  Failed: { of: Told, failure: Failure },
   /** A form that leaves the order where it is. */
   Finished: {},
   TookBack: {},
-  Reopened: { id: OrderId },
+  Reopened: { of: Told },
 });
 
 const { Order: address, Orders: list } = Router.navigable(StaffRoute);
@@ -145,10 +148,10 @@ export const OrderWork = Html.component({
     ),
   }),
   model: Schema.Struct({
-    /** Whether it is being accepted, which happens once however often somebody presses. */
-    isUnderway: Schema.Boolean,
+    /** Those that are being accepted, which happens once however often somebody presses. */
+    underway: Schema.Array(OrderId),
     /** What can be taken back. */
-    last: Schema.NullOr(OrderId),
+    last: Schema.NullOr(Told),
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
@@ -172,7 +175,7 @@ export const OrderWork = Html.component({
   },
 })
   .make({
-    init: () => ({ isUnderway: false, last: null }),
+    init: () => ({ underway: [], last: null }),
     update: ($, message) => {
       const { model } = $;
       const { form: shown, id, queue } = $.props;
@@ -196,51 +199,59 @@ export const OrderWork = Html.component({
       };
 
       const accept = () => {
-        if (!isWaiting || model.isUnderway) return model;
-        const { number } = order;
+        if (!isWaiting || Array.contains(model.underway, order.id)) return model;
+        const of = Struct.pick(order, ["id", "number"]);
         const begins = Array.some(waitingIn(order), ({ waitsFor }) => waitsFor === "acceptance");
-        return $.set({ ...model, isUnderway: true }).run(
+        return $.set({ ...model, underway: [...model.underway, order.id] }).run(
           AcceptOrder.make({ params: { id: order.id }, payload: { services: [], domains: [] } }).pipe(
             Command.match({
-              onSuccess: () => Message.Done({ id: order.id, number, deed: "accepted", isUndoable: !begins }),
-              onFailure: (failure) => Message.Failed({ failure }),
+              onSuccess: () => Message.Done({ of, deed: "accepted", isUndoable: !begins }),
+              onFailure: (failure) => Message.Failed({ of, failure }),
             }),
           ),
         );
       };
 
+      const without = (done: OrderId) => Array.filter(model.underway, (each) => each !== done);
+
       return Message.match(message, {
         Accepted: () => accept(),
         Began: ({ form }) => (isWaiting ? $.run(put(form)) : model),
         Turned: ({ to }) => (queue === null || queue[to] === null ? model : $.run(goTo(queue[to]))),
-        Done: ({ deed, id: done, isUndoable, number }) => {
-          const said = own.told[deed](number);
-          const next = $.set({ isUnderway: false, last: isUndoable ? done : null }).send(
+        Done: ({ deed, isUndoable, of }) => {
+          const said = own.told[deed](of.number);
+          const next = $.set({ underway: without(of.id), last: isUndoable ? of : null }).send(
             ToastProvider,
             isUndoable ? undoable(words, toast, said) : told(said),
           );
           // Whoever has gone on meanwhile stays where they are.
-          return done !== id || shown === undefined ? next : next.run(put());
+          return of.id !== id || shown === undefined ? next : next.run(put());
         },
-        Failed: ({ failure }) =>
-          $.set({ ...model, isUnderway: false }).send(ToastProvider, told(explain(failure, words))),
+        Failed: ({ failure, of }) => {
+          const why = explain(failure, words);
+          return $.set({ ...model, underway: without(of.id) }).send(
+            ToastProvider,
+            // Beside another order it would read as if it were about that one.
+            told(of.id === id ? why : words.messages.common.about(own.title(of.number), why)),
+          );
+        },
         Finished: () => $.run(put()),
         TookBack: () => {
           const { last } = model;
           return last === null
             ? model
             : $.set({ ...model, last: null }).run(
-                ReopenOrder.make(about({ id: last })).pipe(
+                ReopenOrder.make(about(last)).pipe(
                   Command.match({
-                    onSuccess: () => Message.Reopened({ id: last }),
-                    onFailure: (failure) => Message.Failed({ failure }),
+                    onSuccess: () => Message.Reopened({ of: last }),
+                    onFailure: (failure) => Message.Failed({ of: last, failure }),
                   }),
                 ),
               );
         },
-        Reopened: ({ id: again }) => {
+        Reopened: ({ of }) => {
           const next = $.set(model).send(ToastProvider, told(words.messages.common.undone));
-          return queue === null ? next : next.run(goTo(again));
+          return queue === null ? next : next.run(goTo(of.id));
         },
       });
     },
@@ -415,6 +426,7 @@ export const OrderWork = Html.component({
         return (
           Array.isReadonlyArrayNonEmpty(ids) &&
           RetrySomeButton(h, {
+            key: id,
             props: { subject: { ids }, label: common.retry, look: status === "pending" ? "side" : "main" },
           })
         );
@@ -445,11 +457,11 @@ export const OrderWork = Html.component({
           slots: {
             form: isOffered
               ? OrderForms(h, {
-                  key: form,
+                  key: `${order.id} ${form}`,
                   props: { order, form, back: at() },
                   onEmit: {
                     Ended: ({ deed, isUndoable }) =>
-                      Message.Done({ id: order.id, number: order.number, deed, isUndoable }),
+                      Message.Done({ of: Struct.pick(order, ["id", "number"]), deed, isUndoable }),
                     Finished: () => Message.Finished(),
                   },
                 })

@@ -1,5 +1,5 @@
 /** The domain extensions on sale: what staff see and change of them. */
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -76,10 +76,17 @@ export const putFees = Effect.fn("Extensions.putFees")(function* (given: Readonl
   yield* Effect.forEach(Array.chunksOf(rows, atOnce), (some) => writer.insert(tldFees).values(some), { discard: true });
 });
 
+/** Whether an extension has a price for a domain that somebody gets with it, in whichever currency and for whomever. */
+export const isPriced = sql<boolean>`exists (
+  select from ${tldPrices} where ${tldPrices.tld} = ${tlds.tld}
+    and num_nonnulls(${tldPrices.register}, ${tldPrices.transfer}) > 0
+)`;
+
+/** How many extensions the store sells. One without a price can be had by nobody. */
+export const countSold = Database.use(({ read }) => read.$count(tlds, and(eq(tlds.isOnSale, true), isPriced)));
+
 /** Whether the store sells domains at all. */
-export const areSold = Database.use(({ read }) =>
-  Effect.map(read.$count(tlds, eq(tlds.isOnSale, true)), (extensions) => extensions > 0),
-);
+export const areSold = Effect.map(countSold, (extensions) => extensions > 0);
 
 /** An extension with everything that staff edit of it. */
 export const view = Effect.fn("Extensions.view")(function* (extension: Extension) {

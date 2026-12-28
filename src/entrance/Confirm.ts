@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Button } from "#components/Button";
 import { Confirmer } from "#components/Confirming";
 import { Dialog } from "#components/Dialog";
-import { Failure, isRefusal } from "#components/Failure";
+import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { AskAgain } from "#components/Leave";
@@ -19,7 +19,6 @@ import { failed, idle, Outcome, pending, Submission } from "#components/Submissi
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { ConfirmationAnswer } from "#domain/Credentials";
-import { passwordPolicy } from "#domain/Errors";
 import { PasskeyRequest } from "#domain/Passkeys";
 import { Password, RecoveryCode, TotpCode } from "#domain/Password";
 
@@ -66,24 +65,18 @@ const PasswordForm = Form.about("ConfirmingPassword", Realm, {
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
-  blames: (failure, whole) =>
-    isRefusal(failure, "password_wrong") || (failure._tag === "TooMany" && failure.policy === passwordPolicy)
-      ? Form.at(whole, "password")
-      : null,
 });
 const AuthenticatorForm = Form.about("ConfirmingCode", Realm, {
   input: Schema.Struct({ code: TotpCode }),
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
-  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
 });
 const RecoveryForm = Form.about("ConfirmingRecovery", Realm, {
   input: Schema.Struct({ code: RecoveryCode }),
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
-  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
 });
 
 const Question = ConfirmationAnswer;

@@ -768,8 +768,6 @@ export const setup: StaffTexts["setup"] = {
   currencies: {
     add: "新增貨幣",
     currency: "貨幣",
-    code: "代碼",
-    codeHint: "三個字母，例如 TWD",
     decimals: "小數位數",
     decimalsHint: "使用後無法變更",
     rate: "匯率",

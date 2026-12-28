@@ -10,6 +10,7 @@ import {
   ForwardsInput,
   hindering,
   outlineOf,
+  revisionsOf,
   useOf,
   ZoneInput,
   ZoneRecord,
@@ -57,6 +58,25 @@ describe("A change of records", () => {
     assert.deepStrictEqual(changed([old, other], change), [other, next]);
     const more = { removed: [other], added: [] };
     assert.sameDeepMembers([...before(changed([other, next], more), [more, change])], [old, other]);
+  });
+
+  it("is told record by record: what stays, what has the place of another, what goes, and what is new", () => {
+    const mail = record({ _tag: "MX", host: "@", ttl: 3600, target: "mail.example.org", priority: 10 });
+    assert.deepStrictEqual(revisionsOf([old, other, mail], [other, next, null]), [
+      { was: old, at: 1 },
+      { was: other, at: 0 },
+      { was: mail, at: null },
+      { was: null, at: 2 },
+    ]);
+    // Two of a kind and name: the one that stays is not taken for the other.
+    assert.deepStrictEqual(revisionsOf([old, next], [next]), [
+      { was: old, at: null },
+      { was: next, at: 0 },
+    ]);
+    assert.deepStrictEqual(revisionsOf([], [old, old]), [
+      { was: null, at: 0 },
+      { was: null, at: 1 },
+    ]);
   });
 
   it("says in short what it does, once for each name", () => {

@@ -325,9 +325,14 @@ export const billing: StaffTexts["billing"] = {
     sendAgain: "Erneut senden",
     sent: "Gesendet",
     accept: "Stellvertretend annehmen",
-    acceptConsequence: (amount: string) => `Rechnung über ${amount}, heute fällig`,
-    acceptInTwo: (now: string, rest: string, day: string) =>
-      `Rechnungen über ${now}, heute fällig, und ${rest}, fällig am ${day}`,
+    dueInvoice: (day: string) => `Rechnung, fällig am ${day}`,
+    told: {
+      title: "Annahme",
+      way: "Angenommen",
+      ways: { phone: "Telefonisch", email: "Per E-Mail", paper: "Auf Papier", in_person: "Persönlich" },
+      name: "Angenommen von",
+      on: "Angenommen am",
+    },
     giveUp: "Als verloren markieren",
     putOnHold: "Zurückstellen",
     withdraw: "Zurückziehen",

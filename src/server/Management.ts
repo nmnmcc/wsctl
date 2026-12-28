@@ -49,7 +49,7 @@ import * as ForwardConsents from "./ForwardConsents.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import { NameServers } from "./modules/NameServers.ts";
-import { inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+import { inPart, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
@@ -145,15 +145,15 @@ export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>
     record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
   });
 
-const placedOrNone = (contact: Registrant | null) =>
-  contact === null ? Effect.succeed(null) : verifyRegistrant(contact);
+const placedOrNone = (part: keyof ContactsInput, contact: Registrant | null) =>
+  contact === null ? Effect.succeed(null) : verifyRegistrant(contact).pipe(inPart(part));
 
 const placed = ({ admin, billing, registrant, tech }: ContactsInput) =>
   Effect.all({
-    registrant: verifyRegistrant(registrant),
-    admin: placedOrNone(admin),
-    tech: placedOrNone(tech),
-    billing: placedOrNone(billing),
+    registrant: verifyRegistrant(registrant).pipe(inPart("registrant")),
+    admin: placedOrNone("admin", admin),
+    tech: placedOrNone("tech", tech),
+    billing: placedOrNone("billing", billing),
   });
 
 export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {

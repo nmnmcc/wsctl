@@ -112,7 +112,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       const problems = listenTo(page);
       const main = page.locator("main");
       const front = page.getByRole("dialog");
-      yield* asked(() => page.goto(at("/admin/settings/withdrawal"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/withdrawal"), { waitUntil: "networkidle" }));
       yield* settled(page);
       const days = main.getByLabel("Withdrawal period in days");
       yield* asked(() => days.first().waitFor());

@@ -4,14 +4,13 @@ import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
-import { Failure, isRefusal } from "#components/Failure";
+import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { SignIn, SignInAnswer } from "#domain/Credentials";
-import { passwordPolicy } from "#domain/Errors";
 import { Email } from "#domain/Text";
 
 import { EnterPassword, SendCode } from "./Begun.ts";
@@ -23,10 +22,6 @@ const PasswordForm = Form.about("PasswordForm", Realm, {
   command: EnterPassword,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
-  blames: (failure, whole) =>
-    isRefusal(failure, "credentials_wrong") || (failure._tag === "TooMany" && failure.policy === passwordPolicy)
-      ? Form.at(whole, "password")
-      : null,
 });
 
 const Message = UiSchema.TaggedEnum({

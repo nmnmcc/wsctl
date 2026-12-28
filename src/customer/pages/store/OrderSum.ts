@@ -1,12 +1,12 @@
 /** What an order comes to: its lines, what is due for them, and what is paid again and again after that. */
-import { Array, Option, pipe } from "effect";
+import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
+import { Renewals } from "#components/Renewals";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import * as Cycle from "#domain/Cycle";
 import { type CartQuote, dueOf } from "#domain/Store";
 import type { CountryCode } from "#domain/Text";
 
@@ -29,53 +29,6 @@ export const taxName = (
   // The name of one that nobody pays says why.
   const tax = rate === 0 ? name : texts.tax(name, words.format.rate(rate));
   return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, taxedIn);
-};
-
-/** How often something is paid, such as "Monthly". Domains can be had for more years than anything else. */
-const everyText = ({ format, messages }: Wording, { bill }: StoreTexts, months: number): string =>
-  pipe(
-    Array.findFirst(Cycle.Recurring.literals, (cycle) => Cycle.monthsOf(cycle) === months),
-    Option.match({
-      onNone: () => bill.years(format.count(months / 12)),
-      onSome: (cycle) => messages.vocabulary.cycle[cycle],
-    }),
-  );
-
-const laterText = (words: Wording, texts: StoreTexts, { from, months, until }: CartQuote["later"][number]): string => {
-  const every = everyText(words, texts, months);
-  if (from === null) return texts.bill.onceExpired(every);
-  return until === null
-    ? texts.bill.from(every, words.format.day(from))
-    : texts.bill.during(every, words.format.span({ from, until }));
-};
-
-/** What is paid again and again, and what all of the first year comes to, where a page tells more about that. */
-export const Later = <M>(
-  h: Html.H<M>,
-  words: Wording,
-  texts: StoreTexts,
-  { currency, later, year }: CartQuote,
-  toYear: string | null = null,
-) => {
-  const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
-  return (
-    Array.isReadonlyArrayNonEmpty(later) &&
-    h.div.children(
-      h.p.class("faint small").children(texts.bill.renewals),
-      h.ul
-        .class("brief")
-        .children(
-          ...Array.map(later, (each, index) => Entry(h, `${index}`, laterText(words, texts, each), money(each.amount))),
-          toYear !== null &&
-            h.li
-              .key("year")
-              .children(
-                h.a.attr("href", toYear).children(texts.bill.year),
-                h.span.class("number").children(money(year.total)),
-              ),
-        ),
-    )
-  );
 };
 
 /** What a promotion takes off, if it counts, what the taxes are, and what the credit of the account pays. */
@@ -190,7 +143,21 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
             ...(quote === null ? [] : Changes(h, words, texts, quote)),
           ),
       Due(h, words, texts, quote, isWaiting),
-      quote !== null && Later(h, words, texts, quote, toYear),
+      quote !== null &&
+        Renewals(
+          h,
+          words,
+          quote,
+          toYear !== null &&
+            h.li
+              .key("year")
+              .children(
+                h.a.attr("href", toYear).children(bill.year),
+                h.span
+                  .class("number")
+                  .children(words.format.money({ amount: quote.year.total, currency: quote.currency })),
+              ),
+        ),
       ...ways,
     );
 };

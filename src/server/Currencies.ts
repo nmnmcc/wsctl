@@ -25,6 +25,7 @@ import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
 import { asked, audit, first, inquiry, KeptSettings, known, Office, office, operation } from "./Operation.ts";
 import * as OwnAmounts from "./OwnAmounts.ts";
+import { everyCurrency, expectCurrency } from "./Places.ts";
 import * as Settings from "./Settings.ts";
 
 const { currencies, prices, tldFees, tldPrices, usagePrices } = tables;
@@ -85,6 +86,7 @@ export const exchange =
 
 export const add = Effect.fn("Currencies.add")(function* (input: CurrencyInput) {
   const writer = yield* Writer;
+  yield* expectCurrency(input.code);
   yield* writer.insert(currencies).values(input);
   yield* audit({ _tag: "RecordSaved", record: "currency", name: input.code });
 });
@@ -388,6 +390,7 @@ export const exchangeView = Effect.gen(function* () {
       ),
       published: isDefault ? null : rateOf(currency),
     })),
+    others: Array.difference(everyCurrency, Array.map(all, Struct.get("code"))),
     publishedOn: own.publishedOn,
     prices: Array.take(changing, mostRepriced),
     repriced: changing.length,

@@ -4,19 +4,28 @@ import { Array, DateTime, Duration, Option, Order, Predicate } from "effect";
 import type { CountryCode } from "#domain/Text";
 
 import type { Format } from "./Format.ts";
+import { kept } from "./Kept.ts";
 
 export interface Named<A> {
   readonly value: A;
   readonly label: string;
 }
 
+/** Of each list there are so many at most, for readers in as many places. */
+const most = 200;
+
 const once = <A>(make: (format: Format, list: ReadonlyArray<A>) => ReadonlyArray<Named<A>>) => {
-  const made = new WeakMap<ReadonlyArray<A>, Map<string, ReadonlyArray<Named<A>>>>();
+  const made = new WeakMap<ReadonlyArray<A>, (format: Format) => ReadonlyArray<Named<A>>>();
   return (format: Format, list: ReadonlyArray<A>): ReadonlyArray<Named<A>> => {
-    const byLocale = made.get(list) ?? new Map<string, ReadonlyArray<Named<A>>>();
-    const names = byLocale.get(format.locale) ?? make(format, list);
-    made.set(list, byLocale.set(format.locale, names));
-    return names;
+    const named =
+      made.get(list) ??
+      kept(
+        most,
+        ({ locale }: Format) => locale,
+        (one) => make(one, list),
+      );
+    made.set(list, named);
+    return named(format);
   };
 };
 
@@ -46,35 +55,38 @@ const told = (
     { onNone: () => null, onSome: ({ value }) => value },
   );
 
-/** Those of the last day on which somebody has asked, by the locale. Clocks change on some days of the year. */
-const zonesOf = new Map<string, { readonly day: number; readonly names: ReadonlyArray<Named<string>> }>();
+interface Clocks {
+  readonly locale: string;
+  readonly zones: ReadonlyArray<string>;
+  readonly at: number;
+}
+
+const zoneNames = kept(
+  most,
+  // Clocks change on some days of the year.
+  ({ at, locale, zones }: Clocks) =>
+    Array.join([locale, `${Math.floor(at / Duration.toMillis("1 day"))}`, `${zones.length}`, zones[0] ?? ""], " "),
+  ({ at, locale, zones }) =>
+    Array.map(zones, (value): Named<string> => {
+      // Some have no name of their own, but are called by how far they are from Greenwich. Of one that is newer than the
+      // browser, nothing is known but its technical name.
+      const said = Option.match(DateTime.zoneMakeNamed(value), {
+        onNone: () => [],
+        onSome: () =>
+          Array.dedupe(
+            Array.filter(
+              [told(locale, value, "longGeneric", at), told(locale, value, "longOffset", at)],
+              Predicate.isNotNull,
+            ),
+          ),
+      });
+      return { value, label: Array.isReadonlyArrayEmpty(said) ? value : `${value} (${Array.join(said, ", ")})` };
+    }),
+);
 
 /** Time zones by their technical names, with what people call the time there now, and how far it is from that of Greenwich. */
 export const timeZones = (
   { locale }: Format,
   zones: ReadonlyArray<string>,
   now: DateTime.Utc,
-): ReadonlyArray<Named<string>> => {
-  const at = DateTime.toEpochMillis(now);
-  const day = Math.floor(at / Duration.toMillis(Duration.days(1)));
-  const key = Array.join([locale, `${zones.length}`, zones[0] ?? ""], " ");
-  const kept = zonesOf.get(key);
-  if (kept?.day === day) return kept.names;
-  const names = Array.map(zones, (value) => {
-    // Some have no name of their own, but are called by how far they are from Greenwich. Of one that is newer than the
-    // browser, nothing is known but its technical name.
-    const said = Option.match(DateTime.zoneMakeNamed(value), {
-      onNone: () => [],
-      onSome: () =>
-        Array.dedupe(
-          Array.filter(
-            [told(locale, value, "longGeneric", at), told(locale, value, "longOffset", at)],
-            Predicate.isNotNull,
-          ),
-        ),
-    });
-    return { value, label: Array.isReadonlyArrayEmpty(said) ? value : `${value} (${Array.join(said, ", ")})` };
-  });
-  zonesOf.set(key, { day, names });
-  return names;
-};
+): ReadonlyArray<Named<string>> => zoneNames({ locale, zones, at: DateTime.toEpochMillis(now) });

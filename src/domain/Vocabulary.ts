@@ -415,6 +415,10 @@ export type AfterAnswer = typeof AfterAnswer.Type;
 export const QueueLook = Schema.Literals(["list", "beside"]);
 export type QueueLook = typeof QueueLook.Type;
 
+/** How a customer has told staff that they accept a quote. */
+export const AcceptanceWay = Schema.Literals(["phone", "email", "paper", "in_person"]);
+export type AcceptanceWay = typeof AcceptanceWay.Type;
+
 /** How a ticket came: from the pages, by mail, on the telephone, from staff, or from wsctl for something to do by hand. */
 export const TicketSource = Schema.Literals(["web", "mail", "phone", "staff", "system"]);
 export type TicketSource = typeof TicketSource.Type;

@@ -820,8 +820,6 @@ export const setup = {
   currencies: {
     add: "New currency",
     currency: "Currency",
-    code: "Code",
-    codeHint: "Three letters, such as EUR",
     decimals: "Decimals",
     decimalsHint: "Cannot be changed once used",
     rate: "Exchange rate",

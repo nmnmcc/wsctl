@@ -46,6 +46,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { first, inquiry, known, Office, operation, settingsKey } from "./Operation.ts";
+import { expectCurrency } from "./Places.ts";
 import { verifyPlace } from "./Places.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { Vault } from "./security/Vault.ts";
@@ -76,6 +77,7 @@ const furnish = Effect.fn("Installations.furnish")(function* <A, E, R>(
   next: (person: Extract<Person, { readonly _tag: "Admin" }>) => Effect.Effect<A, E, R>,
 ) {
   const { full, support } = catalogs[rules.language].installation;
+  yield* expectCurrency(currency);
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
