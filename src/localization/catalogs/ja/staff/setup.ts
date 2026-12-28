@@ -223,6 +223,7 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "税に関する設定",
     letterhead: "請求書のプレビュー",
+    neededFor: (format: string): string => `${format} に必要`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中 ${some} 人が設定済み`,
     /** How much the optional features are used. */
@@ -1110,6 +1111,9 @@ export const setup: StaffTexts["setup"] = {
     addValue: "項目を追加",
     textAbove: "先頭のテキスト",
     valueName: "名前",
+    ownButton: "別のページへのボタン",
+    buttonText: "ラベル",
+    address: "アドレス",
     value: "値",
     shown: "表示",
     always: "常に表示",
@@ -1147,6 +1151,7 @@ export const setup: StaffTexts["setup"] = {
       dueBy: "回答期限",
       dueOn: "期限",
       earned: "発生した報酬",
+      earlier: "以前のメッセージ",
       email: "ログイン用アドレス",
       end: "終了日",
       ending: "口座番号の末尾",
@@ -1407,6 +1412,7 @@ export const setup: StaffTexts["setup"] = {
     made: "このバージョンの変更",
     restore: (count: Count): string => `${count.text} 件を復元`,
     restored: (number: string): string => `バージョン ${number} から`,
+    tellCustomers: "別の停止予定日を案内済みの顧客にメールで知らせる",
   },
   roles: {
     add: "役割の追加",

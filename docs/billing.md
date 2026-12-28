@@ -341,7 +341,8 @@ There are two ways to plan one:
   service becomes as much dearer or cheaper as its product, once for each of its quantity, so that it still pays for its options.
 - **New price change** on the page **Products → Price changes** is about what customers have, and leaves the store as it is. You choose
   services or domains by product or extension, billing cycle or years, status, currency and present price, and raise or lower their
-  prices by a percentage or an amount, or set them to one.
+  prices by a percentage or an amount, set them to one, or have them pay what the store asks for the same **As in the store**. What
+  the store does not have any more keeps its price.
 
 Beside the form stands what it would do: how many prices of how many customers change, what that brings in more or less by
 the month, when the first and the last of them renew, and what keeps its price for which reason. If any of this has changed by the
@@ -1081,7 +1082,8 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 ### Payments that take some days
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
-the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
+the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
+Billing flow** says. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
@@ -1371,8 +1373,9 @@ registrar changes the cost.
 - Extensions that you have not sold come to the end of the store, and are registered at the registrar in whose list you
   chose them.
 - The prices of [customer groups](#customer-groups) stay as they are.
-- Domains that customers have keep the price that was agreed. To change that too, make a [price
-  change](#new-prices-for-what-runs).
+- Domains that customers have keep the price that was agreed, unless you tick **Existing domains too**. Then a [price
+  change](#new-prices-for-what-runs) for them is the next step, filled in so that they cost what the store asks from now on. There you
+  choose from which day, and what customers are told.
 
 ### Several extensions at once
 
@@ -1579,7 +1582,7 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 
 ## Statement of account
 
-A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
+A statement shows what a customer owed when a period began, every change in it with what it was for or how it was paid and what they owed after it, and what they
 owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by email** sends it to the customer with the PDF
 in their language.
@@ -2416,8 +2419,9 @@ keeps the rate that you entered.
 The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
 the late fee and the fixed commission. With **Adjust prices to the exchange rates** they set prices as well: whenever rates are taken, each price in
 another currency is calculated anew from the same price in your default currency, for products, add-ons, options,
-domains and their extras, those of customer groups included. A price that exists only in another currency stays as it
-is, and services and domains that were ordered cost what was agreed.
+domains and their extras, those of customer groups included. The prices of a product have a **Source** for each currency then: **Exchange
+rate** makes them as soon as you enter those in your default currency, and **Manual** leaves them as you write them, such as 9.99
+in another currency. A price that exists only in another currency stays as it is, and services and domains that were ordered cost what was agreed.
 
 **Make default** gives another currency the place of the default one. All amounts that were set in that are converted by the
 exchange rate, so that they are worth the same: fees, limits, commissions, the rates for work by the hour, what servers and

@@ -34,6 +34,7 @@ const forOperators: Partial<Record<TemplateName, ReadonlyArray<Variable>>> = {
 const optional = (name: TemplateName): ReadonlyArray<Variable> => {
   if (name === "StaffFailure") return ["subject"];
   if (name === "InvoiceOverdue") return ["suspendOn"];
+  if (name === "SuspensionMoved") return ["day"];
   if (name === "QuoteAccepted") return ["deposit", "rest", "restOn"];
   if (name === "StaffEvent") return ["details", "link"];
   if (name === "OrderConfirmation" || name === "QuoteDelivered" || kinds[name] === "support") return ["link"];

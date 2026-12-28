@@ -39,6 +39,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     InvoiceCreated: "Neue Rechnung",
     InvoiceReminder: "Zahlungserinnerung",
     InvoiceOverdue: "Rechnung überfällig",
+    SuspensionMoved: "Sperrdatum geändert",
     InvoicePaid: "Zahlung erhalten",
     PaymentPending: "Zahlung unterwegs",
     PaymentFailed: "Automatische Zahlung fehlgeschlagen",

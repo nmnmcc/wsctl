@@ -240,8 +240,9 @@ const safeguards = {
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: setting(Schema.Boolean, true),
 
-  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  /** After how many failed tries within so many minutes nobody signs in as staff from a network, and for how many minutes. */
   blockStaffAfter: setting(Schema.NullOr(counting("named", 1, 100)), 3),
+  blockStaffWithin: setting(counting("named", 1, 10_080), 15),
   blockStaffFor: setting(counting("named", 1, 10_080), 15),
   /** Where staff and their programs have to be to get in. If no network is named, they get in from anywhere. */
   staffNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
@@ -437,6 +438,8 @@ const usual = {
   cancelInvoicesAfter: setting(Schema.NullOr(Days), null),
   suspendAfter: setting(Schema.NullOr(Days), 3),
   unsuspendWhenPaid: setting(Schema.Boolean, true),
+  /** So long a payment is waited for that is under way. Bank debits take less. */
+  paymentWaitDays: setting(Days, 14),
   /** Nothing of a customer is suspended or ended as long as the last mail about an invoice did not reach them. */
   sparesUnreached: setting(Schema.Boolean, false),
   terminateAfter: setting(Schema.NullOr(Days), null),
@@ -808,6 +811,7 @@ export const sectionOf: Readonly<
   cancelInvoicesAfter: "flow",
   suspendAfter: "flow",
   unsuspendWhenPaid: "flow",
+  paymentWaitDays: "flow",
   sparesUnreached: "flow",
   terminateAfter: "flow",
   deletionNoticeBefore: "flow",
@@ -852,6 +856,7 @@ export const sectionOf: Readonly<
   phonePin: "security",
   staffReset: "security",
   blockStaffAfter: "security",
+  blockStaffWithin: "security",
   blockStaffFor: "security",
   staffNetworks: "security",
   staffIdleMinutes: "security",

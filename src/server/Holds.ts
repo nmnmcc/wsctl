@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { Context, Effect, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import { type Hold, type HoldInput, usualWait, waitsUntil } from "#domain/Hold";
+import { type Hold, type HoldInput, waitsUntil } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { FailureCause } from "#domain/Payments";
@@ -99,11 +99,12 @@ export interface Named {
  * place of one that the customer has only spoken of. Answers whether it is news.
  */
 export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway, reference }: Named) {
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isOver = invoice.status !== "unpaid" || (yield* Ledger.isKnown(gateway, reference));
   if (isOver || invoice.hold?._tag === "Payment" || invoice.hold?._tag === "Collections") return false;
-  yield* hold(invoice, { _tag: "Payment", gateway, reference, until: CalendarDate.addDays(today, usualWait) });
+  const until = CalendarDate.addDays(today, settings.paymentWaitDays);
+  yield* hold(invoice, { _tag: "Payment", gateway, reference, until });
   return true;
 });
 

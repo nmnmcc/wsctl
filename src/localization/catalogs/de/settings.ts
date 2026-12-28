@@ -136,6 +136,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Unbezahlte Dienste sperren" },
     unsuspendWhenPaid: { label: "Nach Zahlung entsperren" },
+    paymentWaitDays: { label: "Auf eine laufende Zahlung warten" },
     sparesUnreached: {
       label: "Kundenkonten ohne zugestellte Rechnungs-E-Mail überspringen",
       help: "Keine Sperrung oder Löschung, bis eine zugestellt ist",
@@ -222,6 +223,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "Telefon-PIN" },
     staffReset: { label: "Passwort des Teams per E-Mail zurücksetzen" },
     blockStaffAfter: { label: "Fehlversuche des Teams bis zu einer Pause" },
+    blockStaffWithin: { label: "Zeitraum, in dem Fehlversuche zählen (Minuten)" },
     blockStaffFor: { label: "Dauer der Pause (Minuten)" },
     staffNetworks: { label: "Netze, aus denen das Team Zugang hat", help: "Eines pro Zeile; leer für überall" },
     staffIdleMinutes: { label: "Abmeldung des Teams bei Untätigkeit (Minuten)" },

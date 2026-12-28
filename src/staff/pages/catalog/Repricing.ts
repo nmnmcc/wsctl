@@ -118,6 +118,7 @@ export const subjectOf = (
 /** What something costs now and then. Where many prices change, it is what becomes of each of them, such as "+10%". */
 export const pricesOf = (
   { format }: Wording,
+  { sales }: StaffTexts,
   { change, currency, price }: Pick<PriceChangeEntry, "change" | "currency" | "price">,
 ): { readonly now: string | null; readonly next: string } => {
   if (price !== null) return { now: format.money(price.now), next: format.money(price.next) };
@@ -132,6 +133,7 @@ export const pricesOf = (
           Lowered: ({ amount }) => format.moneyChange({ amount: Amount.subtract(Amount.zero, amount), currency }),
           RaisedByShare: ({ rate }) => format.shareChange(Rate.whole, Rate.whole + rate),
           LoweredByShare: ({ rate }) => format.shareChange(Rate.whole, Rate.whole - rate),
+          Listed: () => sales.priceChange.kinds.Listed,
         }),
     }),
   };
@@ -413,10 +415,8 @@ export const IntentFields = <M, Whole extends object>(
       label: own.day,
       hint: own.earliest(format.day(earliestOf({ today, days: noticeDays }, told))),
     }),
-    spares: [
-      fields.checkbox(sparesUnlisted, { label: own.sparesUnlisted }),
-      fields.checkbox(sparesPromoted, { label: own.sparesPromoted }),
-    ] as const,
+    sparesUnlisted: fields.checkbox(sparesUnlisted, { label: own.sparesUnlisted }),
+    sparesPromoted: fields.checkbox(sparesPromoted, { label: own.sparesPromoted }),
     notice: fields.switched(notice, { label: own.notice, start: { on: today, reason: {} } }, (given) =>
       h.div
         .class("stack")

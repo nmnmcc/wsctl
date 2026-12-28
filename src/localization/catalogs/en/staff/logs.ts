@@ -119,6 +119,8 @@ export const logs = {
     retryAll: "Try all again",
     retried: "Job started again",
     retriedAll: "All jobs started again",
+    /** What did not work yet and is tried again by itself. */
+    goingOn: "Failed so far, being retried",
     number: "No.",
     parameters: "Parameters",
     system: "System",

@@ -136,6 +136,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "暂停未付费的服务" },
     unsuspendWhenPaid: { label: "付款后恢复服务" },
+    paymentWaitDays: { label: "付款处理中的最长等待时间" },
     sparesUnreached: { label: "跳过未收到最近一封账单邮件的客户", help: "送达前不暂停也不删除" },
     terminateAfter: { label: "删除未付费的服务", help: "连同全部数据" },
     deletionNoticeBefore: { label: "预告未付费服务的删除", help: "删除前的天数" },
@@ -219,6 +220,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "电话 PIN 码" },
     staffReset: { label: "员工通过邮件重设密码" },
     blockStaffAfter: { label: "员工登录失败次数上限" },
+    blockStaffWithin: { label: "失败次数的计算时段（分钟）" },
     blockStaffFor: { label: "暂停时长（分钟）" },
     staffNetworks: { label: "员工可访问的网络", help: "每行一个；留空则不限" },
     staffIdleMinutes: { label: "员工无操作后退出登录（分钟）" },

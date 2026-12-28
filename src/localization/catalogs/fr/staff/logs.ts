@@ -124,6 +124,7 @@ export const logs: StaffTexts["logs"] = {
     retryAll: "Tout réessayer",
     retried: "Tâche relancée",
     retriedAll: "Toutes les tâches relancées",
+    goingOn: "En échec, nouvel essai prévu",
     number: "N°",
     parameters: "Paramètres",
     system: "Système",

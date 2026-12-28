@@ -53,6 +53,9 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "初期費用",
     factor: "倍率",
     fill: "未入力の料金を為替レートで補完",
+    source: "決め方",
+    byHand: "手動",
+    byRate: "為替レート",
   },
   groups: {
     add: "商品グループの登録",
@@ -524,6 +527,8 @@ export const catalog: StaffTexts["catalog"] = {
       save: "料金を保存",
       saved: "料金を保存しました",
       held: "既存のドメインの料金は変わりません",
+      heldToo: "既存のドメインにも適用",
+      heldNext: "次の手順で適用日と顧客へのお知らせを設定",
       others: (extension: string) => `他の通貨（${extension}）`,
     },
     category: {

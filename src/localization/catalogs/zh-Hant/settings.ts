@@ -133,6 +133,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "暫停未付款的服務" },
     unsuspendWhenPaid: { label: "付款後恢復服務" },
+    paymentWaitDays: { label: "付款處理中的最長等待時間" },
     sparesUnreached: { label: "略過未收到最近一封帳單郵件的客戶", help: "送達前不暫停也不刪除" },
     terminateAfter: { label: "刪除未付款的服務", help: "連同全部資料" },
     deletionNoticeBefore: { label: "預告未付款服務的刪除", help: "刪除前的天數" },
@@ -216,6 +217,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "電話 PIN 碼" },
     staffReset: { label: "員工透過郵件重設密碼" },
     blockStaffAfter: { label: "員工登入失敗次數上限" },
+    blockStaffWithin: { label: "失敗次數的計算時段（分鐘）" },
     blockStaffFor: { label: "暫停時長（分鐘）" },
     staffNetworks: { label: "員工可存取的網路", help: "每行一個；留空則不限" },
     staffIdleMinutes: { label: "員工無操作後登出（分鐘）" },

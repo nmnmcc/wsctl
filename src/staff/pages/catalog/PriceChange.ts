@@ -81,7 +81,7 @@ export const PriceChange = Html.component({
             ? StaffRoute.ProductPrice.href({ params: { id: change.change.productId }, search: former })
             : StaffRoute.NewPriceChange.href({ search: former });
         const isOfDomains = change.change._tag === "Held" && change.change.of._tag === "Domains";
-        const { next, now } = pricesOf(words, change);
+        const { next, now } = pricesOf(words, texts, change);
         /** Nothing comes any more of what was withdrawn. */
         const isOff = state === "withdrawn";
         const isAhead = state === "planned" || state === "running";

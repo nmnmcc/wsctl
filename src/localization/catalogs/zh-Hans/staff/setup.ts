@@ -223,6 +223,7 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "更多税务设置",
     letterhead: "账单预览",
+    neededFor: (format: string): string => `${format} 必填`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已设置`,
     /** How much the optional features are used. */
@@ -1110,6 +1111,9 @@ export const setup: StaffTexts["setup"] = {
     addValue: "添加行",
     textAbove: "开头文本",
     valueName: "名称",
+    ownButton: "指向其他页面的按钮",
+    buttonText: "文字",
+    address: "地址",
     value: "值",
     shown: "显示",
     always: "始终",
@@ -1147,6 +1151,7 @@ export const setup: StaffTexts["setup"] = {
       dueBy: "答复截止",
       dueOn: "期限",
       earned: "获得的佣金",
+      earlier: "之前的消息",
       email: "登录邮箱",
       end: "终止时间",
       ending: "账号末几位",
@@ -1406,6 +1411,7 @@ export const setup: StaffTexts["setup"] = {
     made: "本版更改",
     restore: (count: Count): string => `恢复 ${count.text} 处`,
     restored: (number: string): string => `来自版本 ${number}`,
+    tellCustomers: "通过邮件通知已获知原暂停日期的客户",
   },
   roles: {
     add: "新建角色",

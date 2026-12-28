@@ -130,6 +130,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspend unpaid services" },
     unsuspendWhenPaid: { label: "Resume after payment" },
+    paymentWaitDays: { label: "Wait for a payment under way" },
     sparesUnreached: {
       label: "Skip customers who did not get the last invoice email",
       help: "No suspension or termination until one is delivered",
@@ -201,6 +202,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "Phone PIN" },
     staffReset: { label: "Password reset by email for staff" },
     blockStaffAfter: { label: "Failed staff sign-ins before a block" },
+    blockStaffWithin: { label: "Period in which failed attempts count (minutes)" },
     blockStaffFor: { label: "Duration of the block (minutes)" },
     staffNetworks: { label: "Networks from which staff can sign in", help: "One per line; empty for anywhere" },
     staffIdleMinutes: { label: "Staff signed out after inactivity (minutes)" },

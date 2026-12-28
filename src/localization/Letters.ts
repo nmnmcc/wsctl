@@ -35,6 +35,7 @@ const others = {
   key: "description",
   keptUntil: "until",
   lastUsed: "at",
+  formerDay: "day",
   forwarded: "mailbox",
   linkUntil: "validUntil",
   lockedUntil: "until",
@@ -280,6 +281,8 @@ const cost: Part = (words) => lines("{{items}}", lineOf("total", words));
 
 /** What a person wrote, below their name. */
 const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}}, {{at}}{{/at}}\n{{message}}`);
+/** What was written before that, the latest first. */
+const earlier = plain("{{#earlier}}\n{{actor}}, {{at}}\n{{message}}\n\n{{/earlier}}");
 const by = (who: "actor" | "customer"): Part => plain(`{{${who}}}\n{{message}}`);
 
 /** With what a mail program gets to a mailbox. The two lines are the same everywhere, as no server has others. */
@@ -333,6 +336,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
+  SuspensionMoved: [rows("balance", "dueOn", maybe("holdings"), maybe("formerDay"), "suspendOn"), transfer, link],
   InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [
@@ -416,7 +420,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ],
   DomainEnded: [rows("domain", "expiresOn"), say("domain_ended")],
   TicketOpened: [rows("subject"), link],
-  TicketReplied: [saidBy("actor"), link],
+  TicketReplied: [saidBy("actor"), link, earlier],
   TicketLink: [rows("subject", "validUntil"), say("former_links"), link],
   TicketFee: [rows("work", "atMost", "validUntil"), link],
   TicketClosed: [rows("subject", maybe("opinion")), say("reopen"), link],

@@ -19,6 +19,7 @@ import * as Outgoing from "../Outgoing.ts";
 import * as OwnAmounts from "../OwnAmounts.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Publishing from "../Publishing.ts";
 import * as Retention from "../Retention.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sequences from "../Sequences.ts";
@@ -47,8 +48,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     saveSiteClosing: ({ payload }) => operation(SiteClosings.save(payload)),
     openSite: () => operation(SiteClosings.end()),
     einvoiceFormats: () => inquiry(EinvoiceFormats.list),
-    saveSettings: ({ payload }) => operation(Settings.save(payload)),
-    saveSafeguards: ({ payload }) => operation(Settings.save(payload)),
+    saveSettings: ({ payload }) => operation(Publishing.publish(payload)),
+    saveSafeguards: ({ payload }) => operation(Publishing.publish(payload)),
+    foreseePublication: ({ payload }) => inquiry(Publishing.foresee(payload)),
     settingsDraft: () => inquiry(Settings.drafted),
     draftSettings: ({ payload }) => operation(Settings.draft(payload)),
     draftSafeguards: ({ payload }) => operation(Settings.draft(payload)),

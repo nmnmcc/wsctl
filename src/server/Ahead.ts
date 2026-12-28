@@ -529,7 +529,9 @@ export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
   return Array.flatMap(
     plan(invoice, isCharged(invoice, inUse, today), settings, today),
     ({ on, step }): ReadonlyArray<Pursuit> =>
-      step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
+      step !== "invoice" && step !== "reminder" && step !== "notice" && step !== "deletion_notice" && on > today
+        ? [{ step, on }]
+        : [],
   );
 });
 

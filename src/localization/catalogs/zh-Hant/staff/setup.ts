@@ -223,6 +223,7 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "更多稅務設定",
     letterhead: "帳單預覽",
+    neededFor: (format: string): string => `${format} 必填`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已設定`,
     /** How much the optional features are used. */
@@ -1110,6 +1111,9 @@ export const setup: StaffTexts["setup"] = {
     addValue: "新增列",
     textAbove: "開頭文字",
     valueName: "名稱",
+    ownButton: "指向其他頁面的按鈕",
+    buttonText: "文字",
+    address: "地址",
     value: "值",
     shown: "顯示",
     always: "一律顯示",
@@ -1147,6 +1151,7 @@ export const setup: StaffTexts["setup"] = {
       dueBy: "答覆截止",
       dueOn: "期限",
       earned: "獲得的佣金",
+      earlier: "先前的訊息",
       email: "登入信箱",
       end: "終止時間",
       ending: "帳號末幾位",
@@ -1406,6 +1411,7 @@ export const setup: StaffTexts["setup"] = {
     made: "本版變更",
     restore: (count: Count): string => `還原 ${count.text} 處`,
     restored: (number: string): string => `來自版本 ${number}`,
+    tellCustomers: "透過郵件通知已獲知原暫停日期的客戶",
   },
   roles: {
     add: "新增角色",

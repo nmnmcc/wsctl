@@ -39,6 +39,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     InvoiceCreated: "新帳單",
     InvoiceReminder: "付款提醒",
     InvoiceOverdue: "帳單逾期通知",
+    SuspensionMoved: "暫停日期變更",
     InvoicePaid: "已收到付款",
     PaymentPending: "付款處理中",
     PaymentFailed: "自動扣款失敗",

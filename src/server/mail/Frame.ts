@@ -132,7 +132,14 @@ export const codeOf = (code: string, { light, radius }: Look): string =>
   `<p class="box" style="${apart}; padding: 20px; background: ${light.field}; border-radius: ${radius}px; ` +
   `font-size: 32px; line-height: 40px; font-weight: bold; user-select: all">${lines(code)}</p>`;
 
-/** What a person has written, which is HTML, below who it was. */
+/** What was written earlier, which is HTML, below who it was. */
+export const earlierOf = (by: string, message: string): string =>
+  `<div style="${apart}">
+<p style="margin: 0 0 10px; font-weight: bold">${lines(by)}</p>
+${message}
+</div>`;
+
+/** The same for what the mail is about, which stands out. */
 export const saidOf = (by: string, message: string, { light, radius }: Look): string =>
   `<div class="box" style="${apart}; padding: 20px 20px 4px; background: ${light.field}; border-radius: ${radius}px">
 <p style="margin: 0 0 10px; font-weight: bold">${lines(by)}</p>

@@ -102,7 +102,7 @@ to the page of that time.
 It has what each task did, for how much and how long it took, and the records: which invoices were issued and reminded
 of, which cards were charged, which services were suspended or deleted. What could not be done stands above them with the
 reason, and with what became of it since: how often it was tried again, when the last time, and whether it was done then.
-**Run again** has the same tasks done once more.
+**Run again** has the same tasks done once more, and the arrows beside it lead to the days before and after.
 
 What was done stays for as long as **Settings → Data retention** says for the calls of other systems. Who chooses **Summary of the daily work** in their
 profile gets the numbers by mail every day, once the work that began at its hour has ended. The first run comes right after the
@@ -329,6 +329,10 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 - The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first, unless
   nothing else waits. Whoever publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
+If **Suspend unpaid services** is among them, the unpaid invoices whose suspension moves stand below. **Email customers who were told
+another suspension date** sends the new day to everybody who got an overdue notice with the old one, and says how many mails that is. It has a
+tick until you take it away. Whoever is not suspended any more gets no mail. **Undo** and **Restore** tell them in the same way.
+
 A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
 first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
 wait for somebody again, and so does another change of it, as nobody has said when that is to hold. The rules without a tick
@@ -344,7 +348,8 @@ has what you look for.
 
 Each time a **Version** of all rules is kept, with its day, whoever published it, and your **Note** on what it is about. The page
 **Versions** shows for each what it changed and how it differs from what holds now. **Restore** has some or all of that as it
-was, which makes a new version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
+was. Before it does, it shows each setting as it is and as it will be, and the unpaid invoices whose suspension moves. That makes a new
+version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
 that has gone out and a service that was terminated stay so. **Undo** in the message after you published does the same for what
 has just been changed.
 

@@ -22,6 +22,7 @@ import { type AdminView, Invitations, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
+import { AreaLog } from "../../History.ts";
 import { PermissionList } from "../../Permissions.ts";
 import { AdminState, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -177,6 +178,7 @@ export const Admins = Html.component({
                     },
                   ],
                 }),
+                visit.may("logs") && AreaLog(h, { props: { area: "admins" } }),
                 Front(h, {
                   props: { title: isInviting ? own.add : null, name: "form" },
                   slots: {

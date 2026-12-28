@@ -8,7 +8,8 @@ import { Log } from "#components/Log";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
-import type { TimelineEntry } from "#domain/Logs";
+import { EventArea } from "#domain/Hooks";
+import type { TimelineEntry, TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -36,11 +37,9 @@ interface Reads {
 }
 
 /** What the part is called, with the way to all of it for whoever may read the logs. */
-const headOf = <M>(h: Html.H<M>, { texts, visit, words }: Reads, id: RecordId) => ({
+const headOf = <M>(h: Html.H<M>, { texts, visit, words }: Reads, search: TimelineFilter) => ({
   title: texts.logs.views.Activity,
-  more:
-    visit.sees("Log") &&
-    h.a.attr("href", StaffRoute.Log.href({ search: { about: id } })).children(words.messages.common.all),
+  more: visit.sees("Log") && h.a.attr("href", StaffRoute.Log.href({ search })).children(words.messages.common.all),
 });
 
 const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEntry>) => {
@@ -78,7 +77,7 @@ export const History = Html.component({
     view: (h) =>
       Part(
         h,
-        headOf(h, h.reads, h.props.id),
+        headOf(h, h.reads, { about: h.props.id }),
         Loaded(h, h.reads.words, h.queries.history, ({ entries }) => Latest(h, h.reads, entries)),
       ),
   })
@@ -104,7 +103,33 @@ export const RecordLog = Html.component({
     view: (h) =>
       Part(
         h,
-        headOf(h, h.reads, h.props.id),
+        headOf(h, h.reads, { about: h.props.id }),
+        Loaded(h, h.reads.words, h.queries.entries, ({ entries }) => Latest(h, h.reads, entries)),
+      ),
+  })
+  .pipe(Component.provide(ListTimeline.layer));
+
+/** What was done in one of the areas of wsctl lately, whatever it was about, for those who may read the logs. */
+export const AreaLog = Html.component({
+  name: "AreaLog",
+  props: Schema.Struct({ area: EventArea }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    entries: {
+      query: ListTimeline,
+      args: ({ props: { area } }) => ({ query: { kind: "Activity" as const, area } }),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) =>
+      Part(
+        h,
+        headOf(h, h.reads, { kind: "Activity", area: h.props.area }),
         Loaded(h, h.reads.words, h.queries.entries, ({ entries }) => Latest(h, h.reads, entries)),
       ),
   })

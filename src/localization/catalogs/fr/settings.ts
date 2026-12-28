@@ -139,6 +139,7 @@ export const settings: Messages["settings"] = {
 
     suspendAfter: { label: "Suspendre les services impayés" },
     unsuspendWhenPaid: { label: "Réactiver après paiement" },
+    paymentWaitDays: { label: "Attendre un paiement en cours" },
     sparesUnreached: {
       label: "Ignorer les clients qui n’ont pas reçu le dernier e-mail de facturation",
       help: "Ni suspension ni suppression avant la remise d’un e-mail",
@@ -225,6 +226,7 @@ export const settings: Messages["settings"] = {
     phonePin: { label: "Code téléphonique" },
     staffReset: { label: "Réinitialisation du mot de passe par e-mail pour l’équipe" },
     blockStaffAfter: { label: "Connexions échouées de l’équipe avant une pause" },
+    blockStaffWithin: { label: "Période de comptage des échecs (minutes)" },
     blockStaffFor: { label: "Durée de la pause (minutes)" },
     staffNetworks: { label: "Réseaux depuis lesquels l’équipe a accès", help: "Un par ligne ; vide pour partout" },
     staffIdleMinutes: { label: "Déconnexion de l’équipe après inactivité (minutes)" },
