@@ -26,6 +26,7 @@ const others = {
   chargedOn: "day",
   closesOn: "day",
   dated: "day",
+  deletedOn: "until",
   // The same day for work and for signatures. In some languages the word for the day of a payment says that one owes money.
   doneBy: "dueOn",
   endsAt: "until",
@@ -279,7 +280,7 @@ const transfer = plain(given("transfer", "{{transfer}}"));
 const cost: Part = (words) => lines("{{items}}", lineOf("total", words));
 
 /** What a person wrote, below their name. */
-const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}}, {{at}}{{/at}}\n{{message}}`);
+const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}} · {{at}}{{/at}}\n{{message}}`);
 const by = (who: "actor" | "customer"): Part => plain(`{{${who}}}\n{{message}}`);
 
 /** With what a mail program gets to a mailbox. The two lines are the same everywhere, as no server has others. */
@@ -376,11 +377,11 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
-  CancellationReceived: [rows("service", maybe("endsOn"), maybe("erasedOn")), link],
-  ServiceEnding: [rows("service", "endsOn", maybe("erasedOn"), maybe("reason")), link],
-  LastDayAhead: [rows("service", "endsOn", maybe("erasedOn"), maybe("plans")), link],
-  ServiceEnded: [rows("service", maybe("erasedOn"))],
-  ServiceDeletedSoon: [rows("service", "erasedOn"), link],
+  CancellationReceived: [rows("service", maybe("endsOn"), maybe("deletedOn")), link],
+  ServiceEnding: [rows("service", "endsOn", maybe("deletedOn"), maybe("reason")), link],
+  LastDayAhead: [rows("service", "endsOn", maybe("deletedOn"), maybe("plans")), link],
+  ServiceEnded: [rows("service", maybe("deletedOn"))],
+  ServiceDeletedSoon: [rows("service", "deletedOn"), link],
   HoldingsGiven: [rows("holdings"), say("no_more_billed"), say("unknown")],
   HoldingsTaken: [rows("holdings"), say("now_billed"), link],
   DomainRegistered: [rows("domain", maybe("expiresOn")), link],

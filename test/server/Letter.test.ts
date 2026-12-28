@@ -15,7 +15,7 @@ import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 /** How a mail of wsctl arrives with facts that are made up. */
-const seen = (purpose: TemplateName, language: "de" | "en" | "ja" = "en") =>
+const seen = (purpose: TemplateName, language: "de" | "en" | "fr" | "ja" = "en") =>
   inquiry(Previews.preview({ purpose, language, specimen: null, draft: catalogs[language].mail.draft[purpose] }));
 
 /** The same for words of the operator. */
@@ -48,6 +48,10 @@ const composed = (purpose: Purpose, body: string, factsOf: (wording: Wording) =>
   );
 
 const button = /<a class="button" href="([^"]*)"[^>]*>([^<]*)<\/a>/;
+
+/** What stands in the title of a mail. */
+const titleIn = (html: string): string =>
+  String.replaceAll(/<[^>]*>/gu, "")(/<h1[^>]*>(.*?)<\/h1>/su.exec(html)?.[1] ?? "");
 
 layer(Post.layer)("Letters", (test) => {
   for (const name of ["InvoiceCreated", "ServiceWelcome", "DomainExpiring", "TicketReplied"] as const) {
@@ -86,7 +90,7 @@ layer(Post.layer)("Letters", (test) => {
   test.effect("have the subject above them as their title, or what their first line says instead", () =>
     Effect.gen(function* () {
       const usual = yield* seen("InvoicePaid");
-      assert.match(usual.html, new RegExp(`<h1[^>]*>${RegExp.escape(usual.subject)}</h1>`, "u"));
+      assert.strictEqual(titleIn(usual.html), usual.subject);
       assert.match(usual.text, new RegExp(`^${RegExp.escape(usual.subject)}\\n\\nHello [^\\n]*,\\n\\nTotal: `, "u"));
       // The subject is that of the ticket, by which a mail program knows the conversation.
       const answer = yield* seen("TicketReplied");
@@ -152,6 +156,24 @@ layer(Post.layer)("Letters", (test) => {
       // An emoji is two characters, and half of one is a mistake in the mail.
       const smiling = yield* written("Customer", String.repeat(100)("🙂"));
       assert.isTrue(smiling.preview.isWellFormed());
+    }),
+  );
+
+  test.effect("keep a number together, and an amount with its currency", () =>
+    Effect.gen(function* () {
+      const { html, preview, subject } = yield* seen("InvoicePaid", "de");
+      assert.include(subject, "32,00\u00a0$");
+      // The title has the same amount, so the list of mails says it once.
+      assert.notInclude(preview, "32,00");
+      assert.match(titleIn(html), /INV-\d+/u);
+      assert.match(html, /<h1[^>]*>[^<]*<span style="white-space: nowrap">INV-\d+<\/span>/u);
+      const own = yield* written("Customer", "E-Mail at Beispiel-Unternehmensgruppe-Nord: https://my-host.example/a-b");
+      assert.include(own.html, '<span style="white-space: nowrap">E-Mail</span>');
+      // What is long finds no room on a telephone otherwise, and an address stays one.
+      assert.include(own.html, "Beispiel-Unternehmensgruppe-Nord:");
+      assert.include(own.html, 'href="https://my-host.example/a-b"');
+      // By this line an answer is known, which other programs send back as they like.
+      assert.include((yield* seen("TicketReplied", "fr")).html, "votre réponse au-dessus de cette ligne");
     }),
   );
 

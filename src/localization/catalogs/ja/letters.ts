@@ -192,6 +192,7 @@ export const letters: LetterWords = {
     credit: "現在の残高",
     customer: "顧客",
     dated: "日付",
+    deletedOn: "データの削除日",
     daysLate: "超過日数",
     deposit: "前払い金",
     device: "端末",

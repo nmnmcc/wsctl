@@ -25,6 +25,10 @@ const wellFormed = Schema.makeFilter(
 );
 const single = Schema.isPattern(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, expects("single_line"));
 
+/** A text in one line. The spaces that keep a number and its unit together stay what they are. */
+export const unfolded = (text: string): string =>
+  pipe(text, String.replaceAll(/[^\S\u00a0\u202f]+/gu, " "), String.trim);
+
 /** One line that may be left empty. */
 export const OptionalLine = Schema.String.pipe(Schema.decode(cleaned)).check(
   wellFormed,
