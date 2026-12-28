@@ -324,7 +324,7 @@ export const NetworkIssue = Html.component({
                 [
                   setup.servers.lasted,
                   stage === "current" || (isOver && endsAt !== null)
-                    ? format.duration(DateTime.distance(startsAt, isOver && endsAt !== null ? endsAt : now))
+                    ? format.lasted(startsAt, isOver && endsAt !== null ? endsAt : now)
                     : null,
                 ],
                 [isOver ? own.endsAt : own.expected, endsAt === null ? null : Moment(h, words, endsAt)],

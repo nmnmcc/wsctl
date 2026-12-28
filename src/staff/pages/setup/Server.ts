@@ -1,4 +1,4 @@
-import { Array, DateTime, Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -285,11 +285,7 @@ export const Server = Html.component({
                           name: own.lasted,
                           isNumber: true,
                           cell: ({ endsAt, phase, startsAt }) =>
-                            phase === "current"
-                              ? own.ongoing
-                              : endsAt === null
-                                ? "–"
-                                : format.duration(DateTime.distance(startsAt, endsAt)),
+                            phase === "current" ? own.ongoing : endsAt === null ? "–" : format.lasted(startsAt, endsAt),
                         },
                       ],
                     }),
