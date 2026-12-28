@@ -122,7 +122,12 @@ export const Reports = Html.component({
                             cell: ({ name, title: called }) =>
                               h.a.attr("href", StaffRoute.Report.href({ params: { name } })).children(called),
                           },
-                          { name: own.table.value, isNumber: true, cell: ({ name }) => written(name) },
+                          {
+                            name: own.table.value,
+                            isNumber: true,
+                            // Some count things with long names, which may take a second line.
+                            cell: ({ name }) => h.span.class("written").children(written(name)),
+                          },
                         ],
                       }),
                     ).key(title),

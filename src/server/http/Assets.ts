@@ -36,6 +36,7 @@ import {
 import { buildHeader } from "#domain/Build";
 import type { Language } from "#domain/Language";
 
+import { escaped } from "../Markup.ts";
 import { Site } from "../Site.ts";
 import * as Variables from "../Variables.ts";
 
@@ -50,16 +51,24 @@ type Manifest = typeof Manifest.Type;
 /** What a page runs before it shows anything. */
 const early = "src/components/Early.ts";
 
+/** The letters that every page has, in each language. Those of others are in files of their own. */
+const letters = "/inter-latin-opsz-normal.woff2";
+
 const tag = {
   early: (url: string) => `<script src="${url}"></script>`,
   module: (url: string) => `<script type="module" src="${url}"></script>`,
   preload: (url: string) => `<link rel="modulepreload" href="${url}">`,
   style: (url: string) => `<link rel="stylesheet" href="${url}">`,
+  /** Without it, a browser asks for a typeface only once it has drawn the page in another one, and all lines move. */
+  typeface: (url: string) => `<link rel="preload" as="font" type="font/woff2" href="${escaped(url)}" crossorigin>`,
 };
 
 interface Tags {
-  /** The tags that load the script of a side of wsctl and its styles, and along with them what a page needs besides. */
-  readonly tags: (wanted: Wanted) => string;
+  /**
+   * The tags that load the script of a side of wsctl and its styles, and along with them what a page needs besides. A
+   * typeface that the operator has for the pages is given by its address, as it takes the place of the one of wsctl.
+   */
+  readonly tags: (wanted: Wanted & { readonly typeface: string | null }) => string;
   /** Those that load the styles alone, for a page on which nothing runs. */
   readonly styles: (wanted: Wanted) => string;
 }
@@ -123,12 +132,21 @@ export const fromBuild = (manifest: Manifest, { pathname }: URL): Tags => {
     return { main, chunks, styles: Array.map(css, (file) => tag.style(`${pathname}${file}`)) };
   };
   return {
-    tags: (wanted) => {
+    tags: ({ typeface, ...wanted }) => {
       const { chunks, main, styles } = partsOf(wanted);
+      const own = Array.filter(sources, String.endsWith(letters));
+      const faces =
+        typeface === null
+          ? Array.map(
+              Array.getSomes(Array.map(own, (name) => Record.get(manifest, name))),
+              ({ file }) => `${pathname}${file}`,
+            )
+          : [typeface];
       return Array.join(
         [
           // It would wait for the styles if they came first.
           ...Array.map(Array.fromOption(Record.get(manifest, early)), ({ file }) => tag.early(`${pathname}${file}`)),
+          ...Array.map(faces, tag.typeface),
           ...styles,
           ...Array.map(main, ({ file }) => tag.module(`${pathname}${file}`)),
           ...Array.map(chunks, ({ file }) => tag.preload(`${pathname}${file}`)),

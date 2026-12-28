@@ -130,7 +130,7 @@ export const ExtensionCategories = Html.component({
                 Table(h, words, {
                   rows: categories,
                   key: ({ id }) => id,
-                  empty: { add },
+                  empty: { text: texts.frame.none.categories, add },
                   columns: [
                     {
                       name: own.name,

@@ -87,6 +87,7 @@ const kind: StatusTable.Kind<TicketStatusId, OwnTicketStatusId, TicketMeaning, T
   isOwn: (id): id is OwnTicketStatusId => !isUsual(id),
   editing: (ticket) => StaffRoute.Statuses.href({ search: { ticket } }),
   removing: (removeTicket) => StaffRoute.Statuses.href({ search: { removeTicket } }),
+  named: { edit: "ticket", remove: "removeTicket" },
 };
 
 const TicketStatusTable = StatusTable.make("TicketStatusTable", TicketStatus, kind, {

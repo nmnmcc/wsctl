@@ -321,7 +321,7 @@ export const CannedReplies = Html.component({
                   }),
                 ),
                 Array.isReadonlyArrayEmpty(shown)
-                  ? Empty(h, { text: Array.isReadonlyArrayEmpty(replies) ? common.nothing : common.notFound })
+                  ? Empty(h, { text: Array.isReadonlyArrayEmpty(replies) ? texts.frame.none.replies : common.notFound })
                   : Panes(h, {
                       open: edit,
                       isOffered: edit === undefined || edit === "new",

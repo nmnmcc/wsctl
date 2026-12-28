@@ -196,7 +196,7 @@ export const Ways = Html.component({
                 !Array.some(rows, ({ gateway }) => gateway.enabled) && Notice(h, "warn", h.span(own.none)),
                 Array.isReadonlyArrayEmpty(rows)
                   ? Empty(h, {
-                      text: messages.common.nothing,
+                      text: texts.frame.none.ways,
                       add: {
                         label: titles.NewConnection,
                         href: StaffRoute.NewConnection.href({ search: { kind: "gateway" } }),
