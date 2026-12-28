@@ -12,7 +12,7 @@ import { keptFactsWith, withGaps } from "#components/CustomFields";
 import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Detail, Figures, Part } from "#components/Record";
+import { Detail, Figures, Part, PartLink } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { BareNotice, Breaking, Day, Facts, Notice, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
@@ -151,8 +151,9 @@ export const Service = Html.component({
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
         const none = h.span.class("faint").children("–");
-        const editing =
-          mayChange && h.a.attr("href", StaffRoute.EditService.href({ params: { id } })).children(common.edit);
+        const editing = (of: string) =>
+          mayChange &&
+          PartLink(h, words, { href: StaffRoute.EditService.href({ params: { id } }), label: common.edit, of });
 
         const whose = [titles.Customer, CustomerLink(h, words, visit, customer)] as const;
         const where = [
@@ -242,7 +243,7 @@ export const Service = Html.component({
 
         const agreed = Part(
           h,
-          { title: frame.areas.billing, more: editing },
+          { title: frame.areas.billing, more: editing(frame.areas.billing) },
           Facts(h, [
             [own.cycle, vocabulary.cycle[service.cycle]],
             [own.paidUntil, dayOf(paidUntil) ?? none],
@@ -416,7 +417,7 @@ export const Service = Html.component({
                       Part(h, { title: frame.related }, Facts(h, related)),
                     Part(
                       h,
-                      { title: sales.notes, more: editing },
+                      { title: sales.notes, more: editing(sales.notes) },
                       service.notes === "" ? h.p(none) : h.p.class("written").children(service.notes),
                     ),
                     CustomerBeside(h, { props: { customer } }),
@@ -442,16 +443,20 @@ export const Service = Html.component({
                       title: titles.CustomFields,
                       more:
                         mayChange &&
-                        h.a
-                          .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: "fields" } }))
-                          .children(common.edit),
+                        PartLink(h, words, {
+                          href: StaffRoute.Service.href({ params: { id }, search: { form: "fields" } }),
+                          label: common.edit,
+                          of: titles.CustomFields,
+                        }),
                     },
                     Facts(
                       h,
                       withGaps(
                         words,
-                        keptFactsWith(words, service.fields, ({ key }) =>
-                          FieldPassword(h, { props: { id: { id, key }, label: own.showPassword } }),
+                        keptFactsWith(words, service.fields, ({ key, name }) =>
+                          FieldPassword(h, {
+                            props: { id: { id, key }, label: own.showPassword, object: words.translate(name) },
+                          }),
                         ),
                       ),
                     ),

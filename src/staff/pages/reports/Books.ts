@@ -125,6 +125,7 @@ export const Books = Html.component({
                 ? Empty(h, { text: own.empty, add: null })
                 : Panes(h, {
                     open: shown,
+                    called: format.monthAndYear(spanOfMonth(shown).from),
                     isSlim: true,
                     isOffered: month === undefined,
                     back: { label: title, href: StaffRoute.Books.href({ search: { year } }) },

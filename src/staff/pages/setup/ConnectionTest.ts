@@ -50,9 +50,9 @@ export const ConnectionTest = Html.component({
       },
     },
     view: (h) => {
-      const { connection, look } = h.props;
+      const { connection, look, name } = h.props;
       return Button(h, {
-        props: { subject: connection, label: h.reads.texts.connections.test, look },
+        props: { subject: connection, label: h.reads.texts.connections.test, look, object: name },
         onEmit: { Done: ({ result }) => Message.Tested({ trial: result }) },
       });
     },

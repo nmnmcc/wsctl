@@ -12,7 +12,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { type Found, Pager } from "#components/Pager";
-import { beside, opening, Panes } from "#components/Panes";
+import { beside, calledIn, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -248,6 +248,7 @@ export const Changes = Html.component({
               const open = search.open ?? Option.getOrNull(Option.map(Array.head(entries), Struct.get("id")));
               return Panes(h, {
                 open,
+                called: calledIn(entries, open, nameOf),
                 isOffered: search.open === undefined,
                 back: { label: own.back, href: StaffRoute.Changes.href({ search: filter }) },
                 list: (isWide) =>

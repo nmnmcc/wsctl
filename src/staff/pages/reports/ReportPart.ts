@@ -5,7 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Words } from "#components/Words";
 import { ReportName, reports } from "#domain/Reports";
 import { Span } from "#domain/Spans";
@@ -69,14 +69,14 @@ export const ReportPart = Html.component({
             onNone: () => null,
             onSome: ({ isComplete, rows }) =>
               rows.length > 0 &&
-              h.a
-                .class("small")
-                .attr("href", StaffRoute.Report.href({ params: { name }, search }))
-                .children(
+              PartLink(h, words, {
+                href: StaffRoute.Report.href({ params: { name }, search }),
+                label:
                   look === "table"
                     ? own.all(`${format.number(rows.length)}${isComplete ? "" : "+"}`)
                     : messages.common.all,
-                ),
+                of: report.report[name].title,
+              }).class("small"),
           }),
         },
         // A page about the present says of which days a part is that is about some. In a picture each month has its name.

@@ -7,7 +7,7 @@ import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Figures, Head, Part } from "#components/Record";
+import { Figures, Head, Part, PartLink } from "#components/Record";
 import { Breaking, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -71,7 +71,7 @@ export const LogEntry = Html.component({
       const text = (title: string, content: string) =>
         Part(
           h,
-          { title, more: Copyable(h, { key: title, props: { text: content, isAlone: true } }) },
+          { title, more: Copyable(h, { key: title, props: { text: content, isAlone: true, about: title } }) },
           h.pre.class("card").children(content),
         );
       const about = (matters: ReadonlyArray<Matter>) =>
@@ -356,9 +356,11 @@ export const LogEntry = Html.component({
                     title: own.related,
                     more:
                       occasion !== null &&
-                      h.a
-                        .attr("href", StaffRoute.Log.href({ search: { occasion } }))
-                        .children(words.messages.common.all),
+                      PartLink(h, words, {
+                        href: StaffRoute.Log.href({ search: { occasion } }),
+                        label: words.messages.common.all,
+                        of: own.related,
+                      }),
                   },
                   LogRows(h, h.reads, related),
                 ),

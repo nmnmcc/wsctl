@@ -103,6 +103,7 @@ export const ServerGroups = Html.component({
                       props: {
                         subject: { name, filling: otherThan[filling] },
                         label: own.fillAs[otherThan[filling]],
+                        object: name,
                         success: own.filled,
                         look: "text",
                       },

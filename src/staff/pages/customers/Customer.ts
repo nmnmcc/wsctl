@@ -9,7 +9,7 @@ import type { Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { Arriving, Loaded } from "#components/Loaded";
 import { Prose } from "#components/Prose";
-import { Beside, Figures, Part } from "#components/Record";
+import { Beside, Figures, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Recent } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -210,8 +210,8 @@ export const Customer = Html.component({
             more: h.div
               .class("row")
               .children(
-                !isClosed && visit.sees(making) && h.a.attr("href", href).children(makes),
-                !isEmpty(found) && h.a.attr("href", all).children(common.all),
+                !isClosed && visit.sees(making) && PartLink(h, words, { href: href, label: makes, of: title }),
+                !isEmpty(found) && PartLink(h, words, { href: all, label: common.all, of: title }),
               ),
           },
           Loaded(h, words, found, ({ entries }) => view(entries)),
@@ -356,16 +356,20 @@ export const Customer = Html.component({
           h,
           {
             title: titles.Users,
-            more: h.div
-              .class("row")
-              .children(
-                !isClosed &&
-                  visit.may("customers.access") &&
-                  h.a
-                    .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }))
-                    .children(common.new),
-                h.a.attr("href", StaffRoute.CustomerContacts.href({ params })).children(common.all),
-              ),
+            more: h.div.class("row").children(
+              !isClosed &&
+                visit.may("customers.access") &&
+                PartLink(h, words, {
+                  href: StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }),
+                  label: common.new,
+                  of: titles.Users,
+                }),
+              PartLink(h, words, {
+                href: StaffRoute.CustomerContacts.href({ params }),
+                label: common.all,
+                of: titles.Users,
+              }),
+            ),
           },
           Loaded(h, words, contacts, (others) => {
             const rows = [
@@ -523,7 +527,13 @@ export const Customer = Html.component({
             h,
             {
               title: own.about,
-              more: !isClosed && h.a.attr("href", StaffRoute.CustomerProfile.href({ params })).children(common.edit),
+              more:
+                !isClosed &&
+                PartLink(h, words, {
+                  href: StaffRoute.CustomerProfile.href({ params }),
+                  label: common.edit,
+                  of: own.about,
+                }),
             },
             AboutCustomer(h, { props: { customer: found } }),
           ),

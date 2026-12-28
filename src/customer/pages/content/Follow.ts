@@ -71,7 +71,11 @@ const Programs = <M>(h: Html.H<M>, texts: CustomerTexts, { language }: Wording, 
           name: own.calendar,
           end: Copyable(h, {
             key: "calendar",
-            props: { text: addressIn(site, addresses.content.maintenanceCalendar({ query })), isAlone: true },
+            props: {
+              text: addressIn(site, addresses.content.maintenanceCalendar({ query })),
+              isAlone: true,
+              about: own.calendar,
+            },
           }),
         },
         {
@@ -80,7 +84,7 @@ const Programs = <M>(h: Html.H<M>, texts: CustomerTexts, { language }: Wording, 
           name: own.feed,
           end: Copyable(h, {
             key: "feed",
-            props: { text: addressIn(site, addresses.content.networkFeed({ query })), isAlone: true },
+            props: { text: addressIn(site, addresses.content.networkFeed({ query })), isAlone: true, about: own.feed },
           }),
         },
       ]),

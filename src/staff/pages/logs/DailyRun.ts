@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { LinkIconButton } from "#components/Button";
 import { Filter, FilterChoice } from "#components/Filter";
-import { Loaded } from "#components/Loaded";
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
@@ -257,7 +257,7 @@ export const DailyRun = Html.component({
         });
       };
 
-      return Loaded(h, words, h.queries.report, view);
+      return LoadedPage(h, words, h.queries.report, view);
     },
   })
   .pipe(Component.provide([GetDailyDays.layer, GetDailyRun.layer, OrderDaily.layer]));

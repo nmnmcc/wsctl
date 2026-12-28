@@ -160,7 +160,9 @@ export const Plugins = Html.component({
               .class("stack")
               .children(
                 h.h3(own.updateTo(newer.version)),
-                newer.isFit ? Copyable(h, { props: { text: steps } }) : h.p.class("faint small").children(own.unfit),
+                newer.isFit
+                  ? Copyable(h, { props: { text: steps, about: own.updateTo(newer.version) } })
+                  : h.p.class("faint small").children(own.unfit),
               ),
         )
           .key(name)

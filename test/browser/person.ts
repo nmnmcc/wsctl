@@ -476,6 +476,49 @@ export const reloaded = Effect.fnUntraced(function* (page: Page) {
   return Array.map(parts, (text) => `loads what the server has sent already: ${String.takeLeft(200)(text)}`);
 });
 
+/**
+ * Writes down what the live regions of a page say from now on. One that comes with something in it says nothing, unless it
+ * is an alert: programs that read a page out only tell what changes in a region that they know.
+ */
+const hearing = `(() => {
+  const heard = [];
+  window.wsctlHeard = heard;
+  const regions = "[aria-live]:not([aria-live=off]), [role=status], [role=alert], [role=log]";
+  const say = (text) => {
+    const said = (text ?? "").replace(/\\s+/g, " ").trim();
+    if (said !== "" && said !== heard.at(-1)) heard.push(said);
+  };
+  new MutationObserver((changes) => {
+    const whole = new Set();
+    for (const { addedNodes, target } of changes) {
+      const region = (target instanceof Element ? target : target.parentElement)?.closest(regions) ?? null;
+      if (region === null) {
+        for (const node of addedNodes) {
+          if (!(node instanceof Element)) continue;
+          if (node.matches("[role=alert]")) whole.add(node);
+          node.querySelectorAll("[role=alert]").forEach((alert) => whole.add(alert));
+        }
+      } else if (region.closest("[aria-busy=true]") !== null) continue;
+      else if (region.matches("[role=status], [role=alert], [aria-atomic=true]")) whole.add(region);
+      else if (target instanceof Text) say(target.data);
+      else addedNodes.forEach((node) => say(node.textContent));
+    }
+    whole.forEach((region) => say(region.textContent));
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+})()`;
+
+/** Has somebody listen to a page who does not see it. */
+export const hears = (page: Page) => asked(() => page.evaluate(hearing));
+
+/** What they have heard since then, once the page is still. */
+export const heardOn = Effect.fnUntraced(function* (page: Page) {
+  yield* settled(page);
+  return yield* asked(() => page.evaluate("window.wsctlHeard")).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
+});
+
 /** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */
 export const giveDevice = Effect.fnUntraced(function* (page: Page) {
   const devices = yield* asked(() => page.context().newCDPSession(page));
@@ -749,22 +792,113 @@ const vacant = (page: Page) =>
     Array.map((html) => `keeps others apart and shows nothing: ${String.takeLeft(200)(html)}`),
   );
 
-/** Menus that are called alike, so that nobody who only hears them knows which is which. */
+/**
+ * What is called alike and does different things, so that nobody who only hears it knows which is which: buttons, menus, and
+ * links that look like buttons or stand beside the name of a part. A group with a name of its own says what is in it.
+ */
 const namesakes = (page: Page) =>
   Effect.map(
     asked(() =>
-      page.locator(".menu > button[popovertarget]:visible").evaluateAll((all) =>
+      page
+        .locator(
+          "main :is(button:not([role=radio], [role=tab]), summary, a:is(.button, .icon-button, .row-apart > *, .row-apart > .row > *))",
+        )
+        .evaluateAll((all) => {
+          const modal = document.querySelector("dialog:modal");
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          return all.flatMap((control, index) => {
+            const isOut = modal === null ? control.closest("dialog") !== null : !modal.contains(control);
+            if (isOut || !control.checkVisibility({ visibilityProperty: true })) return [];
+            const group = control.closest("[role=group][aria-label], [role=log], fieldset");
+            const around = group?.ariaLabel ?? group?.querySelector(":scope > legend")?.textContent ?? "";
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+            const name = (control.ariaLabel ?? control.textContent ?? "").replace(/\s+/gu, " ").trim();
+            // Nobody can tell two rows apart that say the same, so what they do is the same as well.
+            const row = control.closest("tr")?.textContent;
+            return [{ name, around, leads: control.getAttribute("href") ?? row ?? `${index}` }];
+          });
+        }),
+    ),
+    (controls) =>
+      pipe(
+        Array.groupBy(controls, ({ around, name }) => `${name} (${around})`),
+        Record.toEntries,
+        Array.filter(([, alike]) => Array.dedupe(Array.map(alike, Struct.get("leads"))).length > 1),
+        Array.map(([name, alike]) => `has ${alike.length} buttons or links that are called alike: ${name}`),
+      ),
+  );
+
+/**
+ * What is read in a list whose head is gone, as in a narrow window, and does not say of which column it is: neither to the
+ * eye, nor to whoever has the page read out.
+ */
+const headless = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("table:visible").evaluateAll((all) =>
         // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        all.map((button) => button.ariaLabel ?? button.textContent ?? ""),
+        all.flatMap((table) => {
+          const head = table.querySelector("thead");
+          if (head === null || head.checkVisibility()) return [];
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          return [...table.querySelectorAll("tbody td:not(.cell-beside, .tick, .grip, :has(> .price-other))")].flatMap(
+            (cell) => {
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+              const isBlank = (cell.textContent ?? "").trim() === "" || !cell.checkVisibility();
+              // What can be done with a row says so itself.
+              if (isBlank || cell.querySelector("a, button, input, select") !== null) return [];
+              const { content } = getComputedStyle(cell, "::before");
+              // A text with another one after a stroke is read out as that one.
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- As above.
+              return /\p{L}/u.test(content) && !content.endsWith('" / ""') ? [] : [cell.outerHTML];
+            },
+          );
+        }),
       ),
     ),
-    (names) =>
-      pipe(
-        Array.groupBy(names, (name) => name),
-        Record.toEntries,
-        Array.filter(([, alike]) => alike.length > 1),
-        Array.map(([name]) => `has several menus called: ${name}`),
-      ),
+    Array.map((html) => `is heard without the name of its column: ${String.takeLeft(200)(html)}`),
+  );
+
+/** Words that stand in one line without the space that is written between them, as that ends up at the edge of a box. */
+const glued = `(() => {
+  const found = [];
+  const isSeen = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const boxesOf = (text, from) => {
+    const range = document.createRange();
+    range.setStart(text, from);
+    range.setEnd(text, from + 1);
+    return [...range.getClientRects()].filter(({ width }) => width > 0);
+  };
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let last = null;
+  let isApart = false;
+  for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+    const around = text.parentElement;
+    if (around.closest("script, style, noscript, option, .unseen, svg") !== null || !isSeen(around)) continue;
+    if (getComputedStyle(around).whiteSpaceCollapse !== "collapse") continue;
+    const first = text.data.search(/\\S/);
+    isApart ||= /^\\s/.test(text.data);
+    if (first < 0) continue;
+    if (last !== null && isApart) {
+      const [before] = boxesOf(last.text, last.at).slice(-1);
+      const [after] = boxesOf(text, first);
+      const [one, other] = [last.text.data[last.at], text.data[first]];
+      const isLetter = /[\\p{L}\\p{N}]/u;
+      const isWide = /[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]/u.test(one + other);
+      const isInLine = before && after && Math.abs(before.top + before.height / 2 - after.top - after.height / 2) < 4;
+      if (isInLine && !isWide && (isLetter.test(one) || /[.,;:]/.test(one)) && isLetter.test(other) && Math.abs(after.left - before.right) < 1.2)
+        found.push(last.text.data.trim().slice(-30) + text.data.trim().slice(0, 30));
+    }
+    last = { text, at: text.data.trimEnd().length - 1 };
+    isApart = /\\s$/.test(text.data);
+  }
+  return found;
+})()`;
+const runTogether = (page: Page) =>
+  asked(() => page.evaluate(glued)).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+    Effect.map(Array.map((text) => `writes words without the space between them: ${text}`)),
   );
 
 /**
@@ -830,6 +964,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...Array.dedupe(yield* swayed(page)),
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
+    ...(yield* runTogether(page)),
     ...(yield* nameless(page)),
     ...(yield* hollow(page)),
     ...(yield* vacant(page)),
@@ -958,6 +1093,8 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
   const astray = yield* adrift(page);
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  const unnamed = yield* headless(page);
+  const together = yield* runTogether(page);
   return [
     ...Array.flatMap(violations, ({ help, id, nodes }) =>
       pipe(
@@ -971,6 +1108,8 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
       (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
     ),
     ...astray,
+    ...unnamed,
+    ...together,
     ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),
   ];
 });

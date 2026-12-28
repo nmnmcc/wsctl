@@ -12,7 +12,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Figures, Head, Part } from "#components/Record";
+import { Figures, Head, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Facts, Moment, Recent, Said, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -134,9 +134,11 @@ export const MailAccount = Html.component({
           h,
           {
             title: own.arrivals,
-            more: h.a
-              .attr("href", StaffRoute.Log.href({ search: { kind: "Incoming", mailAccountId: id } }))
-              .children(common.all),
+            more: PartLink(h, words, {
+              href: StaffRoute.Log.href({ search: { kind: "Incoming", mailAccountId: id } }),
+              label: common.all,
+              of: own.arrivals,
+            }),
           },
           Loaded(h, words, h.queries.arrivals, ({ entries }) =>
             Table(h, words, {
@@ -176,9 +178,11 @@ export const MailAccount = Html.component({
           h,
           {
             title: own.undelivered,
-            more: h.a
-              .attr("href", StaffRoute.Log.href({ search: { kind: "Mail", only: "failed", mailAccountId: id } }))
-              .children(common.all),
+            more: PartLink(h, words, {
+              href: StaffRoute.Log.href({ search: { kind: "Mail", only: "failed", mailAccountId: id } }),
+              label: common.all,
+              of: own.undelivered,
+            }),
           },
           Loaded(h, words, h.queries.undelivered, ({ entries }) =>
             Table(h, words, {

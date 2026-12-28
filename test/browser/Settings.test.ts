@@ -187,7 +187,7 @@ layer(services, {
       const box = page.getByRole("checkbox", { name: "Select Terminate unpaid services" });
       assert.isTrue(yield* asked(() => box.isDisabled()));
       yield* asked(() => page.getByRole("link", { name: "Errors" }).click());
-      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
+      yield* asked(() => page.getByRole("button", { name: "Undo: Terminate unpaid services" }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

@@ -647,7 +647,7 @@ layer(services, {
         yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
         const own = page.url();
         const invoices = main.getByRole("heading", { name: "Invoices", exact: true }).locator("..");
-        yield* asked(() => invoices.getByRole("link", { name: "All", exact: true }).click());
+        yield* asked(() => invoices.getByRole("link", { name: "All: Invoices", exact: true }).click());
         yield* asked(() => page.waitForURL("**/admin/invoices?customerId=*"));
         yield* asked(() => main.locator(".notice").getByRole("link", { name: "Lena Schmidt" }).click());
         yield* asked(() => page.waitForURL(own));

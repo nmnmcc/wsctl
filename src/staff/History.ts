@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { EventArea } from "#domain/Hooks";
@@ -39,7 +39,13 @@ interface Reads {
 /** What the part is called, with the way to all of it for whoever may read the logs. */
 const headOf = <M>(h: Html.H<M>, { texts, visit, words }: Reads, search: TimelineFilter) => ({
   title: texts.logs.views.Activity,
-  more: visit.sees("Log") && h.a.attr("href", StaffRoute.Log.href({ search })).children(words.messages.common.all),
+  more:
+    visit.sees("Log") &&
+    PartLink(h, words, {
+      href: StaffRoute.Log.href({ search }),
+      label: words.messages.common.all,
+      of: texts.logs.views.Activity,
+    }),
 });
 
 const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEntry>) => {

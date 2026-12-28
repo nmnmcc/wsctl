@@ -4,7 +4,7 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Day, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -76,7 +76,11 @@ export const ReturnsPart = Html.component({
         h,
         {
           title: texts.titles.TaxReturns,
-          more: h.a.class("small").attr("href", StaffRoute.TaxReturns.href()).children(messages.common.all),
+          more: PartLink(h, words, {
+            href: StaffRoute.TaxReturns.href(),
+            label: messages.common.all,
+            of: texts.titles.TaxReturns,
+          }).class("small"),
         },
         Loaded(h, words, h.queries.returns, ({ returns }) => table(returns)),
       );

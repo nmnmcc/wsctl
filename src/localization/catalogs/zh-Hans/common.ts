@@ -136,6 +136,7 @@ export const common: Common = {
   effects: "影响",
   moreEffects: (count) => `还有 ${count} 项`,
   about: (what, name) => `${what}：${name}`,
+  opened: "已打开",
   places: {
     name: "顺序",
     up: (name: string) => `上移${name}`,

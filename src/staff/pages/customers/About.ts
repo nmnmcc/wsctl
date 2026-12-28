@@ -76,9 +76,9 @@ export const AboutCustomer = Html.component({
                 ),
         ],
         [labels.language, endonyms[customer.language]],
-        ...keptFactsWith(words, fields, ({ key }) =>
+        ...keptFactsWith(words, fields, ({ key, name }) =>
           FieldPassword(h, {
-            props: { id: { id, key }, label: texts.sales.service.showPassword },
+            props: { id: { id, key }, label: texts.sales.service.showPassword, object: words.translate(name) },
           }),
         ),
         [labels.payer, customer.payer?.name ?? null],

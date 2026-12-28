@@ -138,6 +138,7 @@ export const common: Common = {
   effects: "Effets",
   moreEffects: (count) => `${count} de plus`,
   about: (what, name) => `${what} : ${name}`,
+  opened: "À l’écran",
   places: {
     name: "Ordre",
     up: (name: string) => `Monter ${name}`,

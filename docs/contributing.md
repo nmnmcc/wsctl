@@ -114,11 +114,17 @@ A list whose rows have a page each, and that people work with, is made by `src/c
 rows goes into the bar of `src/components/Several.ts` around it. If people are to put the list in order, its filter in
 `src/domain` takes the fields of an `ordering` from `src/domain/Page.ts`, and `src/server/database/Ordered.ts` reads the
 part that they ask for. The list of customers has all of it. Whoever works through a list has the open entry
-beside it: `src/components/Panes.ts` lays both out, and the list is told with `open` which row that is.
+beside it: `src/components/Panes.ts` lays both out, and the list is told with `open` which row that is. The focus stays in the
+list, so `Panes` says what the open entry is called to those who do not see it.
 
 The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
 on what does not fit a small screen, on text that is cut off, and on a star at a field that may be blank, or a field without one
 that may not. It also looks at the pages as someone who may change nothing, and fails on a button that is offered all the same.
+
+It comes to each page once more by a link, as someone who only hears it, and fails if the page is not announced by its name. It fails
+as well on buttons that are called alike but do different things, and on a list in a narrow window whose values do not say of
+which column they are. A button says what it is about with `about` or `object`, and a link beside the name of a part is a
+`PartLink`.
 
 ## The guides
 

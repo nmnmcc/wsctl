@@ -116,7 +116,7 @@ export const Due = <M>(
 ) =>
   h.p
     .class("order-due")
-    .attrs({ "aria-live": "polite", "aria-busy": isWaiting ? "true" : undefined })
+    .attrs({ "aria-live": "polite", "aria-atomic": "true", "aria-busy": isWaiting ? "true" : undefined })
     .children(
       h.span(bill.due),
       h.strong(quote === null ? "–" : format.money({ amount: dueOf(quote), currency: quote.currency })),

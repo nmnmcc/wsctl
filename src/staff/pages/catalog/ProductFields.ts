@@ -234,6 +234,7 @@ export const ProductFields = Html.component({
                   onSome: (field) =>
                     Panes(h, {
                       open: search.field,
+                      called: words.translate(field.name),
                       isOffered: search.field === undefined,
                       back: { label: own.title, href: back },
                       list,

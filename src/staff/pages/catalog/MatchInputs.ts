@@ -157,7 +157,14 @@ export const MatchInputs = <M>(
       form.maySend
         ? h.div
             .class("entry-changes")
-            .children(fields.changesBeside("delete", messages.common.takeOut, Form.removed(list, index)))
+            .children(
+              fields.changesBeside(
+                "delete",
+                messages.common.takeOut,
+                fields.numberOf(index),
+                Form.removed(list, index),
+              ),
+            )
         : null,
   });
 

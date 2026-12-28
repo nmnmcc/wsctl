@@ -142,9 +142,21 @@ const Comparison = <M>(
       changes: h.div
         .class("entry-changes")
         .children(
-          fields.changesBeside("up", messages.common.moveUp, Form.moved(traits, index, -1), index > 0),
-          fields.changesBeside("down", messages.common.moveDown, Form.moved(traits, index, 1), index < length - 1),
-          fields.changesBeside("delete", messages.common.takeOut, Form.removed(traits, index)),
+          fields.changesBeside(
+            "up",
+            messages.common.moveUp,
+            fields.numberOf(index),
+            Form.moved(traits, index, -1),
+            index > 0,
+          ),
+          fields.changesBeside(
+            "down",
+            messages.common.moveDown,
+            fields.numberOf(index),
+            Form.moved(traits, index, 1),
+            index < length - 1,
+          ),
+          fields.changesBeside("delete", messages.common.takeOut, fields.numberOf(index), Form.removed(traits, index)),
         ),
     })),
   ] as const;

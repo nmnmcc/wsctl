@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import type { Failure } from "#components/Failure";
 import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Breaking, Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -61,9 +61,11 @@ export const UnpaidInvoices = Html.component({
           h,
           {
             title: texts.sales.service.unpaid,
-            more: h.a
-              .attr("href", StaffRoute.Invoices.href({ search: { ...h.props.of, status: "unpaid" } }))
-              .children(common.all),
+            more: PartLink(h, words, {
+              href: StaffRoute.Invoices.href({ search: { ...h.props.of, status: "unpaid" } }),
+              label: common.all,
+              of: texts.sales.service.unpaid,
+            }),
           },
           Table(h, words, {
             rows: entries,

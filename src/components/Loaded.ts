@@ -56,15 +56,12 @@ export const Loaded = <M, A, C extends View.Content<M, any>>(
   });
 
 /**
- * What stands in for a page while the browser loads its script, and if it does not get it. Until one of both is known,
- * whoever followed a link is still on the way: there is nothing yet to scroll to, to focus and to announce.
+ * What stands in for a page until it is there: its script, or what it is about. Whoever followed a link is still on the way
+ * then, so there is nothing yet to scroll to, to focus and to announce.
  */
-const StandIn = Html.component({
-  name: "StandIn",
+const Coming = Html.component({
+  name: "Coming",
   props: Schema.Struct({
-    /** That of the page. */
-    address: Schema.String,
-    hasFailed: Schema.Boolean,
     /** They are not read here, as what stands in for a page can require only one thing, which is the router. */
     messages: catalog<SharedMessages>(),
   }),
@@ -73,28 +70,41 @@ const StandIn = Html.component({
 }).make({
   init: () => null,
   update: ($) => $.model,
-  subscriptions: ({ props: { hasFailed } }) => [!hasFailed && Router.unsettled],
-  head: ({
-    props: {
-      hasFailed,
-      messages: { common },
-    },
-  }) => [
-    Head.title(hasFailed ? common.failure.title : common.loading),
+  subscriptions: () => [Router.unsettled],
+  head: ({ props: { messages } }) => [
+    Head.title(messages.common.loading),
+    HtmlHead.meta({ name: "robots", content: "noindex" }),
+  ],
+  view: (h) => Arriving(h, h.props),
+});
+
+/** What stands there if the browser does not get the script of a page. */
+const Lacking = Html.component({
+  name: "Lacking",
+  props: Schema.Struct({
+    /** That of the page. */
+    address: Schema.String,
+    messages: catalog<SharedMessages>(),
+  }),
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  head: ({ props: { messages } }) => [
+    Head.title(messages.common.failure.title),
     HtmlHead.meta({ name: "robots", content: "noindex" }),
   ],
   view: (h) => {
-    const { address, hasFailed, messages } = h.props;
+    const { address, messages } = h.props;
     const { failure, retry } = messages.common;
-    return hasFailed
-      ? h.section
-          .class("stack")
-          .children(
-            h.h1(failure.title),
-            h.p(failure.broken),
-            h.div(LinkButton(h, { label: retry, icon: "renew", href: address }).attr("rel", "external")),
-          )
-      : Arriving(h, h.props);
+    return h.section
+      .class("stack")
+      .children(
+        h.h1(failure.title),
+        h.p(failure.broken),
+        h.div(LinkButton(h, { label: retry, icon: "renew", href: address }).attr("rel", "external")),
+      );
   },
 });
 
@@ -102,10 +112,10 @@ const StandIn = Html.component({
 export const arriving =
   <M>(h: Html.H<M>, { messages }: Wording, address: string) =>
   ({ _tag }: Component.Lazy.Result) =>
-    StandIn(h, { props: { address, hasFailed: _tag === "Failure", messages } });
+    _tag === "Failure" ? Lacking(h, { props: { address, messages } }) : Coming(h, { props: { messages } });
 
 /** What the pages need that may stand there instead. */
-type Needs = Component.Requirements<typeof Missing> | Scope.Scope;
+type Needs = Component.Requirements<typeof Missing> | Component.Requirements<typeof Coming> | Scope.Scope;
 
 /** A page of its own. One that does not exist says so, and so does its title. */
 export const LoadedPage = <M, A, R>(
@@ -116,11 +126,7 @@ export const LoadedPage = <M, A, R>(
 ): View.Content<M, R | Needs> => {
   const { common } = words.messages;
   return AsyncResult.match(result, {
-    onInitial: () =>
-      Page(h, {
-        props: { title: common.loading, isPrivate: true },
-        view: () => Arriving(h, words),
-      }),
+    onInitial: () => Coming(h, { props: { messages: words.messages } }),
     onFailure: (failure) => {
       const before = remaining(failure);
       if (Option.isSome(before)) return view(before.value);

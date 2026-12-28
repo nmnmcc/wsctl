@@ -1782,12 +1782,16 @@ a > :has(> .breaking) {
       font: 400 var(--size-16) var(--face);
       text-align: end;
     }
+    /* Whoever has the page read out hears it as well, as the head that says it otherwise is gone. */
     & td[data-name]::before {
-      content: attr(data-name) / "";
+      content: attr(data-name);
       flex: 0 0 var(--names);
+      /* With more space between the letters, a long word makes the column wider and is not divided. */
+      min-inline-size: min-content;
+      max-inline-size: 60%;
       color: var(--dim);
       hyphens: auto;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     & td[data-name]:is(:lang(ja), :lang(zh))::before {
       text-wrap: balance;

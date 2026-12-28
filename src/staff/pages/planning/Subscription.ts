@@ -74,7 +74,7 @@ export const Subscription = Html.component({
                   onEmit: { Done: ({ result }) => Message.Shown({ address: result }) },
                 }),
             ),
-            address !== null && Copyable(h, { props: { text: Redacted.value(address.href) } }),
+            address !== null && Copyable(h, { props: { text: Redacted.value(address.href), about: own.address } }),
             address !== null && h.p.class("faint small").children(own.addressHint),
             isShared &&
               EndButton(h, {

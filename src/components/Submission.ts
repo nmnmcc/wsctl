@@ -8,7 +8,7 @@ import { wayBack } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
 import { Rights } from "./Rights.ts";
 import { Notice } from "./Show.ts";
-import type { Wording } from "./Words.ts";
+import { type Wording, Words } from "./Words.ts";
 
 export const Submission = Schema.TaggedUnion({
   Idle: {},
@@ -36,28 +36,41 @@ export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission)
 
 const Sending = Html.component({
   name: "Sending",
-  props: Schema.Struct({ label: Schema.String, submission: Submission, look: Look, isOff: Schema.Boolean }),
+  props: Schema.Struct({
+    label: Schema.String,
+    submission: Submission,
+    look: Look,
+    isOff: Schema.Boolean,
+    /** What it is about, where the page has several forms that end alike. It is only heard. */
+    about: Schema.optionalKey(Schema.String),
+  }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { rights: Rights },
+  reads: { rights: Rights, words: Words },
 }).make({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
-    const { isOff, label, look, submission } = h.props;
+    const { about, isOff, label, look, submission } = h.props;
     return Button(h, {
       label,
       look,
       type: "submit",
       isBusy: submission._tag === "Pending",
       isOff: isOff || h.reads.rights.looksOnly || restsUntil(submission) !== null,
-    });
+    }).attr("aria-label", about === undefined ? undefined : h.reads.words.messages.common.about(label, about));
   },
 });
 
 /** The button that sends a form. It stands out less where the way on is another one, and is off as long as there is none. */
-export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, look: Look = "main", isOff = false) =>
-  Sending(h, { props: { label, submission, look, isOff } });
+export const Submit = <M>(
+  h: Html.H<M>,
+  label: string,
+  submission: Submission,
+  look: Look = "main",
+  isOff = false,
+  about?: string,
+) => Sending(h, { props: { label, submission, look, isOff, ...(about === undefined ? {} : { about }) } });
 
 /** The end of what stands in front of a page: the way on if there is one, with what that says, the way back, and other ways. */
 export const Finish = <M, C extends View.Content<M, any> | null, More extends View.Children<M> = []>(

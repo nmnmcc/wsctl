@@ -112,6 +112,8 @@ export const Addons = Html.component({
             return fields.form(
               h.div
                 .class("row row-form")
+                // There is one for each of them, all with the same button.
+                .attrs({ role: "group", "aria-label": words.translate(name) })
                 .children(
                   quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
                   fields.submit(texts.store.put, "side"),

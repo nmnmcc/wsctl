@@ -145,7 +145,7 @@ const ServerKey = Html.component({
           }),
         ),
         h.p.class("faint small").children(publicKey === null ? own.noKey : own.keyHint),
-        publicKey !== null && Copyable(h, { props: { text: publicKey } }),
+        publicKey !== null && Copyable(h, { props: { text: publicKey, about: own.publicKey } }),
       );
     },
   })

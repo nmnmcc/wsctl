@@ -43,7 +43,10 @@ export const Access = <M>(
   const copied = (key: string, text: string) => (text === "" ? null : Copyable(h, { key, props: { text } }));
   return Facts(h, [
     [own.username, copied("username", username)],
-    [own.password, seesPassword ? AccountPassword(h, { props: { id, label: pieces.show } }) : null],
+    [
+      own.password,
+      seesPassword ? AccountPassword(h, { props: { id, label: pieces.show, object: own.password } }) : null,
+    ],
     [
       own.server,
       server === null

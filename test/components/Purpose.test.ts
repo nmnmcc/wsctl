@@ -99,7 +99,7 @@ layer(services, { buildPerTest: true })("What somebody has asked for", (test) =>
   test.effect("is what they pressed, and about what", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Page, { title: null });
-      yield* play.click(button("Connect"));
+      yield* play.click(button("Connect: Aoi ID"));
       yield* play.expect(read).toHaveText("Connect, Aoi ID");
       yield* play.click(button("Remove"));
       yield* play.click(Locator.inside(HtmlLocator.role("alertdialog"), button("Remove")));

@@ -12,7 +12,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
-import { Detail, Figures, Part } from "#components/Record";
+import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Day, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -164,9 +164,11 @@ export const User = Html.component({
             title: security.log.title,
             more:
               visit.sees("Log") &&
-              h.a
-                .attr("href", StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }))
-                .children(common.all),
+              PartLink(h, words, {
+                href: StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }),
+                label: common.all,
+                of: security.log.title,
+              }),
           },
           Table(h, words, {
             rows: events,
