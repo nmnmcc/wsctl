@@ -55,6 +55,7 @@ import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Staff from "./Staff.ts";
+import * as Users from "./Users.ts";
 
 const { sessions } = tables;
 
@@ -515,7 +516,7 @@ export const proposeColleaguePasskey = Effect.fn("Entrance.proposeColleaguePassk
  * Accepts the account of somebody new among the staff, with what they sign in from then on. Answers the token of their
  * session, and recovery codes for a passkey.
  */
-export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: Joining) {
+export const join = Effect.fn("Entrance.join")(function* ({ key, token, ...said }: Joining) {
   // Strangers do not make wsctl hash passwords without a link.
   const { login, person } = yield* inquiry(colleagueOf(token));
   const ip = yield* welcome("staff");
@@ -528,7 +529,7 @@ export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: 
         const held = yield* Logins.hold(person);
         // Somebody else may have followed another link meanwhile, or the address may be another one now.
         if (!Logins.isInvited(held) || held.email !== login.email) return yield* refuse("link_expired");
-        yield* Staff.rename(person.id, name);
+        yield* Staff.introduce(person.id, said);
         if (passwordHash !== null) yield* NewPasswords.replace(held, passwordHash);
         const codes = yield* FirstKeys.keep(person, key);
         yield* auditPerson(person, { _tag: "AccountJoined" });
@@ -587,7 +588,7 @@ const replaceByPassword = Effect.fnUntraced(function* (login: Held, passwordHash
  * with it. Answers in which realm, how far they are, and recovery codes for a passkey.
  */
 export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
-  { endsOthers, key, token }: PasswordReset,
+  { endsOthers, key, language, token }: PasswordReset,
   begunHere: Redacted.Redacted,
 ) {
   // Strangers do not make wsctl hash passwords without a link or a code.
@@ -607,6 +608,7 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
         if (email === null || held.email !== email) return yield* refuse("link_expired");
         // With a second step it may still be somebody else, who has to show that first.
         if (!Logins.isTwoStep(held)) yield* Credentials.prove(person, email, null);
+        if (person._tag === "User") yield* Users.settleLanguage(person.id, language);
         const current = yield* Logins.hold(person);
         const codes = yield* "passkey" in chosen
           ? replaceByPasskey(current, chosen.passkey)

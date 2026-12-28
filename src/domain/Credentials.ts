@@ -152,6 +152,11 @@ export const PasswordReset = Schema.Struct({
   key: FirstKey,
   /** Whether they are signed out wherever else they are signed in. */
   endsOthers: Schema.Boolean,
+  /**
+   * In which they read the page. Whoever comes in for the first time, as their account was made for them, reads the pages in it
+   * from then on. Everybody else keeps their own.
+   */
+  language: Language,
 });
 export type PasswordReset = typeof PasswordReset.Type;
 
@@ -182,7 +187,13 @@ export const StaffLink = Schema.TaggedUnion({
 export type StaffLink = typeof StaffLink.Type;
 
 /** How somebody new among the staff accepts their account. */
-export const Joining = Schema.Struct({ token: LinkToken, name: Line, key: FirstKey });
+export const Joining = Schema.Struct({
+  token: LinkToken,
+  name: Line,
+  /** In which they read the pages, and the mails to them, from then on. */
+  language: Language,
+  key: FirstKey,
+});
 export type Joining = typeof Joining.Type;
 
 export const PasswordChange = Schema.Struct({ password: NewPassword });

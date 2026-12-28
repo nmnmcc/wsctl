@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { LinkToken, PasswordChoice, PasswordChosen, SignInAnswer } from "#domain/Credentials";
+import { Language } from "#domain/Language";
 import { RecoveryCodes } from "#domain/Password";
 
 import { ChoosePassword } from "./Begun.ts";
@@ -17,7 +18,7 @@ import { FreshCodes } from "./FreshCodes.ts";
 import { Step } from "./Step.ts";
 
 const PasswordForm = Form.about("NewPasswordForm", Schema.NullOr(LinkToken), {
-  input: Schema.Struct({ password: KeyInput, endsOthers: Schema.Boolean }),
+  input: Schema.Struct({ password: KeyInput, endsOthers: Schema.Boolean, language: Language }),
   command: ChoosePassword,
   args: (input, token) => ({ ...input, token }),
   blames: (failure, whole) => blamed(failure, Form.at(whole, "password")),
@@ -97,7 +98,7 @@ export const NewPassword = Html.component({
               props: {
                 success: null,
                 subject: token,
-                initial: { password: Redacted.make(""), endsOthers: true },
+                initial: { password: Redacted.make(""), endsOthers: true, language: words.language },
               },
               onEmit: { Sent: ({ result }) => Message.Sent({ chosen: result }) },
               view: (form) => {
