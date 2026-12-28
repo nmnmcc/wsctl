@@ -52,7 +52,7 @@ const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEn
           key: entry.id,
           when: reads.words.format.instant(entry.createdAt),
           // Of a mail it is of more use to know who has it. One that went to several people is there for each.
-          who: entry._tag === "Mail" ? common.writing.told(entry.recipient) : actorOf(reads, entry),
+          who: entry._tag === "Mail" ? reads.texts.logs.mailTo(entry.recipient) : actorOf(reads, entry),
           what: h.span
             .class("row")
             .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),

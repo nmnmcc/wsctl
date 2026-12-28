@@ -20,6 +20,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
 
 export const logs: StaffTexts["logs"] = {
   when: "日時",
+  mailTo: (address) => `${address}へのメール`,
   entry: "内容",
   kind: "種類",
   by: "実行者",
