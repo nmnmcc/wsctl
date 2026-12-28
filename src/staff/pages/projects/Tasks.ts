@@ -16,6 +16,7 @@ import { ProjectTaskEntry, type ProjectTaskFilter, runningFor } from "#domain/Pr
 import { Clock } from "../../Clock.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
+import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ChoiceOfDue } from "../overview/Narrowing.ts";
@@ -166,7 +167,7 @@ export const Tasks = Html.component({
                 ],
                 list: "Tasks",
                 asked: { _tag: "Tasks", filter: Struct.omit(filter, ["before"]) },
-                parts,
+                parts: [stateCondition("only", own.views, { mine: own.mine }), ...parts],
                 saving,
               },
             }),

@@ -18,7 +18,7 @@ import { spanOfMonth } from "#domain/Spans";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
-import { stateViews } from "../../States.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { SubjectLink } from "./AnnouncementFields.ts";
@@ -106,7 +106,7 @@ export const Announcements = Html.component({
                 }),
                 list: "Announcements",
                 asked: { _tag: "Announcements", filter: search },
-                parts,
+                parts: [stateCondition("state", own.state, publicationStates(texts)), ...parts],
                 saving,
               },
             }),

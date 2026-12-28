@@ -19,7 +19,7 @@ import type { PromotionIncome } from "#domain/Promotions";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
-import { stateViews } from "../../States.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -121,7 +121,7 @@ export const Promotions = Html.component({
                 }),
                 list: "Promotions",
                 asked: { _tag: "Promotions", filter: search },
-                parts,
+                parts: [stateCondition("state", catalog.state, own.views), ...parts],
                 saving,
               },
             }),

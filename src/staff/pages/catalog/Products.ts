@@ -22,7 +22,7 @@ import { PayType, type ProductStatus, Setup } from "#domain/Vocabulary";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
-import { stateViews } from "../../States.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { NewProduct } from "./NewProduct.ts";
@@ -144,7 +144,7 @@ export const Products = Html.component({
                 }),
                 list: "Products",
                 asked: { _tag: "Products", filter: asked },
-                parts,
+                parts: [stateCondition("status", catalog.state, catalog.status), ...parts],
                 saving,
               },
             }),

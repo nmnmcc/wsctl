@@ -25,6 +25,7 @@ import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
+import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -141,7 +142,14 @@ export const Corrections = Html.component({
                 tabs: Array.map(["all", ...CorrectionKind.literals] as const, view),
                 list: "Corrections",
                 asked: { _tag: "Corrections", filter },
-                parts,
+                parts: [
+                  stateCondition(
+                    "kind",
+                    setup.numbers.document,
+                    Struct.pick(vocabulary.documentKind, CorrectionKind.literals),
+                  ),
+                  ...parts,
+                ],
                 saving,
               },
             }),
