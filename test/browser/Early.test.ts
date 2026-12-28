@@ -242,7 +242,10 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       release();
       yield* asked(() => page.locator("dialog:modal").waitFor());
       yield* asked(() =>
-        front.evaluate((dialog) => Promise.all(dialog.getAnimations().map(({ finished }) => finished))),
+        front.evaluate((dialog) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          Promise.all(dialog.getAnimations().map(({ finished }) => finished)),
+        ),
       );
       assert.deepStrictEqual(yield* asked(() => ends.boundingBox()), before);
     }).pipe(Effect.scoped),
