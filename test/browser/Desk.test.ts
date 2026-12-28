@@ -1,7 +1,7 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
-import type { BrowserContext, Locator, Request } from "playwright-core";
+import type { BrowserContext, Locator, Request, Route } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -318,6 +318,18 @@ layer(services, {
       const main = page.locator("main");
       const list = main.getByRole("list", { name: "Canned replies" });
       const link = (name: string) => asked(() => page.getByRole("link", { name, exact: true }).click());
+
+      // The first one is there before anybody opens it, and whoever writes in it goes on to its other languages.
+      const own = main.getByRole("textbox", { name: "Text", exact: true });
+      const before = yield* asked(() => own.inputValue());
+      yield* asked(() => own.fill("Not saved yet"));
+      yield* link("Français");
+      yield* asked(() => main.getByRole("group", { name: "Français" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: /^English/u }).click());
+      yield* asked(() => main.getByRole("group", { name: "English" }).waitFor());
+      assert.strictEqual(yield* asked(() => own.inputValue()), "Not saved yet");
+      yield* asked(() => own.fill(before));
+
       yield* asked(() => page.getByLabel("Name, category or text").fill("ADRESSE"));
       yield* asked(() => list.getByRole("link", { name: "Domains with umlauts" }).waitFor({ state: "detached" }));
       yield* link("Ask for the address");
@@ -1475,6 +1487,65 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff go on to the next order while the server is still at the one before, and take that back", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const pane = page.locator(".pane-entry");
+      const rows = page.locator(".pane-list .records tbody tr");
+      const shows = (name: string) => asked(() => pane.getByRole("heading", { name, exact: true }).waitFor());
+      const told = (name: string) => asked(() => page.getByText(`${name} accepted`, { exact: true }).waitFor());
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const requests = Array.empty<Route>();
+      yield* asked(() => page.route(/\/(?:acceptance|reopening)$/u, (route) => void requests.push(route)));
+      /** What comes of this waits for its answer until the test lets it go on. */
+      const held = Effect.fnUntraced(function* (begins: Effect.Effect<void>) {
+        const before = requests.length;
+        yield* begins;
+        return yield* Effect.suspend(() => Effect.fromOption(Array.get(requests, before))).pipe(
+          Effect.retry(Schedule.spaced("50 millis")),
+        );
+      });
+
+      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      const [first, second, third] = yield* asked(() => rows.getByRole("link").allInnerTexts());
+      assert.isDefined(first);
+      assert.isDefined(second);
+      assert.isDefined(third);
+      yield* shows(first);
+      const scrolled = asked(() => pane.evaluate((element) => element.scrollTop));
+      yield* asked(() => pane.evaluate((element) => element.scrollTo(0, element.scrollHeight)));
+      assert.isAbove(yield* scrolled, 0);
+
+      const one = yield* held(press("a"));
+      yield* press("j");
+      yield* shows(second);
+      assert.strictEqual(yield* scrolled, 0);
+      // Nobody waits with the next one until the server has done the one before.
+      const other = yield* held(press("a"));
+      assert.notStrictEqual(other.request().url(), one.request().url());
+      yield* asked(() => one.continue());
+      yield* told(first);
+      yield* shows(second);
+
+      const back = yield* held(asked(() => page.getByRole("button", { name: "Undo" }).click()));
+      yield* press("j");
+      yield* shows(third);
+      yield* asked(() => back.continue());
+      yield* asked(() => page.getByText("Undone", { exact: true }).waitFor());
+      yield* shows(first);
+      yield* asked(() => pane.locator(".head .status").getByText("Pending", { exact: true }).waitFor());
+
+      // It is told of the other one as well, which goes on to wait here.
+      yield* asked(() => other.fulfill({ status: 204 }));
+      yield* told(second);
+      yield* shows(first);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff work off the orders that wait, one after the other, with one key for each", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -1582,6 +1653,8 @@ layer(services, {
       yield* asked(() => page.getByRole("textbox", { name: "Domain" }).fill("novo.example"));
       yield* asked(() => sum.getByText(/novo\.example/u).waitFor());
       yield* asked(() => sum.getByText("Total", { exact: true }).nth(1).waitFor());
+      // On the telephone, they say as well what it costs from then on.
+      yield* asked(() => sum.getByText(/^Monthly from /u).waitFor());
       assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => sum.getByRole("button", { name: "Place order" }).click());

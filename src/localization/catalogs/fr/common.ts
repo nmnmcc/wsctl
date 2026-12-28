@@ -133,6 +133,13 @@ export const common: Common = {
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré",
+  returning: {
+    renewals: "Renouvellement",
+    years: (n: Count) => `Tous les ${n.text} ans`,
+    from: (every: string, day: string) => `${every} à partir du ${day}`,
+    onceExpired: (every: string) => `${every} à partir de l’expiration`,
+    during: (every: string, days: string) => `${every}, ${days}`,
+  },
   undo: "Annuler",
   undone: "Annulé",
   effects: "Effets",

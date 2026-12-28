@@ -213,6 +213,7 @@ export const TaskLists = Html.component({
                   h.div.class("row-apart").children(
                     h.h2(name),
                     RemoveButton(h, {
+                      key: id,
                       props: {
                         subject: id,
                         label: common.remove,

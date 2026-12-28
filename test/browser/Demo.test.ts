@@ -245,6 +245,65 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
     }).pipe(Effect.scoped),
   );
 
+  it.effect(
+    "has staff change several records of a domain, take one of the changes back and publish the others at once",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Host;
+        const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+        const problems = listenTo(page);
+        const office = page.frameLocator("iframe[title=Staff]");
+        const link = (name: string) => office.getByRole("link", { name, exact: true });
+
+        yield* asked(() => page.goto(`${url}/`));
+        yield* asked(() => page.getByRole("button", { name: /^Staff/u }).click());
+        // The menu says how many wait there, too.
+        yield* asked(() =>
+          office
+            .getByRole("link", { name: /^Sales/u })
+            .first()
+            .click(),
+        );
+        yield* asked(() => link("Domains").click());
+        yield* asked(() => link("toechter.de").first().click());
+        yield* asked(() => link("DNS and email").click());
+        const main = office.locator("main");
+        const inFront = office.locator("dialog[open]");
+        const row = (text: string) => main.getByRole("row").filter({ hasText: text });
+        const done = Effect.andThen(
+          asked(() => inFront.locator(".front-body").getByRole("button", { name: "Close" }).click()),
+          asked(() => inFront.waitFor({ state: "detached" })),
+        );
+
+        yield* asked(() => main.getByRole("button", { name: "Edit: A @" }).click());
+        yield* asked(() => inFront.getByRole("textbox", { name: "IP address" }).fill("192.0.2.10"));
+        yield* done;
+        yield* asked(() => row("192.0.2.10").getByText("Changed").waitFor());
+        yield* asked(() => row("192.0.2.10").getByText("203.0.113.10").waitFor());
+
+        yield* asked(() => main.getByRole("button", { name: "New record" }).click());
+        yield* asked(() => inFront.getByRole("combobox", { name: "Type" }).selectOption("TXT"));
+        yield* asked(() => inFront.getByRole("textbox", { name: "Name", exact: true }).fill("_dmarc"));
+        yield* done;
+        // As long as something of it is missing, nothing can be published.
+        yield* asked(() => row("Incomplete").waitFor());
+        assert.strictEqual(yield* asked(() => main.getByRole("button", { name: /^Publish/u }).count()), 0);
+        yield* asked(() => row("Incomplete").getByRole("button", { name: /^Edit/u }).click());
+        yield* asked(() => inFront.getByRole("textbox", { name: "Text" }).fill("v=DMARC1; p=none"));
+        yield* done;
+
+        yield* asked(() => main.getByRole("button", { name: "Delete: A mail" }).click());
+        yield* asked(() => main.getByRole("button", { name: "Publish 3 changes" }).waitFor());
+        yield* asked(() => main.getByRole("button", { name: "Undo: A mail" }).click());
+        yield* asked(() => main.getByRole("button", { name: "Publish 2 changes" }).click());
+        yield* asked(() => office.getByText("Records saved; in effect within hours").waitFor());
+        yield* asked(() => main.getByRole("button", { name: /^Publish/u }).waitFor({ state: "detached" }));
+        yield* asked(() => row("203.0.113.10").waitFor({ state: "detached" }));
+        for (const kept of ["192.0.2.10", "v=DMARC1; p=none", "203.0.113.11"]) yield* asked(() => row(kept).waitFor());
+        assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("has a registrar that keeps the records, the forwards and the contacts of a domain", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Layer, Redacted, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, QuoteId } from "#domain/Ids";
 import type { OrderToQuote } from "#domain/Orders";
 import type { PromotionInput } from "#domain/Promotions";
@@ -245,6 +245,29 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         yield* World.work;
         assert.strictEqual((yield* Database.use(({ read }) => read.query.quotes.findMany())).length, 0);
         assert.notInclude(yield* Post.addressesWritten, books);
+      }),
+    );
+
+    test.effect("is due on the usual day of an order when staff accept it, or on the one that they choose", () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ firstInvoiceDays: 3 });
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const dueWith = Effect.fnUntraced(function* (name: string, due: string | null) {
+          const { id } = yield* World.addCustomer(name);
+          const quoteId = yield* make(id, { products: [World.cartProduct(plan)] });
+          yield* operation(
+            Quotes.acceptFor(quoteId, {
+              notify: false,
+              version: 1,
+              purchaseOrder: "",
+              told: { way: "paper", name, on: World.begin, note: "" },
+              due: due === null ? null : CalendarDate.make(due),
+            }),
+          );
+          return Array.map(yield* World.unpaid(id), Struct.get("dueOn"));
+        });
+        assert.deepStrictEqual(yield* dueWith("Ada", null), [addDays(World.begin, 3)]);
+        assert.deepStrictEqual(yield* dueWith("Grace", "2025-02-20"), [CalendarDate.make("2025-02-20")]);
       }),
     );
 

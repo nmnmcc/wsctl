@@ -92,7 +92,7 @@ import { Party } from "#domain/Party";
 import { PaymentStarter } from "#domain/Payments";
 import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
 import { Named } from "#domain/Purchases";
-import { Prospect, QuoteStep, QuoteWish } from "#domain/Quotes";
+import { Prospect, QuoteStep, QuoteWish, ToldAcceptance } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
@@ -1982,6 +1982,8 @@ export const quotes = snakeCase.table(
       .references(() => admins.id, { onDelete: "set null" }),
     /** Since when the customer waits for an answer to what they have written. */
     askedAt: instant(),
+    /** What staff wrote down when they accepted it for the customer. */
+    told: json(ToldAcceptance),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -1996,6 +1998,7 @@ export const quotes = snakeCase.table(
       .on(t.askedAt)
       .where(sql`${t.askedAt} is not null`),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
+    check("quotes_told", sql`${t.told} is null or ${t.stage} = 'accepted'`),
     check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
     check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
     check("quotes_rest_after", sql`${t.restAfter} > 0`),

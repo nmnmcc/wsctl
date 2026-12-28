@@ -635,6 +635,13 @@ export const sales: StaffTexts["sales"] = {
     tabs: { dns: "DNS 与邮件", leaving: "转移" },
     comparison: { field: "字段", here: "wsctl", same: "一致" },
     costs: { title: "费用", term: "周期" },
+    records: {
+      value: "值",
+      changed: "已改",
+      added: "新增",
+      removed: "删除",
+      publish: (count) => plural(count, { other: `发布 ${count.text} 项更改` }),
+    },
     renews: (name: string) => `${name} 自动续费`,
     expires: (name: string) => `${name} 不再自动续费`,
     locked: (name: string) => `${name} 已锁定`,

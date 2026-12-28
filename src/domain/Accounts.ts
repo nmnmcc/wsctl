@@ -334,6 +334,10 @@ export const Regrouped = Schema.Struct({
   lost: Schema.Array(GroupTerm),
 });
 
+/** What the discount of a group takes off in a month of all that renews for its customers, in the currency of the operator. */
+export const GroupSaving = Schema.Struct({ id: CustomerGroupId, monthly: Money });
+export type GroupSaving = typeof GroupSaving.Type;
+
 /** What staff need to know of a customer to whom they write an invoice, a quote or a ticket. */
 export const CustomerCard = Schema.Struct({
   ...CustomerName.fields,
