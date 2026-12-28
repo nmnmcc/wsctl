@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 
 import { IconButton, Look } from "./Button.ts";
 import { Icon, IconName } from "./Icon.ts";
+import { Walking } from "./Walking.ts";
 import { Words } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({ Toggled: { isOpen: Schema.Boolean }, Used: {} });
@@ -58,6 +59,7 @@ export const Menu = Html.component({
       h.div
         .class("menu-body")
         .attrs({ id, role: "group", "aria-label": label })
+        .onMount(Walking())
         .popover("auto", isOpen)
         .on("toggle", ({ open }) => Message.Toggled({ isOpen: open }))
         // Links lead away, and what is chosen is chosen. Buttons close it themselves, as nobody else hears of their press.
@@ -86,7 +88,9 @@ interface Said {
   readonly about?: string | undefined;
   /** The key that does the same on this page. */
   readonly shortcut?: string | undefined;
-  /** What stands at its end, such as the keys that do the same on every page. */
+  /** The keys that do the same on every page. */
+  readonly keys?: string | undefined;
+  /** What stands at its end, such as how many there are. */
   readonly end?: string | undefined;
   /** Whether it is what is shown now. */
   readonly isCurrent?: boolean | undefined;
@@ -96,17 +100,19 @@ const inside = <M>(
   h: Html.H<M>,
   {
     about,
+    end,
     icon,
     isCurrent = false,
     label,
     shortcut,
-    end = shortcut === undefined ? undefined : String.toUpperCase(shortcut),
+    keys = shortcut === undefined ? undefined : String.toUpperCase(shortcut),
   }: Said,
 ) =>
   [
     icon !== undefined && Icon(h, icon),
     h.span.class("menu-text").children(label, about !== undefined && h.span.class("field-hint").children(about)),
     end !== undefined && h.span.class("menu-end").children(end),
+    keys !== undefined && h.span.class("menu-end menu-keys").children(keys),
     isCurrent && h.span.class("menu-end").children(Icon(h, "check")),
   ] as const;
 

@@ -11,6 +11,7 @@ import type { Language } from "#domain/Language";
 
 import { IconButton } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
+import { Walking } from "./Walking.ts";
 import type { Wording } from "./Words.ts";
 
 type Texts = Pick<Wording, "messages">;
@@ -322,6 +323,7 @@ export const Several = <M, A extends string>(
     h.div
       .class("menu-body menu-choices")
       .attrs({ id: list, popover: "auto", role: "group", "aria-label": label })
+      .onMount(Walking())
       .children(
         h.div.class("menu-head").children(
           h.strong(label),

@@ -606,11 +606,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const next = $.set(held).send(ToastProvider, told(successOtherwise));
           return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, held.known));
         },
+        // A field may say only now what is wrong with it, far from the button.
         Failed: ({ failure }) => {
-          const { values } = $.model;
           const submission = failed(failure);
-          const set = $.set({ ...$.model, values: withoutBlamed(submission, values), submission });
-          return blamedIn(submission, values) === null ? set : set.run(FormFocusInvalid.make({ ref: Root }));
+          const values = withoutBlamed(submission, $.model.values);
+          return $.set({ ...$.model, values, submission }).run(FormFocusInvalid.make({ ref: Root }));
         },
         Rested: () => ({ ...$.model, submission: idle }),
         Paused: () => {

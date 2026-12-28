@@ -633,9 +633,18 @@
       display: none;
     }
   }
+  /* The side does not scroll, as the pages lie beside it. In a low window, such as one that is enlarged, all areas share it. */
+  .areas {
+    display: grid;
+    grid-auto-rows: minmax(1.5rem, 3rem);
+    align-content: start;
+    block-size: calc(100dvb - 4.75rem);
+    padding: 0;
+  }
   .area-link {
     justify-content: center;
-    min-block-size: 3rem;
+    block-size: 100%;
+    min-block-size: 0;
     padding: 0;
 
     & > .icon {

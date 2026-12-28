@@ -139,25 +139,26 @@ const Rows = Html.component({
     open: Schema.optionalKey(Schema.NullOr(Schema.String)),
     draw: Schema.declare((draw): draw is Draw => Predicate.isFunction(draw)),
   }),
-  /** The row with the focus, and the one that was chosen last. */
-  model: Schema.Struct({ at: Schema.NullOr(Schema.String), from: Schema.NullOr(Schema.String) }),
+  /** The row with the focus, which place it has had, and the row that was chosen last. */
+  model: Schema.Struct({ at: Schema.NullOr(Schema.String), place: Schema.Int, from: Schema.NullOr(Schema.String) }),
   message: Message,
   reads: { chosen: Chosen },
 })
   .make({
-    init: () => ({ at: null, from: null }),
+    init: () => ({ at: null, place: 0, from: null }),
     update: ($, message) => {
       const { assign, choosable, ids, open } = $.props;
       const { chosen } = $.reads;
       const { at, from } = $.model;
       const reached = at !== null && Array.contains(choosable, at) ? [at] : [];
       return Message.match(message, {
-        Reached: ({ id }) => ({ ...$.model, at: id }),
+        Reached: ({ id }) => ({ ...$.model, at: id, place: Math.max(0, ids.indexOf(id)) }),
         Entered: () =>
           Option.match(
             Option.orElse(
               Array.findFirst(ids, (id) => id === at),
-              () => Array.head(ids),
+              // Another one stands there once it is gone.
+              () => Array.get(ids, Math.min($.model.place, ids.length - 1)),
             ),
             { onNone: () => $.model, onSome: (id) => $.set($.model).run(Enter.make({ id })) },
           ),

@@ -268,7 +268,7 @@ const Frame = Html.component({
         h,
         null,
         ...Array.map(some, ({ href, icon, keys, tag }) =>
-          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), end: caps(keys) }).key(tag),
+          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), keys: caps(keys) }).key(tag),
         ),
       );
     const failures = countOf([{ tag: "Health" }]);
@@ -349,7 +349,7 @@ const Frame = Html.component({
                     menu: h.id("account"),
                     label: frame.keys.title,
                     icon: "board",
-                    end: withCommand(texts, session.system, "/"),
+                    keys: withCommand(texts, session.system, "/"),
                     onPress: Message.ToggledKeys({ isOpen: true }),
                   }),
                   Navigation.maySee(session, "Health") &&
