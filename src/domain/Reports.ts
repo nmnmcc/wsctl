@@ -149,6 +149,8 @@ export const reports = {
     received: "Money",
     fees: "Money",
     net: "Money",
+    /** What was received in the default currency, by the rate of the day, if it was in another one. */
+    converted: "Money",
   }),
   products: about("this_month", {
     product: "Text",
@@ -638,12 +640,17 @@ export const HeadlineName = Schema.Literals([
   "still_open",
   /** The mean of all opinions, beside how many there are. */
   "rating",
+  /** What came in and went back, if some of it was in other currencies, beside what it was in the time before. */
+  "received",
+  "refunded",
+  "fees",
+  "net",
 ]);
 export type HeadlineName = typeof HeadlineName.Type;
 
 export const Headline = Schema.Struct({
   name: HeadlineName,
-  /** Money is in the default currency, at the rates of the operator. */
+  /** Money is in the default currency: what has moved by the rates of its day, and everything else by those of now. */
   value: Cell,
   beside: Schema.NullOr(Cell),
 });
@@ -695,7 +702,7 @@ export type Earned = typeof Earned.Type;
 export const Income = Schema.Struct({
   /** In the default currency. */
   total: Earned,
-  /** Whether the total holds amounts in other currencies, converted at the rates of the operator. */
+  /** Whether the total holds amounts in other currencies, each converted by the rate of the day on which it came. */
   isConverted: Schema.Boolean,
   /** What it consists of. */
   currencies: Schema.Array(Earned),

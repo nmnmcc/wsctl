@@ -238,6 +238,10 @@ export const reports: StaffTexts["reports"] = {
     tickets: { label: "新規", beside: (value: string) => value },
     still_open: { label: "未完了", beside: (value: string) => value },
     rating: { label: "評価", beside: (value: string) => `評価数：${value}` },
+    received: { label: "入金額", beside: (value: string) => `前の期間：${value}` },
+    refunded: { label: "返金額", beside: (value: string) => `前の期間：${value}` },
+    fees: { label: "手数料", beside: (value: string) => `前の期間：${value}` },
+    net: { label: "差引額", beside: (value: string) => `前の期間：${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what}（${currency}）`,

@@ -121,7 +121,12 @@ export const ReportTable = <M>(
     columns: pipe(
       Array.zip(names, Record.values<string, string>(columns)),
       Array.map(([column, kind], index) => ({ column, kind, index })),
-      Array.filter(({ column }) => column !== "currency"),
+      Array.filter(
+        ({ column, index }) =>
+          column !== "currency" &&
+          // Where all is in one currency nothing was converted.
+          (column !== "converted" || Array.some(rows, (cells) => cells[index]?._tag === "Money")),
+      ),
       Array.map(({ column, index, kind }): Column<Numbered, ReturnType<typeof shown>> => ({
         name: report.column[column],
         isNumber: Array.contains(numeric, kind),

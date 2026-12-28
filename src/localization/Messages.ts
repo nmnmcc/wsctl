@@ -223,6 +223,8 @@ export interface DocumentWords {
   readonly contact: string;
   /** The day until which staff gave more time. */
   readonly extendedTo: string;
+  /** The day on which an unpaid invoice is charged by itself. */
+  readonly chargeOn: string;
   /** The day of a credit note or debit note, and the invoice that it is for. */
   readonly issuedOn: string;
   readonly corrects: string;

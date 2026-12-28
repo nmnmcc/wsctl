@@ -1,5 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
+import { assert } from "@effect/vitest";
 import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, Schema, String, Struct } from "effect";
 import {
   type Browser,
@@ -189,6 +190,14 @@ new MutationObserver(() => { window.wsctlChanged = performance.now(); })
 const stillSince = `performance.now() - window.wsctlChanged > 300 && document.getAnimations().every((animation) =>
   animation.playState !== "running" || animation.timeline !== document.timeline
     || animation.effect?.getTiming().iterations === Infinity) ? window.wsctlChanged : null`;
+
+/** Waits until there are so many of something. A page draws its parts one after the other, and a count alone does not wait. */
+export const thereAre = Effect.fnUntraced(function* (found: Locator, many: number) {
+  const counted = yield* asked(() => found.count()).pipe(
+    Effect.repeat({ while: (now) => now !== many, schedule: Schedule.spaced("50 millis"), times: 200 }),
+  );
+  assert.strictEqual(counted, many);
+});
 
 /** Waits until the page is still, and says since when. One that never is has nothing to say after a while. */
 export const settled = Effect.fnUntraced(function* (page: Page) {

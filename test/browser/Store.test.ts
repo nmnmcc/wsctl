@@ -19,6 +19,7 @@ import {
   opened,
   settled,
   signIn,
+  thereAre,
   visitor,
   wide,
 } from "./person.ts";
@@ -257,7 +258,7 @@ layer(services, {
       yield* asked(() => sum.getByRole("button", { name: "Angebot senden" }).click());
       yield* asked(() => page.waitForURL("**/quotes/*"));
       yield* asked(() => page.locator("main").getByText("Vor Montag, bitte.").waitFor());
-      assert.strictEqual(yield* asked(() => page.locator("main").getByText(edKey).count()), 2);
+      yield* thereAre(page.locator("main").getByText(edKey), 2);
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("link", { name: "Annehmen" }).click());
       yield* asked(() => inFront.locator("[name=purchaseOrder]").fill("PO-7"));
