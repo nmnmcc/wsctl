@@ -90,6 +90,7 @@ export const Credit = Html.component({
                 isOffered &&
                   LinkButton(h, {
                     label: own.buy,
+                    icon: "add",
                     look: "main",
                     href: CustomerRoute.Credit.href({ search: { ...selection, form: "add" } }),
                   }),

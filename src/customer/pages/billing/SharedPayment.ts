@@ -132,7 +132,7 @@ export const SharedPayment = Html.component({
                       href: CustomerRoute.SharedTransfer.href({ params: { ...params, gateway: transfer } }),
                     }),
                   DownloadButton(h, site, {
-                    label: invoice.pdf,
+                    label: "PDF",
                     path: addresses.paymentLinks.documents({ params: { token } }),
                   }),
                 ],
