@@ -230,8 +230,8 @@ account is there.
 
 The new server signs in to the old one as `root` with an SSH key, which wsctl neither has nor sees. Prepare that once:
 
-1. In WHM of the new server, under **Security Center → Manage root’s SSH Keys**, generate a key with the name `wsctl` and
-   without a passphrase.
+1. In WHM of the new server, open **Manage root’s SSH Keys** in the **Security Center**, and generate a key with the name
+   `wsctl` and without a passphrase.
 2. Import its public part in WHM of the old server at the same place, and authorize it there.
 3. Let the new server reach the old one on the port of SSH and on port 2087. The old one must take `root` by SSH with a key.
 
