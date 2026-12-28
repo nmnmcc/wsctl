@@ -216,7 +216,9 @@ const RetrySetup = Html.component({
     update: ($) => $.model,
     view: (h) =>
       Loaded(h, h.reads.words, h.queries.service, (service) =>
-        SetupAgain(h, { props: { service, back: StaffRoute.Failure.href({ params: { id: h.props.id } }) } }),
+        SetupAgain(h, {
+          props: { service, back: StaffRoute.Failure.href({ params: { id: h.props.id } }), isBeside: false },
+        }),
       ),
   })
   .pipe(Component.provide([GetService.layer]));
