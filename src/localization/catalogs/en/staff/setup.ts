@@ -1124,6 +1124,8 @@ export const setup = {
     secret: "Client secret",
     returnUrl: "Redirect URL",
     people: "People",
+    /** Whether somebody who is new makes an account with it. */
+    registers: "New accounts",
     on: "Offered",
     question: (name: string) => `Delete ${name}`,
     consequence: "Sign-in with it ends for everybody",

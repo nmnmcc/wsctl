@@ -34,7 +34,7 @@ import * as Entrance from "#server/Entrance";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Identities from "#server/Identities";
 import { ModuleError } from "#server/modules/ModuleError";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, Office, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import { OpenId } from "#server/security/OpenId";
 import * as Totp from "#server/security/Totp";
@@ -186,6 +186,7 @@ const configure = (kind: ProviderKind = "oidc", values: Partial<ProviderInput> =
       clientId,
       secret: Redacted.make("client secret"),
       secretEndsOn: null,
+      registers: true,
       ...values,
     }),
     (id) => operation(SignInServices.offer(id)),
@@ -269,6 +270,8 @@ const register = (email = ada) => Effect.map(World.signUp({ email, password }).p
 const userOf = (email: Email) =>
   Effect.flatMap(Database, ({ read }) => known(read.query.users.findFirst({ where: { email } })));
 
+const offered = inquiry(Effect.flatMap(Office, ({ settings }) => Identities.offered(settings)));
+
 /** What someone was told of, in order. */
 const told = Effect.gen(function* () {
   yield* World.work;
@@ -289,7 +292,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(first.parameters.get("code_challenge_method"), "S256");
         assert.strictEqual(first.parameters.get("client_id"), clientId);
         const unknown = yield* arrive(first);
-        assert.deepStrictEqual(unknown.answer, { _tag: "Unknown", next: "/orders" });
+        assert.deepStrictEqual(unknown.answer, { _tag: "Unknown", next: "/orders", registers: true });
         assert.isNull(unknown.passed);
 
         // The code was redeemed with the secret, and with the verifier that only wsctl knew.
@@ -302,8 +305,8 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isTrue(String.endsWith("/login/with/example")(form.get("redirect_uri") ?? ""));
         assert.isTrue(String.startsWith("Basic ")(redeemed.headers["authorization"] ?? ""));
 
-        const described = yield* Identities.newcomer(unknown.note);
-        const said = { provider: "Example", name: "Ada Lovelace", email: ada, next: "/orders" };
+        const described = yield* inquiry(Identities.newcomer(unknown.note));
+        const said = { provider: "Example", name: "Ada Lovelace", email: ada, registers: true, next: "/orders" };
         assert.deepStrictEqual(described, { slug, ...said });
         const made = yield* enroll(unknown);
         assert.strictEqual(made.next, "/orders");
@@ -337,6 +340,41 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         World.isWith((yield* orderAs(note, plan, 1000)).invoice, { total: 1000 });
         const again = yield* arrive(yield* visit({ sub: "248289761001" }));
         assert.strictEqual(again.answer._tag, "Entered");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("makes none with a service that is only for those who have one already", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure("oidc", { registers: false });
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        assert.deepStrictEqual(yield* offered, [{ slug, name: "Example", registers: false }]);
+        const unknown = yield* arrive(yield* visit({ sub: "248289761001" }));
+        World.isWith(unknown, { answer: { _tag: "Unknown", next: "/orders", registers: false }, begun: null });
+        const proven = yield* World.introduced(ada).pipe(fromHere);
+        assert.strictEqual(yield* refusal(enroll(unknown, proven)), "registration_closed");
+        assert.strictEqual(yield* refusal(orderAs(unknown.note, plan, 1000)), "registration_closed");
+        assert.isUndefined(yield* Database.use(({ read }) => read.query.users.findFirst()));
+
+        // Whoever has an account connects it, and signs in with the service from then on.
+        const person = yield* register();
+        yield* operation(Identities.join(person.id, unknown.note));
+        assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "248289761001" }))), "Entered");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("says that none is made while there are no new accounts at all", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure();
+        yield* World.setRules({ registration: "closed" });
+        assert.deepStrictEqual(yield* offered, [{ slug, name: "Example", registers: false }]);
+        const { note } = yield* arrive(yield* visit({ sub: "248289761001" }));
+        World.isWith(yield* inquiry(Identities.newcomer(note)), { registers: false });
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -586,11 +624,12 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const away = yield* visit({ sub: "unused" });
         assert.strictEqual(`${away.url.origin}${away.url.pathname}`, "https://github.com/login/oauth/authorize");
         const { note } = yield* arrive(away);
-        assert.deepStrictEqual(yield* Identities.newcomer(note), {
+        assert.deepStrictEqual(yield* inquiry(Identities.newcomer(note)), {
           slug,
           provider: "GitHub",
           name: "octocat",
           email: Email.make("octocat@example.com"),
+          registers: true,
           next: "/orders",
         });
         const asked = yield* received;
@@ -620,6 +659,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           slug,
           issuer: new URL(issuer),
           clientId,
+          registers: true,
           secretEndsOn: null,
         } as const;
         yield* Identities.editProvider(id, same);
@@ -680,7 +720,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         yield* operation(SignInServices.withdraw(id, { tells: true }));
         yield* World.work;
         assert.strictEqual(yield* World.mailsOf("SignInServiceOff"), 1);
-        assert.isEmpty(yield* inquiry(Identities.offered));
+        assert.isEmpty(yield* offered);
         assert.strictEqual(yield* refusal(visit({ sub: "7" })), "not_found");
 
         yield* operation(SignInServices.offer(id));
@@ -736,7 +776,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         World.isWith(found, { id, name: "Example", people: 0 });
         assert.strictEqual(found?.issuer?.href, `${issuer}/`);
         assert.isTrue(String.endsWith("/login/with/example")(found?.returnUrl ?? ""));
-        assert.deepStrictEqual(yield* inquiry(Identities.offered), [{ slug, name: "Example" }]);
+        assert.deepStrictEqual(yield* offered, [{ slug, name: "Example", registers: true }]);
 
         const edit = {
           kind: "oidc",
@@ -744,13 +784,14 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           slug,
           issuer: new URL(issuer),
           clientId,
+          registers: true,
           secretEndsOn: null,
         } as const;
         const other = { ...edit, kind: "github", issuer: null } as const;
         assert.strictEqual(yield* refusal(Identities.editProvider(id, other)), "module_settings_incomplete");
         yield* operation(SignInServices.withdraw(id, { tells: false }));
         yield* Identities.editProvider(id, edit);
-        assert.isEmpty(yield* inquiry(Identities.offered));
+        assert.isEmpty(yield* offered);
         assert.strictEqual(yield* refusal(Identities.setOut(slug, "/").pipe(fromHere)), "not_found");
         yield* operation(Identities.removeProvider(id));
         assert.isEmpty(yield* inquiry(Identities.providers));

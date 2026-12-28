@@ -1063,6 +1063,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "用戶端密鑰",
     returnUrl: "回呼位址",
     people: "人數",
+    registers: "新增帳戶",
     on: "已提供",
     question: (name: string) => `刪除 ${name}`,
     consequence: "所有人都無法再透過它登入",

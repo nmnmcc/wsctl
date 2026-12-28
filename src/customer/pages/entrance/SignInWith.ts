@@ -156,9 +156,9 @@ export const SignInWith = Html.component({
           Declined: ({ next }) => $.run(leave(next)),
           SecondStep: ({ next }) => $.run(SignIn.replace({ search: { next } }).pipe(Command.asNoop)),
           // Who orders makes the account with the order, and finds the way back to this page there.
-          Unknown: ({ next }) =>
+          Unknown: ({ next, registers }) =>
             $.set({ ...$.model, progress: idle }).run(
-              (next === CustomerRoute.Checkout.href() && $.reads.visit.site.registration !== "closed"
+              (next === CustomerRoute.Checkout.href() && registers
                 ? Checkout.replace({ search: { with: "elsewhere" } })
                 : Self.replace({ params })
               ).pipe(Command.asNoop),
@@ -189,7 +189,6 @@ export const SignInWith = Html.component({
       const own = texts.entrance.elsewhere;
       const { params, search } = h.props.route;
       const { begun, newcomer } = h.queries;
-      const isNew = search.do === "register";
       const again = h.p(h.a.attr("href", CustomerRoute.SignIn.href()).children(common.signIn));
 
       /** Which account there it is. */
@@ -249,7 +248,8 @@ export const SignInWith = Html.component({
           },
         });
 
-      const choosing = (now: BegunSignIn, { email, name }: Described) => {
+      const choosing = (now: BegunSignIn, { email, name, registers }: Described) => {
+        const isNew = registers && search.do === "register";
         const purpose = isNew ? "account" : "sign_in";
         const steps = () =>
           Steps(h, now, {
@@ -265,7 +265,7 @@ export const SignInWith = Html.component({
         return isOther(now, purpose)
           ? h.div.class("stack").children(
               !isFillingIn && told({ email, name }),
-              visit.site.registration !== "closed" &&
+              registers &&
                 h.div.class("field").children(
                   h.span.class("field-label").children(own.account),
                   Segments(h, {
@@ -287,6 +287,9 @@ export const SignInWith = Html.component({
                 : isNew
                   ? steps()
                   : existing(email ?? ""),
+              !registers &&
+                visit.site.registration !== "closed" &&
+                h.p(h.a.attr("href", CustomerRoute.Register.href()).children(signIn.register)),
             )
           : steps();
       };

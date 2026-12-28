@@ -123,7 +123,7 @@ export const IdentityProvider = Html.component({
       const here = StaffRoute.IdentityProvider.href({ params });
 
       return LoadedPage(h, words, h.queries.service, ({ alone, provider, secrets, standing, today }) => {
-        const { clientId, enabled, issuer, kind, name, people, returnUrl } = provider;
+        const { clientId, enabled, issuer, kind, name, people, registers, returnUrl } = provider;
 
         const edit = () =>
           EditForm(h, {
@@ -246,6 +246,7 @@ export const IdentityProvider = Html.component({
                       [own.returnUrl, Copyable(h, { key: "address", props: { text: returnUrl } })],
                       [own.clientId, Copyable(h, { key: "client", props: { text: clientId } })],
                       [own.issuer, issuer === null ? null : issuer.href],
+                      [own.registers, registers ? common.yes : common.no],
                     ]),
                   ),
                 ),

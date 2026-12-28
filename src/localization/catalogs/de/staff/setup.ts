@@ -1078,6 +1078,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "Client-Geheimnis",
     returnUrl: "Rücksprungadresse",
     people: "Personen",
+    registers: "Neue Konten",
     on: "Angeboten",
     question: (name: string) => `${name} löschen`,
     consequence: "Anmeldung darüber endet für alle",

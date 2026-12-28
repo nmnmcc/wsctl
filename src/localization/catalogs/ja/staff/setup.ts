@@ -1063,6 +1063,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "クライアント シークレット",
     returnUrl: "リダイレクト先アドレス",
     people: "人数",
+    registers: "新規アカウントの作成",
     on: "提供中",
     question: (name: string) => `${name} を削除`,
     consequence: "このサービスでは誰もログインできなくなります",
