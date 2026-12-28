@@ -14,7 +14,7 @@ import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { begun } from "#server/Occasion";
-import { auditAccount, inquiry, known, operation } from "#server/Operation";
+import { audit, auditAccount, inquiry, known, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Sight from "#server/Sight";
 import { troubleOf } from "#server/Trouble";
@@ -30,7 +30,25 @@ const asked = (filter: TimelineFilter) =>
   Effect.map(inquiry(Logs.calls(filter)), ({ entries }) => Array.map(entries, Struct.get("action")));
 const noOpen = () => Effect.die("A failure view opened a sealed job.");
 
+/** Notes that a record of a kind was saved, which is called like its kind. */
+const saved = (record: "admin" | "article") => operation(audit({ _tag: "RecordSaved", record, name: record }));
+const namedIn = (area: "admins" | "content" | "logs") =>
+  Effect.map(inquiry(Logs.activities({ area })), ({ entries }) =>
+    Array.map(entries, ({ activity }) => ("name" in activity ? activity.name : null)),
+  );
+
 layer(World.layer, { buildPerTest: true })("The log", (test) => {
+  test.effect("knows in which area a record was saved", () =>
+    Effect.gen(function* () {
+      yield* saved("admin");
+      yield* saved("article");
+      yield* operation(audit({ _tag: "LookedAsRole", name: "Support" }));
+      assert.deepStrictEqual(yield* namedIn("admins"), ["Support", "admin"]);
+      assert.deepStrictEqual(yield* namedIn("content"), ["article"]);
+      assert.deepStrictEqual(yield* namedIn("logs"), []);
+    }),
+  );
+
   test.effect("names who did what, on whose account", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();

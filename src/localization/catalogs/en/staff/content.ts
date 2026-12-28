@@ -25,6 +25,7 @@ export const content = {
   },
   articles: {
     category: "Category",
+    address: "Page address",
     body: "Text",
     bodyHint: "Markdown",
     readers: "Readers",

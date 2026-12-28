@@ -114,7 +114,7 @@ layer(World.layer, { buildPerTest: true })("What is ready to go into an answer",
       assert.sameDeepMembers(yield* titles(ticket.id), [domains, invoices]);
       assert.deepStrictEqual(yield* titles(guest.id), [domains]);
       const [first] = (yield* find(ada, guest.id)).articles;
-      assert.match(first?.link ?? "", /^\[Domains\]\(https?:\/\/.*\/[\da-f-]+\)$/);
+      assert.strictEqual(first?.link, "[Domains](https://my.example/help/domains)");
       const outsider = yield* Desk.addAdmin("Cy", [yield* Desk.addDepartment("Sales")]);
       assert.strictEqual(yield* Desk.answerOf(find(outsider, ticket.id)), "NotFound");
     }),

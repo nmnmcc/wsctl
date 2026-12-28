@@ -77,6 +77,7 @@ export const logs: StaffTexts["logs"] = {
     unknown: "記載なし",
     reason: "理由",
     filter: "一致したフィルター",
+    leftOut: "保存されていない添付ファイル",
     ticket: "お問い合わせ",
     answers: "返信元のメール",
     keep: "差出人を連絡先として保存",

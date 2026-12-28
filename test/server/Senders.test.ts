@@ -78,6 +78,7 @@ layer(Post.layer, { buildPerTest: true })("Mailings", (test) => {
         sender: news,
         conditions: { moment: { _tag: "Registered", days: 1 }, customers: anyCustomer },
         draft,
+        substitute: null,
         kind: "notice",
       } as const;
       yield* operation(FollowUps.add(followUp));

@@ -58,9 +58,10 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
     search: ({ query: { language, search } }) =>
       forReader(language, (reader) => inquiry(Content.search(search, reader))),
     missed: ({ payload: { language, search } }) => forReader(language, (reader) => Content.missed(search, reader)),
-    article: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.article(params.id, reader))),
-    countView: ({ params }) => forAnyone((reader) => Content.countView(params.id, reader)),
-    vote: ({ params, payload }) => forAnyone((reader) => Content.vote(params.id, payload.isUseful, reader)),
+    article: ({ params, query }) =>
+      forReader(query.language, (reader) => inquiry(Content.article(params.slug, reader))),
+    countView: ({ params }) => forAnyone((reader) => Content.countView(params.slug, reader)),
+    vote: ({ params, payload }) => forAnyone((reader) => Content.vote(params.slug, payload.isUseful, reader)),
     download: ({ params }) =>
       forAnyone((reader) =>
         Effect.gen(function* () {

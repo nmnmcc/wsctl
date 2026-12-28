@@ -77,6 +77,7 @@ export const logs: StaffTexts["logs"] = {
     unknown: "未注明",
     reason: "原因",
     filter: "符合的过滤条件",
+    leftOut: "未保存的附件",
     ticket: "工单",
     answers: "所回复的邮件",
     keep: "将发件人保存为联系人",

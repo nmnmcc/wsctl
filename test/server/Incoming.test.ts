@@ -139,8 +139,14 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       yield* addDepartment("Desk", { email: desk });
       const admin = asAdmin(yield* addAdmin("Ada"));
       const { id, Subject } = yield* asked;
-      yield* send({ From: eve, Subject }, "Buy this.");
+      const mixed = { "Content-Type": "multipart/mixed; boundary=frontier" };
+      const file = 'Content-Type: text/plain\r\nContent-Disposition: attachment; filename="offer.txt"\r\n\r\nCheap.';
+      yield* send(
+        { From: eve, Subject, ...mixed },
+        `--frontier\r\nContent-Type: text/plain\r\n\r\nBuy this.\r\n--frontier\r\n${file}\r\n--frontier--\r\n`,
+      );
       const reply = yield* known(Effect.succeed((yield* lastTicket).replies[1]));
+      assert.deepStrictEqual((yield* Incoming.view((yield* lastEntry).id)).entry.leftOut, []);
       yield* admin(operation(Support.dismissMail(id, reply.id)));
       assert.lengthOf((yield* lastTicket).replies, 1);
       const { id: mail } = yield* lastEntry;
@@ -149,6 +155,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         outcome: "ignored",
         reason: "dismissed",
         sender: eve,
+        leftOut: ["offer.txt"],
       });
     }),
   );

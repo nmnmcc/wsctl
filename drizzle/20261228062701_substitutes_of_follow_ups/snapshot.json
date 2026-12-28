@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2fc6c917-ca16-4df6-906f-84bf717a47b3",
+  "prevIds": [
+    "c571502d-03c4-4ce0-996d-7922683adb29",
+    "a1d28648-edbe-4dd6-b21a-d5feb99d34a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_ups",
+        "substitute"
+      ],
+      "writes": [
+        "s|col|public.follow_ups.substitute",
+        "n|col|public.follow_ups.substitute",
+        "e|col|public.follow_ups.substitute"
+      ],
+      "reads": [
+        "n|tbl|public.follow_ups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_ups",
+        "name": "substitute",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

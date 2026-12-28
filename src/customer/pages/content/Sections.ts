@@ -73,8 +73,10 @@ export const filesOf = (section: Section): ReadonlyArray<DownloadEntry> =>
 /** How much there is to read and to have in a category. */
 export const amountIn = (section: Section): number => articlesOf(section).length + filesOf(section).length;
 
-export const ArticleLink = <M>(h: Html.H<M>, words: Wording, { id, title }: Pick<ArticleEntry, "id" | "title">) =>
-  h.a.attrs({ href: CustomerRoute.Article.href({ params: { id } }), lang: foreign(words, title) }).children(title.text);
+export const ArticleLink = <M>(h: Html.H<M>, words: Wording, { slug, title }: Pick<ArticleEntry, "slug" | "title">) =>
+  h.a
+    .attrs({ href: CustomerRoute.Article.href({ params: { slug } }), lang: foreign(words, title) })
+    .children(title.text);
 
 /** On which day something was changed. Nobody needs the minute of it here. */
 export const Changed = <M>(h: Html.H<M>, words: Wording, at: DateTime.Utc) => Day(h, words, words.format.dayOf(at));

@@ -1,9 +1,10 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
 import { and, between, eq, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, Match, Option, Record, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { InvoiceId } from "#domain/Ids";
 import { convert, type Money, type Quoted } from "#domain/Money";
 import {
   Cell,
@@ -24,6 +25,7 @@ import {
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
 
+import * as Ahead from "./Ahead.ts";
 import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
@@ -93,11 +95,47 @@ export const tableOf = Effect.fnUntraced(function* (
   );
 });
 
-const rowsOf = (name: ReportName, question: Question) => {
+const invoiceIn = (row: ReadonlyArray<Cell>): Option.Option<InvoiceId> =>
+  Option.flatMap(Array.head(row), (cell) =>
+    cell._tag === "Record" && cell.value.about?._tag === "Invoice" ? Option.some(cell.value.about.id) : Option.none(),
+  );
+
+/** Unpaid invoices, whose last two cells say what the daily work does next about each and when. */
+const withNext = Effect.fnUntraced(function* <E, R>(rows: Stream.Stream<ReadonlyArray<Cell>, E, R>) {
+  const services = yield* Effect.context<Effect.Services<ReturnType<typeof Ahead.of>>>();
+  return rows.pipe(
+    Stream.grouped(100),
+    Stream.mapEffect((some) =>
+      Effect.map(Ahead.of(Array.getSomes(Array.map(some, invoiceIn))), (ahead) =>
+        Array.map(some, (row): ReadonlyArray<Cell> =>
+          Option.match(
+            invoiceIn(row).pipe(
+              Option.flatMap((id) => HashMap.get(ahead, id)),
+              Option.flatMap(({ next }) => Option.fromNullOr(next)),
+            ),
+            {
+              onNone: () => row,
+              onSome: ({ on, step }) => [
+                ...Array.dropRight(row, 2),
+                Cell.make({ _tag: "Day", value: on }),
+                Cell.make({ _tag: "PursuitStep", value: step }),
+              ],
+            },
+          ),
+        ),
+      ),
+    ),
+    Stream.flattenIterable,
+    Stream.provideContext(services),
+  );
+});
+
+const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question) {
   const { columns, from, given } = queries[name](question);
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
-  return tableOf(Record.toEntries(kinds), columns, from, given);
-};
+  const rows = yield* tableOf(Record.toEntries(kinds), columns, from, given);
+  return name === "unpaid_invoices" ? yield* withNext(rows) : rows;
+});
 
 /** A report with as many rows as a page can show. */
 export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: SpanFilter) {

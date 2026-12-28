@@ -16,7 +16,7 @@ export const campaigns = {
   recipients: "Recipients",
   name: "Internal name",
   sender: "Sender",
-  senderHint: "Usual sender and those of email templates",
+  senderHint: "Usual sender, own name and senders of email templates",
   conditions: "Conditions",
   sets: {
     title: "Saved conditions",

@@ -150,7 +150,7 @@ export const setup: StaffTexts["setup"] = {
       customers: "Aktionen der Kundschaft",
       tickets: "Anfragen",
       files: "Dateien",
-      sending: "Versand",
+      sending: "Absender und Kopien",
       around: "Kopf und Fuß jeder E-Mail",
       daily: "Täglich",
       limits: "Obergrenze je Durchlauf",
@@ -255,7 +255,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-Mails", charges: "Abbuchungen", services: "Dienste" },
       daysBefore: (count: Count) => plural(count, { one: `Tag davor`, other: `Tage davor` }),
       daysAfter: (count: Count) => plural(count, { one: `Tag danach`, other: `Tage danach` }),
-      beforeDeletion: (count: Count) => plural(count, { one: `Tag vor dem Löschen`, other: `Tage vor dem Löschen` }),
+      fromDeletion: "Gerechnet vom Löschen",
       except: (customers: Count) =>
         plural(customers, {
           one: `Außer ${customers.text} Kundenkonto`,
@@ -641,6 +641,8 @@ export const setup: StaffTexts["setup"] = {
     sentAt: (moment: string) => `Zuletzt gesendet: ${moment}`,
     never: "Keine gesendet",
     noneFailed: "Keine Fehler in 7 Tagen",
+    today: "Heute gesendet",
+    returned: "In 7 Tagen zurückgekommen",
     label: "E-Mails senden",
     hint: "Aus: nur im Protokoll vermerkt",
     stopped: "Versand angehalten",

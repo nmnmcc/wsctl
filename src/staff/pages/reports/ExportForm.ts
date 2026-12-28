@@ -22,7 +22,6 @@ import {
   tests,
 } from "#domain/Exports";
 import { ExportId } from "#domain/Ids";
-import type { NamedModules } from "#domain/Modules";
 import { noNumber } from "#domain/Problem";
 import { Cell } from "#domain/Reports";
 import type { CountryCode } from "#domain/Text";
@@ -79,14 +78,13 @@ export const blankOf = (kinds: ReadonlyArray<ExportKind>) =>
     "",
   );
 
-const blankFilter = (column: string, kind: Filterable, modules: NamedModules): Written =>
+const blankFilter = (column: string, kind: Filterable): Written =>
   (
     {
       words: { column, test: "contains", value: "" },
       number: { column, test: "atLeast", value: noNumber },
       day: { column, test: "from", value: "" },
-      // A country is chosen by whoever filters, as there is no first one.
-      choice: { column, test: "is", value: Option.getOrElse(Array.head(choicesOf(kind, modules)), () => "") },
+      choice: { column, test: "is", value: [] },
     } satisfies Record<ReturnType<typeof askedOf>, Written>
   )[askedOf(kind)];
 
@@ -121,12 +119,16 @@ export const filterText = (reads: Reads, kind: ExportKind, { column, test, value
   }
   const written = Predicate.isNumber(value)
     ? format.number(value)
-    : test === "from" || test === "until"
-      ? Option.match(readDay(value), { onNone: () => value, onSome: format.day })
-      : Option.match(columnOf(kind, column), {
-          onNone: () => value,
-          onSome: (filterable) => (test === "is" ? choiceText(reads, filterable, value) : value),
-        });
+    : Predicate.isString(value)
+      ? test === "from" || test === "until"
+        ? Option.match(readDay(value), { onNone: () => value, onSome: format.day })
+        : value
+      : format.list(
+          Option.match(columnOf(kind, column), {
+            onNone: () => value,
+            onSome: (filterable) => Array.map(value, (one) => choiceText(reads, filterable, one)),
+          }),
+        );
   return own.conditions[test](reads.texts.report.column[column], written);
 };
 
@@ -196,7 +198,7 @@ export const ExportInputs = <M>(
           { label: own.tests.contains },
         );
       case "is":
-        return fields.select(
+        return fields.checks(
           { path, value: filter.value, set: (value) => cell.set({ ...filter, value }) },
           {
             label: own.tests.is,
@@ -247,7 +249,7 @@ export const ExportInputs = <M>(
             label: own.filters,
             hint: own.filtersHint(words.format.number(mostFilters)),
             add: own.add,
-            blank: blankFilter(first, firstKind, words.naming.modules),
+            blank: blankFilter(first, firstKind),
             entry: (cell) =>
               h.div.class("stack").children(
                 fields.select(
@@ -257,7 +259,7 @@ export const ExportInputs = <M>(
                     set: (column) =>
                       Option.match(columnOf(kind, column), {
                         onNone: () => whole.value,
-                        onSome: (filterable) => cell.set(blankFilter(column, filterable, words.naming.modules)),
+                        onSome: (filterable) => cell.set(blankFilter(column, filterable)),
                       }),
                   },
                   { label: own.column, options: columnChoices },

@@ -13,7 +13,6 @@ import { Cycle } from "#domain/Cycle";
 import { MemberDeeds } from "#domain/History";
 import {
   AnnouncementId,
-  ArticleId,
   CategoryId,
   CommissionId,
   ContactId,
@@ -390,7 +389,7 @@ export const CustomerRoute = Route.union({
   }),
   Help: Route.make("/help", { search: { search: text, kind: Schema.optionalKey(FindingKind) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
-  Article: Route.make("/help/:id", { params: { id: ArticleId } }),
+  Article: Route.make("/help/:slug", { params: { slug: Slug } }),
   News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", {

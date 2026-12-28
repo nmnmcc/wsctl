@@ -73,6 +73,32 @@ export const Writing = <M, Whole extends object>(
   );
 };
 
+/** The cell of a form for it, which may not have been given one. */
+interface SubstituteCell<Whole> extends Omit<Form.Cell<Language | null, Whole>, "value"> {
+  readonly value: Language | null | undefined;
+}
+
+/** Which language readers get for whom there is no text in theirs. Only one that has a text can stand in for another one. */
+export const SubstituteInput = <M, Whole extends object>(
+  { campaigns: own }: StaffTexts,
+  fields: Fields.Fields<M, Whole>,
+  { value = null, ...substitute }: SubstituteCell<Whole>,
+  draft: Form.Cell<Typed, Whole>,
+) => {
+  const written = Array.filter(Language.literals, (language) => draft.value[language] !== undefined);
+  return (
+    written.length > 1 &&
+    fields.optionalSelect(
+      { ...substitute, value },
+      {
+        label: own.substitute,
+        hint: own.substituteHint,
+        options: Array.map(written, (language) => ({ value: language, label: endonyms[language] })),
+      },
+    )
+  );
+};
+
 /** The text in each language that it has, to be read. */
 export const Written = <M>(h: Html.H<M>, draft: typeof TranslatedDraft.Type) =>
   Array.flatMap(Language.literals, (language) => {

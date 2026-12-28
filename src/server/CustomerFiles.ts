@@ -6,7 +6,7 @@ import type { AccountFileView, FileInput, OwnFileInput, OwnFileView } from "#dom
 import { NotFound } from "#domain/Errors";
 import type { CustomerFileId, CustomerId, ServiceId } from "#domain/Ids";
 
-import { Actor, contactId } from "./Actor.ts";
+import { actingAdmin, Actor, contactId } from "./Actor.ts";
 import { sending, type StoredFile } from "./Attachments.ts";
 import { nameOf, ofAuthor } from "./Authors.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -101,6 +101,12 @@ export const add = Effect.fn("CustomerFiles.add")(function* (input: FileInput, f
   const id = yield* keep({ ...kept(input), adminId: actor._tag === "Admin" ? actor.id : null }, files);
   if (input.standing === "to_sign") yield* mailCustomer(customer.id, { _tag: "SignatureWanted", fileId: id });
   return id;
+});
+
+/** Keeps what goes to the customer by mail. They have it from there, so that only staff see it in the account. */
+export const enclose = Effect.fn("CustomerFiles.enclose")(function* (file: StoredFile) {
+  const adminId = yield* actingAdmin;
+  return yield* keep({ title: file.name, standing: "internal", serviceId: null, signBy: null, adminId }, [file]);
 });
 
 /** One of the account, locked for a change. */
