@@ -376,6 +376,8 @@ export const CustomerRoute = Route.union({
   NewTicket: Route.make("/tickets/new", {
     search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
   }),
+  /** Whoever has written without an account and has lost the link gets another one there. */
+  LostTicket: Route.make("/tickets/link"),
   /**
    * Guests have the key of their ticket in the link. In front of it there is the form that changes a part with `edit`, and
    * paid work that staff have proposed with `fee`.
@@ -436,6 +438,7 @@ const open: ReadonlyArray<Name> = [
   "SharedTransfer",
   "MethodLink",
   "NewTicket",
+  "LostTicket",
   "Ticket",
   "Help",
   "HelpCategory",

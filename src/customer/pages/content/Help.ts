@@ -156,7 +156,7 @@ export const Help = Html.component({
                         name: own.category,
                         cell: ({ category }) => h.span.attr("lang", foreign(words, category)).children(category.text),
                       },
-                      { name: own.changed, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
+                      { name: own.changed, isBeside: true, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
                       { name: own.views, isNumber: true, cell: ({ views }) => format.number(views) },
                     ],
                   }),

@@ -183,6 +183,11 @@ export const billing: CustomerTexts["billing"] = {
     change: "更正",
     now: "現金額",
   },
+  /** What the buttons say with which somebody owes money from then on: how much, or the most that it can come to. */
+  owing: {
+    whole: (amount) => `接受，須付款 ${amount}`,
+    most: (amount) => `接受，最多須付款 ${amount}`,
+  },
   quotes: {
     subject: "主旨",
     empty: "沒有報價單",

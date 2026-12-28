@@ -191,6 +191,11 @@ export const billing: CustomerTexts["billing"] = {
     change: "Correção",
     now: "Depois",
   },
+  /** What the buttons say with which somebody owes money from then on: how much, or the most that it can come to. */
+  owing: {
+    whole: (amount) => `Aceitar com obrigação de pagamento, ${amount}`,
+    most: (amount) => `Aceitar com obrigação de pagamento, até ${amount}`,
+  },
   quotes: {
     subject: "Assunto",
     empty: "Nenhum orçamento",

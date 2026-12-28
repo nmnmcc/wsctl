@@ -1406,8 +1406,8 @@ const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly nam
   ],
 });
 
-/** What the log says of a ticket, as far as it is for whoever asked. */
-const marksOf = Effect.fnUntraced(function* (id: TicketId) {
+/** What the log says of a ticket, as far as it is for whoever asked. It does not know them by name if they had no account. */
+const marksOf = Effect.fnUntraced(function* (id: TicketId, requester: string | null) {
   const { read } = yield* Database;
   const steps = stepsIn(yield* read.query.departments.findMany({ columns: { id: true, name: true } }));
   const found = yield* read.query.activities.findMany({
@@ -1426,7 +1426,11 @@ const marksOf = Effect.fnUntraced(function* (id: TicketId) {
     Match.orElse(() => []),
   );
   return Array.flatMap(found, ({ activity, actor, createdAt, ...who }) =>
-    Array.map(stepsOf(activity), (step): TicketMark => ({ by: { kind: actor, name: nameOf(who) }, step, createdAt })),
+    Array.map(stepsOf(activity), (step): TicketMark => ({
+      by: { kind: actor, name: actor === "visitor" ? requester : nameOf(who) },
+      step,
+      createdAt,
+    })),
   );
 });
 
@@ -1464,7 +1468,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
       ),
     ),
     replies: Array.map(ticket.replies, replyOf(ticket)),
-    marks: yield* marksOf(id),
+    marks: yield* marksOf(id, ticket.guestName ?? ticket.customer?.name ?? null),
     isClosable: ticket.state.meaning !== "done" && closersOf(ticket, ticket.department) === "requester",
     fees: yield* Fees.entries(id),
     opinion: wantedOpinion(ticket),

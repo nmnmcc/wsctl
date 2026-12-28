@@ -12,7 +12,6 @@ export const support: CustomerTexts["support"] = {
     search: "番号、件名、本文",
   },
   question: {
-    articles: "関連するヘルプ記事",
     department: "部署",
     service: "対象のサービス",
     noService: "なし",
@@ -32,7 +31,6 @@ export const support: CustomerTexts["support"] = {
   fee: {
     title: "有償作業",
     accept: "有償作業を承諾する",
-    acceptFor: (amount) => `${amount} で承諾する`,
     decline: "辞退する",
     work: "作業",
     details: "内容",

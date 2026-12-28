@@ -71,7 +71,7 @@ import type {
   Guessed,
   InvoiceStatus,
   IssueKind,
-  IssueStatus,
+  IssueStanding,
   MailKind,
   NewsChoice,
   NewsPlace,
@@ -453,7 +453,7 @@ export interface Vocabulary {
   readonly outdatedText: Names<OutdatedText>;
   readonly serverPart: Names<ServerPart>;
   readonly issueKind: Names<IssueKind>;
-  readonly issueStatus: Names<IssueStatus>;
+  readonly issueStatus: Names<IssueStanding>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
   readonly dailyTask: Names<DailyTask>;

@@ -16,7 +16,7 @@ import type {
   DomainStatus,
   FileStanding,
   InvoiceStatus,
-  IssueStatus,
+  IssueStanding,
   OrderStatus,
   OwnOrderStatus,
   ProjectMeaning,
@@ -204,11 +204,12 @@ export const CertificateBadge = badge<CertificateState>((names) => names.certifi
   missing: "bad",
 });
 
-export const IssueBadge = badge<IssueStatus>((names) => names.issueStatus, {
+export const IssueBadge = badge<IssueStanding>((names) => names.issueStatus, {
   reported: "bad",
   investigating: "bad",
   identified: "warn",
   in_progress: "warn",
   scheduled: "quiet",
   resolved: "good",
+  ended: "good",
 });

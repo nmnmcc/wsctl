@@ -85,7 +85,7 @@ export const AcceptQuote = Html.component({
       } = h.reads;
       const { format, messages, today } = words;
       const { document } = messages;
-      const { invoice, quotes: own } = texts.billing;
+      const { invoice, owing, quotes: own } = texts.billing;
       const { domain } = texts.store;
       const { back, quote } = h.props;
       const { currency, deposit, total } = quote;
@@ -154,7 +154,7 @@ export const AcceptQuote = Html.component({
               ? h.div
                   .class("stack")
                   .children(Wrong(h, messages.rule.domain_not_available), Finish(h, words, back, null))
-              : fields.finish(own.accept, back),
+              : fields.finish(owing.whole(format.money({ amount: total, currency })), back),
           );
         },
       });

@@ -111,6 +111,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Affiliate: { area: "billing", of: "Affiliate" },
   Tickets: { area: "support", of: "Tickets" },
   NewTicket: { area: "support", of: "Tickets" },
+  LostTicket: { area: "support", of: "Tickets" },
   Ticket: { area: "support", of: "Tickets" },
   Help: { area: "support", of: "Help" },
   HelpCategory: { area: "support", of: "Help" },
@@ -282,9 +283,10 @@ export const above = (
   const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
   const page = here === null ? null : Option.getOrNull(Array.findFirst(here.pages, ({ isCurrent }) => isCurrent));
   if (here === null) {
-    // Visitors have no areas. What they may read stands below its page in their menu.
+    // Visitors have no areas. What they may read stands below its page in their menu, and what they write below the help.
+    const over = home[route._tag]?.of;
     return Array.filterMap(readers, (tag) =>
-      tag === home[route._tag]?.of && tag !== route._tag
+      tag === (over === "Tickets" ? "Help" : over) && tag !== route._tag
         ? Result.succeed({ label: titles[tag], href: open[tag].href() })
         : Result.failVoid,
     );
@@ -327,6 +329,7 @@ const doors: ReadonlyArray<Tag> = [
   "Enter",
   "Unsubscribe",
   "Consent",
+  "LostTicket",
 ];
 export const isDoor = (route: CustomerRoute, session: CustomerSession | null): boolean =>
   // Without its key, all that a visitor can do about a ticket is to have a link sent.

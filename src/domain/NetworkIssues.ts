@@ -7,7 +7,7 @@ import { ServiceName } from "./Reference.ts";
 import { ServerHealth } from "./Servers.ts";
 import { Line } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
-import { IssueKind, IssueStatus, Priority, ServerPart } from "./Vocabulary.ts";
+import { IssueKind, type IssueStanding, IssueStatus, Priority, ServerPart } from "./Vocabulary.ts";
 
 const issue = {
   title: TranslatedLine,
@@ -79,6 +79,23 @@ const services = {
   /** The services of the reader on the server that it is about. */
   services: Schema.Array(ServiceName),
 };
+
+/**
+ * How an issue stands for whoever reads of it. Work that was planned begins and ends by the clock, whether or not somebody
+ * says so.
+ */
+export const standingOf = ({
+  kind,
+  phase,
+  status,
+}: Pick<NetworkIssueView, "kind" | "phase" | "status">): IssueStanding =>
+  phase === "over"
+    ? status === "resolved" && kind !== "maintenance"
+      ? "resolved"
+      : "ended"
+    : status === "scheduled" && phase === "current"
+      ? "in_progress"
+      : status;
 
 /** An issue in a list, as its readers see it. */
 export const NetworkIssueView = Schema.Struct({

@@ -183,6 +183,11 @@ export const billing: CustomerTexts["billing"] = {
     change: "訂正",
     now: "訂正後",
   },
+  /** What the buttons say with which somebody owes money from then on: how much, or the most that it can come to. */
+  owing: {
+    whole: (amount) => `承諾して支払う（${amount}）`,
+    most: (amount) => `承諾して支払う（最大 ${amount}）`,
+  },
   quotes: {
     subject: "件名",
     empty: "見積書はありません",

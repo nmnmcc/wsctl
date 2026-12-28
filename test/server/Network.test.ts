@@ -23,6 +23,7 @@ import {
   type NetworkIssueEdit,
   NetworkIssuePage,
   NetworkIssueView,
+  standingOf,
 } from "#domain/NetworkIssues";
 import type { ServerEdit, Vitals } from "#domain/Servers";
 import { slotsShown } from "#domain/Systems";
@@ -415,16 +416,20 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
         Array.map(({ phase }) => phase),
       );
       assert.deepStrictEqual(yield* seen, []);
+      const standings = Effect.map(inquiry(Network.openIssues(reader())), Array.map(standingOf));
       assert.deepStrictEqual(yield* phases, ["planned", "planned"]);
+      assert.deepStrictEqual(yield* standings, ["scheduled", "scheduled"]);
       yield* TestClock.adjust("25 hours");
       assert.deepStrictEqual(yield* seen, ["One night: planned", "No end known: planned"]);
       yield* TestClock.adjust("7 days");
       assert.deepStrictEqual(yield* seen, ["One night: current", "No end known: current"]);
+      assert.deepStrictEqual(yield* standings, ["in_progress", "in_progress"]);
       // Nobody has said that the work is done, but it was planned until now.
       yield* TestClock.adjust("2 hours");
       assert.deepStrictEqual(yield* seen, ["No end known: current"]);
       assert.deepStrictEqual(yield* phases, ["current"]);
-      assert.lengthOf((yield* inquiry(Network.pastIssues(reader()))).entries, 1);
+      const { entries: past } = yield* inquiry(Network.pastIssues(reader()));
+      assert.deepStrictEqual(Array.map(past, standingOf), ["ended"]);
 
       yield* tell(night, { status: "in_progress", endsAt });
       assert.lengthOf(yield* seen, 2);

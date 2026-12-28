@@ -512,6 +512,7 @@ export const vocabulary: Messages["vocabulary"] = {
     in_progress: "In progress",
     scheduled: "Scheduled",
     resolved: "Resolved",
+    ended: "Ended",
   },
   mailKind: {
     general: "General",
@@ -541,6 +542,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "System",
     admin: "Administrator",
     customer: "Customer",
+    visitor: "Visitor",
     gateway: "Payment provider",
     mail: "Email",
   },

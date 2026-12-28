@@ -280,11 +280,10 @@ export const Ticket = Html.component({
                 about: number,
                 state: OwnTicketBadge(h, words, status),
                 actions: [
-                  ...Array.map(open, ({ id, total }) =>
-                    LinkButton(h, {
-                      label: texts.support.fee.acceptFor(format.money(total)),
-                      href: feePage(params.number, id),
-                    }).key(id),
+                  ...Array.map(open, ({ description, id }) =>
+                    LinkButton(h, { label: texts.support.fee.accept, href: feePage(params.number, id) })
+                      .key(id)
+                      .attr("aria-label", common.about(texts.support.fee.accept, description)),
                   ),
                   ticket.isClosable &&
                     CloseButton(h, { props: { subject: reference, label: own.close, icon: "check" } }),
