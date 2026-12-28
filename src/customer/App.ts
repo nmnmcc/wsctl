@@ -22,7 +22,7 @@ import { Choose } from "#components/Rereading";
 import { Rights } from "#components/Rights";
 import { Lasting } from "#components/Searching";
 import { SessionOver } from "#components/SessionOver";
-import { Notice } from "#components/Show";
+import { BareNotice, Notice } from "#components/Show";
 import { SiteClosed } from "#components/SiteClosed";
 import { Steady } from "#components/Steady";
 import { Undo } from "#components/Undo";
@@ -147,23 +147,21 @@ const Frame = Html.component({
     const above = [
       site.isClosed && Notice(h, "warn", h.p(frame.closedToOthers)),
       closingSoon !== null &&
-        h.div
-          .class("notice")
-          .children(
-            Icon(h, "schedule"),
-            h.div(
-              h.p(
-                closingSoon.endsAt === null
-                  ? closing.from(words.format.instant(closingSoon.startsAt))
-                  : closing.planned(words.format.instants({ from: closingSoon.startsAt, until: closingSoon.endsAt })),
-              ),
-              closingSoon.text !== null &&
-                h.div
-                  .class("small")
-                  .attr("lang", foreign(words, closingSoon.text))
-                  .children(Prose(h, closingSoon.text.text)),
+        BareNotice(h, "info").children(
+          Icon(h, "schedule"),
+          h.div(
+            h.p(
+              closingSoon.endsAt === null
+                ? closing.from(words.format.instant(closingSoon.startsAt))
+                : closing.planned(words.format.instants({ from: closingSoon.startsAt, until: closingSoon.endsAt })),
             ),
+            closingSoon.text !== null &&
+              h.div
+                .class("small")
+                .attr("lang", foreign(words, closingSoon.text))
+                .children(Prose(h, closingSoon.text.text)),
           ),
+        ),
       // The page about the network has all of it.
       route._tag !== "Status" &&
         CurrentIssues(h, {

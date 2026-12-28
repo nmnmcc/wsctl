@@ -9,7 +9,7 @@ import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Rights } from "#components/Rights";
-import { Breaking, Notice } from "#components/Show";
+import { BareNotice, Breaking, Notice } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
@@ -65,8 +65,8 @@ export const MailSending = Html.component({
             MailWay.match(way, {
               Account: ({ address, id, isOpen }) =>
                 !isOpen &&
-                h.div
-                  .class("notice notice-warn stack")
+                BareNotice(h, "warn")
+                  .class("stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "key"), h.strong(mailAccounts.waits)),
                     h.p(

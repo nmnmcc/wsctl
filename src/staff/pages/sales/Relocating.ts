@@ -10,7 +10,7 @@ import { changing } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { Facts, Status } from "#components/Show";
+import { BareNotice, Facts, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -226,50 +226,58 @@ export const RelocationNotice = Html.component({
       const dayOf = (at: typeof startsAt) => format.day(format.dayOf(at));
       const staying = StayButton(h, { props: { subject: id, label: own.stay, success: own.stayed } });
       if (step === "planned") {
-        return h.section
-          .class("notice stack")
+        return BareNotice(h, "info")
+          .class("stack")
           .children(h.h2(own.planned(to.name)), h.p(format.instantWithZone(startsAt)), staying);
       }
       if (step === "fetching") {
-        return h.section.class("notice stack").children(h.h2(own.fetching(to.name)), h.p(own.untilThere), staying);
+        return BareNotice(h, "info")
+          .class("stack")
+          .children(h.h2(own.fetching(to.name)), h.p(own.untilThere), staying);
       }
       if (step === "stopping") {
-        return h.section.class("notice stack").children(h.h2(own.stopping(to.name)), h.p(own.untilThere));
+        return BareNotice(h, "info")
+          .class("stack")
+          .children(h.h2(own.stopping(to.name)), h.p(own.untilThere));
       }
       if (step === "left") {
-        return h.section.class(doubt === null ? "notice stack" : "notice notice-warn stack").children(
-          h.h2(own.moved(to.name)),
-          h.p(leavesAt === null || doubt !== null ? own.former(from.name) : own.leaves(from.name, dayOf(leavesAt))),
-          doubt !== null && h.p(own.doubt[doubt]),
-          LeaveButton(h, {
-            props: {
-              subject: id,
-              label: own.leave,
-              success: own.left,
-              doubt: { question: own.leaveQuestion(from.name), consequence: own.leaveConsequence },
-            },
-          }),
-        );
+        return BareNotice(h, doubt === null ? "info" : "warn")
+          .class("stack")
+          .children(
+            h.h2(own.moved(to.name)),
+            h.p(leavesAt === null || doubt !== null ? own.former(from.name) : own.leaves(from.name, dayOf(leavesAt))),
+            doubt !== null && h.p(own.doubt[doubt]),
+            LeaveButton(h, {
+              props: {
+                subject: id,
+                label: own.leave,
+                success: own.left,
+                doubt: { question: own.leaveQuestion(from.name), consequence: own.leaveConsequence },
+              },
+            }),
+          );
       }
       if (failure === null) return h.span.attr("hidden", "");
       const toCheck = h.p(own.toCheck(from.name, to.name));
-      return h.section.class("notice notice-bad stack").children(
-        h.h2(own.failed(to.name)),
-        ...Match.valueTags(failure, {
-          // Nothing had begun yet.
-          Unready: ({ lacking }) => [
-            Facts(
-              h,
-              Array.map(lacking, (check) => [own.check[check._tag], valueOf(h, words, texts, check)] as const),
-            ),
-          ],
-          Changed: () => [h.p(own.failure.Changed), toCheck],
-          Late: () => [h.p(own.failure.Late), toCheck],
-          Unclear: () => [h.p(own.failure.Unclear), toCheck],
-          Said: ({ text }) => [h.p.class("written").children(text), toCheck],
-        }),
-        h.p(own.stays(from.name)),
-      );
+      return BareNotice(h, "bad")
+        .class("stack")
+        .children(
+          h.h2(own.failed(to.name)),
+          ...Match.valueTags(failure, {
+            // Nothing had begun yet.
+            Unready: ({ lacking }) => [
+              Facts(
+                h,
+                Array.map(lacking, (check) => [own.check[check._tag], valueOf(h, words, texts, check)] as const),
+              ),
+            ],
+            Changed: () => [h.p(own.failure.Changed), toCheck],
+            Late: () => [h.p(own.failure.Late), toCheck],
+            Unclear: () => [h.p(own.failure.Unclear), toCheck],
+            Said: ({ text }) => [h.p.class("written").children(text), toCheck],
+          }),
+          h.p(own.stays(from.name)),
+        );
     },
   })
   .pipe(Component.provide([Stay.layer, LeaveFormer.layer, GoneOn.layer]));
