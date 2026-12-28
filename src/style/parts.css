@@ -2388,6 +2388,8 @@ a > :has(> .breaking) {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* A column of them is never narrower than its longest word. */
+  overflow-wrap: break-word;
 
   & .faint {
     margin-inline-end: 0.25rem;
