@@ -225,7 +225,6 @@ export const billing: StaffTexts["billing"] = {
     done: "Remboursé à la main",
     goingOn: "Continuent sans changement",
     noted: (number: string) => `Remboursé, avec l’avoir ${number}`,
-    show: "Afficher",
     referenceHint: "Numéro chez le prestataire de paiement",
   },
   transactions: {

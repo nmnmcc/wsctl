@@ -9,6 +9,7 @@ import { Command } from "effect/ui";
 
 import { Failure } from "#components/Failure";
 import { SharedClient } from "#components/SharedClient";
+import { questionsOf } from "#components/Unattended";
 import { Realm } from "#domain/Access";
 import { Refused } from "#domain/Errors";
 import {
@@ -175,11 +176,13 @@ export const enterWithOffered = Effect.fn("Passkeys.enterWithOffered")(function*
   if (!(yield* canOffer)) return yield* Effect.never;
   const { entrance } = yield* SharedClient;
   const params = { realm };
-  const shown = yield* entrance.requestPasskey({ params }).pipe(
-    Effect.flatMap((request) => Effect.timeoutOption(showPasskey(request, "conditional"), patience)),
-    Effect.repeat({ until: Option.isSome }),
-    Effect.catch(() => Effect.never),
-  );
+  const shown = yield* questionsOf(entrance)
+    .requestPasskey({ params })
+    .pipe(
+      Effect.flatMap((request) => Effect.timeoutOption(showPasskey(request, "conditional"), patience)),
+      Effect.repeat({ until: Option.isSome }),
+      Effect.catch(() => Effect.never),
+    );
   return yield* Option.match(shown, {
     onNone: () => Effect.never,
     onSome: (payload) => HttpApiClientError.wrap(entrance.signInWithPasskey({ params, payload })),

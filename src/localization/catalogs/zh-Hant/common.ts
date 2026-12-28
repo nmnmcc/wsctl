@@ -131,6 +131,8 @@ export const common: Common = {
   source: "原始碼 (AGPL)",
   save: "儲存",
   saved: "已儲存",
+  notSaved: "未儲存",
+  show: "檢視",
   returning: {
     renewals: "續費",
     years: (n: Count) => `每 ${n.text} 年`,

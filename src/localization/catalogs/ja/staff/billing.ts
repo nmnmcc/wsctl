@@ -193,7 +193,6 @@ export const billing: StaffTexts["billing"] = {
     done: "手動で返金済み",
     goingOn: "変更なしで継続",
     noted: (number: string) => `返還請求書 ${number} で返金しました`,
-    show: "表示",
     referenceHint: "決済サービスでの番号",
   },
   transactions: {

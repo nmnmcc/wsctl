@@ -131,6 +131,8 @@ export const common: Common = {
   source: "ソースコード (AGPL)",
   save: "保存",
   saved: "保存しました",
+  notSaved: "保存できませんでした",
+  show: "表示",
   returning: {
     renewals: "契約の更新",
     years: (n: Count) => `${n.text} 年ごと`,

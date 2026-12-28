@@ -137,6 +137,9 @@ export const common = {
   source: "Source code (AGPL)",
   save: "Save",
   saved: "Saved",
+  /** Of something that failed after somebody has gone on, before the reason. */
+  notSaved: "Not saved",
+  show: "Show",
   /** What is paid again and again: how often, and from which day on. */
   returning: {
     renewals: "Renewals",

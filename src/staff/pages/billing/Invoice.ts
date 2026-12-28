@@ -109,7 +109,7 @@ export const Invoice = Html.component({
             ToastProvider,
             note === undefined
               ? told($.reads.words.messages.common.saved)
-              : offering(note.number, refunding.noted(note.number), refunding.show),
+              : offering(note.number, refunding.noted(note.number), $.reads.words.messages.common.show),
           );
         },
         Followed: () =>

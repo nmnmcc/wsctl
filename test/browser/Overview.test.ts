@@ -8,6 +8,7 @@ import { Installation } from "./installation.ts";
 import {
   asked,
   browsers,
+  holding,
   listenTo,
   narrow,
   obstacles,
@@ -275,6 +276,36 @@ layer(services, {
       yield* asked(() => beside.waitFor({ state: "detached" }));
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => beside.count()), 0);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("do what somebody asked for in the preview once they are at the next one", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const [first, second] = ["Oil the door", "Oil the window"] as const;
+      yield* addTodo(office, first, "2026-12-01");
+      yield* addTodo(office, second);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const beside = page.locator(".pane-entry");
+      const showing = (name: string) => asked(() => beside.getByRole("heading", { name }).waitFor());
+      const looks = page.getByRole("group", { name: "View" });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?search=oil"), { waitUntil: "networkidle" }));
+      yield* asked(() => looks.getByRole("button", { name: "List with preview" }).click());
+      yield* showing(first);
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      const held = yield* holding(page, (request) => request.method() !== "GET");
+      const done = yield* held(asked(() => beside.getByRole("button", { name: "Mark as done" }).click()));
+      yield* asked(() => page.getByRole("link", { name: second }).click());
+      yield* showing(second);
+      yield* asked(() => done.continue());
+      yield* asked(() => page.locator(".pane-list").getByText(first).waitFor({ state: "detached" }));
+      yield* showing(second);
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
+      yield* asked(() => looks.getByRole("button", { name: "List", exact: true }).click());
+      yield* asked(() => beside.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

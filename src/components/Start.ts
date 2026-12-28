@@ -15,6 +15,7 @@ import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
 import { embeddedIn } from "./Rereading.ts";
 import { heeding, SessionStanding } from "./SessionOver.ts";
+import { lasting, settling, staying, Unattended } from "./Unattended.ts";
 import { type Said, solver } from "./Widgets.ts";
 
 /** What the server has put into this page under a name. It is as whole as the page is. */
@@ -32,7 +33,7 @@ export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
  * to know that a person is there, the puzzle is solved and the request sent
  * again, and so it is where whoever is signed in has to show first that it is
  * them. The page is told when the session is over, and tells how long ago
- * somebody was there.
+ * somebody was there. What was asked for is finished, whoever still waits for it.
  */
 export const http = (base: string, said: Effect.Effect<Said>) =>
   Layer.effect(
@@ -47,9 +48,13 @@ export const http = (base: string, said: Effect.Effect<Said>) =>
         noticing,
         heeding(yield* SessionStanding),
         yield* telling,
+        lasting(yield* Unattended),
       );
     }),
   ).pipe(Layer.provide([FetchHttpClient.layer, Digest.layerWebCrypto]));
+
+/** What is finished without the one who asked for it, who is told where that was. */
+export const unattended = Unattended.layer(Effect.sync(() => `${window.location.pathname}${window.location.search}`));
 
 /** What goes wrong stands in the console as what it is, where browsers and tests look for it. */
 export const logging = Logger.layer([Logger.withLeveledConsole(Logger.formatSimple)]);
@@ -80,7 +85,8 @@ const replaceWhenOutdated = Effect.gen(function* () {
     Stream.runForEach(() => Effect.flatMap(isThere, (is) => Effect.sync(() => is && window.location.reload()))),
     Effect.forkScoped({ startImmediately: true }),
   );
-  yield* Effect.forkScoped(renewing);
+  yield* Effect.forkScoped(renewing(settling));
+  yield* Effect.forkScoped(staying);
 });
 
 type Pages = Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>;

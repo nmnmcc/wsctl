@@ -93,7 +93,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 /** Leads to a page that no link on this one leads to by itself, such as that of something new. */
-class Follow extends Command.Service<Follow>()("Follow", {
+export class Follow extends Command.Service<Follow>()("Follow", {
   args: { href: Schema.String },
 }) {
   static readonly layer = this.toLayer(

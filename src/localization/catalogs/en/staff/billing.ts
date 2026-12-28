@@ -204,7 +204,6 @@ export const billing = {
     done: "Sent back manually",
     goingOn: "Continue unchanged",
     noted: (number: string) => `Refunded with credit note ${number}`,
-    show: "Show",
     referenceHint: "Number at the payment provider",
   },
   transactions: {

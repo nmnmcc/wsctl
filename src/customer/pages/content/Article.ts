@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import { chaptersOf, read } from "#domain/Markdown";
 
 import * as About from "../../About.ts";
-import { commands, queries } from "../../Client.ts";
+import { aside, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -25,12 +25,17 @@ class ReadArticle extends UiHttpApi.QueryService<ReadArticle>()("customer/ReadAr
   endpoint: "article",
 }) {}
 /** The numbers on the page are those from before the reader came, so that nothing has to be asked for again. */
-const counting = { ...commands, group: "content", invalidates: () => [] } as const;
 class CountView extends UiHttpApi.CommandService<CountView>()("customer/CountView", {
-  ...counting,
+  ...aside,
+  group: "content",
   endpoint: "countView",
 }) {}
-class Vote extends UiHttpApi.CommandService<Vote>()("customer/Vote", { ...counting, endpoint: "vote" }) {}
+class Vote extends UiHttpApi.CommandService<Vote>()("customer/Vote", {
+  ...commands,
+  group: "content",
+  endpoint: "vote",
+  invalidates: () => [],
+}) {}
 
 const Message = UiSchema.TaggedEnum({ Answered: { wasUseful: Schema.Boolean }, Counted: {} });
 

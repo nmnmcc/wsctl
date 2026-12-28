@@ -203,7 +203,6 @@ export const billing: StaffTexts["billing"] = {
     done: "Von Hand zurückgezahlt",
     goingOn: "Laufen unverändert weiter",
     noted: (number: string) => `Mit Rechnungskorrektur ${number} erstattet`,
-    show: "Anzeigen",
     referenceHint: "Nummer beim Zahlungsanbieter",
   },
   transactions: {

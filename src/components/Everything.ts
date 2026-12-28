@@ -41,3 +41,8 @@ export class Changes extends Query.Service<Changes>()("Changes", {
 export class Renew extends Command.Service<Renew>()("Renew", { invalidates: () => [Everything] }) {
   static readonly layer = this.toLayer(() => Effect.void);
 }
+
+/** Has everything asked for again where something was changed by what is no command of a page, or not any more. */
+export class Noted extends Command.Service<Noted>()("Noted", changing) {
+  static readonly layer = this.toLayer(() => Effect.void);
+}

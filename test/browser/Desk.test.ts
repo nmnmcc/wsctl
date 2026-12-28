@@ -1,10 +1,11 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
-import type { BrowserContext, Locator, Request, Route } from "playwright-core";
+import type { BrowserContext, Locator, Request } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Refused } from "#domain/Errors";
 import { CustomerId, DepartmentId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
 
@@ -15,6 +16,7 @@ import {
   browsers,
   cutOff,
   entryIn,
+  holding,
   listenTo,
   narrow,
   obstacles,
@@ -1494,6 +1496,53 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("do what staff asked for once they are at the next ticket, and lead them back if it was not done", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subjects = ["A draught by day", "A draught by night"] as const;
+      yield* Effect.forEach(subjects, (subject) => writeTicket(office, subject, "bo@draught.example"));
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const entry = page.locator(".pane-entry");
+      const shows = (name: string) => asked(() => entry.getByRole("heading", { name, exact: true }).waitFor());
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const priority = entry.getByRole("combobox", { name: "Priority" });
+      const held = yield* holding(page, (request) => request.method() === "PATCH");
+      const file = (label: string) => held(asked(() => priority.selectOption({ label })));
+
+      yield* asked(() => page.goto(at("/admin/tickets?status=any&search=draught"), { waitUntil: "networkidle" }));
+      yield* shows(subjects[1]);
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      /** Whether the browser would close the window without a question. */
+      const closes = asked(() =>
+        page.evaluate(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true }))),
+      );
+      assert.isTrue(yield* closes);
+      const filed = yield* file("High");
+      yield* press("j");
+      yield* shows(subjects[0]);
+      assert.isFalse(yield* closes);
+      yield* asked(() => filed.continue());
+      const rows = page.locator(".pane-list tbody tr");
+      yield* asked(() => rows.filter({ hasText: subjects[1] }).getByText("High priority").waitFor());
+      assert.isTrue(yield* closes);
+      yield* shows(subjects[0]);
+      assert.deepStrictEqual(problems, []);
+
+      const late = yield* file("Low");
+      yield* press("k");
+      yield* shows(subjects[1]);
+      const refusal = yield* Schema.encodeEffect(Refused)(new Refused({ rule: "ticket_changed" }));
+      yield* asked(() => late.fulfill({ status: 409, json: refusal }));
+      yield* asked(() => page.getByText("Not saved: Ticket changed or answered in the meantime").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Show", exact: true }).click());
+      yield* shows(subjects[0]);
+      const shown = asked(() => priority.evaluate((field) => (field instanceof HTMLSelectElement ? field.value : "")));
+      assert.strictEqual(yield* shown, "medium");
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff go on to the next order while the server is still at the one before, and take that back", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -1504,16 +1553,7 @@ layer(services, {
       const shows = (name: string) => asked(() => pane.getByRole("heading", { name, exact: true }).waitFor());
       const told = (name: string) => asked(() => page.getByText(`${name} accepted`, { exact: true }).waitFor());
       const press = (key: string) => asked(() => page.keyboard.press(key));
-      const requests = Array.empty<Route>();
-      yield* asked(() => page.route(/\/(?:acceptance|reopening)$/u, (route) => void requests.push(route)));
-      /** What comes of this waits for its answer until the test lets it go on. */
-      const held = Effect.fnUntraced(function* (begins: Effect.Effect<void>) {
-        const before = requests.length;
-        yield* begins;
-        return yield* Effect.suspend(() => Effect.fromOption(Array.get(requests, before))).pipe(
-          Effect.retry(Schedule.spaced("50 millis")),
-        );
-      });
+      const held = yield* holding(page, (request) => /\/(?:acceptance|reopening)$/u.test(request.url()));
 
       yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
       yield* asked(() => page.waitForURL(/[?&]open=/u));

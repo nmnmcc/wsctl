@@ -6,6 +6,7 @@ import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
+import { Aftermath } from "#components/Aftermath";
 import { stepping } from "#components/Behind";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { CustomerEntrance } from "#components/Entrance";
@@ -264,6 +265,7 @@ const Frame = Html.component({
                 foot,
               ),
             Confirm(h, { props: { realm: "customer" } }),
+            Aftermath(h, {}),
             SessionOver(h, { props: { door } }),
           ),
       );
@@ -444,6 +446,7 @@ const Frame = Html.component({
         foot,
         CartSheet(h, {}),
         Confirm(h, { props: { realm: "customer" } }),
+        Aftermath(h, {}),
         SessionOver(h, { props: { door } }),
         person !== null && LetIns(h, { props: {} }),
       );

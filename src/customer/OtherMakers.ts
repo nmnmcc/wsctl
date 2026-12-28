@@ -16,7 +16,7 @@ import { Words } from "#components/Words";
 import { type CustomerSession, isOnErrand } from "#domain/Access";
 import { OthersView, PaidOrder, questionOf } from "#domain/Others";
 
-import { commands } from "./Client.ts";
+import { aside } from "./Client.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
@@ -112,10 +112,9 @@ const Tell = Command.make("Tell", { args: { orders: Schema.Array(PaidOrder) } },
 
 /** Nothing on the page shows whether statistics learnt of an order. */
 export class TellPaid extends UiHttpApi.CommandService<TellPaid>()("customer/TellPaid", {
-  ...commands,
+  ...aside,
   group: "orders",
   endpoint: "tellPaid",
-  invalidates: () => [],
 }) {}
 
 const Choice = Html.component({
