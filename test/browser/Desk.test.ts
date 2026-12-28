@@ -1741,6 +1741,26 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say that somebody is invited before staff let them into an account, and not if they only get mails", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const { id } = yield* firstOf(office, "customers?search=lena");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/contacts?edit=new`), { waitUntil: "networkidle" }));
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByLabel("Email address").fill("nina@example.com"));
+      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).waitFor());
+      yield* asked(() => form.getByLabel("May sign in").check());
+      yield* asked(() => form.getByRole("button", { name: "Save and invite" }).waitFor());
+      yield* asked(() => form.locator(".effects").getByText("Invitation, valid for 7 days").waitFor());
+      assert.include(yield* asked(() => form.locator(".effects").innerText()), "nina@example.com");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("do the same with services of several customers, and leave a price out in several currencies", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

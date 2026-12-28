@@ -381,6 +381,8 @@ export const customers = {
     state: "Sign-in",
     twoStep: "Two-step sign-in",
     person: "Show person",
+    saveAndInvite: "Save and invite",
+    invitation: (days: string) => `Invitation, valid for ${days}`,
     inviteAgain: "Invite again",
     invited: "Invitation sent",
     isPayer: "Name on invoices",

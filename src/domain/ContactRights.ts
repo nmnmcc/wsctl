@@ -339,6 +339,9 @@ export const mayStill = (
   today: CalendarDate,
 ): boolean => !isOver(member.rights, today) && Array.contains(permissionsAt(member, now), permission);
 
+/** For so many days an invitation lets somebody in. */
+export const invitedFor = 7;
+
 /**
  * Whether a member could invite somebody now: they are still let in, may change who gets into the account, and the
  * other one is to have no more than they have.

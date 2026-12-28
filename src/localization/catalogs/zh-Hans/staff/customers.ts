@@ -376,6 +376,8 @@ export const customers: StaffTexts["customers"] = {
     state: "登录",
     twoStep: "两步验证",
     person: "查看用户",
+    saveAndInvite: "保存并邀请",
+    invitation: (days: string) => `邀请，${days}内有效`,
     inviteAgain: "重新邀请",
     invited: "邀请已发出",
     isPayer: "账单抬头",

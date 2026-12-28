@@ -231,6 +231,9 @@ that week, the link that went to the first one takes all of it back. There is no
 - after staff have changed the address of somebody in **Customers → People**, as they do if somebody else reads the mails at the old
   one. That also voids the links from before.
 
+When staff let a contact sign in on the page **Contacts** of a customer, that contact gets an invitation by email, which is valid for
+7 days. The form says so before.
+
 Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
 

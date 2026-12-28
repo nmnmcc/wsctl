@@ -389,6 +389,8 @@ export const customers: StaffTexts["customers"] = {
     state: "Acesso",
     twoStep: "Acesso em duas etapas",
     person: "Ver pessoa",
+    saveAndInvite: "Salvar e convidar",
+    invitation: (days: string) => `Convite, válido por ${days}`,
     inviteAgain: "Convidar novamente",
     invited: "Convite enviado",
     isPayer: "Nome nas faturas",
