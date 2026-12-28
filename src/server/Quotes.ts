@@ -71,7 +71,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { verifyPlace } from "./Places.ts";
-import { invoiceName, ofCustomer, ofService, serviceName } from "./Reference.ts";
+import { invoiceMention, invoiceName, ofCustomer, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
@@ -786,7 +786,7 @@ const invoicesOf = (raised: { readonly depositInvoice: Raised | null; readonly i
     [raised.depositInvoice, raised.invoice],
     Array.filter(Predicate.isNotNull),
     Array.dedupeWith((one, other) => one.id === other.id),
-    Array.map(invoiceName),
+    Array.map((invoice) => invoiceMention(invoiceName(invoice))),
   );
 
 /** The quotes that the account has received, the newest first. */

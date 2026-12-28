@@ -16,7 +16,7 @@ import { charged, type Taxable, type Terms } from "./Discount.ts";
 import { MeterId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
-import { InvoiceName } from "./Reference.ts";
+import { InvoiceMention } from "./Reference.ts";
 import { CurrencyCode } from "./Text.ts";
 import { Metric } from "./Vocabulary.ts";
 
@@ -301,7 +301,7 @@ export const ClosedMeter = Schema.Struct({
   /** The last day that it counted. */
   until: CalendarDate.CalendarDate,
   /** The invoice that it is on. Nothing if it is not invoiced yet, or if there was nothing to pay. */
-  invoice: Schema.NullOr(InvoiceName),
+  invoice: Schema.NullOr(InvoiceMention),
 });
 export type ClosedMeter = typeof ClosedMeter.Type;
 

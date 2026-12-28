@@ -4,11 +4,11 @@ import { sql } from "drizzle-orm";
 import type { Amount } from "#domain/Amount";
 import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
 import type { OpenDispute } from "#domain/Disputes";
-import type { HoldKind } from "#domain/Hold";
+import { type HoldKind, isPaying } from "#domain/Hold";
 import type { BankAccountId } from "#domain/Ids";
 import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
-import type { CustomerName, InvoiceName, ProductName, ServiceName } from "#domain/Reference";
+import type { CustomerName, InvoiceMention, InvoiceName, ProductName, ServiceName } from "#domain/Reference";
 import type { CustomItem } from "#domain/Services";
 import * as Tax from "#domain/Tax";
 import type { Taxation, Taxed } from "#domain/TaxRules";
@@ -147,6 +147,12 @@ export const invoiceName = ({
   hold: hold?._tag ?? null,
 });
 
-/** The same of one that is only raised if there is something to pay. */
+/** The same for whoever sees what the invoice bills, and perhaps no invoices. */
+export const invoiceMention = ({ hold, ...invoice }: typeof InvoiceName.Type): typeof InvoiceMention.Type => ({
+  ...invoice,
+  hold: isPaying(hold) ? hold : null,
+});
+
+/** The name of one that is only raised if there is something to pay. */
 export const raisedName = (invoice: Known | null | undefined): typeof InvoiceName.Type | null =>
   invoice === null || invoice === undefined ? null : invoiceName(invoice);

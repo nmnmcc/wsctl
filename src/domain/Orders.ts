@@ -29,7 +29,7 @@ import { ordering } from "./Page.ts";
 import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
 import { Named, PlanInOrder, Purchase, Purchases } from "./Purchases.ts";
-import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceMention, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { AccountChoices, ChosenOption } from "./Services.ts";
 import { some } from "./Several.ts";
@@ -212,8 +212,6 @@ const order = {
   invoice: Schema.NullOr(InvoiceName),
 };
 
-/** With the money that is waited for already, so that nobody pays twice. */
-
 /** A service as it was ordered, which stays so in its order whatever becomes of it. */
 export const OrderedAs = Schema.Struct({ ...Named.fields, cycle: Cycle });
 export type OrderedAs = typeof OrderedAs.Type;
@@ -242,7 +240,7 @@ const contained = {
 /** A line in the list of a customer's orders. */
 export const OrderEntry = Schema.Struct({
   ...order,
-  invoice: Schema.NullOr(InvoiceName),
+  invoice: Schema.NullOr(InvoiceMention),
   status: OwnOrderStatus,
   /** Whether it was accepted, but something in it is still to be set up or registered. */
   isUnderWay: Schema.Boolean,
@@ -338,7 +336,7 @@ const ChangedService = Schema.Struct({
 /** An order as its customer sees it, with what came of it. */
 export const OrderView = Schema.Struct({
   ...order,
-  invoice: Schema.NullOr(InvoiceName),
+  invoice: Schema.NullOr(InvoiceMention),
   status: OwnOrderStatus,
   /** Whether it was accepted, but something in it is still to be set up or registered. */
   isUnderWay: Schema.Boolean,

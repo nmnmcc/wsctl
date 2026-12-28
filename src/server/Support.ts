@@ -164,7 +164,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
-import { itemName, ofInvoice, ofService, serviceName } from "./Reference.ts";
+import { invoiceMention, itemName, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -1456,7 +1456,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
     guestEmail: ticket.guestEmail,
-    invoices: ticket.invoices,
+    invoices: Array.map(ticket.invoices, invoiceMention),
     formerNumbers: formerNumbers(ticket),
     copies: Array.map(ticket.copies, ({ email, source }) =>
       Option.match(

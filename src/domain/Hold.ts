@@ -35,8 +35,12 @@ export const PaymentAwaited = Schema.TaggedStruct("Payment", { until: CalendarDa
 export const HoldInput = Schema.Union([PaymentAwaited, Hold.cases.Collections]);
 export type HoldInput = typeof HoldInput.Type;
 
-/** Whether a payment for an invoice is under way, as a processor or whoever has sent it says, so that nobody pays it again. */
-export const isPaying = (hold: HoldKind | null | undefined): hold is "Payment" | "Transfer" =>
+/** What says that the money is on its way: a processor, or whoever has sent it. */
+export const MoneyOnItsWay = HoldKind.pick(["Payment", "Transfer"]);
+export type MoneyOnItsWay = typeof MoneyOnItsWay.Type;
+
+/** Whether a payment for an invoice is under way, so that nobody should pay it again. */
+export const isPaying = (hold: HoldKind | null | undefined): hold is MoneyOnItsWay =>
   hold === "Payment" || hold === "Transfer";
 
 /**

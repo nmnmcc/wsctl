@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
-import { HoldKind } from "./Hold.ts";
+import { HoldKind, MoneyOnItsWay } from "./Hold.ts";
 import { CustomerId, DomainId, InvoiceId, OrderId, ProductId, ServiceId, UserId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -34,6 +34,12 @@ export const InvoiceName = Schema.Struct({
   /** Why it is left alone although it is unpaid. */
   hold: Schema.NullOr(HoldKind),
 });
+
+/**
+ * An invoice for whoever sees what it bills, such as an order, and perhaps no invoices. They learn that money is on its
+ * way, so that nobody pays twice, and of nothing else for which it is left alone.
+ */
+export const InvoiceMention = Schema.Struct({ ...InvoiceName.fields, hold: Schema.NullOr(MoneyOnItsWay) });
 
 /** Whether an invoice should have been paid. It is late from the day after it was due. */
 export const isLate = (

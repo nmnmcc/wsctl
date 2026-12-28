@@ -105,6 +105,7 @@ import {
   purchasesIn,
 } from "./Purchases.ts";
 import {
+  invoiceMention,
   invoiceName,
   itemTaxable,
   ofCustomer,
@@ -748,7 +749,7 @@ const select = Effect.fnUntraced(function* (
     ...order,
     status: toldStatus(order),
     isUnderWay: isUnderWay({ status: order.status, services, domains }),
-    invoice: invoice === null ? null : invoiceName(invoice),
+    invoice: invoice === null ? null : invoiceMention(invoiceName(invoice)),
     total: { amount, currency: money },
     ...contentsOf(customer.id, { domains, invoice, services, upgrade }),
   }));
@@ -1127,7 +1128,7 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
   const isCancellable = isUntouched(order);
   return {
     ...told(order),
-    invoice: invoice === null ? null : invoiceName(invoice),
+    invoice: invoice === null ? null : invoiceMention(invoiceName(invoice)),
     status: toldStatus(order),
     isUnderWay: isUnderWay(order),
     placedAt: createdAt,
