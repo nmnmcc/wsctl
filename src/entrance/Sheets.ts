@@ -1,6 +1,6 @@
 /** What opens in front of the page on which somebody changes how they sign in. */
 import { Array, Redacted, Schema } from "effect";
-import { Command, UiSchema } from "effect/ui";
+import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -59,6 +59,21 @@ const RenewalMessage = UiSchema.TaggedEnum({
   Renewed: {},
 });
 const RenewalEvents = UiSchema.TaggedEnum({ Renewed: {} });
+
+const FirstCodesMessage = UiSchema.TaggedEnum({ Came: { codes: RecoveryCodes }, Kept: {} });
+
+/**
+ * The codes that came with the first second step, until they are kept. They are secrets, so that the browser does not
+ * remember them. The sheets do not hold them themselves: the server sends nothing of what may hold a secret, and all of
+ * them would be made anew before the eyes of whoever comes to the page.
+ */
+const FirstCodes = Component.define({
+  name: "FirstCodes",
+  model: RecoveryCodes,
+  message: FirstCodesMessage,
+  shares: { value: ({ model }) => model, receives: ["Came", "Kept"] },
+  restore: false,
+}).make({ init: () => [], update: { Came: (_, { codes }) => codes, Kept: () => [] } });
 
 const Message = UiSchema.TaggedEnum({
   /** Something is different now, and new codes may have come with it. */
@@ -206,7 +221,7 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
     },
   });
 
-  return Html.component({
+  const Sheets = Html.component({
     name: "Sheets",
     props: Schema.Struct({
       signIn: SignInView,
@@ -218,27 +233,25 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
       /** At which company it is. */
       company: Schema.String,
     }),
-    /** The codes that came with the first second step. They are secrets, so that the browser does not remember them. */
-    model: Schema.Struct({ codes: RecoveryCodes }),
+    model: Schema.Null,
     message: Message,
     events: Events,
-    reads: { words: Words },
+    reads: { words: Words, fresh: FirstCodes },
   }).make({
-    init: () => ({ codes: [] }),
+    init: () => null,
     update: {
-      // Codes that were not kept yet stay where they are, and what is open with them.
-      Changed: ($, { codes: fresh }) => {
-        const codes = Array.isReadonlyArrayNonEmpty(fresh) ? fresh : $.model.codes;
-        const next = $.set({ codes });
-        return Array.isReadonlyArrayNonEmpty(codes) ? next : next.emit(Events.Finished());
+      Changed: ($, { codes }) => {
+        if (Array.isReadonlyArrayNonEmpty(codes)) return $.send(FirstCodes, FirstCodesMessage.Came({ codes }));
+        // Codes that were not kept yet stay where they are, and what is open with them.
+        return Array.isReadonlyArrayNonEmpty($.reads.fresh) ? $.model : $.emit(Events.Finished());
       },
       Kept: ($) => {
-        const next = $.set({ codes: [] });
+        const next = $.send(FirstCodes, FirstCodesMessage.Kept());
         return $.props.open === null ? next : next.emit(Events.Finished());
       },
     },
-    view: (h, { codes: fresh }) => {
-      const { words } = h.reads;
+    view: (h) => {
+      const { fresh, words } = h.reads;
       const { back, company, device, open, signIn: own } = h.props;
       const { common, device: deviceName, entrance } = words.messages;
       const { choose, security } = entrance;
@@ -340,4 +353,5 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
       );
     },
   });
+  return Component.provide(Sheets, [FirstCodes]);
 };
