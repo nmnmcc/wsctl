@@ -268,7 +268,8 @@ sender of its own. Below its button stand the five messages before it, which `{{
 Those who only [get copies](support.md#what-customers-do-in-a-ticket) do not learn what was said before, as they cannot open the ticket either.
 
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
-  tickets.
+  tickets. While you enter it, you see whether its domain has SPF, DKIM and DMARC: without them, mails from there easily count as
+  forged and end up as spam.
 - The readers see who is under **Copies to**, but not who is under **Blind copies to**. When a mail goes to a customer and to their contacts,
   each address gets one copy, in the language of the customer.
 - Copies come without passwords and without links with which someone gets into an account.
@@ -304,8 +305,10 @@ the invoices that they still have to pay.
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
 **Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
 is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
-them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
-customer.
+them. **Sender** is the company as usual, you by name with the usual address, or a sender that an email template has. Under
+**Attached files of the account** you choose files that you keep in the account, under **Files** of the customer. **Other
+files** come from your computer: they go along, and are kept there too, where only staff see them. Beside the recipients
+are the latest emails that the customer got.
 
 ### Send a mail again
 
@@ -405,8 +408,8 @@ words of one of your templates, or of a message of wsctl, in the place of the te
 Each customer gets it in their language, if it has a text in that. Whoever has none gets the **Substitute language**, if you choose
 one, and otherwise yours, or whichever there is.
 
-It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
-[mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
+It comes from your usual **Sender**, or from another one that you choose: from you by name with the usual address, or from a sender of
+your [mail templates](#sender-copies-and-files). Your mail server has to accept those, so only who may change the settings can add one.
 
 The conditions say whom it is for. **Customers without them** means those who have no such service or domain. **Save conditions** keeps
 them under a name, and **Saved conditions** puts them into the next campaign or follow-up. Under a name that is there already
@@ -635,7 +638,10 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Held**: its sender [has no part there](#mails-from-others).
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
-- **Rejected**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+- **Rejected**: the mail server has told its sender why, or a mail has.
+
+The files of a mail that was ignored or rejected are not kept, nor are those that you do not accept in tickets. **Attachments not
+kept** names them, so that you can ask for one that you need.
 
 A mail that was ignored or refused can still become a ticket. On its page, choose the customer whom it is from, or take its
 sender for a guest, and then the department and who takes care of it. The department is the one that the mail was sent to.

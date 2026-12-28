@@ -17,7 +17,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   recipients: "Empfänger",
   name: "Interner Name",
   sender: "Absender",
-  senderHint: "Üblicher Absender und die der E-Mail-Vorlagen",
+  senderHint: "Üblicher Absender, eigener Name und Absender der E-Mail-Vorlagen",
   conditions: "Bedingungen",
   sets: {
     title: "Gespeicherte Bedingungen",
