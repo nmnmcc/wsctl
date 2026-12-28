@@ -537,7 +537,9 @@ export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
         return {
           isSeen: field.checkVisibility(),
           isRefused: field.getAttribute("aria-invalid") === "true",
-          content: isField ? field.value : "",
+          // A choice that has an answer is not blank, also if the answer is that there is none.
+          content:
+            field instanceof HTMLSelectElement ? (field.selectedOptions[0]?.text ?? "") : isField ? field.value : "",
           isOptional: (label?.querySelector(".field-optional") ?? null) !== null,
           label: field.ariaLabel ?? label?.textContent ?? "",
         };
@@ -595,7 +597,9 @@ const uneven = `(() => {
     };
     const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
     for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
-      if (text.textContent.trim() === "" || !isSeen(text.parentElement)) continue;
+      // What is there for screen readers alone is a point wide.
+      const isHeard = text.parentElement.getBoundingClientRect().width <= 1;
+      if (text.textContent.trim() === "" || isHeard || !isSeen(text.parentElement)) continue;
       const range = document.createRange();
       range.selectNodeContents(text);
       [...range.getClientRects()].forEach(take);
