@@ -3,6 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { type Effect, Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
@@ -14,7 +15,7 @@ import { QuoteLines } from "#components/QuoteLines";
 import { QuoteMessages } from "#components/QuoteMessages";
 import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Head, Part } from "#components/Record";
-import { Breaking, Facts, Status } from "#components/Show";
+import { Breaking, Day, Facts, Status } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -24,6 +25,7 @@ import { InvoiceId, QuoteId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { QuoteAcceptance, QuoteInput, QuoteRead, type QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
+import { AcceptanceWay } from "#domain/Vocabulary";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
@@ -110,6 +112,7 @@ const AcceptanceForm = Form.about("QuoteAcceptanceForm", Schema.Struct({ id: Quo
 });
 
 const filled = Form.filled(QuoteInput);
+const isDay = Schema.is(CalendarDate.CalendarDate);
 
 const Message = UiSchema.TaggedEnum({
   Finished: {},
@@ -223,34 +226,63 @@ export const Quote = Html.component({
         });
       };
 
-      /** What follows if the quote is accepted now. */
-      const consequence = ({ currency, deposit, total }: StaffQuoteView) => {
-        const money = (amount: Amount) => format.money({ amount, currency });
-        return deposit === null
-          ? own.acceptConsequence(money(total))
-          : own.acceptInTwo(
-              money(deposit.now),
-              money(deposit.rest),
-              format.day(CalendarDate.addDays(words.today, deposit.restAfter)),
-            );
+      /** The invoices that it becomes, on the day that staff name or else on the usual one. */
+      const invoicesOn = (
+        { currency, deposit, dueOn, total }: StaffQuoteView,
+        due: string | null,
+      ): ReadonlyArray<Effect> => {
+        const invoice = (amount: Amount, on: CalendarDate.CalendarDate | null): Effect => ({
+          icon: "invoice",
+          name: on === null ? titles.Invoice : own.dueInvoice(format.day(on)),
+          end: format.money({ amount, currency }),
+        });
+        const day = isDay(due) ? due : dueOn;
+        if (deposit === null) return [invoice(total, day)];
+        return [
+          invoice(deposit.now, day),
+          invoice(deposit.rest, day === null ? null : CalendarDate.addDays(day, deposit.restAfter)),
+        ];
       };
 
       const accepting = (quote: StaffQuoteView) =>
-        h.div.class("stack").children(
-          h.p(consequence(quote)),
-          AcceptanceForm(h, {
-            props: { subject: Struct.pick(quote, ["id", "version"]), initial: { purchaseOrder: "", notify: true } },
-            onEmit: { Sent: ({ result }) => Message.Accepted({ invoice: result }) },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
-                fields.checkbox(fields.cell("notify"), { label: billing.refunding.notify }),
-                fields.finish(own.accept, StaffRoute.Quote.href({ params: { id: quote.id } })),
-              );
+        AcceptanceForm(h, {
+          props: {
+            subject: Struct.pick(quote, ["id", "version"]),
+            initial: {
+              purchaseOrder: "",
+              notify: true,
+              told: {
+                way: "phone",
+                name: quote.recipient._tag === "Customer" ? quote.recipient.name : "",
+                on: words.today,
+                note: "",
+              },
+              due: quote.dueOn,
             },
-          }),
-        );
+          },
+          onEmit: { Sent: ({ result }) => Message.Accepted({ invoice: result }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            const told = fields.cell("told");
+            const due = fields.cell("due");
+            return fields.form(
+              h.div.class("columns columns-s").children(
+                fields.select(Form.at(told, "way"), {
+                  label: own.told.way,
+                  options: Array.map(AcceptanceWay.literals, (value) => ({ value, label: own.told.ways[value] })),
+                }),
+                fields.text(Form.at(told, "name"), { label: own.told.name }),
+                fields.day(Form.at(told, "on"), { label: own.told.on }),
+                fields.optionalDay(due, { label: document.dueOn }),
+              ),
+              fields.area(Form.at(told, "note"), { label: own.staffNotes }),
+              fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
+              fields.checkbox(fields.cell("notify"), { label: billing.refunding.notify }),
+              Effects(h, words, invoicesOn(quote, due.value)),
+              fields.finish(own.accept, StaffRoute.Quote.href({ params: { id: quote.id } })),
+            );
+          },
+        });
 
       const editing = (quote: StaffQuoteView) =>
         h.section.class("card stack").children(
@@ -312,6 +344,17 @@ export const Quote = Html.component({
                         [document.validUntil, quote.validUntil],
                       ]),
                       aside: [
+                        quote.told !== null &&
+                          Part(
+                            h,
+                            { title: own.told.title },
+                            Facts(h, [
+                              [own.told.way, own.told.ways[quote.told.way]],
+                              [own.told.name, quote.told.name],
+                              [own.told.on, Day(h, words, quote.told.on)],
+                              [own.staffNotes, quote.told.note],
+                            ]),
+                          ),
                         quote.service !== null &&
                           Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
                         Array.isReadonlyArrayNonEmpty(quote.invoices) &&

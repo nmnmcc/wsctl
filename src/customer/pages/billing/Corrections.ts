@@ -83,6 +83,7 @@ export const Corrections = Html.component({
                 [own.credited(year), format.money(summary.value.credited)],
                 [own.added(year), format.money(summary.value.added)],
                 [own.refunded(year), format.money(summary.value.refunded)],
+                [own.documents(year), format.number(summary.value.documents)],
               ]),
             Filter(
               h,
@@ -95,6 +96,16 @@ export const Corrections = Html.component({
                   value,
                   label: correctionKindName(words, value),
                 })),
+              }),
+              FilterChoice({
+                label: own.destination,
+                name: "destination",
+                value: selection.destination,
+                options: [
+                  { value: "Invoice", label: invoices.invoice },
+                  { value: "Credit", label: document.credit },
+                  { value: "Refund", label: common.payMethods.method },
+                ],
               }),
               FilterChoice({
                 label: common.payMethods.year,

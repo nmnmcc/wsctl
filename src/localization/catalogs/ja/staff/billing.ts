@@ -310,9 +310,14 @@ export const billing: StaffTexts["billing"] = {
     sendAgain: "再送信する",
     sent: "送信済み",
     accept: "顧客に代わって承諾する",
-    acceptConsequence: (amount: string) => `${amount} の請求書、期限は本日`,
-    acceptInTwo: (now: string, rest: string, day: string) =>
-      `${now} の請求書（期限は本日）と ${rest} の請求書（期限は${day}）`,
+    dueInvoice: (day: string) => `請求書（期限 ${day}）`,
+    told: {
+      title: "承諾",
+      way: "承諾方法",
+      ways: { phone: "電話", email: "メール", paper: "書面", in_person: "対面" },
+      name: "承諾者",
+      on: "承諾日",
+    },
     giveUp: "不成立にする",
     putOnHold: "保留にする",
     withdraw: "取り下げる",

@@ -133,6 +133,13 @@ export const common: Common = {
   source: "Quellcode (AGPL)",
   save: "Speichern",
   saved: "Gespeichert",
+  returning: {
+    renewals: "Verlängerung",
+    years: (n: Count) => `Alle ${n.text} Jahre`,
+    from: (every: string, day: string) => `${every} ab ${day}`,
+    onceExpired: (every: string) => `${every} ab dem Ablauf`,
+    during: (every: string, days: string) => `${every}, ${days}`,
+  },
   undo: "Rückgängig",
   undone: "Rückgängig gemacht",
   effects: "Auswirkungen",

@@ -181,6 +181,8 @@ export const billing: CustomerTexts["billing"] = {
     credited: (year: string) => `Notas de crédito ${year}`,
     added: (year: string) => `Notas de débito ${year}`,
     refunded: (year: string) => `Reembolsado ${year}`,
+    documents: (year) => `Documentos ${year}`,
+    details: "Detalhes",
     states: { Invoice: "Descontado", Credit: "Creditado", Refund: "Reembolsado" },
     part: "Item",
     was: "Antes",

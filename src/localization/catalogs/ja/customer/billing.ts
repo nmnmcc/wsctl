@@ -178,6 +178,8 @@ export const billing: CustomerTexts["billing"] = {
     credited: (year: string) => `${year} 年の返還請求書`,
     added: (year: string) => `${year} 年の追加請求書`,
     refunded: (year: string) => `${year} 年の返金`,
+    documents: (year) => `${year} 年の書類`,
+    details: "詳細",
     states: { Invoice: "減額済み", Credit: "残高に加算済み", Refund: "返金済み" },
     part: "項目",
     was: "訂正前",

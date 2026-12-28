@@ -18,7 +18,7 @@ import * as Tax from "./Tax.ts";
 import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ServiceChange } from "./Upgrades.ts";
-import { QuoteStage } from "./Vocabulary.ts";
+import { AcceptanceWay, QuoteStage } from "./Vocabulary.ts";
 
 /**
  * What a customer would order with a quote that they have made of a cart: all that was filled in beside what its lines
@@ -171,9 +171,22 @@ export const OwnQuoteAcceptance = Schema.Struct({
 });
 export type OwnQuoteAcceptance = typeof OwnQuoteAcceptance.Type;
 
+/** What staff write down of a customer who has accepted a quote elsewhere than on its page. It is for staff alone. */
+export const ToldAcceptance = Schema.Struct({
+  way: AcceptanceWay,
+  /** Who has said so for the customer. */
+  name: Line,
+  on: CalendarDate,
+  note: Notes,
+});
+export type ToldAcceptance = typeof ToldAcceptance.Type;
+
 /** How a quote is accepted for a customer. */
 export const QuoteAcceptance = Schema.Struct({
   ...OwnQuoteAcceptance.fields,
+  told: ToldAcceptance,
+  /** The day by which its invoice is to be paid, or that for the deposit. Without one, it is the usual day. */
+  due: Schema.NullOr(CalendarDate),
   /** Whether the customer gets a mail about what is to be paid now. */
   notify: Schema.Boolean,
 });
@@ -280,6 +293,8 @@ export const QuoteView = Schema.Struct({
   taxInclusive: Schema.Boolean,
   total: Amount.Amount,
   deposit: DividedDeposit,
+  /** The day on which its invoice is due if it is accepted now, or that for the deposit. */
+  dueOn: CalendarDate,
   steps: Schema.Array(QuoteStep),
   /** What it has become, the one that is due first before the other. */
   invoices: Schema.Array(InvoiceMention),
@@ -304,8 +319,12 @@ export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 /** A quote as staff see it. */
 export const StaffQuoteView = Schema.Struct({
   ...QuoteView.fields,
+  /** The day on which its invoice is due if it is accepted now and staff name no other. Without an account there is none. */
+  dueOn: Schema.NullOr(CalendarDate),
   recipient: Recipient,
   staffNotes: Schema.String,
+  /** What staff wrote down when they accepted it for the customer. Nothing if the customer did so. */
+  told: Schema.NullOr(ToldAcceptance),
   /** The service that it changes once it is accepted and paid. It has none if it changes none, or if that is gone. */
   service: Schema.NullOr(ServiceName),
 });

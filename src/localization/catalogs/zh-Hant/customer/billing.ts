@@ -178,6 +178,8 @@ export const billing: CustomerTexts["billing"] = {
     credited: (year: string) => `${year} 年貸項通知單`,
     added: (year: string) => `${year} 年借項通知單`,
     refunded: (year: string) => `${year} 年退款`,
+    documents: (year) => `${year} 年單據`,
+    details: "單據資料",
     states: { Invoice: "已扣減", Credit: "已入帳", Refund: "已退款" },
     part: "項目",
     was: "原金額",

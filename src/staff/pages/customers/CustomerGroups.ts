@@ -1,5 +1,6 @@
 /** Groups of customers who get the same discount. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -18,7 +19,8 @@ import { GroupTerm } from "#domain/Terms";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListGroups } from "./Groups.ts";
+import { Visit } from "../../Visit.ts";
+import { ListGroups, ListGroupSavings } from "./Groups.ts";
 
 class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddCustomerGroup", {
   ...commands,
@@ -59,15 +61,19 @@ export const CustomerGroups = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["CustomerGroups"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
-  queries: { groups: { query: ListGroups, args: () => ({}) } },
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    groups: { query: ListGroups, args: () => ({}) },
+    savings: { query: ListGroupSavings, args: ({ reads: { visit } }) => (visit.may("billing") ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
+      const savings = Option.getOrElse(AsyncResult.value(h.queries.savings), () => []);
       const { term } = vocabulary;
       const { groups: own } = texts.customers;
 
@@ -152,6 +158,21 @@ export const CustomerGroups = Html.component({
                           .attr("href", StaffRoute.Customers.href({ search: { groupId: id } }))
                           .children(words.format.number(customers)),
                     },
+                    ...(visit.may("billing")
+                      ? [
+                          {
+                            name: own.monthly,
+                            isNumber: true,
+                            cell: ({ id }: (typeof groups)[number]) =>
+                              Option.getOrNull(
+                                Option.map(
+                                  Array.findFirst(savings, (saving) => saving.id === id),
+                                  ({ monthly }) => words.format.money(monthly),
+                                ),
+                              ),
+                          },
+                        ]
+                      : []),
                     {
                       name: null,
                       cell: ({ id, name }) =>
@@ -175,4 +196,6 @@ export const CustomerGroups = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListGroups.layer, AddGroup.layer, EditGroup.layer, RemoveGroup.layer]));
+  .pipe(
+    Component.provide([ListGroups.layer, ListGroupSavings.layer, AddGroup.layer, EditGroup.layer, RemoveGroup.layer]),
+  );

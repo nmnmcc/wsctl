@@ -3,8 +3,8 @@ import { Array, Effect, Exit, Ref, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, QuoteId } from "#domain/Ids";
-import type { Prospect, QuoteInput, QuoteLine } from "#domain/Quotes";
+import type { CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
+import type { Prospect, QuoteAcceptance, QuoteInput, QuoteLine } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
@@ -68,6 +68,11 @@ const refusal = <A, E extends object, R>(effect: Effect.Effect<A, E, R>, rule: s
 const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
 
+/** What staff write down of a call in which a quote was accepted. */
+const told = { way: "phone", name: "Ada Lovelace", on: World.begin, note: "" } as const;
+
+const dueOf = (invoice: InvoiceId) => Effect.map(World.invoiceNow(invoice), Struct.get("dueOn"));
+
 /** Accepts a quote as it was at first, or in a later version. */
 const accept = (customerId: CustomerId, id: QuoteId, version = 1) =>
   World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }, Effect.void));
@@ -111,7 +116,10 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
         World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }, Effect.void)),
         "quote_changed",
       );
-      yield* refusal(operation(Quotes.acceptFor(id, { notify: true, version, purchaseOrder: "" })), "quote_changed");
+      yield* refusal(
+        operation(Quotes.acceptFor(id, { notify: true, version, purchaseOrder: "", due: null, told })),
+        "quote_changed",
+      );
 
       const now = yield* view(customerId, id);
       assert.strictEqual(now.total, total * 2);
@@ -175,8 +183,38 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* refusal(operation(Quotes.send(late)), "quote_expired");
       yield* accept(customerId, last);
       // Staff may still agree.
-      yield* operation(Quotes.acceptFor(late, { notify: true, version: 1, purchaseOrder: "" }));
+      yield* operation(Quotes.acceptFor(late, { notify: true, version: 1, purchaseOrder: "", due: null, told }));
       World.isWith(yield* view(customerId, late), { stage: "accepted" });
+    }),
+  );
+
+  test.effect("are accepted by staff with who has said so and when, and with more time to pay", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const [id, own] = yield* Effect.all([delivered(customerId), delivered(customerId)]);
+      yield* World.setDay("2025-01-10");
+      const acceptance = { notify: false, version: 1, purchaseOrder: "" };
+      const said = {
+        way: "in_person",
+        name: "Charles",
+        on: CalendarDate.make("2025-01-09"),
+        note: "At the fair",
+      } as const;
+      const due = CalendarDate.make("2025-01-24");
+      const acceptedWith = (more: Partial<QuoteAcceptance>) =>
+        operation(Quotes.acceptFor(id, { ...acceptance, told: said, due, ...more }));
+      yield* refusal(acceptedWith({ due: CalendarDate.make("2025-01-09") }), "due_too_early");
+      yield* refusal(acceptedWith({ told: { ...said, on: CalendarDate.make("2025-01-11") } }), "time_in_future");
+      assert.isNull((yield* staffView(id)).told);
+
+      yield* acceptedWith({});
+      const [invoice] = yield* World.unpaid(customerId);
+      World.isWith(invoice ?? {}, { dueOn: due });
+      assert.deepStrictEqual((yield* staffView(id)).told, said);
+      // The customer reads nothing of what staff have noted, and what they accept themselves has no such note.
+      assert.notProperty(yield* view(customerId, id), "told");
+      yield* accept(customerId, own);
+      assert.isNull((yield* staffView(own)).told);
     }),
   );
 
@@ -187,7 +225,9 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const exits = yield* Effect.all(
         [
           Effect.exit(accept(customerId, id)),
-          Effect.exit(operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "" }))),
+          Effect.exit(
+            operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "", due: null, told })),
+          ),
         ],
         { concurrency: "unbounded" },
       );
@@ -219,7 +259,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       ]);
       yield* accept(customerId, wanted);
       yield* World.onAccount(customerId, Quotes.decline(unwanted));
-      yield* operation(Quotes.acceptFor(noted, { notify: true, version: 1, purchaseOrder: "" }));
+      yield* operation(Quotes.acceptFor(noted, { notify: true, version: 1, purchaseOrder: "", due: null, told }));
       yield* operation(Quotes.setBack(gone, { stage: "lost" }));
       yield* World.work;
       const { mails } = yield* World.Outside;
@@ -289,7 +329,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("QuoteDelivered"), 1);
       yield* refusal(
-        operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "" })),
+        operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "", due: null, told })),
         "quote_without_account",
       );
 
@@ -298,6 +338,32 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.edit(id, input(toCustomer(customerId))));
       const invoice = yield* World.invoiceNow(yield* accept(customerId, id, 2));
       World.isWith(invoice, { total: 3713, tax1: 513 });
+    }),
+  );
+
+  test.effect("say on which day they are to be paid before they are accepted, as orders do", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ firstInvoiceDays: 3 });
+      const { id: customerId } = yield* World.addCustomer();
+      const [one, divided, called] = yield* Effect.all([
+        delivered(customerId),
+        delivered(customerId, { deposit: { share: Rate.Rate.make(50_000), restAfter: 14 } }),
+        delivered(customerId),
+      ]);
+      const seen = yield* view(customerId, one);
+      assert.strictEqual(seen.dueOn, "2025-01-18");
+      assert.strictEqual((yield* staffView(one)).dueOn, seen.dueOn);
+      assert.strictEqual(yield* dueOf(yield* accept(customerId, one)), seen.dueOn);
+
+      // The rest is due after the deposit, and never before it.
+      yield* accept(customerId, divided);
+      const { invoices } = yield* view(customerId, divided);
+      assert.deepStrictEqual(Array.map(invoices, Struct.get("dueOn")), [seen.dueOn, "2025-02-01"]);
+
+      const byStaff = yield* operation(
+        Quotes.acceptFor(called, { notify: false, version: 1, purchaseOrder: "", due: null, told }),
+      );
+      assert.strictEqual(yield* dueOf(byStaff), seen.dueOn);
     }),
   );
 
@@ -368,7 +434,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const id = yield* delivered(customerId, { staffNotes: "She asked for a discount", introduction: "Dear Ada" });
       assert.notProperty(yield* view(customerId, id), "staffNotes");
       World.isWith(yield* staffView(id), { staffNotes: "She asked for a discount", introduction: "Dear Ada" });
-      yield* operation(Quotes.acceptFor(id, { notify: false, version: 1, purchaseOrder: "" }));
+      yield* operation(Quotes.acceptFor(id, { notify: false, version: 1, purchaseOrder: "", due: null, told }));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
       assert.strictEqual(yield* World.mailsOf("QuoteAccepted"), 0);

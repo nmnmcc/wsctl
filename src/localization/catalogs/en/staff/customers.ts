@@ -471,6 +471,7 @@ export const customers = {
     name: "Name",
     discount: "Discount",
     discountHint: "From the next invoice on",
+    monthly: "Monthly reduction",
     question: (name: string) => `Delete group ${name}`,
     consequence: "Its customers lose its discount and terms",
   },

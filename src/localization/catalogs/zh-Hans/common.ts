@@ -131,6 +131,13 @@ export const common: Common = {
   source: "源代码 (AGPL)",
   save: "保存",
   saved: "已保存",
+  returning: {
+    renewals: "续费",
+    years: (n: Count) => `每 ${n.text} 年`,
+    from: (every: string, day: string) => `${every}，${day} 起`,
+    onceExpired: (every: string) => `${every}，到期日起`,
+    during: (every: string, days: string) => `${every}，${days}`,
+  },
   undo: "撤销",
   undone: "已撤销",
   effects: "影响",

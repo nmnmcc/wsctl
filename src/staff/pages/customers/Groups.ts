@@ -7,3 +7,9 @@ export class ListGroups extends UiHttpApi.QueryService<ListGroups>()("staff/List
   group: "customers",
   endpoint: "groups",
 }) {}
+
+export class ListGroupSavings extends UiHttpApi.QueryService<ListGroupSavings>()("staff/ListGroupSavings", {
+  ...queries,
+  group: "customers",
+  endpoint: "groupSavings",
+}) {}

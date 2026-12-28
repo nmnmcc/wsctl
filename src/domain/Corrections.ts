@@ -9,6 +9,7 @@ import { CalendarDate, Year } from "./CalendarDate.ts";
 import { Format } from "./Electronic.ts";
 import { AdminId, CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Party } from "./Party.ts";
 import { PaymentView } from "./Payments.ts";
 import { expects } from "./Problem.ts";
 import { Rate } from "./Rate.ts";
@@ -76,6 +77,10 @@ export const Destination = Schema.TaggedUnion({
 });
 export type Destination = typeof Destination.Type;
 
+/** The same without the way in which money went back. */
+export const DestinationKind = Schema.Literals(["Invoice", "Credit", "Refund"]);
+export type DestinationKind = typeof DestinationKind.Type;
+
 export const OwnCorrectionEntry = Schema.Struct({
   id: Schema.Union([CorrectionId, TransactionId]),
   kind: OwnCorrectionKind,
@@ -95,6 +100,8 @@ export type OwnCorrectionEntry = typeof OwnCorrectionEntry.Type;
 
 export const OwnCorrectionSelection = Schema.Struct({
   kind: Schema.optionalKey(OwnCorrectionKind),
+  /** Where the money went. A debit note has none, and is in none of them. */
+  destination: Schema.optionalKey(DestinationKind),
   /** A part of a number, or of the number of the invoice. */
   search: Schema.optionalKey(OptionalLine),
   /** The year in which it was issued. */
@@ -114,6 +121,8 @@ export const OwnCorrectionSummary = Schema.Struct({
   added: Money,
   /** The money that went back, with a credit note or without. */
   refunded: Money,
+  /** How many notes and refunds there are of this year. */
+  documents: Schema.Int,
   /** The years in which there is something, the latest first. */
   years: Schema.Array(Year),
 });
@@ -144,6 +153,9 @@ export const OwnCorrectionView = Schema.Struct({
   subtotal: Changed,
   taxes: Schema.Array(Schema.Struct({ ...Changed.fields, name: Schema.String, rate: Rate })),
   total: Changed,
+  /** Whom the invoice names, as they were when it was issued. */
+  seller: Party,
+  buyer: Party,
   /** The format of its e-invoice, if there is one. */
   einvoice: Schema.NullOr(Format),
 });

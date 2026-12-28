@@ -66,6 +66,7 @@ import {
   auditAccount,
   first,
   known,
+  ofAccount,
   Office,
   operation,
   withAccount,
@@ -456,10 +457,15 @@ const depositOf = ({ depositShare: share, restAfter }: Pick<Quote, "depositShare
   Predicate.isNull(share) || Predicate.isNull(restAfter) ? null : { share, restAfter };
 
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
-const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrder }: Omit<QuoteAcceptance, "version">) {
+const fulfil = Effect.fnUntraced(function* (
+  quote: Quote,
+  { due: wanted, notify, purchaseOrder, told }: Omit<QuoteAcceptance, "told" | "version"> & Pick<Quote, "told">,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
+  if (Predicate.isNotNull(wanted) && wanted < today) return yield* Ledger.refuse("due_too_early");
+  if (Predicate.isNotNull(told) && told.on > today) return yield* Ledger.refuse("time_in_future");
   const wording = yield* accountWording;
   const { format, messages } = wording;
   const items = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
@@ -483,7 +489,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
       purchaseOrder,
       announce: notify,
     });
-  const atOnce = yield* TimeToPay.forOrder(change?.gateway ?? null);
+  const dueOn = wanted ?? (yield* TimeToPay.forOrder(change?.gateway ?? null));
   const notes = messages.invoice.quote(quote.number, quote.subject);
   // It comes before the invoices, of which it speaks.
   if (notify) yield* mailCustomer(customer.id, { _tag: "QuoteAccepted", quoteId: quote.id });
@@ -492,10 +498,10 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     Array.map(part, (line) => ({ ...line, description: name(format.rate(share), line.description) }));
   const raiseBoth = Effect.fnUntraced(function* (terms: Deposit) {
     const { now, rest } = divided(lines, terms);
-    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), atOnce);
+    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), dueOn);
     const later = yield* raise(
       named(rest, messages.invoice.rest, Rate.Rate.make(Rate.whole - terms.share)),
-      CalendarDate.addDays(today, terms.restAfter),
+      CalendarDate.addDays(dueOn, terms.restAfter),
     );
     return { due, invoiceId: later.id, depositInvoiceId: due.id };
   });
@@ -511,9 +517,10 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     if (invoice.total !== Tax.compute(taxes, lines).total) return yield* Ledger.refuse("price_changed");
     // What was filled in is kept with the services and the domains from now on.
     yield* writer.delete(quoteOrders).where(eq(quoteOrders.quoteId, quote.id));
+    if (Predicate.isNotNull(wanted) && wanted !== invoice.dueOn) yield* Invoices.defer(invoice.id, wanted);
     return invoice;
   });
-  const raiseOne = Effect.map(order === undefined ? raise(lines, atOnce) : place(order), (invoice) => ({
+  const raiseOne = Effect.map(order === undefined ? raise(lines, dueOn) : place(order), (invoice) => ({
     due: invoice,
     invoiceId: invoice.id,
     depositInvoiceId: null,
@@ -521,7 +528,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
   const { due, ...invoices } = yield* Predicate.isNull(deposit) ? raiseOne : raiseBoth(deposit);
   yield* writer
     .update(quotes)
-    .set({ stage: "accepted", ...invoices, ...answered })
+    .set({ stage: "accepted", told, ...invoices, ...answered })
     .where(eq(quotes.id, quote.id));
   yield* audit({ _tag: "QuoteAccepted", ...nameOf(quote), ...Ledger.reference(due) }, quote.customerId);
   return due.id;
@@ -598,7 +605,7 @@ export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
   const quote = yield* acceptable(id, read);
   if (yield* isOrder(id)) yield* mayOrder;
   yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "accepted" });
-  return yield* fulfil(quote, { notify: true, purchaseOrder });
+  return yield* fulfil(quote, { notify: true, purchaseOrder, due: null, told: null });
 });
 
 export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
@@ -845,7 +852,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         invoice: true,
         depositInvoice: true,
         items: { columns: { id: false, quoteId: false }, orderBy: { id: "asc" } },
-        change: { with: { service: ofService } },
+        change: { with: { service: { ...ofService, columns: { ...ofService.columns, gateway: true } } } },
         order: { columns: { held: true } },
         sender: { columns: { name: true } },
         messages: {
@@ -869,7 +876,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const { subtotal, total } = Tax.compute(policy, lines);
   const deposit = depositOf(quote);
   const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(lines, deposit) };
-  const own: Omit<QuoteView, "order"> = {
+  const own: Omit<QuoteView, "dueOn" | "order"> = {
     id,
     number: quote.number,
     subject: quote.subject,
@@ -910,28 +917,43 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     ),
   };
   const service = quote.change?.service ?? null;
-  return { own, side, buyer, wording, staffNotes: quote.staffNotes, service, held: order?.held ?? null };
+  return {
+    own,
+    side,
+    buyer,
+    wording,
+    staffNotes: quote.staffNotes,
+    told: quote.told,
+    service,
+    held: order?.held ?? null,
+  };
 });
 
 /** What it orders, for those alone who can accept it. Neither its mail nor its document says more than its lines. */
 const orderIn = ({ held }: Pick<Effect.Success<ReturnType<typeof find>>, "held">) =>
   Predicate.isNull(held) ? Effect.succeed(null) : Effect.flatMap(HeldOrders.open(held), HeldOrders.tell);
 
+/** The day on which it is to be paid if the account accepts it now, and nobody names another. */
+const usualDue = ({ service }: Pick<Effect.Success<ReturnType<typeof find>>, "service">) =>
+  TimeToPay.forOrder(service?.gateway ?? null);
+
 /** A quote of the account as its customer sees it. */
 export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
   const { customer } = yield* Account;
   const found = yield* find(id, customer.id);
-  return { ...found.own, order: yield* orderIn(found) } satisfies QuoteView;
+  return { ...found.own, order: yield* orderIn(found), dueOn: yield* usualDue(found) } satisfies QuoteView;
 });
 
 /** A quote as staff see it. */
 export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
-  const { held, own, service, side, staffNotes } = yield* find(id);
+  const { held, own, service, side, staffNotes, told } = yield* find(id);
   return {
     ...own,
     order: yield* orderIn({ held }),
+    dueOn: side._tag === "Customer" ? yield* ofAccount(side.customer.id)(usualDue({ service })) : null,
     recipient: recipientOf(side),
     staffNotes,
+    told,
     service: Predicate.isNull(service) ? null : serviceName(service),
   } satisfies StaffQuoteView;
 });

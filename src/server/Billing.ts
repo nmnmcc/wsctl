@@ -23,7 +23,7 @@ import { divided } from "#domain/Quotes";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
 import { LinesInput, type LinesSum } from "#domain/WrittenLines";
-import { shown } from "#localization/Sums";
+import { itemized, shown } from "#localization/Sums";
 
 import type * as Ahead from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
@@ -205,10 +205,14 @@ export const waysFor = Effect.fnUntraced(function* (
 /** The lines that the invoice itself has. Those that a debit note added are on the note. */
 const own = ({ correctionId }: Invoices.Item) => Predicate.isNull(correctionId);
 
+/** The words of an invoice, which are those of whoever it is written to. */
+const wordingOf = ({ buyer, language }: Pick<Found, "buyer" | "language">) =>
+  Effect.map(Office, ({ settings }) => wordingFor({ language, region: buyer.country, timeZone: null }, settings));
+
 const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const { settings } = yield* Office;
   const items = Array.filter(invoice.items, own);
-  const wording = wordingFor({ language: invoice.language, region: invoice.buyer.country, timeZone: null }, settings);
+  const wording = yield* wordingOf(invoice);
   // The names of the taxes are in the language of the invoice, as they are in print.
   const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   const entry = Struct.omit(entryOf(invoice), ["customer"]);
@@ -315,6 +319,12 @@ const refundableOf = (
 /** An invoice as staff see it. */
 export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId) {
   const invoice = yield* find(id);
+  // Each line stands by itself, as it can be taken back by itself. The page has the custom fields below it.
+  const told = itemized(
+    { groupsLines: false },
+    Array.map(invoice.items, (item) => ({ ...item, fields: [] })),
+    yield* wordingOf(invoice),
+  );
   return {
     ...(yield* viewOf(invoice)),
     customer: entryOf(invoice).customer,
@@ -323,7 +333,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     gateway: invoice.gateway,
     orders: invoice.orders,
     objection: invoice.objection,
-    lines: Array.map(invoice.items, (item) => ({
+    lines: Array.zipWith(invoice.items, told, (item, { period, quantity, unitPrice, what }) => ({
       ...Struct.pick(item, [
         "id",
         "kind",
@@ -335,7 +345,11 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
         "standing",
         "credited",
       ]),
+      what,
+      quantity,
+      unitPrice,
       period: Electronic.periodOf(item),
+      isTimed: period !== "",
       ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),
       coversTime: coversTime(item),
     })),

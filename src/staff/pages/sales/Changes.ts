@@ -283,6 +283,7 @@ export const Changes = Html.component({
                   open === null
                     ? null
                     : TransitionPage(h, {
+                        key: open,
                         props: {
                           id: open,
                           isKeeping: search.form === "keep",

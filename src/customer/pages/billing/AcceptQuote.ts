@@ -117,21 +117,21 @@ export const AcceptQuote = Html.component({
         visit: { frame, session },
         words,
       } = h.reads;
-      const { format, messages, today } = words;
+      const { format, messages } = words;
       const { document } = messages;
       const { invoice, owing, quotes: own } = texts.billing;
       const { domain } = texts.store;
       const { back, quote } = h.props;
-      const { currency, deposit, total } = quote;
+      const { currency, deposit, dueOn, total } = quote;
       const invoices =
         deposit === null
-          ? [{ name: texts.titles.Invoice, share: Rate.make(whole), day: today, amount: total }]
+          ? [{ name: texts.titles.Invoice, share: Rate.make(whole), day: dueOn, amount: total }]
           : [
-              { name: own.deposit, share: deposit.share, day: today, amount: deposit.now },
+              { name: own.deposit, share: deposit.share, day: dueOn, amount: deposit.now },
               {
                 name: own.rest,
                 share: Rate.make(whole - deposit.share),
-                day: CalendarDate.addDays(today, deposit.restAfter),
+                day: CalendarDate.addDays(dueOn, deposit.restAfter),
                 amount: deposit.rest,
               },
             ];

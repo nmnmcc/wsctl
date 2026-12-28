@@ -479,6 +479,7 @@ export const customers: StaffTexts["customers"] = {
     name: "Nom",
     discount: "Remise",
     discountHint: "Dès la prochaine facture",
+    monthly: "Remise mensuelle",
     question: (name: string) => `Supprimer le groupe « ${name} »`,
     consequence: "Ses clients perdent la remise et les conditions du groupe",
   },

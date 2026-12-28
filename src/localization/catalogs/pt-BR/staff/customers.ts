@@ -479,6 +479,7 @@ export const customers: StaffTexts["customers"] = {
     name: "Nome",
     discount: "Desconto",
     discountHint: "A partir da próxima fatura",
+    monthly: "Desconto mensal",
     question: (name: string) => `Excluir grupo “${name}”`,
     consequence: "Os clientes perdem o desconto e as condições do grupo",
   },
