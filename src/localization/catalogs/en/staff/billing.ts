@@ -16,7 +16,6 @@ export const billing = {
     add: "Add line",
     taxable: "Taxable",
     cost: (amount: string) => `Amount: ${amount}`,
-    sum: (amount: string) => `Sum: ${amount}`,
   },
   invoices: {
     search: "Number, customer or amount",

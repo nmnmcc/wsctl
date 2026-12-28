@@ -169,6 +169,7 @@ export const InvoiceForms = Html.component({
                 {
                   currency,
                   language: invoice.language,
+                  payer: invoice.customer.id,
                   ...(coversTime ? { linesHint: own.editHint } : {}),
                 },
               ),

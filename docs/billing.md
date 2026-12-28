@@ -625,7 +625,8 @@ product and a search for domains they can choose another one. If their browser t
   rounded, and the taxes are exactly what is left, so that they always add up.
 - Prices that include taxes include those at the address of your company. Who pays no taxes does not pay them either: of 11.90 with 19 %
   in it, they pay 10.00. This is so everywhere, in the shop, in renewals, changes of plan and fixed late fees, and in the
-  lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it.
+  lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it. The form
+  says below the lines what they come to with the taxes of whoever is to pay them.
 - With **Second tax on top of the first**, the second one is charged on the amount with the first.
 - Rates have up to three decimals.
 - A credit note takes back the taxes of what it takes back, at the rates of the invoice. Several of them together never take
@@ -1657,7 +1658,10 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
   one, they get it as credit, from which you can pay it back.
 - A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
-  choose. An unpaid invoice is due as a whole on that day then, and its reminders start again. The form says so.
+  choose. An unpaid invoice is due as a whole on that day then, and its reminders start again.
+
+Beside the form stands the document as it would be, with its number, the taxes and the total. Below it is what comes of it: what
+is left to pay of the invoice, what becomes credit, and the new due date.
 
 The PDF of either names the invoice and the reason, and below its sums it says what the invoice comes to with everything
 that corrects it, what was paid of it, and what is left.

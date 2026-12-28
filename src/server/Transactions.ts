@@ -234,24 +234,24 @@ const standingOf = Effect.fnUntraced(function* (id: InvoiceId) {
   return { invoice: { id, number, status }, isPaid: status === "paid", charge };
 });
 
-/** What it would bring with it that something is noted of the money of a customer, which is for some invoices. */
-export const foreseen = <A, E, R>(
+/** What it would bring with it that something is done with the money of a customer for some invoices, and what that answers. */
+export const witnessed = <A, E, R>(
   customerId: CustomerId,
   invoices: ReadonlyArray<InvoiceId>,
   work: Effect.Effect<A, E, R>,
 ) =>
-  Consequences.foretold(
+  Consequences.witnessed(
     [customerId],
     withAccount(customerId)(
       Effect.gen(function* () {
         const currency = Struct.pick((yield* Account).currency, ["code", "decimals"]);
         const credit = yield* Ledger.creditNow;
         const before = yield* Effect.forEach(invoices, standingOf);
-        yield* work;
+        const seen = yield* work;
         const left = yield* Ledger.creditNow;
         const standings = Array.zip(before, yield* Effect.forEach(invoices, standingOf));
         const nothing = { amount: Amount.zero, currency };
-        return [
+        const consequences: Found = [
           // One that stays paid is not among those that are paid now.
           ...Array.flatMap(standings, ([was, is]): Found =>
             was.isPaid && is.isPaid ? [{ _tag: "Settled", invoice: is.invoice, from: nothing, to: nothing }] : [],
@@ -265,9 +265,17 @@ export const foreseen = <A, E, R>(
               : [],
           ),
         ];
+        return { seen, consequences };
       }),
     ),
   );
+
+/** The same of what answers nothing. */
+export const foreseen = <A, E, R>(
+  customerId: CustomerId,
+  invoices: ReadonlyArray<InvoiceId>,
+  work: Effect.Effect<A, E, R>,
+) => Effect.map(witnessed(customerId, invoices, work), Struct.get("consequences"));
 
 /** What it would bring with it that some money is put right. */
 export const foreseeCorrection = Effect.fn("Transactions.foreseeCorrection")(function* (

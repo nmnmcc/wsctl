@@ -4,11 +4,13 @@ import { Array, Effect, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import { Consequence } from "#domain/Consequences";
 import type { CreditNoteInput } from "#domain/Corrections";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import * as CorrectionPreviews from "#server/CorrectionPreviews";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { correctionPdf, invoicePdf, ownCorrectionPdf } from "#server/documents/Documents";
@@ -643,6 +645,58 @@ layer(World.layer, { buildPerTest: true })("The numbers of documents", (test) =>
       assert.strictEqual(yield* numbered(id), "INV-1");
       yield* operation(Writer.use((writer) => writer.update(tables.counters).set({ last: sql`0` })));
       assert.strictEqual(yield* answerOf(raise(id, [1000])), "invoices_number_taken");
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A correction that is not issued yet", (test) => {
+  test.effect("is shown with its taxes and what comes of it, and nothing of it stays", () =>
+    Effect.gen(function* () {
+      yield* vat(20_000);
+      const { id: customerId } = yield* World.addCustomer();
+      const { id } = yield* raise(customerId, [1000, 500]);
+      const before = yield* view(id);
+      const [first] = before.lines;
+      assert(first !== undefined);
+      const creditOf = (amount: number) =>
+        CorrectionPreviews.of(id, {
+          _tag: "Credit",
+          lines: [{ id: first.id, amount: amountOf(amount) }],
+          reason: "Not delivered",
+          time: null,
+          notify: false,
+        });
+      const { consequences, note } = yield* creditOf(400);
+      assert.deepStrictEqual(note.amount, World.dollars(-480));
+      assert.deepStrictEqual(
+        Array.map(note.taxes, ({ now, was }) => [was, now]),
+        [[300, 220]],
+      );
+      const [settled] = consequences;
+      assert(settled?._tag === "Settled");
+      assert.deepStrictEqual([settled.from, settled.to], [World.dollars(1800), World.dollars(1320)]);
+      assert.deepStrictEqual(yield* view(id), before);
+
+      // The rules are asked as well, before anybody presses the button.
+      assert.strictEqual(yield* answerOf(creditOf(1200)), yield* answerOf(credit(id, [1200])));
+
+      const added = yield* CorrectionPreviews.of(id, {
+        _tag: "Debit",
+        lines: [{ description: "Travel", amount: Amount.Positive.make(100), taxable: true }],
+        reason: "Forgotten",
+        due: CalendarDate.make("2025-02-01"),
+        notify: false,
+      });
+      assert.deepStrictEqual(added.note.amount, World.dollars(120));
+      World.isWith(yield* known(Effect.succeed(added.consequences[0])), { _tag: "Settled", to: World.dollars(1920) });
+
+      yield* World.pay(yield* World.invoiceNow(id), "paid");
+      const paid = yield* creditOf(400);
+      assert.deepStrictEqual(
+        Array.map(Array.filter(paid.consequences, Consequence.guards.Credit), ({ from, to }) => [from, to]),
+        [[World.dollars(0), World.dollars(480)]],
+      );
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
     }),
   );
 });

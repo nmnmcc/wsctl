@@ -33,7 +33,7 @@ import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
 import { TicketNumber } from "./Support.ts";
 import { Charged, Shares } from "./Tax.ts";
-import { CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 
 /** A line in the list of a customer's invoices. */
@@ -403,6 +403,25 @@ const linesOf = <S extends Schema.Constraint>(line: S) =>
 
 /** For how many days staff let a customer wait with the payment if they say nothing else. */
 export const usualDays = 14;
+
+/** Lines that staff write for an invoice or a quote, and who is to pay them. */
+export const LinesInput = Schema.Struct({
+  payer: Schema.TaggedUnion({
+    Customer: { id: CustomerId },
+    /** Somebody without an account, as far as it is known where they are. Without that, they are where the operator is. */
+    Prospect: {
+      address: Schema.NullOr(Schema.Struct({ country: CountryCode, area: Schema.String })),
+      taxId: Schema.String.check(Schema.isMaxLength(100)),
+      language: Language,
+    },
+  }),
+  lines: linesOf(Schema.Struct({ amount: Amount, taxable: Schema.Boolean })),
+});
+export type LinesInput = typeof LinesInput.Type;
+
+/** What some lines come to with the taxes of today. */
+export const LinesSum = Schema.Struct({ ...Shares.fields, total: Amount });
+export type LinesSum = typeof LinesSum.Type;
 
 /** An invoice that staff write. It is a draft until it is issued. */
 export const InvoiceInput = Schema.Struct({

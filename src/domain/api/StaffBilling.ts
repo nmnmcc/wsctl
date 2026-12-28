@@ -18,8 +18,9 @@ import {
   ProductOfferFilter,
 } from "../Billables.ts";
 import { Collected, Collection } from "../Collecting.ts";
-import { Consequences } from "../Consequences.ts";
+import { Consequences, CorrectionPreview } from "../Consequences.ts";
 import {
+  CorrectionInput,
   CorrectionSummary,
   CorrectionSummaryFilter,
   CreditNoteInput,
@@ -65,6 +66,8 @@ import {
   InvoiceSplit,
   InvoiceSums,
   InvoiceSumsFilter,
+  LinesInput,
+  LinesSum,
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
@@ -315,6 +318,18 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: invoice,
       payload: DebitNoteInput,
       success: CorrectionId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Says what lines come to for whoever is to pay them, before they are an invoice or a quote. */
+    HttpApiEndpoint.post("sumLines", "/lines/sum", { payload: LinesInput, success: LinesSum, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
+    /** Shows either as it would be, with its taxes, and says what comes of it. It changes nothing. */
+    HttpApiEndpoint.post("previewCorrection", "/invoices/:id/corrections/preview", {
+      params: invoice,
+      payload: CorrectionInput,
+      success: CorrectionPreview,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** The credit notes and debit notes, the newest first. */

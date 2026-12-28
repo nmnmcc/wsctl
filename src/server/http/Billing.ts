@@ -14,6 +14,7 @@ import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
 import * as Collections from "../Collections.ts";
 import * as CorrectionList from "../CorrectionList.ts";
+import * as CorrectionPreviews from "../CorrectionPreviews.ts";
 import * as Credits from "../Credits.ts";
 import { apart } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
@@ -191,6 +192,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     addCreditNote: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
     addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
+    sumLines: ({ payload }) => inquiry(Billing.sumLines(payload)),
+    previewCorrection: ({ params, payload }) => CorrectionPreviews.of(params.id, payload),
     corrections: ({ query }) => inquiry(CorrectionList.list(query)),
     correctionSummary: ({ query }) => inquiry(CorrectionList.summary(query)),
     correctionFile: ({ query }) =>

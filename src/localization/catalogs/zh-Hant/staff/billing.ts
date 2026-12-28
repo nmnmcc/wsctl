@@ -12,7 +12,6 @@ export const billing: StaffTexts["billing"] = {
     add: "新增一行",
     taxable: "計稅",
     cost: (amount: string) => `金額：${amount}`,
-    sum: (amount: string) => `合計：${amount}`,
   },
   invoices: {
     search: "編號、客戶或金額",

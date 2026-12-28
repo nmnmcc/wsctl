@@ -7,14 +7,16 @@ import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import type { ActivityId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
-import type {
-  InvoiceEdit,
-  InvoiceInput,
-  InvoiceView,
-  JointPaymentView,
-  StaffInvoiceEntry,
-  StaffInvoiceView,
-  Withdrawal,
+import {
+  type InvoiceEdit,
+  type InvoiceInput,
+  type InvoiceView,
+  type JointPaymentView,
+  LinesInput,
+  type LinesSum,
+  type StaffInvoiceEntry,
+  type StaffInvoiceView,
+  type Withdrawal,
 } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
@@ -44,6 +46,7 @@ import {
   among,
   asked,
   auditAccount,
+  ofAccount,
   Office,
   operation,
   withAccount,
@@ -53,8 +56,9 @@ import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
+import * as Taxes from "./Taxes.ts";
 import { movementFrom } from "./Transactions.ts";
-import { wordingFor } from "./Wording.ts";
+import { type Wording, wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
 export const withOwnerOf =
@@ -456,6 +460,29 @@ export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: Invoi
   if (invoice.status !== "draft") return yield* Ledger.refuse("invoices_stay");
   yield* writer.delete(tables.invoices).where(eq(tables.invoices.id, id));
   return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
+});
+
+/** What lines come to with the taxes of whoever is to pay them. */
+export const sumLines = Effect.fn("Billing.sumLines")(function* ({ lines, payer }: LinesInput) {
+  const summed = (taxes: Tax.Policy, { translate }: Wording): LinesSum => {
+    const { subtotal, total } = Tax.compute(taxes, lines);
+    return { subtotal, taxes: Tax.charges(taxes, lines, translate), taxInclusive: taxes.inclusive, total };
+  };
+  return yield* LinesInput.fields.payer.match(payer, {
+    Customer: ({ id }) =>
+      ofAccount(id)(
+        Effect.gen(function* () {
+          const { customer } = yield* Account;
+          return summed((yield* Taxes.ofAccount(customer)).taxes, yield* accountWording);
+        }),
+      ),
+    Prospect: ({ address, language, taxId }) =>
+      Effect.gen(function* () {
+        const { settings } = yield* Office;
+        const { taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, taxExempt: false });
+        return summed(taxes, wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings));
+      }),
+  });
 });
 
 /** Takes back chosen lines of an invoice, or parts of them. What was paid for them becomes credit. */

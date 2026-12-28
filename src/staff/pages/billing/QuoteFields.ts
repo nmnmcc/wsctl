@@ -8,7 +8,8 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { currencies, languages } from "#components/Profile";
 import type { Wording } from "#components/Words";
-import * as Amount from "#domain/Amount";
+import type * as Amount from "#domain/Amount";
+import { LinesInput } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
@@ -20,6 +21,7 @@ import { taxIdField } from "#localization/TaxId";
 
 import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
 import { ProductField } from "../../ProductField.ts";
+import { LinesTotal, summable } from "./LinesTotal.ts";
 
 interface Reads {
   readonly texts: StaffTexts;
@@ -39,6 +41,9 @@ export const blankLine = (taxable: boolean): Written["lines"][number] => ({
   discount: 0,
   taxable,
 });
+
+/** Where somebody is, as soon as that is written. The rest of their address says nothing of their taxes. */
+const knownPlace = Schema.decodeUnknownOption(LinesInput.fields.payer.cases.Prospect.fields.address);
 
 /** What a line costs as soon as its numbers are there. */
 const costOf = (line: Written["lines"][number]) =>
@@ -104,9 +109,16 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
   };
 
   /** The rest can only be written once it is known in which currency. */
-  const offer = ({ currency, language: reader }: { readonly currency: Currency; readonly language: Language }) => {
+  const offer = ({
+    currency,
+    language: reader,
+    payer,
+  }: {
+    readonly currency: Currency;
+    readonly language: Language;
+    readonly payer: LinesInput["payer"];
+  }) => {
     const money = (amount: Amount.Amount) => format.money({ amount, currency });
-    const costs = Array.map(lines.value, costOf);
     return h.div.class("stack").children(
       fields.text(fields.cell("subject"), { label: own.subject }),
       fields.day(fields.cell("validUntil"), { label: document.validUntil }),
@@ -148,7 +160,18 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         );
         return lines.set([...written, line]);
       }),
-      h.p(h.strong(ownLines.sum(money(pipe(costs, Array.getSomes, Amount.sumAll))))),
+      LinesTotal(h, {
+        props: {
+          currency,
+          input: summable(
+            payer,
+            Array.map(lines.value, (line) => ({
+              amount: Option.getOrElse(costOf(line), () => noNumber),
+              taxable: line.taxable,
+            })),
+          ),
+        },
+      }),
       !isOfChange &&
         fields.checkbox(
           {
@@ -209,10 +232,23 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
       view: ({ card }) =>
         pipe(
           value._tag === "Customer"
-            ? AsyncResult.value(card)
+            ? Option.map(AsyncResult.value(card), ({ currency, id, language: reader }) => ({
+                currency,
+                language: reader,
+                payer: { _tag: "Customer" as const, id },
+              }))
             : Option.map(
                 Array.findFirst(site.currencies, ({ code }) => code === value.currency),
-                (currency) => ({ currency, language: value.prospect.language }),
+                (currency) => ({
+                  currency,
+                  language: value.prospect.language,
+                  payer: {
+                    _tag: "Prospect" as const,
+                    address: Option.getOrNull(knownPlace(value.prospect.address)),
+                    taxId: value.prospect.taxId,
+                    language: value.prospect.language,
+                  },
+                }),
               ),
           Option.match({ onNone: () => h.p.class("faint").children(own.chooseFirst), onSome: offer }),
         ),

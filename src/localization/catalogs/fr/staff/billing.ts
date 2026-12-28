@@ -14,7 +14,6 @@ export const billing: StaffTexts["billing"] = {
     add: "Ajouter une ligne",
     taxable: "Taxable",
     cost: (amount: string) => `Montant : ${amount}`,
-    sum: (amount: string) => `Somme : ${amount}`,
   },
   invoices: {
     search: "Numéro, client ou montant",
