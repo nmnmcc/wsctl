@@ -1,5 +1,5 @@
 /** What an order says besides what is in the cart, as the form of the checkout holds it, and the order that comes of it. */
-import { Array, Option, Record, Result, Schema, Struct } from "effect";
+import { Array, Option, Record, Result, Schema, String, Struct } from "effect";
 
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
@@ -17,6 +17,7 @@ import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Agreed } from "../../Agreement.ts";
 import { methodName } from "../billing/Charged.ts";
+import { arrivalOf } from "../billing/Ways.ts";
 import type { Priced } from "./Priced.ts";
 
 export const OrderInput = Schema.Struct({
@@ -48,6 +49,8 @@ export const OrderWay = Schema.Struct({
   payMethodId: Schema.NullOr(PayMethodId),
   /** What can become of what it is paid with. */
   keeps: Keepable,
+  /** How soon the money is there, if that is known. */
+  about: Schema.Array(Schema.String),
 });
 export type OrderWay = typeof OrderWay.Type;
 
@@ -59,6 +62,9 @@ export const Ordering = Schema.Struct({
   total: Amount,
   ways: Schema.Array(OrderWay),
 });
+
+const aboutOf = (words: Wording, way: Option.Option<WayToPay>): ReadonlyArray<string> =>
+  Array.filter([arrivalOf(words, Option.getOrNull(way)?.arrivesIn ?? null)], String.isNonEmpty);
 
 /** The ways that take the order, and what is kept with any of them, which comes first, as it takes the least work. */
 export const orderWays = (
@@ -74,6 +80,10 @@ export const orderWays = (
       gateway: method.gateway,
       payMethodId: method.id,
       keeps: "nothing" as const,
+      about: aboutOf(
+        words,
+        Array.findFirst(ways, ({ gateway }) => gateway === method.gateway),
+      ),
     }),
   ),
   ...Array.map(ways, (way) => ({
@@ -82,6 +92,7 @@ export const orderWays = (
     gateway: way.gateway,
     payMethodId: null,
     keeps: way.keeps,
+    about: aboutOf(words, Option.some(way)),
   })),
 ];
 

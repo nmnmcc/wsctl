@@ -68,6 +68,7 @@ const moods: Readonly<Record<DomainState, Mood>> = {
   available: "good",
   premium: "good",
   taken: "quiet",
+  stuck: "warn",
   unknown: "warn",
   not_offered: "quiet",
   misfit: "quiet",
@@ -81,6 +82,7 @@ const isHindered = (state: DomainState): boolean => state === "misfit" || state 
 export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
   extension !== null &&
   state !== "taken" &&
+  state !== "stuck" &&
   !isHindered(state) &&
   (state !== "premium" || premium !== null) &&
   Array.some(extension.prices, ({ register }) => register !== null);

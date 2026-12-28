@@ -293,7 +293,8 @@ export type Narrowing = typeof Narrowing.Type;
 /**
  * Whether a domain can be had: the registry wants more for `premium` ones,
  * `unknown` ones are checked by staff, and those `not_offered` have an
- * extension that is not on sale. `misfit` names are shorter or longer than
+ * extension that is not on sale. `stuck` ones are taken as well, and cannot
+ * come here today: only a list is told that. `misfit` names are shorter or longer than
  * names of their extension may be, and `ascii_only` ones have other letters
  * than a to z where nobody sells such.
  */
@@ -301,6 +302,7 @@ export const DomainState = Schema.Literals([
   "available",
   "premium",
   "taken",
+  "stuck",
   "unknown",
   "not_offered",
   "misfit",
@@ -377,7 +379,11 @@ const QuotedDomainLine = Schema.Struct({
 const Returning = Schema.Struct({
   /** How many months there are from one time to the next. */
   months: Schema.Int,
-  from: CalendarDate,
+  /**
+   * The first day on which it is paid. Nothing for a domain that comes from another registrar, which is due once it expires:
+   * its registry says when that is after it has come.
+   */
+  from: Schema.NullOr(CalendarDate),
   /** The last time at this price, if it changes or ends then. */
   until: Schema.NullOr(CalendarDate),
   /** With the taxes of today. */
@@ -437,7 +443,17 @@ export const CartQuote = Schema.Struct({
     }),
   ),
   /** The promotion, with what it takes off the lines, or why it does not count for this cart. */
-  promotion: Schema.NullOr(Schema.Struct({ code: PromotionCode, off: Amount, refusal: Schema.NullOr(Reason) })),
+  promotion: Schema.NullOr(
+    Schema.Struct({
+      code: PromotionCode,
+      off: Amount,
+      /** What it lowers, by the names that the lines have. */
+      lowers: Schema.Array(Schema.String),
+      /** The share that it takes off, if it is one and not an amount. */
+      rate: Schema.NullOr(Rate),
+      refusal: Schema.NullOr(Reason),
+    }),
+  ),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,
   taxes: Schema.Array(Charged),

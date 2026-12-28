@@ -326,7 +326,7 @@ export const RenewNames = Html.component({
         return OrderForm(h, {
           props: {
             success: null,
-            subject: { ...subjectOf(priced, paidBy), handedOn: null },
+            subject: { ...subjectOf(priced, paidBy), handedOn: null, leadsTo: null },
             initial: { order: beginningOrder(priced, paidBy, { gateway: reader.gateway, frame: visit.frame }) },
           },
           onEmit: {

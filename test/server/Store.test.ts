@@ -592,11 +592,15 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const refused = yield* Effect.forEach([id, second.id], (one) =>
         Effect.forEach([once, first], (code) => quote({ products, promotion: code }, as(one))),
       );
+      const nothing = { off: 0, lowers: [], rate: null };
       for (const [ofOnce, ofFirst] of refused) {
-        World.isWith(ofOnce, { total: 1000, promotion: { code: once, off: 0, refusal: { rule: "promotion_once" } } });
+        World.isWith(ofOnce, {
+          total: 1000,
+          promotion: { ...nothing, code: once, refusal: { rule: "promotion_once" } },
+        });
         World.isWith(ofFirst, {
           total: 1000,
-          promotion: { code: first, off: 0, refusal: { rule: "promotion_new_customers" } },
+          promotion: { ...nothing, code: first, refusal: { rule: "promotion_new_customers" } },
         });
       }
       World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
@@ -674,7 +678,10 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       });
       const promoted = PromotionCode.make("NAMES");
       const domains = [World.cartDomain("one.com"), World.cartDomain("two.net")];
-      World.isWith(yield* quote({ domains, promotion: promoted }, as(id)), { total: 1080 + 1200 });
+      const lowered = yield* quote({ domains, promotion: promoted }, as(id));
+      World.isWith(lowered, { total: 1080 + 1200 });
+      // The cart says what the code is for, and which part of the price it takes off.
+      World.isWith(lowered.promotion ?? {}, { off: 120, lowers: ["one.com"], rate: 10_000 });
 
       const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
       const others: ReadonlyArray<Partial<Cart>> = [{ products }, { domains: [World.cartDomain("two.net")] }];
@@ -683,6 +690,8 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         assert.deepStrictEqual<unknown>(applied, {
           code: promoted,
           off: 0,
+          lowers: [],
+          rate: null,
           refusal: { rule: "promotion_other_domains" },
         });
       }
@@ -718,6 +727,21 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
           reasonOf("YEARS", other),
         ]),
         ["promotion_not_begun", "promotion_over", "promotion_other_cycle", "promotion_other_products"],
+      );
+    }),
+  );
+
+  test.effect("names no day for a domain that comes from elsewhere, as it is due once it expires", () =>
+    Effect.gen(function* () {
+      const { later } = yield* quote({
+        domains: [World.cartDomain("bob.com"), World.cartDomain("ada.com", { kind: "transfer" })],
+      });
+      assert.deepStrictEqual<unknown>(
+        Array.map(later, ({ from, months }) => [months, from]),
+        [
+          [12, "2026-01-15"],
+          [12, null],
+        ],
       );
     }),
   );
@@ -913,14 +937,20 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
       yield* sell(".de", null);
       const names = Array.map(Array.range(1, 120), (index) => HostName.make(`ada${index}.com`));
       const { domains, questions } = yield* World.Outside;
-      yield* Ref.update(domains, (all) => HashMap.set(all, HostName.make("ada7.com"), World.registered()));
+      yield* Ref.update(domains, (all) =>
+        all.pipe(
+          HashMap.set(HostName.make("ada7.com"), World.registered({ isLocked: false })),
+          HashMap.set(HostName.make("ada8.com"), World.registered({ isLocked: true })),
+          HashMap.set(HostName.make("ada90.com"), World.registered({ isLocked: true })),
+        ),
+      );
       const list = [...names, HostName.make("ada.de"), HostName.make("ada.org")];
       const lines = yield* Store.followNames(list, guest).pipe(Stream.unwrap, Stream.runCollect);
       const { awaited, domains: found } = Option.getOrThrow(knownFrom(lines));
       assert.deepStrictEqual(awaited, []);
       assert.deepStrictEqual(Array.map(found, Struct.get("name")), list);
       assert.deepStrictEqual(
-        Array.map(["ada1.com", "ada7.com", "ada120.com", "ada.de", "ada.org"], (name) =>
+        Array.map(["ada1.com", "ada7.com", "ada8.com", "ada90.com", "ada120.com", "ada.de", "ada.org"], (name) =>
           Option.getOrNull(
             Option.map(
               Array.findFirst(found, (one) => one.name === name),
@@ -928,7 +958,8 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
             ),
           ),
         ),
-        ["available", "taken", "available", "available", "not_offered"],
+        ["available", "taken", "stuck", "taken", "available", "available", "not_offered"],
+        "only the first ones are looked at one by one",
       );
       assert.strictEqual(yield* Effect.map(Ref.get(questions), Array.length), 3, "a registrar has 50 names at once");
 

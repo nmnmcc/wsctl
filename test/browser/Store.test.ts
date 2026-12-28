@@ -177,6 +177,14 @@ layer(services, {
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
+      // It also does while they change something in their account.
+      yield* asked(() => notes.fill("As before, and soon."));
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Bearbeiten" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/account")}`));
+      yield* asked(() => page.goBack());
+      yield* asked(() => notes.waitFor());
+      assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, and soon.");
+      yield* asked(() => notes.fill("As before, please."));
 
       // Somebody else is asked to pay, and then not. What was filled in stays all the while.
       const sum = page.locator("main .order-sum");
@@ -401,15 +409,19 @@ layer(services, {
       const sheet = page.getByRole("dialog", { name: "Registrant of the domains" });
       const person = { givenName: "Elif", familyName: "Aydin", email: "elif@example.com", phone: "+49301234567" };
       yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
-        asked(() => sheet.locator(`[name="${name}"]`).fill(value)),
+        asked(() => sheet.locator(`[name="registrant.${name}"]`).fill(value)),
       );
-      yield* asked(() => sheet.locator('[name="address.country"]').selectOption("DE"));
+      yield* asked(() => sheet.locator('[name="registrant.address.country"]').selectOption("DE"));
       yield* asked(() => sheet.locator("textarea").first().fill("Marktplatz 9"));
       yield* asked(() => sheet.locator("button[type=submit]").click());
       // A registry wants the whole address.
       yield* asked(() => sheet.getByText("Required", { exact: true }).first().waitFor());
-      yield* asked(() => sheet.locator('[name="address.locality"]').fill("Hamburg"));
-      yield* asked(() => sheet.locator('[name="address.postcode"]').fill("20095"));
+      yield* asked(() => sheet.locator('[name="registrant.address.locality"]').fill("Hamburg"));
+      yield* asked(() => sheet.locator('[name="registrant.address.postcode"]').fill("20095"));
+      // Nobody gets a domain who has not agreed to that.
+      yield* asked(() => sheet.locator("button[type=submit]").click());
+      yield* asked(() => sheet.getByText("Consent of the registrant missing").first().waitFor());
+      yield* asked(() => sheet.getByRole("checkbox", { name: "The registrant has agreed" }).check());
       yield* asked(() => sheet.locator("button[type=submit]").click());
       yield* asked(() => sheet.waitFor({ state: "detached" }));
 
@@ -454,7 +466,7 @@ layer(services, {
       const sheet = page.getByRole("dialog");
       const person = { givenName: "João", familyName: "Souza", phone: "+5511987654321" };
       yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
-        asked(() => sheet.locator(`[name="${name}"]`).fill(value)),
+        asked(() => sheet.locator(`[name="registrant.${name}"]`).fill(value)),
       );
       yield* asked(() => sheet.locator("button[type=submit]").click());
       yield* asked(() => sheet.waitFor({ state: "detached" }));
@@ -660,6 +672,17 @@ layer(services, {
       yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
       yield* asked(() => page.goto(at("/")));
       yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
+
+      // The search of a page that is missing finds products and domains besides the articles.
+      yield* asked(() => page.goto(at("/nothing")));
+      const search = page.locator("main").getByRole("searchbox");
+      yield* asked(() => search.fill("business"));
+      yield* asked(() => search.press("Enter"));
+      yield* asked(() => page.waitForURL(`**${at("/help")}?search=business`));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Business", exact: true }).waitFor());
+      yield* asked(() => page.goto(at("/help?search=cuisine.com")));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "cuisine.com" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/domain-search")}?name=cuisine.com`));
     }).pipe(Effect.scoped),
   );
 

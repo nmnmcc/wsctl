@@ -1294,7 +1294,8 @@ the way to the checkout or to the plans for a website, where the domain is fille
 
 **Bulk search** looks up as many as 200 names at once, such as those of a company that comes to you. There is one in each line, and
 a name without an extension gets the one that is chosen beside the list. What is available is selected for a registration, and what
-somebody has already for a transfer, for as many years as are chosen. Together they are one order. The list can be saved as a CSV
+somebody has already for a transfer, for as many years as are chosen. Of the first 40 names wsctl asks
+the registry as well whether they can move. One that cannot today is not selected, and says so. Together they are one order. The list can be saved as a CSV
 file. An address can look up 20 lists in an hour, as each of them asks registrars and registries about every name.
 
 ### Domains from other providers

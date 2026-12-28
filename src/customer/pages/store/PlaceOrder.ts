@@ -8,6 +8,7 @@ import { Failure } from "#components/Failure";
 import * as Form from "#components/Form";
 import { QuoteId } from "#domain/Ids";
 import { OrderToQuote, Placed, Placement } from "#domain/Orders";
+import { SiteLead } from "#domain/SiteLeads";
 
 import { CustomerClient } from "../../Client.ts";
 import { HandedOn } from "./HandOn.ts";
@@ -67,10 +68,13 @@ export const OrderForm = Form.about(
   Schema.Struct({
     ...Ordering.fields,
     handedOn: Schema.NullOr(HandedOn),
+    leadsTo: Schema.NullOr(SiteLead),
   }),
   {
     input: Schema.Struct({ order: OrderInput }),
     command: PlaceOrder,
-    args: ({ order }, { handedOn, ...ordering }) => ({ wanted: wantedFrom(placementOf(order, ordering), handedOn) }),
+    args: ({ order }, { handedOn, leadsTo, ...ordering }) => ({
+      wanted: wantedFrom({ ...placementOf(order, ordering), ...(leadsTo === null ? {} : { leadsTo }) }, handedOn),
+    }),
   },
 );

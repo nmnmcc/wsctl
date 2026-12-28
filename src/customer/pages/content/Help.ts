@@ -21,6 +21,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListTickets } from "../support/Queries.ts";
 import { Hours } from "./Hours.ts";
+import { InStore } from "./InStore.ts";
 import { Missed } from "./Missed.ts";
 import {
   ArticleLink,
@@ -216,6 +217,8 @@ export const Help = Html.component({
                 { name: own.changed, cell: ({ at }) => Changed(h, words, at) },
               ],
             }),
+            // Whoever looks for a page that is missing comes here too.
+            InStore(h, { props: { search } }),
           );
         });
 

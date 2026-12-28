@@ -19,6 +19,7 @@ import {
   pipe,
   Predicate,
   Record,
+  Result,
   Schema,
   Stream,
   Struct,
@@ -73,6 +74,7 @@ import {
 } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
 import { SoldProductStatus } from "#domain/Vocabulary";
+import { cannotMove } from "#domain/Whois";
 import { quantityText } from "#localization/Measures";
 
 import { Actor, columns } from "./Actor.ts";
@@ -657,6 +659,11 @@ const countSearch = Effect.gen(function* () {
   yield* Limits.allow(["domains", Limits.visitorOf(ip)], searches);
 });
 
+/** What is said of a name, by registrars or by its registry. */
+interface Answer extends Pick<Registration.Availability, "costs"> {
+  readonly status: Registration.Availability["status"] | "stuck";
+}
+
 /** What is on sale for a visitor who looks for a name, and how names for which more is asked are priced. */
 const counterFor = (visitor: Visitor) =>
   inquiry(
@@ -679,7 +686,7 @@ const counterFor = (visitor: Visitor) =>
         const extension = extensionFor(name);
         return Predicate.isNotNull(extension) && Predicate.isNotNull(hindrance(name, extension));
       };
-      const domainOf = (name: HostName, { costs, status }: Pick<Registration.Availability, "costs" | "status">) => {
+      const domainOf = (name: HostName, { costs, status }: Answer) => {
         const extension = extensionFor(name);
         return {
           name,
@@ -688,11 +695,19 @@ const counterFor = (visitor: Visitor) =>
           premium: premiumOf(costs),
         } satisfies FoundDomain;
       };
-      return { buyer, listed: { currency, taxes }, domainOf, misfits, offered, settings };
+      const { today } = yield* Office;
+      /** Whether somebody has a name that could come here, and cannot today. */
+      const isStuck = Effect.fnUntraced(function* (name: HostName) {
+        const sells = Array.some(extensionFor(name)?.prices ?? [], ({ transfer }) => Predicate.isNotNull(transfer));
+        return sells && cannotMove(yield* Whois.record(name), today);
+      });
+      return { buyer, listed: { currency, taxes }, domainOf, isStuck, misfits, offered, settings };
     }),
   );
 
 const uncertain = { status: "unknown", costs: null } as const;
+
+type Counter = Effect.Success<ReturnType<typeof counterFor>>;
 
 /** The names that a search is about, and what is on sale for whoever looks for them. */
 const searchFor = Effect.fnUntraced(function* ({ wanted, ...narrowing }: Search, visitor: Visitor) {
@@ -739,10 +754,15 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (search: Sea
   } satisfies FoundDomains;
 });
 
+interface NamedAnswer extends Answer {
+  readonly name: HostName;
+}
+
 /** What becomes known of some names. All of them stand there at once, before anybody has answered. */
-const following = (
+const following = <E, R>(
   names: ReadonlyArray<HostName>,
-  { domainOf, listed: listing }: Pick<Effect.Success<ReturnType<typeof counterFor>>, "domainOf" | "listed">,
+  { domainOf, listed: listing }: Pick<Counter, "domainOf" | "listed">,
+  ask: (names: ReadonlyArray<HostName>) => Stream.Stream<ReadonlyArray<NamedAnswer>, E, R>,
 ) => {
   const domains = Array.map(names, (name) => domainOf(name, uncertain));
   // Nobody is asked about names that could not be registered here anyway.
@@ -751,7 +771,7 @@ const following = (
   );
   return Stream.concat(
     Stream.succeed<FoundSoFar>({ ...listing, domains, awaited }),
-    Registration.answers(awaited).pipe(
+    ask(awaited).pipe(
       Stream.mapAccum(
         () => awaited,
         (before, answers): readonly [ReadonlyArray<HostName>, ReadonlyArray<FoundSoFar>] => {
@@ -766,8 +786,42 @@ const following = (
 /** The same as it becomes known. */
 export const followDomains = Effect.fn("Store.followDomains")(function* (search: Search, visitor: Visitor) {
   const { counter, names } = yield* searchFor(search, visitor);
-  return following(names, counter);
+  return following(names, counter, Registration.answers);
 });
+
+/** So many names of a list are looked at one by one. A registry that is asked too much answers nobody from here any more. */
+const mostLooked = 40;
+
+/** Those that somebody has are told once their registry has said whether they can come here, and the others before. */
+const withLocks =
+  ({ isStuck }: Pick<Counter, "isStuck">) =>
+  (names: ReadonlyArray<HostName>) => {
+    const looked = HashSet.fromIterable(Array.take(names, mostLooked));
+    return Registration.answers(names).pipe(
+      Stream.flatMap(
+        (answers) => {
+          const [taken, others] = Array.partition(answers, (answer) =>
+            answer.status === "taken" && HashSet.has(looked, answer.name)
+              ? Result.succeed(answer)
+              : Result.fail(answer),
+          );
+          return Stream.merge(
+            Stream.fromIterable(Array.isReadonlyArrayNonEmpty(others) ? [others] : []),
+            Stream.fromIterable(taken).pipe(
+              Stream.mapEffect(
+                (answer) =>
+                  Effect.map(isStuck(answer.name), (is): ReadonlyArray<NamedAnswer> => [
+                    is ? { ...answer, status: "stuck" } : answer,
+                  ]),
+                { ...Whois.politely, unordered: true },
+              ),
+            ),
+          );
+        },
+        { concurrency: "unbounded" },
+      ),
+    );
+  };
 
 /** A list asks as much of the registries as many searches. */
 const lists: Limits.Limit = { limit: 20, window: "1 hour" };
@@ -776,7 +830,8 @@ const lists: Limits.Limit = { limit: 20, window: "1 hour" };
 export const followNames = Effect.fn("Store.followNames")(function* (names: ReadonlyArray<HostName>, visitor: Visitor) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["domain lists", Limits.visitorOf(ip)], lists);
-  return following(names, yield* counterFor(visitor));
+  const counter = yield* counterFor(visitor);
+  return following(names, counter, withLocks(counter));
 });
 
 /** What the registry says of a name with an extension that is on sale. This asks the registry. */

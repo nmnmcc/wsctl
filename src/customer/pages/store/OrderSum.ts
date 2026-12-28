@@ -38,6 +38,7 @@ const everyText = ({ format, messages }: Wording, { bill }: StoreTexts, months: 
 
 const laterText = (words: Wording, texts: StoreTexts, { from, months, until }: CartQuote["later"][number]): string => {
   const every = everyText(words, texts, months);
+  if (from === null) return texts.bill.onceExpired(every);
   return until === null
     ? texts.bill.from(every, words.format.day(from))
     : texts.bill.during(every, words.format.span({ from, until }));
@@ -79,7 +80,10 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
   return [
     promotion !== null &&
       promotion.refusal === null &&
-      Entry(h, "promotion", promotion.code, money(Amount.negate(promotion.off))),
+      Entry(h, "promotion", promotion.code, money(Amount.negate(promotion.off)), [
+        ...(Array.isReadonlyArrayNonEmpty(promotion.lowers) ? [words.format.list(promotion.lowers)] : []),
+        ...(promotion.rate === null ? [] : [words.format.rate(promotion.rate)]),
+      ]),
     ...Array.map(taxes, (tax, index) =>
       Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(tax.amount)).class("faint"),
     ),
