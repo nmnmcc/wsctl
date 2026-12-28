@@ -8,6 +8,7 @@ import { Component } from "effect/ui";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Reading, SiteView } from "#domain/Site";
 import type { CountryCode } from "#domain/Text";
+import { clocksOf, orUtc } from "#domain/Zones";
 import type { Naming } from "#localization/Cells";
 import type { SharedMessages } from "#localization/Messages";
 import * as Reader from "#localization/Words";
@@ -37,11 +38,12 @@ interface Read {
 }
 
 export const wordingOf = ({ messages, openedAt, reading, site }: Read): Wording => {
-  const reader = Reader.make(reading, site, messages);
+  const clocks = clocksOf(site.timeZone);
+  const reader = Reader.make(reading, { language: site.language, timeZone: clocks }, messages);
   return {
     ...reader,
     openedAt,
-    today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
+    today: CalendarDate.ofInstant(DateTime.setZone(openedAt, orUtc(clocks))),
     companyCountry: site.companyCountry,
     passwordLength: site.passwordLength,
     naming: { modules: site.modules, translate: reader.translate },

@@ -67,6 +67,7 @@ export const letters: LetterWords = {
     MailboxSettings: "Boîte aux lettres {{mailbox}}",
     ServiceSuspended: `Service suspendu : ${service}`,
     ServiceUnsuspended: `Service rétabli : ${service}`,
+    ServiceMoved: `Nouveau serveur : ${service}`,
     ServiceChanged: `Service modifié : ${service}`,
     PricesChanged: "Nouveaux prix à partir du {{day}}",
     UsageWarning: `{{share}} de la quantité incluse consommés : ${service}`,
@@ -191,6 +192,7 @@ export const letters: LetterWords = {
     credit: "Crédit actuel",
     customer: "Client",
     dated: "Date",
+    deletedOn: "Données supprimées le",
     daysLate: "Retard",
     deposit: "Acompte",
     device: "Appareil",
@@ -288,6 +290,7 @@ export const letters: LetterWords = {
     ask_code:
       "Le code ne fonctionne que dans le navigateur où il a été demandé. Personne chez {{company}} ne le demande : ne le communiquez à personne.",
     beyond: "Ce qui dépasse la quantité incluse est facturé aux prix de la formule.",
+    new_server: "Si le DNS de votre domaine est géré ailleurs, indiquez-y la nouvelle adresse.",
     blocked:
       "Jusque-là, personne ne peut se connecter avec un mot de passe depuis ce réseau. Si ce n’était ni vous ni un membre de l’équipe, bloquez le réseau plus longtemps.",
     closed: "Plus personne ne peut se connecter au compte, et rien n’est prélevé. {{company}} peut le rouvrir.",

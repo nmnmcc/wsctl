@@ -2,6 +2,7 @@
 import { Array, Match, Option, pipe, Result, Schema, String } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { FormFocusInvalid } from "effect/ui/kit";
 
 import { Button } from "#components/Button";
 import { TextField } from "#components/Control";
@@ -33,7 +34,7 @@ export const NameEntry = Html.component({
     Tried: ($) => {
       const { typed } = $.model;
       return Result.match(read(String.trim(typed)), {
-        onFailure: () => ({ typed, isTried: true }),
+        onFailure: () => $.set({ typed, isTried: true }).run(FormFocusInvalid.make({ ref: Root })),
         // The field is there for the next one. That it is blank by then is nothing that somebody has done wrong.
         onSuccess: (name) =>
           $.set({ typed: "", isTried: false })

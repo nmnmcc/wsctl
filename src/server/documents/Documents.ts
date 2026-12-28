@@ -70,6 +70,7 @@ import * as Modules from "../Modules.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
 import * as OwnAccount from "../OwnAccount.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
+import * as Payments from "../Payments.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
@@ -381,6 +382,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
   ];
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
   const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
+  const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
   const sheet = {
     ...(yield* letterhead({ buyer, seller, language, settings, wording })),
     day: invoice.issuedOn,
@@ -399,6 +401,12 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       ...(dueAsIssued === null || dueAsIssued >= dueOn || status !== "unpaid"
         ? []
         : [{ label: document.extendedTo, value: format.day(dueOn) }]),
+      ...(charge === null
+        ? []
+        : [
+            { label: document.chargeOn, value: format.day(charge.day) },
+            { label: document.method, value: charge.method.label },
+          ]),
       ...(isFinal && Predicate.isNotNull(proforma) ? [{ label: document.proforma, value: proforma }] : []),
       ...(Array.isReadonlyArrayEmpty(replaces)
         ? []

@@ -16,7 +16,7 @@ import { beside, nextAfter, opening, Panes, turnedBy, turning } from "#component
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
+import { Moment, Notice, Pager } from "#components/Show";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { stepsLeft } from "#domain/Health";
@@ -32,6 +32,7 @@ import { GetCounts } from "../../Waiting.ts";
 import { ListGroups } from "../customers/Groups.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { FinishButton, Finishing, SettleTodos } from "../planning/Finishing.ts";
+import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
@@ -281,32 +282,31 @@ export const Queue = Html.component({
               ],
             }),
             left > 0 &&
-              h.p
-                .class("notice")
-                .children(
-                  texts.health.first.left(format.count(left)),
-                  " ",
-                  h.a.attr("href", StaffRoute.FirstSteps.href()).children(texts.health.first.go),
-                ),
+              Notice(
+                h,
+                "info",
+                texts.health.first.left(format.count(left)),
+                " ",
+                h.a.attr("href", StaffRoute.FirstSteps.href()).children(texts.health.first.go),
+              ),
             drafts > 0 &&
-              h.p
-                .class("notice notice-warn")
-                .children(
-                  texts.setup.versions.unused(format.count(drafts)),
-                  " ",
-                  h.a
-                    .attr("href", StaffRoute.SettingsDraft.href())
-                    .children(texts.setup.versions.publish(format.count(drafts))),
-                ),
+              Notice(
+                h,
+                "warn",
+                texts.setup.versions.unused(format.count(drafts)),
+                " ",
+                h.a
+                  .attr("href", StaffRoute.SettingsDraft.href())
+                  .children(draftLabel(texts, visit.may, format.count(drafts))),
+              ),
             isLate &&
-              h.p
-                .class("notice notice-bad")
-                .children(
-                  texts.logs.daily.late,
-                  " ",
-                  visit.sees("DailyWork") &&
-                    h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
-                ),
+              Notice(
+                h,
+                "bad",
+                texts.logs.daily.late,
+                " ",
+                visit.sees("DailyWork") && h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
+              ),
             Shelves(h, { props: { route, parts: conditions } }),
             look === "list" && narrowing,
             filter.kind === "Invoice" &&
@@ -327,7 +327,6 @@ export const Queue = Html.component({
                     open,
                     isOffered: opened === undefined,
                     back: { label: own.back, href: StaffRoute.Queue.href({ search: shown }) },
-                    none: overview.quiet,
                     list: (hasBeside) => h.div.class("stack").children(narrowing, list(hasBeside)),
                     // Where there is no room beside the list, what nobody has opened is not even loaded.
                     entry:

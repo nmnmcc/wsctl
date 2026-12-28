@@ -124,6 +124,11 @@ export const Payout = Html.component({
             Array.findFirst(ways, ({ value }) => value === wanted.way),
             { onNone: () => own.bank, onSome: ({ label }) => label },
           );
+          const range =
+            minimum === null
+              ? credit.atMost(format.money(available))
+              : credit.between(format.money(minimum), format.money(available));
+          const isOut = amount > 0 && (amount > available.amount || amount < (minimum?.amount ?? 0));
           const effects: ReadonlyArray<Effect> = [
             ...(source === "credit"
               ? [{ icon: "minus" as const, name: credit.balance, end: money(Amount.negate(amount)) }]
@@ -140,10 +145,8 @@ export const Payout = Html.component({
           return fields.form(
             fields.amount(fields.cell("amount"), currency, {
               label: messages.document.amount,
-              hint:
-                minimum === null
-                  ? credit.atMost(format.money(available))
-                  : credit.between(format.money(minimum), format.money(available)),
+              hint: range,
+              refused: isOut ? range : undefined,
             }),
             ways.length > 1 &&
               fields.radios<Way>(

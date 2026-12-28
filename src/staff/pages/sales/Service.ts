@@ -14,7 +14,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Day, Facts, Status } from "#components/Show";
+import { Breaking, Day, Facts, Notice, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
@@ -22,6 +22,7 @@ import { type CalendarDate, daysUntil } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import { isRecurring } from "#domain/Cycle";
 import { ServiceId } from "#domain/Ids";
+import { isUnderWay } from "#domain/Relocations";
 import type { ServiceStep } from "#domain/ServiceCourse";
 import { Suspension } from "#domain/Suspension";
 import { isOpenService } from "#domain/Vocabulary";
@@ -44,6 +45,7 @@ import { GetCourse, GetService } from "./GetService.ts";
 import { Machine } from "./Machine.ts";
 import { Metering } from "./Metering.ts";
 import { Recurring } from "./Recurring.ts";
+import { GetRelocation, RelocationNotice } from "./Relocating.ts";
 import { ServiceAccount } from "./ServiceAccount.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
@@ -102,6 +104,7 @@ export const Service = Html.component({
     abilities: { query: GetAbilities, args: ({ props: { route } }) => ({ params: route.params }) },
     course: { query: GetCourse, args: ({ props: { route } }) => ({ params: route.params }) },
     watched: { query: ListWatched, args: () => ({}) },
+    relocation: { query: GetRelocation, args: ({ props: { route } }) => ({ params: route.params }) },
   },
 })
   .make({
@@ -136,9 +139,11 @@ export const Service = Html.component({
         const isLate = overdueSince !== null && !isSuspended;
         const signsIn = abilities.login && Array.contains(service.actions, "login");
         const mayChange = visit.may("services.change");
+        const place = Option.getOrNull(AsyncResult.value(h.queries.relocation));
         const { front, rest } = entriesOf(h.reads, service, {
           abilities,
           isLate,
+          isMovable: place !== null && Array.isReadonlyArrayNonEmpty(place.targets) && !isUnderWay(place.relocation),
           title,
           watched: watchEntryOf(texts, h.queries.watched, id),
         });
@@ -156,7 +161,7 @@ export const Service = Html.component({
             : service.serverId !== null && visit.sees("Server")
               ? h.a
                   .attr("href", StaffRoute.Server.href({ params: { id: service.serverId } }))
-                  .children(format.host(service.server.hostname))
+                  .children(Breaking(h, format.host(service.server.hostname)))
               : format.host(service.server.hostname),
         ] as const;
         /** Its last day, whether that was agreed on or asked for. If nothing is due until then, nothing is due any more. */
@@ -347,8 +352,10 @@ export const Service = Html.component({
                   ],
                   notices: [
                     Sticking(h, customer.id),
-                    failedSetup !== null &&
-                      h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
+                    place !== null &&
+                      place.relocation !== null &&
+                      RelocationNotice(h, { props: { id, relocation: place.relocation } }),
+                    failedSetup !== null && Notice(h, "bad", TroubleText(h, { texts, words }, failedSetup.trouble)),
                     renewsAs !== null &&
                       h.section.class("notice stack").children(
                         h.h2(
@@ -451,5 +458,12 @@ export const Service = Html.component({
     },
   })
   .pipe(
-    Component.provide([GetService.layer, GetAbilities.layer, GetCourse.layer, ListWatched.layer, ShowAnswer.layer]),
+    Component.provide([
+      GetService.layer,
+      GetAbilities.layer,
+      GetCourse.layer,
+      ListWatched.layer,
+      GetRelocation.layer,
+      ShowAnswer.layer,
+    ]),
   );

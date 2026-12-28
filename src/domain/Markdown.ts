@@ -6,6 +6,8 @@ import { Array, Equal, Match, Number, Option, pipe, Schema, String } from "effec
 import type { Markdown } from "effect/ui/html";
 import { parseMarkdownLenient } from "effect/ui/html/MarkdownParser";
 
+import { unfolded } from "./Text.ts";
+
 /** The line in an article in whose place readers find the settings for their mailbox. */
 export const mailSettings = "::MailSettings";
 
@@ -288,7 +290,7 @@ export const ticked = (
 
 /** The beginning of a text in one line. */
 export const lineOf = (text: string, longest: number): string => {
-  const line = pipe(text, String.replaceAll(/\s+/g, " "), String.trim);
+  const line = unfolded(text);
   if (line.length <= longest) return line;
   // A sign of two parts, such as an emoji, is not cut into them.
   return `${pipe(line, String.slice(0, longest - 1), String.replace(/\p{Cs}$/u, ""), String.trimEnd)}…`;

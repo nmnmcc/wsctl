@@ -69,7 +69,7 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
 }).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
-type Form = "end" | "handover" | "password" | "suspend";
+type Form = "end" | "handover" | "password" | "server" | "suspend";
 
 /** The entries that stand beside the menu, and those in it. What is not possible now is not there. */
 export const entriesOf = (
@@ -82,11 +82,14 @@ export const entriesOf = (
   {
     abilities,
     isLate,
+    isMovable,
     title,
     watched,
   }: {
     readonly abilities: PanelAbilities;
     readonly isLate: boolean;
+    /** Whether there is another server to which it can go now. */
+    readonly isMovable: boolean;
     readonly title: string;
     readonly watched: More.Entry | false;
   },
@@ -152,6 +155,7 @@ export const entriesOf = (
           group: account,
           success: own.changed,
         },
+      mayWork && isMovable && asking("server", { label: own.relocation.link, icon: "server", group: account }),
       !isSuspended && writing,
       !showsChange && changing,
       mayChange &&

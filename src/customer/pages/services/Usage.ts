@@ -64,7 +64,7 @@ export const UsagePage = Html.component({
     view: (h, { metric }) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { parts, title, usage: own } = texts.services;
+      const { parts, usage: own } = texts.services;
       const { isLimiting, service } = h.props;
       const rights = rightsOf(visit, service);
       const names = { disk: own.space, traffic: own.traffic };
@@ -82,7 +82,11 @@ export const UsagePage = Html.component({
           );
 
       return Page(h, {
-        props: { title: parts.usage, headTitle: title(parts.usage, titleOf(words, service)), isPrivate: true },
+        props: {
+          title: parts.usage,
+          headTitle: words.messages.common.about(parts.usage, titleOf(words, service)),
+          isPrivate: true,
+        },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {

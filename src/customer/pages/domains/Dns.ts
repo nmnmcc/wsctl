@@ -12,7 +12,7 @@ import { SettingLines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Breaking, Moment } from "#components/Show";
+import { Breaking, Moment, Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { OwnDomainView } from "#domain/OwnDomains";
@@ -81,7 +81,7 @@ export const Dns = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, registry } = messages;
-      const { dns: own, pageOf } = texts.domains;
+      const { dns: own } = texts.domains;
       const { domain, search } = h.props;
       const { id, name, nameservers } = domain;
       const rights = rightsOf(visit, domain);
@@ -140,7 +140,7 @@ export const Dns = Html.component({
       );
 
       return Page(h, {
-        props: { title, headTitle: pageOf(title, host), isPrivate: true },
+        props: { title, headTitle: common.about(title, host), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {
@@ -165,9 +165,10 @@ export const Dns = Html.component({
             Tabs(h, words, texts, rights, domain, "dns"),
             // Whoever looks for the records here has to know where they are.
             !can("records") &&
-              h.div
-                .class("notice")
-                .children(
+              Notice(
+                h,
+                "info",
+                h.div(
                   h.p(
                     Array.isReadonlyArrayEmpty(nameservers)
                       ? own.keptElsewhere
@@ -180,6 +181,7 @@ export const Dns = Html.component({
                         .children(common.about(texts.services.panel.open, host)),
                     ),
                 ),
+              ),
             can("records") &&
               Loaded(h, words, h.queries.zone, ({ isServed, kinds, others }) =>
                 h.div.class("stack stack-l").children(
@@ -191,7 +193,9 @@ export const Dns = Html.component({
                           own.servers,
                           Array.isReadonlyArrayNonEmpty(nameservers)
                             ? h.div.children(
-                                ...Array.map(nameservers, (server) => h.div.key(server).children(format.host(server))),
+                                ...Array.map(nameservers, (server) =>
+                                  h.div.key(server).children(Breaking(h, format.host(server))),
+                                ),
                               )
                             : own.unknown,
                         ],
@@ -228,7 +232,7 @@ export const Dns = Html.component({
                           },
                           {
                             name: registry.records.priority,
-                            cell: (record) => ("priority" in record ? format.number(record.priority) : "–"),
+                            cell: (record) => ("priority" in record ? format.number(record.priority) : null),
                             isNumber: true,
                           },
                           { name: own.ttl, cell: ({ ttl }) => format.decimal(ttl), isNumber: true },
@@ -253,19 +257,17 @@ export const Dns = Html.component({
                     ),
                 ),
               ),
-            h.div
-              .class("beside")
-              .children(
-                h.div
-                  .class("stack stack-l")
-                  .children(
-                    records !== null &&
-                      Loaded(h, words, h.queries.history, ({ entries }) =>
-                        Versions(h, { props: { id, records, entries } }),
-                      ),
+            h.div.class("beside").children(
+              h.div.class("stack stack-l").children(
+                // They are all that there is if the records are elsewhere.
+                !can("records") && servers,
+                records !== null &&
+                  Loaded(h, words, h.queries.history, ({ entries }) =>
+                    Versions(h, { props: { id, records, entries } }),
                   ),
-                h.aside.class("stack stack-l").children(servers),
               ),
+              can("records") && h.aside.class("stack stack-l").children(servers),
+            ),
             records !== null &&
               zone !== null &&
               h.div.class("as-is").children(

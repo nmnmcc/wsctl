@@ -20,3 +20,9 @@ it("tells what the time in a zone is called today, and not in 1970", () => {
   // The clocks go forward in spring.
   assert.include(labels("2027-07-01T00:00:00Z")[0], "GMT+03:00");
 });
+
+it("calls a zone by its technical name if the browser is older than it", () => {
+  assert.deepStrictEqual(timeZones(format, ["America/Nowhere"], DateTime.makeUnsafe("2026-12-27T00:00:00Z")), [
+    { value: "America/Nowhere", label: "America/Nowhere" },
+  ]);
+});

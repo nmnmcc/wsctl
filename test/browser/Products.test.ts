@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
-import { asked, listenTo, opened, wide } from "./person.ts";
+import { asked, listenTo, opened, thereAre, wide } from "./person.ts";
 import { at, firstOf, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
@@ -228,7 +228,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Delete account now");
       yield* seen(page, "Account deleted");
       yield* seen(page, "Delete account");
-      assert.strictEqual(yield* asked(() => page.getByRole("table").last().getByRole("row").count()), 3);
+      yield* thereAre(page.getByRole("table").last().getByRole("row"), 3);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

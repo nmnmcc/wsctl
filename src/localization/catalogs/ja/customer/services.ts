@@ -2,7 +2,6 @@ import type { Count } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const services: CustomerTexts["services"] = {
-  title: (what: string, name: string) => `${what} – ${name}`,
   list: {
     service: "サービス",
     status: "状態",
@@ -54,6 +53,7 @@ export const services: CustomerTexts["services"] = {
   },
   newDomain: {
     source: "取得方法",
+    needsName: "ドメイン名が必要です",
     web: { permanent: "ウェブ転送、301", temporary: "ウェブ転送、302" },
     none: "転送なし",
     mail: "同じ名前へ転送",

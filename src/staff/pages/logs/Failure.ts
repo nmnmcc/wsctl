@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Facts, Moment, Status } from "#components/Show";
+import { Facts, Moment, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { ConnectionKind } from "#domain/Connections";
@@ -366,8 +366,7 @@ export const Failure = Html.component({
                 [sales.service.failed.attempts, format.number(tries)],
                 [sales.service.failed.last, Moment(h, words, createdAt)],
               ]),
-              trouble._tag !== "Elsewhere" &&
-                h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, trouble, task)),
+              trouble._tag !== "Elsewhere" && Notice(h, "bad", TroubleText(h, { texts, words }, trouble, task)),
               Beside(h, [parametersOf(failure), answerOf(failure)], attemptsOf(failure)),
               Front(h, {
                 props: {

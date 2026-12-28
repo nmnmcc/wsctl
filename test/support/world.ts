@@ -84,6 +84,7 @@ import { PaidCycle } from "#domain/Prices";
 import type { TraitInput } from "#domain/ProductGroups";
 import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
+import type { ArrivalCheck } from "#domain/Relocations";
 import { Fingerprint, type ShownCertificate } from "#domain/Servers";
 import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from "#domain/Services";
 import { deviceOf } from "#domain/Sessions";
@@ -257,6 +258,18 @@ export class Outside extends Context.Service<
       readonly most: number | null;
       readonly restored: Panel.RestoreState;
     }>;
+    /**
+     * The servers of the panel between which accounts go: what the one lacks that is to get one, how far it is, and how the
+     * one that is left has the account.
+     */
+    readonly relocation: Ref.Ref<{
+      readonly checks: Array.NonEmptyReadonlyArray<ArrivalCheck>;
+      /** The host name of the server that does not answer, while the other one does. */
+      readonly silent: string | null;
+      readonly fetched: Panel.Fetched;
+      /** How each has it, by the name of the server. */
+      readonly presence: Readonly<Record<string, Panel.Presence["state"]>>;
+    }>;
     /** The packages of the server. */
     readonly packages: Ref.Ref<ReadonlyArray<PanelPackage>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
@@ -310,6 +323,18 @@ export class Outside extends Context.Service<
         readonly most: number | null;
         readonly restored: Panel.RestoreState;
       }>({ backups: [], most: null, restored: "running" }),
+      relocation: Ref.make<{
+        readonly checks: Array.NonEmptyReadonlyArray<ArrivalCheck>;
+        /** The host name of the server that does not answer, while the other one does. */
+        readonly silent: string | null;
+        readonly fetched: Panel.Fetched;
+        readonly presence: Readonly<Record<string, Panel.Presence["state"]>>;
+      }>({
+        checks: [{ _tag: "Key", name: "wsctl", isMet: true }],
+        fetched: { _tag: "Running" },
+        presence: {},
+        silent: null,
+      }),
       packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
@@ -603,6 +628,35 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
 /** The password that the cloud chooses. */
 export const chosenElsewhere = "Chosen-By-The-Cloud-7";
 
+/** What a server does to get an account from another one. The calls say at which server each was made. */
+const relocationAt = (outside: Outer, { hostname }: Panel.Server): Panel.PanelRelocation => {
+  const here = Effect.andThen(
+    answering(outside),
+    Effect.filterOrFail(
+      Ref.get(outside.relocation),
+      ({ silent }) => silent !== hostname,
+      () => unreachable,
+    ),
+  );
+  return {
+    arrival: (account, megabytes) =>
+      Effect.andThen(
+        asked(outside, `arrival ${account.username} ${megabytes} at ${hostname}`),
+        Effect.map(Ref.get(outside.relocation), Struct.get("checks")),
+      ),
+    prepare: (account, from) =>
+      Effect.as(
+        called(outside, `prepare ${account.username} from ${from.hostname}:${from.sshPort} at ${hostname}`),
+        "work-1",
+      ),
+    fetch: (work) => called(outside, `fetch ${work} at ${hostname}`),
+    stop: (work) => called(outside, `stop ${work} at ${hostname}`),
+    fetched: () => Effect.map(here, Struct.get("fetched")),
+    presence: () => Effect.map(here, ({ presence }) => ({ state: presence[hostname] ?? "none", ip: "" })),
+    leave: ({ domain, username }) => called(outside, `leave ${username} ${domain} at ${hostname}`),
+  };
+};
+
 const panel = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
   signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
@@ -629,9 +683,10 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
   nameservers: () =>
     Effect.as(asked(outside, "nameservers"), [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")]),
   packages: () => Effect.andThen(asked(outside, "packages"), Ref.get(outside.packages)),
-  open: (_, settings) =>
+  open: (server, settings) =>
     Effect.succeed({
       ...played(outside, settingIn(settings, "package")),
+      relocation: relocationAt(outside, server),
       login: ({ username }, to) =>
         Effect.as(called(outside, `login ${username} ${to}`), new URL(`https://panel.example/${username}`)),
       links: (account, links) => changeAccount(outside, "links", account, { links }),

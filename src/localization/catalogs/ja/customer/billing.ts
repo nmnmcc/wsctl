@@ -53,7 +53,6 @@ export const billing: CustomerTexts["billing"] = {
   },
   invoice: {
     title: (number: string) => `請求書 ${number}`,
-    pdf: "PDF をダウンロード",
     payTogether: "ほかと合わせて支払う",
     issuer: "発行元",
     pay: "お支払い",

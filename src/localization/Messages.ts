@@ -223,6 +223,8 @@ export interface DocumentWords {
   readonly contact: string;
   /** The day until which staff gave more time. */
   readonly extendedTo: string;
+  /** The day on which an unpaid invoice is charged by itself. */
+  readonly chargeOn: string;
   /** The day of a credit note or debit note, and the invoice that it is for. */
   readonly issuedOn: string;
   readonly corrects: string;
@@ -267,8 +269,10 @@ export interface DocumentWords {
   readonly pastLine: string;
   /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
-  /** Several of the same. */
+  /** Several of the same. The number stays in one line with its sign. */
   readonly times: (count: string, what: string) => string;
+  /** The last of a list that names only its first ones: how many there are beside them. */
+  readonly others: (count: Count) => string;
   /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
   readonly reverseCharge: string;
   /** The sum where there is no tax. */

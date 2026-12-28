@@ -14,7 +14,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { ContactPermission } from "#domain/Vocabulary";
-import { purchasesName } from "#localization/Purchases";
+import { contentsName } from "#localization/Ordered";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -120,7 +120,7 @@ export const Overview = Html.component({
           { title, more: all(list.href(), title) },
           Loaded(h, words, services, ({ entries }) =>
             OwnTable(h, words, texts, visit, Array.take(entries, most), {
-              text: own.noWebsites,
+              text: texts.products.none.website,
               add: may("orders")
                 ? { label: texts.services.list.order, href: CustomerRoute.Store.href(), look: "main" }
                 : null,
@@ -140,7 +140,7 @@ export const Overview = Html.component({
           h,
           { title, more: h.div.class("row").children(together, all(CustomerRoute.Invoices.href(), title)) },
           Loaded(h, words, owed, ({ invoices }) =>
-            isLate ? OwedTable(h, words, texts, invoices) : OwedBrief(h, words, texts, invoices),
+            (isLate ? OwedTable : OwedBrief)(h, words, texts, Array.take(invoices, most)),
           ),
         );
       };
@@ -193,15 +193,21 @@ export const Overview = Html.component({
                   columns: [
                     {
                       name: texts.billing.owed.number,
+                      room: 6.5,
                       cell: ({ id, number }) =>
                         h.a
                           .class("number")
                           .attr("href", CustomerRoute.Order.href({ params: { id } }))
                           .children(number),
                     },
-                    { name: texts.billing.owed.contents, cell: ({ about }) => purchasesName(words, about) },
-                    { name: document.day, cell: ({ placedOn }) => Day(h, words, placedOn) },
-                    { name: texts.services.list.status, cell: (entry) => OrderState(h, words, entry) },
+                    { name: texts.orders.contents, cell: ({ contents }) => contentsName(words, contents), room: 6 },
+                    { name: document.day, cell: ({ placedOn }) => Day(h, words, placedOn), room: 6 },
+                    {
+                      name: texts.services.list.status,
+                      cell: (entry) => OrderState(h, words, entry),
+                      isShort: true,
+                      room: 6.5,
+                    },
                     { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
                   ],
                 }),

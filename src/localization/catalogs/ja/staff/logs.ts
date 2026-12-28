@@ -258,4 +258,5 @@ export const logs: StaffTexts["logs"] = {
   today: "今日",
   yesterday: "昨日",
   toList: "一覧に戻る",
+  search: "内容または顧客",
 };

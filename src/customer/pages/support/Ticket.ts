@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Conversation, type Voice } from "#components/Conversation";
+import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
@@ -16,7 +17,7 @@ import { isNowhere, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Moment, Notice } from "#components/Show";
 import { FeeBadge, OwnTicketBadge } from "#components/Status";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
@@ -62,6 +63,23 @@ class GetTicketAsGuest extends UiHttpApi.QueryService<GetTicketAsGuest>()("custo
   endpoint: "get",
   refetchInterval,
 }) {}
+
+/**
+ * The ticket as a guest gets it. The key from their link is a secret, and the server sends nothing of what asks with one,
+ * nor of anything in it. So the page of whoever is signed in does without this part.
+ */
+const AsGuest = Html.component({
+  name: "TicketAsGuest",
+  props: Schema.Struct({ number: TicketNumber, pass: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: {
+    ticket: {
+      query: GetTicketAsGuest,
+      args: ({ props: { number, pass } }) => ({ params: { number }, ...shown(pass) }),
+    },
+  },
+}).make({ init: () => null, update: ($) => $.model, parts: ({ queries: { ticket } }) => ticket });
 
 const pack = packing(ReplyInput);
 const written = { params: Schema.Struct({ number: TicketNumber }), input: ReplyInput, files: Files };
@@ -141,11 +159,6 @@ export const Ticket = Html.component({
       query: GetTicket,
       args: ({ props: { route }, reads: { visit } }) => (visit.session === null ? undefined : { params: route.params }),
     },
-    guest: {
-      query: GetTicketAsGuest,
-      args: ({ props: { route } }) =>
-        route.search.key === undefined ? undefined : { params: route.params, ...shown(route.search.key) },
-    },
   },
 })
   .make({
@@ -158,12 +171,9 @@ export const Ticket = Html.component({
       const { question, ticket: own, tickets } = texts.support;
       const { params, search } = h.props.route;
       // What somebody asked as a guest may be in their account by now, and the links in older mails still have a key.
-      const isGuest = search.key !== undefined && !AsyncResult.isSuccess(h.queries.own);
-      const result = isGuest ? h.queries.guest : h.queries.own;
-      if (visit.session === null && (search.key === undefined || isNowhere(result))) {
-        return LostTicket(h, { props: params });
-      }
-      const reference: Reference = { number: params.number, key: isGuest ? search.key : undefined };
+      const pass = AsyncResult.isSuccess(h.queries.own) ? undefined : search.key;
+      const isGuest = pass !== undefined;
+      const reference: Reference = { number: params.number, key: pass };
       const { companyName } = visit.site;
       const mayOpen = (area: "billing" | "quotes" | "services") =>
         visit.session !== null && mayAccess(visit.session, area);
@@ -263,131 +273,138 @@ export const Ticket = Html.component({
         ]);
       };
 
-      return LoadedPage(h, words, result, (ticket) => {
-        const { copies, fields: asked, keptFields, marks, number, opinion, replies, status, subject } = ticket;
-        const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
-        const isClosed = turnOf(status) === "closed";
-        // Whoever may accept quotes also says yes to paid work.
-        const open = mayOpen("quotes") ? Array.filter(ticket.fees, ({ standing }) => standing === "offered") : [];
-        const chosen = Array.findFirst(open, ({ id }) => id === search.fee);
-        return Page(h, {
-          props: { title: subject, isPrivate: true },
-          view: (page) =>
-            Detail(
-              h,
-              {
-                title: page.title(h.h1),
-                about: number,
-                state: OwnTicketBadge(h, words, status),
-                actions: [
-                  ...Array.map(open, ({ description, id }) =>
-                    LinkButton(h, { label: texts.support.fee.accept, href: feePage(params.number, id) })
-                      .key(id)
-                      .attr("aria-label", common.about(texts.support.fee.accept, description)),
-                  ),
-                  ticket.isClosable &&
-                    CloseButton(h, { props: { subject: reference, label: own.close, icon: "check" } }),
-                  isClosed && ReopenButton(h, { props: { subject: reference, label: own.reopen } }),
-                ],
-                notices: [
-                  Front(h, {
-                    props: { title: Option.isSome(chosen) ? texts.support.fee.accept : null, name: "fee" },
-                    slots: {
-                      form: Option.isSome(chosen)
-                        ? Fee(h, { props: { number: params.number, id: chosen.value.id } })
-                        : null,
-                    },
-                  }),
-                ],
-                figures: figures(ticket),
-                aside: [
-                  Array.isReadonlyArrayNonEmpty(ticket.fees) &&
+      const drawn = (result: AsyncResult.AsyncResult<TicketView, Failure>) =>
+        LoadedPage(h, words, result, (ticket) => {
+          const { copies, fields: asked, keptFields, marks, number, opinion, replies, status, subject } = ticket;
+          const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
+          const isClosed = turnOf(status) === "closed";
+          // Whoever may accept quotes also says yes to paid work.
+          const open = mayOpen("quotes") ? Array.filter(ticket.fees, ({ standing }) => standing === "offered") : [];
+          const chosen = Array.findFirst(open, ({ id }) => id === search.fee);
+          return Page(h, {
+            props: { title: subject, isPrivate: true },
+            view: (page) =>
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  about: number,
+                  state: OwnTicketBadge(h, words, status),
+                  actions: [
+                    ...Array.map(open, ({ description, id }) =>
+                      LinkButton(h, { label: texts.support.fee.accept, href: feePage(params.number, id) })
+                        .key(id)
+                        .attr("aria-label", common.about(texts.support.fee.accept, description)),
+                    ),
+                    ticket.isClosable &&
+                      CloseButton(h, { props: { subject: reference, label: own.close, icon: "check" } }),
+                    isClosed && ReopenButton(h, { props: { subject: reference, label: own.reopen } }),
+                  ],
+                  notices: [
+                    Front(h, {
+                      props: { title: Option.isSome(chosen) ? texts.support.fee.accept : null, name: "fee" },
+                      slots: {
+                        form: Option.isSome(chosen)
+                          ? Fee(h, { props: { number: params.number, id: chosen.value.id } })
+                          : null,
+                      },
+                    }),
+                  ],
+                  figures: figures(ticket),
+                  aside: [
+                    Array.isReadonlyArrayNonEmpty(ticket.fees) &&
+                      Part(
+                        h,
+                        { title: texts.support.fee.title },
+                        Lines(
+                          h,
+                          texts.support.fee.title,
+                          Array.map(ticket.fees, ({ description, id, standing, total }) => ({
+                            key: id,
+                            name: description,
+                            about: format.money(total),
+                            href: Array.some(open, (fee) => fee.id === id) ? feePage(params.number, id) : undefined,
+                            end: FeeBadge(h, words, standing),
+                          })),
+                        ),
+                      ),
+                    opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
+                    (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
+                      TicketFields(h, {
+                        props: { ticket: reference, fields: asked, keptFields, isEdited: search.edit === "fields" },
+                      }),
+                    (!isGuest || Array.isReadonlyArrayNonEmpty(copies)) &&
+                      Copies(h, { props: { ticket: reference, copies, isEdited: search.edit === "copies" } }),
                     Part(
                       h,
-                      { title: texts.support.fee.title },
-                      Lines(
+                      { title: texts.frame.history },
+                      Log(
                         h,
-                        texts.support.fee.title,
-                        Array.map(ticket.fees, ({ description, id, standing, total }) => ({
-                          key: id,
-                          name: description,
-                          about: format.money(total),
-                          href: Array.some(open, (fee) => fee.id === id) ? feePage(params.number, id) : undefined,
-                          end: FeeBadge(h, words, standing),
+                        Array.map(marks, ({ by, createdAt, step }, index) => ({
+                          key: `${index}`,
+                          when: format.instant(createdAt),
+                          who: by.name ?? vocabulary.actorKind[by.kind],
+                          what: stepText(step),
                         })),
                       ),
                     ),
-                  opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
-                  (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
-                    TicketFields(h, {
-                      props: { ticket: reference, fields: asked, keptFields, isEdited: search.edit === "fields" },
-                    }),
-                  (!isGuest || Array.isReadonlyArrayNonEmpty(copies)) &&
-                    Copies(h, { props: { ticket: reference, copies, isEdited: search.edit === "copies" } }),
-                  Part(
-                    h,
-                    { title: texts.frame.history },
-                    Log(
-                      h,
-                      Array.map(marks, ({ by, createdAt, step }, index) => ({
-                        key: `${index}`,
-                        when: format.instant(createdAt),
-                        who: by.name ?? vocabulary.actorKind[by.kind],
-                        what: stepText(step),
-                      })),
-                    ),
-                  ),
-                ],
-              },
-              Conversation(h, words, replies, {
-                voice: voiceOf,
-                href: (id) => addressIn(visit.site, pathOf(reference, id)),
-                actions: () => null,
-                // What begins a conversation is no answer.
-                below: ({ author, editedAt, id, isUseful, message }) =>
-                  h.div
-                    .class("stack")
-                    .children(
-                      editedAt !== null &&
-                        h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, editedAt)),
-                      ...(author === "staff"
-                        ? Array.map(placesIn(visit.site, message), (place) =>
-                            Offered(h, { key: CustomerRoute.print(place), props: { place } }),
-                          )
-                        : []),
-                      author === "staff" &&
-                        id !== first?.id &&
-                        Useful(h, { props: { ticket: reference, replyId: id, isUseful } }),
-                    ),
-              }),
-              result._tag === "Failure"
-                ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
-                : null,
-              !isClosed &&
-                ReplyForm(h, {
-                  props: {
-                    success: own.sent,
-                    subject: reference,
-                    kept,
-                    initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
-                  },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.writing(fields.cell("message"), {
-                        label: own.reply,
-                        rows: 6,
-                        isOwn: false,
-                        hint: kept === null ? undefined : common.writing.kept,
-                        ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
-                        enclosures: fields.cell("enclosures"),
-                      }),
-                      fields.submit(question.send),
-                    );
-                  },
+                  ],
+                },
+                Conversation(h, words, replies, {
+                  voice: voiceOf,
+                  href: (id) => addressIn(visit.site, pathOf(reference, id)),
+                  actions: () => null,
+                  // What begins a conversation is no answer.
+                  below: ({ author, editedAt, id, isUseful, message }) =>
+                    h.div
+                      .class("stack")
+                      .children(
+                        editedAt !== null &&
+                          h.p
+                            .class("faint small")
+                            .children(common.conversation.edited, " ", Moment(h, words, editedAt)),
+                        ...(author === "staff"
+                          ? Array.map(placesIn(visit.site, message), (place) =>
+                              Offered(h, { key: CustomerRoute.print(place), props: { place } }),
+                            )
+                          : []),
+                        author === "staff" &&
+                          id !== first?.id &&
+                          Useful(h, { props: { ticket: reference, replyId: id, isUseful } }),
+                      ),
                 }),
-            ),
+                result._tag === "Failure" ? Notice(h, "warn", common.conversation.stale).attr("role", "status") : null,
+                !isClosed &&
+                  ReplyForm(h, {
+                    props: {
+                      success: own.sent,
+                      subject: reference,
+                      kept,
+                      initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
+                    },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        fields.writing(fields.cell("message"), {
+                          label: own.reply,
+                          rows: 6,
+                          isOwn: false,
+                          hint: kept === null ? undefined : common.writing.kept,
+                          ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
+                          enclosures: fields.cell("enclosures"),
+                        }),
+                        fields.submit(question.send),
+                      );
+                    },
+                  }),
+              ),
+          });
         });
+      const lost = () => LostTicket(h, { props: params });
+      if (pass === undefined) return visit.session === null ? lost() : drawn(h.queries.own);
+      return AsGuest(h, {
+        props: { number: params.number, pass },
+        view: (ticket) => (visit.session === null && isNowhere(ticket) ? lost() : drawn(ticket)),
       });
     },
   })

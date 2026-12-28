@@ -78,7 +78,7 @@ export const Mailboxes = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
-      const { mail: own, panel, parts, title } = texts.services;
+      const { mail: own, panel, parts } = texts.services;
       const { search, service } = h.props;
       const { id, server, space } = service;
       const rights = rightsOf(visit, service);
@@ -107,7 +107,7 @@ export const Mailboxes = Html.component({
       });
 
       return Page(h, {
-        props: { title: parts.mail, headTitle: title(parts.mail, name), isPrivate: true },
+        props: { title: parts.mail, headTitle: common.about(parts.mail, name), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {

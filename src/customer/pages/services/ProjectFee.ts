@@ -1,7 +1,6 @@
 /** What a project costs its customer. */
 import type { Html } from "effect/ui/html";
 
-import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
@@ -37,7 +36,7 @@ export const FeePart = <M>(
   const within = hoursWithin(fee);
   const money = (amount: ProjectFee["billed"], lasting: number | null) => {
     const text = format.money({ amount, currency });
-    return lasting === null || lasting === 0 ? text : own.forTime(text, worked(words, lasting));
+    return lasting === null || lasting === 0 ? text : own.forTime(text, format.worked(lasting));
   };
   return Part(
     h,

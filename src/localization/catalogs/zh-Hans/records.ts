@@ -316,6 +316,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestoreOrdered: ({ madeAt, service }) => `开始从 ${format.moment(madeAt)}的备份恢复服务 ${service}`,
   SiteRestored: ({ madeAt, service }) => `已从 ${format.moment(madeAt)}的备份恢复服务 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `从 ${format.moment(madeAt)}的备份恢复服务 ${service} 失败`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `安排服务 ${service} 于 ${format.instant(startsAt)}从 ${from} 迁至 ${to}`,
+  ServiceRelocated: ({ from, service, to }) => `服务 ${service} 已从 ${from} 迁至 ${to}`,
+  RelocationFailed: ({ from, service, to }) => `服务 ${service} 未能从 ${from} 迁至 ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `已取消服务 ${service} 从 ${from} 到 ${to} 的迁移`,
+  FormerAccountDeleted: ({ server, service }) => `已删除服务 ${service} 在 ${server} 上的旧账户`,
   UnmatchedMailChanged: ({ service }) => `更改服务 ${service} 未匹配地址邮件的处理方式`,
   SiteRedirectsChanged: ({ service }) => `更改服务 ${service} 的网址转发`,
   AddressNamed: ({ address, name, service }) =>
@@ -623,11 +629,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NameWatched: ({ domain }) => `开启域名 ${format.host(domain)} 的可注册通知`,
   NameUnwatched: ({ domain }) => `关闭域名 ${format.host(domain)} 的可注册通知`,
   WatchedNameFree: ({ domain }) => `关注的域名 ${format.host(domain)} 可注册`,
-  StockAwaited: ({ name, quantity }) => `登记到货通知：${format.number(quantity)} × ${name}`,
+  StockAwaited: ({ name, quantity }) => `登记到货通知：${format.number(quantity)}\u00a0× ${name}`,
   StockForgone: ({ name }) => `取消到货登记：${name}`,
   StockKept: ({ name, quantity, until }) =>
-    `为登记者保留至 ${format.instant(until)}：${format.number(quantity)} × ${name}`,
-  StockReleased: ({ name, quantity }) => `为登记者的保留已到期：${format.number(quantity)} × ${name}`,
+    `为登记者保留至 ${format.instant(until)}：${format.number(quantity)}\u00a0× ${name}`,
+  StockReleased: ({ name, quantity }) => `为登记者的保留已到期：${format.number(quantity)}\u00a0× ${name}`,
   IssueFollowed: ({ name }) => `订阅网络事件“${name}”`,
   IssueUnfollowed: ({ name }) => `退订网络事件“${name}”`,
   FollowerAdded: () => "访客已订阅网络状态",

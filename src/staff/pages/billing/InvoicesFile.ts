@@ -7,7 +7,7 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { mostInFile } from "#domain/Documents";
 import { addressIn } from "#domain/Site";
@@ -71,7 +71,7 @@ export const InvoicesFile = Html.component({
             ),
             Loaded(h, words, h.queries.count, (count) =>
               count > mostInFile
-                ? h.p.class("notice notice-warn").children(messages.rule.documents_too_many)
+                ? Notice(h, "warn", messages.rule.documents_too_many)
                 : h.div.class("stack").children(
                     Facts(h, [[titles.Invoices, format.number(count)]]),
                     count > 0 &&

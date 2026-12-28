@@ -15,6 +15,7 @@ import { Page } from "#components/Page";
 import { languagesFor } from "#components/Profile";
 import { Head } from "#components/Record";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
+import { Notice } from "#components/Show";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
@@ -182,7 +183,7 @@ export const NewTicket = Html.component({
               ? Arriving(h, words)
               : Loaded(h, words, h.queries.departments, (departments) =>
                   Option.match(Array.head(departments), {
-                    onNone: () => h.p.class("notice").children(own.nobody),
+                    onNone: () => Notice(h, "info", own.nobody),
                     onSome: (first) => {
                       const isOnly = departments.length === 1;
                       const only = isOnly ? first.id : "";

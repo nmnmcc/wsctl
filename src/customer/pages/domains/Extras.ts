@@ -107,7 +107,7 @@ export const Extras = Html.component({
                     ? vocabulary.extraStatus[has.status]
                     : own.endsOn(format.day(has.endsOn)),
             },
-            { name: own.dueNow, cell: ({ due }) => (due === null ? "–" : format.money(due)), isNumber: true },
+            { name: own.dueNow, cell: ({ due }) => (due === null ? null : format.money(due)), isNumber: true },
             { name: own.yearly, cell: ({ yearly }) => format.money(yearly), isNumber: true },
             {
               name: null,

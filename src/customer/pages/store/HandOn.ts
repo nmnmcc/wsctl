@@ -167,7 +167,7 @@ export const HandOnForm = Html.component({
             }),
             way.value === "Link" && fields.checkbox(fields.cell("isEnclosed"), { label: share.enclose }),
             Effects(h, words, [
-              { icon: "mail", name: share.mail, end: named.value ?? words.messages.rights.owner },
+              { icon: "mail", name: share.mail, end: isForOwner ? words.messages.rights.owner : named.value || "–" },
               // Nothing is due before somebody accepts a quote.
               {
                 icon: "invoice",

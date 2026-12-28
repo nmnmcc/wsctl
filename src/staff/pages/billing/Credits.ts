@@ -120,7 +120,7 @@ export const Credits = Html.component({
                 }),
                 visit.sees("Reports") &&
                   LinkButton(h, {
-                    label: texts.reports.download,
+                    label: texts.reports.exports.export,
                     icon: "download",
                     href: addressIn(visit.site, addresses.reports.file({ params: { name: "credit" }, query: {} })),
                   }).attrs({ rel: "external", download: "" }),
@@ -183,7 +183,7 @@ export const Credits = Html.component({
                     first: { name: titles.Customer, by: "name" },
                     total: sums,
                     columns: [
-                      { name: own.source, cell: (_, entry) => sourceOf(entry) },
+                      { name: own.source, cell: (row, entry) => row.span.class("words").children(sourceOf(entry)) },
                       {
                         name: credit.reason,
                         cell: (_, { source }) => CreditReason.match(source, messages.credit(format)),

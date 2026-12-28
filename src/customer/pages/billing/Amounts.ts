@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import { DownloadButton } from "#components/Button";
 import { Page } from "#components/Page";
+import { Path } from "#components/Place";
 import { Figures, Head, Part } from "#components/Record";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
@@ -60,12 +61,14 @@ export const Amounts = <M>(
     props: { title: own.title, isPrivate: true },
     view: (page) =>
       h.article.class("stack stack-l").children(
+        Path(h, words, [
+          { label: texts.titles.Invoices, href: CustomerRoute.Invoices.href() },
+          { label: number ?? ofInvoice.title(""), href: CustomerRoute.Invoice.href({ params: { id } }) },
+        ]),
         Head(h, {
           title: page.title(h.h1),
           state: StandingOf(h, words, texts, invoice),
-          actions: [
-            DownloadButton(h, site, { label: ofInvoice.pdf, path: addresses.documents.invoice({ params: { id } }) }),
-          ],
+          actions: [DownloadButton(h, site, { label: "PDF", path: addresses.documents.invoice({ params: { id } }) })],
         }),
         Figures(h, [
           [
@@ -87,12 +90,18 @@ export const Amounts = <M>(
               { name: document.description, cell: ({ name }) => name },
               { name: statement.period, cell: (row) => row.period !== null && format.period(row.period) },
               { name: own.price, cell: ({ price }) => money(price), isNumber: true },
-              {
-                name: own.days,
-                cell: ({ days }) => days !== null && `${format.number(days.days)} / ${format.number(days.of)}`,
-                isNumber: true,
-              },
-              { name: own.rate, cell: ({ taxable }) => (taxable && rate !== "" ? rate : "–"), isNumber: true },
+              // Only what is charged for a part of its period has some.
+              ...(Array.some(rows, ({ days }) => days !== null)
+                ? [
+                    {
+                      name: own.days,
+                      cell: ({ days }: (typeof rows)[number]) =>
+                        days !== null && `${format.number(days.days)} / ${format.number(days.of)}`,
+                      isNumber: true,
+                    },
+                  ]
+                : []),
+              { name: own.rate, cell: ({ taxable }) => (taxable ? rate : null), isNumber: true },
               { name: document.amount, cell: ({ amount }) => money(amount), isNumber: true },
             ],
             sums: sumsOf({ ...invoice, currency, total }, words),

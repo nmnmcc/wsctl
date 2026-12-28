@@ -185,16 +185,16 @@ export const Members = Html.component({
                     {
                       name: rights.twoStep,
                       isShort: true,
-                      cell: ({ isTwoStep }) => (isTwoStep === null ? "–" : isTwoStep ? rights.on : rights.off),
+                      cell: ({ isTwoStep }) => (isTwoStep === null ? null : isTwoStep ? rights.on : rights.off),
                     },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? "–" : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? null : Moment(h, words, lastLoginAt)),
                     },
                     {
                       name: rights.until,
                       isShort: true,
-                      cell: ({ until }) => (until === null ? "–" : words.format.day(until)),
+                      cell: ({ until }) => (until === null ? null : words.format.day(until)),
                     },
                     {
                       name: own.state,

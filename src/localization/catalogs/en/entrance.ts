@@ -175,7 +175,7 @@ export const entrance = {
       title: "Sign-in log",
       none: "No entries",
       unknown: "Signed in",
-      times: (what: string, count: number) => (count === 1 ? what : `${what} × ${count}`),
+      times: (what: string, count: number) => (count === 1 ? what : `${what} ×\u00a0${count}`),
     },
     notices: {
       title: "Email notifications",

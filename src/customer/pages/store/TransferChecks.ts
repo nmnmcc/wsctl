@@ -3,7 +3,7 @@ import { Array, Match, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Html } from "effect/ui/html";
 
-import { Status } from "#components/Show";
+import { Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import type { Wording } from "#components/Words";
@@ -57,7 +57,7 @@ export const TransferChecks = <M>(
   return Option.match(AsyncResult.value(found), {
     onNone: () => null,
     onSome: Match.valueTags({
-      Unregistered: () => h.p.class("notice notice-warn").children(whois.unregistered),
+      Unregistered: () => Notice(h, "warn", whois.unregistered),
       // Without an answer that can be read, the present registrar has the last word.
       Written: () => null,
       Unknown: () => null,
@@ -77,7 +77,7 @@ export const TransferChecks = <M>(
                     : day === null
                       ? check === "lock"
                         ? arrival.none
-                        : "–"
+                        : null
                       : format.day(day),
               },
               {

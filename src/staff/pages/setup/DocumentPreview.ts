@@ -34,7 +34,7 @@ const kinds = [newestOf.Invoice, newestOf.Quote, newestOf.CreditNote];
 /** The page letter by letter. */
 const Paper = <M>(h: Html.H<M>, { height, logo, marks, width }: PagePicture, title: string, logoAt: string | null) =>
   h.svg
-    .class("paper")
+    .class("print")
     .attrs({ viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": title })
     .children(
       logo !== null &&
@@ -124,7 +124,7 @@ export const DocumentPreview = Html.component({
                     ),
                 }),
               h.div
-                .class("paper-ground")
+                .class("print-ground")
                 .children(
                   Paper(h, picture, title, logo === null ? null : addressIn(visit.site, addressOf({ id: logo }))),
                 ),

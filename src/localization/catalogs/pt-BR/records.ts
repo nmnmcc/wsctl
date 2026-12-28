@@ -352,6 +352,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestored: ({ madeAt, service }) => `Serviço ${service} restaurado a partir do backup de ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Falha ao restaurar o serviço ${service} a partir do backup de ${format.moment(madeAt)}`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `Mudança do serviço ${service} de ${from} para ${to} marcada para ${format.instant(startsAt)}`,
+  ServiceRelocated: ({ from, service, to }) => `Serviço ${service} movido de ${from} para ${to}`,
+  RelocationFailed: ({ from, service, to }) => `Serviço ${service} não movido de ${from} para ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `Mudança do serviço ${service} de ${from} para ${to} cancelada`,
+  FormerAccountDeleted: ({ server, service }) => `Conta anterior do serviço ${service} excluída em ${server}`,
   UnmatchedMailChanged: ({ service }) =>
     `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
   SiteRedirectsChanged: ({ service }) => `Redirecionamentos web do serviço ${service} alterados`,
@@ -706,12 +712,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NameWatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} iniciado`,
   NameUnwatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} encerrado`,
   WatchedNameFree: ({ domain }) => `Domínio monitorado ${format.host(domain)} disponível`,
-  StockAwaited: ({ name, quantity }) => `Entrada na lista de espera: ${format.number(quantity)} × ${name}`,
+  StockAwaited: ({ name, quantity }) => `Entrada na lista de espera: ${format.number(quantity)}\u00a0× ${name}`,
   StockForgone: ({ name }) => `Saída da lista de espera: ${name}`,
   StockKept: ({ name, quantity, until }) =>
-    `Reservado para a lista de espera até ${format.instant(until)}: ${format.number(quantity)} × ${name}`,
+    `Reservado para a lista de espera até ${format.instant(until)}: ${format.number(quantity)}\u00a0× ${name}`,
   StockReleased: ({ name, quantity }) =>
-    `Reserva para a lista de espera expirada: ${format.number(quantity)} × ${name}`,
+    `Reserva para a lista de espera expirada: ${format.number(quantity)}\u00a0× ${name}`,
   IssueFollowed: ({ name }) => `Inscrição no incidente de rede “${name}”`,
   IssueUnfollowed: ({ name }) => `Inscrição no incidente de rede “${name}” cancelada`,
   FollowerAdded: () => "Inscrição de um visitante no status da rede",

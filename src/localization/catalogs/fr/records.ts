@@ -356,6 +356,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Échec de la restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `Déplacement du service ${service} de ${from} vers ${to} prévu le ${format.instant(startsAt)}`,
+  ServiceRelocated: ({ from, service, to }) => `Service ${service} déplacé de ${from} vers ${to}`,
+  RelocationFailed: ({ from, service, to }) => `Service ${service} non déplacé de ${from} vers ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `Déplacement du service ${service} de ${from} vers ${to} annulé`,
+  FormerAccountDeleted: ({ server, service }) => `Ancien compte du service ${service} supprimé sur ${server}`,
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Redirections web du service ${service} modifiées`,
@@ -731,12 +737,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NameWatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} commencée`,
   NameUnwatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} arrêtée`,
   WatchedNameFree: ({ domain }) => `Domaine surveillé ${format.host(domain)} disponible`,
-  StockAwaited: ({ name, quantity }) => `Inscription sur la liste d’attente : ${format.number(quantity)} × ${name}`,
+  StockAwaited: ({ name, quantity }) =>
+    `Inscription sur la liste d’attente : ${format.number(quantity)}\u00a0× ${name}`,
   StockForgone: ({ name }) => `Retrait de la liste d’attente : ${name}`,
   StockKept: ({ name, quantity, until }) =>
-    `Réservé pour la liste d’attente jusqu’au ${format.instant(until)} : ${format.number(quantity)} × ${name}`,
+    `Réservé pour la liste d’attente jusqu’au ${format.instant(until)} : ${format.number(quantity)}\u00a0× ${name}`,
   StockReleased: ({ name, quantity }) =>
-    `Réservation pour la liste d’attente expirée : ${format.number(quantity)} × ${name}`,
+    `Réservation pour la liste d’attente expirée : ${format.number(quantity)}\u00a0× ${name}`,
   IssueFollowed: ({ name }) => `Abonnement à l’incident réseau « ${name} »`,
   IssueUnfollowed: ({ name }) => `Désabonnement de l’incident réseau « ${name} »`,
   FollowerAdded: () => "Abonnement d’un visiteur à l’état du réseau",

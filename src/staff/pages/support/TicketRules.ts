@@ -128,7 +128,7 @@ export const TicketRules = Html.component({
                   {
                     name: own.lastHit,
                     isShort: true,
-                    cell: ({ lastAt }) => (lastAt === null ? "–" : format.instantInShort(lastAt)),
+                    cell: ({ lastAt }) => (lastAt === null ? "–" : format.recent(lastAt, h.reads.words.openedAt)),
                   },
                   {
                     name: own.enabled,

@@ -11,7 +11,7 @@ import { SettingLines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import * as Revealed from "#components/Revealed";
-import { Day, Facts } from "#components/Show";
+import { Breaking, Day, Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { DomainPart, StaffDomainView } from "#domain/Domains";
@@ -155,7 +155,10 @@ export const Registrar = Html.component({
               Facts(h, [
                 [state, DomainBadge(h, words, status)],
                 [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
-                [own.nameservers, h.div(...Array.map(nameservers, (host) => h.div.key(host).children(host)))],
+                [
+                  own.nameservers,
+                  h.div(...Array.map(nameservers, (host) => h.div.key(host).children(Breaking(h, host)))),
+                ],
                 [
                   own.lock,
                   isLocked === null

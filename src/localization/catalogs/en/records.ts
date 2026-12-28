@@ -260,6 +260,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `Ordered the move of service ${service} from ${from} to ${to} for ${format.instant(startsAt)}`,
+  ServiceRelocated: ({ from, service, to }) => `Moved service ${service} from server ${from} to server ${to}`,
+  RelocationFailed: ({ from, service, to }) => `Service ${service} not moved from ${from} to ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `Cancelled the move of service ${service} from ${from} to ${to}`,
+  FormerAccountDeleted: ({ server, service }) => `Deleted the previous account of service ${service} on ${server}`,
   UnmatchedMailChanged: ({ service }) => `Changed the handling of email to unknown addresses of service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Changed the web forwards of service ${service}`,
   AddressNamed: ({ address, name, service }) =>
@@ -606,11 +612,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NameWatched: ({ domain }) => `Started watching the domain ${format.host(domain)}`,
   NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,
   WatchedNameFree: ({ domain }) => `The watched domain ${format.host(domain)} is available`,
-  StockAwaited: ({ name, quantity }) => `Joined the waiting list: ${format.number(quantity)} × ${name}`,
+  StockAwaited: ({ name, quantity }) => `Joined the waiting list: ${format.number(quantity)}\u00a0× ${name}`,
   StockForgone: ({ name }) => `Left the waiting list: ${name}`,
   StockKept: ({ name, quantity, until }) =>
-    `Reserved for the waiting list until ${format.instant(until)}: ${format.number(quantity)} × ${name}`,
-  StockReleased: ({ name, quantity }) => `Reservation for the waiting list ended: ${format.number(quantity)} × ${name}`,
+    `Reserved for the waiting list until ${format.instant(until)}: ${format.number(quantity)}\u00a0× ${name}`,
+  StockReleased: ({ name, quantity }) =>
+    `Reservation for the waiting list ended: ${format.number(quantity)}\u00a0× ${name}`,
   IssueFollowed: ({ name }) => `Subscribed to the network issue “${name}”`,
   IssueUnfollowed: ({ name }) => `Unsubscribed from the network issue “${name}”`,
   FollowerAdded: () => "Network status followed by a visitor",

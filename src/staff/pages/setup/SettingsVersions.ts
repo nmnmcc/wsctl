@@ -289,7 +289,6 @@ export const SettingsVersions = Html.component({
                       label: titles.SettingsVersions,
                       href: StaffRoute.SettingsVersions.href({ search: Struct.pick(search, ["before"]) }),
                     },
-                    none: common.nothing,
                     list: () =>
                       h.div.class("stack").children(
                         Lines(

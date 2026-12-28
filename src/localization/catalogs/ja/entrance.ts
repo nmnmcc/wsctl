@@ -172,7 +172,7 @@ export const entrance: Entrance = {
       title: "ログイン履歴",
       none: "履歴なし",
       unknown: "ログイン",
-      times: (what: string, count: number) => (count === 1 ? what : `${what} × ${count}`),
+      times: (what: string, count: number) => (count === 1 ? what : `${what} ×\u00a0${count}`),
     },
     notices: {
       title: "メール",

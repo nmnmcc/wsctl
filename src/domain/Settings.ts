@@ -612,7 +612,7 @@ const usual = {
   invoiceFormat: setting(Format, "pdf"),
   /** BT-30: the number of the company in the trade register, which e-invoices need from those without a VAT number. */
   companyRegistration: setting(OptionalLine, ""),
-  /** BT-41 and BT-42: whom buyers can ask about a document. The e-mail address is that of the company. */
+  /** BT-41 and BT-42: whom buyers can ask about a document. The email address is that of the company. */
   invoiceContact: setting(OptionalLine, ""),
   invoicePhone: setting(Schema.NullOr(Phone), null),
   /** BT-84, BT-86 and BT-85: where those transfer the money who pay so. Without a holder it is the company. */

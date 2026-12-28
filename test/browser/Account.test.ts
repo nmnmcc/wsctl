@@ -14,7 +14,7 @@ import { StaffReplyInput } from "#domain/Support";
 import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, obstacles, opened, signIn, thereAre, visitor, wide } from "./person.ts";
 import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
@@ -863,6 +863,27 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are offered another code once nobody can try the one that was sent any more", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => page.goto(at("/login/code"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main input[type=email]").fill(lena));
+      yield* asked(() => page.getByRole("button", { name: "Send code" }).click());
+      const digits = page.locator("main .digit");
+      yield* Effect.forEach(["4 attempts", "3 attempts", "2 attempts", "1 attempt", "no attempts"], (left) =>
+        Effect.gen(function* () {
+          yield* asked(() => digits.first().pressSequentially("000000"));
+          yield* asked(() => page.locator("main").getByText(`Wrong code; ${left} left`).waitFor());
+        }),
+      );
+      // Whatever is typed then could only be refused.
+      assert.strictEqual(yield* asked(() => digits.count()), 0);
+      yield* asked(() => page.getByRole("button", { name: "Send code" }).click());
+      yield* asked(() => digits.first().waitFor());
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("take back what one of several applications may know", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -1041,7 +1062,7 @@ layer(services, {
           yield* asked(() => entry.getByRole("heading", { name }).waitFor());
           yield* asked(() => page.waitForURL("**/account/mails?kind=invoice&open=*"));
           // What the mail led to is a link again, and so is what it is about.
-          assert.strictEqual(yield* asked(() => entry.getByRole("link", { name, exact: true }).count()), 1);
+          yield* thereAre(entry.getByRole("link", { name, exact: true }), 1);
           yield* asked(() => entry.locator('.written a[href*="/invoices/"]').first().waitFor());
         });
       const again = entry.getByRole("button", { name: "Erneut senden" });
@@ -1210,7 +1231,7 @@ layer(services, {
       yield* asked(() => next.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(next, "Robin").click());
       yield* asked(() => next.getByRole("link", { name: renamed }).waitFor());
-      assert.strictEqual(yield* asked(() => next.locator(".menu-entry[aria-current]").count()), 1);
+      yield* thereAre(next.locator(".menu-entry[aria-current]"), 1);
       assert.include(yield* asked(() => next.locator(".menu-entry[aria-current]").innerText()), "Robin");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

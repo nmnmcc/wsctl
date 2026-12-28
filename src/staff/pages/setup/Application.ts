@@ -4,9 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Button } from "#components/Button";
 import { Copyable } from "#components/Copyable";
-import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
@@ -14,13 +12,12 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Breaking, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { ApplicationInput, ApplicationSecret, type ApplicationView } from "#domain/Applications";
+import { ApplicationInput, type ApplicationView } from "#domain/Applications";
 import { daysShown } from "#domain/Connections";
 import { ApplicationId, SecretId } from "#domain/Ids";
-import { Replacement } from "#domain/Secrets";
 
 import { commands, queries } from "../../Client.ts";
 import { UserLink } from "../../Links.ts";
@@ -30,7 +27,7 @@ import { Visit } from "../../Visit.ts";
 import { ApplicationInputs, discoveryIn, type Values } from "./ApplicationParts.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
-import { FreshSecret, ReplacementInputs, SecretList } from "./SecretParts.ts";
+import { replacing, SecretList } from "./SecretParts.ts";
 
 const group = "applications";
 
@@ -69,12 +66,7 @@ const encoded = Form.filled(ApplicationInput);
 const filled = ({ address, name, returnAddresses }: ApplicationView): Values =>
   encoded({ address, name, returnAddresses });
 
-const ReplaceForm = Form.about("ReplaceForm", ApplicationId, {
-  input: Replacement,
-  command: ReplaceSecret,
-  args: (payload, id) => ({ params: { id }, payload }),
-  isOnceOnly: true,
-});
+const Replacing = replacing(ApplicationId, ReplaceSecret);
 const EndButton = Action.make("EndButton", Schema.Struct({ id: ApplicationId, secret: SecretId }), {
   command: EndSecret,
   needs: "settings.delete",
@@ -89,27 +81,22 @@ const Menu = More.make("Menu", ApplicationId, {
   }),
 });
 
-const Message = UiSchema.TaggedEnum({ Saved: {}, Replaced: { made: ApplicationSecret }, Kept: {} });
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { Application: address } = Router.navigable(StaffRoute);
 
 export const Application = Html.component({
   name: "Application",
   props: Schema.Struct({ route: StaffRoute.subset(["Application"]) }),
-  /** The new secret, which keeps the whole model out of what the browser remembers. */
-  model: Schema.Struct({ fresh: Schema.NullOr(ApplicationSecret) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { application: { query: GetApplication, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
-    init: () => ({ fresh: null }),
-    update: {
-      Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Replaced: (_, { made }) => ({ fresh: made }),
-      Kept: ($) => $.set({ fresh: null }).run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-    },
-    view: (h, { fresh }) => {
+    init: () => null,
+    update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { connections, profile, setup } = texts;
@@ -121,22 +108,6 @@ export const Application = Html.component({
       return LoadedPage(h, words, h.queries.application, ({ application, signIns, standing }) => {
         const { failures, lately, secrets, today } = signIns;
         const { name } = application;
-
-        const secret =
-          fresh === null
-            ? ReplaceForm(h, {
-                props: { subject: id, initial: { days: 7 }, success: null },
-                onEmit: { Sent: ({ result }) => Message.Replaced({ made: result }) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return ReplacementInputs(words, texts, fields, fields.cell("days"), here);
-                },
-              })
-            : FreshSecret(h, texts, {
-                name: connections.shared.client,
-                secret: fresh.secret,
-                next: h.div(Button(h, { label: connections.shared.kept, onPress: Message.Kept() })),
-              });
 
         return Page(h, {
           props: { title: name },
@@ -150,7 +121,7 @@ export const Application = Html.component({
                   state: State(h, words, texts, standing),
                   about: h.a
                     .attrs({ href: application.address.href, rel: "external" })
-                    .children(application.address.host),
+                    .children(Breaking(h, application.address.host)),
                   actions: [
                     ConnectionTest(h, { props: { connection: { _tag: "Application", id }, name, look: "main" } }),
                     Opening(h, {
@@ -258,7 +229,7 @@ export const Application = Html.component({
                       search.do === undefined
                         ? null
                         : search.do === "secret"
-                          ? secret
+                          ? Replacing(h, { props: { subject: id, label: connections.shared.client, back: here } })
                           : EditForm(h, {
                               props: { subject: id, initial: filled(application) },
                               onEmit: { Sent: () => Message.Saved() },

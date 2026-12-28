@@ -16,7 +16,6 @@ import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, Ticket
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
-import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
@@ -31,7 +30,7 @@ import { actorOf, entryName } from "../logs/EntryTexts.ts";
 import { ListTimeline } from "../logs/LogParts.ts";
 import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
-import { AboutCustomer } from "./About.ts";
+import { AboutCustomer, standingOf } from "./About.ts";
 import { Calling } from "./Calling.ts";
 import { Erasing, ErasureOn } from "./Erasing.ts";
 import { ErrandForm } from "./ErrandForm.ts";
@@ -442,7 +441,7 @@ export const Customer = Html.component({
           [closure.erased, closing?.erasesOn ?? null],
         ]);
 
-      const figures = ({ closing, createdAt, gateway, lastLoginAt, money }: Found) => {
+      const figures = ({ closing, money, ...found }: Found) => {
         const owed = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         const end = isClosed ? closing : null;
         return Figures(h, [
@@ -462,9 +461,7 @@ export const Customer = Html.component({
               ? null
               : h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(format.money(money.credit)),
           ],
-          [labels.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
-          [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
-          [labels.since, Day(h, words, format.dayOf(createdAt))],
+          ...standingOf(h, h.reads, found),
         ]);
       };
 

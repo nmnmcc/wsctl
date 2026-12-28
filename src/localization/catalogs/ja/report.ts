@@ -186,6 +186,7 @@ export const report: Messages["report"] = {
     refunded: "返金額",
     fees: "手数料",
     net: "差引額",
+    converted: "換算額",
     gateway: "お支払い方法",
     product: "商品",
     order: "注文",

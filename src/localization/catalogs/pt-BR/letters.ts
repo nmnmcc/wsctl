@@ -67,6 +67,7 @@ export const letters: LetterWords = {
     MailboxSettings: "Caixa de e-mail {{mailbox}}",
     ServiceSuspended: `Serviço suspenso: ${service}`,
     ServiceUnsuspended: `Serviço reativado: ${service}`,
+    ServiceMoved: `Novo servidor: ${service}`,
     ServiceChanged: `Serviço alterado: ${service}`,
     PricesChanged: "Novos preços a partir de {{day}}",
     UsageWarning: `{{share}} da quantidade incluída usados: ${service}`,
@@ -191,6 +192,7 @@ export const letters: LetterWords = {
     credit: "Crédito atual",
     customer: "Cliente",
     dated: "Data",
+    deletedOn: "Dados excluídos em",
     daysLate: "Atraso",
     deposit: "Entrada",
     device: "Dispositivo",
@@ -288,6 +290,7 @@ export const letters: LetterWords = {
     ask_code:
       "O código só funciona no navegador em que foi pedido. Ninguém da {{company}} pergunta por ele, por isso não o informe a ninguém.",
     beyond: "O que passar da quantidade incluída é cobrado pelos preços do plano.",
+    new_server: "Se o DNS do seu domínio é administrado em outro lugar, informe lá o novo endereço.",
     blocked:
       "Até lá, ninguém pode entrar com senha a partir de lá. Se não foi você nem alguém da equipe, bloqueie a rede por mais tempo.",
     closed: "Ninguém mais pode entrar na conta, e nada é cobrado. A {{company}} pode reabri-la.",

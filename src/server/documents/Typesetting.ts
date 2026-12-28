@@ -229,6 +229,31 @@ const pieceOf = (text: Text) =>
     return [piece, { piece, cluster }];
   })[1];
 
+/** A last line has at least so many signs, as one alone looks lost there. */
+const fewest = 3;
+
+/** Takes what the last line lacks from the line before it, as long as something stays there. */
+const filled = (
+  lines: ReadonlyArray<ReadonlyArray<Text>>,
+  isTooWide: (line: Text) => boolean,
+): ReadonlyArray<ReadonlyArray<Text>> => {
+  const [before = [], last = []] = Array.takeRight(lines, 2);
+  const signsIn = (line: ReadonlyArray<Text>) => inked(Array.flatten(line)).length;
+  if (lines.length < 2 || signsIn(last) >= fewest) return lines;
+  const at = Array.findLastIndex(before, (_, index) => signsIn([...Array.drop(before, index), ...last]) >= fewest);
+  return Option.match(
+    Option.filter(at, (index) => index > 0 && !isTooWide(Array.flatten([...Array.drop(before, index), ...last]))),
+    {
+      onNone: () => lines,
+      onSome: (index) => [
+        ...Array.dropRight(lines, 2),
+        Array.take(before, index),
+        [...Array.drop(before, index), ...last],
+      ],
+    },
+  );
+};
+
 /** Breaks a paragraph into lines. What is too long for a line by itself is broken anywhere. */
 export const wrap = (text: Text, width: number, measure: Measure): ReadonlyArray<Line> => {
   const widthOf = (piece: Text) => measure(lineOf(piece));
@@ -244,8 +269,12 @@ export const wrap = (text: Text, width: number, measure: Measure): ReadonlyArray
       : { line: state.line + 1, used: widthOf(piece) };
     return [next, { line: next.line, piece }];
   });
-  return Array.map(
+  const lines = Array.map(
     groupsOf(placed, (self, that) => self.line === that.line),
-    (line) => lineOf(inked(Array.flatMap(line, ({ piece }) => piece))),
+    Array.map(({ piece }) => piece),
+  );
+  return Array.map(
+    filled(lines, (line) => widthOf(inked(line)) > width),
+    (line) => lineOf(inked(Array.flatten(line))),
   );
 };

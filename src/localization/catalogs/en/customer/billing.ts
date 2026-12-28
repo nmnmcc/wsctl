@@ -13,7 +13,7 @@ export const billing = {
     download: "Download",
     late: "Overdue",
     /** What is left to pay stands above it. */
-    ofTotal: (total: string) => `of ${total}`,
+    ofTotal: (total: string) => `of\u00a0${total}`,
     nextCharge: "Next charge",
     nextDue: "Next due date",
     paidIn: (year: string) => `Paid in ${year}`,
@@ -60,7 +60,6 @@ export const billing = {
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,
-    pdf: "Download PDF",
     payTogether: "Pay with others",
     issuer: "Issued by",
     pay: "Pay",

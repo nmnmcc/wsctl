@@ -3,7 +3,7 @@ import { Array, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Check } from "#components/Control";
+import { Check, Legend } from "#components/Control";
 import { Download } from "#components/Download";
 import { PatchAddress } from "#components/Searching";
 import { Words } from "#components/Words";
@@ -43,10 +43,10 @@ export const CustomerData = Html.component({
       const { params, search } = h.props.route;
       const chosen = partsOf(search);
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerData", () =>
-        h.div.class("stack").children(
+        h.section.class("stack").children(
           h.p.children(own.about),
           h.fieldset.class("field").children(
-            h.legend.class("field-label").children(own.parts),
+            Legend(h, "field-label", own.parts),
             ...Array.map(DataPart.literals, (value) =>
               Check(h, {
                 label: words.messages.vocabulary.dataPart[value],

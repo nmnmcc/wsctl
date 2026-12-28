@@ -7,11 +7,10 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Empty, Status } from "#components/Show";
+import { Empty, Notice, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CurrencyView } from "#domain/Currencies";
@@ -195,8 +194,7 @@ export const Ways = Html.component({
               );
               const open = Option.getOrUndefined(Array.findFirst(rows, ({ id }) => id === edit));
               return h.div.class("stack stack-l").children(
-                !Array.some(rows, ({ gateway }) => gateway.enabled) &&
-                  h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.none)),
+                !Array.some(rows, ({ gateway }) => gateway.enabled) && Notice(h, "warn", h.span(own.none)),
                 Array.isReadonlyArrayEmpty(rows)
                   ? Empty(h, {
                       text: messages.common.nothing,

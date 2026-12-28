@@ -80,7 +80,7 @@ export const Announcements = Html.component({
             ),
             Filter(
               h,
-              FilterText({ label: common.search, name: "search", value: search.search }),
+              FilterText({ label: articles.search, name: "search", value: search.search }),
               FilterChoice({
                 label: common.language,
                 name: "language",

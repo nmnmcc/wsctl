@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Moment, Pager } from "#components/Show";
+import { Moment, Notice, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -122,7 +122,7 @@ export const ExtensionCosts = Html.component({
                   ),
                 }),
                 Array.isReadonlyArrayEmpty(registrars)
-                  ? h.p.class("notice").children(ask.none)
+                  ? Notice(h, "info", ask.none)
                   : Figures(
                       h,
                       Array.map(
@@ -135,7 +135,7 @@ export const ExtensionCosts = Html.component({
                       ),
                     ),
                 Array.isReadonlyArrayNonEmpty(withoutRate) &&
-                  h.p.class("notice notice-warn").children(ask.withoutRate(format.list(withoutRate))),
+                  Notice(h, "warn", ask.withoutRate(format.list(withoutRate))),
                 Filter(
                   h,
                   FilterText({ label: own.extension, name: "search", value: search.search }),

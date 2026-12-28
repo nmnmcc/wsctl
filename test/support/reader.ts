@@ -21,7 +21,7 @@ const site: SiteView = {
   domains: true,
   logo: null,
   language: "en",
-  timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
+  timeZone: "Europe/Berlin",
   currencies: [euro],
   languages: Language.literals,
   isClosed: false,

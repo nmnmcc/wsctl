@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { Availabilities } from "#components/Availabilities";
 import { LinkButton } from "#components/Button";
 import { Close, Front } from "#components/Front";
+import { Icon } from "#components/Icon";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
@@ -24,7 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Feed } from "./Feed.ts";
 import { Follow } from "./Follow.ts";
-import { IssueLink, MaintenanceLink, OwnServices } from "./Issues.ts";
+import { IssueLink, maintenanceAddress, OwnServices } from "./Issues.ts";
 
 /** Whoever waits for the end of an outage leaves the page open. */
 const often = "1 minute";
@@ -220,7 +221,16 @@ export const Status = Html.component({
                       ...affected,
                       {
                         name: null,
-                        cell: ({ id, kind: of }) => of === "maintenance" && MaintenanceLink(h, words, visit, id),
+                        cell: ({ id, kind: of, title }) =>
+                          of === "maintenance" &&
+                          h.a
+                            .class("with-icon")
+                            .attrs({
+                              href: maintenanceAddress(words, visit, id),
+                              rel: "external",
+                              "aria-label": messages.common.about("iCal", title.text),
+                            })
+                            .children(Icon(h, "calendar"), "iCal"),
                       },
                     ],
                   }),

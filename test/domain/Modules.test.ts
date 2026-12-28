@@ -1,7 +1,16 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Option, pipe, Result, Schema } from "effect";
+import { Effect, Option, pipe, Redacted, Result, Schema } from "effect";
 
-import { abilitiesIn, blankSettings, canHave, fieldsOf, planNamed, understands } from "#domain/Modules";
+import {
+  abilitiesIn,
+  blankSettings,
+  canHave,
+  fieldsOf,
+  ModuleSettings,
+  openOf,
+  planNamed,
+  understands,
+} from "#domain/Modules";
 import * as Problem from "#domain/Problem";
 import * as Setting from "#plugin/Setting";
 
@@ -76,6 +85,22 @@ describe("Modules", () => {
     assert.isFalse(isRight({ reseller: true, accounts: null }));
     assert.isTrue(isRight({ reseller: true, accounts: 5 }));
   });
+
+  it.effect("are sent with their secrets, and shown without them", () =>
+    Effect.gen(function* () {
+      const open = {
+        address: "https://pay.example",
+        retries: 3,
+        isLive: true,
+        limit: null,
+        notes: { en: "Thank you" },
+      };
+      const settings = { ...open, key: Redacted.make("sesame") };
+      const sent = yield* Schema.encodeEffect(Schema.toCodecJson(ModuleSettings))(settings);
+      assert.deepStrictEqual(sent, { ...open, key: "sesame" });
+      assert.deepStrictEqual(openOf(settings), open);
+    }),
+  );
 
   it("begin a product of a panel with the plan that has a name, and nothing else", () => {
     const field = { label: {}, hint: null, choices: {}, isRequired: false, occasion: null };

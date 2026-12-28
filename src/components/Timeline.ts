@@ -15,8 +15,9 @@ export interface Step {
   readonly time: string;
 }
 
-/** What follows each other, in the order in which it is given. */
+/** What follows each other, in the order in which it is given. One thing alone follows nothing. */
 export const Course = <M>(h: Html.H<M>, steps: ReadonlyArray<Step>) =>
+  steps.length > 1 &&
   h.ol.class("timeline").children(
     ...Array.map(steps, ({ at, name, time, when }) =>
       h.li
@@ -52,12 +53,12 @@ export const Timeline = <M>(
     at: day,
     time: format.day(day),
   });
+  const past = Array.filter(dated, ({ isAhead }) => !isAhead);
+  // If the last thing that happened is how it stands now, both are one step, with the day since when it is so.
+  const since = Array.filter(Array.takeRight(past, 1), ({ name }) => name === now);
   return Course(h, [
-    ...Array.map(
-      Array.filter(dated, ({ isAhead }) => !isAhead),
-      (event) => step("past", event),
-    ),
-    ...(now === null ? [] : [step("now", { name: now, day: today })]),
+    ...Array.map(Array.dropRight(past, since.length), (event) => step("past", event)),
+    ...(now === null ? [] : [step("now", since[0] ?? { name: now, day: today })]),
     ...Array.map(Array.filter(dated, Struct.get("isAhead")), (event) => step("next", event)),
   ]);
 };

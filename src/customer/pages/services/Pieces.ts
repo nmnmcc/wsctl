@@ -5,14 +5,14 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Status } from "#components/Show";
+import { Breaking, Status } from "#components/Show";
 import { CertificateBadge, DomainBadge, LeadingBadge, ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView, type ServiceEntry } from "#domain/Services";
-import { isLiveDomain, isLiveService } from "#domain/Vocabulary";
+import { isLiveDomain, isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -105,9 +105,9 @@ export const Pieces = Html.component({
     const { format, messages, translate } = words;
     const { pieces: own } = texts.services;
     const { service } = h.props;
-    const { addons, cancellation, domain, id, look, registration, status } = service;
+    const { addons, cancellation, domain, id, look, registration } = service;
     /** The last day of everything that ends with the website. The domain has its own. */
-    const lastDay = isLiveService(status) && cancellation !== null ? cancellation.endsOn : null;
+    const lastDay = isLiveService(service.status) && cancellation !== null ? cancellation.endsOn : null;
     const ending = lastDay === null ? null : Status(h, "warn", texts.services.service.asked);
     const rights = rightsOf(visit, service);
     const parts = partsOf(rights, service);
@@ -126,8 +126,8 @@ export const Pieces = Html.component({
       Option.getOrNull(Array.get(addons, index));
 
     const until = (day: CalendarDate | null) => day !== null && own.until(format.day(day));
-    const price = ({ cycle, recurring }: Pick<ServiceEntry, "cycle" | "recurring">) =>
-      recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
+    const price = ({ cycle, recurring, status }: Pick<ServiceEntry, "cycle" | "recurring" | "status">) =>
+      isOpenService(status) && recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
 
     const name = (piece: Piece) =>
       Piece.match(piece, {
@@ -144,8 +144,8 @@ export const Pieces = Html.component({
           registration !== null && may("domains")
             ? h.a
                 .attr("href", CustomerRoute.Domain.href({ params: { name: registration.name } }))
-                .children(format.host(registration.name))
-            : domain !== null && format.host(domain),
+                .children(Breaking(h, format.host(registration.name)))
+            : domain !== null && Breaking(h, format.host(domain)),
         Hosting: () => {
           const space = spaceIn(words, texts, service.space);
           const plan = planOf(words, service);
@@ -177,7 +177,7 @@ export const Pieces = Html.component({
             : seen !== null
               ? LeadingBadge(h, words, seen.leading)
               : registration !== null && DomainBadge(h, words, registration.status),
-        Hosting: () => ending ?? ServiceBadge(h, words, status),
+        Hosting: () => ending ?? ServiceBadge(h, words, service.status),
         Certificate: () => seen !== null && CertificateBadge(h, words, seen.certificateState),
         Mail: () => ending,
         Backups: () => ending,

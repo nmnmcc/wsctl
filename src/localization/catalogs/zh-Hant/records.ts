@@ -317,6 +317,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestoreOrdered: ({ madeAt, service }) => `開始從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
   SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)}的備份還原服務 ${service} 失敗`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `安排服務 ${service} 於 ${format.instant(startsAt)}從 ${from} 移至 ${to}`,
+  ServiceRelocated: ({ from, service, to }) => `服務 ${service} 已從 ${from} 移至 ${to}`,
+  RelocationFailed: ({ from, service, to }) => `服務 ${service} 未能從 ${from} 移至 ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `已取消服務 ${service} 從 ${from} 到 ${to} 的遷移`,
+  FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉寄`,
   AddressNamed: ({ address, name, service }) =>
@@ -625,11 +631,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NameWatched: ({ domain }) => `開啟網域 ${format.host(domain)} 的可註冊通知`,
   NameUnwatched: ({ domain }) => `關閉網域 ${format.host(domain)} 的可註冊通知`,
   WatchedNameFree: ({ domain }) => `關注的網域 ${format.host(domain)} 可註冊`,
-  StockAwaited: ({ name, quantity }) => `登記到貨通知：${format.number(quantity)} × ${name}`,
+  StockAwaited: ({ name, quantity }) => `登記到貨通知：${format.number(quantity)}\u00a0× ${name}`,
   StockForgone: ({ name }) => `取消到貨登記：${name}`,
   StockKept: ({ name, quantity, until }) =>
-    `為登記者保留至 ${format.instant(until)}：${format.number(quantity)} × ${name}`,
-  StockReleased: ({ name, quantity }) => `為登記者的保留已到期：${format.number(quantity)} × ${name}`,
+    `為登記者保留至 ${format.instant(until)}：${format.number(quantity)}\u00a0× ${name}`,
+  StockReleased: ({ name, quantity }) => `為登記者的保留已到期：${format.number(quantity)}\u00a0× ${name}`,
   IssueFollowed: ({ name }) => `訂閱網路事件「${name}」`,
   IssueUnfollowed: ({ name }) => `取消訂閱網路事件「${name}」`,
   FollowerAdded: () => "訪客已訂閱網路狀態",

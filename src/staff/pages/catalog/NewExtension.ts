@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import type { CatalogChoices } from "#domain/Catalog";
@@ -116,7 +117,7 @@ export const NewExtension = Html.component({
             return h.section
               .key(extension)
               .class("stack")
-              .children(heading, h.p.class("notice").children(own.start.here));
+              .children(heading, Notice(h, "info", own.start.here));
 
           const change = (next: Partial<Start>): typeof ExtensionStarts.Encoded => ({
             extensions: Array.map(written.value, (one, at) => (at === index ? { ...one, ...next } : one)),

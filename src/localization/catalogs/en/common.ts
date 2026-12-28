@@ -391,8 +391,8 @@ export const common = {
     nobody: (name: string): string => `Nobody is called “${name}”`,
     quoteFrom: "Quote a message",
     insert: "Insert",
-    /** Below a text that is there again after the page was closed. */
-    kept: "Draft kept in this browser",
+    /** Below a text, blank or not, that would be there again after the page was closed. */
+    kept: "Drafts are kept in this browser",
   },
   /** Another plan, another term or other options for a running service. */
   change: {

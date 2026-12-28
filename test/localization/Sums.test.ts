@@ -48,19 +48,19 @@ describe("Below the total of an invoice", () => {
     assert.deepStrictEqual(below("draft", []), []);
     assert.deepStrictEqual(below("cancelled", []), []);
     // One that was issued already is cancelled by a credit note, and nobody owes anything for it.
-    assert.deepStrictEqual(below("cancelled", [], 0, 238_00), ["Credit note CN-1 -238.00", "Balance due 0.00"]);
+    assert.deepStrictEqual(below("cancelled", [], 0, 238_00), ["Credit note CN-1 −238.00", "Balance due 0.00"]);
   });
 
   it("stands what was paid and what is left", () => {
-    assert.deepStrictEqual(below("unpaid", [100_00]), ["Paid -100.00", "Balance due 138.00"]);
+    assert.deepStrictEqual(below("unpaid", [100_00]), ["Paid −100.00", "Balance due 138.00"]);
     assert.deepStrictEqual(below("paid", [188_00], 50_00), [
-      "Paid -188.00",
-      "Paid from credit -50.00",
+      "Paid −188.00",
+      "Paid from credit −50.00",
       "Balance due 0.00",
     ]);
     // Someone has paid too much.
     assert.deepStrictEqual(below("paid", [250_00], -12_00), [
-      "Paid -250.00",
+      "Paid −250.00",
       "Added to credit 12.00",
       "Balance due 0.00",
     ]);
@@ -68,20 +68,20 @@ describe("Below the total of an invoice", () => {
 
   it("stands what was given back, for which nobody owes anything", () => {
     assert.deepStrictEqual(below("paid", [238_00, -138_00], 0, 138_00), [
-      "Credit note CN-1 -138.00",
-      "Paid -238.00",
+      "Credit note CN-1 −138.00",
+      "Paid −238.00",
       "Refunded 138.00",
       "Balance due 0.00",
     ]);
     assert.deepStrictEqual(below("paid", [238_00], -138_00, 138_00), [
-      "Credit note CN-1 -138.00",
-      "Paid -238.00",
+      "Credit note CN-1 −138.00",
+      "Paid −238.00",
       "Added to credit 138.00",
       "Balance due 0.00",
     ]);
     assert.deepStrictEqual(below("refunded", [188_00, -188_00], 0, 238_00), [
-      "Credit note CN-1 -238.00",
-      "Paid -188.00",
+      "Credit note CN-1 −238.00",
+      "Paid −188.00",
       "Refunded 188.00",
       "Balance due 0.00",
     ]);
@@ -91,15 +91,15 @@ describe("Below the total of an invoice", () => {
     assert.deepStrictEqual(below("unpaid", [], 0, 0, 12_00), ["Debit note DN-1 12.00", "Balance due 250.00"]);
     assert.deepStrictEqual(below("unpaid", [238_00], 0, 0, 12_00), [
       "Debit note DN-1 12.00",
-      "Paid -238.00",
+      "Paid −238.00",
       "Balance due 12.00",
     ]);
   });
 
   it("stands what became credit when it was withdrawn", () => {
     assert.deepStrictEqual(below("cancelled", [100_00], -100_00, 238_00), [
-      "Credit note CN-1 -238.00",
-      "Paid -100.00",
+      "Credit note CN-1 −238.00",
+      "Paid −100.00",
       "Added to credit 100.00",
       "Balance due 0.00",
     ]);

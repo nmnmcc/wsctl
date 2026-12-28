@@ -327,6 +327,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
+  RelocationOrdered: ({ from, service, startsAt, to }) =>
+    `サービス ${service} の ${from} から ${to} への移行を予約（${format.instant(startsAt)}）`,
+  ServiceRelocated: ({ from, service, to }) => `サービス ${service} を ${from} から ${to} へ移行`,
+  RelocationFailed: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行に失敗`,
+  RelocationCancelled: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行を中止`,
+  FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   SiteRedirectsChanged: ({ service }) => `サービス ${service} の Web 転送を変更`,
   AddressNamed: ({ address, name, service }) =>
@@ -643,11 +649,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NameWatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を設定`,
   NameUnwatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を解除`,
   WatchedNameFree: ({ domain }) => `通知設定中のドメイン ${format.host(domain)} が登録可能に`,
-  StockAwaited: ({ name, quantity }) => `入荷通知に登録：${format.number(quantity)} × ${name}`,
+  StockAwaited: ({ name, quantity }) => `入荷通知に登録：${format.number(quantity)}\u00a0× ${name}`,
   StockForgone: ({ name }) => `入荷通知の登録を取り消し：${name}`,
   StockKept: ({ name, quantity, until }) =>
-    `入荷通知の登録者に ${format.instant(until)} まで取り置き：${format.number(quantity)} × ${name}`,
-  StockReleased: ({ name, quantity }) => `入荷通知の登録者への取り置きが終了：${format.number(quantity)} × ${name}`,
+    `入荷通知の登録者に ${format.instant(until)} まで取り置き：${format.number(quantity)}\u00a0× ${name}`,
+  StockReleased: ({ name, quantity }) =>
+    `入荷通知の登録者への取り置きが終了：${format.number(quantity)}\u00a0× ${name}`,
   IssueFollowed: ({ name }) => `ネットワーク障害情報「${name}」を購読`,
   IssueUnfollowed: ({ name }) => `ネットワーク障害情報「${name}」の購読を解除`,
   FollowerAdded: () => "ゲストによるネットワーク状況の購読",

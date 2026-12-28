@@ -2,8 +2,7 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Icon } from "#components/Icon";
-import { Status, type Mood } from "#components/Show";
+import { type Mood, Notice, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import {
   type CampaignEntry,
@@ -63,8 +62,9 @@ export const Halted = <M>(
   limit: CampaignView["failureLimit"],
 ) => {
   const { format } = words;
-  return h.div.class("notice notice-bad").children(
-    Icon(h, "info"),
+  return Notice(
+    h,
+    "bad",
     Halt.match(halt, {
       Failures: ({ detail, failed, of }) =>
         h.div(

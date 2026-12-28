@@ -141,7 +141,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const invoiceId = yield* accept(customerId, id);
       const invoice = yield* World.invoiceNow(invoiceId);
       World.isWith(invoice, { status: "unpaid", total: 3200, dueOn: World.begin });
-      assert.deepStrictEqual(Array.map(invoice.items, Struct.get("description")), ["3 × Design", "Launch"]);
+      assert.deepStrictEqual(Array.map(invoice.items, Struct.get("description")), ["3\u00a0× Design", "Launch"]);
 
       yield* refusal(accept(customerId, id), "quote_not_open");
       yield* refusal(World.onAccount(customerId, Quotes.decline(id)), "quote_not_open");
@@ -327,11 +327,11 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const rest = yield* World.invoiceNow(yield* known(Effect.succeed(second?.id)));
       World.isWith(rest, { dueOn: "2025-01-29", subtotal: 1000, tax1: 127, total: 1127 });
       assert.deepStrictEqual(Array.map(first.items, Struct.get("description")), [
-        "Deposit (33.333%): 3 × Design",
+        "Deposit (33.333%): 3\u00a0× Design",
         "Deposit (33.333%): Launch",
       ]);
       assert.deepStrictEqual(Array.map(rest.items, Struct.get("description")), [
-        "Remainder (66.667%): 3 × Design",
+        "Remainder (66.667%): 3\u00a0× Design",
         "Remainder (66.667%): Launch",
       ]);
 

@@ -698,9 +698,9 @@ export const vocabulary: Messages["vocabulary"] = {
     portraits: "Fotos da equipe",
   },
   leading: {
-    here: "Para o servidor dele",
-    elsewhere: "Para outro lugar",
-    nowhere: "Para lugar nenhum",
+    here: "Aponta para o servidor dele",
+    elsewhere: "Aponta para outro lugar",
+    nowhere: "Não aponta para lugar nenhum",
     unknown: "Desconhecido",
   },
   certificateState: {

@@ -99,7 +99,7 @@ export const Log = Html.component({
             part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Log.href()).children(own.parts.all)),
             Filter(
               h,
-              FilterText({ label: words.messages.common.search, name: "search", value: filter.search }),
+              FilterText({ label: own.search, name: "search", value: filter.search }),
               isOf("Activity") &&
                 FilterChoice({
                   label: own.by,

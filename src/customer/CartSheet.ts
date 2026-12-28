@@ -17,18 +17,20 @@ const CartContents = Component.lazy("CartContents", () =>
   import("./pages/store/CartContents.ts").then((file) => file.CartContents),
 );
 
-/** Opens it in front of the page on which a link has it. */
-export const cartHref = "#cart";
+const cartHash = "#cart";
+
+/** What a link has that opens it in front of the page, which stays where it is. */
+export const toCart = { href: cartHash, "data-scroll": "false" } as const;
 
 /** The page that somebody is on, with this behind its address. */
 const goingTo = (router: Router.Router, hash: string) =>
   Effect.suspend(() => {
     const { pathname, search } = new URL(router.location().url, "https://here.invalid");
-    return Effect.asVoid(router.navigate(`${pathname}${search}${hash}`));
+    return Effect.asVoid(router.navigate(`${pathname}${search}${hash}`, { scroll: false }));
   });
 
 export class OpenCart extends Command.Service<OpenCart>()("customer/OpenCart") {
-  static readonly layer = this.toLayer(Effect.map(Router.Router, (router) => () => goingTo(router, cartHref)));
+  static readonly layer = this.toLayer(Effect.map(Router.Router, (router) => () => goingTo(router, cartHash)));
 }
 class CloseCart extends Command.Service<CloseCart>()("customer/CloseCart") {
   static readonly layer = this.toLayer(Effect.map(Router.Router, (router) => () => goingTo(router, "")));
@@ -39,7 +41,7 @@ const Message = UiSchema.TaggedEnum({ Moved: { isOpen: Schema.Boolean }, Closed:
 const moved = Subscription.make(
   "cart",
   Stream.unwrap(Router.Router.useSync(({ changes }) => changes)).pipe(
-    Stream.map(({ hash }) => hash === cartHref),
+    Stream.map(({ hash }) => hash === cartHash),
     Stream.changes,
     Stream.map((isOpen) => Message.Moved({ isOpen })),
   ),
