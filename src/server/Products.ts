@@ -31,6 +31,7 @@ import {
   type Supply,
   Shelf,
 } from "#domain/Products";
+import type { CurrencyCode } from "#domain/Text";
 import { resolve } from "#domain/Translated";
 import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 
@@ -74,12 +75,16 @@ const placeOf = ({ groupId, slug }: Pick<typeof products.$inferSelect, "groupId"
 /** All products and add-ons in their order, those that are not sold any more too. */
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
-  const currencies = Array.map(yield* Currencies.list, Struct.get("code"));
-  const priced = Array.sortWith(
-    yield* read.query.prices.findMany({ where: { productId: { isNotNull: true } }, orderBy: { cycle: "asc" } }),
-    ({ currency }) => currencies.indexOf(currency),
-    Order.Number,
-  );
+  const { code } = yield* Currencies.standard;
+  const priced = yield* read.query.prices.findMany({
+    where: { productId: { isNotNull: true } },
+    orderBy: { currency: "asc", cycle: "asc" },
+  });
+  const costing = (id: ProductId, isMeant: (currency: CurrencyCode) => boolean) =>
+    Array.map(
+      Array.filter(priced, ({ currency, productId }) => productId === id && isMeant(currency)),
+      shownPrice,
+    );
   const packages = new Map(Array.map(yield* PanelPackages.setUp(null), (one) => [one.id, one] as const));
   const found = yield* read
     .select({
@@ -109,10 +114,8 @@ export const list = Effect.gen(function* () {
     servers: packages.get(product.id)?.servers ?? [],
     parents: Array.flatMap(addons, ({ addonId, productId }) => (addonId === product.id ? [productId] : [])),
     place: placeOf({ groupId, slug }),
-    prices: Array.map(
-      Array.filter(priced, ({ productId }) => productId === product.id),
-      shownPrice,
-    ),
+    prices: costing(product.id, (currency) => currency === code),
+    otherPrices: costing(product.id, (currency) => currency !== code),
   })) satisfies ReadonlyArray<ProductEntry>;
 }).pipe(Effect.withSpan("Products.list"));
 

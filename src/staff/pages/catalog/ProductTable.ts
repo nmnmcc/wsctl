@@ -43,12 +43,15 @@ const mostCycles = 2;
 /** What a product costs in a cycle, in the currency that all of them are listed in. */
 export const priceIn = (
   listing: Option.Option<Currency>,
-  { prices }: Pick<ProductEntry, "prices">,
+  { otherPrices, prices }: Pick<ProductEntry, "otherPrices" | "prices">,
   cycle: PaidCycle,
 ): Option.Option<Money> =>
   Option.flatMap(listing, (currency) =>
     Option.map(
-      Array.findFirst(prices, (price) => price.cycle === cycle && price.currency === currency.code),
+      Array.findFirst(
+        [...prices, ...otherPrices],
+        (price) => price.cycle === cycle && price.currency === currency.code,
+      ),
       ({ price: amount }) => ({ amount, currency }),
     ),
   );

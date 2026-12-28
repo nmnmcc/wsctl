@@ -328,8 +328,10 @@ export const ProductEntry = Schema.Struct({
   parents: Schema.Array(ProductId),
   payType: PayType,
   setup: Setup,
-  /** What it costs, in the default currency first. */
+  /** What it costs in the default currency. */
   prices: Prices,
+  /** What it costs in all others for which it has a price. */
+  otherPrices: Prices,
   stock: Schema.NullOr(Schema.Int),
   status: ProductStatus,
   /** How many services of it run. */
