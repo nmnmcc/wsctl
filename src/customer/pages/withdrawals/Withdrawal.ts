@@ -8,7 +8,6 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { blankAccount } from "#components/BankAccount";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -119,10 +118,8 @@ export const Withdrawal = Html.component({
             props: {
               success: null,
               subject: id,
-              initial: {
-                parts: Array.map(chosen, Struct.get("id")),
-                account: found.refund.transfer.amount > 0 ? blankAccount : null,
-              },
+              // A bank account is offered. If it had to be entered, it would stand between somebody and their right.
+              initial: { parts: Array.map(chosen, Struct.get("id")), account: null },
             },
             onEmit: { Sent: () => Message.Withdrawn() },
             view: (form) => {

@@ -2245,7 +2245,8 @@ about it. A rule has
   next one. If it ends on a Saturday or a Sunday, it lasts until the Monday after. wsctl knows no public holidays: if the last
   day is one, take the withdrawal that comes on the next working day and record it yourself.
 - **the instructions** that customers get. Without a text of your own they get the model from the law of the Union with your
-  address, in their language. The model form is part of it. That text is official in English, German and French, and a translation in the other
+  address, in their language. The model form is part of it. Yours can have the marks of [Markdown](https://commonmark.org/help/),
+  on the page as in the mail. That text is official in English, German and French, and a translation in the other
   languages.
 
 The country is that of the customer's address, or yours as long as they have none. A rule holds for **customers with neither a
@@ -2285,9 +2286,11 @@ order has, what was used of it, and what goes back and how. They can choose part
 What was used is counted by days: the day on which they withdraw is not charged any more, and neither are the days before it was set up. A
 setup fee and what was [used and measured](#paying-by-use) stay paid, if they had asked for the start.
 
-The money goes back the way it came: through the payment provider if it can do that, and as credit if it was credit. For a transfer they
-can name a bank account, and it is then among the [payouts](#payouts-to-a-bank-account) that wait for you. If they name none, it becomes credit.
-The law gives you 14 days.
+The money goes back the way it came: through the payment provider if it can do that, and as credit if it was credit. That is so as well for
+what has come for an invoice that is not paid in full. For a transfer they can name a bank account, and it is then among the
+[payouts](#payouts-to-a-bank-account) that wait for you. Nobody has to name one to withdraw, as the law lets you ask for no more than who they
+are, the contract, and where the confirmation goes. Without one the money becomes credit, and the page says so before they confirm. The same
+happens to a transfer that arrives later. The law gives you 14 days.
 
 A domain that was registered is ended here as well, but only you can give it back to its registry. A
 [to-do](operating.md#to-dos) reminds you of that.

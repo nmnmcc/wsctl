@@ -1,12 +1,41 @@
 /** How a private customer reads of the right to withdraw from a contract, and makes use of it. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, String } from "effect";
+import { Effect, Schema, String } from "effect";
+import type { BrowserContext } from "playwright-core";
 
-import { joao, staffEmail } from "#demo/Sample";
+import { joao } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, opened, settled, visitor, wide } from "./person.ts";
 import { at, checkOut, fillCart, firstOf, looks, Office, send, services } from "./walk.ts";
+
+const Ordered = Schema.Struct({
+  invoice: Schema.Struct({ id: Schema.String }),
+  placedOn: Schema.String,
+  total: Schema.Struct({ amount: Schema.Int }),
+});
+
+/** Has staff enter the transfer with which an order was paid. */
+const payFor = Effect.fnUntraced(function* (office: BrowserContext, page: string) {
+  const id = String.slice(-36)(new URL(page).pathname);
+  const found = yield* asked(() => office.request.get(at(`/api/staff/orders/${id}`)));
+  const { invoice, placedOn, total } = yield* Schema.decodeUnknownEffect(Ordered)(yield* asked(() => found.json()));
+  const paid = yield* asked(() =>
+    office.request.post(at(`/api/staff/invoices/${invoice.id}/payments`), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: {
+        gateway: "banktransfer",
+        reference: "Transfer of Jule",
+        amount: total.amount,
+        paidOn: placedOn,
+        fee: 0,
+        note: "",
+        notify: false,
+      },
+    }),
+  );
+  assert.isTrue(paid.ok(), `${paid.status()}`);
+});
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right to withdraw from a contract", (it) => {
   it.effect("is told of before the order, lets it wait, and is used with two buttons", () =>
@@ -32,20 +61,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       yield* asked(() => box.waitFor());
       yield* looks(page, problems);
 
-      yield* send(
-        page,
-        {
-          "account.name": "Jule Brandt",
-          email: "jule@example.com",
-          "account.address.lines": "Invalidenstraße 116",
-          "account.address.postcode": "10115",
-          "account.address.locality": "Berlin",
-        },
-        "**/orders/*",
-      );
+      yield* send(page, { "account.name": "Jule Brandt", email: "jule@example.com" }, "**/orders/*");
       const order = page.url();
       yield* asked(() => main.getByText("Starts after the withdrawal period").waitFor());
       yield* asked(() => main.getByRole("button", { name: "Start now" }).waitFor());
+      const office = yield* Office;
+      yield* payFor(office, order);
 
       // The way there is on every page, and not only beside what was ordered.
       yield* asked(() => page.goto(at("/")));
@@ -60,16 +81,20 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       yield* asked(() => main.getByRole("link", { name: /^Withdraw from contract/u }).click());
       yield* asked(() => page.waitForURL("**/orders/*/withdrawal"));
       yield* asked(() => main.getByText("jule@example.com").first().waitFor());
+      // They have paid with a transfer, and are offered to name a bank account. Nobody has to.
+      const account = main.getByRole("checkbox", { name: "Refund to a bank account" });
+      assert.isFalse(yield* asked(() => account.isChecked()));
       yield* looks(page, problems);
 
       yield* asked(() => main.getByRole("button", { name: "Confirm withdrawal" }).click());
       yield* asked(() => page.waitForURL(`**${at("/withdrawals")}`));
       yield* asked(() => main.getByRole("heading", { name: "Withdrawals" }).waitFor());
       yield* asked(() => main.getByText("No contract to withdraw from").waitFor());
+      // Nothing had begun, so all of it goes back.
+      yield* asked(() => main.getByRole("cell", { name: "€16.66" }).waitFor());
       yield* looks(page, problems);
 
-      const desk = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
-      yield* signIn(desk.context(), url, "staff", staffEmail);
+      const desk = yield* opened(office);
       yield* asked(() => desk.setViewportSize(wide));
       yield* asked(() => desk.goto(String.replace("/orders/", "/admin/orders/")(order), { waitUntil: "networkidle" }));
       yield* settled(desk);
