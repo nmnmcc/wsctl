@@ -29,13 +29,13 @@ import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given, matching, searchable, within } from "./database/Search.ts";
-import { worth } from "./InvoiceList.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, auditAccount, Office, withAccount } from "./Operation.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
+import { worth } from "./Worths.ts";
 
 const { creditEntries, currencies, customerGroups, customers } = tables;
 

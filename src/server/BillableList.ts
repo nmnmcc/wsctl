@@ -24,11 +24,12 @@ import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
-import { dayNumber, worth as worthOf } from "./InvoiceList.ts";
+import { dayNumber } from "./InvoiceList.ts";
 import { Account, asked, ofAccount } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
+import { worth as worthOf } from "./Worths.ts";
 
 const { admins, billables, currencies, customers, projects, ticketBillables, timeEntries } = tables;
 

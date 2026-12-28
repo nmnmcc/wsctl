@@ -104,7 +104,7 @@ the two are split again, **Accounts split again** comes for each of them, with t
 ## If nothing arrives
 
 The page of a notification says when something last arrived, how much has not, and when the next attempt is. **Undelivered**
-lists what waits or was given up, with how often it was tried, and **All** has the rest as well. Each event has a page with
+lists what waits or was given up, with how often it was tried, and **All** has the rest as well. Tick some of it to send only that again. Each event has a page with
 every attempt: when it was, what came back, and how long that took. They are kept for as many days as **Keep the module log
 for** says.
 
