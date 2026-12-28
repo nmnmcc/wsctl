@@ -307,8 +307,8 @@ catalogs:
       specifier: ^0.21.0
       version: 0.21.0
     playwright-core:
-      specifier: 1.64.1
-      version: 1.64.1
+      specifier: 1.65.2
+      version: 1.65.2
     postal-mime:
       specifier: ^4.3.0
       version: 4.3.0
@@ -516,7 +516,7 @@ importers:
     devDependencies:
       '@axe-core/playwright':
         specifier: 'catalog:'
-        version: 4.14.1(playwright-core@1.64.1)
+        version: 4.14.1(playwright-core@1.65.2)
       '@effect/docgen':
         specifier: 'catalog:'
         version: 4.2.2(redis@6.4.0)(tsx@4.23.16)(typescript@7.1.2)
@@ -579,7 +579,7 @@ importers:
         version: 1.6.0
       playwright-core:
         specifier: 'catalog:'
-        version: 1.64.1
+        version: 1.65.2
       shiki:
         specifier: 'catalog:'
         version: 4.8.2
@@ -2837,8 +2837,8 @@ packages:
     resolution: {integrity: sha512-r34yH/GlQpKZbU1BvFFqOjhISRo1MNx1tWYsYvmj6KIRHSPMT2+yHOEb1SG6NMvRoHRF0a07kCOox/9yakl1vg==}
     hasBin: true
 
-  playwright-core@1.64.1:
-    resolution: {integrity: sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3214,10 +3214,10 @@ packages:
 
 snapshots:
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.64.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.2)':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.64.1
+      playwright-core: 1.65.2
 
   '@babel/code-frame@8.1.8':
     dependencies:
@@ -4426,7 +4426,7 @@ snapshots:
       sonic-boom: 4.2.1
       thread-stream: 4.2.1
 
-  playwright-core@1.64.1: {}
+  playwright-core@1.65.2: {}
 
   png-js@3.0.0:
     dependencies:
