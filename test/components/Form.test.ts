@@ -510,6 +510,20 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("says of a choice as a whole that nothing was chosen, so that the focus finds it", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(OrderPage, {});
+      const days = HtmlLocator.role("group", { name: "Tage" });
+      const monday = HtmlLocator.role("checkbox", { name: "Montag" });
+      yield* play.click(monday);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", false);
+      yield* play.click(save);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", "true");
+      yield* play.click(monday);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", false);
+    }),
+  );
+
   effect("reads an amount as its reader writes it", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(FeePage, { initial: { name: "Setup", price: 1, aliases: [] } });

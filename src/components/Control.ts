@@ -70,7 +70,14 @@ export const Field = <M, C extends View.Children<M>[number]>(h: Html.H<M>, words
     Note(h, about),
   );
 
-/** Several controls under one name, which programs that read a page out say before each of them. */
+/** What a group of controls is called. */
+export const Legend = <M, C extends View.Children<M>>(h: Html.H<M>, look: string, ...children: C) =>
+  h.legend(h.span.class(look).children(...children));
+
+/**
+ * Several controls under one name, which programs that read a page out say before each of them. If something is wrong with
+ * all of them together, such as that none was chosen, the focus goes to the first.
+ */
 export const FieldSet = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   words: Texts,
@@ -79,11 +86,14 @@ export const FieldSet = <M, C extends View.Children<M>>(
 ) =>
   h.fieldset
     .class("field")
-    .attr("aria-describedby", saying(about)["aria-describedby"])
+    .attrs(Struct.pick(saying(about), ["aria-describedby", "aria-invalid"]))
     .children(
-      h.legend
-        .class("field-label")
-        .children(...nameOf(h, words, about), ends !== undefined && h.span.class("field-ends").children(ends)),
+      Legend(
+        h,
+        "field-label",
+        ...nameOf(h, words, about),
+        ends !== undefined && h.span.class("field-ends").children(ends),
+      ),
       ...children,
       Note(h, about),
     );

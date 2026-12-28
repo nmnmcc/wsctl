@@ -121,11 +121,9 @@ fieldset {
   min-inline-size: 0;
   border: 0;
 }
-/* It stands inside of the ground like everything else, and not on its edge. */
+/* Every browser has a place of its own for it on the edge of the group. What is in it stands in the group instead. */
 legend {
-  float: inline-start;
-  inline-size: 100%;
-  padding: 0;
+  display: contents;
 }
 ul,
 ol {
