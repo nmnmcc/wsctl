@@ -27,7 +27,6 @@ import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
 import { Retention } from "../Retention.ts";
-import { SecondStepShares } from "../SecondSteps.ts";
 import {
   Fingerprint,
   ServerAccess,
@@ -41,6 +40,7 @@ import {
   StorageUse,
 } from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
+import { SettingsScope } from "../SettingsScope.ts";
 import {
   GuardedPublication,
   Publication,
@@ -173,8 +173,11 @@ export class SetupApi extends HttpApiGroup.make("setup")
      */
     HttpApiEndpoint.get("retention", "/setup/retention", { success: Retention, error }),
 
-    /** How many administrators and how many customers have set up a second step for signing in. */
-    HttpApiEndpoint.get("secondSteps", "/setup/second-steps", { success: SecondStepShares, error }),
+    /**
+     * Counts what the settings are about: customers with credit or with a saved payment method, orders and tickets that
+     * wait, domains, and who has set up a second step for signing in.
+     */
+    HttpApiEndpoint.get("scope", "/setup/scope", { success: SettingsScope, error }),
 
     /** What wsctl asks of others by itself: which servers and how many names, and when it did so last. */
     HttpApiEndpoint.get("outgoing", "/setup/outgoing-requests", { success: OutgoingRequests, error }),

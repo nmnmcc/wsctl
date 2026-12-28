@@ -226,6 +226,16 @@ export const setup: StaffTexts["setup"] = {
     neededFor: (format: string): string => `${format} 必填`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已設定`,
+    scope: {
+      credit: (customers, credit) => plural(customers, { other: `${customers.text} 位客戶，${credit}` }),
+      readers: (customers) => plural(customers, { other: `${customers.text} 位客戶接收` }),
+      pending: (orders) => plural(orders, { other: `${orders.text} 筆訂單等待審核` }),
+      nextTicket: (number) => `下一個：${number}`,
+      open: "未完成的工單",
+      closing: "24 小時內關閉",
+      extensions: "銷售中的網域後綴",
+      coming: "處理中",
+    },
     /** How much the optional features are used. */
     openProjects: (count) => plural(count, { other: `${count.text} 個進行中的專案` }),
     /** The days around the expiry of a domain. */

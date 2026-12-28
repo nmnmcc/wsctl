@@ -245,6 +245,29 @@ export const setup = {
     neededFor: (format: string): string => `Required for ${format}`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
+    /** How much there is of what the rules are about. */
+    scope: {
+      credit: (customers: Count, credit: string): string =>
+        plural(customers, {
+          one: `${customers.text} customer, ${credit}`,
+          other: `${customers.text} customers, ${credit}`,
+        }),
+      /** How many get news and offers now. */
+      readers: (customers: Count): string =>
+        plural(customers, {
+          one: `${customers.text} customer receives them`,
+          other: `${customers.text} customers receive them`,
+        }),
+      pending: (orders: Count): string =>
+        plural(orders, { one: `${orders.text} order waiting`, other: `${orders.text} orders waiting` }),
+      /** The number that the next ticket gets by the pattern as it is written now. */
+      nextTicket: (number: string): string => `Next: ${number}`,
+      open: "Open tickets",
+      closing: "Close within 24 hours",
+      extensions: "Extensions on sale",
+      /** Domains that are being registered or transferred. */
+      coming: "In progress",
+    },
     /** How much the optional features are used. */
     openProjects: (count: Count) =>
       plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
