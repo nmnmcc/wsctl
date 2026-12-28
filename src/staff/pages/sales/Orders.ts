@@ -15,7 +15,7 @@ import { beside, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Breaking, Empty, Pager, Recent } from "#components/Show";
+import { Empty, Pager, Recent, Stated } from "#components/Show";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
 import {
@@ -186,7 +186,7 @@ export const Orders = Html.component({
             .class("words")
             .children(
               contentsName(words, entry.contents),
-              hosts !== null && row.div.class("faint small").children(Breaking(row, hosts)),
+              hosts !== null && row.div.class("faint small").children(Stated(row, hosts)),
             );
         },
       };
