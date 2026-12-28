@@ -74,16 +74,20 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
           ? []
           : Proration.explained(Proration.named(buyer.wording.messages.vocabulary.domainExtra[extra], rest)),
       };
+      /** Customers read what they pay in the end. */
+      const whole = (amount: Amount.Amount) => Tax.compute(buyer.taxes, [{ amount, ...taxed }]).total;
       return {
         extra,
         price,
         held: Option.getOrUndefined(held),
         line,
-        yearly: Option.match(held, {
-          onNone: () => yearly,
-          onSome: ({ recurringAmount }) => due(recurringAmount, buyer.terms, taxed),
-        }),
-        due: Tax.compute(buyer.taxes, [{ amount: now, ...taxed }]).total,
+        yearly: whole(
+          Option.match(held, {
+            onNone: () => yearly,
+            onSome: ({ recurringAmount }) => due(recurringAmount, buyer.terms, taxed),
+          }),
+        ),
+        due: whole(now),
       };
     }),
   );
