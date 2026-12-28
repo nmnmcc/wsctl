@@ -134,7 +134,8 @@ export const placementOf = (
 });
 
 /** What costs nothing today can still cost something later, such as after a trial. */
-export const isPaidFor = ({ later, total }: CartQuote): boolean => total > 0 || Array.isReadonlyArrayNonEmpty(later);
+export const isPaidFor = ({ later, total }: Pick<CartQuote, "later" | "total">): boolean =>
+  total > 0 || Array.isReadonlyArrayNonEmpty(later);
 
 const asking = (fields: ReadonlyArray<AskedField>) => ({
   questions: Array.map(fields, (field) => questionOf(field)),
@@ -142,7 +143,7 @@ const asking = (fields: ReadonlyArray<AskedField>) => ({
 
 /** What an order begins with. They pay as they did the last time, or in the way that stands first. */
 export const beginningOrder = (
-  { ids, quote }: Priced,
+  { ids, quote }: Pick<Priced, "ids"> & { readonly quote: Pick<CartQuote, "domains" | "later" | "products" | "total"> },
   ways: ReadonlyArray<OrderWay>,
   {
     gateway = null,
@@ -156,7 +157,7 @@ export const beginningOrder = (
   },
 ): OrderWritten => {
   const products = Array.zipWith(ids, quote.products, (id, { fields }) => {
-    const [others, passwords] = Array.partition(fields, (field) =>
+    const [passwords, others] = Array.partition(fields, (field) =>
       field.shape._tag === "Password" ? Result.succeed(field) : Result.fail(field),
     );
     return { id, others, passwords };
