@@ -1149,13 +1149,12 @@ export const of = <M, Whole extends object>(
     <C extends View.Children<M>>(...children: C) => {
       if (form.maySend) return form.root(h.form.class(look)).children(...children);
       // What exists is worth a look all the same. The form takes the focus, so that a keyboard scrolls what it shows.
+      // All of it stands in one element, as a page comes in pieces: Chromium loses for good what is in a container, such as a
+      // list or the rows of a form, if the fieldset around it gets another child while the container is worked out anew.
       return form.isRecord
-        ? form.root(h.form.attr("tabindex", "0")).children(
-            h.fieldset
-              .class(look)
-              .attr("disabled", "")
-              .children(...children),
-          )
+        ? form
+            .root(h.form.attr("tabindex", "0"))
+            .children(h.fieldset.attr("disabled", "").children(h.div.class(look).children(...children)))
         : form.root(h.form.attr("hidden", ""));
     };
 

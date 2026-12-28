@@ -31,6 +31,8 @@ export interface Kind<Id extends string, Own extends Id, Meaning extends string,
   readonly isOwn: (id: Id) => id is Own;
   readonly editing: (id: Id | "new") => string;
   readonly removing: (id: Own) => string;
+  /** What the address calls the status that is edited or removed, as its page has more than one such list. */
+  readonly named: { readonly edit: string; readonly remove: string };
 }
 
 export const make = <

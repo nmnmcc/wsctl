@@ -129,7 +129,7 @@ export const Promotions = Html.component({
             Loaded(h, words, h.queries.promotions, (promotions) =>
               h.div.class("stack").children(
                 counts?.all === 0 && !isNarrowed
-                  ? Empty(h, { text: messages.common.nothing, add })
+                  ? Empty(h, { text: texts.frame.none.promotions, add })
                   : Several(
                       h,
                       words,
@@ -188,7 +188,11 @@ export const Promotions = Html.component({
                                 },
                               ]
                             : []),
-                          { name: catalog.state, cell: (row, { standing }) => PromotionState(row, catalog, standing) },
+                          {
+                            name: catalog.state,
+                            isShort: true,
+                            cell: (row, { standing }) => PromotionState(row, catalog, standing),
+                          },
                         ],
                       }),
                     ),

@@ -97,14 +97,21 @@ export const identityFields = <M>(
   words: Wording,
   texts: Pick<StaffTexts, "settings">,
   fields: Fields.Fields<M, Values>,
-  /** Where most of those who read the pages are. */
-  region: Parameters<typeof blankAddress>[0],
+  {
+    isDemanded,
+    region,
+  }: {
+    /** Where most of those who read the pages are. */
+    readonly region: Parameters<typeof blankAddress>[0];
+    /** Whether the address for mails has to be there as well. The form alone only knows once the rest of it is right. */
+    readonly isDemanded: boolean;
+  },
 ) => {
   const { cell } = fields;
   const said = saying(texts);
   return {
     name: fields.text(cell("companyName"), said("companyName")),
-    email: fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
+    email: fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email", isDemanded }),
     address: fields.switched(
       cell("companyAddress"),
       { ...said("companyAddress"), start: blankAddress(region) },

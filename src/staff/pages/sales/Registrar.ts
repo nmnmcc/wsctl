@@ -163,7 +163,7 @@ export const Registrar = Html.component({
                   own.lock,
                   isLocked === null
                     ? null
-                    : h.div.class("row").children(isLocked ? own.isOn : own.isOff, lock(isLocked)),
+                    : h.div.class("row").children(h.span(isLocked ? own.isOn : own.isOff), lock(isLocked)),
                 ],
               ]),
             ),

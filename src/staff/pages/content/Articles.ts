@@ -22,6 +22,7 @@ import type { CategoryId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition, stateViews } from "../../States.ts";
@@ -164,7 +165,7 @@ export const Articles = Html.component({
             Table(h, words, {
               rows: articles.entries,
               key: ({ id }) => id,
-              empty: { add },
+              empty: nothingIn(words, search, { text: texts.frame.none.articles, add }),
               columns: [
                 {
                   name: announcements.title,

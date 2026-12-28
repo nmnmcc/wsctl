@@ -89,6 +89,9 @@ export const opened = Effect.fnUntraced(function* (context: BrowserContext) {
   return staying(page, requests);
 });
 
+/** The page is taken over by its scripts once what it tells before that is gone. */
+export const ready = (page: Page) => asked(() => page.locator("#early").waitFor({ state: "detached" }));
+
 /** Signs in as the page does, which solves the puzzle that it is answered with first. */
 export const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
   const post = (headers: Readonly<Record<string, string>>) =>
@@ -878,6 +881,48 @@ const covered = (page: Page) =>
     }),
   );
 
+/**
+ * What says something and has no box all the same, as if it said nothing, so that all in it stands without the space around
+ * it. The rule for what says nothing is asked itself for what it takes, as other parts have no box on purpose. It is the
+ * only one that insists on it. What is in front of the page has a place of its own.
+ */
+export const adrift = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.evaluate(() => {
+        const takers = (rules: CSSRuleList): ReadonlyArray<string> =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          [...rules].flatMap((rule) => {
+            if (rule instanceof CSSStyleRule) {
+              const isTaker =
+                rule.style.getPropertyValue("display") === "contents" &&
+                rule.style.getPropertyPriority("display") === "important";
+              return isTaker ? [rule.selectorText] : [];
+            }
+            return rule instanceof CSSGroupingRule ? takers(rule.cssRules) : [];
+          });
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+        const taken = [...document.styleSheets].flatMap(({ cssRules }) => takers(cssRules));
+        const range = document.createRange();
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+        return taken.flatMap((selector) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          [...document.querySelectorAll(selector)].flatMap((element) => {
+            // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+            const isSaying = [...element.childNodes].some((child) => {
+              if (child instanceof HTMLDialogElement) return false;
+              range.selectNode(child);
+              // The box of what is only heard is as high as a pixel, and its text would be as high as a line.
+              return (child instanceof Element ? child : range).getBoundingClientRect().height > 1;
+            });
+            return isSaying ? [element.outerHTML] : [];
+          }),
+        );
+      }),
+    ),
+    Array.map((html) => `has no box and says something: ${String.takeLeft(200)(html)}`),
+  );
+
 /** The first of what reaches beyond the edge of the window. */
 const beyond = (page: Page) =>
   asked(() =>
@@ -910,6 +955,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
     new AxeBuilder({ page }).options({ iframes: false, rules }).analyze(),
   );
   const coveredWhenWide = yield* covered(page);
+  const astray = yield* adrift(page);
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   return [
@@ -924,6 +970,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
       Array.union(coveredWhenWide, yield* covered(page)),
       (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
     ),
+    ...astray,
     ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),
   ];
 });

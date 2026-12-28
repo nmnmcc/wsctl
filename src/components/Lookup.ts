@@ -4,8 +4,8 @@
  * elsewhere, so this one is of the kit, which knows the keys and what is said
  * of it to those who do not see it.
  */
-import { Array, Option, Predicate, Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Array, Effect, Option, Predicate, Schema } from "effect";
+import { Command, Component, Renderer, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
@@ -30,9 +30,26 @@ const Message = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
   Entered: {},
   Selected: {},
+  Escaped: {},
 });
 
 const Line = Html.ref("Lookup", "input");
+
+/**
+ * Closes the form in front of the page that the field is in, as Escape does in any other field. The kit keeps that key
+ * from the browser, to clear a field whose list is shut, and here what is chosen stays.
+ */
+const Leave = Command.make("Leave", { args: {} }, () =>
+  Renderer.Refs.use((refs) => refs.lookup(Line)).pipe(
+    Effect.map(
+      Option.map((line) => {
+        // Where there is no browser, nothing is in front of a page.
+        if ("Element" in globalThis && line instanceof Element) line.closest("dialog")?.requestClose();
+      }),
+    ),
+    Effect.as(Component.noop),
+  ),
+);
 
 const Events = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
@@ -79,6 +96,7 @@ export const Lookup = Html.component({
     // Whoever comes into the field looks for somebody else, so that what they write takes the place of the name.
     Entered: ($) => $.run(HtmlCommand.select(Line, () => Message.Selected())),
     Selected: ($) => $.model,
+    Escaped: ($) => $.run(Leave.make({})),
   },
   view: (h, { isOpen, picked, typed }) => {
     const { about, empty, isComing = false, options, value } = h.props;
@@ -106,7 +124,11 @@ export const Lookup = Html.component({
         RequestedClose: () => Message.Closed(),
         Picked: ({ value: own }) => (Predicate.isString(own) ? Message.Picked({ value: own }) : undefined),
         RequestedInputValue: ({ inputValue, reason }) =>
-          reason === "input-change" || reason === "input-clear" ? Message.Typed({ text: inputValue }) : undefined,
+          reason === "input-change" || reason === "input-clear"
+            ? Message.Typed({ text: inputValue })
+            : reason === "escape-key"
+              ? Message.Escaped()
+              : undefined,
         Highlighted: () => undefined,
         Settled: () => undefined,
       },

@@ -93,10 +93,11 @@ export const ownSheet = (url: URL, { ownStyles }: Settings): string =>
     ? `<link rel="stylesheet" href="${escaped(addressIn({ url: url.href }, versioned(paths.own, [ownStyles])))}">`
     : "";
 
-const colorSheet = (url: URL, settings: Settings): string => {
-  const { typeface } = settings;
-  return sheetOf(brandOf(settings), typeface === null ? null : shown(url, typeface).url);
-};
+/** Where the typeface is that the operator has for the pages, if there is one. */
+export const typefaceAt = (url: URL, { typeface }: Settings): string | null =>
+  typeface === null ? null : shown(url, typeface).url;
+
+const colorSheet = (url: URL, settings: Settings): string => sheetOf(brandOf(settings), typefaceAt(url, settings));
 
 /** Around the part of a preview that is worked on, with its name, and around a text, which has none. */
 const marks = `[data-marked] {

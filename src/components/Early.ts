@@ -147,6 +147,12 @@ export type UnsentMark = "data-unsent";
     hold([...standing().filter(({ to }) => to !== control), press]);
   };
 
+  /** The button that closes what stands in front of the page. It comes last there, as a form in it may have others. */
+  const closing = (front: HTMLElement) => front.querySelector<HTMLElement>(":scope > .icon-button:last-child");
+
+  /** What came with the page to stand in front of it, as long as the browser takes it for a part of the page. */
+  const unopened = () => document.querySelector<HTMLElement>("dialog[data-open]:not([open])");
+
   /** Whether a field is another than the page came with. */
   const isChanged = (field: Field | HTMLSelectElement): boolean => {
     if (field instanceof HTMLSelectElement) {
@@ -266,6 +272,9 @@ export type UnsentMark = "data-unsent";
     "keydown",
     (event) => {
       const { altKey, key, repeat, target } = event;
+      const front = key === "Escape" && !event.isComposing ? unopened() : null;
+      const button = front === null || document.querySelector(":popover-open") !== null ? null : closing(front);
+      if (button !== null) keep(event, button);
       // The others move in the page, or press what has the focus. The browser does that by itself.
       if (altKey || repeat || key.length !== 1 || key === " ") return;
       const isTyped =
@@ -281,6 +290,16 @@ export type UnsentMark = "data-unsent";
       // Some keys mean something only one after the other.
       const before = held.filter((one) => !isPromised(one) || standing().includes(one));
       hold([...before.filter(({ to }) => to !== named), press]);
+    },
+    early,
+  );
+  // Once it has opened what is in front of the page, the browser knows what Escape closes first, such as a list or a menu,
+  // and what else means the same, such as the way back on a phone.
+  window.addEventListener(
+    "cancel",
+    (event) => {
+      const button = event.target instanceof HTMLDialogElement ? closing(event.target) : null;
+      if (button !== null) keep(event, button);
     },
     early,
   );

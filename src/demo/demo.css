@@ -170,7 +170,7 @@
       gap: var(--gap-xs);
     }
     .stage-places > .views {
-      gap: var(--gap-m);
+      gap: var(--gap-s);
     }
     .stage-places .views-count,
     .stage-time > p > .icon {
