@@ -8,7 +8,7 @@ import { Dialog } from "#components/Dialog";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Figures, Part } from "#components/Record";
-import { Day, Facts, type Mood, Status } from "#components/Show";
+import { Day, Facts, type Mood, Notice, Status } from "#components/Show";
 import { type Column, Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
@@ -374,7 +374,7 @@ export const ToldBefore = <M>(
 ) =>
   former === null || former.noticedAt === null
     ? null
-    : h.p.class("notice").children(sales.priceChange.toldBefore(format.day(format.dayOf(former.noticedAt))));
+    : Notice(h, "info", sales.priceChange.toldBefore(format.day(format.dayOf(former.noticedAt))));
 
 /** When what happens with a change that is not planned yet. */
 export const Ahead = <M>(

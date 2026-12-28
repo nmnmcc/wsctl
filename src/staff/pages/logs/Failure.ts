@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Facts, Moment, Status } from "#components/Show";
+import { Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { ConnectionKind } from "#domain/Connections";
@@ -249,7 +249,7 @@ export const Failure = Html.component({
             key: ({ number }) => `${number}`,
             columns: [
               { name: own.number, isShort: true, cell: ({ number }) => format.number(number) },
-              { name: logs.when, cell: ({ at }) => Moment(h, words, at) },
+              { name: logs.when, cell: ({ at }) => Recent(h, words, at) },
               {
                 name: sales.service.failed.took,
                 isNumber: true,
@@ -366,8 +366,7 @@ export const Failure = Html.component({
                 [sales.service.failed.attempts, format.number(tries)],
                 [sales.service.failed.last, Moment(h, words, createdAt)],
               ]),
-              trouble._tag !== "Elsewhere" &&
-                h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, trouble, task)),
+              trouble._tag !== "Elsewhere" && Notice(h, "bad", TroubleText(h, { texts, words }, trouble, task)),
               Beside(h, [parametersOf(failure), answerOf(failure)], attemptsOf(failure)),
               // Whether it can work now, and what else was not done there.
               server !== null && AtServer(h, { key: server.id, props: { id: server.id } }),

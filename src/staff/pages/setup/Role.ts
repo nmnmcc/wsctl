@@ -10,6 +10,7 @@ import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { RoleId } from "#domain/Ids";
@@ -207,7 +208,7 @@ export const Role = Html.component({
                     props: { subject: id, initial: { name, permissions, leavesOut } },
                     view: (form) => roleFields(h, h.reads, form, { isNew: false, may: visit.may }),
                   })
-                : h.p.class("notice").children(setup.beyondYou),
+                : Notice(h, "info", setup.beyondYou),
               visit.sees("Log") && RecordLog(h, { props: { id } }),
             ),
         });

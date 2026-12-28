@@ -14,7 +14,6 @@ import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { GoingOn, goneTo } from "#components/GoingOn";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
@@ -22,7 +21,7 @@ import { Around } from "#components/Place";
 import { Prose, Unlinked } from "#components/Prose";
 import { Beside, Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Facts, Moment, Status } from "#components/Show";
+import { Breaking, Facts, Moment, Notice, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -250,7 +249,12 @@ export const Talk = Html.component({
       const { colleagues, departments, placeholders, statuses } = h.queries;
       const { id, requester } = ticket;
       const seen = latestOf(ticket);
-      const sending = answering.sent?.ticketId === id ? answering.sent.sending : drafts.sending;
+      const sent = answering.sent?.ticketId === id ? answering.sent.sending : null;
+      // Once the server tells of the same answer, it also knows how the ticket was filed since then.
+      const sending =
+        sent === null || (drafts.sending !== null && DateTime.Equivalence(drafts.sending.sendsAt, sent.sendsAt))
+          ? drafts.sending
+          : sent;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
       const filed = filingOf(ticket);
@@ -505,7 +509,7 @@ export const Talk = Html.component({
                     Part(h, { title: composer.changes }, Log(h, Array.map(done, lineOf))),
                 ]),
           ),
-        isStale && h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale),
+        isStale && Notice(h, "warn", common.conversation.stale).attr("role", "status"),
         !isGone &&
           rights.may() &&
           Composition(h, {
@@ -523,15 +527,13 @@ export const Talk = Html.component({
       );
       const notice =
         unsent !== null &&
-        h.div
-          .class("notice notice-warn")
-          .attr("role", "status")
-          .children(
-            Icon(h, "warning"),
-            Array.isReadonlyArrayNonEmpty(said)
-              ? h.span(composer.overtaken(spoken(words, last)))
-              : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
-          );
+        Notice(
+          h,
+          "warn",
+          Array.isReadonlyArrayNonEmpty(said)
+            ? h.span(composer.overtaken(spoken(words, last)))
+            : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
+        ).attr("role", "status");
 
       /** All that there is to it. */
       const whole = <T extends View.Children<typeof Message.Type>[number]>(title: T) =>
@@ -544,7 +546,7 @@ export const Talk = Html.component({
               .children(
                 TicketBadge(h, words, status),
                 filing.priority === "high" && Status(h, "bad", tickets.urgency.high),
-                filing.pinned && Status(h, "warn", tickets.pinned),
+                filing.pinned && Tag(h, null, tickets.pinned),
                 ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
                   writes === null
                     ? null
@@ -580,7 +582,7 @@ export const Talk = Html.component({
                     [
                       texts.support.newTicket.email,
                       requester._tag === "Guest"
-                        ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
+                        ? h.a.attr("href", `mailto:${requester.email}`).children(Breaking(h, requester.email))
                         : null,
                     ],
                     [own.answerBy, ticket.dueAt === null ? null : DueBy(h, words, ticket.dueAt)],

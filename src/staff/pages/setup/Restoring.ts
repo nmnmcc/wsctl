@@ -74,10 +74,13 @@ export const Restoring = Html.component({
             empty: { add: null },
             columns: [
               { name: own.rule, cell: (rule) => settings.setting[rule].label },
-              { name: own.version(number(current)), cell: (rule) => ValueLines(h, compare(rule, now, next)[0]) },
+              {
+                name: own.version(number(current)),
+                cell: (rule) => ValueLines(h, `${rule} before`, compare(rule, now, next)[0]),
+              },
               {
                 name: own.version(number(current + 1)),
-                cell: (rule) => h.strong(ValueLines(h, compare(rule, now, next)[1])),
+                cell: (rule) => h.strong(ValueLines(h, `${rule} after`, compare(rule, now, next)[1])),
               },
             ],
           }),

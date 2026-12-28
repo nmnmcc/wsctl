@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "Unternehmen",
+    company: "Unternehmensdaten",
     look: "Aussehen",
     pages: "Seiten und Menüs",
     web: "Suche, Statistik, Skripte",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "Letzter Tag der Mitteilung" },
     pageFooter: { label: "Text unter jeder Seite" },
     indexed: { label: "Aufnahme in Suchmaschinen" },
-    statistics: { label: "Statistik" },
+    statistics: { label: "Statistikdienst" },
     statisticsAsks: { label: "Besucher zuerst fragen" },
     statisticsOrders: { label: "Bezahlte Bestellungen melden", help: "Nummer, Betrag und Produkte, ohne Namen" },
     ownScripts: { label: "Skripte anderer Anbieter" },
@@ -204,7 +204,7 @@ export const settings: Messages["settings"] = {
       help: "Vorgabe für Positionen, die das Team auf Rechnungen und Angebote schreibt",
     },
 
-    registration: { label: "Registrierung" },
+    registration: { label: "Kontoerstellung" },
     verifyEmail: { label: "Bestätigte E-Mail-Adresse für Bestellungen verlangen" },
     requiredFields: { label: "Pflichtangaben" },
     lockedFields: { label: "Angaben, die nur das Team ändert" },
@@ -330,7 +330,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Handelsregisternummer" },
     invoiceContact: { label: "Ansprechperson für Rechnungen" },
     invoicePhone: { label: "Telefon für Rechnungen" },
-    bankAccount: { label: "Bankkonto", help: "Leer: Konto der Banküberweisung" },
+    bankAccount: { label: "IBAN oder Kontonummer", help: "Leer: Konto der Banküberweisung" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Kontoinhaber/-in", help: "Leer: Name des Unternehmens" },
     untaxedCategory: { label: "Kategorie unbesteuerter Positionen" },

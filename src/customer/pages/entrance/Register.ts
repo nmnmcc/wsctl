@@ -68,22 +68,34 @@ const RegistrationForm = Form.about("RegistrationForm", Intent, {
 
 const nothing: BegunSignIn = { _tag: "Nothing" };
 
+const Fresh = Schema.Struct({ codes: RecoveryCodes, email: Schema.String });
+const Made = UiSchema.TaggedEnum({ Made: Fresh.fields });
+
+/**
+ * The recovery codes of the account that was made, until they are kept. The page does not hold them itself: the server
+ * sends nothing of what may hold a secret, so that all of it would be made anew before the eyes of whoever comes to it.
+ */
+const FreshAccount = Component.define({
+  name: "FreshAccount",
+  model: Schema.NullOr(Fresh),
+  message: Made,
+  shares: { value: ({ model }) => model, receives: ["Made"] },
+  restore: false,
+}).make({ init: () => null, update: { Made: (_, { codes, email }) => ({ codes, email }) } });
+
 const Message = UiSchema.TaggedEnum({
   /** They have shown a code, and turned out to be a customer already. */
   Entered: {},
-  Registered: { codes: RecoveryCodes, email: Schema.String },
+  Registered: Fresh.fields,
   Kept: {},
 });
 
 export const Register = Html.component({
   name: "Register",
   props: Schema.Struct({ route: CustomerRoute.subset(["Register"]) }),
-  model: Schema.Struct({
-    /** The recovery codes of the account that was made, until they are kept. */
-    fresh: Schema.NullOr(Schema.Struct({ codes: RecoveryCodes, email: Schema.String })),
-  }),
+  model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket, fresh: FreshAccount },
   queries: {
     begun: {
       query: GetBegun,
@@ -94,19 +106,19 @@ export const Register = Html.component({
   },
 })
   .make({
-    init: () => ({ fresh: null }),
+    init: () => null,
     update: ($, message) => {
       const { next } = $.props.route.search;
       const leave = () => $.run(Leave.make({ to: within(next, CustomerRoute.Home.href()) }).pipe(Command.asNoop));
       return Message.match(message, {
         Entered: leave,
         Registered: ({ codes, email }) =>
-          Array.isReadonlyArrayNonEmpty(codes) ? { fresh: { codes, email } } : leave(),
+          Array.isReadonlyArrayNonEmpty(codes) ? $.send(FreshAccount, Made.Made({ codes, email })) : leave(),
         Kept: leave,
       });
     },
-    view: (h, { fresh }) => {
-      const { basket, texts, visit, words } = h.reads;
+    view: (h) => {
+      const { basket, fresh, texts, visit, words } = h.reads;
       const { entrance, titles } = texts;
       const { site } = visit;
       const services = forNewcomers(site.signInWith);
@@ -215,4 +227,4 @@ export const Register = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetBegun.layer, SignUp.layer]));
+  .pipe(Component.provide([GetBegun.layer, SignUp.layer, FreshAccount]));

@@ -105,6 +105,26 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
     }),
   );
 
+  test.effect("looks at a website, and not at its add-ons, which only have its name", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const addon = yield* World.addAddon(product, 300, 0, "monthly", {});
+      const service = yield* World.running(id, product, {
+        products: [
+          {
+            ...World.cartProduct(product),
+            domain: HostName.make("one.example"),
+            addons: [{ productId: addon, quantity: 1 }],
+          },
+        ],
+      });
+      yield* looked;
+      const seen = yield* Database.use(({ read }) => read.query.hostedLooks.findMany({ columns: { serviceId: true } }));
+      assert.deepStrictEqual(seen, [{ serviceId: service.id }]);
+    }),
+  );
+
   test.effect("tells no customer an address of the network in which wsctl runs", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

@@ -11,15 +11,18 @@ import { counted } from "#localization/Counted";
 import { hrefOf } from "./Address.ts";
 import { partsOf, type ServiceRights } from "./Rights.ts";
 
-type Named = Pick<OwnServiceView, "domain" | "product" | "quantity">;
+type Named = Pick<OwnServiceView, "domain" | "product" | "quantity"> & Partial<Pick<OwnServiceView, "parent">>;
 
 /** Its plan, with how many of it there are. */
 export const planOf = (words: Wording, { product, quantity }: Named): string =>
   counted(words, words.translate(product), quantity);
 
-/** A service that has a domain is called by it, as its customer knows it by that. */
-export const titleOf = (words: Wording, service: Named): string =>
-  service.domain === null ? planOf(words, service) : words.format.host(service.domain);
+/**
+ * A service that has a domain is called by it, as its customer knows it by that. An add-on has the domain of its service,
+ * and is called by what it is.
+ */
+export const titleOf = (words: Wording, { parent = null, ...service }: Named): string =>
+  service.domain === null || parent !== null ? planOf(words, service) : words.format.host(service.domain);
 
 /** The ways to the pages about it. One of its parts that is not in the row leads to its first page. */
 export const Tabs = <M>(

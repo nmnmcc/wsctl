@@ -12,7 +12,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
-import { Day, Moment } from "#components/Show";
+import { Day, Recent } from "#components/Show";
 import { FileBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -217,7 +217,7 @@ export const CustomerFiles = Html.component({
                 {
                   name: own.addedBy,
                   cell: ({ author, createdAt }) =>
-                    h.div(Moment(h, words, createdAt), author !== null && h.div.class("faint small").children(author)),
+                    h.div(Recent(h, words, createdAt), author !== null && h.div.class("faint small").children(author)),
                 },
                 {
                   name: null,

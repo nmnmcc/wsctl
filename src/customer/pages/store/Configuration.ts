@@ -2,7 +2,7 @@
 import { Array, Option, pipe, Record, Schema } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
-import { type Cart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
+import { type KeptCart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId, StockWaitId } from "#domain/Ids";
 import { expects } from "#domain/Problem";
@@ -184,7 +184,7 @@ export const cartWith = (
   configuration: Configuration,
   { look, ...which }: Omit<Subject, "name" | "shelf">,
   names = namesOf(configuration),
-): Cart => ({
+): KeptCart => ({
   products: productsOf(configuration, which, names),
   domains: domainsOf(configuration.domain, look),
   renewals: [],
@@ -194,7 +194,7 @@ export const cartWith = (
 });
 
 /** As much of a configuration as a price can be asked for while it is written. */
-export const pricedOf = (written: Written, which: Omit<Subject, "name" | "shelf">): Option.Option<Cart> =>
+export const pricedOf = (written: Written, which: Omit<Subject, "name" | "shelf">): Option.Option<KeptCart> =>
   pipe(
     Schema.decodeOption(Configuration)({ ...written, domain: null, hosts: null, sshKey: null }),
     Option.map((configuration) => {

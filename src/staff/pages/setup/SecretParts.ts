@@ -1,21 +1,24 @@
 /** The secrets that other programs share with wsctl: which of them work, a new one, and how long the one before does. */
-import { Array, Redacted } from "effect";
-import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Array, Redacted, Schema } from "effect";
+import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Copyable } from "#components/Copyable";
-import type * as Fields from "#components/Fields";
-import type * as Form from "#components/Form";
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { Close } from "#components/Front";
 import { Opening } from "#components/Opening";
 import { Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Recent } from "#components/Show";
 import { Table } from "#components/Table";
-import type { Wording } from "#components/Words";
-import type { Replacement, SecretView } from "#domain/Secrets";
+import { type Wording, Words } from "#components/Words";
+import { Replacement, type SecretView } from "#domain/Secrets";
 import { Step } from "#entrance/Step";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { OverlapField } from "../../Overlap.ts";
+import { Texts } from "../../Texts.ts";
 
 /** Those that work now. The present one can be replaced, and the others can be ended. */
 export const SecretList = <M, C extends View.Content<M, any>>(
@@ -52,11 +55,11 @@ export const SecretList = <M, C extends View.Content<M, any>>(
           ? [
               {
                 name: keys.lastUsedAt,
-                cell: ({ lastUsedAt }: SecretView) => (lastUsedAt === null ? keys.never : Moment(h, words, lastUsedAt)),
+                cell: ({ lastUsedAt }: SecretView) => (lastUsedAt === null ? keys.never : Recent(h, words, lastUsedAt)),
               },
             ]
           : []),
-        { name: keys.expiresAt, cell: ({ endsAt }) => (endsAt === null ? keys.endless : Moment(h, words, endsAt)) },
+        { name: keys.expiresAt, cell: ({ endsAt }) => (endsAt === null ? keys.endless : Recent(h, words, endsAt)) },
         {
           name: null,
           isShort: true,
@@ -64,26 +67,13 @@ export const SecretList = <M, C extends View.Content<M, any>>(
             h.div.children(
               secret.endsAt !== null
                 ? ending(secret)
-                : Opening(h, { props: { label: own.replace, href: replacing, look: "text" } }),
+                : Opening(h, { key: secret.id, props: { label: own.replace, href: replacing, look: "text" } }),
             ),
         },
       ],
     }),
   );
 };
-
-/** What the form for another secret asks. */
-export const ReplacementInputs = <M>(
-  words: Wording,
-  texts: StaffTexts,
-  fields: Fields.Fields<M, Replacement>,
-  days: Form.Cell<Replacement["days"], Replacement>,
-  back: string,
-) =>
-  fields.form(
-    OverlapField(words, texts, fields, days, { label: texts.connections.shared.former, endsAnyway: null }),
-    fields.finish(texts.connections.replace, back),
-  );
 
 /** A secret that was just made and is not shown again, with what goes with it. `next` is what one does once it is in its place. */
 export const FreshSecret = <M, C extends View.Content<M, any>>(
@@ -119,3 +109,65 @@ export const FreshSecret = <M, C extends View.Content<M, any>>(
         ),
     },
   });
+
+const Fresh = Schema.Struct({ secret: Schema.Redacted(Schema.String) });
+const Message = UiSchema.TaggedEnum({ Replaced: Fresh.fields, Kept: {} });
+
+/**
+ * In front of a page, the form for another secret, and then that secret. It is no part of the page itself: the browser
+ * makes whatever holds a secret anew, and a page that did would be empty for a moment after it had arrived.
+ */
+export const replacing = <Id, IdCode, R>(
+  subject: Schema.Codec<Id, IdCode>,
+  command: Form.Sender<{ readonly params: { readonly id: Id }; readonly payload: Replacement }, typeof Fresh.Type, R>,
+) => {
+  const ReplaceForm = Form.about("ReplaceForm", subject, {
+    input: Replacement,
+    command,
+    args: (payload, id) => ({ params: { id }, payload }),
+    isOnceOnly: true,
+  });
+  return Html.component({
+    name: "Replacing",
+    props: Schema.Struct({
+      subject,
+      /** What the program calls the secret. */
+      label: Schema.String,
+      /** Where the page is without this in front of it. */
+      back: Schema.String,
+    }),
+    model: Schema.Struct({ fresh: Schema.NullOr(Fresh) }),
+    message: Message,
+    reads: { words: Words, texts: Texts },
+  })
+    .make({
+      init: () => ({ fresh: null }),
+      update: {
+        Replaced: (_, { secret }) => ({ fresh: { secret } }),
+        Kept: ($) => $.run(Close.make({ name: "do" }).pipe(Command.asNoop)),
+      },
+      view: (h, { fresh }) => {
+        const { texts, words } = h.reads;
+        const { shared, replace } = texts.connections;
+        const { back, label, subject: whose } = h.props;
+        return fresh === null
+          ? ReplaceForm(h, {
+              props: { subject: whose, initial: { days: 7 }, success: null },
+              onEmit: { Sent: ({ result }) => Message.Replaced(result) },
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(
+                  OverlapField(words, texts, fields, fields.cell("days"), { label: shared.former, endsAnyway: null }),
+                  fields.finish(replace, back),
+                );
+              },
+            })
+          : FreshSecret(h, texts, {
+              name: label,
+              secret: fresh.secret,
+              next: h.div(Button(h, { label: shared.kept, onPress: Message.Kept() })),
+            });
+      },
+    })
+    .pipe(Component.provide(Close.layer));
+};

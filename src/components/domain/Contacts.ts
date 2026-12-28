@@ -73,13 +73,14 @@ const Differences = <M>(h: Html.H<M>, words: Wording, before: Written, after: Wr
   const { common, registry } = words.messages;
   const { changes: own } = registry.contacts;
   const changed = Array.filter(parts, (part) => !Equal.equals(before[part], after[part]));
-  const saidOf = (contact: Written, part: (typeof parts)[number]) =>
+  const written = { before, after };
+  const saidOf = (side: keyof typeof written, part: (typeof parts)[number]) =>
     part === "address"
-      ? Option.match(addressOf(contact.address), {
+      ? Option.match(addressOf(written[side].address), {
           onNone: () => "–",
-          onSome: (address) => WrittenAddress(h, { props: { address, names: [] } }),
+          onSome: (address) => WrittenAddress(h, { key: side, props: { address, names: [] } }),
         })
-      : contact[part] || "–";
+      : written[side][part] || "–";
   return Part(
     h,
     { title: own.title },
@@ -89,8 +90,8 @@ const Differences = <M>(h: Html.H<M>, words: Wording, before: Written, after: Wr
       empty: { add: null },
       columns: [
         { name: own.field, cell: (part) => (part === "address" ? common.address : registry.person[part]) },
-        { name: own.before, cell: (part) => saidOf(before, part) },
-        { name: own.after, cell: (part) => saidOf(after, part) },
+        { name: own.before, cell: (part) => saidOf("before", part) },
+        { name: own.after, cell: (part) => saidOf("after", part) },
       ],
     }),
   );

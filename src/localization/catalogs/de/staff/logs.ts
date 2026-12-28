@@ -328,4 +328,5 @@ export const logs: StaffTexts["logs"] = {
   today: "Heute",
   yesterday: "Gestern",
   toList: "Alle Einträge",
+  search: "Text oder Kundenname",
 };

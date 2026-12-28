@@ -7,7 +7,7 @@ import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "e
 import { Address } from "./Address.ts";
 import { Amount, Price, subtract } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { Cart, isOrderable, Years } from "./Cart.ts";
+import { isOrderable, KeptCart, Years } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Reason } from "./Errors.ts";
@@ -91,7 +91,7 @@ const QuotedTaxId = Schema.Struct({
 
 /** A cart of which somebody wants to know what it costs. */
 export const QuoteRequest = Schema.Struct({
-  ...Cart.fields,
+  ...KeptCart.fields,
   /** Without it, visitors are told the taxes in the country of the operator. Those of customers follow their account. */
   stranger: Schema.optionalKey(Stranger),
 }).check(...isOrderable);

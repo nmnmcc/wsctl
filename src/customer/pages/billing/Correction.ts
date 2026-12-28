@@ -65,7 +65,7 @@ export const Correction = Html.component({
                 state: CorrectionState(h, words, texts, note),
                 actions: [
                   DownloadButton(h, visit.site, {
-                    label: ofInvoice.pdf,
+                    label: "PDF",
                     path: addresses.documents.correction({ params: { id } }),
                   }),
                   ...(isReceived(einvoice)

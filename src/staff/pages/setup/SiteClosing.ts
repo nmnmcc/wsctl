@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Moment, Recent, Status } from "#components/Show";
 import { SiteClosed } from "#components/SiteClosed";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
@@ -167,7 +167,7 @@ export const SiteClosing = Html.component({
                         rows: past,
                         key: ({ id }) => id,
                         columns: [
-                          { name: times.start, cell: ({ startsAt }) => Moment(h, words, startsAt) },
+                          { name: times.start, cell: ({ startsAt }) => Recent(h, words, startsAt) },
                           { name: own.duration, cell: lasting },
                           { name: own.by, cell: ({ by }) => by ?? "" },
                         ],

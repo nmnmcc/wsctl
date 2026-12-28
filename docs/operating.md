@@ -169,10 +169,10 @@ all questions and answers. If something went wrong in wsctl itself, the cause is
 
 For a service that could not be set up, both ask a little more:
 
-- **Try again** shows how its invoice, its order and the server are now, and takes another server, package, domain, user name or
+- **Try again** shows how its invoice, its order and the server are now, and takes another server, package, domain, username or
   password. Without **Notify the customer by email**, the mail about the new service stays away.
-- **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its user
-  name, its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
+- **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its username
+  , its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
   none. If nothing is to come of the order, cancel it on its own page, which also pays back what was paid.
 
 Such a service says so on its own page as well, and in **Sales → Services** under **Setup failed**:
@@ -288,8 +288,8 @@ The field **Search everything** stands in the bar at the top of every page of th
 magnifying glass there. The key `/` opens it, and so does Ctrl+K, or ⌘K on a Mac. It shows what it finds while you type,
 the arrows choose, and Enter opens. It knows
 
-- customers and their contacts by name, company, e-mail address, phone or tax number,
-- services by domain, user name or IP address, and domains by name,
+- customers and their contacts by name, company, email address, phone or tax number,
+- services by domain, username or IP address, and domains by name,
 - invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - and the pages of the staff by their names.

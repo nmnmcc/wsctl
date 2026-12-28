@@ -11,7 +11,6 @@ export const home: CustomerTexts["home"] = {
   space: "Speicherplatz",
   certificate: "Zertifikat",
   renewal: "Verlängerung",
-  noWebsites: "Keine Websites",
   noTickets: "Keine offenen Anfragen",
   endsOn: (day: string) => `Endet am ${day}`,
   allOffers: "Alle",

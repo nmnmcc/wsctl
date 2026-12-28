@@ -14,6 +14,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { Rows, Table } from "#components/Table";
 import { told as toastOf } from "#components/Toasts";
@@ -252,6 +253,7 @@ const EntryTable = <M>(
           ticked(row, (cell) =>
             box.children(
               ChosenCustomer(h, {
+                key: keyOfRow(row),
                 props: { chosen: cell.value.customerId },
                 view: ({ card }) =>
                   fields.optionalAmount(
@@ -330,13 +332,13 @@ export const EnterHoldings = Html.component({
                       Outcome(h, words, form.submission),
                       ...Array.map(all.silent, ({ source, trouble }) => {
                         const name = source._tag === "Server" ? source.name : moduleName(source.name, naming);
-                        return h.p.key(name).class("notice notice-bad").children(`${name} · ${trouble.detail}`);
+                        return Notice(h, "bad", `${name} · ${trouble.detail}`).key(name);
                       }),
                       Array.isReadonlyArrayNonEmpty(left) &&
-                        h.div
-                          .class("notice notice-bad")
-                          .attr("role", "status")
-                          .children(
+                        Notice(
+                          h,
+                          "bad",
+                          h.div(
                             h.div(own.left),
                             ...Array.map(left, ({ entry, name, ...refusal }) =>
                               h.div
@@ -349,6 +351,7 @@ export const EnterHoldings = Html.component({
                                 ),
                             ),
                           ),
+                        ).attr("role", "status"),
                     ),
                     h.div.class("parts", "entering").children(EntryTable(h, { texts, words }, form, all)),
                     h.section

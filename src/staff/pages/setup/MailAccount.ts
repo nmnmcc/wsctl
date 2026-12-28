@@ -13,7 +13,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Breaking, Day, Facts, Moment, Said, Status } from "#components/Show";
+import { Breaking, Day, Facts, Moment, Recent, Said, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { MailConnection } from "#domain/Connections";
@@ -144,7 +144,7 @@ export const MailAccount = Html.component({
               key: (mail) => mail.id,
               empty: { add: null },
               columns: [
-                { name: logs.when, isShort: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                { name: logs.when, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                 { name: logs.incoming.from, cell: (mail) => Breaking(h, senderNameIn(texts, mail)) },
                 {
                   name: texts.support.tickets.subject,
@@ -186,7 +186,7 @@ export const MailAccount = Html.component({
               key: (mail) => mail.id,
               empty: { add: null },
               columns: [
-                { name: logs.when, isShort: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                { name: logs.when, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                 { name: logs.mails.to, cell: ({ recipient }) => Breaking(h, recipient) },
                 {
                   name: texts.titles.Customer,

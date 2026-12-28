@@ -10,12 +10,11 @@ import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { QrCode } from "#components/QrCode";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Facts, type Mood, Moment, Pager, Status } from "#components/Show";
+import { Day, Facts, type Mood, Notice, Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isOnErrand } from "#domain/Access";
@@ -119,6 +118,7 @@ export const Affiliate = Html.component({
       const { affiliate: own, payouts: labels } = texts.billing;
       const { route } = h.props;
       const { search } = route;
+      const rule = messages.common.problem(format).Misshapen({ _tag: "Misshapen", shape: "affiliate_code" });
 
       /** What is earned with a payment: a share of it, or always the same. */
       const commissionText = ({ commission }: Pick<OwnTerms, "commission">) =>
@@ -192,7 +192,7 @@ export const Affiliate = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
-                    fields.text(fields.cell("code"), { label: own.code }),
+                    fields.text(fields.cell("code"), { label: own.code, hint: rule }),
                     fields.submit(own.join, "main"),
                   );
                 },
@@ -210,25 +210,28 @@ export const Affiliate = Html.component({
         h.section.class("stack").children(
           h.h2(own.link),
           Copyable(h, { props: { text: linkTo(affiliate) } }),
-          Filter(
-            h,
-            FilterChoice({
-              label: own.target,
-              name: "to",
-              value: search.to === undefined ? undefined : Array.join(search.to, ""),
-              none: own.store,
-              options: Array.map(program.products, ({ group, name, slug }) => ({
-                value: `${group}/${slug}`,
-                label: words.translate(name),
-              })),
-            }),
-          ),
           CodeForm(h, {
             props: { subject: null, initial: { code: affiliate.code }, success: messages.common.saved },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                fields.text(fields.cell("code"), { label: own.code }),
+                h.div.class("columns columns-s").children(
+                  fields.text(fields.cell("code"), { label: own.code, hint: rule }),
+                  // It stands in the address, and is not sent with the code.
+                  Filter(
+                    h,
+                    FilterChoice({
+                      label: own.target,
+                      name: "to",
+                      value: search.to === undefined ? undefined : Array.join(search.to, ""),
+                      none: own.store,
+                      options: Array.map(program.products, ({ group, name, slug }) => ({
+                        value: `${group}/${slug}`,
+                        label: words.translate(name),
+                      })),
+                    }),
+                  ),
+                ),
                 h.div.class("row").children(
                   fields.save("side"),
                   LinkButton(h, {
@@ -269,7 +272,7 @@ export const Affiliate = Html.component({
                 key: ({ id }) => id,
                 empty: { text: own.noCommissions, add: null },
                 columns: [
-                  { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: document.day, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   {
                     name: own.product,
                     cell: ({ isRenewal, product }) => {
@@ -336,7 +339,7 @@ export const Affiliate = Html.component({
 
       const details = (affiliate: AffiliateView, program: AffiliateProgram) =>
         h.div.class("stack stack-l").children(
-          affiliate.isStopped && h.p.class("notice notice-warn").children(Icon(h, "suspend"), h.span(own.stopped)),
+          affiliate.isStopped && Notice(h, "warn", own.stopped),
           Figures(h, [
             [own.payable, h.span.class("figure").children(format.money(affiliate.payable))],
             [own.maturing, h.span.class("figure").children(format.money(affiliate.maturing))],

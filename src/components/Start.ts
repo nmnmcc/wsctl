@@ -1,14 +1,16 @@
 /** Takes over a page that the server has made, in the browser. */
-import { Effect, Layer, Logger, Option, Record, type Schema } from "effect";
+import { Effect, Layer, Logger, Option, Record, type Schema, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import type { SiteView } from "#domain/Site";
 
+import { marking } from "./Behind.ts";
 import { Confirmer, confirming } from "./Confirming.ts";
 import type { Signal } from "./Early.ts";
 import { telling } from "./Idle.ts";
+import { minding } from "./Neighbour.ts";
 import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
 import { embeddedIn } from "./Rereading.ts";
@@ -62,14 +64,22 @@ const announce = (told: Signal) => Effect.sync(() => document.dispatchEvent(new 
 /** Whoever has pressed something in a page that cannot be taken over learns that it will not be done. */
 export const orStuck = Effect.tapCause(() => announce("wsctl:stuck"));
 
+/** Whether the server can be reached at all, whatever it says. */
+const isThere = Effect.suspend(() => Effect.isSuccess(HttpClient.head(window.location.href)));
+
 /**
  * After an update, the next page is asked for as a whole. The server keeps the
  * scripts of the version that is open here for a while. Once it does not have
  * them any more, the page is asked for again. One that does not get its scripts
- * from the beginning says so, and is not asked for again.
+ * from the beginning says so, and is not asked for again. While nobody can reach
+ * the server the browser would show nothing but that, so wsctl says it itself,
+ * and is still there once the connection is.
  */
 const replaceWhenOutdated = Effect.gen(function* () {
-  yield* Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload()));
+  yield* Stream.fromEventListener(window, "vite:preloadError").pipe(
+    Stream.runForEach(() => Effect.flatMap(isThere, (is) => Effect.sync(() => is && window.location.reload()))),
+    Effect.forkScoped({ startImmediately: true }),
+  );
   yield* Effect.forkScoped(renewing);
 });
 
@@ -100,6 +110,8 @@ export const takeOver = <E, R>(
   Effect.gen(function* () {
     if (yield* isLoaded(pages, _tag)) {
       yield* announce("wsctl:taking");
+      yield* marking;
+      yield* minding;
       const { adopted } = yield* hydrate;
       yield* adopted;
       yield* announce("wsctl:ready");

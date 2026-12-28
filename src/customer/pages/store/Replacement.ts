@@ -73,13 +73,14 @@ export const Replacement = Html.component({
         (AsyncResult.isSuccess(h.queries.found) || h.queries.found.waiting || AsyncResult.isFailure(h.queries.found)) &&
           Loaded(h, words, h.queries.found, (found) =>
             Finds(h, words, texts.store, found, {
-              action: (one) =>
-                canOrder(one) &&
+              action: (one, isAwaited) =>
+                (isAwaited || canOrder(one)) &&
                 one.name !== name &&
-                Button(h, { label: checkout.replace, onPress: Message.Chosen({ name: one.name }) }).attr(
-                  "aria-label",
-                  checkout.replaceBy(words.format.host(one.name)),
-                ),
+                Button(h, {
+                  label: checkout.replace,
+                  isOff: isAwaited,
+                  onPress: Message.Chosen({ name: one.name }),
+                }).attr("aria-label", checkout.replaceBy(words.format.host(one.name))),
             }),
           ),
         h.div(

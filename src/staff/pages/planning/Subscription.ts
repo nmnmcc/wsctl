@@ -36,22 +36,30 @@ const EndButton = Action.make("EndCalendarAddress", Schema.Null, { command: Unsh
 
 const Message = UiSchema.TaggedEnum({ Shown: { address: CalendarAddress }, Ended: {} });
 
+/**
+ * The address, as long as it is shown. The part of the page does not hold it itself: the server sends nothing of what may
+ * hold a secret, so that all of it would go and come back before the eyes of whoever opens the calendar.
+ */
+const ShownAddress = Component.define({
+  name: "ShownAddress",
+  model: Schema.NullOr(CalendarAddress),
+  message: Message,
+  shares: { value: ({ model }) => model, receives: ["Shown", "Ended"] },
+  restore: false,
+}).make({ init: () => null, update: { Shown: (_, { address }) => address, Ended: () => null } });
+
 export const Subscription = Html.component({
   name: "Subscription",
-  /** An address keeps the whole model out of what the browser remembers. */
-  model: Schema.Struct({ address: Schema.NullOr(CalendarAddress) }),
+  model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, address: ShownAddress },
   queries: { sharing: { query: GetCalendarSharing, args: () => ({}) } },
 })
   .make({
-    init: () => ({ address: null }),
-    update: {
-      Shown: (_, { address }) => ({ address }),
-      Ended: () => ({ address: null }),
-    },
-    view: (h, { address }) => {
-      const { texts, words } = h.reads;
+    init: () => null,
+    update: ($, message) => $.send(ShownAddress, message),
+    view: (h) => {
+      const { address, texts, words } = h.reads;
       const { calendar: own } = texts.planning;
       return Part(
         h,
@@ -83,4 +91,4 @@ export const Subscription = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetCalendarSharing.layer, ShareCalendar.layer, UnshareCalendar.layer]));
+  .pipe(Component.provide([GetCalendarSharing.layer, ShareCalendar.layer, UnshareCalendar.layer, ShownAddress]));

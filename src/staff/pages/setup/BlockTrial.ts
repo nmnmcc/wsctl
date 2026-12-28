@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Find } from "#components/Find";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Notice, Recent, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { BlockView, TriedAddress } from "#domain/Blocks";
@@ -61,11 +61,11 @@ export const BlockTrial = Html.component({
           action: own.test,
           look: "side",
         }),
-        address !== "" && Option.isNone(known) && h.p.class("notice notice-warn").children(own.unreadable),
+        address !== "" && Option.isNone(known) && Notice(h, "warn", own.unreadable),
         Option.isSome(known) &&
           Loaded(h, words, h.queries.trial, ({ areas, isTrusted }) =>
             h.div.class("stack").children(
-              isTrusted && h.p.class("notice").children(own.trusted),
+              isTrusted && Notice(h, "info", own.trusted),
               Rows(h, words, {
                 rows: areas,
                 key: ({ area }) => area,
@@ -95,7 +95,7 @@ export const BlockTrial = Html.component({
                       );
                       return Option.match(until, {
                         onNone: () => "–",
-                        onSome: (ends) => (ends === null ? own.always : Moment(h, words, ends)),
+                        onSome: (ends) => (ends === null ? own.always : Recent(h, words, ends)),
                       });
                     },
                   },

@@ -3,7 +3,21 @@ import { inflateSync } from "node:zlib";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Number, Option, Predicate, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Layer,
+  MutableRef,
+  Number,
+  Option,
+  Predicate,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -16,6 +30,7 @@ import * as Billing from "#server/Billing";
 import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import type { Canvas, Element } from "#server/documents/Canvas";
 import {
   correctionPdf,
   enclosures,
@@ -29,6 +44,7 @@ import {
   ticketPdf,
 } from "#server/documents/Documents";
 import * as Fonts from "#server/documents/Fonts";
+import { drawSheet } from "#server/documents/Layout";
 import { type Block, paginate } from "#server/documents/Pages";
 import { Printer } from "#server/documents/Printer";
 import type { Printable, Sheet, Table } from "#server/documents/Sheet";
@@ -223,7 +239,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ["Nettobetrag", "105,00 $", false],
           ["USt. (19 % auf 100,00 $)", "19,00 $", false],
           ["Bruttobetrag", "124,00 $", true],
-          ["Bezahlt", "-20,00 $", false],
+          ["Bezahlt", "−20,00 $", false],
           ["Noch zu zahlen", "104,00 $", true],
         ],
       );
@@ -333,7 +349,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const after = yield* sheetOf(receiptPdf(payment));
       assert.deepStrictEqual(Array.map(after.sums, Struct.get("value")), [
         "15,00\u00a0$",
-        "-2,00\u00a0$",
+        "−2,00\u00a0$",
         "13,00\u00a0$",
       ]);
       // What went back is no payment of a customer, and has none of its own.
@@ -664,7 +680,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(factsOf(sheet), { Reason: "Two hours only" });
       assert.deepStrictEqual(sheet.further?.table.rows, [
         ["Total", "US$100.00"],
-        [`Credit note ${sheet.number}`, "-US$40.00"],
+        [`Credit note ${sheet.number}`, "−US$40.00"],
       ]);
       assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
 
@@ -1039,6 +1055,18 @@ layer(NodeServices.layer)("Text", (test) => {
     }),
   );
 
+  test.effect("has no line at its end with a sign or two alone", () =>
+    Effect.gen(function* () {
+      const set = typeset(yield* Effect.flatMap(Fonts.find, Fonts.read));
+      const linesOf = (given: string, language: "de" | "ja", width: number) =>
+        Array.map(wrap(set(given, language), width, widthOf), writtenOf);
+      assert.deepStrictEqual(linesOf("報告書の作成を含みます）", "ja", 10), ["報告書の作成を含み", "ます）"]);
+      assert.deepStrictEqual(linesOf("Wartung und Bericht 2", "de", 19), ["Wartung und", "Bericht 2"]);
+      // What cannot be made better stays as it is.
+      assert.deepStrictEqual(linesOf("Wartungsvertrag 2", "de", 15), ["Wartungsvertrag", "2"]);
+    }),
+  );
+
   test.effect(
     "is broken in the time that its length takes, whatever it consists of",
     () =>
@@ -1053,7 +1081,107 @@ layer(NodeServices.layer)("Text", (test) => {
   );
 });
 
+/** A line of text on the pages of a sheet. Every letter is half as wide as it is high. */
+interface Drawn {
+  readonly page: number;
+  readonly text: string;
+  readonly x: number;
+  readonly base: number;
+  readonly size: number;
+}
+
+const drawnOf = (sheet: Sheet) =>
+  Effect.gen(function* () {
+    const library = yield* Effect.flatMap(Fonts.find, Fonts.read);
+    const page = MutableRef.make(0);
+    const drawn = MutableRef.make<ReadonlyArray<Drawn>>([]);
+    const element: Element = {
+      add: () => element,
+      draw: (drawing) => {
+        drawing();
+      },
+    };
+    const canvas: Canvas = {
+      begin: () => element,
+      addPage: () => {
+        MutableRef.increment(page);
+      },
+      decorate: (_, drawing) => {
+        drawing();
+      },
+      widthOf: (text, _, size) => (text.length * size) / 2,
+      write: (text, { size }, x, base) => {
+        MutableRef.update(drawn, Array.append({ page: MutableRef.get(page), text, x, base, size }));
+      },
+      rule: () => undefined,
+      shape: () => undefined,
+      picture: () => undefined,
+    };
+    drawSheet(canvas, sheet, { logo: null }, library);
+    return MutableRef.get(drawn);
+  });
+
+const lineWith = (drawn: ReadonlyArray<Drawn>, text: string): Drawn => {
+  const found = Array.findFirst(drawn, (each) => each.text === text);
+  assert.isTrue(Option.isSome(found), `“${text}” in one line`);
+  return Option.getOrThrow(found);
+};
+
+layer(NodeServices.layer)("A page", (test) => {
+  test.effect("has every amount in one line, however large it is", () =>
+    Effect.gen(function* () {
+      const total = "US$ 1.234.567.890.123,45";
+      const drawn = yield* drawnOf({ ...sample, sums: [{ label: "Valor a pagar", value: total, isTotal: true }] });
+      const { size, x } = lineWith(drawn, total);
+      const label = lineWith(drawn, "Valor a pagar");
+      assert.isAbove(size, label.size);
+      assert.isAtLeast(x, label.x + (label.text.length * label.size) / 2);
+    }),
+  );
+
+  test.effect("has some room between a long address and the title", () =>
+    Effect.gen(function* () {
+      const lines = Array.makeBy(9, (index) => `Line ${index}`);
+      const drawn = yield* drawnOf({ ...sample, buyer: { name: "Ada", lines } });
+      const title = lineWith(drawn, sample.heading);
+      const last = lineWith(drawn, "Line 8");
+      assert.isAtLeast(title.base - title.size - last.base, last.size);
+      // One that ends in the window moves nothing.
+      const usual = yield* drawnOf(sample);
+      const short = yield* drawnOf({ ...sample, buyer: { name: "Ada", lines: Array.take(lines, 4) } });
+      assert.strictEqual(lineWith(short, sample.heading).base, lineWith(usual, sample.heading).base);
+    }),
+  );
+
+  test.effect("has what stands beside the sums on one line with them", () =>
+    Effect.gen(function* () {
+      const drawn = yield* drawnOf({
+        ...sample,
+        sums: [{ label: "Net", value: "$9.00", isTotal: false }, ...sample.sums],
+        aside: { title: "Pay to", rows: [{ label: "IBAN", value: "DE00" }], code: "" },
+      });
+      assert.strictEqual(lineWith(drawn, "Pay to").base, lineWith(drawn, "Net").base);
+    }),
+  );
+
+  test.effect("breaks no line at its foot as long as there is room beside it", () =>
+    Effect.gen(function* () {
+      const long = "Registration number: T1234567890123 of the district court";
+      const drawn = yield* drawnOf({ ...sample, foot: ["Example Ltd\n1 Street", long, "IBAN: DE00"] });
+      lineWith(drawn, long);
+      lineWith(drawn, "IBAN: DE00");
+    }),
+  );
+});
+
 const block = (height: number): Block => ({ height, draw: () => undefined });
+
+/** Where two blocks that are apart come, on pages for 10. */
+const topsBelow = (first: number) =>
+  Array.map(paginate([{ blocks: [block(first)] }, { apart: 2, blocks: [block(3)] }], 10), ({ page, top }) => [
+    page,
+    top,
+  ]);
 
 describe("Pages", () => {
   it("hold what fits, and begin with the head of the table that they continue", () => {
@@ -1066,5 +1194,16 @@ describe("Pages", () => {
     for (const { block: each, page, top } of placed) {
       if (top === 0 && page > 0) assert.strictEqual(each, head);
     }
+  });
+
+  it("begin at their top, whatever is apart from what stood above it", () => {
+    assert.deepStrictEqual(topsBelow(4), [
+      [0, 0],
+      [0, 6],
+    ]);
+    assert.deepStrictEqual(topsBelow(6), [
+      [0, 0],
+      [1, 0],
+    ]);
   });
 });

@@ -13,6 +13,7 @@ import { Segments } from "#components/Control";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
+import { Breaking } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { Holding } from "#components/Unsaved";
@@ -466,7 +467,7 @@ export const Composer = Html.component({
                         ...(isNote
                           ? [h.span(about.noteHint)]
                           : [
-                              h.span.class("faint small").children(about.recipient),
+                              h.span.class("faint small").children(Breaking(h, about.recipient)),
                               h.span(words.format.list(Array.dedupe([email, ...copies]))),
                               language !== words.language && h.span.class("faint small").children(endonyms[language]),
                               h.a

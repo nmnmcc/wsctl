@@ -68,7 +68,7 @@ export const Backups = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { backups: own, parts, title } = texts.services;
+      const { backups: own, parts } = texts.services;
       const { chosen, service } = h.props;
       const { id } = service;
       const rights = rightsOf(visit, service);
@@ -90,7 +90,7 @@ export const Backups = Html.component({
         OpenPanel(h, { props: { entrance: { id }, to: "backups", label: own.panel, look: "side" } });
 
       return Page(h, {
-        props: { title: parts.backups, headTitle: title(parts.backups, name), isPrivate: true },
+        props: { title: parts.backups, headTitle: messages.common.about(parts.backups, name), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {
@@ -126,7 +126,7 @@ export const Backups = Html.component({
                           {
                             name: own.size,
                             isNumber: true,
-                            cell: ({ megabytes }) => (megabytes === null ? "–" : sizeOf(words, megabytes)),
+                            cell: ({ megabytes }) => (megabytes === null ? null : sizeOf(words, megabytes)),
                           },
                           ...(keptFor === null
                             ? []

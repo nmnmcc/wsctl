@@ -57,12 +57,7 @@ const TaskRows = Html.component({
           },
           {
             name: own.assignee,
-            cell: ({ assignee, isForCustomer }) =>
-              isForCustomer
-                ? about.customer
-                : assignee === null
-                  ? h.span.class("faint").children(own.nobody)
-                  : assignee.name,
+            cell: ({ assignee, isForCustomer }) => (isForCustomer ? about.customer : (assignee?.name ?? null)),
           },
           {
             name: messages.common.project.dueOn,

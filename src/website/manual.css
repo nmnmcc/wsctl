@@ -166,11 +166,10 @@
     padding-inline: 0.25rem;
     background: var(--field);
   }
-  /* A name goes to the next line as a whole, and is torn apart only if it is longer than that. */
+  /* A line ends within a name only if that is longer than a line, and never between it and the sign behind it. */
   .writing :is(p, li) > code {
-    display: inline-block;
-    max-inline-size: 100%;
     overflow-wrap: anywhere;
+    box-decoration-break: clone;
   }
   /* A note. */
   .writing blockquote {
@@ -241,6 +240,7 @@
     min-inline-size: 7rem;
     padding: 0.75rem var(--gap-m) 0.75rem 0;
     text-align: start;
+    text-wrap: pretty;
     vertical-align: top;
   }
   .writing .table th {
@@ -249,12 +249,12 @@
   .writing .table tbody tr {
     border-block-end: 1px solid var(--line);
   }
-  /* What does not fit is scrolled to, and not torn apart. */
-  .writing .table code {
-    overflow-wrap: normal;
-  }
+  /* The name of a row is never torn apart. What is said of it goes on in the next line, as nobody sees that there is more beside it. */
   .writing .table td:first-child code {
     white-space: nowrap;
+  }
+  .writing .table td:not(:first-child) code {
+    overflow-wrap: break-word;
   }
 
   .neighbours {

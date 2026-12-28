@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "Entreprise",
+    company: "Coordonnées de l’entreprise",
     look: "Apparence",
     pages: "Pages et menus",
     web: "Recherche, statistiques, scripts",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "Dernier jour de l’annonce" },
     pageFooter: { label: "Texte au-dessous de chaque page" },
     indexed: { label: "Référencement par les moteurs de recherche" },
-    statistics: { label: "Statistiques" },
+    statistics: { label: "Service de statistiques" },
     statisticsAsks: { label: "Demander d’abord aux visiteurs" },
     statisticsOrders: { label: "Transmettre les commandes payées", help: "Numéro, montant et produits, sans nom" },
     ownScripts: { label: "Scripts d’autres éditeurs" },
@@ -207,7 +207,7 @@ export const settings: Messages["settings"] = {
       help: "Valeur initiale des lignes ajoutées par l’équipe aux factures et devis",
     },
 
-    registration: { label: "Inscription" },
+    registration: { label: "Création de comptes" },
     verifyEmail: { label: "Exiger une adresse e-mail confirmée pour commander" },
     requiredFields: { label: "Informations obligatoires" },
     lockedFields: { label: "Informations modifiées uniquement par l’équipe" },
@@ -330,7 +330,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "Numéro au registre du commerce" },
     invoiceContact: { label: "Contact pour les factures" },
     invoicePhone: { label: "Téléphone pour les factures" },
-    bankAccount: { label: "Compte bancaire", help: "Vide : compte des virements bancaires" },
+    bankAccount: { label: "IBAN ou numéro de compte", help: "Vide : compte des virements bancaires" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Titulaire du compte", help: "Vide : nom de l’entreprise" },
     untaxedCategory: { label: "Catégorie des lignes sans taxe" },

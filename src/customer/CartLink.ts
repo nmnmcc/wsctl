@@ -6,7 +6,7 @@ import { Icon } from "#components/Icon";
 import { Words } from "#components/Words";
 
 import { Basket, countOf } from "./Basket.ts";
-import { cartHref } from "./CartSheet.ts";
+import { toCart } from "./CartSheet.ts";
 import { Texts } from "./Texts.ts";
 
 export const CartLink = Html.component({
@@ -23,7 +23,7 @@ export const CartLink = Html.component({
     return h.a
       .class("cart")
       .attrs({
-        href: cartHref,
+        ...toCart,
         "aria-haspopup": "dialog",
         // A number alone says nothing to those who hear it.
         "aria-label": count.value === 0 ? texts.store.cart.title : texts.store.cart.holding(count),

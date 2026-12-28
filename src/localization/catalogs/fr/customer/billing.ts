@@ -12,7 +12,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "Numéro, site web, montant",
     download: "Télécharger",
     late: "En retard",
-    ofTotal: (total: string) => `sur ${total}`,
+    ofTotal: (total: string) => `sur\u00a0${total}`,
     nextCharge: "Prochain prélèvement",
     nextDue: "Prochaine échéance",
     paidIn: (year: string) => `Payé en ${year}`,
@@ -59,7 +59,6 @@ export const billing: CustomerTexts["billing"] = {
   },
   invoice: {
     title: (number: string) => `Facture ${number}`,
-    pdf: "Télécharger le PDF",
     payTogether: "Payer avec d’autres",
     issuer: "Émise par",
     pay: "Payer",

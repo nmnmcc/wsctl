@@ -12,6 +12,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { BareNotice } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
@@ -393,18 +394,20 @@ export const WriteMail = Html.component({
             Head(h, { title: page.title(h.h1) }),
             h.div.attr("role", "status").children(
               sent !== null &&
-                h.div.class("notice notice-good stack").children(
-                  h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
-                  h.div.class("row").children(
-                    Button(h, { label: own.another, onPress: Message.Restarted() }),
-                    visit.sees("Log") &&
-                      LinkButton(h, {
-                        label: texts.logs.views.Mail,
-                        look: "text",
-                        href: StaffRoute.Log.href({ search: { kind: "Mail" } }),
-                      }),
+                BareNotice(h, "good")
+                  .class("stack")
+                  .children(
+                    h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
+                    h.div.class("row").children(
+                      Button(h, { label: own.another, onPress: Message.Restarted() }),
+                      visit.sees("Log") &&
+                        LinkButton(h, {
+                          label: texts.logs.views.Mail,
+                          look: "text",
+                          href: StaffRoute.Log.href({ search: { kind: "Mail" } }),
+                        }),
+                    ),
                   ),
-                ),
             ),
             sent === null && writing,
           ),

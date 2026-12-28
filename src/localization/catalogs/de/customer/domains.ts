@@ -13,7 +13,6 @@ export const domains: CustomerTexts["domains"] = {
     term: "Laufzeit",
     withFee: (fee) => `Einschließlich ${fee} Gebühr nach Ablauf`,
   },
-  pageOf: (part, domain) => `${part}: ${domain}`,
   parts: {
     overview: "Übersicht",
     dns: "DNS",

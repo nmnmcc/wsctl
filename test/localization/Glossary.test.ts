@@ -21,6 +21,15 @@ const textsIn = (source: string) =>
     String.replaceAll(/\$\{[^}]*\}/g, "")(text),
   );
 
+/** The sentences of the program. Its options and what it is called with are names, and no words. */
+const sentencesIn = (source: string): string =>
+  pipe(
+    textsIn(source),
+    Array.filter(String.includes(" ")),
+    Array.map(String.replaceAll(/--[a-z-]+/gu, "")),
+    Array.join("\n"),
+  );
+
 /** The parts of a plugin's texts, each called as a catalog of its language would be. */
 const spoken = new RegExp(`^ {2}"?(${Array.join(Language.literals, "|")})"?: `, "mu");
 const partsOf = (plugin: string, source: string) =>
@@ -29,7 +38,7 @@ const partsOf = (plugin: string, source: string) =>
     source: texts,
   }));
 
-/** All that wsctl and what comes with it says, by files that begin with their language. */
+/** All that wsctl and what comes with it says, by files that begin with their language. What the program prints is English. */
 const sources = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const catalogs = yield* Effect.forEach(["src/localization/catalogs", "src/website/catalogs"], (catalog) =>
@@ -39,13 +48,17 @@ const sources = Effect.gen(function* () {
       ),
     ),
   );
+  const program = yield* Effect.forEach(
+    ["src/main.ts", ...Array.map(yield* files.readDirectory("src/cli"), (file) => `src/cli/${file}`)],
+    (path) => Effect.map(files.readFileString(path), (source) => ({ file: `en/${path}`, source: sentencesIn(source) })),
+  );
   // The directory of the templates has none itself.
   const said = yield* files.glob("*/src/texts.ts", { root: "plugins" });
   assert.isNotEmpty(said);
   const plugins = yield* Effect.forEach(said, (path) =>
     Effect.map(files.readFileString(`plugins/${path}`), (source) => partsOf(path, source)),
   );
-  return [...Array.flatten(catalogs), ...Array.flatten(plugins)];
+  return [...Array.flatten(catalogs), ...program, ...Array.flatten(plugins)];
 });
 
 layer(NodeServices.layer)("The texts", (it) => {
@@ -66,6 +79,20 @@ layer(NodeServices.layer)("The texts", (it) => {
         ),
       );
       assert.deepStrictEqual(found, []);
+    }),
+  );
+
+  it.effect("spell in the manual what people read on the pages as it is spelled there", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const guides = Array.filter(yield* files.readDirectory("docs", { recursive: true }), String.endsWith(".md"));
+      assert.isNotEmpty(guides);
+      const wrong = yield* Effect.filter(guides, (guide) =>
+        Effect.map(files.readFileString(`docs/${guide}`), (text) =>
+          /\b(?:[Ee]-mail|[Uu]ser\s+name|[Tt]elephone)/u.test(text),
+        ),
+      );
+      assert.deepStrictEqual(wrong, []);
     }),
   );
 

@@ -168,11 +168,12 @@ export const Numbers = Html.component({
                       name: own.document,
                       cell: ({ document }) =>
                         h.a
+                          .class("words")
                           .attr("href", StaffRoute.Numbers.href({ search: { edit: document } }))
                           .children(vocabulary.documentKind[document]),
                     },
                     { name: own.format, cell: ({ series }) => h.code(series.format) },
-                    { name: own.restarts, cell: ({ series }) => vocabulary.restart[series.restarts] },
+                    { name: own.restarts, isShort: true, cell: ({ series }) => vocabulary.restart[series.restarts] },
                     {
                       name: own.next,
                       isNumber: true,

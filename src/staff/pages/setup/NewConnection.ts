@@ -161,7 +161,7 @@ export const NewConnection = Html.component({
                     columns: [
                       { name: setup.name, cell: ({ name }) => h.span.class("words").children(name) },
                       { name: own.type, isShort: true, cell: ({ kind: of }) => own.kinds[of] },
-                      { name: own.required, cell: ({ needed }) => format.list(needed) || "–" },
+                      { name: own.required, room: 18, cell: ({ needed }) => format.list(needed) || "–" },
                       { name: own.existing, isNumber: true, cell: ({ existing }) => format.number(existing) },
                       {
                         name: null,

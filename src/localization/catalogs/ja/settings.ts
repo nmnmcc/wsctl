@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "会社",
+    company: "会社情報",
     look: "外観",
     pages: "ページとメニュー",
     web: "検索・統計・スクリプト",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "告知の最終日" },
     pageFooter: { label: "各ページの下のテキスト" },
     indexed: { label: "検索エンジンへの掲載" },
-    statistics: { label: "アクセス解析" },
+    statistics: { label: "アクセス解析サービス" },
     statisticsAsks: { label: "先に訪問者の同意を得る" },
     statisticsOrders: { label: "支払い済みの注文を送信", help: "番号・金額・商品（氏名なし）" },
     ownScripts: { label: "外部サービスのスクリプト" },
@@ -324,7 +324,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商業登記番号" },
     invoiceContact: { label: "請求書の担当者" },
     invoicePhone: { label: "請求書の電話番号" },
-    bankAccount: { label: "銀行口座", help: "空欄の場合は銀行振込の口座" },
+    bankAccount: { label: "IBAN または口座番号", help: "空欄の場合は銀行振込の口座" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "口座名義", help: "空欄の場合は会社名" },
     untaxedCategory: { label: "税のない明細の区分" },

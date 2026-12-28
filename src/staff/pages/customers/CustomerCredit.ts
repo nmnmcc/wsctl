@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
-import { Moment, Pager } from "#components/Show";
+import { Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CreditReason } from "#domain/Credit";
@@ -100,7 +100,7 @@ export const CustomerCredit = Html.component({
                     },
                   },
                   { name: own.by, cell: (change) => changerOf(words, change, name) },
-                  { name: own.date, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: own.date, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   { name: own.amount, cell: ({ amount }) => format.money(amount), isNumber: true },
                 ],
               }),

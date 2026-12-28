@@ -5,9 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { List } from "#components/List";
 import { Loaded, LoadedPage } from "#components/Loaded";
@@ -16,14 +14,13 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import * as Several from "#components/Several";
-import { Facts, Moment, Pager } from "#components/Show";
+import { Facts, Moment, Notice, Pager, Recent } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { needsOfHook, SigningSecret } from "#domain/Hooks";
+import { needsOfHook } from "#domain/Hooks";
 import { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { Replacement } from "#domain/Secrets";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
@@ -46,7 +43,7 @@ import {
   TestButton,
   TestHook,
 } from "./HookForm.ts";
-import { FreshSecret, ReplacementInputs, SecretList } from "./SecretParts.ts";
+import { replacing, SecretList } from "./SecretParts.ts";
 
 const group = "hooks";
 
@@ -101,12 +98,7 @@ const Menu = More.make("Menu", HookId, {
     backTo: () => StaffRoute.Connections.href({ search: { kind: "hook" } }),
   }),
 });
-const ReplaceForm = Form.about("ReplaceForm", HookId, {
-  input: Replacement,
-  command: ReplaceSecret,
-  args: (payload, id) => ({ params: { id }, payload }),
-  isOnceOnly: true,
-});
+const Replacing = replacing(HookId, ReplaceSecret);
 const EndButton = Action.make("EndButton", Schema.Struct({ id: HookId, secret: SecretId }), {
   command: EndSecret,
   needs: "settings.delete",
@@ -121,17 +113,12 @@ const SendChosen = Several.work("SendChosen", HookDeliveryId, {
 
 const { Hook: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({
-  Saved: {},
-  Replaced: { fresh: SigningSecret },
-  Kept: {},
-});
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 export const Hook = Html.component({
   name: "Hook",
   props: Schema.Struct({ route: StaffRoute.subset(["Hook"]) }),
-  /** A new secret keeps the whole model out of what the browser remembers. */
-  model: Schema.Struct({ fresh: Schema.NullOr(SigningSecret) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -153,13 +140,9 @@ export const Hook = Html.component({
   },
 })
   .make({
-    init: () => ({ fresh: null }),
-    update: {
-      Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Replaced: (_, { fresh }) => ({ fresh }),
-      Kept: ($) => $.set({ fresh: null }).run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-    },
-    view: (h, { fresh }) => {
+    init: () => null,
+    update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    view: (h) => {
       const { texts, visit, words } = h.reads;
       const { connections, hooks: own, profile } = texts;
       const { format, messages } = words;
@@ -179,21 +162,7 @@ export const Hook = Html.component({
         const here = StaffRoute.Hook.href({ params });
         const waiting = undelivered.waiting + undelivered.failed;
 
-        const secret = () =>
-          fresh === null
-            ? ReplaceForm(h, {
-                props: { subject, initial: { days: 7 }, success: null },
-                onEmit: { Sent: ({ result }) => Message.Replaced({ fresh: result }) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return ReplacementInputs(words, texts, fields, fields.cell("days"), here);
-                },
-              })
-            : FreshSecret(h, texts, {
-                name: connections.shared.signing,
-                secret: fresh.secret,
-                next: h.div(Button(h, { label: connections.shared.kept, onPress: Message.Kept() })),
-              });
+        const secret = () => Replacing(h, { props: { subject, label: connections.shared.signing, back: here } });
 
         const edit = () =>
           EditForm(h, {
@@ -263,7 +232,7 @@ export const Hook = Html.component({
                     {
                       name: texts.logs.when,
                       isShort: true,
-                      cell: (row, { createdAt }) => Moment(row, words, createdAt),
+                      cell: (row, { createdAt }) => Recent(row, words, createdAt),
                     },
                     { name: texts.titles.Customer, cell: (_row, { customer }) => customer?.name ?? null },
                     { name: own.attempts, isNumber: true, cell: (_row, { attempts }) => format.number(attempts) },
@@ -273,7 +242,7 @@ export const Hook = Html.component({
                         row.div.children(
                           DeliveryBadge(row, texts, delivery),
                           delivery.nextAt !== null &&
-                            row.div.class("small").children(own.next, " · ", Moment(row, words, delivery.nextAt)),
+                            row.div.class("small").children(own.next, " · ", Recent(row, words, delivery.nextAt)),
                         ),
                     },
                   ],
@@ -340,12 +309,9 @@ export const Hook = Html.component({
                       ]
                     : [],
                 }),
-                search.copied !== undefined &&
-                  !hook.enabled &&
-                  h.p.class("notice").attr("role", "status").children(own.copied),
-                hook.failingSince !== null &&
-                  h.p.class("notice notice-bad").children(own.failing(format.instant(hook.failingSince))),
-                !mayChange && h.p.class("notice").children(own.beyond),
+                search.copied !== undefined && !hook.enabled && Notice(h, "info", own.copied).attr("role", "status"),
+                hook.failingSince !== null && Notice(h, "bad", own.failing(format.instant(hook.failingSince))),
+                !mayChange && Notice(h, "info", own.beyond),
                 Figures(h, [
                   [
                     connections.succeededAt,

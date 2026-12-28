@@ -1337,6 +1337,7 @@ export const setup: StaffTexts["setup"] = {
     name: "Interner Name",
     languages: "Sprachen",
     blankHint: "Leer: Text in der Standardsprache",
+    search: "Name oder Text",
     topic: "Thema",
     topicHint: "Später nicht änderbar",
     topics: { Customer: "Kundenkonto", Service: "Dienst", Domain: "Domain", Invoice: "Rechnung", Project: "Projekt" },

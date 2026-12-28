@@ -275,37 +275,39 @@ export const HookInputs = <M, Whole extends object>(
     fields.group(
       events.path,
       { label: own.events },
-      field,
-      Array.isReadonlyArrayEmpty(offered) && h.p.class("faint").children(messages.common.notFound),
-      ...Array.map(offered, ({ area, names }) => {
-        const count = Array.intersection(names, events.value).length;
-        return Unfold(
-          h,
-          h.span(areas[area], count > 0 && ` · ${format.count(count).text}`),
-          fields.checks(
-            { ...events, path: `${events.path}.${area}` },
-            {
-              label: areas[area],
-              options: Array.map(names, (value) => ({
-                value,
-                label: own.name[value],
-                // A program knows it by this name.
-                ...(channel === "Program" ? { about: value } : {}),
-                end: format.number(often([value])),
-              })),
-            },
+      h.div.class("stack stack-s").children(
+        field,
+        Array.isReadonlyArrayEmpty(offered) && h.p.class("faint").children(messages.common.notFound),
+        ...Array.map(offered, ({ area, names }) => {
+          const count = Array.intersection(names, events.value).length;
+          return Unfold(
+            h,
+            h.span(areas[area], count > 0 && ` · ${format.count(count).text}`),
+            fields.checks(
+              { ...events, path: `${events.path}.${area}` },
+              {
+                label: areas[area],
+                options: Array.map(names, (value) => ({
+                  value,
+                  label: own.name[value],
+                  // A program knows it by this name.
+                  ...(channel === "Program" ? { about: value } : {}),
+                  end: format.number(often([value])),
+                })),
+              },
+            ),
+          )
+            .attr("open", sought === "" ? undefined : "")
+            .key(`${area}:${sought === ""}`);
+        }),
+        h.div
+          .key("chosen")
+          .class("row-apart")
+          .children(
+            h.span(own.chosen, " · ", format.number(events.value.length)),
+            h.span(own.lately(format.number(countedDays)), " · ", format.number(often(events.value))),
           ),
-        )
-          .attr("open", sought === "" ? undefined : "")
-          .key(`${area}:${sought === ""}`);
-      }),
-      h.div
-        .key("chosen")
-        .class("row-apart")
-        .children(
-          h.span(own.chosen, " · ", format.number(events.value.length)),
-          h.span(own.lately(format.number(countedDays)), " · ", format.number(often(events.value))),
-        ),
+      ),
     ),
     fields.group(
       conditions.path,

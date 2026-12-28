@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Icon, type IconName } from "./Icon.ts";
+import { Steady } from "./Steady.ts";
 
 export interface Line<M, C extends View.Children<M>[number] = null> {
   readonly key: string;
@@ -18,7 +19,7 @@ export interface Line<M, C extends View.Children<M>[number] = null> {
   readonly link?: Html.Element<M, never, Html.Events, HTMLAnchorElement, "a">;
   /** What is sent when its name is pressed, if it leads nowhere. */
   readonly onPress?: M | undefined;
-  /** Whether the page shows what it leads to. */
+  /** Whether the page shows what it leads to, where it can show that of any of them. */
   readonly isCurrent?: boolean;
   /** What stands at its end, such as what can be done with it. */
   readonly end?: C;
@@ -26,23 +27,26 @@ export interface Line<M, C extends View.Children<M>[number] = null> {
 
 export const LineItem = <M, C extends View.Children<M>[number] = null>(
   h: Html.H<M>,
-  { about = "", end, href, icon, isCurrent = false, key, lang, link = h.a, name, onPress }: Line<M, C>,
-) =>
-  h.li.key(key).children(
+  { about = "", end, href, icon, isCurrent, key, lang, link = h.a, name, onPress }: Line<M, C>,
+) => {
+  const called = isCurrent === undefined ? name : Steady(h, name);
+  const current = isCurrent === true ? "true" : undefined;
+  return h.li.key(key).children(
     icon !== undefined && Icon(h, icon),
     h.div.class("lines-text").children(
       href !== undefined
-        ? link.attrs({ href, lang, "aria-current": isCurrent ? "true" : undefined }).children(name)
+        ? link.attrs({ href, lang, "aria-current": current }).children(called)
         : onPress === undefined
           ? h.span.attr("lang", lang).children(name)
           : h.button
-              .attrs({ type: "button", lang, "aria-current": isCurrent ? "true" : undefined })
+              .attrs({ type: "button", lang, "aria-current": current })
               .on("click", () => onPress)
-              .children(name),
+              .children(called),
       about !== "" && h.span.class("lines-about").children(about),
     ),
     end !== undefined && h.div.class("lines-end").children(end),
   );
+};
 
 export const Lines = <M, C extends View.Children<M>[number] = null>(
   h: Html.H<M>,

@@ -5,6 +5,7 @@ import { Component, UiHttpApi, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
+import { BareNotice } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
@@ -35,13 +36,11 @@ export const NewRelease = Html.component({
       return Option.match(Option.flatMap(AsyncResult.value(h.queries.release), Option.fromNullishOr), {
         onNone: () => View.text(""),
         onSome: ({ address, publishedAt, running, version }) =>
-          h.div
-            .class("notice")
-            .children(
-              Icon(h, "announce"),
-              h.div(h.strong(own.title(version)), h.p(own.about(running, format.day(format.dayOf(publishedAt))))),
-              h.a.attrs({ href: address, rel: "external" }).children(own.whatIsNew),
-            ),
+          BareNotice(h, "info").children(
+            Icon(h, "announce"),
+            h.div(h.strong(own.title(version)), h.p(own.about(running, format.day(format.dayOf(publishedAt))))),
+            h.a.attrs({ href: address, rel: "external" }).children(own.whatIsNew),
+          ),
       });
     },
   })

@@ -177,7 +177,8 @@ script, `src/components/Early.ts`, stands in for the others. It keeps what someb
 the edge of the window that it will be done, and does it once `takeOver` in `src/components/Start.ts` has started the page. It
 knows the keys of a page by `aria-keyshortcuts`, and promises nothing of others, though it keeps them too. Whoever goes on
 filling in a form after that sends it again when it is complete. What is filled in or unfolded stays, also in a part that is drawn
-anew: one whose query or state has a secret never brings that along, and asks for it once it has started. The same script
+anew: one whose query or state has a secret never brings that along, and asks for it once it has started. All that is within
+it goes and comes back then, so what can hold a secret is a form, or a part with nothing else in it. The same script
 shows at once what somebody wrote on an earlier visit and has not sent, which `src/components/Unsent.ts` keeps in the browser.
 Otherwise they could write something else in its place without knowing of it.
 

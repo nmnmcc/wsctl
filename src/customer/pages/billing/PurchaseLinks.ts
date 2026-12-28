@@ -27,6 +27,7 @@ export const PurchaseLinks = <M>(
       const name = purchaseName(words, purchase);
       return h.div.key(`${index}`).children(href === null ? name : h.a.attr("href", href).children(name));
     }),
-    count > first.length && h.div.key("more").children(`+${words.format.number(count - first.length)}`),
+    count > first.length &&
+      h.div.key("others").children(words.messages.common.moreEffects(words.format.number(count - first.length))),
   );
 };

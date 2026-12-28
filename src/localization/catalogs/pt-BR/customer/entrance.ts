@@ -6,7 +6,7 @@ export const entrance: CustomerTexts["entrance"] = {
     withOrder: "Nova conta somente com um pedido",
     known: "Entrar com uma conta existente",
     currency: "Moeda",
-    currencyHint: "Definitiva",
+    currencyHint: "Não pode ser alterada depois",
     create: "Criar conta",
     elsewhere: (provider: string) => `Acesso com ${provider}`,
     emailHint: "Outro endereço precisa de confirmação",

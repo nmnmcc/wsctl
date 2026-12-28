@@ -127,7 +127,7 @@ export const RulesFound = Html.component({
                   : fields.amount({ path, value, set }, currency, { label }),
               );
           }
-          return ValueLines(h, valueOf(rule, wanted));
+          return ValueLines(h, `${rule} value`, valueOf(rule, wanted));
         };
 
         return (visit.may("all") ? AllRules : UsualRules)(h, {
@@ -158,7 +158,7 @@ export const RulesFound = Html.component({
                           : h.div
                               .class("row")
                               .children(
-                                ValueLines(h, valueOf(rule, settings)),
+                                ValueLines(h, `${rule} before`, valueOf(rule, settings)),
                                 fields.changes(common.undo, cell(rule).set(before[rule])),
                               ),
                     },

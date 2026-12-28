@@ -14,7 +14,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Day, Facts, Status } from "#components/Show";
+import { BareNotice, Breaking, Day, Facts, Notice, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
@@ -161,7 +161,7 @@ export const Service = Html.component({
             : service.serverId !== null && visit.sees("Server")
               ? h.a
                   .attr("href", StaffRoute.Server.href({ params: { id: service.serverId } }))
-                  .children(format.host(service.server.hostname))
+                  .children(Breaking(h, format.host(service.server.hostname)))
               : format.host(service.server.hostname),
         ] as const;
         /** Its last day, whether that was agreed on or asked for. If nothing is due until then, nothing is due any more. */
@@ -355,42 +355,47 @@ export const Service = Html.component({
                     place !== null &&
                       place.relocation !== null &&
                       RelocationNotice(h, { props: { id, relocation: place.relocation } }),
-                    failedSetup !== null &&
-                      h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
+                    failedSetup !== null && Notice(h, "bad", TroubleText(h, { texts, words }, failedSetup.trouble)),
                     renewsAs !== null &&
-                      h.section.class("notice stack").children(
-                        h.h2(
-                          common.change.coming(
-                            counted(words, words.translate(renewsAs.product.name), renewsAs.quantity),
+                      BareNotice(h, "info")
+                        .class("stack")
+                        .children(
+                          h.h2(
+                            common.change.coming(
+                              counted(words, words.translate(renewsAs.product.name), renewsAs.quantity),
+                            ),
                           ),
+                          h.p(
+                            sales.change.renewal(format.day(renewsAs.from)),
+                            " · ",
+                            format.money(renewsAs.recurring),
+                            " · ",
+                            vocabulary.cycle[renewsAs.cycle],
+                          ),
+                          !renewsAs.isBilled &&
+                            KeepButton(h, {
+                              props: { subject: id, label: sales.change.keep, success: sales.change.withdrawn },
+                            }),
                         ),
-                        h.p(
-                          sales.change.renewal(format.day(renewsAs.from)),
-                          " · ",
-                          format.money(renewsAs.recurring),
-                          " · ",
-                          vocabulary.cycle[renewsAs.cycle],
-                        ),
-                        !renewsAs.isBilled &&
-                          KeepButton(h, {
-                            props: { subject: id, label: sales.change.keep, success: sales.change.withdrawn },
-                          }),
-                      ),
                     cancellation !== null &&
-                      h.section.class("notice notice-warn stack").children(
-                        h.h2(
-                          cancellation.endsOn > words.today ? own.endsOn(format.day(cancellation.endsOn)) : own.endsNow,
+                      BareNotice(h, "warn")
+                        .class("stack")
+                        .children(
+                          h.h2(
+                            cancellation.endsOn > words.today
+                              ? own.endsOn(format.day(cancellation.endsOn))
+                              : own.endsNow,
+                          ),
+                          h.p(words.messages.vocabulary.endCause[cancellation.cause]),
+                          cancellation.reason !== "" && h.p.class("written").children(cancellation.reason),
+                          DismissButton(h, {
+                            props: {
+                              subject: id,
+                              label: own.dismiss,
+                              doubt: { question: own.dismissQuestion(title), consequence: own.dismissConsequence },
+                            },
+                          }),
                         ),
-                        h.p(words.messages.vocabulary.endCause[cancellation.cause]),
-                        cancellation.reason !== "" && h.p.class("written").children(cancellation.reason),
-                        DismissButton(h, {
-                          props: {
-                            subject: id,
-                            label: own.dismiss,
-                            doubt: { question: own.dismissQuestion(title), consequence: own.dismissConsequence },
-                          },
-                        }),
-                      ),
                   ],
                   figures: failedSetup === null ? figures : FailedFigures(h, h.reads, service, failedSetup),
                   timeline: failedSetup === null && !(isSuspended && !isGoingOn) ? timeline : null,

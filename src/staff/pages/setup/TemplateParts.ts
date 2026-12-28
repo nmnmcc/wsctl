@@ -3,7 +3,7 @@ import { Array, Option, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Moment } from "#components/Show";
+import { Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Language } from "#domain/Language";
@@ -106,7 +106,7 @@ export const Versions = <M>(
           columns: [
             {
               name: own.changedAt,
-              cell: (version) => h.a.attr("href", compared(version)).children(Moment(h, words, version.createdAt)),
+              cell: (version) => h.a.attr("href", compared(version)).children(Recent(h, words, version.createdAt)),
             },
             { name: own.changedBy, cell: ({ admin }) => admin ?? "–" },
             { name: own.subject, cell: ({ draft }) => draft.subject },

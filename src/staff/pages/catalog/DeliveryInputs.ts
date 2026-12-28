@@ -4,9 +4,10 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
-import { blankSettings, type PanelPlan, type PanelView } from "#domain/Modules";
+import { blankSettings, type ModuleSettings, openOf, type PanelPlan, type PanelView } from "#domain/Modules";
 import type { PackageServer } from "#domain/Packages";
 import { ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -18,6 +19,17 @@ import { choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
 
 /** What a product says to a panel before anyone has filled in anything. */
 export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, settings: blankSettings(fields) });
+
+/** What a plan says to its panel, for the fields of a module. A plan is no place for secrets. */
+export const planSettings = <Whole>({
+  path,
+  set,
+  value,
+}: Form.Cell<PanelPlan, Whole>): Form.Cell<ModuleSettings, Whole> => ({
+  path: `${path}.settings`,
+  value: value.settings,
+  set: (settings) => set({ ...value, settings: openOf(settings) }),
+});
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>
   Array.map(values, (value) => ({ value, label: names[value] }));
@@ -65,11 +77,7 @@ export const AccountInputs = <M>(
     ModuleFields(
       h,
       fields,
-      {
-        path: "delivery.plan.settings",
-        value: plan.settings,
-        set: (settings) => set({ plan: { ...plan, settings } }),
-      },
+      planSettings({ path: "delivery.plan", value: plan, set: (chosen) => set({ plan: chosen }) }),
       {
         inputs: Array.flatMap(panels, (panel) =>
           panel.name === plan.name

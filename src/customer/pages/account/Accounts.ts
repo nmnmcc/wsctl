@@ -16,7 +16,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Menu, MenuLink } from "#components/Menu";
 import { Page } from "#components/Page";
-import { Cut, Day, Facts, Status } from "#components/Show";
+import { Cut, Day, Facts, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ContactId, CustomerId } from "#domain/Ids";
@@ -186,7 +186,7 @@ export const Accounts = Html.component({
             columns: [
               { name: own.name, cell: ({ account }) => h.strong.class("cut").attr("title", account).children(account) },
               { name: messages.rights.role, cell: (invitation) => roleIn(words, invitation) },
-              { name: messages.rights.owner, cell: ({ owner }) => Cut(h, owner ?? "–") },
+              { name: messages.rights.owner, cell: ({ owner }) => (owner === null ? null : Cut(h, owner)) },
               { name: own.expires, cell: ({ until }) => Day(h, words, until) },
               {
                 name: null,
@@ -194,10 +194,12 @@ export const Accounts = Html.component({
                   h.div.class("row row-end").children(
                     // Without rights it is the whole account that they are offered.
                     (rights === null ? TakeOverButton : AcceptButton)(h, {
+                      key: id,
                       props: { subject: id, label: texts.entrance.invitation.accept, look: "text" },
                       onEmit: { Done: ({ result }) => Message.Entered({ id: result }) },
                     }),
                     DeclineButton(h, {
+                      key: id,
                       props: { subject: id, label: texts.entrance.invitation.decline, look: "text" },
                       onEmit: { Done: () => Message.Stayed() },
                     }),
@@ -211,8 +213,7 @@ export const Accounts = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             add === null ? page.title(h.h1) : Heading(h, page.title(h.h1), add),
-            search.closed !== undefined &&
-              h.p.class("notice notice-good").attr("role", "status").children(texts.account.closing.done),
+            search.closed !== undefined && Notice(h, "good", texts.account.closing.done).attr("role", "status"),
             Front(h, {
               key: "new",
               props: { title: isOpening ? own.add : null, name: "do" },
@@ -281,17 +282,17 @@ export const Accounts = Html.component({
                         ),
                     },
                     { name: messages.rights.role, cell: (account) => roleIn(words, account) },
-                    { name: messages.rights.owner, cell: ({ owner }) => Cut(h, owner ?? "–") },
+                    { name: messages.rights.owner, cell: ({ owner }) => (owner === null ? null : Cut(h, owner)) },
                     {
                       name: own.services,
                       isNumber: true,
                       isShort: true,
-                      cell: ({ services }) => (services === null ? "–" : format.number(services)),
+                      cell: ({ services }) => (services === null ? null : format.number(services)),
                     },
                     {
                       name: own.unpaid,
                       cell: ({ unpaid }) => {
-                        if (unpaid === null || unpaid.count === 0) return "–";
+                        if (unpaid === null || unpaid.count === 0) return null;
                         const text = own.owed(format.count(unpaid.count), format.money(unpaid.amount));
                         return unpaid.overdue === 0 ? text : Status(h, "bad", text);
                       },
@@ -300,11 +301,11 @@ export const Accounts = Html.component({
                       name: own.quotes,
                       isNumber: true,
                       isShort: true,
-                      cell: ({ quotes }) => (quotes === null || quotes === 0 ? "–" : format.number(quotes)),
+                      cell: ({ quotes }) => (quotes === null || quotes === 0 ? null : format.number(quotes)),
                     },
                     {
                       name: own.entered,
-                      cell: ({ enteredAt }) => (enteredAt === null ? "–" : Day(h, words, format.dayOf(enteredAt))),
+                      cell: ({ enteredAt }) => (enteredAt === null ? null : Day(h, words, format.dayOf(enteredAt))),
                     },
                     {
                       name: null,

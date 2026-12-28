@@ -5,7 +5,7 @@
  * What a module has to be told is a schema of its own. Forms are drawn from
  * that, and what is stored is checked by it.
  */
-import { Array, Match, Option, pipe, Record, Schema, SchemaAST, String, Struct } from "effect";
+import { Array, Match, Option, pipe, Record, Redacted, Schema, SchemaAST, String, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { isMarked, markOf } from "./Marks.ts";
@@ -104,7 +104,7 @@ export const Ability = Schema.Literals([
   "authCode",
   /** Tells and changes the contacts that the registry has. */
   "contacts",
-  /** Asks registrants to confirm their e-mail address, and tells whether they did. */
+  /** Asks registrants to confirm their email address, and tells whether they did. */
   "verification",
   /** Answers for the names below a domain. */
   "records",
@@ -202,22 +202,32 @@ export const occasionally = (occasion: Occasion) => ({ "wsctl/occasion": occasio
 const occasionOf = (ast: SchemaAST.AST): Occasion | null =>
   Option.getOrNull(Schema.decodeUnknownOption(Occasion)(markOf(ast, "wsctl/occasion")));
 
-/** What a setting can be in a form, whichever module it belongs to. The schema of the module says what is right. */
-const SettingValue = Schema.Union([
-  Schema.String,
-  Schema.Finite,
-  Schema.Boolean,
-  Schema.Null,
-  Schema.Redacted(Schema.String),
-  Schema.toEncoded(TranslatedNotes),
-]);
+const plain = [Schema.String, Schema.Finite, Schema.Boolean, Schema.Null] as const;
+const Notes = Schema.toEncoded(TranslatedNotes);
+
+/** The settings of any module as they are shown, without its secrets. */
+export const OpenSettings = Schema.Record(Schema.String, Schema.Union([...plain, Notes]));
+export type OpenSettings = typeof OpenSettings.Type;
+
+/**
+ * What a setting can be in a form, whichever module it belongs to. The schema of the module says what is right. A secret
+ * stands before the notes, as it would pass for some that are not written in any language yet.
+ */
+const SettingValue = Schema.Union([...plain, Schema.Redacted(Schema.String), Notes]);
 
 /** The settings of any module, as a form holds and sends them. */
 export const ModuleSettings = Schema.Record(Schema.String, SettingValue);
 export type ModuleSettings = typeof ModuleSettings.Type;
 
+/**
+ * What of the settings may be shown. A view whose type could hold a secret is not handed to the browser with its page,
+ * which then asks for it once more and shows nothing meanwhile.
+ */
+export const openOf = (settings: ModuleSettings): OpenSettings =>
+  Record.filter(settings, (setting): setting is OpenSettings[string] => !Redacted.isRedacted(setting));
+
 /** What a setting is before anyone has filled it in. Nobody has typed a secret yet. */
-const blankOf = (input: Input): Option.Option<ModuleSettings[string]> =>
+const blankOf = (input: Input): Option.Option<OpenSettings[string]> =>
   Match.valueTags(input, {
     Address: () => Option.some(""),
     Choice: ({ choices }) => Array.head(choices),
@@ -248,7 +258,7 @@ export const fieldsOf = <F extends SettingFields>({ fields }: { readonly fields:
   });
 
 /** What a module is told before anyone has filled in anything. */
-export const blankSettings = (fields: ReadonlyArray<Pick<Field, "input" | "name">>): ModuleSettings =>
+export const blankSettings = (fields: ReadonlyArray<Pick<Field, "input" | "name">>): OpenSettings =>
   pipe(
     fields,
     Array.map(({ input, name }) => Option.map(blankOf(input), (blank) => [name, blank] as const)),
@@ -336,7 +346,7 @@ export const ModuleView = Schema.Struct({
   ...described,
   enabled: Schema.Boolean,
   /** Nothing if it was never set up. */
-  settings: Schema.NullOr(ModuleSettings),
+  settings: Schema.NullOr(OpenSettings),
   /** Which of its secrets are stored. */
   secrets: Schema.Array(Schema.String),
 });
@@ -408,7 +418,7 @@ export const PanelView = Schema.Struct({
 export type PanelView = typeof PanelView.Type;
 
 /** The panel that sets up a product, with what it is told about its accounts, which its plugin checks. */
-export const PanelPlan = Schema.Struct({ name: ModuleName, settings: ModuleSettings });
+export const PanelPlan = Schema.Struct({ name: ModuleName, settings: OpenSettings });
 export type PanelPlan = typeof PanelPlan.Type;
 
 /** What a product tells a panel whose accounts have a plan and nothing else, where a plan has a name. */

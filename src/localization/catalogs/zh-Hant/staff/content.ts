@@ -27,6 +27,7 @@ export const content: StaffTexts["content"] = {
     address: "頁面網址",
     body: "內文",
     bodyHint: "Markdown",
+    search: "標題或內文",
     readers: "讀者",
     tags: "標籤",
     tagsHint: "以空格分隔",
