@@ -448,6 +448,11 @@ export const denial: Messages["denial"] = {
   unproven: "未能確認由真人送出",
   unconfirmed: "未確認身分；未作變更",
   broken: (code) => `內部錯誤；代碼 ${code}`,
+  elsewhere: {
+    module_refused: (system) => `遭 ${system} 拒絕`,
+    module_unavailable: (system) => `${system} 不支援`,
+    module_unreachable: (system) => `無法連線至 ${system}`,
+  },
   unavailable: "暫時無法使用",
   unavailableHere: "原因：程式記錄、wsctl doctor",
 };

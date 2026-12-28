@@ -456,6 +456,11 @@ export const denial: Messages["denial"] = {
   unproven: "Envoi par une personne non confirmé",
   unconfirmed: "Identité non confirmée ; rien de modifié",
   broken: (code) => `Erreur interne ; code ${code}`,
+  elsewhere: {
+    module_refused: (system) => `Refusé par ${system}`,
+    module_unavailable: (system) => `Non pris en charge par ${system}`,
+    module_unreachable: (system) => `${system} injoignable`,
+  },
   unavailable: "Momentanément indisponible",
   unavailableHere: "Cause : journal du programme et wsctl doctor",
 };

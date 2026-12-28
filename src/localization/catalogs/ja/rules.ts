@@ -451,6 +451,11 @@ export const denial: Messages["denial"] = {
   unproven: "人による送信であることを確認できませんでした",
   unconfirmed: "本人確認が済んでいません。変更はありません",
   broken: (code) => `内部エラー（コード：${code}）`,
+  elsewhere: {
+    module_refused: (system) => `${system} が拒否しました`,
+    module_unavailable: (system) => `${system} は対応していません`,
+    module_unreachable: (system) => `${system} に接続できません`,
+  },
   unavailable: "一時的に利用できません",
   unavailableHere: "原因：プログラムのログ、wsctl doctor",
 };

@@ -122,7 +122,7 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
         work: { _tag: "Panel", work: { _tag: "Unsuspend" } },
       });
       assert.deepStrictEqual(refused, [
-        { id: service.id, rule: "module_unreachable", detail: "cPanel & WHM – No answer." },
+        { id: service.id, rule: "module_unreachable", detail: "No answer.", system: "cPanel & WHM" },
       ]);
       yield* Ref.set(trouble, undefined);
 

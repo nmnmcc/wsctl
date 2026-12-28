@@ -7,7 +7,7 @@ import { RateLimiter } from "effect/persistence";
 
 import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
-import { Refused } from "#domain/Errors";
+import { reasonOf, Refused } from "#domain/Errors";
 import { isAmong, parting, type Passages } from "#domain/ForwardConsents";
 import {
   apart,
@@ -470,7 +470,7 @@ export const changeMany = Effect.fn("Management.changeMany")(function* (
     ({ name, ...subject }) =>
       said(changeOne(subject, change)).pipe(
         Effect.as(null),
-        Effect.catchTag("Refused", (refusal) => Effect.succeed(Struct.pick(refusal, ["detail", "rule"]))),
+        Effect.catchTag("Refused", (refusal) => Effect.succeed(reasonOf(refusal))),
         Effect.map((refusal): DomainOutcome => ({ id: subject.id, name, refused: refusal })),
       ),
     // A registrar answers a few questions at once, and not a hundred.

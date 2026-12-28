@@ -34,7 +34,7 @@ import {
 import type { Consequence, Consequences } from "#domain/Consequences";
 import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
-import { Refused } from "#domain/Errors";
+import { reasonOf, Refused } from "#domain/Errors";
 import type { CustomerId, ProductGroupId, ProductId, ServerId, ServiceId } from "#domain/Ids";
 import { type PanelName, planNamed } from "#domain/Modules";
 import { renewedAs } from "#domain/Settings";
@@ -551,11 +551,7 @@ const enter = Effect.fnUntraced(function* (
 /** What became of an account that is not a service now. */
 type Left = TakeoverResult["left"][number];
 
-const leftBy = (account: string, { detail, rule }: Refused): Left => ({
-  account,
-  rule,
-  ...(detail === undefined ? {} : { detail }),
-});
+const leftBy = (account: string, refusal: Refused): Left => ({ account, ...reasonOf(refusal) });
 
 /** An account that is a service now. */
 interface Taken {

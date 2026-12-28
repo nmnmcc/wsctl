@@ -288,7 +288,10 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.strictEqual(yield* answerOf(Backups.save(sftp())), "sftp_key_missing");
       const publicKey = yield* Backups.makeKey();
       assert.isTrue(String.startsWith("ssh-ed25519 ")(publicKey));
-      World.isWith(yield* Effect.flip(Backups.save(sftp())), { rule: "file_not_written" });
+      World.isWith(yield* Effect.flip(Backups.save(sftp())), {
+        rule: "file_not_written",
+        detail: "127.0.0.1 does not accept the key of wsctl for backups. Is its line in ~/.ssh/authorized_keys there?",
+      });
       yield* server.authorize(publicKey);
       // Another server might stand in between.
       const other = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";

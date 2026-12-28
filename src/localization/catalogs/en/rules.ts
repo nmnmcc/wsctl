@@ -452,6 +452,11 @@ export const denial: Messages["denial"] = {
   unproven: "Human verification missing",
   unconfirmed: "Identity not confirmed; nothing changed",
   broken: (code) => `Internal error; code ${code}`,
+  elsewhere: {
+    module_refused: (system) => `Rejected by ${system}`,
+    module_unavailable: (system) => `Not supported by ${system}`,
+    module_unreachable: (system) => `${system} not reachable`,
+  },
   unavailable: "Temporarily unavailable",
   unavailableHere: "Cause: server log and wsctl doctor",
 };

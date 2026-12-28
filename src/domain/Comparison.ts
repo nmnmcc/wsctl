@@ -4,13 +4,13 @@ import { Array, Schema, SchemaIssue, Struct } from "effect";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
+import { Reason } from "./Errors.ts";
 import { CustomerId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { PanelName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, ProductName, ServiceName } from "./Reference.ts";
 import { ServerTrouble } from "./Servers.ts";
-import { Refusal } from "./Several.ts";
 import { Email, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { LiveServiceStatus } from "./Vocabulary.ts";
@@ -213,7 +213,7 @@ export type PlannedTakeover = typeof PlannedTakeover.Type;
 /** What came of it: accounts that could not be taken over stay as they are, and the others are services now. */
 export const TakeoverResult = Schema.Struct({
   taken: Schema.Int,
-  left: Schema.Array(Schema.Struct({ account: Schema.String, ...Refusal.fields })),
+  left: Schema.Array(Schema.Struct({ account: Schema.String, ...Reason.fields })),
 });
 export type TakeoverResult = typeof TakeoverResult.Type;
 

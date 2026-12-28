@@ -1,7 +1,7 @@
 /** The same work on several records, each in a transaction of its own. */
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, Effect, Schema } from "effect";
 
-import { NotFound, Refused } from "#domain/Errors";
+import { NotFound, reasonOf, Refused } from "#domain/Errors";
 
 const isRefused = Schema.is(Refused);
 const isNotFound = Schema.is(NotFound);
@@ -15,7 +15,7 @@ export const each = <Id, E, R>(ids: ReadonlyArray<Id>, does: (id: Id) => Effect.
         Effect.matchEffect(does(id), {
           onSuccess: () => Effect.succeedNone,
           onFailure: (error) => {
-            if (isRefused(error)) return Effect.succeedSome({ id, ...Struct.pick(error, ["detail", "rule"]) });
+            if (isRefused(error)) return Effect.succeedSome({ id, ...reasonOf(error) });
             return isNotFound(error) ? Effect.succeedNone : Effect.fail(error);
           },
         }),

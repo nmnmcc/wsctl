@@ -26,7 +26,7 @@ import type { CartAddon, CartDomain, CartProduct } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
-import { Refused } from "#domain/Errors";
+import { reasonOf, Refused } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
 import { canHave, type RegistrarName } from "#domain/Modules";
@@ -869,9 +869,7 @@ export type PricedDomain = Effect.Success<ReturnType<typeof pricedDomain>>;
 export const about =
   (part: string) =>
   <A, R>(effect: Effect.Effect<A, Failure | Refused, R>) =>
-    Effect.mapError(effect, (error) =>
-      error._tag === "Refused" ? new Refused({ ...Struct.pick(error, ["rule", "detail"]), part }) : error,
-    );
+    Effect.mapError(effect, (error) => (error._tag === "Refused" ? new Refused({ ...reasonOf(error), part }) : error));
 
 /** Keeps why it is refused beside what is not, so that the rest of a cart has its price all the same. */
 export const judged =

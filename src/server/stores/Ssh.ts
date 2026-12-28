@@ -21,13 +21,11 @@ const pieceSize = 32 * 1024;
 
 const noSuchFile = 2;
 
-/** How the server says no: an answer of SFTP has a number, and nobody was let in after the last way of signing in. */
-const isRefusal = Schema.is(
-  Schema.Union([
-    Schema.Struct({ code: Schema.Finite }),
-    Schema.Struct({ level: Schema.Literal("client-authentication") }),
-  ]),
-);
+/** How the server says no to a request of SFTP: with a number. */
+const isRefusal = Schema.is(Schema.Struct({ code: Schema.Finite }));
+
+/** Nobody was let in after the last way of signing in. There is only one, the key of wsctl. */
+const isClosed = Schema.is(Schema.Struct({ level: Schema.Literal("client-authentication") }));
 
 /** What went wrong, in the words of ssh2 or of the server, which hold no secret. */
 const failureOf = (error: unknown): ModuleError =>
@@ -60,7 +58,11 @@ const connected = Effect.fnUntraced(function* (server: SftpTarget, privateKey: R
       ended,
       presented !== "" && presented !== server.hostKey
         ? refused(`The server presents the key ${presented}, which is not the one that was given.`)
-        : Effect.fail(failureOf(error)),
+        : isClosed(error)
+          ? refused(
+              `${server.host} does not accept the key of wsctl for ${server.user}. Is its line in ~/.ssh/authorized_keys there?`,
+            )
+          : Effect.fail(failureOf(error)),
     ),
   );
   client.on("close", () => Deferred.doneUnsafe(ended, unreachable("The connection has ended.")));

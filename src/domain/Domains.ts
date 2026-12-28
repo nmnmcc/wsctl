@@ -6,6 +6,7 @@ import { Price } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
+import { Reason } from "./Errors.ts";
 import { DomainSight } from "./Hosted.ts";
 import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId, ServiceId } from "./Ids.ts";
 import { HandWork } from "./Job.ts";
@@ -18,7 +19,7 @@ import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
-import { Refusal, some } from "./Several.ts";
+import { some } from "./Several.ts";
 import { CurrencyCode, Extension, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
@@ -53,7 +54,7 @@ export const ManyDomains = Schema.Array(DomainId).check(
 );
 
 /** How it went with one of many domains: done, or refused for a reason. */
-export const DomainOutcome = Schema.Struct({ id: DomainId, name: HostName, refused: Schema.NullOr(Refusal) });
+export const DomainOutcome = Schema.Struct({ id: DomainId, name: HostName, refused: Schema.NullOr(Reason) });
 export type DomainOutcome = typeof DomainOutcome.Type;
 
 /** What a page of its own is about, of a domain at its registrar. */
