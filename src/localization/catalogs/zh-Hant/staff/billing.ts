@@ -289,7 +289,6 @@ export const billing: StaffTexts["billing"] = {
   quotes: {
     search: "編號或主旨",
     recipient: "對象",
-    sum: "稅前",
     expired: "已過期",
   },
   quote: {
@@ -326,6 +325,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "等待回覆",
     answer: "回覆",
     version: "版本",
+    contact: "撰寫人",
   },
   affiliates: {
     search: "姓名或代碼",

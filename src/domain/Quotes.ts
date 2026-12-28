@@ -283,8 +283,8 @@ const Recipient = Schema.TaggedUnion({ Customer: CustomerName.fields, Prospect: 
 export const StaffQuoteEntry = Schema.Struct({
   ...QuoteEntry.fields,
   recipient: Recipient,
-  /** What the lines cost together, before taxes that are added to it. */
-  sum: Money,
+  /** With the taxes of today, or with those of its invoices. */
+  total: Money,
 });
 export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 
@@ -333,3 +333,18 @@ export const StaffQuoteFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;
+
+export const QuoteCountsFilter = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before", "stage"]));
+export type QuoteCountsFilter = typeof QuoteCountsFilter.Type;
+
+/** How many quotes match in each part of the list, whichever of them is shown. */
+export const QuoteCounts = Schema.Struct({
+  all: Schema.Int,
+  draft: Schema.Int,
+  delivered: Schema.Int,
+  on_hold: Schema.Int,
+  accepted: Schema.Int,
+  lost: Schema.Int,
+  withdrawn: Schema.Int,
+});
+export type QuoteCounts = typeof QuoteCounts.Type;

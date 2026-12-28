@@ -3,8 +3,8 @@
  * customers, and which customers make of their cart. One that is accepted
  * becomes an invoice, once.
  */
-import { and, between, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
-import { Array, DateTime, Effect, pipe, Predicate, Struct } from "effect";
+import { and, between, count, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { Array, DateTime, Effect, Number, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -23,6 +23,8 @@ import {
   type OwnQuoteSummary,
   type Prospect,
   type QuoteAcceptance,
+  type QuoteCounts,
+  type QuoteCountsFilter,
   type QuotedChange,
   type QuoteInput,
   type QuoteLine,
@@ -642,7 +644,34 @@ const recipientOf = (side: Side<typeof CustomerName.Type>): StaffQuoteEntry["rec
 const dayOf = (moment: DateTime.Utc | null, { timeZone }: Pick<Settings, "timeZone">) =>
   Predicate.isNull(moment) ? null : CalendarDate.ofInstant(DateTime.setZone(moment, timeZone));
 
-const sumOf = (lines: ReadonlyArray<Parameters<typeof amountOf>[0]>) => Amount.sumAll(Array.map(lines, amountOf));
+/** What decides the taxes of a customer. */
+const ofBuyer = {
+  ...ofCustomer,
+  columns: {
+    ...ofCustomer.columns,
+    company: true,
+    address: true,
+    taxId: true,
+    payerId: true,
+    confirmedTaxId: true,
+    taxExempt: true,
+  },
+} as const;
+
+/** What a quote comes to with its taxes: those of its invoice once it is accepted, and those of today until then. */
+const totalOf = Effect.fnUntraced(function* ({
+  invoice,
+  items,
+  side,
+}: Pick<Effect.Success<ReturnType<typeof select>>[number], "invoice" | "items" | "side">) {
+  const policy = Predicate.isNull(invoice)
+    ? (yield* side._tag === "Customer"
+        ? Taxes.ofAccount(side.customer)
+        : Taxes.of({ ...side.prospect, confirmedTaxId: null, taxExempt: false })).taxes
+    : Corrections.policyOf(invoice);
+  const lines = Array.map(items, (line) => ({ ...line, amount: amountOf(line) }));
+  return { amount: Tax.compute(policy, lines).total, currency: side.currency };
+});
 
 /** Which quotes are wanted. */
 interface Wanted extends Pick<StaffQuoteFilter, "before" | "customerId" | "search"> {
@@ -682,7 +711,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, isExpired, sea
       askedAt: true,
     },
     with: {
-      customer: ofCustomer,
+      customer: ofBuyer,
       money: ofMoney,
       invoice: true,
       depositInvoice: true,
@@ -706,12 +735,43 @@ const select = Effect.fnUntraced(function* ({ before, customerId, isExpired, sea
 export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...filter }: StaffQuoteFilter) {
   const found = yield* select({ ...filter, stages: stage === undefined ? QuoteStage.literals : [stage] });
   return pageOf(
-    Array.map(found, ({ items, side, ...quote }): StaffQuoteEntry => ({
-      ...Struct.omit(quote, ["depositInvoice", "invoice"]),
-      sum: { amount: sumOf(items), currency: side.currency },
-      recipient: recipientOf(side),
-    })),
+    yield* Effect.forEach(found, ({ items, side, ...quote }) =>
+      Effect.map(totalOf({ invoice: quote.invoice, items, side }), (total): StaffQuoteEntry => ({
+        ...Struct.omit(quote, ["depositInvoice", "invoice"]),
+        total,
+        recipient: recipientOf(side),
+      })),
+    ),
   );
+});
+
+/** How many quotes match in each part of that list. */
+export const counts = Effect.fn("Quotes.counts")(function* ({ customerId, search }: QuoteCountsFilter) {
+  const { read } = yield* Database;
+  const found = yield* read
+    .select({ stage: quotes.stage, count: count() })
+    .from(quotes)
+    .where(
+      and(
+        customerId === undefined ? undefined : eq(quotes.customerId, customerId),
+        matching(search, searchable.quote(quotes)),
+      ),
+    )
+    .groupBy(quotes.stage);
+  const inStage = (stage: QuoteStage) =>
+    Option.match(
+      Array.findFirst(found, (each) => each.stage === stage),
+      { onNone: () => 0, onSome: Struct.get("count") },
+    );
+  return {
+    all: Number.sumAll(Array.map(found, Struct.get("count"))),
+    draft: inStage("draft"),
+    delivered: inStage("delivered"),
+    on_hold: inStage("on_hold"),
+    accepted: inStage("accepted"),
+    lost: inStage("lost"),
+    withdrawn: inStage("withdrawn"),
+  } satisfies QuoteCounts;
 });
 
 /** Customers do not see what is not sent yet. */
@@ -739,18 +799,15 @@ const invoicesOf = (raised: { readonly depositInvoice: Raised | null; readonly i
 /** The quotes that the account has received, the newest first. */
 export const list = Effect.fn("Quotes.list")(function* ({ state, ...filter }: OwnQuoteFilter) {
   const { customer } = yield* Account;
-  const { taxes } = yield* Taxes.ofAccount(customer);
   const found = yield* select({ ...filter, ...inState(state), customerId: customer.id });
   return pageOf(
-    Array.map(found, ({ items, side, ...quote }): OwnQuoteEntry => {
-      const policy = Predicate.isNull(quote.invoice) ? taxes : Corrections.policyOf(quote.invoice);
-      const lines = Array.map(items, (line) => ({ ...line, amount: amountOf(line) }));
-      return {
+    yield* Effect.forEach(found, ({ items, side, ...quote }) =>
+      Effect.map(totalOf({ invoice: quote.invoice, items, side }), (total): OwnQuoteEntry => ({
         ...Struct.omit(quote, ["depositInvoice", "invoice"]),
-        total: { amount: Tax.compute(policy, lines).total, currency: side.currency },
+        total,
         invoices: invoicesOf(quote),
-      };
-    }),
+      })),
+    ),
   );
 });
 

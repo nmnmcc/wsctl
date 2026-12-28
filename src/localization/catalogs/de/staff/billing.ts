@@ -306,7 +306,6 @@ export const billing: StaffTexts["billing"] = {
   quotes: {
     search: "Nummer oder Betreff",
     recipient: "Für",
-    sum: "Vor Steuern",
     expired: "Abgelaufen",
   },
   quote: {
@@ -344,6 +343,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "Wartet auf Antwort",
     answer: "Antwort",
     version: "Version",
+    contact: "Verfasst von",
   },
   affiliates: {
     search: "Name oder Code",

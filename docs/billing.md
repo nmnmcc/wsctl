@@ -2513,6 +2513,9 @@ product** fills in a line with the name, the description and the price of a prod
 nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
+**Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
+recipient. The page of a quote says when it was sent, and what was done with it since.
+
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,
 and lines for a signature, for those who send it back on paper.

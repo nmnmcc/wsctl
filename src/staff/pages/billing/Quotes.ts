@@ -1,10 +1,11 @@
 /** The quotes that staff have written. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Filter, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -12,12 +13,13 @@ import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { QuoteStage } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { QuoteRecipient } from "./QuoteRecipient.ts";
@@ -28,13 +30,25 @@ class ListQuotes extends UiHttpApi.QueryService<ListQuotes>()("staff/ListQuotes"
   endpoint: "list",
 }) {}
 
+class CountQuotes extends UiHttpApi.QueryService<CountQuotes>()("staff/CountQuotes", {
+  ...queries,
+  group: "staffQuotes",
+  endpoint: "counts",
+}) {}
+
 export const Quotes = Html.component({
   name: "Quotes",
   props: Schema.Struct({ route: StaffRoute.subset(["Quotes"]) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { quotes: { query: ListQuotes, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    quotes: { query: ListQuotes, args: ({ props: { route } }) => ({ query: route.search }) },
+    counts: {
+      query: CountQuotes,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "stage"]) }),
+    },
+  },
 })
   .make({
     init: () => null,
@@ -47,6 +61,8 @@ export const Quotes = Html.component({
       const { search } = h.props.route;
       const { before, ...filter } = search;
       const { customerId } = filter;
+      const counts = AsyncResult.value(h.queries.counts);
+      const stages = vocabulary.quoteStage;
 
       return Page(h, {
         props: { title: titles.Quotes },
@@ -56,16 +72,28 @@ export const Quotes = Html.component({
               label: titles.NewQuote,
               href: StaffRoute.NewQuote.href({ search: customerId === undefined ? {} : { customer: customerId } }),
             }),
-            Filter(
+            Views(
               h,
-              FilterText({ label: own.search, name: "search", value: search.search }),
-              FilterChoice({
-                label: sales.state,
-                name: "stage",
-                value: search.stage,
-                options: Array.map(QuoteStage.literals, (value) => ({ value, label: vocabulary.quoteStage[value] })),
+              sales.state,
+              stateViews(words, {
+                names: {
+                  delivered: stages.delivered,
+                  draft: stages.draft,
+                  accepted: stages.accepted,
+                  lost: stages.lost,
+                  on_hold: stages.on_hold,
+                  withdrawn: stages.withdrawn,
+                },
+                counts: Option.getOrElse(counts, () => ({})),
+                all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+                now: search.stage,
+                href: (stage) =>
+                  StaffRoute.Quotes.href({
+                    search: { ...Struct.omit(filter, ["stage"]), ...(stage === undefined ? {} : { stage }) },
+                  }),
               }),
             ),
+            Filter(h, FilterText({ label: own.search, name: "search", value: search.search })),
             Selection(h, { props: { customerId, whole: StaffRoute.Quotes.href() } }),
             Loaded(h, words, h.queries.quotes, (quotes) =>
               h.div.class("stack").children(
@@ -87,8 +115,15 @@ export const Quotes = Html.component({
                         cell: (row, { recipient }) => QuoteRecipient(row, words, visit, recipient),
                       },
                       {
+                        name: billing.quote.sent,
+                        cell: (row, { sentOn }) => (sentOn === null ? null : Day(row, words, sentOn)),
+                      },
+                      {
                         name: document.validUntil,
-                        cell: (row, { validUntil }) => Day(row, words, validUntil),
+                        cell: (row, { isExpired, stage, validUntil }) =>
+                          row.span
+                            .class(isExpired && stage === "delivered" && "late")
+                            .children(Day(row, words, validUntil)),
                       },
                       {
                         name: sales.state,
@@ -98,9 +133,9 @@ export const Quotes = Html.component({
                             : QuoteBadge(row, words, stage),
                       },
                       {
-                        name: own.sum,
+                        name: document.total,
                         isNumber: true,
-                        cell: (_, { sum }) => words.format.money(sum),
+                        cell: (_, { total }) => words.format.money(total),
                       },
                     ],
                   }),
@@ -112,4 +147,4 @@ export const Quotes = Html.component({
       });
     },
   })
-  .pipe(Component.provide(ListQuotes.layer));
+  .pipe(Component.provide([ListQuotes.layer, CountQuotes.layer]));

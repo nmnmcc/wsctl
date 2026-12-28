@@ -464,7 +464,7 @@ export const Customer = Html.component({
                 },
                 { name: messages.document.validUntil, cell: ({ validUntil }) => Day(h, words, validUntil) },
                 { name: sales.state, cell: ({ stage }) => QuoteBadge(h, words, stage) },
-                { name: messages.document.amount, isNumber: true, cell: ({ sum }) => format.money(sum) },
+                { name: messages.document.amount, isNumber: true, cell: ({ total }) => format.money(total) },
               ],
             }),
         ),

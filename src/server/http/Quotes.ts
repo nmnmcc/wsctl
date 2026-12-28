@@ -48,6 +48,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
 export const StaffQuotesLive = HttpApiBuilder.group(Api, "staffQuotes", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Quotes.staffList(query)),
+    counts: ({ query }) => inquiry(Quotes.counts(query)),
     add: ({ payload }) => operation(Quotes.create(payload)),
     offerChange: ({ payload }) => operation(Quotes.offerChange(payload)),
     get: ({ params }) => inquiry(Quotes.staffView(params.id)),

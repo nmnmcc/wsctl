@@ -320,7 +320,6 @@ export const billing = {
   quotes: {
     search: "Number or subject",
     recipient: "For",
-    sum: "Before taxes",
     expired: "Expired",
   },
   quote: {
@@ -358,6 +357,7 @@ export const billing = {
     asked: "Waiting for a reply",
     answer: "Reply",
     version: "Version",
+    contact: "Written by",
   },
   affiliates: {
     search: "Name or code",

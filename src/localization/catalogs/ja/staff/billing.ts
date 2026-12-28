@@ -291,7 +291,6 @@ export const billing: StaffTexts["billing"] = {
   quotes: {
     search: "番号または件名",
     recipient: "宛先",
-    sum: "税計算前",
     expired: "期限切れ",
   },
   quote: {
@@ -329,6 +328,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "回答待ち",
     answer: "回答",
     version: "版",
+    contact: "作成者",
   },
   affiliates: {
     search: "名前またはコード",
