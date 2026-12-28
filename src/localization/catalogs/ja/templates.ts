@@ -113,6 +113,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PayoutRequested: "支払いの申請",
     PayoutSent: "支払いの送金完了",
     PayoutDeclined: "支払いの却下",
+    AffiliateTerms: "報酬の条件",
     AffiliateMonthly: "アフィリエイト月次報告",
     Statement: "取引明細書",
     TaxIdUnknown: "VAT 番号の確認不可",

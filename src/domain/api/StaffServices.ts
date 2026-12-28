@@ -128,7 +128,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     }).annotate(NeedsOfStaff, "services.commands"),
     /** What can be done with the service at its panel. */
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
-    /** Does to the machine what its module offers, such as restarting it. */
+    /** Has the machine do what its module offers, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }).annotate(
       NeedsOfStaff,
       "services.commands",
@@ -242,7 +242,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: Schema.Array(Movable),
       error,
     }).annotate(NeedsOfStaff, "services.change"),
-    /** What the days until another due day cost. Nothing is changed. */
+    /** Works out what the days until another due day cost. Nothing is changed. */
     HttpApiEndpoint.post("quoteDueDays", "/services/:id/due-day/quotes", {
       params,
       payload: Schema.Struct(Struct.pick(DueDayMove.fields, ["others", "day"])),
@@ -276,7 +276,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: EndingQuotes,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
-    /** Changes nothing. It says which invoices would be withdrawn or reduced if the service ended like this. */
+    /** Says which invoices would be withdrawn or reduced if the service ended like this. It changes nothing. */
     HttpApiEndpoint.post("foreseeEnding", "/services/:id/cancellation/consequences", {
       params,
       payload: ServiceEnding,
@@ -291,7 +291,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
 
     /** What the service can be changed to, with the options of each plan in each cycle, its own plan first. */
     HttpApiEndpoint.get("plans", "/services/:id/plans", { params, success: StaffPlans, error }),
-    /** What a change costs. Nothing is changed. */
+    /** Works out what a change of the service costs. Nothing is changed. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
       payload: StaffServiceChange,

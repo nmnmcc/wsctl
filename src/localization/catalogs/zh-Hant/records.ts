@@ -139,6 +139,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "便箋",
   calendarEvent: "行程",
   campaign: "郵件活動",
+  conditionSet: "常用條件",
   cannedReply: "預設回覆",
   category: "分類",
   contact: "聯絡人",
@@ -147,6 +148,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "客戶群組",
   department: "部門",
   dispatch: "定期寄送",
+  deliveryServer: "報表用 SFTP 伺服器",
   domain: "網域",
   followUp: "後續郵件",
   extensionCategory: "後綴分類",
@@ -304,6 +306,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `修改服務 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
+  ConsoleOpened: ({ service }) => `開啟 ${service} 的主控台`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,
@@ -321,6 +324,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RelocationCancelled: ({ from, service, to }) => `已取消服務 ${service} 從 ${from} 到 ${to} 的遷移`,
   FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
+  SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉寄`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `恢復服務 ${service} 的 ${address} 的預設反向解析`
@@ -372,6 +376,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `填寫了網域 ${format.host(domain)} 的轉移碼`,
   DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
+  DomainRenewedByOther: ({ domain, until }) => `網域 ${format.host(domain)} 已續費至 ${format.day(until)}，由他人付款`,
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交網域 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交網域 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒絕接受網域 ${format.host(domain)} 的移交：${to}`,
@@ -678,6 +683,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
+  ExportDownloaded: ({ name }) => `下載匯出「${name}」`,
   ReportsSent: ({ reports }) => `已寄送報表：${reports}`,
   BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的帳簿：${format.number(entries)} 筆分錄`,
   BooksTakenBack: ({ month }) => `已撤銷交出${format.month(month)}的帳簿`,

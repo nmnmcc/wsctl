@@ -32,6 +32,7 @@ export type { ArrivalCheck } from "#domain/Relocations";
 export type { Usage } from "#domain/Services";
 export type { BackupPart, BackupTime, SiteBackup } from "#domain/SiteBackups";
 export {
+  type Fate,
   type Mailbox,
   type MailboxEdit,
   type NewMailbox,
@@ -39,6 +40,7 @@ export {
   type SiteForwardsChange,
   Unmatched,
 } from "#domain/SiteMail";
+export { SiteRedirect } from "#domain/SiteRedirects";
 export type {
   Account,
   Created,
@@ -47,12 +49,14 @@ export type {
   Link,
   LinkKind,
   Listed,
+  Mailed,
   Origin,
   Owner,
   Panel,
   PanelBackups,
   PanelDriver,
   PanelMail,
+  PanelRedirects,
   PanelRelocation,
   Presence,
   Reached,
@@ -60,6 +64,7 @@ export type {
   Server,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
+export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from "#server/modules/panels/Forwards";
 export { type Limits, limitsOf } from "#server/modules/panels/Limits";
 export { once } from "#server/modules/panels/Once";
 export { notTheirs, personAt, personFor } from "#server/modules/panels/Person";
@@ -107,6 +112,7 @@ export const make = <
   const Action extends MachineAction = never,
 >({
   actions = [],
+  consoleHosts = [],
   driver,
   hasOwnAddress = () => Array.isReadonlyArrayNonEmpty(actions),
   languages = [],
@@ -164,6 +170,11 @@ export const make = <
    * the add-on plans of the panel.
    */
   readonly options: ReadonlyArray<(keyof S["fields"] & string) | Limit | typeof addonPrefix>;
+  /**
+   * The hosts of the provider, as `console.example.com`, to which a browser connects for the console of a machine. The
+   * pages let it to no other, so `console` has to answer with an address at one of them that begins with `wss://`.
+   */
+  readonly consoleHosts?: ReadonlyArray<string>;
   /** What can be done to a machine besides making, changing and ending it. */
   readonly actions?: ReadonlyArray<Action>;
   /** The parts of the panel that `login` can sign a customer in to directly. */
@@ -176,6 +187,7 @@ export const make = <
   return {
     ...nature,
     actions,
+    consoleHosts,
     languages,
     oneUser,
     plan: plan ?? null,

@@ -9,6 +9,7 @@ import type { CampaignInput } from "#domain/Campaigns";
 import { anyCustomer, anyService, type CustomerConditions, type ServicesOwned } from "#domain/Conditions";
 import type { FollowUpInput, Moment } from "#domain/FollowUps";
 import type { CampaignId, CustomerId } from "#domain/Ids";
+import { usualSender } from "#domain/Message";
 import { CountryCode, Extension } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import * as Campaigns from "#server/Campaigns";
@@ -29,6 +30,7 @@ const campaign = (values: Partial<CampaignInput> = {}): CampaignInput => ({
   name: "Spring",
   conditions: anyCustomer,
   draft,
+  sender: usualSender,
   isMarketing: false,
   portion: 2,
   minutes: 5,
@@ -587,6 +589,7 @@ const followUp = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUp
   enabled: true,
   conditions: { moment, customers: anyCustomer },
   draft,
+  sender: usualSender,
   isMarketing: false,
   ...values,
 });

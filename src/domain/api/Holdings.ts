@@ -33,8 +33,8 @@ export class HoldingsApi extends HttpApiGroup.make("holdings")
       error: NotFound,
     }),
     /**
-     * Does the same with each of them, whosever they are, and answers which ones refused it. All others are done then.
-     * An amount is in the currency of their accounts, which must have the same one.
+     * Changes many services, add-ons and domains in the same way, whosever they are, and answers which ones refused
+     * it. All others are done then. An amount is in the currency of their accounts, which must have the same one.
      */
     HttpApiEndpoint.post("work", "/holdings/work", {
       payload: HoldingsOrder,
@@ -61,7 +61,10 @@ export class HoldingsApi extends HttpApiGroup.make("holdings")
     HttpApiEndpoint.post("handOver", "/holdings/handover", { payload: Handover, error: [Refused, NotFound, Forbidden] })
       .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
-    /** Changes nothing. It says which invoices are withdrawn, what the new customer has to pay, and how many mails go out. */
+    /**
+     * Says what a handover would bring with it: which invoices are withdrawn, what the new customer has to pay, and
+     * how many mails go out. It changes nothing.
+     */
     HttpApiEndpoint.post("foreseeHandover", "/holdings/handover/consequences", {
       payload: Handover,
       success: Consequences,

@@ -48,7 +48,7 @@ const account: FirstAccount = {
   currency: World.usd,
 };
 
-const nothing = { products: [], domains: [], renewals: [], renewedServices: [], promotion: null };
+const nothing = { products: [], domains: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null };
 
 const placement = (cart: Partial<Placement["cart"]>, values: Partial<Placement> = {}): Placement => ({
   cart: { ...nothing, ...cart },

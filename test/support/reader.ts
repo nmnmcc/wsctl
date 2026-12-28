@@ -38,7 +38,7 @@ const site: SiteView = {
   requiredFields: [],
   signUpFields: [],
   consent: { isAsked: true, text: {} },
-  affiliates: true,
+  affiliates: { canJoin: true, remembersFor: 90 },
   cancellation: true,
   renewAhead: false,
   keepsPayMethods: true,

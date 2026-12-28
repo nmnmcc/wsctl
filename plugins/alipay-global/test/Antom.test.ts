@@ -458,6 +458,22 @@ layer(services, { buildPerTest: true })("Alipay through Antom", (it) => {
         assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
       }),
     );
+
+    it.effect("says why the last payment failed, and nothing of one before that", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        yield* gateway.checkout(payable, telephone);
+        const [first] = yield* fake.waiting;
+        assert.isDefined(first);
+        yield* fake.end(first.trade);
+        const { payableId } = payable;
+        const [failed] = yield* gateway.returned(payable, {});
+        assert.deepInclude(failed, { _tag: "Failed", payableId, reason: "The balance is not enough." });
+        yield* TestClock.adjust("1 minute");
+        yield* gateway.checkout(payable, telephone);
+        assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
+      }),
+    );
   });
 
   describe("refunds", () => {

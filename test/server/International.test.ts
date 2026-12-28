@@ -29,7 +29,10 @@ const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
 const quote = (domain: CartDomain) =>
   Effect.map(
     inquiry(
-      Store.quote({ products: [], domains: [domain], renewals: [], renewedServices: [], promotion: null }, guest),
+      Store.quote(
+        { products: [], domains: [domain], renewals: [], renewedServices: [], renewedNames: [], promotion: null },
+        guest,
+      ),
     ),
     ({ domains: [quoted] }) => quoted?.refusal?.rule ?? "none",
   );

@@ -113,6 +113,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PayoutRequested: "Payout requested",
     PayoutSent: "Payout sent",
     PayoutDeclined: "Payout declined",
+    AffiliateTerms: "Commission terms",
     AffiliateMonthly: "Monthly affiliate report",
     Statement: "Statement of account",
     TaxIdUnknown: "VAT number not confirmed",

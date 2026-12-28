@@ -139,6 +139,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "メモ",
   calendarEvent: "予定",
   campaign: "キャンペーン",
+  conditionSet: "保存した条件",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",
@@ -147,6 +148,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "顧客グループ",
   department: "部署",
   dispatch: "定期送信",
+  deliveryServer: "レポート用の SFTP サーバー",
   domain: "ドメイン",
   followUp: "フォローアップメール",
   extensionCategory: "拡張子のカテゴリー",
@@ -312,6 +314,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `サービス ${service} を編集`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  ConsoleOpened: ({ service }) => `${service} のコンソールを開く`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
@@ -331,6 +334,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RelocationCancelled: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行を中止`,
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
+  SiteRedirectsChanged: ({ service }) => `サービス ${service} の Web 転送を変更`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `サービス ${service} の ${address} の逆引き DNS を既定に戻す`
@@ -383,6 +387,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `${format.host(domain)} の認証コードを追加`,
   DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
+  DomainRenewedByOther: ({ domain, until }) =>
+    `ドメイン ${format.host(domain)} を ${format.day(until)} まで更新（支払いはほかの人）`,
   DomainOffered: ({ domain, to, until }) =>
     `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,
@@ -695,6 +701,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
+  ExportDownloaded: ({ name }) => `エクスポート「${name}」をダウンロード`,
   ReportsSent: ({ reports }) => `レポートを送信：${reports}`,
   BooksHandedOver: ({ entries, month }) => `${format.month(month)} の帳簿を提出：仕訳 ${format.number(entries)} 件`,
   BooksTakenBack: ({ month }) => `${format.month(month)} の帳簿の提出を取り消し`,

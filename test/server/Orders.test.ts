@@ -170,6 +170,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
               domains: [],
               renewals: [],
               renewedServices: [],
+              renewedNames: [],
               promotion: null,
             },
             registrant: null,
@@ -194,6 +195,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
         domains: [],
         renewals: [],
         renewedServices: [],
+        renewedNames: [],
         promotion: null,
       };
       const { products, total } = yield* inquiry(Store.quote(cart, { customerId: null, language: "en" }));
@@ -219,6 +221,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
               domains: [],
               renewals: [],
               renewedServices: [],
+              renewedNames: [],
               promotion: null,
             },
             registrant: null,

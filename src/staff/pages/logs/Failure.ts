@@ -57,7 +57,16 @@ const DismissButton = Action.make("DismissButton", FailureId, { ...last, command
 const RetryButton = Action.make("RetryButton", FailureId, { ...last, command: RetryGivenUp });
 
 interface Place {
-  readonly tag: "Admins" | "Backups" | "Connections" | "Files" | "Plugins" | "Servers" | "SettingsDraft" | "Users";
+  readonly tag:
+    | "Admins"
+    | "Backups"
+    | "Connections"
+    | "Files"
+    | "Plugins"
+    | "Reports"
+    | "Servers"
+    | "SettingsDraft"
+    | "Users";
   readonly href: string;
 }
 
@@ -123,8 +132,11 @@ const places: Readonly<Record<Task, Place | null>> = {
   publishRules: { tag: "SettingsDraft", href: StaffRoute.SettingsDraft.href() },
   leave: { tag: "Admins", href: StaffRoute.Admins.href() },
   endSecondSteps: { tag: "Users", href: StaffRoute.Users.href() },
+  deliverReports: { tag: "Reports", href: StaffRoute.Reports.href() },
   handOver: null,
   compensate: null,
+  renewForOther: null,
+  push: null,
 };
 
 /** The service that was to be set up, if it was about that. Only of this can staff correct what is tried. */

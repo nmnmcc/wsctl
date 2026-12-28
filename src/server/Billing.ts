@@ -296,6 +296,7 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
     balance,
     shares: yield* sharesOf(open),
     ways: Array.isReadonlyArrayEmpty(open) ? null : yield* waysFor(customer, id, open, balance),
+    lastFailed: yield* Payables.lastFailed(id),
   } satisfies JointPaymentView;
 });
 

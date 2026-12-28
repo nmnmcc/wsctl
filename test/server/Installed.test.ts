@@ -62,7 +62,7 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
       );
       const set = configured(`wsctl-greeter@file:${source}`, data);
       yield* set(Installed.install);
-      assert.deepStrictEqual(yield* set(loaded), [{ name: "greeter", source: "npm", problems: [] }]);
+      assert.deepStrictEqual(yield* set(loaded), [{ name: "greeter", source: "archive", problems: [] }]);
       assert.isFalse(yield* files.exists(path.join(data, "plugins/node_modules/effect")));
     }),
   );

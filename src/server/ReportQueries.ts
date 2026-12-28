@@ -311,6 +311,42 @@ const yearBefore = (question: Question): Question => ({
 });
 
 /** How many of the tickets are not done. */
+/** Half of the first replies came sooner. */
+const firstReplyHours = sql`round((percentile_cont(0.5) within group (
+  order by extract(epoch from answers.first_at - ${tickets.createdAt})
+) / 3600)::numeric, 1)`;
+const rating = sql`round(sum(opinion.points)::numeric / nullif(sum(opinion.scores), 0), 1)`;
+
+/** The tickets of some days, with what became of each. */
+const ticketsOf = (question: Question) => sql`from ${tickets}
+  join ${departments} on ${departments.id} = ${tickets.departmentId}
+  join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
+  cross join lateral (
+    select min(${ticketReplies.createdAt}) as first_at, count(${ticketReplies.isUseful}) as judged,
+      count(*) filter (where ${ticketReplies.isUseful}) as useful
+    from ${ticketReplies}
+    where ${ticketReplies.ticketId} = ${tickets.id}
+      and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
+  ) as answers
+  cross join lateral (
+    select sum(${ticketScores.score}) as points, count(*) as scores
+    from ${ticketScores}
+    where ${ticketScores.ticketId} = ${tickets.id}
+  ) as opinion
+  where ${within(tickets.createdAt, question)}`;
+
+/** The same of all departments together, in one row. */
+export const supportAsWhole = (question: Question) => ({
+  columns: {
+    tickets: sql`count(*)`,
+    stillOpen,
+    firstReplyHours,
+    rating,
+    opinions: sql`coalesce(sum(opinion.scores), 0)`,
+  },
+  from: ticketsOf(question),
+});
+
 const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done')`;
 
 /** Hours of time that has ended. */
@@ -1366,29 +1402,11 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       department: departments.name,
       tickets: sql`count(*)`,
       stillOpen,
-      // Half of the first replies came sooner.
-      firstReplyHours: sql`round((percentile_cont(0.5) within group (
-        order by extract(epoch from answers.first_at - ${tickets.createdAt})
-      ) / 3600)::numeric, 1)`,
+      firstReplyHours,
       useful: shareOf(sql`sum(answers.useful)`, sql`sum(answers.judged)`),
-      rating: sql`round(sum(opinion.points)::numeric / nullif(sum(opinion.scores), 0), 1)`,
+      rating,
     },
-    from: sql`from ${tickets}
-      join ${departments} on ${departments.id} = ${tickets.departmentId}
-      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
-      cross join lateral (
-        select min(${ticketReplies.createdAt}) as first_at, count(${ticketReplies.isUseful}) as judged,
-          count(*) filter (where ${ticketReplies.isUseful}) as useful
-        from ${ticketReplies}
-        where ${ticketReplies.ticketId} = ${tickets.id}
-          and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
-      ) as answers
-      cross join lateral (
-        select sum(${ticketScores.score}) as points, count(*) as scores
-        from ${ticketScores}
-        where ${ticketScores.ticketId} = ${tickets.id}
-      ) as opinion
-      where ${within(tickets.createdAt, question)}
+    from: sql`${ticketsOf(question)}
       group by ${departments.id}
       order by ${departments.position}, ${departments.id}`,
   }),

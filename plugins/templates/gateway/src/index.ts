@@ -2,7 +2,7 @@
  * Payments on a page of Acme. The API that this speaks to is made up: change
  * it to that of the provider, and the answers in the test as well.
  */
-import { Domain, Gateway, Http, Money, Plugin, Setting } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Gateway, Http, Money, Plugin, Setting } from "@nmnmcc/wsctl/plugin";
 import { Effect, Option, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
@@ -28,6 +28,17 @@ const Payment = Schema.Struct({
 /** What Acme sends when a payment has changed. */
 const Notice = Schema.Struct({ payment: PaymentId });
 
+/** What has become of a payment. The account may be in use elsewhere: one without a reference of wsctl is not for it. */
+const outcomeOf = ({ amount, currency, id, reference, status }: typeof Payment.Type): ReadonlyArray<Gateway.Event> => {
+  const payableId = Gateway.payableIn(reference);
+  if (Option.isNone(payableId)) return [];
+  const own = { payableId: payableId.value, reference: id };
+  if (status === "failed") return [{ _tag: "Failed", ...own, reason: status }];
+  if (status === "open") return [];
+  const paid = Money.fromUnits(amount, currency, Money.usualDecimals(currency));
+  return [{ _tag: "Paid", ...own, amount: paid, fee: null, kept: null }];
+};
+
 export const gateway = Gateway.make({
   settings: Schema.Struct({ apiKey: Setting.Secret }),
   means: "online",
@@ -39,6 +50,8 @@ export const gateway = Gateway.make({
       if (!Http.isSuccess(answer)) return yield* Gateway.failure(answer.status, answer.text);
       return yield* Http.json(Payment)(answer);
     });
+
+    const find = (id: typeof PaymentId.Type) => ask(HttpClientRequest.get(`${base}/payments/${id}`));
 
     return {
       checkout: Effect.fnUntraced(function* ({ amount: money, cancelUrl, notifyUrl, payableId, returnUrl }) {
@@ -60,20 +73,16 @@ export const gateway = Gateway.make({
 
       // Anyone can send a notification. So it is only taken as a hint to ask Acme, and what Acme answers is booked.
       notified: Effect.fnUntraced(function* (notification) {
-        const { payment: id } = yield* Gateway.notice(Notice)(notification);
-        const payment = yield* ask(HttpClientRequest.get(`${base}/payments/${id}`));
-        const payableId = Gateway.payableIn(payment.reference);
-        // The account may be in use elsewhere: a payment without a reference of wsctl is not for it.
-        if (Option.isNone(payableId)) return [];
-        const own = { payableId: payableId.value, reference: payment.id };
-        const { amount, currency, status } = payment;
-        if (status === "paid") {
-          const paid = Money.fromUnits(amount, currency, Money.usualDecimals(currency));
-          return [{ _tag: "Paid", ...own, amount: paid, fee: null, kept: null }] satisfies ReadonlyArray<Gateway.Event>;
-        }
-        return status === "failed"
-          ? ([{ _tag: "Failed", ...own, reason: status }] satisfies ReadonlyArray<Gateway.Event>)
-          : [];
+        const { payment } = yield* Gateway.notice(Notice)(notification);
+        return outcomeOf(yield* find(payment));
+      }),
+
+      // Acme puts the payment into the address that the customer comes back to. So they read at once what became of it.
+      returned: Effect.fnUntraced(function* ({ payableId }, { payment: id }) {
+        const payment = yield* find(yield* Gateway.named(PaymentId, id));
+        return payment.reference === payableId
+          ? outcomeOf(payment)
+          : yield* Failure.refused("The payment is for something else.");
       }),
     };
   }),

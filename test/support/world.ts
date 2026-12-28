@@ -91,6 +91,7 @@ import { deviceOf } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
+import type { SiteRedirect } from "#domain/SiteRedirects";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
@@ -137,6 +138,7 @@ import { customerOf, known, first, inquiry, operation, withAccount } from "#serv
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
+import { PluginReleases } from "#server/PluginReleases";
 import { bundled } from "#server/plugins/Bundled";
 import * as Enrolment from "#server/plugins/Enrolment";
 import * as Loader from "#server/plugins/Loader";
@@ -248,6 +250,8 @@ export class Outside extends Context.Service<
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
     /** The mail of those accounts in which something of it was changed. */
     readonly siteMails: Ref.Ref<HashMap.HashMap<string, SiteMail>>;
+    /** Where the addresses of the website of every account there lead on to. */
+    readonly redirects: Ref.Ref<ReadonlyArray<SiteRedirect>>;
     /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
     readonly backups: Ref.Ref<{
       readonly backups: ReadonlyArray<SiteBackup>;
@@ -283,6 +287,8 @@ export class Outside extends Context.Service<
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
+    /** Where the provider of a machine lets somebody to its screen. */
+    readonly console: Ref.Ref<URL>;
     /** The questions that change nothing, by which wsctl finds out whether a connection works or a name is free. */
     readonly questions: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
@@ -311,6 +317,7 @@ export class Outside extends Context.Service<
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
+      redirects: Ref.make<ReadonlyArray<SiteRedirect>>([]),
       backups: Ref.make<{
         readonly backups: ReadonlyArray<SiteBackup>;
         readonly most: number | null;
@@ -337,6 +344,7 @@ export class Outside extends Context.Service<
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
+      console: Ref.make(new URL("wss://console.hetzner.cloud/?token=one")),
       questions: Ref.make<ReadonlyArray<string>>([]),
       knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
@@ -404,6 +412,7 @@ const mailAt = (outside: Outer, { domain, username }: Panel.Held) =>
       mailboxes: [{ address: `info@${domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }],
       forwards: [],
       unmatched: { _tag: "Refused" },
+      fates: ["Refused", "Kept"],
     })),
   );
 
@@ -467,10 +476,28 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   backups: backupsAt(outside),
+  redirects: {
+    all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
+    canBeAlone: true,
+    add: ({ domain }, redirect) =>
+      // This panel says itself what it does not take, as every one does.
+      redirect.url.hostname === "refused.example"
+        ? refused("This address is not allowed.")
+        : Effect.andThen(
+            called(outside, `redirect ${domain}${redirect.path}`),
+            Ref.update(outside.redirects, Array.append(redirect)),
+          ),
+    remove: ({ domain }, redirect) =>
+      Effect.andThen(
+        called(outside, `redirect ${domain}${redirect.path} removed`),
+        Ref.update(outside.redirects, (all) => Array.filter(all, (one) => !Equal.equals(one, redirect))),
+      ),
+  },
   mail: {
     mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),
     forwards: (account) => Effect.map(mailAt(outside, account), ({ forwards }) => forwards),
     unmatched: (account) => Effect.map(mailAt(outside, account), ({ unmatched }) => unmatched),
+    fates: ["Refused", "Kept"],
     addMailbox: (account, { name, quotaMegabytes }) => {
       const address = `${name}@${account.domain}`;
       return changeMail(outside, `mailbox ${address}`, account, (mail) => ({
@@ -589,6 +616,11 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
       act: actingAt(outside),
       machine: telling(outside, ({ machine }) => machine, idle),
       nameAddress: ({ domain }, address, name) => called(outside, `name ${domain} ${address} ${name}`),
+      console: ({ domain }) =>
+        Effect.andThen(
+          called(outside, `console ${domain}`),
+          Effect.map(Ref.get(outside.console), (url) => ({ url, password: Redacted.make("only-once") })),
+        ),
     });
   },
 });
@@ -1262,6 +1294,7 @@ export const layer = Layer.merge(Layer.effectDiscard(furnish), Machines.Known.la
       storage,
       Ssh.layer,
       Releases.none,
+      PluginReleases.none,
       Footing.none,
       printer,
       Layer.succeed(Actor, system),
@@ -1299,6 +1332,14 @@ export const ownerOf = (id: CustomerId) =>
     return { _tag: "User", id: ownerId } as const;
   });
 
+/** Has something done by the person who owns an account. */
+export const asCustomer =
+  (customerId: CustomerId) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(ownerOf(customerId), (owner) =>
+      Effect.provideService(effect, Actor, { ...owner, contactId: null, ip: "" }),
+    );
+
 /** What somebody is let do in all of an account, for as long as nobody says otherwise. */
 export const rightsTo = (...permissions: ReadonlyArray<ContactPermission>): Rights => ({ ...allRights, permissions });
 
@@ -1323,6 +1364,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
   gateway: null,
   hasProjects: false,
   hasPayMethods: false,
+  isAffiliate: false,
 });
 
 /** Adds an account as it is kept, with the area of its address known. */
@@ -1539,7 +1581,15 @@ export const order = (
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart },
+      cart: {
+        products: [],
+        domains: [],
+        renewals: [],
+        renewedServices: [],
+        renewedNames: [],
+        promotion: null,
+        ...cart,
+      },
       registrant,
       gateway: null,
       notes: "",
@@ -1588,9 +1638,9 @@ export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type
   yield* Payments.notified("stripe", { url, headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
 });
 
-/** Has Stripe of the world opened with some of it changed, such as the currencies that it takes. */
-export const stripeWith =
-  (changes: Partial<Gateway.Gateway>) =>
+/** Has Stripe of the world opened as something else, such as one that lacks what a plugin may leave out. */
+export const stripeAs =
+  (change: (opened: Gateway.Gateway) => Gateway.Gateway) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(Registry, (modules) =>
       Effect.flatMap(Effect.orDie(Effect.fromNullishOr(modules.gateway.get("stripe"))), (stripe) =>
@@ -1598,11 +1648,14 @@ export const stripeWith =
           ...modules,
           gateway: new Map(modules.gateway).set("stripe", {
             ...stripe,
-            open: (stored) => Effect.map(stripe.open(stored), (opened) => ({ ...opened, ...changes })),
+            open: (stored) => Effect.map(stripe.open(stored), change),
           }),
         }),
       ),
     );
+
+/** The same with some of it changed, such as the currencies that it takes. */
+export const stripeWith = (changes: Partial<Gateway.Gateway>) => stripeAs((opened) => ({ ...opened, ...changes }));
 
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) =>

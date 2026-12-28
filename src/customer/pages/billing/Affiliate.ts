@@ -175,7 +175,7 @@ export const Affiliate = Html.component({
                 { title: own.conditions },
                 Facts(h, [
                   [own.remembersFor, own.afterVisit(format.days(remembersFor))],
-                  [own.earnedWith, recurring ? own.everyPayment : own.firstPayment],
+                  [own.earnedWith, vocabulary.commissionFor[recurring ? "every" : "first"]],
                   [own.notEarnedWith, own.exclusions],
                   [own.basis, own.untaxed],
                   [own.maturesAfter, own.afterPayment(format.days(maturesAfter))],
@@ -405,9 +405,11 @@ export const Affiliate = Html.component({
                 affiliate !== null && front(affiliate, program),
                 affiliate !== null
                   ? details(affiliate, program)
-                  : visit.site.affiliates
-                    ? invitation(program)
-                    : h.p(own.closed),
+                  : visit.site.affiliates === null
+                    ? h.p(own.closed)
+                    : visit.site.affiliates.canJoin
+                      ? invitation(program)
+                      : h.p(own.byInvitation),
               ),
             ),
           ),

@@ -75,6 +75,8 @@ export const content: CustomerTexts["content"] = {
       title: "Benachrichtigungen",
       news: "Meldungen",
       readers: "Geht an",
+      browser: "Benachrichtigungen in diesem Browser",
+      barred: "In den Einstellungen des Browsers blockiert",
       addresses: "Adressen für Programme",
       calendar: "Geplante Arbeiten, iCal",
       feed: "Meldungen, Atom",

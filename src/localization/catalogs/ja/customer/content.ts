@@ -63,6 +63,8 @@ export const content: CustomerTexts["content"] = {
       title: "通知設定",
       news: "お知らせの種類",
       readers: "受信者",
+      browser: "このブラウザーでの通知",
+      barred: "ブラウザーの設定でブロックされています",
       addresses: "プログラム用のアドレス",
       calendar: "メンテナンス予定（iCal）",
       feed: "障害情報（Atom）",

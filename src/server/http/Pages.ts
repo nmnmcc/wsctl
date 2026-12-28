@@ -66,6 +66,7 @@ import { admittedBy } from "../Others.ts";
 import * as OwnWords from "../OwnWords.ts";
 import * as Payments from "../Payments.ts";
 import * as Previews from "../Previews.ts";
+import * as Provisioning from "../Provisioning.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
@@ -459,10 +460,13 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
           : CustomerRoute.Accounts.href({ search: { next: here } }),
     names: () => Modules.namedOpenly,
     isShutOut: ({ isStaff }) => !isStaff,
-    // The form of a payment provider may come on any page, as the pages change without loading anew.
+    // The form of a payment provider may come on any page, as the pages change without loading anew, and so may the
+    // console of a machine for whoever is in an account.
     admitted: (viewer, route, settings) =>
-      Effect.map(Payments.formHosts, (hosts) =>
-        alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false }),
+      Effect.map(
+        Effect.all([Payments.formHosts, viewer.session === null ? Effect.succeed([]) : Provisioning.consoleHosts]),
+        ([hosts, sockets]) =>
+          alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false, sockets }),
       ),
     page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
     folder: "customer",

@@ -8,6 +8,7 @@ import { anyCustomer } from "#domain/Conditions";
 import { type Answers, FieldKey } from "#domain/CustomFields";
 import type { CustomerId } from "#domain/Ids";
 import { type AccountMerger, answersApart, factsApart } from "#domain/Mergers";
+import { usualSender } from "#domain/Message";
 import { Phone } from "#domain/Phone";
 import { Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
@@ -302,6 +303,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
           name: "Spring",
           conditions: anyCustomer,
           draft: { en: { subject: "News", body: "Something is new." } },
+          sender: usualSender,
           isMarketing: false,
           portion: 2,
           minutes: 5,

@@ -59,6 +59,7 @@ export const relations = defineRelations(schema, (r) => ({
   productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
   taxReturns: { filings: r.many.taxFilings({ from: r.taxReturns.id, to: r.taxFilings.returnId }) },
+  exports: { downloader: r.one.admins({ from: r.exports.downloadedBy, to: r.admins.id }) },
   taxFilings: { admin: r.one.admins({ from: r.taxFilings.adminId, to: r.admins.id }) },
   booksHandovers: { admin: r.one.admins({ from: r.booksHandovers.adminId, to: r.admins.id }) },
   dailyEntries: {
@@ -369,7 +370,15 @@ export const relations = defineRelations(schema, (r) => ({
     domain: r.one.domains({ from: r.invoiceItems.domainId, to: r.domains.id }),
     domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
     billable: r.one.billables({ from: r.invoiceItems.billableId, to: r.billables.id }),
+    renewalForOther: r.one.renewalsForOthers({
+      from: r.invoiceItems.renewalForOtherId,
+      to: r.renewalsForOthers.id,
+    }),
     correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
+  },
+  renewalsForOthers: {
+    domain: r.one.domains({ from: r.renewalsForOthers.domainId, to: r.domains.id }),
+    lines: r.many.invoiceItems(),
   },
   transactions: {
     customer: r.one.customers({ from: r.transactions.customerId, to: r.customers.id, optional: false }),
@@ -531,6 +540,9 @@ export const relations = defineRelations(schema, (r) => ({
     domain: r.one.domains({ from: r.awaitedForwards.domainId, to: r.domains.id }),
     service: r.one.services({ from: r.awaitedForwards.serviceId, to: r.services.id }),
   },
+  pushBrowsers: {
+    customer: r.one.customers({ from: r.pushBrowsers.customerId, to: r.customers.id, optional: false }),
+  },
   passes: {
     service: r.one.services({ from: r.passes.serviceId, to: r.services.id, optional: false }),
   },
@@ -591,6 +603,10 @@ export const relations = defineRelations(schema, (r) => ({
   affiliates: {
     customer: r.one.customers({ from: r.affiliates.customerId, to: r.customers.id, optional: false }),
     referrals: r.many.referrals(),
+    terms: r.many.affiliateTerms(),
+  },
+  affiliateTerms: {
+    affiliate: r.one.affiliates({ from: r.affiliateTerms.affiliateId, to: r.affiliates.id, optional: false }),
   },
   referrals: {
     affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),
@@ -711,6 +727,9 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.projects.id.through(r.projectInvoices.projectId),
       to: r.invoices.id.through(r.projectInvoices.invoiceId),
     }),
+  },
+  projectTickets: {
+    ticket: r.one.tickets({ from: r.projectTickets.ticketId, to: r.tickets.id, optional: false }),
   },
   taskLists: { product: r.one.products({ from: r.taskLists.productId, to: r.products.id }) },
   projectTasks: {

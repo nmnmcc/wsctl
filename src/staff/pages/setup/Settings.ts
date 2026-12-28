@@ -43,7 +43,6 @@ import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { RequestTable, TaskTable } from "./AutomationTables.ts";
 import { BooksTrial } from "./BooksTrial.ts";
-import { ChargeFields } from "./ChargeFields.ts";
 import { ConsentPreview } from "./ConsentPreview.ts";
 import { Letterhead } from "./Consequences.ts";
 import { DailyFigures, GetDailyLatest } from "./DailyFigures.ts";
@@ -116,6 +115,12 @@ const countryOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): For
   return { path, value, set: (next) => set(next ?? undefined) };
 };
 
+/** The account for the tax on it. One that is left empty is that for all tax. */
+const taxOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string, Values> => {
+  const { path, set, value = "" } = Form.at(revenue, "tax");
+  return { path, value, set: (next) => set(next === "" ? undefined : next) };
+};
+
 /** Accounts that nobody has entered yet. */
 const blankAccounts: Accounts = {
   receivable: "",
@@ -173,7 +178,7 @@ export const Settings = Html.component({
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
-    state: { query: GetSetupState, args: ({ props }) => (props.section === "features" ? {} : undefined) },
+    state: { query: GetSetupState, args: ({ props }) => (props.section === "projects" ? {} : undefined) },
     custom: {
       query: ListFields,
       args: ({ props }) => (props.section === "accounts" ? { query: {} } : undefined),
@@ -204,13 +209,9 @@ export const Settings = Html.component({
       const listed = Option.getOrNull(AsyncResult.value(h.queries.listed));
       const outgoing = AsyncResult.value(h.queries.outgoing);
       const latest = Option.getOrNull(AsyncResult.value(h.queries.latest));
-      const used = Option.match(AsyncResult.value(h.queries.state), {
-        onNone: () => ({ affiliates: null, projects: null }),
-        onSome: ({ affiliates, projects }) => ({
-          affiliates: own.use.affiliates(words.format.count(affiliates)),
-          projects: own.use.projects(words.format.count(projects)),
-        }),
-      });
+      const openProjects = Option.map(AsyncResult.value(h.queries.state), ({ projects }) =>
+        own.openProjects(words.format.count(projects)),
+      );
       /** How many have a second step before it is demanded of all. */
       const having = (whose: keyof SecondStepShares) =>
         Option.getOrUndefined(
@@ -245,7 +246,6 @@ export const Settings = Html.component({
             .attr("id", anchorOf(name))
             .key(name);
         const {
-          affiliates,
           companyAddress,
           companyAddressAbroad,
           companyEmail,
@@ -254,27 +254,6 @@ export const Settings = Html.component({
           renewAhead,
           untaxedCategory,
         } = form.whole.value;
-
-        /** Something that can be done without: its name, how much it is used, and its switch. What it needs stands below. */
-        const feature = (name: "affiliates" | "projects", use: string | null) => {
-          const { path, set, value } = cell(name);
-          const { label } = said(name);
-          return h.section
-            .class("card stack")
-            .key(name)
-            .children(
-              h.div
-                .class("row-apart")
-                .children(
-                  h.h2(label),
-                  fields.rowSwitch(
-                    { path, value: value ? true : null, set: (isOn) => set(isOn !== null) },
-                    { label, start: true },
-                  ),
-                ),
-              use !== null && h.p.class("faint").children(use),
-            );
-        };
 
         /** A number of days or hours, and from when they are counted. */
         const counted = (
@@ -620,24 +599,24 @@ export const Settings = Html.component({
               fields.translated(cell("consentText"), said("consentText")),
             ),
           ],
-          features: () => [
-            feature("affiliates", used.affiliates),
-            ...(affiliates
-              ? [
-                  fields.group(
-                    "commission",
-                    said("commission"),
-                    ChargeFields(h, texts, fields, cell("commission"), currency),
+          projects: () => [
+            h.section
+              .class("card stack")
+              .key("projects")
+              .children(
+                h.div.class("row-apart").children(
+                  h.h2(said("projects").label),
+                  fields.rowSwitch(
+                    {
+                      ...cell("projects"),
+                      value: projects ? true : null,
+                      set: (isOn) => cell("projects").set(isOn !== null),
+                    },
+                    { label: said("projects").label, start: true },
                   ),
-                  group(
-                    "payout",
-                    counted(cell("commissionMaturesAfter"), "days", said("commissionMaturesAfter")),
-                    fields.amount(cell("minimumPayout"), currency, said("minimumPayout")),
-                    fields.checkbox(cell("commissionToBank"), said("commissionToBank")),
-                  ),
-                ]
-              : []),
-            feature("projects", used.projects),
+                ),
+                h.p.class("faint").children(Option.getOrNull(openProjects)),
+              ),
             ...(projects
               ? [
                   group(
@@ -810,6 +789,10 @@ export const Settings = Html.component({
                             none: setup.taxRules.everywhere,
                           }),
                           fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
+                          fields.text(taxOf(revenue), {
+                            label: ownBooks.taxAccount,
+                            hint: ownBooks.taxAccountHint,
+                          }),
                         ),
                     }),
                     account(accounts, "untaxed"),

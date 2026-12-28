@@ -11,8 +11,8 @@ import { AccountKind, ModuleKind, ModuleName, Words } from "./Modules.ts";
  */
 export const schemaOf = (plugin: string): string => String.replaceAll(plugin, "-", "_");
 
-/** Where a plugin comes from: with wsctl, from npm, or from a directory of the machine. */
-export const PluginSource = Schema.Literals(["bundled", "npm", "directory"]);
+/** Where a plugin comes from: with wsctl, from npm, from an archive that lies elsewhere, or from a directory of the machine. */
+export const PluginSource = Schema.Literals(["bundled", "npm", "archive", "directory"]);
 export type PluginSource = typeof PluginSource.Type;
 
 const Failures = {
@@ -29,12 +29,16 @@ export const PluginView = Schema.Struct({
   /** Its package, or its directory. */
   origin: Schema.String,
   version: Schema.String,
+  /** The newest version at npm, if it is newer, and whether it takes this version of wsctl. */
+  newer: Schema.NullOr(Schema.Struct({ version: Schema.String, isFit: Schema.Boolean })),
   about: Words,
   modules: Schema.Array(
     Schema.Struct({
       name: ModuleName,
       kind: ModuleKind,
       label: Words,
+      /** What a connector is told of when it has happened. */
+      hears: Schema.Array(EventName),
       ...Failures,
     }),
   ),

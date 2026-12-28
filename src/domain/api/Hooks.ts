@@ -49,7 +49,7 @@ export class HooksApi extends HttpApiGroup.make("hooks")
       .middleware(Confirmed),
     /** The hooks, by which wsctl tells others what happens. */
     HttpApiEndpoint.get("list", "/hooks", { success: Schema.Array(HookView), error }),
-    /** Answers with the secret if the hook leads to a program. It is not shown again. */
+    /** Adds a hook. The answer has its secret if it leads to a program, which is not shown again. */
     HttpApiEndpoint.post("add", "/hooks", { payload: NewHook, success: MadeHook, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
@@ -76,7 +76,7 @@ export class HooksApi extends HttpApiGroup.make("hooks")
       .middleware(Confirmed),
     /** Deletes a hook with everything that it has sent. */
     HttpApiEndpoint.delete("remove", "/hooks/:id", { params: hook, error }).annotate(NeedsOfStaff, "settings.delete"),
-    /** Where the hook leads is replaced as a whole, as nobody can read what was there. */
+    /** Replaces where a hook leads, as a whole, as nobody can read what was there. */
     HttpApiEndpoint.put("redirect", "/hooks/:id/destination", { params: hook, payload: Destination, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),

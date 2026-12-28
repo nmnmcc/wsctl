@@ -130,6 +130,7 @@ export const RecordKind = Schema.Literals([
   "authority",
   "calendarEvent",
   "campaign",
+  "conditionSet",
   "cannedReply",
   "category",
   "contact",
@@ -138,6 +139,7 @@ export const RecordKind = Schema.Literals([
   "customerGroup",
   "department",
   "dispatch",
+  "deliveryServer",
   "extensionCategory",
   "field",
   "download",
@@ -342,6 +344,8 @@ export const Activity = Schema.TaggedUnion({
   ServiceEdited: { ...Service, changes: Schema.optionalKey(Schema.Array(ServiceChange)) },
   /** Somebody looked up its password: staff, or whoever has it. */
   ServicePasswordShown: Service,
+  /** Somebody was let to the screen and the keyboard of a machine. */
+  ConsoleOpened: Service,
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
@@ -377,6 +381,7 @@ export const Activity = Schema.TaggedUnion({
   FormerAccountDeleted: { ...Service, server: Text },
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
+  SiteRedirectsChanged: Service,
   /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
   AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
   CancellationRequested: { ...Service, endsOn: CalendarDate },
@@ -414,6 +419,8 @@ export const Activity = Schema.TaggedUnion({
   TransferPrepared: Domain,
   DomainEntered: Domain,
   DomainHandedOver: { ...Domain, from: Text, to: Text },
+  /** Somebody else has paid for it until a day. Whoever has it is not told who that was. */
+  DomainRenewedByOther: { ...Domain, until: CalendarDate },
   /** Its customer offers it to an address, takes that back, or hears that nobody there wants it. */
   DomainOffered: { ...Domain, to: Text, until: CalendarDate },
   DomainOfferWithdrawn: { ...Domain, to: Text },
@@ -786,6 +793,8 @@ export const Activity = Schema.TaggedUnion({
   HookTested: { hook: Text },
   /** Reports have gone out, by themselves or because somebody wanted them at once. */
   ReportsSent: { reports: Text },
+  /** Somebody took the file of an export. */
+  ExportDownloaded: { name: Text },
   /** Staff have given what was booked in a month to their accountant, or have said that they did not. The day is the first of it. */
   BooksHandedOver: { handoverId: BooksHandoverId, month: CalendarDate, entries: Schema.Int },
   BooksTakenBack: { month: CalendarDate },

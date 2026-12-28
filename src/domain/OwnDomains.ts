@@ -5,6 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { DomainOffer } from "./DomainOffers.ts";
 import { DomainView } from "./Domains.ts";
 import { LateStage } from "./Extensions.ts";
+import { ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { OwnServiceEntry } from "./Services.ts";
@@ -37,6 +38,8 @@ export const OwnDomainView = Schema.Struct({
   late: Schema.Array(LatePhase),
   /** The website that the customer has for it. Nothing if there is none, or if the reader may not see services. */
   website: Schema.NullOr(OwnServiceEntry),
+  /** The service whose panel can lead the addresses of the website on to others, if the reader may change that there. */
+  redirectsAt: Schema.NullOr(ServiceId),
   /** The website to which it goes on once it is there, if it was ordered for that and the reader may see services. */
   goesOnTo: Schema.NullOr(Schema.Struct({ site: HostName, ...Struct.pick(SiteLead.fields, ["web", "mail"]) })),
   /** To whom it is offered, if to anybody. Nothing where the reader does not give it to another customer. */

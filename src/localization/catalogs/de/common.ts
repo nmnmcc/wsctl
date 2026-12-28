@@ -52,6 +52,8 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv6_address: "Format: 2001:db8::10",
   mailbox: "Teil vor dem @ oder * für alle Adressen",
   mailbox_name: "Teil vor dem @: info",
+  browser_key: "Schlüssel eines Browsers",
+  site_path: "Pfad: /katalog",
   registry_tag: "Buchstaben, Ziffern und Bindestriche: EXAMPLE-TAG",
   mail_read: "Kein Server zum Lesen",
   mail_sent: "Kein Server zum Senden",
@@ -300,6 +302,7 @@ export const common: Common = {
   conversation: {
     label: "Nachrichten",
     earlier: (count) => `Frühere Nachrichten (${count})`,
+    ofTicket: (number, count) => `Nachrichten der Anfrage ${number} (${count})`,
     stale: "Keine Verbindung, neue Nachrichten fehlen",
     edited: "Bearbeitet",
     formerNumbers: "Frühere Nummern",

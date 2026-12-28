@@ -54,6 +54,7 @@ const subjectOf = (item: Invoices.Item) => ({
     "kind",
     "meterId",
     "moves",
+    "renewalForOtherId",
     "serviceId",
     "upgradeId",
   ]),

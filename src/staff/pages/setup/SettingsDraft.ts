@@ -76,8 +76,8 @@ export const SettingsDraft = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["SettingsDraft"]) }),
   model: Schema.Struct({
     /**
-     * Until somebody chooses, it is all that is right, that nobody has to be asked for who they are, and that has no time
-     * yet.
+     * Until somebody chooses, it is all that is right and has no time yet, but nothing for which somebody has to be asked who
+     * they are, unless there is nothing else.
      */
     chosen: Schema.NullOr(Schema.Array(RuleName)),
     note: Schema.String,
@@ -149,10 +149,11 @@ export const SettingsDraft = Html.component({
         const isOff = (rule: RuleName) =>
           stateOf(rule) === "errors" || !visit.may(needOf(rule)) || (time !== null && !isPlanned(rule));
         const names = Array.map(all, ({ rule }) => rule);
-        const ready = Array.filter(
-          chosen ?? Array.filter(names, (rule) => stateOf(rule) === "valid" && timeOf(rule) === null),
-          (rule) => waits(rule) && !isOff(rule),
-        );
+        const publishable = (kind: ReturnType<typeof stateOf>) =>
+          Array.filter(names, (rule) => stateOf(rule) === kind && timeOf(rule) === null && !isOff(rule));
+        const usual = publishable("valid");
+        const proposed = Array.isReadonlyArrayNonEmpty(usual) ? usual : publishable("reserved");
+        const ready = Array.filter(chosen ?? proposed, (rule) => waits(rule) && !isOff(rule));
         const compare = comparisonIn(words, texts, { currencies: visit.site.currencies, departments });
         const current = state.version.number;
         const publishing = Struct.pick(rules, ready);

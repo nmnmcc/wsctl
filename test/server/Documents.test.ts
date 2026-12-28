@@ -674,7 +674,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         id,
         Transactions.receive({
           paidOn: World.begin,
-          gateway: "Cash",
+          gateway: { other: "Cash" },
           reference: "",
           amount: Amount.Positive.make(150),
           fee: Amount.zero,

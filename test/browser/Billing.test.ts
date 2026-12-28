@@ -5,15 +5,17 @@ import type { Locator } from "playwright-core";
 
 import { given, open } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
+import * as Company from "#demo/Company";
 import { joao, lena, staffEmail } from "#demo/Sample";
 import { Amount, Positive } from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
 import { OwnAmount } from "#domain/OwnAmount";
 import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
-import { at, services } from "./walk.ts";
+import { at, firstUnpaid, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -105,6 +107,49 @@ layer(services, {
       yield* asked(() => page.locator("main .head .status").waitFor({ state: "detached" }));
       assert.isNull((yield* standing).hold);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "wait for a payment that was begun only until it is known to have failed, and can be paid again meanwhile",
+    () =>
+      Effect.gen(function* () {
+        const { decline, url } = yield* Installation;
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(context, url, "customer", lena);
+        const page = yield* opened(context);
+        const problems = listenTo(page);
+        const main = page.locator("main");
+        const { id } = yield* firstUnpaid(context);
+        const pay = main.getByRole("link", { name: /€ bezahlen$/ });
+        // So they come back from a provider that says nothing yet.
+        yield* asked(() => page.goto(at(`/invoices/${id}?payment=pending`), { waitUntil: "networkidle" }));
+        yield* asked(() => main.getByText("Zahlung unterwegs").waitFor());
+        assert.strictEqual(yield* asked(() => pay.count()), 0);
+        assert.deepStrictEqual(yield* obstacles(page), []);
+
+        yield* decline(id);
+        yield* asked(() => main.getByText("Zahlung fehlgeschlagen").first().waitFor());
+        yield* asked(() => pay.waitFor());
+        yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+        yield* asked(() => pay.waitFor());
+        assert.strictEqual(yield* asked(() => main.getByText("Zahlung unterwegs").count()), 0);
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("leave the wait for a payment that they gave up, and pay", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", joao);
+      const page = yield* opened(context);
+      const main = page.locator("main");
+      const { id } = yield* firstUnpaid(context);
+      yield* asked(() => page.goto(at(`/invoices/${id}?payment=pending`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "Pagar novamente" }).click());
+      yield* asked(() => page.locator("dialog[open]").waitFor());
+      assert.strictEqual(new URL(page.url()).searchParams.get("payment"), null);
     }).pipe(Effect.scoped),
   );
 
@@ -325,6 +370,30 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("read what staff have set for all affiliates, which is on the page of these", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(office, url, "staff", staffEmail);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/affiliates"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Settings", exact: true }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByLabel("Applies to").selectOption({ label: "First payment and renewals" }));
+      yield* asked(() => form.getByLabel("Attribution period").fill("30"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => form.getByRole("button", { name: "Save and publish" }).click());
+      yield* asked(() => page.getByText("Saved, in use now").waitFor());
+
+      const account = yield* open(url);
+      yield* enter(account, "customer", "hanako@example.com");
+      const { recurring, remembersFor } = yield* account.customer.affiliate.program();
+      assert.deepStrictEqual({ recurring, remembersFor }, { recurring: true, remembersFor: 30 });
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("pay commission to an affiliate, with the reference of what was sent", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -334,7 +403,10 @@ layer(services, {
       const [affiliate] = (yield* staffAffiliates.list({ query: { search: "lena" } })).entries;
       const { id } = yield* Effect.fromNullishOr(affiliate);
       const terms = { commission: { _tag: "Fixed", amount: OwnAmount.make(5000) }, recurring: false } as const;
-      yield* staffAffiliates.edit({ params: { id }, payload: { code: "lena", terms } });
+      yield* staffAffiliates.edit({
+        params: { id },
+        payload: { code: "lena", terms, startsOn: yield* Company.today, toBank: null, notify: false },
+      });
       const [order] = (yield* staffOrders.list({ query: { search: joao } })).entries;
       const bought = yield* Effect.fromNullishOr(order);
       yield* staffOrders.attribute({
@@ -380,6 +452,20 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.waitForURL("**/admin/affiliates/*"));
       yield* asked(() => page.getByRole("cell", { name: "PP-7788" }).waitFor());
+
+      // From a day on they earn a share, of which the form tells what it was before.
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Edit", exact: true }).click());
+      const agreeing = page.locator("dialog[open]");
+      yield* asked(() => agreeing.getByLabel("Calculation").selectOption({ label: "Share of each payment" }));
+      yield* asked(() => agreeing.getByLabel("Commission", { exact: true }).fill("25"));
+      const nextMonth = CalendarDate.addDays(yield* Company.today, 30);
+      yield* asked(() => agreeing.getByLabel("Effective from").fill(nextMonth));
+      yield* asked(() => agreeing.locator(".effects").getByText("25%").waitFor());
+      assert.include(yield* asked(() => agreeing.locator(".effects").innerText()), "€50.00");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => agreeing.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => agreeing.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".timeline-next").getByText("Commission 25%").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

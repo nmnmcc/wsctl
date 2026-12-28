@@ -190,8 +190,8 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
   test.effect("without a number at a bank or a processor gets one that nothing else has", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
-      const first = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
-      const second = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
+      const first = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: { other: "Cash" } }));
+      const second = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: { other: "Cash" } }));
       assert.match(first.reference, /^\d{10}$/);
       assert.notStrictEqual(first.reference, second.reference);
       assert.strictEqual(yield* World.creditOf(customerId), 2000);
@@ -211,9 +211,27 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [], { gateway: "stripe" })), missing);
       assert.strictEqual(yield* answerOf(payOut(customerId, "", 1000, { fromCredit: false })), missing);
 
-      const cash = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
+      const cash = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: { other: "Cash" } }));
       const wrong = { paidOn: cash.paidOn, gateway: "stripe", fee: Amount.zero, reference: "", note: "" };
       assert.strictEqual(yield* answerOf(edit(cash.id, wrong).pipe(asStaff)), missing);
+    }),
+  );
+
+  test.effect("names a provider that there is, or a way that staff say themselves", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const refused = yield* Effect.flip(receive(customerId, "T-1", 1000, [], { gateway: "bnaktransfer" }));
+      World.isWith(refused, { _tag: "Refused", rule: "gateway_unknown" });
+      assert.include(refused._tag === "Refused" ? refused.detail : "", "banktransfer");
+      const id = yield* receive(customerId, "", 1000, [], { gateway: { other: "Cash" } });
+      World.isWith(yield* viewOf(id), { gateway: "Cash" });
+      // What is noted already keeps its way, also of a provider that is gone.
+      const { fee, note, paidOn, reference } = yield* viewOf(id);
+      const put = Transactions.edit;
+      const noted = { paidOn, reference, fee: fee.amount, note };
+      yield* World.onAccount(customerId, put(id, { ...noted, gateway: { other: "Cheque" } })).pipe(asStaff);
+      const wrong = World.onAccount(customerId, put(id, { ...noted, gateway: "cheque" })).pipe(asStaff);
+      World.isWith(yield* Effect.flip(wrong), { rule: "gateway_unknown" });
     }),
   );
 
@@ -662,7 +680,7 @@ layer(World.layer, { buildPerTest: true })("The list of money that moved", (test
       const invoice = yield* invoiceFor(ada.id, 1000);
       yield* invoiceFor(ada.id, 1000);
       const paid = yield* receive(ada.id, "T-1", 1500, [invoice], { fee: Amount.Price.make(30) });
-      yield* receive(kiku.id, "T-2", 5000, [], { gateway: "Cash", paidOn: on("2025-01-10") });
+      yield* receive(kiku.id, "T-2", 5000, [], { gateway: { other: "Cash" }, paidOn: on("2025-01-10") });
       yield* refund(paid, 200, { invoiceId: invoice });
       yield* payOut(ada.id, "P-1", 100);
       // What never moved is in the list, and comes to nothing.

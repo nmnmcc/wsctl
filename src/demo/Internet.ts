@@ -14,6 +14,7 @@ import { SigningKey } from "#domain/Signing";
 import type { HostName } from "#domain/Text";
 import { Certificates, missing } from "#server/modules/Certificates";
 import { Links } from "#server/modules/Links";
+import { Makers } from "#server/modules/Makers";
 import { unreachable } from "#server/modules/ModuleError";
 import { NameServers } from "#server/modules/NameServers";
 
@@ -139,6 +140,8 @@ export const layer = (websites: Effect.Effect<Websites>) => {
   return Layer.mergeAll(
     Layer.succeed(Dns.Dns, dns),
     Layer.succeed(Links, links),
+    // Nobody makes a browser there that shows notices, so that none is ever chosen.
+    Layer.succeed(Makers, Makers.of({ hand: () => Effect.succeed(410) })),
     Layer.succeed(Certificates, certificates),
     Layer.succeed(NameServers, nameServers),
   );

@@ -4,8 +4,10 @@ import { Api } from "#domain/api/Api";
 
 import * as Campaigns from "../Campaigns.ts";
 import { choices } from "../Conditions.ts";
+import * as ConditionSets from "../ConditionSets.ts";
 import * as FollowUps from "../FollowUps.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as Senders from "../Senders.ts";
 
 export const CampaignsLive = HttpApiBuilder.group(Api, "campaigns", (handlers) =>
   handlers.handleAll({
@@ -24,6 +26,10 @@ export const CampaignsLive = HttpApiBuilder.group(Api, "campaigns", (handlers) =
     step: ({ params, payload }) => operation(Campaigns.step(params.id, payload.step)),
     remove: ({ params }) => operation(Campaigns.remove(params.id)),
     reach: ({ payload }) => inquiry(Campaigns.reach(payload)),
+    senders: () => inquiry(Senders.offered),
+    conditionSets: () => inquiry(ConditionSets.list),
+    keepConditions: ({ payload }) => operation(ConditionSets.keep(payload)),
+    removeConditions: ({ params }) => operation(ConditionSets.remove(params.id)),
     choices: () => inquiry(choices),
   }),
 );

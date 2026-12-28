@@ -52,4 +52,15 @@ layer(database())("Acme", (it) => {
       assert.deepStrictEqual(yield* calls, ["GET /v1/payments/pay_1"]);
     }),
   );
+
+  it.effect("says why somebody who comes back has not paid", () =>
+    Effect.gen(function* () {
+      const { opened } = yield* open(gateway, { apiKey: "secret" }, () => json({ ...payment, status: "failed" }));
+      const { returned } = complete(opened);
+      const { payableId } = payable;
+      assert.deepStrictEqual(yield* returned(payable, { payment: "pay_1" }), [
+        { _tag: "Failed", payableId, reference: "pay_1", reason: "failed" },
+      ]);
+    }),
+  );
 });

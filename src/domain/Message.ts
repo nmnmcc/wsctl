@@ -68,7 +68,7 @@ import { DeliveryState } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
-import { Body, HostName, Line } from "./Text.ts";
+import { Body, Email, HostName, Line } from "./Text.ts";
 import { inEach, inSomeLanguage, MaybeLine } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
@@ -90,6 +90,12 @@ export const Drafts = inEach(Draft);
 export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
+
+/** From whom a mail comes. What is null is as usual: the name of the company, and the address of the mail account. */
+export const Sender = Schema.Struct({ name: Schema.NullOr(Line), address: Schema.NullOr(Email) });
+export type Sender = typeof Sender.Type;
+
+export const usualSender: Sender = { name: null, address: null };
 
 /** What a mail that staff write is about. Its text can name the facts of that. */
 export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);
@@ -331,6 +337,8 @@ export const Message = Schema.TaggedUnion({
   PayoutRequested: { amount: Money, account: AccountEnding },
   PayoutSent: { amount: Money, account: AccountEnding, reference: Schema.String },
   PayoutDeclined: { amount: Money, reason: Schema.String },
+  /** What an affiliate earns from a day on. */
+  AffiliateTerms: { affiliateId: AffiliateId, startsOn: CalendarDate },
   /** What came through the link of an affiliate in a month. */
   AffiliateMonthly: { affiliateId: AffiliateId, span: Span },
   /** The statement of the account for some days. */
@@ -343,6 +351,8 @@ export const Message = Schema.TaggedUnion({
     about: About,
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),
+    /** From whom it comes, where that is not for the template to say. */
+    sender: Schema.optionalKey(Sender),
     /** News and offers, which only those get who want them. */
     isMarketing: Schema.Boolean,
     /** Files of the account that go along. */
@@ -446,8 +456,11 @@ export const letsIn = (name: MessageName): boolean => {
 
 export const isOpen = (message: Message): message is OpenMessage => !letsIn(message._tag);
 
+const { IssueSummary, IssueTold, WorkAhead } = Message.cases;
+
 /** The messages about the state of the network, which go to whoever follows it. */
-export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
+export const NetworkMessage = Schema.Union([IssueSummary, IssueTold, WorkAhead]);
+export type NetworkMessage = typeof NetworkMessage.Type;
 
 /** The messages that go to whoever among the staff wants them, and what that is. */
 export const noticeOf = {
@@ -602,6 +615,7 @@ const mails = {
   PayoutRequested: ["invoice", "billing"],
   PayoutSent: ["invoice", "billing"],
   PayoutDeclined: ["invoice", "billing"],
+  AffiliateTerms: ["affiliate", "billing"],
   AffiliateMonthly: ["affiliate", "billing"],
   Statement: ["invoice", "billing"],
   TaxIdUnknown: ["invoice", "customers"],

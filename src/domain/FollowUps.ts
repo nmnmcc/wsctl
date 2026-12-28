@@ -5,7 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { ReceiptState } from "./Campaigns.ts";
 import { CustomerConditions, ServiceConditions } from "./Conditions.ts";
 import { EmailLogId, FollowUpId, MailId } from "./Ids.ts";
-import { type Topic, TranslatedDraft } from "./Message.ts";
+import { Sender, type Topic, TranslatedDraft } from "./Message.ts";
 import { TicketAnswer } from "./Receipts.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { Line } from "./Text.ts";
@@ -41,6 +41,8 @@ export const FollowUpInput = Schema.Struct({
   name: Line,
   /** What has come while it is off is not made up for. */
   enabled: Schema.Boolean,
+  /** One of those that wsctl offers. */
+  sender: Sender,
   conditions: FollowUpConditions,
   draft: TranslatedDraft,
   /** News and offers, which only those get who want them. */
@@ -115,6 +117,7 @@ export type FollowUpMail = typeof FollowUpMail.Type;
 export const FollowUpMailFilter = Schema.Struct({
   before: Schema.optionalKey(MailId),
   state: Schema.optionalKey(FollowUpState),
+  /** Only those that somebody has answered. */
   only: Schema.optionalKey(Schema.Literal("answered")),
 });
 export type FollowUpMailFilter = typeof FollowUpMailFilter.Type;

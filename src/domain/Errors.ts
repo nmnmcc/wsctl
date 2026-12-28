@@ -103,6 +103,8 @@ export const ProgramRule = Schema.Literals([
   "accounts_same",
   "action_in_progress",
   "address_area_unknown",
+  "address_not_encrypted",
+  "address_out_of_reach",
   "address_part_missing",
   "address_postcode_unknown",
   "address_unknown",
@@ -111,13 +113,19 @@ export const ProgramRule = Schema.Literals([
   "affiliate_is_customer",
   "affiliate_unknown",
   "affiliates_disabled",
+  "affiliates_invited",
+  "terms_too_early",
   "amount_exceeds_balance",
   "amount_exceeds_credit",
   "amount_not_positive",
   "article_original",
   "attachment_refused",
   "attachments_too_many",
-  "backup_key_missing",
+  "sftp_key_missing",
+  /** There is no server that takes the files of reports. */
+  "delivery_server_missing",
+  /** Something goes there regularly. */
+  "delivery_server_in_use",
   "bank_entry_settled",
   "documents_too_many",
   "watched_too_many",
@@ -141,6 +149,8 @@ export const ProgramRule = Schema.Literals([
   "books_nothing_open",
   "books_rate_without_account",
   "campaign_not_in_state",
+  /** No mail template comes from there. */
+  "sender_not_offered",
   "cancellation_not_offered",
   "certificate_checked",
   "code_wrong",
@@ -171,6 +181,10 @@ export const ProgramRule = Schema.Literals([
   "domain_language",
   "premium_yearly",
   "domain_not_renewable",
+  "name_not_renewable",
+  "redirect_exists",
+  "redirect_in_circle",
+  "notices_not_allowed",
   "domain_required",
   "download_empty",
   "file_missing",
@@ -188,10 +202,9 @@ export const ProgramRule = Schema.Literals([
   "email_not_verified",
   "language_not_offered",
   "gateway_disabled",
+  "gateway_unknown",
   "gateway_currency",
   "gateway_currencies",
-  "hook_not_encrypted",
-  "hook_out_of_reach",
   "handover_addon",
   "handover_one_user",
   "handover_other_currency",
@@ -221,6 +234,7 @@ export const ProgramRule = Schema.Literals([
   "phone_pin_wrong",
   "module_refused",
   "module_settings_incomplete",
+  "module_settings_unfit",
   "module_unavailable",
   "merchant_differs",
   "module_unreachable",
@@ -453,9 +467,15 @@ export class Reused extends Schema.TaggedError<Reused, { readonly brand: unique 
 }
 
 /** What was asked for does not exist or belongs to someone else. Nobody can tell the two apart. */
-export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("NotFound", spoken, {
-  httpApiStatus: 404,
-}) {
+export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()(
+  "NotFound",
+  {
+    /** The part of what was sent that names it, such as `to`, unless it is what the address of the call names. */
+    part: Schema.optionalKey(Schema.String),
+    ...spoken,
+  },
+  { httpApiStatus: 404 },
+) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
@@ -467,6 +487,8 @@ export const Stranger = Schema.Literals([
   "malformed",
   /** The key was made for a time that is over. */
   "expired",
+  /** The call is one for customers, who sign in. What a key can call begins with `/api/staff`. */
+  "not_for_keys",
 ]);
 export type Stranger = typeof Stranger.Type;
 

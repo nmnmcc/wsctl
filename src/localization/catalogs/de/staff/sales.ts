@@ -198,6 +198,7 @@ export const sales: StaffTexts["sales"] = {
     item: "Position",
     tax: "Steuer",
     renewal: "Verlängerung",
+    renewalForOther: "Verlängerung für jemand anderen",
     until: (day: string) => `bis ${day}`,
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,
     registry: {

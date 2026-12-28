@@ -195,6 +195,7 @@ export const sales: StaffTexts["sales"] = {
     item: "項目",
     tax: "稅",
     renewal: "續費",
+    renewalForOther: "代他人續費",
     until: (day: string) => `至 ${day}`,
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,
     registry: {

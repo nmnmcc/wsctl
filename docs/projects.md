@@ -10,7 +10,7 @@ due, and it is for a customer or for nobody yet. It can name the service of the 
 work is before everybody does. Its tasks say what is to be done, the time worked on it becomes billable items, and its page
 keeps what was written and added there.
 
-Projects are switched off in a new installation. Switch them on under **Settings → Optional features**. An operator who does not want
+Projects are switched off in a new installation. Switch them on under **Settings → Projects**. An operator who does not want
 them never sees anything of them: no menu entry, no part on the pages of customers, tickets and invoices, and no report.
 
 ## Who sees a project
@@ -103,7 +103,7 @@ get it by mail.
   item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) with the title of the project, once. That is
   invoiced as soon as you set the project to a status that means done, or at once, with the next invoice, or when you decide. If
   you change or remove a status under **Settings → Statuses**, nothing is billed by that.
-- **By the hour**: the time that is worked, at a rate per hour. Without one, it is the rate under **Settings → Optional features**,
+- **By the hour**: the time that is worked, at a rate per hour. Without one, it is the rate under **Settings → Projects**,
   converted for customers who pay in another currency.
 - **Free of charge**: nothing is billed.
 - **With the order**: the project has begun with an order of the customer, which was the price of it. Nothing more is
@@ -146,6 +146,11 @@ is billed by the hour at the rate that they accepted, and has the hours as agree
 pay at most, and **Costs** how much of it is used up. Further hours that they accept in the same ticket at the same
 rate are added, as long as the project is open. Hours at another rate become a project of their own.
 
+What both sides wrote in the ticket until the hours were accepted goes along: it stands folded up among the messages of the
+project, with its files. It stays in the ticket, so that what you change, black out or delete there changes here as well. Only
+those see it who may read the ticket. Your notes and what was written later stay in the ticket alone, until more hours
+are accepted there.
+
 ## Messages, files and mails
 
 A **note** is for staff alone. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail and watches the
@@ -161,7 +166,7 @@ whoever is named watch it by themselves.
 
 ## What customers see
 
-Under **Settings → Optional features**, **Projects visible to customers** lets each customer see their own projects under **Projects** in
+Under **Settings → Projects**, **Projects visible to customers** lets each customer see their own projects under **Projects** in
 their account, as soon as they have one: the status, who is responsible, the service and the draft, the due day, the progress, the
 tickets that it came from, and the fee. That is the price of all of it, or the rate and the limit, what was billed so
 far, and the day of the next invoice with any of it.

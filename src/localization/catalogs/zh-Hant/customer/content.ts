@@ -63,6 +63,8 @@ export const content: CustomerTexts["content"] = {
       title: "通知設定",
       news: "事件",
       readers: "收件人",
+      browser: "此瀏覽器的通知",
+      barred: "已在瀏覽器設定中封鎖",
       addresses: "訂閱網址",
       calendar: "計畫維護，iCal",
       feed: "事件，Atom",

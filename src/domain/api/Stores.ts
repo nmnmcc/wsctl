@@ -14,8 +14,8 @@ export class StoresApi extends HttpApiGroup.make("stores")
     /** The buckets, and for each kind of file where it goes and how many of its files lie elsewhere still. */
     HttpApiEndpoint.get("files", "/files", { success: FilesView, error }),
     /**
-     * A bucket is only saved once wsctl has written, read, listed and removed a file there. Whoever says where files go
-     * gets all of them, so that needs a role that may do everything.
+     * Adds a place for files. A bucket is only saved once wsctl has written, read, listed and removed a file there.
+     * Whoever says where files go gets all of them, so that needs a role that may do everything.
      */
     HttpApiEndpoint.post("addStore", "/stores", { payload: StoreInput, success: StoreId, error })
       .annotate(NeedsOfStaff, "all")
@@ -24,7 +24,7 @@ export class StoresApi extends HttpApiGroup.make("stores")
     HttpApiEndpoint.put("editStore", "/stores/:id", { params: store, payload: StoreEdit, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
-    /** Only a bucket in which no file lies, and into which none goes, can be removed. */
+    /** Removes a place for files. Only a bucket in which no file lies, and into which none goes, can be removed. */
     HttpApiEndpoint.delete("removeStore", "/stores/:id", { params: store, error }).annotate(
       NeedsOfStaff,
       "settings.delete",

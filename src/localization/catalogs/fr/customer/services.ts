@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     backups: "Sauvegardes",
     usage: "Utilisation",
     access: "Accès",
+    console: "Console",
     plan: "Formule",
   },
   service: {
@@ -74,11 +75,11 @@ export const services: CustomerTexts["services"] = {
     backups: "Sauvegardes",
     addon: "Option supplémentaire",
     plan: (plan: string, used: string) => `${plan}, ${used}`,
-    mailboxes: (n: Count, used: string) =>
+    mailboxes: (n: Count, used: string | null) =>
       plural(n, {
-        one: `${n.text} boîte aux lettres, ${used}`,
-        many: `${n.text} boîtes aux lettres, ${used}`,
-        other: `${n.text} boîtes aux lettres, ${used}`,
+        one: `${n.text} boîte aux lettres${used === null ? "" : `, ${used}`}`,
+        many: `${n.text} boîtes aux lettres${used === null ? "" : `, ${used}`}`,
+        other: `${n.text} boîtes aux lettres${used === null ? "" : `, ${used}`}`,
       }),
     changePlan: "Changer de formule",
     show: "Afficher",
@@ -180,6 +181,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "Vide : nom par défaut",
+  },
+  console: {
+    open: "Ouvrir la console",
+    keys: "Envoyer Ctrl+Alt+Suppr",
+    once: "Connexion directe au fournisseur de la machine ; valable une fois, chaque accès est journalisé",
+    leave: "Maj+Échap libère le clavier de la machine",
+    connecting: "Connexion en cours",
+    connected: "Connecté",
+    refused: "Connexion refusée",
+    ended: "Connexion terminée",
+    screen: (name: string) => `Écran de ${name}`,
   },
   backups: {
     reinstalling: "Réinstallation de la machine en cours",

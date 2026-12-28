@@ -58,6 +58,10 @@ export type RepricedItemId = typeof RepricedItemId.Type;
 export const CampaignId = id().pipe(Schema.brand("CampaignId"));
 export type CampaignId = typeof CampaignId.Type;
 
+/** Conditions on customers that staff have kept under a name. */
+export const ConditionSetId = id().pipe(Schema.brand("ConditionSetId"));
+export type ConditionSetId = typeof ConditionSetId.Type;
+
 export const IdentityProviderId = id().pipe(Schema.brand("IdentityProviderId"));
 export type IdentityProviderId = typeof IdentityProviderId.Type;
 export const ApplicationId = id().pipe(Schema.brand("ApplicationId"));
@@ -390,6 +394,9 @@ export type TransitionId = typeof TransitionId.Type;
 export const UpgradeId = id().pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 
+export const RenewalForOtherId = id().pipe(Schema.brand("RenewalForOtherId"));
+export type RenewalForOtherId = typeof RenewalForOtherId.Type;
+
 export const StoreId = id().pipe(Schema.brand("StoreId"));
 export type StoreId = typeof StoreId.Type;
 export const UserId = id().pipe(Schema.brand("UserId"));
@@ -403,6 +410,9 @@ export type TemplateId = typeof TemplateId.Type;
 
 export const TemplateVersionId = id().pipe(Schema.brand("TemplateVersionId"));
 export type TemplateVersionId = typeof TemplateVersionId.Type;
+
+export const PushBrowserId = id().pipe(Schema.brand("PushBrowserId"));
+export type PushBrowserId = typeof PushBrowserId.Type;
 
 export const TraitId = id().pipe(Schema.brand("TraitId"));
 export type TraitId = typeof TraitId.Type;

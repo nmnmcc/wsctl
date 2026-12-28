@@ -308,7 +308,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
     ];
   },
   load: (kind, module, { said, say }, shared) => {
-    const { actions, hasOwnAddress, languages, oneUser, options, plan, port, reservedPrefixes } = kind;
+    const { actions, consoleHosts, hasOwnAddress, languages, oneUser, options, plan, port, reservedPrefixes } = kind;
     const { shortcuts, systems, takesKey, usernameLength } = kind;
     const entry = ({ hint, label }: typeof EntryWords.Type, ...path: ReadonlyArray<string>) => ({
       label: say(label, ...path, "label"),
@@ -328,6 +328,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
     const nature = {
       access,
       actions,
+      consoleHosts,
       hasOwnAddress,
       languages,
       oneUser,
@@ -487,14 +488,9 @@ const check = (
         (name) => `The name ${name} is that of two of its modules.`,
       ),
     ];
-    // What is told of something is known by its name alone as well.
-    const isTwofold = exported.listens !== undefined && Record.has(provides.connectors ?? {}, exported.name);
     const problems = [
       ...Array.flatten(Array.getFailures(Record.values(modules))),
       ...wrongEars(exported.listens ?? {}),
-      ...(isTwofold
-        ? [`Both it and its connector ${exported.name} listen, so that one of them needs another name.`]
-        : []),
       ...holding,
       ...clashes,
     ];

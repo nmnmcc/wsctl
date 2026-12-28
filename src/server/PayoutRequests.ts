@@ -33,8 +33,9 @@ import * as Transactions from "./Transactions.ts";
 /** What of a source could be sent now, and the least that is, or nothing if the operator sends nothing from there. */
 const limits = {
   commission: Effect.gen(function* () {
-    const { settings } = yield* Office;
-    if (!settings.commissionToBank) return null;
+    const { today } = yield* Office;
+    const { toBank } = yield* Affiliates.termsOn(today);
+    if (!toBank) return null;
     const { payable } = yield* Affiliates.payableNow;
     return { available: Amount.max(Amount.zero, payable), minimum: yield* Affiliates.minimumNow };
   }),

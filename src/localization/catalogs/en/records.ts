@@ -247,6 +247,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `Edited service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
+  ConsoleOpened: ({ service }) => `Opened the console of ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Created the mailbox ${address} of service ${service}`,
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
@@ -266,6 +267,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RelocationCancelled: ({ from, service, to }) => `Cancelled the move of service ${service} from ${from} to ${to}`,
   FormerAccountDeleted: ({ server, service }) => `Deleted the previous account of service ${service} on ${server}`,
   UnmatchedMailChanged: ({ service }) => `Changed the handling of email to unknown addresses of service ${service}`,
+  SiteRedirectsChanged: ({ service }) => `Changed the web forwards of service ${service}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Reset the reverse DNS of ${address} of service ${service}`
@@ -335,6 +337,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `Added the transfer code of ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `Added domain ${format.host(domain)} manually`,
   DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
+  DomainRenewedByOther: ({ domain, until }) =>
+    `Domain ${format.host(domain)} renewed until ${format.day(until)}, paid by somebody else`,
   DomainOffered: ({ domain, to, until }) =>
     `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Withdrew the offer of the domain ${format.host(domain)} to ${to}`,
@@ -667,6 +671,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? "Started the daily work manually"
       : `Started tasks of the daily work manually: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
+  ExportDownloaded: ({ name }) => `Downloaded the export “${name}”`,
   ReportsSent: ({ reports }) => `Sent reports: ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Handed over the books of ${format.month(month)}: ${plural(format.count(entries), { one: `${format.number(entries)} entry`, other: `${format.number(entries)} entries` })}`,
@@ -767,6 +772,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "note",
   calendarEvent: "event",
   campaign: "campaign",
+  conditionSet: "saved conditions",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",
@@ -775,6 +781,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "customer group",
   department: "department",
   dispatch: "regular report",
+  deliveryServer: "SFTP server for reports",
   domain: "domain",
   followUp: "follow-up",
   extensionCategory: "extension category",

@@ -40,6 +40,7 @@ const session: CustomerSession = {
   gateway: null,
   hasProjects: false,
   hasPayMethods: false,
+  isAffiliate: false,
 };
 
 const missing: CustomerRoute = {

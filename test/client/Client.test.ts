@@ -1,10 +1,11 @@
 /** The client of the API for other programs, with wsctl at the other end. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, DateTime, Effect, Layer, Redacted, Result, Schema } from "effect";
+import { Array, Cause, DateTime, Effect, Layer, Option, Redacted, Result, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpEffect } from "effect/http";
 
 import * as Client from "#client/Client";
+import type { CustomerFilter } from "#domain/Accounts";
 import { NewCustomer } from "#domain/Accounts";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -12,11 +13,13 @@ import { AccountRequest } from "#domain/Credentials";
 import { TooMany } from "#domain/Errors";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
+import { size } from "#domain/Page";
 import { TicketForCustomerInput } from "#domain/Support";
+import { CurrencyCode, Email } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
-import { operation } from "#server/Operation";
+import { known, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
 
 import { inVain, origin, patiently } from "../support/calls.ts";
@@ -174,6 +177,63 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       assert.match(unsent, /at wsctl\.staffBilling\.addPayment \(.*Client\.test\.ts/);
       const id = CustomerId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708");
       assert.match(yield* saidBy(wsctl.customers.get({ params: { id } })), /at wsctl\.customers\.get \(/);
+    }),
+  );
+
+  test.effect("takes a call without what has a usual value, wherever that stands in it", () =>
+    Effect.gen(function* () {
+      const reach = withFetch(yield* network);
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey });
+      const id = yield* wsctl.customers
+        .add({
+          payload: {
+            name: "Kim Lee",
+            company: "",
+            email: Email.make("kim@example.com"),
+            address: null,
+            phone: null,
+            taxId: "",
+            language: "en",
+            timeZone: null,
+            currency: CurrencyCode.make("USD"),
+            marketing: "none",
+          },
+        })
+        .pipe(reach);
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* wsctl.selling
+        .placeOrder({
+          params: { id },
+          payload: {
+            cart: { products: [{ productId, cycle: "monthly" }] },
+            isAccepted: true,
+            isConfirmed: false,
+            invoicing: "silent",
+          },
+        })
+        .pipe(reach);
+      World.isWith(yield* World.invoiceNow(yield* known(Effect.succeed(invoice?.id))), { total: 1000 });
+    }),
+  );
+
+  test.effect("reads a list to its end, whether it says where it goes on or only that it does", () =>
+    Effect.gen(function* () {
+      const reach = withFetch(yield* network);
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey });
+      const names = Array.makeBy(size + 3, (index) => `Customer ${index}`);
+      yield* Effect.forEach(names, (name) => World.addCustomer(name));
+      const all = Stream.paginate({}, (from: Pick<CustomerFilter, "before">) =>
+        Effect.map(
+          wsctl.customers.list({ query: { order: { by: "name", isDescending: false }, ...from } }),
+          Client.part,
+        ),
+      );
+      const found = Array.map(yield* Stream.runCollect(all).pipe(reach), ({ name }) => name);
+      assert.sameMembers(found, names);
+      // Most lists only say whether there is more, which begins after the last entry that one has.
+      const [entries, from] = Client.part({ entries: [{ id: "one" }, { id: "two" }], isLast: false });
+      assert.deepStrictEqual([entries.length, from], [2, Option.some({ before: "two" })]);
+      assert.deepStrictEqual(Client.part({ entries: [{ id: "three" }], isLast: true })[1], Option.none());
     }),
   );
 

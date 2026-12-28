@@ -50,6 +50,8 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv6_address: "格式：2001:db8::10",
   mailbox: "@ 之前的部分，或以 * 表示所有地址",
   mailbox_name: "@ 之前的部分，如 info",
+  browser_key: "浏览器的密钥",
+  site_path: "路径：/catalogue",
   registry_tag: "字母、数字和连字符，如 EXAMPLE-TAG",
   mail_read: "未设置收信服务器",
   mail_sent: "未设置发信服务器",
@@ -296,6 +298,7 @@ export const common: Common = {
   conversation: {
     label: "消息记录",
     earlier: (count) => `更早的消息（${count}）`,
+    ofTicket: (number, count) => `工单 ${number} 的消息（${count}）`,
     stale: "连接中断，新消息未显示",
     edited: "已编辑",
     formerNumbers: "原编号",

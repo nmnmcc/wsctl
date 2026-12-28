@@ -252,6 +252,8 @@ export const PanelAbilities = Schema.Struct({
   passes: Schema.Boolean,
   /** Whether its mail can be looked after without the panel. */
   mail: Schema.Boolean,
+  /** Whether its addresses can lead on to others without the panel. */
+  redirects: Schema.Boolean,
   /** Whether it can go back to a backup without the panel. */
   backups: Schema.Boolean,
   /** The parts of the panel that it can sign in to directly. */
@@ -261,6 +263,8 @@ export const PanelAbilities = Schema.Struct({
   machine: Schema.Boolean,
   /** Whether the names can be changed to which the addresses of a machine lead back. */
   naming: Schema.Boolean,
+  /** Whether its provider lets somebody to the screen and the keyboard of the machine. */
+  console: Schema.Boolean,
   /** Who chooses a new password: the reader or the panel. Nothing if it cannot be changed there. */
   password: Schema.NullOr(Schema.Literals(["reader", "panel"])),
   /** What its module can do to a machine, and the reader may. */
@@ -469,7 +473,7 @@ export const ServiceView = Schema.Struct({
 export type ServiceView = typeof ServiceView.Type;
 
 /** The pages about a service beside its first one. */
-export const ServicePart = Schema.Literals(["mail", "backups", "usage", "access", "plan", "cancel"]);
+export const ServicePart = Schema.Literals(["mail", "backups", "usage", "access", "console", "plan", "cancel"]);
 export type ServicePart = typeof ServicePart.Type;
 
 /** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */

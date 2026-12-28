@@ -33,6 +33,7 @@ layer(World.layer, { buildPerTest: true })("What wsctl asks of others", (test) =
         servers: { names: [], askedAt: null },
         domains: { names: 1, askedAt: checkedAt },
         releases: { askedAt: null },
+        plugins: { names: [], askedAt: null },
         rates: { publishedOn: null },
       });
 

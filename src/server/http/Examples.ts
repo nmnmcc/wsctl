@@ -97,6 +97,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "group.name": ["Resellers"],
   holder: ["Example Hosting"],
   "hook.name": ["Accounting"],
+  "hook.secret": ["whsec_C2FVsBQIhrscChlQIMV+b5sSYspob7oD"],
   host: ["server1.example.com"],
   hostName: ["server1.example.com"],
   hostname: ["server1.example.com"],

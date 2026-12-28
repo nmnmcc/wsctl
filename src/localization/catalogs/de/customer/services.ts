@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     backups: "Sicherungen",
     usage: "Verbrauch",
     access: "Zugang",
+    console: "Konsole",
     plan: "Tarif",
   },
   service: {
@@ -74,8 +75,11 @@ export const services: CustomerTexts["services"] = {
     backups: "Sicherungen",
     addon: "Zusatzleistung",
     plan: (plan: string, used: string) => `${plan}, ${used}`,
-    mailboxes: (n: Count, used: string) =>
-      plural(n, { one: `${n.text} Postfach, ${used}`, other: `${n.text} Postfächer, ${used}` }),
+    mailboxes: (n: Count, used: string | null) =>
+      plural(n, {
+        one: `${n.text} Postfach${used === null ? "" : `, ${used}`}`,
+        other: `${n.text} Postfächer${used === null ? "" : `, ${used}`}`,
+      }),
     changePlan: "Tarif ändern",
     show: "Anzeigen",
     open: "Öffnen",
@@ -171,6 +175,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "Leer: Standardname",
+  },
+  console: {
+    open: "Konsole öffnen",
+    keys: "Strg+Alt+Entf senden",
+    once: "Direkte Verbindung zum Anbieter der Maschine; einmal gültig, jedes Mal protokolliert",
+    leave: "Umschalt+Esc löst die Tastatur von der Maschine",
+    connecting: "Verbindung wird aufgebaut",
+    connected: "Verbunden",
+    refused: "Verbindung abgelehnt",
+    ended: "Verbindung beendet",
+    screen: (name: string) => `Bildschirm von ${name}`,
   },
   backups: {
     reinstalling: "Maschine wird neu installiert",

@@ -10,7 +10,7 @@ import { TestClock } from "effect/testing";
 import { Amount } from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
-import { type CustomerId, InvoiceId } from "#domain/Ids";
+import { type CustomerId, InvoiceId, type PayableId } from "#domain/Ids";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
@@ -22,7 +22,8 @@ import * as Invoices from "#server/Invoices";
 import { maxAttempts } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
 import { ModuleError } from "#server/modules/ModuleError";
-import { known, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
@@ -255,6 +256,17 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
   );
 });
 
+/** A payment of which a processor tells that it did not go through. */
+const declined = (payableId: PayableId, reference = "payment-1"): Reported[number] => ({
+  _tag: "Failed",
+  payableId,
+  reference,
+  reason: "Declined by the bank",
+});
+/** Whether the customer reads on the page of an invoice that they could not pay it the last time. */
+const standsAt = ({ customerId, id }: Effect.Success<typeof invoiced>) =>
+  Effect.map(ofAccount(customerId)(OwnInvoices.view(id)), Struct.get("lastFailed"));
+
 /** The answer that leads to the page of an invoice, in the account that it is of. */
 const page = ({ customerId, id }: { readonly customerId: CustomerId; readonly id: InvoiceId }, payment?: string) => ({
   status: 303,
@@ -286,6 +298,55 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
       // The same page again, after the payment is booked.
       assert.deepStrictEqual(yield* back(id, "?session=one"), page(invoice));
       World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+    }),
+  );
+
+  test.effect("knows that a payment failed of which only the notification tells, before or after they come back", () =>
+    Effect.gen(function* () {
+      const invoice = yield* invoiced;
+      const { customerId, id } = invoice;
+      // What a plugin can leave out.
+      const silent = World.stripeAs(({ returned: _returned, ...opened }) => opened);
+      const begin = Payments.checkout({ customerId, id }, "stripe", computer).pipe(silent);
+      const comeBack = Payments.returned({ id }, "stripe", {}).pipe(silent);
+      yield* begin;
+      assert.strictEqual(yield* notify([declined(id)]), 204);
+      assert.strictEqual(yield* comeBack, "failed");
+      assert.isTrue(yield* inquiry(standsAt(invoice)));
+
+      // Whoever tries again waits again, until it is told.
+      yield* begin;
+      assert.isFalse(yield* inquiry(standsAt(invoice)));
+      assert.strictEqual(yield* comeBack, "pending");
+      assert.strictEqual(yield* notify([declined(id, "payment-2")]), 204);
+      assert.isTrue(yield* inquiry(standsAt(invoice)));
+    }),
+  );
+
+  test.effect("waits for what the processor does not know yet, whatever failed there before", () =>
+    Effect.gen(function* () {
+      const invoice = yield* invoiced;
+      const { customerId, id } = invoice;
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
+      // A card was declined on the page of the processor, and then they took another way there.
+      yield* notify([declined(id)]);
+      assert.deepStrictEqual(yield* back(id), page(invoice, "pending"));
+      assert.isFalse(yield* inquiry(standsAt(invoice)));
+    }),
+  );
+
+  test.effect("tells of a payment that failed where it was tried, and nowhere else", () =>
+    Effect.gen(function* () {
+      const invoice = yield* invoiced;
+      const { customerId, id } = invoice;
+      const joint = yield* World.onAccount(customerId, Payables.gather({ invoices: [id] }));
+      const jointly = Effect.map(inquiry(ofAccount(customerId)(Billing.jointView(joint))), Struct.get("lastFailed"));
+      yield* Payments.checkout({ customerId, id: joint }, "stripe", computer);
+      yield* notify([declined(joint)]);
+      assert.isTrue(yield* jointly);
+      assert.isFalse(yield* inquiry(standsAt(invoice)));
+      yield* Payments.checkout({ customerId, id: joint }, "stripe", computer);
+      assert.isFalse(yield* jointly);
     }),
   );
 

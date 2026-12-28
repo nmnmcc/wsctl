@@ -17,10 +17,19 @@ const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)
 
 const Versioned = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
+/** Is read by whoever opens the file. */
+const places =
+  "# Where wsctl and its packages are on this machine. On another one, wsctl plugins new writes other places.";
+
+/** What pnpm takes from elsewhere than its registry. JSON is YAML as well. */
+const Workspace = Schema.fromJsonString(Schema.Struct({ overrides: Dependencies }), { space: 2 });
+
 /**
  * Makes a plugin in a new folder of its name, and answers with where that is.
  * It is developed with the wsctl that made it and the packages of that, so
- * nothing has to be fetched, and there is one Effect in its tests.
+ * nothing has to be fetched, and there is one Effect in its tests. Where they
+ * are on this machine stands beside the package and not in it, as others read
+ * that once it is published.
  */
 export const make = Effect.fn("Scaffold.make")(function* (name: ModuleName, kind: Kind, parent: string) {
   const files = yield* FileSystem.FileSystem;
@@ -36,12 +45,17 @@ export const make = Effect.fn("Scaffold.make")(function* (name: ModuleName, kind
       Effect.flatMap(Schema.decodeEffect(Versioned)),
       Effect.map(({ version }) => `^${version}`),
     );
+  const ranged = (dependencies: typeof Dependencies.Type) =>
+    Effect.all(Record.map(dependencies, (_, dependency) => rangeOf(dependency)));
   const withDependencies = Effect.fnUntraced(function* (text: string) {
     const { devDependencies, peerDependencies } = yield* Schema.decodeEffect(Needed)(text);
+    const overrides = Record.map(devDependencies, (_, dependency) => `link:${rooted(dependency)}`);
+    const workspace = yield* Schema.encodeEffect(Workspace)({ overrides });
+    yield* files.writeFileString(path.join(into, "pnpm-workspace.yaml"), `${places}\n${workspace}\n`);
     return yield* Schema.encodeEffect(Manifest)({
       ...(yield* Schema.decodeEffect(Manifest)(text)),
-      devDependencies: Record.map(devDependencies, (_, dependency) => `link:${rooted(dependency)}`),
-      peerDependencies: yield* Effect.all(Record.map(peerDependencies, (_, dependency) => rangeOf(dependency))),
+      devDependencies: yield* ranged(devDependencies),
+      peerDependencies: yield* ranged(peerDependencies),
     });
   });
   const renamed = flow(

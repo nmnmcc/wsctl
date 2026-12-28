@@ -48,6 +48,8 @@ const shapes = {
   mail_sent: "an account through which mails can be sent",
   mailbox: "what stands before the @ of an e-mail address, or *",
   mailbox_name: "what stands before the @ of an e-mail address",
+  browser_key: "a key of a browser, in Base64",
+  site_path: "a path such as /catalogue, of the letters a to z, digits and . _ ~ -",
   registry_tag: "a tag such as EXAMPLE-TAG",
   secure_address: "a web address that begins with https://",
   measurement_id: "an ID such as G-ABC123DEF4",

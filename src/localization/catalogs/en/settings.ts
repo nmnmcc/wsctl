@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     security: "Sign-in and security",
     retention: "Data retention",
-    features: "Optional features",
+    projects: "Projects",
+    affiliates: "Affiliates",
     support: "Support",
     content: "Help, news and network",
     mails: "Emails",
@@ -214,6 +215,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Waiting period" },
     minimumPayout: { label: "Minimum payout" },
     commissionToBank: { label: "Payout of commission to bank accounts" },
+    commissionRenews: { label: "Commission applies to" },
+    affiliatesRememberedFor: { label: "Attribution period" },
+    affiliatesJoin: { label: "Customers can join by themselves" },
+    affiliatesTold: { label: "Monthly affiliate report" },
 
     closeTicketsAfter: { label: "Close inactive tickets" },
     ticketNumbers: {
@@ -289,6 +294,7 @@ export const settings: Messages["settings"] = {
     suggestedExtensions: { label: "Extensions for suggestions", help: "One per line, at most 20" },
     keepIncomingMails: { label: "Keep received emails for" },
     askForReleases: { label: "Check GitHub for new releases" },
+    askForPlugins: { label: "Check npm for new plugin versions" },
     watchServers: { label: "Check servers every minute" },
     lookAtDomains: { label: "Check domains every day" },
     bookAccounts: { label: "Bookkeeping accounts" },

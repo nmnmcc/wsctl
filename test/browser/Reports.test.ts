@@ -1,13 +1,14 @@
 /** What staff do with reports and exports: put a table together, and have both go out by themselves. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Clock, DateTime, Effect } from "effect";
+import { Array, Clock, DateTime, Effect, HashMap, Layer, Ref, Schedule } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 
+import { SftpServer, user } from "../support/sftp.ts";
 import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
-layer(services, {
+layer(Layer.provideMerge(SftpServer.layer, services), {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("Reports and exports", (it) => {
@@ -105,6 +106,13 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/exports"), { waitUntil: "networkidle" }));
       const row = page.locator("main tr", { hasText: "Who pays in euros" });
       yield* asked(() => row.getByText("Customer contains Lena").waitFor());
+      // Who takes its file stands beside it from then on, and what goes out by itself can be told from it.
+      const download = row.getByRole("link", { name: "Download (CSV)" });
+      yield* asked(() => Promise.all([page.waitForEvent("download"), download.click()]));
+      yield* asked(() => page.goto(at("/admin/exports?search=euros"), { waitUntil: "networkidle" }));
+      yield* asked(() => row.getByText(/^Ada\b/u).waitFor());
+      yield* asked(() => page.getByLabel("Regular reports").selectOption({ label: "Sent regularly" }));
+      yield* asked(() => row.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -149,6 +157,54 @@ layer(services, {
       yield* asked(() => entryIn(page, "Delete").click());
       yield* asked(() => inFront.getByRole("button", { name: "Delete" }).click());
       yield* asked(() => page.getByRole("link", { name: "Monthly VAT" }).waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("go to a server as files, once wsctl has tried it", () =>
+    Effect.gen(function* () {
+      const server = yield* SftpServer;
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const press = (name: string) => asked(() => inFront.getByRole("button", { name, exact: true }).click());
+      const fill = (label: string, value: string) =>
+        asked(() => inFront.getByRole("textbox", { name: label }).first().fill(value));
+      const row = page.locator("main tr", { hasText: "SFTP server" });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/exports"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "SFTP server" }).click());
+      yield* press("Create key");
+      yield* server.authorize(yield* asked(() => inFront.getByText(/^ssh-ed25519 /u).innerText()));
+      yield* fill("Server", "127.0.0.1");
+      yield* fill("Port", `${server.port}`);
+      yield* fill("Username", user);
+      yield* fill("Folder", "reports");
+      yield* fill("Fingerprint of the server", server.hostKey);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* press("Save");
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.goto(at("/admin/reports/customers?do=send"), { waitUntil: "networkidle" }));
+      yield* asked(() => inFront.getByLabel("To the SFTP server 127.0.0.1").check());
+      yield* asked(() => inFront.getByLabel("Ada").uncheck());
+      yield* press("Save");
+      yield* asked(() => row.getByRole("button").click());
+      yield* asked(() => entryIn(page, "Send now").click());
+      yield* Ref.get(server.files).pipe(
+        Effect.map((files) => Array.fromIterable(HashMap.keys(files))),
+        Effect.repeat({
+          until: Array.some((name) => /^reports\/customers-[\d-]+\.csv$/u.test(name)),
+          schedule: Schedule.spaced("200 millis"),
+        }),
+        Effect.timeout("20 seconds"),
+      );
+
+      yield* asked(() => row.getByRole("button").click());
+      yield* asked(() => entryIn(page, "Delete").click());
+      yield* press("Delete");
+      yield* asked(() => row.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

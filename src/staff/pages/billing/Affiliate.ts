@@ -104,7 +104,7 @@ export const Affiliate = Html.component({
     view: (h, { refused }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
-      const { common, document } = messages;
+      const { common, document, vocabulary } = messages;
       const { billing, titles } = texts;
       const { affiliate: own, affiliates: labels } = billing;
       const { params, search } = h.props.route;
@@ -250,22 +250,29 @@ export const Affiliate = Html.component({
           ),
         );
 
-      /** What was paid last, what can be paid now, and what follows. */
-      const course = ({ ahead, payable }: StaffAffiliateView) => {
+      /** What was paid last, what can be paid now, and what follows, such as another commission. */
+      const course = ({ ahead, payable, planned, usual }: StaffAffiliateView) => {
         const last = Option.flatMap(AsyncResult.value(h.queries.payouts), ({ entries }) => Array.head(entries));
         return (
-          (Option.isSome(last) || payable.amount > 0 || Array.isReadonlyArrayNonEmpty(ahead)) &&
-          Part(
-            h,
-            { title: own.course },
-            Timeline(h, words, own.canPay(format.money(payable)), [
-              ...Option.match(last, {
-                onNone: () => [],
-                onSome: ({ amount, paidOn }) => [[own.wasPaid(format.money(amount)), paidOn] as const],
-              }),
-              ...Array.map(ahead, ({ amount, on }) => [own.canPay(format.money(amount)), on] as const),
-            ]),
-          )
+          (Option.isSome(last) ||
+            payable.amount > 0 ||
+            Array.isReadonlyArrayNonEmpty(ahead) ||
+            Array.isReadonlyArrayNonEmpty(planned)) &&
+          Timeline(h, words, own.canPay(format.money(payable)), [
+            ...Option.match(last, {
+              onNone: () => [],
+              onSome: ({ amount, paidOn }) => [[own.wasPaid(format.money(amount)), paidOn] as const],
+            }),
+            ...Array.map(ahead, ({ amount, on }) => [own.canPay(format.money(amount)), on] as const),
+            ...Array.map(
+              planned,
+              ({ startsOn, terms }) =>
+                [
+                  own.earns(commissionText(words, visit.site.currencies, (terms ?? usual).commission)),
+                  startsOn,
+                ] as const,
+            ),
+          ])
         );
       };
 
@@ -318,7 +325,7 @@ export const Affiliate = Html.component({
                       { title: own.terms },
                       Facts(h, [
                         [own.commission, commissionText(words, visit.site.currencies, commission)],
-                        [own.earnedBy, recurring ? own.ofAll : own.ofFirst],
+                        [own.earnedBy, vocabulary.commissionFor[recurring ? "every" : "first"]],
                         [own.since, Day(h, words, format.dayOf(createdAt))],
                       ]),
                     ),

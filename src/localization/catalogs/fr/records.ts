@@ -143,6 +143,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "note",
   calendarEvent: "événement",
   campaign: "campagne",
+  conditionSet: "conditions enregistrées",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -151,6 +152,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "groupe de clients",
   department: "service d’assistance",
   dispatch: "envoi régulier",
+  deliveryServer: "serveur SFTP pour les rapports",
   domain: "domaine",
   followUp: "message de suivi",
   extensionCategory: "catégorie d’extensions",
@@ -339,6 +341,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `Modification du service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
+  ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) =>
     `Consultation du mot de passe sous « ${field} » du service ${service}`,
   MailboxMade: ({ service, address }) => `Création de la boîte aux lettres ${address} du service ${service}`,
@@ -361,6 +364,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Ancien compte du service ${service} supprimé sur ${server}`,
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
+  SiteRedirectsChanged: ({ service }) => `Redirections web du service ${service} modifiées`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Réinitialisation du DNS inverse de ${address} du service ${service}`
@@ -440,6 +444,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransferPrepared: ({ domain }) => `Code de transfert de ${format.host(domain)} ajouté`,
   DomainEntered: ({ domain }) => `Domaine ${format.host(domain)} saisi à la main`,
   DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré de ${from} à ${to}`,
+  DomainRenewedByOther: ({ domain, until }) =>
+    `Domaine ${format.host(domain)} renouvelé jusqu’au ${format.day(until)}, payé par quelqu’un d’autre`,
   DomainOffered: ({ domain, to, until }) =>
     `Domaine ${format.host(domain)} proposé à ${to} jusqu’au ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Retrait de la proposition du domaine ${format.host(domain)} à ${to}`,
@@ -794,6 +800,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? "Lancement manuel des tâches quotidiennes"
       : `Lancement manuel d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
+  ExportDownloaded: ({ name }) => `Téléchargement de l’export « ${name} »`,
   ReportsSent: ({ reports }) => `Rapports envoyés : ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Comptabilité remise (${format.month(month)}) : ${plural(format.count(entries), { one: `${format.number(entries)} écriture`, many: `${format.number(entries)} d’écritures`, other: `${format.number(entries)} écritures` })}`,

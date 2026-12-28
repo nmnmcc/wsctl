@@ -21,7 +21,12 @@ import type { StoreTexts } from "./Shelf.ts";
 export const Removal = Schema.Struct({ name: Schema.String, out: Change, back: Change });
 export type Removal = typeof Removal.Type;
 
-export interface Line {
+/** What is taken out, by the name that tells which it is. */
+export interface Removable {
+  readonly name: string;
+}
+
+export interface Line<R extends Removable = Removal> {
   readonly key: string;
   readonly name: string;
   /** The language of its name, if that is not the one of the page. */
@@ -36,7 +41,7 @@ export interface Line {
   /** Why it cannot be ordered, if it cannot. */
   readonly refusal: string | null;
   /** Nothing for a fee, which goes with what it is for. */
-  readonly removal: Removal | null;
+  readonly removal: R | null;
 }
 
 /** The first line of each part is about the part itself. A set-up fee follows it. */
@@ -216,12 +221,12 @@ export const linesOf = (
   );
 
 /** One line in a sum, with what takes it out where a page can do that. */
-export const LineEntry = <M>(
+export const LineEntry = <M, R extends Removable>(
   h: Html.H<M>,
   words: Wording,
   { cart }: StoreTexts,
-  { amount, details, key, lang, name, refusal, removal }: Line,
-  onRemove: ((removal: Removal) => M) | null,
+  { amount, details, key, lang, name, refusal, removal }: Line<R>,
+  onRemove: ((removal: R) => M) | null,
 ) =>
   h.li
     .key(key)

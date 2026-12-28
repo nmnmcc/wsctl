@@ -5,8 +5,8 @@ import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, un
 import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions, PassedOver } from "#domain/FollowUps";
-import type { AdminId, CampaignId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
-import { TranslatedDraft } from "#domain/Message";
+import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
+import { Sender, TranslatedDraft, usualSender } from "#domain/Message";
 import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
@@ -28,6 +28,7 @@ export const campaigns = snakeCase.table(
   {
     id: id<CampaignId>(),
     name: text().notNull(),
+    sender: json(Sender).notNull().default(usualSender),
     conditions: json(CustomerConditions).notNull(),
     draft: json(TranslatedDraft).notNull(),
     isMarketing: boolean().notNull(),
@@ -62,6 +63,13 @@ export const campaigns = snakeCase.table(
     check("campaigns_halt", sql`${t.halt} is null or ${t.status} in ('draft', 'paused')`),
   ],
 );
+
+/** Conditions that are kept under a name. Each mailing has its own, so that it stays as it was sent. */
+export const conditionSets = snakeCase.table("condition_sets", {
+  id: id<ConditionSetId>(),
+  name: text().notNull().unique(),
+  conditions: json(CustomerConditions).notNull(),
+});
 
 /** Those whom staff have left out, although the conditions mean them. */
 export const campaignExclusions = snakeCase.table(
@@ -112,6 +120,7 @@ export const followUps = snakeCase.table("follow_ups", {
   id: id<FollowUpId>(),
   name: text().notNull(),
   enabled: boolean().notNull(),
+  sender: json(Sender).notNull().default(usualSender),
   conditions: json(FollowUpConditions).notNull(),
   draft: json(TranslatedDraft).notNull(),
   isMarketing: boolean().notNull(),

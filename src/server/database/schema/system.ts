@@ -773,6 +773,11 @@ export const exports = snakeCase.table("exports", {
   kind: text().$type<ExportKind>().notNull(),
   columns: json(Schema.Array(ExportColumn)).notNull(),
   filters: json(Schema.Array(Filter)).notNull(),
+  /** When somebody took its file last, and who that was. */
+  downloadedAt: instant(),
+  downloadedBy: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
 });
 
 /** Reports and exports that go out by themselves as one mail again and again. */
@@ -786,11 +791,30 @@ export const dispatches = snakeCase.table("dispatches", {
   withFiles: boolean().notNull(),
   /** Those who get it and do not work here. */
   addresses: json(Schema.Array(Email)).notNull(),
+  /** Whether it goes to the server for reports as well. */
+  toServer: boolean().notNull().default(false),
   enabled: boolean().notNull().default(true),
   /** What was due until then has gone out, or nobody wanted it. */
   settledAt: instant().notNull(),
   sentAt: instant(),
 });
+
+/** Where the files of what goes out are put by SFTP, in one row once wsctl has made a key for it. */
+export const deliveryServer = snakeCase.table(
+  "delivery_server",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    server: json(SftpTarget),
+    /** Sealed for `delivery`. With it, wsctl signs in there. */
+    privateKey: bytes(),
+    publicKey: text(),
+  },
+  (t) => [
+    check("delivery_server_one", sql`${t.id}`),
+    check("delivery_server_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
+  ],
+);
 
 /** The exports that go out with one. As long as there is such a one, an export cannot be deleted. */
 export const dispatchExports = snakeCase.table(

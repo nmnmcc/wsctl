@@ -12,7 +12,9 @@ type Narrowing = Omit<ListRoute["search"], "offer" | "part">;
 
 /** What narrows a list down, without what stands in front of it. */
 export const narrowingOf = (route: ListRoute) =>
-  route._tag === "Domains" ? Struct.omit(route.search, ["form", "offer"]) : Struct.omit(route.search, ["form"]);
+  route._tag === "Domains"
+    ? Struct.omit(route.search, ["form", "offer", "renew"])
+    : Struct.omit(route.search, ["form"]);
 
 /** Another place in the same list. */
 export const listAt = (route: ListRoute, search: Narrowing): string =>

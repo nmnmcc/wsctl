@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "37b6c28f-4b18-41a6-bd08-9f6ce8a8070c",
+  "prevIds": [
+    "c653f717-87cf-4688-bec0-b31dea0c0868"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "queue_kind"
+      ],
+      "writes": [
+        "s|enum|public.queue_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"queue_kind\"]",
+      "set": {
+        "values": [
+          "Ticket",
+          "Order",
+          "Service",
+          "Cancellation",
+          "Invoice",
+          "Domain",
+          "Dispute",
+          "Payout",
+          "Quote",
+          "TaxReturn",
+          "Permission",
+          "Todo",
+          "Failure"
+        ]
+      }
+    }
+  ]
+}

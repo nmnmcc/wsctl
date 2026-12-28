@@ -226,7 +226,7 @@ export const Renew = Html.component({
           Option.flatMap((terms) => orderOf(offeredIn(words, entries, chosen, terms))),
           Option.map((order) => ({
             query: lookOf(visit.reading),
-            payload: { products: [], domains: [], promotion: null, ...order },
+            payload: { products: [], domains: [], renewedNames: [], promotion: null, ...order },
           })),
           Option.getOrUndefined,
         ),

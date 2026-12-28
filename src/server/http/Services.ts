@@ -32,6 +32,7 @@ import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as SiteBackups from "../SiteBackups.ts";
 import * as SiteMail from "../SiteMail.ts";
+import * as SiteRedirects from "../SiteRedirects.ts";
 import * as Transitions from "../Transitions.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
@@ -39,7 +40,7 @@ import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, summarized, wished } from "./Elsewhere.ts";
 import { asStranger } from "./Entrance.ts";
-import { send } from "./Reports.ts";
+import { send } from "./Sheets.ts";
 
 /** A service of the account. Its domain is told of only to those who may see domains. */
 const ownService = <E, R>(found: (session: CustomerSession) => Effect.Effect<OwnServiceView, E, R>) =>
@@ -106,6 +107,9 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       wished((customerId) => SiteMail.changeForwards({ customerId, id }, payload)),
     setUnmatched: ({ params: { id }, payload }) =>
       wished((customerId) => SiteMail.setUnmatched({ customerId, id }, payload)),
+    redirects: ({ params: { id } }) => wished((customerId) => SiteRedirects.view({ customerId, id })),
+    changeRedirects: ({ params: { id }, payload }) =>
+      wished((customerId) => SiteRedirects.change({ customerId, id }, payload)),
     backups: ({ params: { id } }) => wished((customerId) => SiteBackups.view({ customerId, id })),
     makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
     restoreBackup: ({ params: { backup, id }, payload }) =>
@@ -132,6 +136,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
     reinstall: ({ params: { id }, payload }) =>
       wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
+    console: ({ params: { id } }) => wished((customerId) => Provisioning.openConsole({ customerId, id })),
     nameAddress: ({ params: { id }, payload }) =>
       wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 

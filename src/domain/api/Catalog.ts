@@ -293,7 +293,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: ProductId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Refused if somebody has it, or had it: then it can be retired. */
+    /** Deletes a product. It is refused if somebody has it, or had it: then it can be retired. */
     HttpApiEndpoint.delete("removeProduct", "/products/:id", { params: product, error }).annotate(
       NeedsOfStaff,
       "catalog.delete",
@@ -336,8 +336,9 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       error,
     }).annotate(NeedsOfStaff, "reports.promotions"),
     /**
-     * Tells what a promotion would do to the price of one product or domain, before it is there. Whether somebody may use
-     * it, by its days or as a customer, is not looked at.
+     * Tells what a promotion would do to an order, before it is there: what each thing costs first, with the taxes, and
+     * what the renewals cost. The order is one that somebody might place on a day, a customer or somebody new. If they
+     * could not use it, the answer says why, with the prices without it.
      */
     HttpApiEndpoint.post("tryPromotion", "/promotion-trials", {
       payload: PromotionTrial,
@@ -400,8 +401,8 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       "catalog.change",
     ),
     /**
-     * What is known about extensions that somebody thinks of taking up: whether they are here already, which registrars
-     * have them and what those ask, and the rule by which their prices would be made.
+     * Says what is known about extensions that somebody thinks of taking up: whether they are here already, which
+     * registrars have them and what those ask, and the rule by which their prices would be made.
      */
     HttpApiEndpoint.post("offeredExtensions", "/extension-starts/preview", {
       payload: WantedExtensions,
@@ -490,7 +491,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: Schema.Array(UnsoldExtension),
       error,
     }),
-    /** What a rule would make of the prices of extensions, without changing any. */
+    /** Works out what a rule would make of the prices of extensions, without changing any. */
     HttpApiEndpoint.post("proposePrices", "/extension-prices/preview", {
       payload: ExtensionPricing,
       success: Schema.Array(PriceProposal),

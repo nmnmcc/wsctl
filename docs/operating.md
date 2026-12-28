@@ -193,6 +193,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - quotes about which a customer has written, as long as nobody has answered,
+- [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
 - invoices that are late, as one entry for each colleague who looks after several,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
@@ -323,8 +324,8 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 
 - A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
   be published until one of both is changed, and the others can.
-- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
-  publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
+- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first, unless
+  nothing else waits. Whoever publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
 A time under **Publish at** has the chosen rules hold from then on, in one version with your note, such as other fees from the
 first of January. Until then each of them says when, and does not count as something to do. **Cancel schedule** has a rule
@@ -363,7 +364,8 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
 shown is up to you, by the ticks beside it:
 
 - **Events** that the staff write down, and [planned work](content.md#network-status) at the servers.
-- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day. Invoices that are late are not
+- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day, and when each
+  [tax return](#tax-returns) is due that is not filed, although its period may still run. Invoices that are late are not
   there, as they are in the queue by customer.
 - **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
   told by what is known now, so it changes as customers pay and order.
@@ -591,11 +593,12 @@ semicolon between the fields where the decimal sign is a comma. Days are written
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
 knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
 
-Saving, changing and removing an export are in the **Activity log**. Downloading it is not. Who may not see the records of a
+Saving, changing, downloading and removing an export are in the **Activity log**, and the list says when each was downloaded last and
+by whom, or that it went out with a [regular report](#regular-reports). Who may not see the records of a
 kind, such as invoices without **View** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
 that part, and the books belong to billing too.
 
-## Reports by email
+## Regular reports
 
 **Send regularly** above the reports, a report or an export has them go out by themselves: every day, on a day of the week, on
 a day of each month, or on the first day of each quarter, at an hour of your time zone. One mail can have any number of
@@ -606,6 +609,15 @@ what is there at that moment.
 The mail goes to colleagues, and to any other addresses, such as that of your accountant. Staff find links to the reports in
 it, and the others only figures and files. The files are written in the language of your settings and for the spreadsheets of
 your country. All files of one mail together have up to 10 MB. What would be more is left out, and the mail says so.
+
+They can also go to a server by SFTP, instead of a mail or besides it, such as for a program of your accountant that reads
+them there. **SFTP server** on **Reports → Exports** sets it up: **Create key** makes the key with which wsctl signs in, which is
+another one than that for the [backups](#backups-by-wsctl), and shows the line that goes into `~/.ssh/authorized_keys` of the user there. Before
+wsctl saves the server, it writes a file there, reads it back, lists the folder and removes the file. All of this needs a role
+with **Everything**. From then on **Send regularly** has a box for the server. Each report and each export becomes a CSV file of any
+size, called like it with the day behind it, such as `income-2026-12-01.csv`; of the name of an export only letters and digits stay, with
+hyphens between them. A file that is there already under that name is replaced. If the server does not answer, wsctl tries again,
+and then the job is among the [failed ones](#work-in-the-background).
 
 Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
@@ -619,7 +631,7 @@ their name. **Operations → Logs → Sent emails** has each of them without its
 
 **Reports → Books** has every month with its entries, each with its postings, and writes them as files that accountants import. **Settings →
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
-have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse
+have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, each with an account of its own for its tax where one for all tax will not do, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
 noted, and the fees that providers keep. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
@@ -692,6 +704,8 @@ of that day are kept with it. If they are others later, for example because a tr
 after it, the period says **Changed since filing** and shows both. File a correction, and mark the period again. **Undo
 filing** in its menu takes back a mark that was a mistake. As long as anything is filed, the period, the taxes and the first period of
 the return stay as they are, and it cannot be deleted; give it a **Last period** once you no longer file it.
+
+A return whose period is over is among [what waits](#what-waits), and the [calendar](#calendar) has the day on which each is due.
 
 Whoever may see billing sees all of this, and **Change** of billing is needed for the rest. The report on taxes shows the
 returns of its days as well.

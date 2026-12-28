@@ -29,7 +29,7 @@ import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
-import type { ReverseName } from "#domain/Machines";
+import type { ConsoleAccess, ReverseName } from "#domain/Machines";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
@@ -53,6 +53,7 @@ import {
 
 import { Actor, asCustomer, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
+import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Endings from "./Endings.ts";
@@ -61,11 +62,12 @@ import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
+import * as Limits from "./Limits.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { untrusted } from "./modules/Http.ts";
-import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
+import { isRefusal, ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import { Probe } from "./modules/Probe.ts";
 import {
@@ -1069,11 +1071,13 @@ const none: PanelAbilities = {
   login: false,
   passes: false,
   mail: false,
+  redirects: false,
   backups: false,
   shortcuts: [],
   usage: false,
   machine: false,
   naming: false,
+  console: false,
   password: null,
   actions: [],
 };
@@ -1111,11 +1115,13 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
             // Whoever is let into the panel would get into the whole account by a link there.
             !(panel.links !== undefined && (yield* PanelLinks.letIn(service.customerId))),
           mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
+          redirects: panel.redirects !== undefined && Predicate.isNotNull(service.domain),
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,
           machine: panel.machine !== undefined,
           naming: panel.nameAddress !== undefined,
+          console: panel.console !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
           actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
         } satisfies PanelAbilities;
@@ -1173,6 +1179,44 @@ export const act = Effect.fn("Provisioning.act")(function* (
       }),
   });
 });
+
+const consoles: Limits.Limit = { limit: 20, window: "1 hour" };
+
+/**
+ * Has the provider of a machine let somebody to its screen and keyboard, once. wsctl hands on what the provider gives,
+ * and sees nothing of what comes through there.
+ */
+export const openConsole = Effect.fn("Provisioning.openConsole")(function* (subject: Subject) {
+  const { module, panel, serverId, service } = yield* running(subject);
+  if (panel.console === undefined) return yield* refuse("module_unavailable");
+  yield* Limits.allow(["console", subject.id], consoles);
+  const access = yield* panel
+    .console(heldOf(service))
+    .pipe(logged(module, "console", service.username, about(subject.customerId, subject.id, serverId)));
+  const { consoleHosts: hosts } = (yield* Registry.panelOf(module)).nature;
+  const { host, href, protocol } = access.url;
+  if (protocol !== "wss:" || !Array.contains(hosts, host)) {
+    const detail = `The console is at ${host}, which is none of the hosts that the plugin names.`;
+    return yield* new ModuleError({ reason: "Refused", detail });
+  }
+  yield* operation(
+    withAccount(subject.customerId)(
+      Effect.flatMap(Services.reference(service), (reference) => auditAccount({ _tag: "ConsoleOpened", ...reference })),
+    ),
+  );
+  return { url: Redacted.make(href), password: access.password } satisfies ConsoleAccess;
+});
+
+/** The hosts to which browsers connect for the consoles of machines, as far as there are servers that have any. */
+export const consoleHosts = remembering<ReadonlyArray<string>>()(
+  "consoleHosts",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const used = yield* read.selectDistinct({ module: tables.servers.module }).from(tables.servers);
+    const kinds = yield* Effect.forEach(used, ({ module }) => Registry.panelOf(module));
+    return Array.dedupe(Array.flatMap(kinds, ({ nature }) => nature.consoleHosts));
+  }).pipe(Effect.orDie, Effect.withSpan("Provisioning.consoleHosts")),
+);
 
 /** A link that signs someone in to the panel of a service. Whoever asks for it notes for whom. */
 export const admit = Effect.fn("Provisioning.admit")(function* (subject: Subject, to: Shortcut | null) {

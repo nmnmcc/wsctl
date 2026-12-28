@@ -474,6 +474,27 @@ renewal is still unpaid on the day on which the service would be invoiced anyway
 is invoiced as usual. An order that only renews services is accepted as soon as it is paid, whatever you have chosen for
 other orders.
 
+### Domains that somebody else renews
+
+Whoever knows the name of a domain can pay for its renewal without signing in: an agency for its client, or a customer who has
+no password at hand. In the store, **Renew domain** beside the search for domains leads there. For each name the page says when
+the domain expires, for how many years it can be renewed, and what that costs. It never says who has it.
+
+- The price is that of your list, with the taxes of whoever pays, and with a late fee if the domain has expired. It contains
+  the extras that are renewed together with the domain, such as a hidden registrant, so that whoever has it owes nothing for
+  them.
+- A name that is not with you, one that cannot be renewed yet, and one for which the registry wants a price of its own all get
+  the same answer, that they cannot be renewed there.
+- The order and its invoice belong to whoever pays, with an account like that of anybody who orders for the first time. In the account of
+  the domain nothing changes before the invoice is paid. Then the domain gets the years, an open invoice for the same time
+  loses its line, the registrar renews the domain, and its customer gets the usual mail. Their log says that somebody else has
+  paid, but not who.
+- With **Check orders of new customers** the domain waits until you have accepted the order.
+- If the domain has left you by the time that the money comes, the work is under **Operations → Status → Health** among the **Failed
+  jobs**, with a link to the invoice, so that you can pay it back.
+
+Whoever is signed in and renews one of their own domains there gets the usual renewal, at the price that you have agreed on.
+
 ### A price for some payments only
 
 A product can have a **Number of payments**. After so many periods, of which the first counts even if it was shorter, the
@@ -685,7 +706,8 @@ A payment has a reference, and the same reference of the same payment provider i
 told. For money that comes without a payment provider, staff use **Record payment** on the page of the invoice. The
 amount is what is still open, and what is more than that becomes credit. The same rule protects you from entering one
 transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Cash and
-cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number.
+cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number. A
+program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
 becomes credit, and to whom the mail goes. The arrow beside the button has the kept payment methods of the customer, to
@@ -1772,6 +1794,9 @@ on sale** brings a discontinued product back.
 The page of the product lists all its **Unpublished changes**. It also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
 payment pay, with their discounts, for a month and in the default currency. Who may not see the reports does not see that.
 
+A line of days shows what was published last, and what comes next: what goes to the store at a time that you have set, promotions
+that begin or end, a new price for customers who have the product already, and the day from which it is no longer sold.
+
 Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
 `POST /products/{id}/publications` [publishes](api.md) what waits, at once or `at` a time.
 
@@ -2195,9 +2220,11 @@ code that is used up is as unknown to customers as one that never was. All other
 
 ### Adding a promotion
 
-**New promotion** has the terms on one side, and on the other what they would do to one product or domain: what the
-first payment costs, what the renewals cost, and what the promotion can take off at most if its number of orders is
-limited. Pick another product, cycle or currency there to try it. The trial does not look at days and customers.
+**New promotion** has the terms on one side, and on the other what they would do to an order: what each thing costs first,
+the taxes, what the renewals cost and when, and what the promotion can take off at most if its number of orders is limited.
+Say there who orders, one of your customers or somebody new from a country, on which day, and what is in the cart. The prices
+are those of the store on that day. If they could not use the promotion, the trial says why, with the prices without it. How
+often it was used already does not count.
 
 - **Amounts** are written for each currency. Where there is none, the code is of no use to customers who pay in that
   currency.
@@ -2214,7 +2241,9 @@ what you write, and nobody can guess the rest. Copy them when they are made. The
 
 ### Changing and ending a promotion
 
-The page of a promotion shows when it was used, for what, and the latest orders. Another discount holds for further
+The page of a promotion shows when it was used, for what, and the latest orders. **Rejected** counts how often its code did not
+count for what somebody wanted to order, and why: for example that it was for another billing cycle, or that they had used it
+before. Each visitor counts once in a day for each reason. wsctl does not keep who it was. Another discount holds for further
 orders. Renewals keep the price that was agreed, for as many of them as the promotion says by then. The duplicate of a
 promotion begins with the same terms and needs another code.
 
@@ -2394,7 +2423,7 @@ stands how much more or less it is than in as many days before.
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
-customers, services, invoices and tickets lead to them. Any of them can go [out by email](operating.md#reports-by-email) every
+customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
 
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
@@ -2408,13 +2437,18 @@ Some reports look ahead or compare:
   that are still to end. A domain ended when it expired, was deleted or was moved away. If nobody asked for the end of a
   service, its cause is that it was not paid if the time that was paid for was over, and **Other** if not. Below stand the
   causes, and how many services and domains there were at the start of each month and which share of them ended in it. The
-  months leave add-ons out.
+  months leave add-ons out. Above it stand how many have ended in the period and this year, how many are to end, each with what
+  they brought in a month, and how much expires within 30 days.
 - **Expiring without renewal** has the domains that expire within 30 days without anybody having paid for more, and the stored
   cards that expire by the end of the next month.
 - **Monthly recurring revenue** has what each product, add-on and domain extension brings in a month, and its share. Below it
   stand the months before, what changed it this month, and what will: orders that nobody has paid or set up, plans that
   change, and services whose end was asked for. How it was at the end of a month nobody can tell later, as prices change, so
-  the daily work writes it down. The months begin with the one in which wsctl did.
+  the daily work writes it down. The months begin with the one in which wsctl did. Above it stand what it is now beside the end of
+  last month, what came and what went this month, and what it will be at the end of the next one if all that is planned happens, in
+  your default currency at the rates of now.
+- **Support by department** has the tickets of the period above it as a whole: how long half of the customers waited at most for the
+  first reply, how many tickets came and are not closed, and the mean of all ratings.
 - **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
   add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that is to
   end is in it up to that day. What was due before this month is not, as that is among the unpaid invoices.
@@ -2511,18 +2545,21 @@ lines, as they can go to somebody outside. So the PDF has no lines for a signatu
 
 ## Affiliates
 
-With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates with **New affiliate**
-in **Customers → Affiliates**. When someone orders through it, they earn a **Commission**: a share of the price without
-taxes or a fixed amount, for the first payment of each service, or for renewals too if you allow it. What you agree with an
-affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
-be changed there as well. For all others, a product can have a **Commission** of its own or none, as there is less left of a
+**Customers → Affiliates** begins the programme: it asks what affiliates earn and how it is paid out, and **Turn on** starts
+it. From then on **Settings** there has all of that. Customers can get a link of their own, or staff make them affiliates with
+**New affiliate**. Without **Customers can join by themselves** only staff do that. When someone orders through it, they earn a **Commission**: a share of the price without
+taxes or a fixed amount, for the first payment of each service, or for renewals too if the commission **Applies to** every payment. What you agree with an
+affiliate with **Edit** on their page is paid for what they bring from the day in **Effective from** on, and what they have
+earned before stays as it is. If you agree on something for an earlier day than what is already scheduled, the later one is
+dropped. A mail tells them, unless you switch that off. There you also say whether they can have it sent to a bank account,
+whatever holds for the others, and change the code of their link. For all others, a product can have a **Commission** of its own or none, as there is less left of a
 certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
 settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 
 A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
 [have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of
 a month each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none
-of it gets no mail.
+of it gets no mail, and nobody does without **Monthly affiliate report**.
 
 Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
 the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
@@ -2530,8 +2567,8 @@ the store, or to the product that the affiliate chooses on the page, which has a
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
 
-They earn for the services of an order, and not for add-ons and domains. A link counts for 90 days in the browser in which it
-was opened, for every order in that time. If somebody has followed several, the last one counts.
+They earn for the services of an order, and not for add-ons and domains. A link counts for the **Attribution period**, 90 days unless you
+change that, in the browser in which it was opened, for every order in that time. If somebody has followed several, the last one counts.
 
 A commission follows its payment:
 

@@ -50,7 +50,7 @@ export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
     HttpApiEndpoint.put("edit", "/", { payload: OwnProfile, error }).annotate(NeedsOfStaff, "any"),
     /** What every page of the staff shows besides its own. */
     HttpApiEndpoint.get("surroundings", "/surroundings", { success: Surroundings, error }),
-    /** A form with the field `files` and one picture in it, which takes the place of the one before. */
+    /** Replaces the picture of the administrator. It takes a form with the field `files` and one picture in it. */
     HttpApiEndpoint.put("savePicture", "/picture", { payload: OnlyFiles, error })
       .annotate(NeedsOfStaff, "any")
       .annotate(FilesFor, "pictures")
@@ -73,8 +73,9 @@ export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
     /** Whether the administrator has made an address for calendar programs. */
     HttpApiEndpoint.get("calendarSharing", "/calendar-address", { success: CalendarSharing, error }),
     /**
-     * The address at which calendar programs get the calendar of the administrator: its events, the planned work and what
-     * is due. If there is none, it is made. Programs need nothing but the address to read it, so it is to be kept secret.
+     * Answers with the address at which calendar programs get the calendar of the administrator: its events, the
+     * planned work and what is due. If there is none, it is made. Programs need nothing but the address to read it, so
+     * it is to be kept secret.
      */
     HttpApiEndpoint.post("shareCalendar", "/calendar-address", { success: CalendarAddress, error })
       .annotate(NeedsOfStaff, "any")

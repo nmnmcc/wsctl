@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "账户",
     security: "登录与安全",
     retention: "数据保留",
-    features: "可选功能",
+    projects: "项目",
+    affiliates: "推广伙伴",
     support: "支持",
     content: "帮助、新闻与网络",
     mails: "邮件",
@@ -232,6 +233,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等待期" },
     minimumPayout: { label: "最低提取金额" },
     commissionToBank: { label: "佣金可提取至银行账户" },
+    commissionRenews: { label: "佣金适用于" },
+    affiliatesRememberedFor: { label: "归属期" },
+    affiliatesJoin: { label: "客户可自行加入" },
+    affiliatesTold: { label: "推广月报" },
 
     closeTicketsAfter: { label: "关闭无回应的工单" },
     ticketNumbers: {
@@ -307,6 +312,7 @@ export const settings: Messages["settings"] = {
     suggestedExtensions: { label: "用于推荐的后缀", help: "每行一个，最多 20 个" },
     keepIncomingMails: { label: "保留收到的邮件" },
     askForReleases: { label: "向 GitHub 查询新版本" },
+    askForPlugins: { label: "向 npm 查询插件新版本" },
     watchServers: { label: "每分钟检查服务器" },
     lookAtDomains: { label: "每天检查域名" },
     bookAccounts: { label: "账簿科目" },

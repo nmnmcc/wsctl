@@ -54,6 +54,7 @@ const nameOf: (entry: CalendarEntry) => string = CalendarEntry.match({
   Event: ({ title }) => title,
   Work: ({ title }) => title.en ?? "",
   Due: ({ what }) => (what._tag === "Todo" ? what.title : what._tag),
+  TaxReturn: ({ name }) => name,
   Task: ({ task }) => task,
   Service: ({ service }) => service.product.en ?? "",
   Domain: ({ isExpiry, name }) => (isExpiry ? `${name} expires` : name),

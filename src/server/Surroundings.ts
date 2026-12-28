@@ -59,7 +59,9 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
       requiredFields: settings.requiredFields,
       signUpFields,
       consent: { isAsked: settings.askForConsent, text: settings.consentText },
-      affiliates: settings.affiliates,
+      affiliates: settings.affiliates
+        ? { canJoin: settings.affiliatesJoin, remembersFor: settings.affiliatesRememberedFor }
+        : null,
       cancellation: settings.cancellation,
       renewAhead: settings.renewAhead,
       keepsPayMethods: Array.isReadonlyArrayNonEmpty(keepers),

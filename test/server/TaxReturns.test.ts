@@ -3,17 +3,20 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashSet, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { CalendarEntry } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
 import { receivesAsUsual } from "#domain/Electronic";
 import type { CustomerId } from "#domain/Ids";
 import { stateOf, type TaxPeriod, type TaxReturnInput } from "#domain/TaxReturns";
 import { CountryCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
+import * as Calendar from "#server/Calendar";
 import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as TaxReturns from "#server/TaxReturns";
 import * as Transactions from "#server/Transactions";
+import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
@@ -160,7 +163,7 @@ layer(World.layer, { buildPerTest: true })("Tax returns", (test) => {
         late,
         Transactions.receive({
           paidOn: day("2025-01-31"),
-          gateway: "Bank",
+          gateway: { other: "Bank" },
           reference: "late",
           amount: Amount.Positive.make(2380),
           fee: Amount.zero,
@@ -244,6 +247,58 @@ layer(World.layer, { buildPerTest: true })("Tax returns", (test) => {
           ["Taxed", ["AT 20% 1 500 100"]],
         ],
       );
+    }),
+  );
+
+  test.effect("wait for whoever may see billing once a period is over, and are in the calendar before", () =>
+    Effect.gen(function* () {
+      const ada = Desk.asAdmin(yield* taxed);
+      const clerk = Desk.asAdmin(yield* Desk.addClerk("Clara", ["support"]));
+      const id = yield* operation(TaxReturns.add(returnOf({ every: "month" })));
+      const waiting = Effect.map(inquiry(Workbench.list({ kind: "TaxReturn" })), ({ entries }) =>
+        Array.map(entries, ({ due, what }): ReadonlyArray<unknown> => [what, due]),
+      );
+      const days = Effect.map(inquiry(Calendar.days({ from: day("2025-02-01"), to: day("2025-03-14") })), (all) =>
+        Array.flatMap(all, ({ count, day: on, entries }) =>
+          Array.map(Array.filter(entries, CalendarEntry.guards.TaxReturn), ({ span }) => [on, count, span.from]),
+        ),
+      );
+      // Nothing is to be done while January runs, but everybody can see when.
+      assert.deepStrictEqual(yield* ada(waiting), []);
+      assert.deepStrictEqual(yield* ada(days), [
+        ["2025-02-10", 1, "2025-01-01"],
+        ["2025-03-10", 1, "2025-02-01"],
+      ]);
+      assert.deepStrictEqual(yield* clerk(days), []);
+
+      yield* World.setDay("2025-03-03");
+      const january = { from: day("2025-01-01"), until: day("2025-01-31") };
+      const february = { from: day("2025-02-01"), until: day("2025-02-28") };
+      assert.deepStrictEqual(yield* ada(waiting), [
+        [
+          { _tag: "TaxReturn", name: "VAT", span: january },
+          { _tag: "Day", day: "2025-02-10" },
+        ],
+      ]);
+      assert.deepStrictEqual(yield* clerk(waiting), []);
+
+      // Another day that staff have set is not that of the next period.
+      const entries = [{ kind: "TaxReturn", id }] as const;
+      yield* ada(Workbench.schedule({ entries, dueOn: day("2025-03-20") }));
+      assert.deepStrictEqual(
+        Array.map(yield* ada(waiting), ([, due]) => due),
+        [{ _tag: "Day", day: "2025-03-20" }],
+      );
+      yield* ada(operation(TaxReturns.file(id, january.from, { note: "" })));
+      assert.deepStrictEqual(yield* ada(waiting), [
+        [
+          { _tag: "TaxReturn", name: "VAT", span: february },
+          { _tag: "Day", day: "2025-03-10" },
+        ],
+      ]);
+      yield* ada(operation(TaxReturns.file(id, february.from, { note: "" })));
+      assert.deepStrictEqual(yield* ada(waiting), []);
+      assert.deepStrictEqual(yield* ada(days), []);
     }),
   );
 });

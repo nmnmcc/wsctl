@@ -1,6 +1,6 @@
 /** Accepting orders, by staff or because they are paid, and setting up what waited for that. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Struct } from "effect";
 
 import type { OrderId } from "#domain/Ids";
 import type { Acceptance, Awaited } from "#domain/Orders";
@@ -15,6 +15,7 @@ import * as Newcomers from "./Newcomers.ts";
 import { asked, auditAccount, known, Office } from "./Operation.ts";
 import { find, type Found, isDomainDue, isDue, reference } from "./Orders.ts";
 import * as Projects from "./Projects.ts";
+import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
 
@@ -82,7 +83,8 @@ export const accept = Effect.fn("Acceptance.accept")(function* (id: OrderId, cho
   if (order.status !== "pending") return yield* refuse("order_not_pending");
   yield* Effect.forEach(choices.services, (chosen) => prepareService(order, chosen), { discard: true });
   yield* Effect.forEach(choices.domains, (chosen) => prepareDomain(order, chosen), { discard: true });
-  return yield* activate(yield* known(find(id)), choices.domains);
+  yield* activate(yield* known(find(id)), choices.domains);
+  return Predicate.isNull(order.invoice) ? undefined : yield* RenewalsForOthers.bring(order.invoice.id);
 });
 
 /** Accepts an order that staff have placed themselves, unless that has happened already because it is paid. */
@@ -105,5 +107,5 @@ export const paid = Effect.fn("Acceptance.paid")(function* (id: OrderId) {
   const order = yield* known(find(id));
   if (order.status !== "pending") return;
   const isLeftToStaff = waitsForStaff(order) || (yield* Newcomers.awaitsStaff(id));
-  if (addsNothing(order) || (settings.acceptPaidOrders && !isLeftToStaff)) yield* activate(order);
+  if (!isLeftToStaff && (settings.acceptPaidOrders || addsNothing(order))) yield* activate(order);
 });

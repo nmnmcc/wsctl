@@ -11,7 +11,15 @@ export const services: CustomerTexts["services"] = {
     priceWithTaxes: "含稅價格",
     order: "訂購",
   },
-  parts: { overview: "概覽", mail: "郵件信箱", backups: "備份", usage: "用量", access: "登入", plan: "方案" },
+  parts: {
+    overview: "概覽",
+    mail: "郵件信箱",
+    backups: "備份",
+    usage: "用量",
+    access: "登入",
+    console: "主控台",
+    plan: "方案",
+  },
   service: {
     visit: "開啟網站",
     parent: "所屬服務",
@@ -65,7 +73,7 @@ export const services: CustomerTexts["services"] = {
     backups: "備份",
     addon: "附加服務",
     plan: (plan: string, used: string) => `${plan}，${used}`,
-    mailboxes: (n: Count, used: string) => `${n.text} 個郵件信箱，${used}`,
+    mailboxes: (n: Count, used: string | null) => `${n.text} 個郵件信箱${used === null ? "" : `，${used}`}`,
     changePlan: "變更方案",
     show: "檢視",
     open: "開啟",
@@ -156,6 +164,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "留空：預設名稱",
+  },
+  console: {
+    open: "開啟主控台",
+    keys: "傳送 Ctrl+Alt+Del",
+    once: "直接連線至機器的供應商；僅可使用一次，每次均有記錄",
+    leave: "按 Shift+Esc 可使鍵盤脫離機器",
+    connecting: "正在連線",
+    connected: "已連線",
+    refused: "連線遭拒絕",
+    ended: "連線已結束",
+    screen: (name: string) => `${name} 的螢幕`,
   },
   backups: {
     reinstalling: "正在重新安裝機器",

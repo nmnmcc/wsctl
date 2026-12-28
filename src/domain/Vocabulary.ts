@@ -117,6 +117,7 @@ export const InvoiceItemKind = Schema.Literals([
   "domain_renew",
   "domain_late",
   "domain_extra",
+  "domain_renew_other",
   "upgrade",
   "usage",
   "late_fee",
@@ -208,6 +209,7 @@ export const QueueKind = Schema.Literals([
   "Dispute",
   "Payout",
   "Quote",
+  "TaxReturn",
   "Permission",
   "Todo",
   "Failure",
@@ -422,7 +424,7 @@ export const ServerPart = Schema.Literals(["web", "mail", "ftp", "panel", "dns",
 export type ServerPart = typeof ServerPart.Type;
 
 /** Those that wsctl can ask whether they answer. */
-export const ServerCheck = ServerPart.pick(["web", "mail", "ftp"]);
+export const ServerCheck = ServerPart.pick(["web", "mail", "ftp", "panel"]);
 export type ServerCheck = typeof ServerCheck.Type;
 
 export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);

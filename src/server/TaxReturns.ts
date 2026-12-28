@@ -11,6 +11,7 @@ import type { Span } from "#domain/Spans";
 import {
   areSameTerms,
   dueOn,
+  type Filing,
   periodsOf,
   TaxFigure,
   type TaxFilingInput,
@@ -29,7 +30,7 @@ import { asked, audit, first, known, Office } from "./Operation.ts";
 import { taxesByMonth } from "./ReportQueries.ts";
 import { questionOf } from "./Reports.ts";
 
-const { taxFilings, taxReturns } = tables;
+const { assignments, taxFilings, taxReturns } = tables;
 
 /** What was charged in a month, as the report on taxes knows it. */
 const Monthly = Schema.Struct({
@@ -134,6 +135,41 @@ export const list = Effect.gen(function* () {
   } satisfies TaxReturnList;
 }).pipe(Effect.withSpan("TaxReturns.list"));
 
+/** The periods until the one of a day that were not filed, of each return the oldest first. */
+const unfiled = Effect.fnUntraced(function* (until: CalendarDate.CalendarDate) {
+  const { read } = yield* Database;
+  const found = yield* read.query.taxReturns.findMany({
+    with: { filings: { columns: { beginsOn: true } } },
+    orderBy: { name: "asc", id: "asc" },
+  });
+  return Array.map(found, ({ filings, ...one }) =>
+    pipe(
+      periodsOf(one, until),
+      Array.filter(({ from }) => !Array.some(filings, ({ beginsOn }) => beginsOn === from)),
+      Array.map((span): Filing => ({ id: one.id, name: one.name, span, dueOn: dueOn(one, span) })),
+      Array.reverse,
+    ),
+  );
+});
+
+/** What is to be filed next of each return that has a period which is over. */
+export const waiting = Effect.gen(function* () {
+  const { today } = yield* Office;
+  const all = yield* unfiled(today);
+  return Array.flatMap(all, (filings) =>
+    Array.take(
+      Array.filter(filings, ({ span }) => CalendarDate.isBefore(span.until, today)),
+      1,
+    ),
+  );
+}).pipe(Effect.withSpan("TaxReturns.waiting"));
+
+/** What is due on some days, although its period may still run. */
+export const dueWithin = Effect.fn("TaxReturns.dueWithin")(function* ({ from, until }: Span) {
+  const all = yield* unfiled(until);
+  return Array.filter(Array.flatten(all), (filing) => from <= filing.dueOn && filing.dueOn <= until);
+});
+
 const saved = (name: string) => audit({ _tag: "RecordSaved", record: "taxReturn", name });
 
 export const add = Effect.fn("TaxReturns.add")(function* (input: TaxReturnInput) {
@@ -186,6 +222,8 @@ export const file = Effect.fn("TaxReturns.file")(function* (
     .insert(taxFilings)
     .values({ returnId: id, beginsOn: from, ...filing })
     .onConflictDoUpdate({ target: [taxFilings.returnId, taxFilings.beginsOn], set: filing });
+  // The next period has a day of its own. Whoever looks after the return goes on with it.
+  yield* writer.update(assignments).set({ dueOn: null }).where(eq(assignments.id, id));
   return yield* audit({ _tag: "TaxReturnFiled", name, span });
 });
 

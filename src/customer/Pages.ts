@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import { arriving } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { ContactPermission } from "#domain/Vocabulary";
 
 import { CustomerRoute } from "./routes.ts";
@@ -21,6 +22,7 @@ export const pages = {
   DomainSearch: Component.lazy("DomainSearch", () =>
     import("./pages/store/DomainSearch.ts").then((file) => file.DomainSearch),
   ),
+  RenewNames: Component.lazy("RenewNames", () => import("./pages/store/RenewNames.ts").then((file) => file.RenewNames)),
   Whois: Component.lazy("Whois", () => import("./pages/store/Whois.ts").then((file) => file.Whois)),
   Referral: Component.lazy("Referral", () => import("./pages/store/Referral.ts").then((file) => file.Referral)),
   Checkout: Component.lazy("Checkout", () => import("./pages/store/Checkout.ts").then((file) => file.Checkout)),
@@ -150,7 +152,7 @@ export const deny = <M>(
   });
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
-export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
+export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session: CustomerSession | null) => {
   const key = CustomerRoute.printPath(at);
   const fallback = arriving(h, words, CustomerRoute.print(at));
   const of = <R extends CustomerRoute>(route: R) => ({ key, props: { route }, fallback });
@@ -199,7 +201,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Order: (route) => pages.Order(h, of(route)),
     Projects: (route) => pages.Projects(h, of(route)),
     Project: (route) => pages.Project(h, of(route)),
-    Domains: (route) => pages.Products(h, of(route)),
+    Domains: (route) =>
+      session === null || (route.search.renew !== undefined && mayAccess(session, "orders"))
+        ? pages.RenewNames(h, of(route))
+        : pages.Products(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
     Renewals: (route) => pages.Renewals(h, of(route)),
     DomainPart: (route) => pages.Domain(h, of(route)),

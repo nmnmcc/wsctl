@@ -8,6 +8,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { known } from "./Operation.ts";
+import { names, PluginReleases } from "./PluginReleases.ts";
 import { Releases } from "./Releases.ts";
 
 const { looks, serverChecks, servers, serverSoundings } = tables;
@@ -30,6 +31,7 @@ export const view = Effect.gen(function* () {
     servers: { names: Array.map(watched, Struct.get("name")), askedAt: sounded?.at ?? null },
     domains: { names: looked?.names ?? 0, askedAt: looked?.at ?? null },
     releases: { askedAt: yield* Releases.use(({ askedAt }) => askedAt) },
+    plugins: { names: yield* names, askedAt: yield* PluginReleases.use(({ askedAt }) => askedAt) },
     rates: { publishedOn: own.publishedOn },
   } satisfies OutgoingRequests;
 }).pipe(Effect.withSpan("Outgoing.view"));

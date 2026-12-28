@@ -36,6 +36,7 @@ import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
+import { PluginReleases } from "#server/PluginReleases";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import * as Scaffold from "#server/plugins/Scaffold";
@@ -71,7 +72,7 @@ const core = Program.core.pipe(
     ),
   ),
   Layer.provideMerge(Undici.layer),
-  Layer.provideMerge(Layer.merge(Reach.layer, Postgres.layerClient)),
+  Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
 );
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
@@ -83,6 +84,7 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
       Thread.layer,
       Layer.provideMerge(Internet.layer, NodeDns.layer),
       Releases.layer,
+      PluginReleases.layer,
     ),
   ),
   Layer.provideMerge(core),
@@ -297,7 +299,7 @@ const installed = Requirements.after(Requirements.withoutPages, atWork);
 const importing = Command.make("import").pipe(
   Command.withDescription("Take over the customers of another system, with all that belongs to them"),
   Command.withSubcommands([
-    Command.provide(Importing.whmcs, Layer.provide(Undici.layer, Reach.layer)),
+    Command.provide(Importing.whmcs, Layer.provide(Undici.layer, Layer.provide(Reach.layer, NodeDns.layer))),
     Importing.sample,
     Command.provide(Importing.tried, installed),
     Command.provide(Importing.run, installed),

@@ -18,7 +18,8 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     security: "ログインとセキュリティ",
     retention: "データの保存期間",
-    features: "オプション機能",
+    projects: "プロジェクト",
+    affiliates: "アフィリエイト",
     support: "サポート",
     content: "ヘルプ・お知らせ・ネットワーク",
     mails: "メール",
@@ -232,6 +233,10 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "確定までの期間" },
     minimumPayout: { label: "最低支払額" },
     commissionToBank: { label: "報酬の銀行口座への支払い" },
+    commissionRenews: { label: "報酬の対象" },
+    affiliatesRememberedFor: { label: "紹介の有効期間" },
+    affiliatesJoin: { label: "顧客自身による参加" },
+    affiliatesTold: { label: "アフィリエイト月次報告" },
 
     closeTicketsAfter: { label: "返信のないお問い合わせを自動で終了する" },
     ticketNumbers: {
@@ -307,6 +312,7 @@ export const settings: Messages["settings"] = {
     eraseLoneUsers: { label: "ほかのアカウントのないユーザーも消去" },
     keepIncomingMails: { label: "受信メールの保存期間" },
     askForReleases: { label: "GitHub に新しいリリースを確認する" },
+    askForPlugins: { label: "npm にプラグインの新しいバージョンを確認する" },
     watchServers: { label: "サーバーを毎分確認する" },
     lookAtDomains: { label: "ドメインを毎日確認する" },
     bookAccounts: { label: "帳簿の勘定科目" },

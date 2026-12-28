@@ -2,12 +2,13 @@
  * What staff write in a project: notes among themselves, in which whoever is
  * named with an @ gets a mail, and messages that the customer reads as well.
  */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Attached } from "#components/Attached";
 import { Segments } from "#components/Control";
+import { TalkBefore } from "#components/Conversation";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
@@ -22,6 +23,7 @@ import { addressIn } from "#domain/Site";
 import { Colleague } from "#domain/Support";
 
 import { addresses, commands } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -57,7 +59,7 @@ export const ProjectTalk = Html.component({
       const { texts, visit, words } = h.reads;
       const { talk: own } = texts.projects;
       const { project, workers } = h.props;
-      const { customer, id, messages } = project;
+      const { before, customer, id, messages, tickets } = project;
 
       const writing = WritingForm(h, {
         props: {
@@ -141,6 +143,24 @@ export const ProjectTalk = Html.component({
               ),
             ),
           ),
+        ...Array.map(before, (talk) =>
+          TalkBefore(h, words, talk, {
+            link: Option.match(
+              Array.findFirst(tickets ?? [], ({ number }) => number === talk.number),
+              {
+                onNone: () => h.span(talk.subject),
+                onSome: (ticket) =>
+                  h.a.attr("href", StaffRoute.Ticket.href({ params: { id: ticket.id } })).children(talk.subject),
+              },
+            ),
+            voice: ({ author, name }) => ({
+              side: author === "staff" ? "staff" : "requester",
+              name: name ?? (author === "staff" ? own.former : texts.projects.project.customer),
+              role: author === "staff" ? null : texts.projects.project.customer,
+            }),
+            href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
+          }),
+        ),
         writing,
       );
     },

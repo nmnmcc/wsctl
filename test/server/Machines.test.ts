@@ -2,9 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, Ref } from "effect";
 
 import { Refused } from "#domain/Errors";
-import type { CustomerId } from "#domain/Ids";
 import type { Settings as Rules } from "#domain/Settings";
-import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import { Office, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
@@ -12,14 +10,6 @@ import * as Services from "#server/Services";
 import * as Settings from "#server/Settings";
 
 import * as World from "../support/world.ts";
-
-/** Acts as the person who owns the account. */
-const asCustomer =
-  (customerId: CustomerId) =>
-  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(World.ownerOf(customerId), ({ id }) =>
-      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, ip: "" }),
-    );
 
 const allow = (customerActions: Rules["customerActions"]) =>
   operation(Office.use(({ settings }) => Settings.save({ ...settings, customerActions })));
@@ -51,17 +41,19 @@ layer(World.layer, { buildPerTest: true })("A virtual machine", (test) => {
     Effect.gen(function* () {
       const subject = yield* World.runningMachine;
       const { customerId } = subject;
-      assert.deepStrictEqual((yield* asCustomer(customerId)(Provisioning.abilities(subject))).actions, []);
-      const refused = yield* Effect.flip(asCustomer(customerId)(Provisioning.act(subject, "reboot")));
+      assert.deepStrictEqual((yield* World.asCustomer(customerId)(Provisioning.abilities(subject))).actions, []);
+      const refused = yield* Effect.flip(World.asCustomer(customerId)(Provisioning.act(subject, "reboot")));
       assert.deepStrictEqual(refused, new Refused({ rule: "action_not_offered" }));
 
       yield* allow(["reboot"]);
-      assert.deepStrictEqual((yield* asCustomer(customerId)(Provisioning.abilities(subject))).actions, ["reboot"]);
-      yield* asCustomer(customerId)(Provisioning.act(subject, "reboot"));
+      assert.deepStrictEqual((yield* World.asCustomer(customerId)(Provisioning.abilities(subject))).actions, [
+        "reboot",
+      ]);
+      yield* World.asCustomer(customerId)(Provisioning.act(subject, "reboot"));
       const last = yield* lastActivity;
       assert.strictEqual(last?.actor, "customer");
       assert.deepInclude(last?.activity, { _tag: "ServiceActed", action: "reboot" });
-      const reinstalling = yield* Effect.flip(asCustomer(customerId)(Provisioning.act(subject, "reinstall")));
+      const reinstalling = yield* Effect.flip(World.asCustomer(customerId)(Provisioning.act(subject, "reinstall")));
       assert.deepStrictEqual(reinstalling, new Refused({ rule: "action_not_offered" }));
     }),
   );
@@ -97,8 +89,8 @@ layer(World.layer, { buildPerTest: true })("The password of a machine", (test) =
     Effect.gen(function* () {
       const subject = yield* World.runningCloudMachine;
       const { customerId } = subject;
-      assert.strictEqual((yield* asCustomer(customerId)(Provisioning.abilities(subject))).password, "panel");
-      const made = yield* asCustomer(customerId)(Provisioning.setPassword(subject, World.password(null)));
+      assert.strictEqual((yield* World.asCustomer(customerId)(Provisioning.abilities(subject))).password, "panel");
+      const made = yield* World.asCustomer(customerId)(Provisioning.setPassword(subject, World.password(null)));
       assert.strictEqual(Redacted.value(made), World.chosenElsewhere);
       assert.deepStrictEqual(Array.takeRight(yield* calls, 1), ["new password example.com"]);
       const last = yield* lastActivity;

@@ -34,11 +34,15 @@ Neither sends a mail or a message to anybody. So notifications are not among the
 that were sent. Bank transfer has nothing that could be tested: it is **On**, and that is all that wsctl
 knows of it.
 
-**New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
+**New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form. **Test** in a form
+asks the other system with what you have just filled in, and saves nothing of it. A secret that you leave empty is then the one that is
+stored, unless you have entered another address for it to go to.
 
 The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
-the account is one for tests where the provider tells, the last test, the settings, and the last calls. That of a registrar
+the account is one for tests where the provider tells, the last test, the settings, and the last calls. The test has a line for
+each thing that was asked, with how long it took: whether wsctl is let in, whose account it is at a payment provider that
+tells, and what is left at a registrar. Only the first decides whether the connection works. That of a registrar
 also says [what is left there](#what-is-left-at-a-registrar).
 
 ### Replace a key
@@ -199,23 +203,6 @@ domains, or to webmail, without a password. [The mail of the website](#the-mail-
 
 Staff whose role has **Server panels** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
-
-#### The mail of a website
-
-The page of a service lists its mailboxes, with the space that each uses and whether cPanel suspended it, and what is
-forwarded. Customers make, change and delete both there, and say what becomes of mail to an address that nobody has: it
-goes back to whoever wrote it, it is discarded, or a mailbox gets it. Everything is changed in cPanel at once, and the log
-of the account says who did it.
-
-- Forwards to programs, which only cPanel can make, are not listed and stay as they are.
-- A new mailbox gets the space that cPanel gives if none is entered. When one is changed, no number means no limit.
-- With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
-  iPhone, iPad and Mac sets itself up. Neither holds the password.
-- Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
-  A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
-
-wsctl changes only mailboxes and forwards that cPanel lists for the account of the very service, although the token of WHM
-could change others.
 
 #### Links back to wsctl
 
@@ -560,6 +547,12 @@ as `nbg1`.
   says, seven at first, and all of them with the machine. Hetzner bills you for each by its size, so a machine has no more than
   three. Without a number none are made. To go back to one, wsctl gives Hetzner no new user data, and the passwords of that day
   count again.
+- Customers get to the screen and the keyboard of their machine on its page **Console**, such as when it does not start any more or
+  its network is set up wrong. Hetzner gives an address and a password for that, which are good once and for a minute. wsctl hands
+  them to the browser, which connects to `console.hetzner.cloud` itself. wsctl sees and keeps nothing of what is typed or shown.
+  Customers have to confirm that it is them, each time is in the log of the account, and it is given 20 times in an hour at most. Staff who
+  act for a customer with [View as customer](security.md#staff-in-the-account-of-a-customer) cannot open it, and neither can a
+  program with a key.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 
@@ -678,6 +671,54 @@ The page lists who was let in, until when, and how often they have signed in. **
   up to 30 times an hour.
 
 The log of the account says who let whom in, and has every sign-in with a link. Entries of the list go 30 days after their end.
+
+### The mail of a website
+
+With cPanel, DirectAdmin, HestiaCP, Plesk and Virtualmin, the page of a service lists its mailboxes, with the space that each
+uses and whether the panel suspended it, and what is forwarded. Customers make, change and delete both there, and say what
+becomes of mail to an address that nobody has: it goes back to whoever wrote it, a mailbox gets it, or, with cPanel and
+DirectAdmin, it is discarded. Everything is changed in the panel at once, and the log of the account says who did it.
+
+- Forwards to programs, which only the panel can make, are not listed and stay as they are.
+- A new mailbox gets the space that the panel gives if none is entered. When one is changed, no number means no limit.
+- With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
+  iPhone, iPad and Mac sets itself up. Neither holds the password.
+- Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
+  A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
+
+wsctl changes only mailboxes and forwards that the panel lists for the account of the very service, although what lets wsctl
+in could change others.
+
+| Panel       | What to know                                                                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DirectAdmin | wsctl asks as the user of the account, which the login key has to allow. What a mailbox uses is told only where DirectAdmin counts it, with `count_pop_usage`                                               |
+| HestiaCP    | An address that only forwards is an account there as well, with a password that nobody knows. A mailbox that is deleted goes on to forward what it forwarded                                                |
+| Plesk       | The mail is that of the website that the subscription has for the domain of the service. A mailbox that is deleted goes on to forward what it forwarded                                                     |
+| Virtualmin  | A mailbox is a user of the virtual server, and its space is the quota of that user. An alias cannot be changed there, so wsctl makes it anew, with the old targets if Virtualmin does not take the new ones |
+
+InterWorx documents no call for the mail that nobody gets, and Enhance does not say in which unit it counts the space of a
+mailbox, so customers look after their mail there in the panel itself.
+
+### Addresses of a website that lead on
+
+A path of a website, such as `example.com/catalogue`, can lead browsers on to another address, or the whole website can.
+Customers set that up on the page **Forwarding** of the domain, if its website runs with them on cPanel, DirectAdmin or
+Virtualmin. The panel does it, so nothing has to be changed in the files of the website, and what somebody made in the panel
+stands in the same list. A test field on the page says where any address goes, and by which entry.
+
+- An entry says that the new address is for good (301) or for now (302). Browsers remember the first kind.
+- What is below the path goes along: `example.com/catalogue/winter` leads to the same page below the new address. With
+  cPanel and Virtualmin, an entry can also be about this path alone.
+- `www.example.com` leads on in the same way.
+- A path has letters from a to z, digits and `.`, `_`, `~`, `-`. The panel can do more, such as patterns, one host name
+  alone, or the status 303. The list leaves these entries out, and wsctl does not touch them.
+- Two entries of one path and an entry that leads back to itself are refused.
+- At Virtualmin, an entry of the whole website leaves out `/.well-known`, so that Let's Encrypt can go on to renew the
+  certificate.
+
+Contacts need the permission **Services: control panel, passwords, mailboxes, backups**. InterWorx
+does not document what it tells of its redirects, and the other panels document no call for paths.
+[Names that the registrar leads on](#dns-records-and-e-mail-forwarding) are in the list as well.
 
 ### The backups of a website
 

@@ -20,6 +20,7 @@ export const services = {
     backups: "Backups",
     usage: "Usage",
     access: "Access",
+    console: "Console",
     plan: "Plan",
   },
   service: {
@@ -80,8 +81,11 @@ export const services = {
     backups: "Backups",
     addon: "Add-on",
     plan: (plan: string, used: string) => `${plan}, ${used}`,
-    mailboxes: (n: Count, used: string) =>
-      plural(n, { one: `${n.text} mailbox, ${used}`, other: `${n.text} mailboxes, ${used}` }),
+    mailboxes: (n: Count, used: string | null) =>
+      plural(n, {
+        one: `${n.text} mailbox${used === null ? "" : `, ${used}`}`,
+        other: `${n.text} mailboxes${used === null ? "" : `, ${used}`}`,
+      }),
     changePlan: "Change plan",
     show: "Show",
     open: "Open",
@@ -182,6 +186,17 @@ export const services = {
     usualName: "Empty: default name",
   },
   /** The backups of a website at its panel. */
+  console: {
+    open: "Open console",
+    keys: "Send Ctrl+Alt+Del",
+    once: "Connects directly to the provider of the machine; works once, and is logged each time",
+    leave: "Shift+Esc releases the keyboard from the machine",
+    connecting: "Connecting",
+    connected: "Connected",
+    refused: "Connection refused",
+    ended: "Connection ended",
+    screen: (name: string) => `Screen of ${name}`,
+  },
   backups: {
     reinstalling: "Machine is being reinstalled",
     notReinstalled: "Machine not reinstalled",

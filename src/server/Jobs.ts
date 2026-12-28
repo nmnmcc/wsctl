@@ -21,6 +21,7 @@ import {
   MailId,
   type OccasionId,
   type PayMethodId,
+  type PushBrowserId,
   type ServerId,
   type ServiceId,
   type SettingsPlanId,
@@ -28,8 +29,8 @@ import {
   type TrialId,
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
-import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import { type Message, type NetworkMessage, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
+import type { AuthorityName, GatewayName, Listener, RegistrarName } from "#domain/Modules";
 import type { StaffNotice } from "#domain/Vocabulary";
 
 import * as JobStore from "./JobStore.ts";
@@ -65,8 +66,11 @@ const laneOf = Job.match({
   PublishRules: (): Lane => "work",
   Leave: (): Lane => "work",
   EndSecondSteps: (): Lane => "work",
+  DeliverReports: (): Lane => "files",
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
+  RenewForOther: (): Lane => "work",
+  Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   WatchedNames: (): Lane => "upkeep",
@@ -335,10 +339,13 @@ export const nextTries = Effect.fnUntraced(function* (deliveries: ReadonlyArray<
     );
 });
 
-/** Has a plugin hear of an activity. */
-export const hear = (plugin: ModuleName, activityId: ActivityId, customerId: CustomerId | null) =>
+/** Has a plugin or a connector hear of an activity. */
+export const hear = (listener: Listener, event: string, activityId: ActivityId, customerId: CustomerId | null) =>
   Jobs.use((jobs) =>
-    jobs.offer({ _tag: "Hear", plugin, activityId, customerId }, { id: `hear:${plugin}:${activityId}` }),
+    jobs.offer(
+      { _tag: "Hear", listener, event, activityId, customerId },
+      { id: `hear:${listener.as}:${listener.name}:${activityId}` },
+    ),
   );
 
 /** Charges an invoice. After payment methods that were declined for it today, it goes on with the next one. */
@@ -387,6 +394,10 @@ export const shutOut = (whom: Omit<Extract<Job, { _tag: "Leave" }>, "_tag">) =>
 export const endSecondSteps = (whose: Omit<Extract<Job, { _tag: "EndSecondSteps" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "EndSecondSteps", ...whose }));
 
+/** Has the files of what goes out regularly put on the server for them. */
+export const deliverReports = (what: Omit<Extract<Job, { _tag: "DeliverReports" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "DeliverReports", ...what }));
+
 export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "HandOver", ...work }));
 
@@ -412,6 +423,10 @@ export const deliver = (deliveryId: DeliveryId, invoiceId: InvoiceId) =>
 /** Reads a mailbox, unless that is about to happen already. */
 export const readMailbox = (accountId: MailAccountId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mailbox", accountId }, { id: `mailbox:${accountId}` }));
+
+/** Has a browser show what is new about the network. */
+export const push = (browserId: PushBrowserId, message: NetworkMessage) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Push", browserId, message }));
 
 /** Sends a message. One that lets its reader into an account can only go to one person, at a given address. */
 export const mail: {

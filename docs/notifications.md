@@ -79,7 +79,8 @@ addresses of the internet only, and with encryption only. It looks at the very a
 that stands for something inside does not help, and it does not follow redirects. If a program of yours listens inside,
 whoever runs wsctl can open its network with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go).
 Nobody can do that on the pages. An address such as `https://10.0.0.5/` or `https://localhost/` that is in no such network is
-refused as soon as you save it. What a name stands for is only looked at when something is sent.
+refused as soon as you save it, and so is one with `http://` that is on the internet. What a name stands for is looked at each time that
+something is sent.
 
 ## What is sent, and what never is
 

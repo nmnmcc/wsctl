@@ -176,6 +176,7 @@ export const setup = {
       news: "News and offers",
       panel: "Links in control panels",
       payout: "Payout",
+      joining: "Participation",
       projectWork: "Rate and visibility",
       colors: "Colours",
       sheet: "Style sheet",
@@ -221,6 +222,8 @@ export const setup = {
       revenue: "Revenue by tax rate",
       rate: "Tax rate",
       account: "Account",
+      taxAccount: "Tax account",
+      taxAccountHint: "Empty: the one for all tax",
       addRate: "Add rate",
       untaxed: "Untaxed revenue",
       reverseCharge: "Reverse charge",
@@ -241,12 +244,8 @@ export const setup = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count: Count) =>
-        plural(count, { one: `${count.text} affiliate`, other: `${count.text} affiliates` }),
-      projects: (count: Count) =>
-        plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
-    },
+    openProjects: (count: Count) =>
+      plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Expiry notice",
@@ -592,7 +591,7 @@ export const setup = {
     publicName: "Name for customers",
     publicNameHint: "Empty: not shown",
     checks: "Checks every minute",
-    checksHint: "Ports 443, 993 and 21",
+    checksHint: "Ports 443, 993 and 21, and that of the control panel",
     statusUrl: "Status address",
     answers: "Available",
     silent: "Not available",
@@ -791,7 +790,7 @@ export const setup = {
     alsoConverted: "Other converted amounts",
     count: "Count",
     places: {
-      affiliates: "Affiliates with their own commission",
+      affiliate_terms: "Commissions agreed with affiliates",
       hooks: "Notifications with a minimum amount",
       products: "Products with a fixed commission",
       servers: "Servers with costs",
@@ -935,6 +934,9 @@ export const setup = {
     type: "Type",
     from: "Source",
     version: "Version",
+    updates: "Updates",
+    updateTo: (version: string): string => `Update to ${version}`,
+    unfit: "Needs another version of wsctl",
     /** Its package, or its directory. */
     packed: "Package",
     brings: "Provides",
@@ -942,7 +944,7 @@ export const setup = {
     hears: "Events",
     failedAt: "Last failure",
     failures: "Failures in 30 days",
-    source: { bundled: "Included", npm: "npm", directory: "Directory" },
+    source: { bundled: "Included", npm: "npm", archive: "Archive", directory: "Directory" },
     on: "On",
     /** With how often it has failed in the last 30 days. */
     failing: (count: Count) => plural(count, { one: `On, ${count.text} failure`, other: `On, ${count.text} failures` }),
@@ -1181,6 +1183,8 @@ export const setup = {
       chargeOn: "Charged on",
       code: "Code",
       closing: "Closing balance",
+      commission: "Commission",
+      commissionFor: "Payments with commission",
       company: "Company",
       count: "Number",
       credit: "Credit",
@@ -1260,6 +1264,7 @@ export const setup = {
       server: "Server",
       serviceFields: "Fields of the service",
       signInService: "Sign-in service",
+      startsOn: "First day",
       services: "Services",
       share: "Share used up",
       signature: "Closing words",

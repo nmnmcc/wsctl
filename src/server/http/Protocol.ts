@@ -49,6 +49,7 @@ import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
 import { codeOf } from "#domain/Logs";
 import { deviceOf } from "#domain/Sessions";
+import { addressIn } from "#domain/Site";
 import { catalogs } from "#localization/Catalogs";
 import { denialText } from "#localization/Refusals";
 
@@ -56,6 +57,7 @@ import { Database } from "../database/Database.ts";
 import * as Mistakes from "../Mistakes.ts";
 import { begun } from "../Occasion.ts";
 import { office } from "../Operation.ts";
+import { Site } from "../Site.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
 import { address } from "./Whence.ts";
@@ -311,7 +313,8 @@ export const strangers = (known: Iterable<Known>) => {
       Array.flatMap((other) => (other === "GET" ? [other, "HEAD"] : [other])),
     );
     if (Array.isReadonlyArrayEmpty(others)) {
-      const detail = `There is no such call. ${openapiPath} describes all that there are.`;
+      const { url: site } = yield* Site;
+      const detail = `There is no such call. ${addressIn({ url: site.href }, openapiPath)} describes all that there are.`;
       return yield* HttpServerRespondable.toResponse(new NoSuchCall({ detail }));
     }
     const allow = Array.join(others, ", ");

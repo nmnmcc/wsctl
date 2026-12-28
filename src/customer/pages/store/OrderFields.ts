@@ -79,6 +79,33 @@ export const RegistryPart = <M, Whole extends object>(
   });
 };
 
+/** How it is paid. What costs nothing has no way. */
+export const WaysPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  { messages: { common } }: Wording,
+  fields: Fields<M, Whole>,
+  order: Form.Cell<OrderWritten, Whole>,
+  ways: ReadonlyArray<OrderWay>,
+) => {
+  const way = Form.at(order, "way");
+  return (
+    way.value !== null &&
+    OrderPart(
+      h,
+      { title: common.payMethods.method },
+      fields.drawn(way, (within, tell) =>
+        RadioBoxes(within, {
+          label: common.payMethods.method,
+          name: "way",
+          options: ways,
+          value: way.value ?? "",
+          onPick: (picked) => tell(way.set(picked)),
+        }),
+      ),
+    ).key("ways")
+  );
+};
+
 export const OrderFields = <
   M,
   Whole extends object,
@@ -107,8 +134,6 @@ export const OrderFields = <
   },
 ) => {
   const { cart, checkout: own } = texts.store;
-  const { common } = words.messages;
-  const way = Form.at(order, "way");
   return [
     ...Array.flatMap(contents.items, (item) =>
       Option.toArray(
@@ -124,21 +149,7 @@ export const OrderFields = <
       { title: cart.code },
       h.div.class("unlabelled").children(Promotion(h, { props: { quote: priced.quote } })),
     ).key("promotion"),
-    handedOn ??
-      (way.value !== null &&
-        OrderPart(
-          h,
-          { title: common.payMethods.method },
-          fields.drawn(way, (within, tell) =>
-            RadioBoxes(within, {
-              label: common.payMethods.method,
-              name: "way",
-              options: ways,
-              value: way.value ?? "",
-              onPick: (picked) => tell(way.set(picked)),
-            }),
-          ),
-        ).key("ways")),
+    handedOn ?? WaysPart(h, words, fields, order, ways),
     OrderPart(
       h,
       { title: own.notes },

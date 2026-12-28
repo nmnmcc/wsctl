@@ -167,6 +167,11 @@ export const Summary = Html.component({
               icon: icons[action],
               success: vocabulary.machineActed[action],
             })),
+            has("console") && {
+              label: texts.services.parts.console,
+              icon: "cloud",
+              href: hrefOf(service, "console"),
+            },
             Array.contains(rights.actions, "reinstall") && {
               label: vocabulary.machineAction.reinstall,
               icon: "undo",

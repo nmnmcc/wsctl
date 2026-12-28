@@ -1,5 +1,5 @@
 /** What a website is made of, one part in each row: how each stands, until when, what it costs, and what one does there. */
-import { Array, Number, Option, Schema, Struct } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -24,7 +24,7 @@ import { planOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { GetBackups, GetMail } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
-import { sizeOf } from "./Used.ts";
+import { sizeOf, usedTogether } from "./Used.ts";
 
 /** How many mailboxes there are, as soon as the panel has said that. */
 const MailboxCount = Html.component({
@@ -43,11 +43,13 @@ const MailboxCount = Html.component({
       return h.span.attr("aria-live", "polite").children(
         Option.match(AsyncResult.value(h.queries.mail), {
           onNone: () => "–",
-          onSome: ({ mailboxes }) =>
-            texts.services.pieces.mailboxes(
+          onSome: ({ mailboxes }) => {
+            const used = usedTogether(mailboxes);
+            return texts.services.pieces.mailboxes(
               words.format.count(mailboxes.length),
-              sizeOf(words, Number.sumAll(Array.map(mailboxes, Struct.get("usedMegabytes")))),
-            ),
+              used === null ? null : sizeOf(words, used),
+            );
+          },
         }),
       );
     },

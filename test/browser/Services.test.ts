@@ -1,13 +1,14 @@
 /** What customers do with what they have, and where a page leads that has nothing for them. */
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Deferred, Effect, Layer, Schema, String } from "effect";
+import { Array, Deferred, Effect, Layer, Schema, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 import type { BrowserContextOptions, Locator, Page } from "playwright-core";
 
 import { open, password, signIn as enter } from "#demo/Browser";
-import { hanako, joao, lena } from "#demo/Sample";
+import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import { Reinstallation } from "#domain/Machines";
+import { HostName } from "#domain/Text";
 
 import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
@@ -700,6 +701,67 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => page.locator("main .list").getByText("toechter.de").first().waitFor());
       assert.strictEqual(yield* asked(() => page.locator("main .list").getByText(domain).count()), 0);
       assert.deepStrictEqual([...problems, ...others], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("lead a path of their website on to a shop, and try where an address goes", () =>
+    Effect.gen(function* () {
+      const domain = "toechter.de";
+      const { url } = yield* Installation;
+      const { staff } = yield* open(url).pipe(Effect.tap((api) => enter(api, "staff", staffEmail)));
+      const { entries } = yield* staff.staffServices.list({ query: { search: "toechter.example" } });
+      // The website of the sample moves to the domain that its customer has here.
+      yield* Effect.forEach(
+        Array.filter(entries, (one) => one.domain === "toechter.example"),
+        Effect.fnUntraced(function* ({ id }) {
+          const service = yield* staff.staffServices.get({ params: { id } });
+          const payload = {
+            ...Struct.omit(service, ["billing"]),
+            domain: HostName.make(domain),
+            firstAmount: service.first.amount,
+          };
+          yield* staff.staffServices.edit({ params: { id }, payload });
+        }),
+      );
+      const { page, problems } = yield* arriving(lena);
+      const main = page.locator("main");
+      const inFront = page.locator("dialog[open]");
+      const typed = (name: string | RegExp) => inFront.getByRole("textbox", { name });
+      const looksRight = looksRightOn(page, problems);
+      yield* go(page, `/domains/${domain}/forwarding`);
+      yield* follow(page, "New");
+      yield* asked(() => typed(/^Path/u).fill("/catalogue"));
+      yield* asked(() => typed("Target").fill("https://shop.example.com/2027"));
+      yield* asked(() => inFront.getByRole("combobox", { name: "Type" }).selectOption({ label: "Permanent (301)" }));
+      yield* looksRight;
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* asked(() => main.getByRole("cell", { name: `${domain}/catalogue` }).waitFor());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      const trial = main.getByRole("textbox", { name: "Address" });
+      yield* asked(() => trial.fill(`https://www.${domain}/catalogue/Winter`));
+      yield* asked(() => main.getByText("https://shop.example.com/2027/Winter").waitFor());
+      yield* looksRight;
+      yield* asked(() => trial.fill(`${domain}/catalogues`));
+      yield* asked(() => main.getByText("No forward for this address").waitFor());
+
+      yield* asked(() => main.getByRole("link", { name: `Edit: ${domain}/catalogue` }).click());
+      yield* asked(() =>
+        inFront.getByRole("combobox", { name: "Applies to" }).selectOption({ label: "This path only" }),
+      );
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => main.getByRole("cell", { name: "This path only" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: `Edit: ${domain}/catalogue` }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Delete" }).click());
+      yield* asked(() =>
+        page
+          .getByRole("alertdialog", { name: /catalogue/u })
+          .getByRole("button", { name: "Delete" })
+          .click(),
+      );
+      yield* asked(() => main.getByRole("cell", { name: `${domain}/catalogue` }).waitFor({ state: "detached" }));
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* looksRight;
     }).pipe(Effect.scoped),
   );
 });

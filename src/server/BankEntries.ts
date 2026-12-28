@@ -51,6 +51,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import { requireProvider } from "./plugins/Registry.ts";
 import { bankAccountOf, ofCustomer, ofInvoice, ofName } from "./Reference.ts";
 import * as Settlements from "./Settlements.ts";
 
@@ -592,6 +593,7 @@ export const enter = Effect.fn("BankEntries.enter")(function* (
 ) {
   const { ids, sent } = yield* operation(
     Effect.gen(function* () {
+      yield* requireProvider(reading.gateway);
       const kept = yield* Effect.forEach(yield* statementsIn(file, layout), (statement) => keep(statement, reading));
       const all = Array.flatten(kept);
       return { ids: all, sent: yield* Settlements.recognise(inArray(bankEntries.id, all)) };

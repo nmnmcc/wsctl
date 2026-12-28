@@ -69,6 +69,10 @@ export const open: Readonly<Record<MenuPage, { readonly icon: IconName; readonly
   Status: { icon: "webhook", href: CustomerRoute.Status.href },
 };
 
+/** Whether the menu leads to where a visitor is, or to the page to which that belongs. */
+export const isAt = (page: MenuPage, { _tag }: CustomerRoute, session: CustomerSession | null): boolean =>
+  _tag === page || (page === "DomainSearch" && (_tag === "Whois" || (session === null && _tag === "Domains")));
+
 /** Whether a page is there for whoever visits. */
 export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
   page === "Status" ? mayRead(site.networkReaders, session !== null) : page === "DomainSearch" ? site.domains : true;
@@ -163,12 +167,12 @@ export const isAmongSupport = (page: MenuPage): boolean => Array.contains<MenuPa
 
 /** Some pages the operator can do without, and that of the projects is only for who has some. */
 const isThere = (
-  { hasPayMethods, hasProjects }: CustomerSession,
+  { hasPayMethods, hasProjects, isAffiliate }: CustomerSession,
   { affiliates, keepsPayMethods }: SiteView,
   tag: Entry["tag"],
 ): boolean =>
   tag === "Affiliate"
-    ? affiliates
+    ? affiliates !== null && (affiliates.canJoin || isAffiliate)
     : tag === "Projects"
       ? hasProjects
       : tag === "PayMethods"

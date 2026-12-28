@@ -100,10 +100,17 @@ export const BookAccounts = Schema.Struct({
    * rate, and comes before one without.
    */
   revenue: Schema.Array(
-    Schema.Struct({ rate: Rate.Rate, country: Schema.optionalKey(CountryCode), account: AccountNumber }),
+    Schema.Struct({
+      rate: Rate.Rate,
+      country: Schema.optionalKey(CountryCode),
+      account: AccountNumber,
+      /** Where the tax on it goes, if not where all other tax does. */
+      tax: Schema.optionalKey(AccountNumber),
+    }),
   ).check(Schema.isMaxLength(200)),
   untaxed: AccountNumber,
   reverseCharge: AccountNumber,
+  /** Tax that has no account by its rate. */
   tax: AccountNumber,
   /** Where the money of a way to pay arrives. That of a way without an account of its own arrives as from elsewhere. */
   money: Schema.Record(GatewayName, AccountNumber),
@@ -121,7 +128,7 @@ export const BookAccounts = Schema.Struct({
       [
         ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
         ...Record.values(accounts.money),
-        ...Array.map(accounts.revenue, Struct.get("account")),
+        ...Array.flatMap(accounts.revenue, ({ account, tax = account }) => [account, tax]),
       ],
       ({ length }) => length === accounts.receivable.length,
     ),
@@ -485,10 +492,21 @@ const usual = {
 
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
+  /** Whether renewals earn commission too, and not only the first payment of a service. */
+  commissionRenews: setting(Schema.Boolean, false),
   commissionMaturesAfter: setting(Days, 30),
   minimumPayout: setting(Money, OwnAmount.make(2500)),
   /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
   commissionToBank: setting(Schema.Boolean, false),
+  /**
+   * For how many days whoever followed the link of an affiliate counts as brought by them. The link of another one that
+   * they follow later takes its place.
+   */
+  affiliatesRememberedFor: setting(KeptDays, 90),
+  /** Whether customers can join the affiliate programme by themselves. Otherwise staff take them into it. */
+  affiliatesJoin: setting(Schema.Boolean, true),
+  /** Whether affiliates get a mail each month with what the last one has brought them. */
+  affiliatesTold: setting(Schema.Boolean, true),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
   /** How the numbers of tickets are made, such as `{{year}}-{{number}}`. */
@@ -584,6 +602,8 @@ const usual = {
   pricesFollowRates: setting(Schema.Boolean, false),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
   askForReleases: setting(Schema.Boolean, true),
+  /** Whether it asks npm as well whether newer versions of the plugins that come from there are out. */
+  askForPlugins: setting(Schema.Boolean, true),
   /** Whether the servers are asked every minute, as far as each is set up for it. */
   watchServers: setting(Schema.Boolean, true),
   /** Whether the daily work looks where hosted and registered domains lead, and which certificates their websites show. */
@@ -678,7 +698,8 @@ export const Section = Schema.Literals([
   "accounts",
   "security",
   "retention",
-  "features",
+  "projects",
+  "affiliates",
   "support",
   "content",
   "mails",
@@ -689,7 +710,7 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Sections whose rules stand on a page of another kind, such as that of the records that they are about. */
-const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes"]);
+const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes", "affiliates"]);
 /** Sections with a page of rules and nothing else. */
 export const RulesPage = Schema.Literals(
   Array.filter(
@@ -834,11 +855,15 @@ export const sectionOf: Readonly<
   staffSessionHours: "security",
   customerIdleHours: "security",
   customerSessionDays: "security",
-  affiliates: "features",
-  commission: "features",
-  commissionMaturesAfter: "features",
-  minimumPayout: "features",
-  commissionToBank: "features",
+  affiliates: "affiliates",
+  commission: "affiliates",
+  commissionRenews: "affiliates",
+  commissionMaturesAfter: "affiliates",
+  minimumPayout: "affiliates",
+  commissionToBank: "affiliates",
+  affiliatesRememberedFor: "affiliates",
+  affiliatesJoin: "affiliates",
+  affiliatesTold: "affiliates",
   closeTicketsAfter: "support",
   reopenByMail: "support",
   copiesByMail: "support",
@@ -863,9 +888,9 @@ export const sectionOf: Readonly<
   spotlight: "domains",
   suggestions: "domains",
   suggestedExtensions: "domains",
-  projects: "features",
-  projectRate: "features",
-  projectsShown: "features",
+  projects: "projects",
+  projectRate: "projects",
+  projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",
   outdatedArticles: "content",
@@ -888,6 +913,7 @@ export const sectionOf: Readonly<
   eraseAccountsAfter: "retention",
   eraseLoneUsers: "retention",
   askForReleases: "automation",
+  askForPlugins: "automation",
   watchServers: "automation",
   lookAtDomains: "automation",
   bookAccounts: "books",

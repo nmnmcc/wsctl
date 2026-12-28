@@ -96,6 +96,7 @@ test still arrives.
 | Task waiting for the customer                                            | A [task was given to the customer](projects.md#tasks-for-the-customer), or opened again                                                                |
 | Response to a task                                                       | The customer has confirmed such a task or given it back. It says what they ticked and wrote                                                            |
 | Commission paid out                                                      | A commission became credit                                                                                                                             |
+| Commission terms                                                         | Staff have [agreed on another commission](billing.md#affiliates) with an affiliate. It says from when on it is paid                                    |
 | Monthly affiliate report                                                 | [Something came through their link](billing.md#affiliates) in the last month                                                                           |
 | To staff: new order, To staff: message in a ticket, To staff: failed job | Somebody should look                                                                                                                                   |
 | To staff: cancellation requested, To staff: account details changed      | A customer did that. Staff who do it themselves cause no mail                                                                                          |
@@ -104,7 +105,7 @@ test still arrives.
 | To staff: message about a quote                                          | A customer has written about a quote, or wants to have it changed or offered again                                                                     |
 | To staff: to-do                                                          | A domain needs work by hand, as no registrar does it                                                                                                   |
 | To staff: summary of the daily work                                      | The daily work that began at its hour has ended                                                                                                        |
-| To staff: regular reports                                                | It is the hour of a [mail with reports](operating.md#reports-by-email). It also goes to the other addresses that it has                                |
+| To staff: regular reports                                                | It is the hour of a [mail with reports](operating.md#regular-reports). It also goes to the other addresses that it has                                 |
 | To staff: daily digest                                                   | It is 07:00 or 18:00 for somebody who wants some mails [as a digest](#what-is-sent-and-to-whom)                                                        |
 | To staff: ticket assigned                                                | A colleague has chosen who looks after a ticket                                                                                                        |
 | To staff: reply due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                                              |
@@ -386,8 +387,16 @@ begun names it.
 drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
 
 A campaign is a draft until you send it, and until then you can change everything on its page. **Begin with a template** puts the
-words of one of your templates, or of a message of wsctl, in the place of the text. Its figures say how many customers
-the conditions match, and how many of them get no mail:
+words of one of your templates, or of a message of wsctl, in the place of the text.
+
+It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
+[mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
+
+The conditions say whom it is for. **Customers without them** means those who have no such service or domain. **Save conditions** keeps
+them under a name, and **Saved conditions** puts them into the next campaign or follow-up. Under a name that is there already
+they take the place of those before; mailings that began with them keep their own.
+
+The figures of a campaign say how many customers the conditions match, and how many of them get no mail:
 
 - **Skipped** are those who want no news, or have had their one of this quarter, if the mail is one, and those whose last mail [came back](#mails-that-come-back).
   They are in again as soon as a later mail arrives at their address.
@@ -438,7 +447,7 @@ in again. Below them stand the mails that went out, with what became of each and
 **Turn off** and **Turn on** need no form. While you fill in the form, the same list shows whom your conditions mean.
 
 A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
-have no other, add a condition on active services with zero for both.
+have no other, add a condition on active services with **Customers without them**.
 
 To keep a list of addresses at a service for newsletters instead, let wsctl [tell a
 program](notifications.md#what-is-sent-and-what-never-is) when an account is made, changed or closed.
@@ -455,7 +464,8 @@ An account can do both. The form begins with the address: from the DNS of its do
 keeps the mailbox, or which servers the domain names for it, and fills in what it can. You can change all of it.
 
 Before an account is saved, wsctl signs in at its servers, so that one which does not work is not there.
-**Test** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox.
+**Test** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox. The page lists each of
+these steps with how long it took, so that you see at which of them it ended.
 As links to sign in go out through these accounts, only a role with **Everything** changes them.
 
 | Provider                      | What you enter                                                                                                                                           |

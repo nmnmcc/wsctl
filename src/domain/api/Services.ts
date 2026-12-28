@@ -7,7 +7,7 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
+import { ConsoleAccess, MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
@@ -26,6 +26,7 @@ import {
 } from "../Services.ts";
 import { Restoring, SiteBackups } from "../SiteBackups.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
+import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, ServiceChange } from "../Upgrades.ts";
 import {
@@ -77,7 +78,10 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.Array(DownloadEntry),
       error,
     }),
-    /** Only who may change domains can stop the renewal of one with it. */
+    /**
+     * Cancels a service, at once or at the end of what is paid for. Only who may change domains can stop the renewal
+     * of one with it.
+     */
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error })
       .annotate(NeedsOfCustomer, "services.change")
       .middleware(Confirmed),
@@ -121,6 +125,15 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.change")
       .middleware(Confirmed),
+    /**
+     * Lets one browser to the screen and the keyboard of the machine, once and within a minute, where its provider gives
+     * that. The browser connects to the provider itself. Each time is in the log, and staff who act for a customer cannot
+     * do it.
+     */
+    HttpApiEndpoint.post("console", "/services/:id/console", { params, success: ConsoleAccess, error: limited })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(CustomerInPerson)
+      .middleware(Confirmed),
     /** Has an address of the machine lead back to a name, where its panel can do that. */
     HttpApiEndpoint.put("nameAddress", "/services/:id/reverse-names", {
       params,
@@ -129,7 +142,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     }).annotate(NeedsOfCustomer, "services.change"),
     /** How much of the service is used, as its panel told last, and how much it was in the last twelve months. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: UsageHistory, error }),
-    /** The same day by day as a CSV file, in the language of whoever asks. */
+    /** What the service has used day by day as a CSV file, in the language of whoever asks. */
     HttpApiEndpoint.get("usageFile", "/services/:id/usage/file", { params, success: csv, error }),
     /** Asks the panel at once how much is used. */
     HttpApiEndpoint.post("readUsage", "/services/:id/usage", { params, error: limited })
@@ -212,6 +225,23 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
+    /**
+     * The addresses of the website that lead on to others, as its panel tells. Nothing if the panel keeps none that could be
+     * changed here.
+     */
+    HttpApiEndpoint.get("redirects", "/services/:id/redirects", {
+      params,
+      success: Schema.NullOr(SiteRedirects),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Has an address of the website lead on to another one, in the place of what is there or beside it. */
+    HttpApiEndpoint.post("changeRedirects", "/services/:id/redirects/changes", {
+      params,
+      payload: SiteRedirectChange,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** The backups of the service, as its panel tells, and what was last ordered there. It is as much as being in the panel. */
     HttpApiEndpoint.get("backups", "/services/:id/backups", { params, success: SiteBackups, error: limited }).annotate(
       NeedsOfCustomer,
@@ -250,7 +280,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params: { ...params, pass: PassId },
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
-    /** The password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
+    /** Shows the password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
     HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
       params,
       success: ShownPassword,
@@ -284,7 +314,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: OwnPlans,
       error,
     }).annotate(NeedsOfCustomer, "services.change"),
-    /** What a change costs. Nothing is ordered. */
+    /** Works out what a change of the service costs. Nothing is ordered. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
       payload: ServiceChange,

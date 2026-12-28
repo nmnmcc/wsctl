@@ -191,6 +191,8 @@ export const OwnInvoiceView = Schema.Struct({
   links: Schema.Array(OpenLink),
   /** The attempts to pay it that failed, the latest first. */
   failures: Schema.Array(FailedPayment),
+  /** Whether the last attempt to pay it is known to have failed, so that nobody waits for it. */
+  lastFailed: Schema.Boolean,
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */
   steps: Schema.Array(Pursuit),
 });
@@ -206,6 +208,8 @@ export const JointPaymentView = Schema.Struct({
   shares: Schema.NullOr(Shares),
   /** Nothing is left to pay without it. */
   ways: Schema.NullOr(WaysToPay),
+  /** Whether the last attempt to pay them together is known to have failed, so that nobody waits for it. */
+  lastFailed: Schema.Boolean,
 });
 export type JointPaymentView = typeof JointPaymentView.Type;
 

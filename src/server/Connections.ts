@@ -12,6 +12,7 @@ import {
   type ConnectionDay,
   type ConnectionState,
   type ConnectionTrial,
+  type SettingsTrial,
   ConnectionView,
   daysShown,
   type HookConnection,
@@ -24,7 +25,7 @@ import {
 import type { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { isByConsent } from "#domain/MailAccounts";
-import type { AccountKind, ModuleInput, ModuleName, ModuleView } from "#domain/Modules";
+import type { AccountKind, ModuleInput, ModuleName, ModuleSettings, ModuleView } from "#domain/Modules";
 import { mailDomainOf } from "#domain/Text";
 
 import * as Applications from "./Applications.ts";
@@ -112,9 +113,9 @@ const momentOf = (moments: ReadonlyArray<Moment>, key: string): DateTime.Utc | n
 /** The last test of each connection, and the last one that it has passed. */
 const tests = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { connection, createdAt, id, took, trouble } = connectionTests;
+  const { connection, createdAt, id, steps, took, trouble } = connectionTests;
   const all = yield* read
-    .selectDistinctOn([connection], { of: connection, at: createdAt, trouble, took })
+    .selectDistinctOn([connection], { of: connection, at: createdAt, trouble, took, steps })
     .from(connectionTests)
     .orderBy(connection, sql`${id} desc`);
   const passed = yield* read
@@ -539,7 +540,7 @@ const onPage = Effect.fnUntraced(function* <E, R>(
   return {
     ...Struct.pick(now, ["state", "trouble", "secretEndsOn", "succeededAt"]),
     days: daysOf(connection),
-    test: test === null ? null : Struct.pick(test, ["at", "trouble", "took"]),
+    test: test === null ? null : Struct.pick(test, ["at", "trouble", "took", "steps"]),
   };
 });
 
@@ -663,18 +664,32 @@ const saves = {
 /** Sets up an account, or changes it. */
 export const save = Effect.fn("Connections.save")((kind: AccountKind, input: ModuleInput) => saves[kind](input));
 
+/** Tests settings that a form has, without a word of it in the log of the tests, as nobody uses them yet. */
+export const attempt = Effect.fn("Connections.attempt")(function* (
+  kind: AccountKind,
+  name: ModuleName,
+  settings: ModuleSettings,
+) {
+  const { result, steps } = yield* ConnectionTests.inSteps(Modules.attempt(kind, name, settings));
+  if (Result.isSuccess(result)) {
+    return { trial: { _tag: result.success ? "Works" : "Untried" }, steps } satisfies SettingsTrial;
+  }
+  if (!Schema.is(ModuleError)(result.failure)) return yield* result.failure;
+  return { trial: { _tag: "Fails", detail: ConnectionTests.against(result.failure) }, steps } satisfies SettingsTrial;
+});
+
 /** Keeps what a test has shown. What the other system says against it is a finding, and no failure of the test. */
 const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | ModuleError, R>) =>
   Effect.gen(function* () {
-    const [took, result] = yield* Effect.timed(Effect.result(trial));
+    const { result, steps, took } = yield* ConnectionTests.inSteps(trial);
     if (Result.isFailure(result)) {
       if (!Schema.is(ModuleError)(result.failure)) return yield* Effect.fail(result.failure);
-      const detail = `${result.failure.reason}: ${result.failure.detail}`;
-      yield* ConnectionTests.keep(connection, detail, took);
+      const detail = ConnectionTests.against(result.failure);
+      yield* ConnectionTests.keep(connection, detail, took, steps);
       return { _tag: "Fails", detail } satisfies ConnectionTrial;
     }
     if (!result.success) return { _tag: "Untried" } satisfies ConnectionTrial;
-    yield* ConnectionTests.keep(connection, null, took);
+    yield* ConnectionTests.keep(connection, null, took, steps);
     return { _tag: "Works" } satisfies ConnectionTrial;
   });
 
@@ -682,10 +697,11 @@ const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | Mo
 export const test = Effect.fn("Connections.test")((connection: Connection) =>
   Connection.match(connection, {
     Module: ({ kind, name }) =>
-      kept(connection, inquiry(Modules.test(kind, name))).pipe(
-        // A registrar that works also tells what is left there. That it does not is no trouble of the connection.
-        Effect.tap(({ _tag }) =>
-          kind === "registrar" && _tag === "Works" ? Effect.ignore(Funds.read(name)) : Effect.void,
+      kept(
+        connection,
+        inquiry(Modules.test(kind, name)).pipe(
+          // A registrar that works also tells what is left there. That it does not is no trouble of the connection.
+          Effect.tap((isTried) => (kind === "registrar" && isTried ? Effect.ignore(Funds.read(name)) : Effect.void)),
         ),
       ),
     Mail: ({ id }) => kept(connection, Effect.as(inquiry(MailAccounts.test(id)), true)),

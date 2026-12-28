@@ -13,12 +13,22 @@ import { refused } from "#server/modules/ModuleError";
 
 import { selfSigned } from "./tls.ts";
 
+/** Where an address of a website leads on to, as cPanel lists it. */
+interface Redirect {
+  readonly domain: string;
+  readonly sourceurl: string;
+  readonly targeturl: string;
+  readonly type: string;
+  readonly wildcard: number;
+}
+
 interface Kept {
   readonly domain: string;
   readonly email: string;
   readonly suspended: boolean;
   readonly mailboxes: ReadonlyArray<string>;
   readonly forwards: ReadonlyArray<{ readonly dest: string; readonly forward: string }>;
+  readonly redirects: ReadonlyArray<Redirect>;
   /** What becomes of mail to other addresses, in cPanel's own words. */
   readonly unmatched: string;
   /** The day that the account went back to last, and when that was, in seconds since 1970. */
@@ -26,7 +36,7 @@ interface Kept {
 }
 
 /** What cPanel makes with an account. */
-const fresh = { mailboxes: [], forwards: [], unmatched: '":fail: No Such User Here"', restored: null };
+const fresh = { mailboxes: [], forwards: [], redirects: [], unmatched: '":fail: No Such User Here"', restored: null };
 
 /** The accounts that somebody has made there by hand. */
 const byHand: HashMap.HashMap<string, Kept> = HashMap.make([
@@ -84,8 +94,8 @@ const answering = (
 ) => {
   const change = (user: string, how: (kept: Kept) => Kept) => Ref.update(accounts, HashMap.modify(user, how));
   const note = (session: string, transfer: Transfer) => Ref.update(transfers, HashMap.set(session, transfer));
-  /** What cPanel's own API does with the mail of an account. */
-  const mailing = Effect.fnUntraced(function* (owner: string, name: string, said: (key: string) => string) {
+  /** What cPanel's own API does with the mail and the website of an account. */
+  const within = Effect.fnUntraced(function* (owner: string, name: string, said: (key: string) => string) {
     const kept = Option.getOrElse(HashMap.get(yield* Ref.get(accounts), owner), () => fresh);
     const address = `${said("email")}@${said("domain")}`;
     switch (name) {
@@ -133,6 +143,29 @@ const answering = (
         }));
         return uapi(null);
       }
+      case "list_redirects":
+        return uapi(kept.redirects);
+      case "add_redirect":
+        yield* change(owner, (now) => ({
+          ...now,
+          redirects: [
+            ...now.redirects,
+            {
+              domain: said("domain"),
+              sourceurl: said("src"),
+              targeturl: said("redirect"),
+              type: said("type") === "permanent" ? "permanent" : "temporary",
+              wildcard: said("redirect_wildcard") === "1" ? 1 : 0,
+            },
+          ],
+        }));
+        return uapi(null);
+      case "delete_redirect":
+        yield* change(owner, (now) => ({
+          ...now,
+          redirects: Array.filter(now.redirects, ({ sourceurl }) => sourceurl !== said("src")),
+        }));
+        return uapi(null);
       default:
         return uapi(null);
     }
@@ -243,7 +276,7 @@ const answering = (
         return { log: `{"contents":{"action":"success-item","queue":"RESTORE","item":"${item}","msg":{}}}\n` };
       }
       case "uapi_cpanel":
-        return yield* mailing(said("cpanel.user"), said("cpanel.function"), said);
+        return yield* within(said("cpanel.user"), said("cpanel.function"), said);
       default:
         return {};
     }

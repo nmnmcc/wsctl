@@ -1,5 +1,5 @@
 /** Of what of the network somebody hears by mail, and where programs ask for it. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,9 +9,10 @@ import * as Form from "#components/Form";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { isOnErrand, mayAccess } from "#domain/Access";
 import { contactName } from "#domain/Accounts";
 import { FollowerInput, FollowingInput, NetworkNews } from "#domain/Following";
+import { BrowserChoice, pushScript } from "#domain/Pushes";
 import { addressIn, type SiteView } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -19,6 +20,7 @@ import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { BrowserNotices } from "./BrowserNotices.ts";
 
 class GetFollowing extends UiHttpApi.QueryService<GetFollowing>()("customer/GetFollowing", {
   ...queries,
@@ -36,10 +38,11 @@ class InviteFollower extends UiHttpApi.CommandService<InviteFollower>()("custome
   endpoint: "follow",
 }) {}
 
-const FollowingForm = Form.make("FollowingForm", {
-  input: FollowingInput,
+/** What the browser is to do is no field of it, as only the browser can say where it takes notices. */
+const FollowingForm = Form.about("FollowingForm", Schema.Struct(Struct.pick(FollowingInput.fields, ["browser"])), {
+  input: FollowingInput.mapFields(Struct.omit(["browser"])),
   command: ChooseFollowing,
-  args: (payload) => ({ payload }),
+  args: (values, { browser }) => ({ payload: { ...values, browser } }),
 });
 const FollowerForm = Form.make("FollowerForm", {
   input: FollowerInput,
@@ -49,6 +52,7 @@ const FollowerForm = Form.make("FollowerForm", {
 });
 
 const Message = UiSchema.TaggedEnum({ Sent: {} });
+const ChoicesMessage = UiSchema.TaggedEnum({ Sent: {}, BrowserChosen: { browser: BrowserChoice } });
 const Events = UiSchema.TaggedEnum({ Saved: {} });
 
 /** Where calendars and feed readers ask by themselves. They are signed in nowhere, so everyone has to be let in. */
@@ -86,16 +90,16 @@ const Programs = <M>(h: Html.H<M>, texts: CustomerTexts, { language }: Wording, 
 /** What the account hears of, and who of it. */
 const Choices = Html.component({
   name: "FollowingChoices",
-  model: Schema.Null,
-  message: Message,
+  model: Schema.Struct({ browser: Schema.NullOr(BrowserChoice) }),
+  message: ChoicesMessage,
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { following: { query: GetFollowing, args: () => ({}) } },
 })
   .make({
-    init: () => null,
-    update: { Sent: ($) => $.emit(Events.Saved()) },
-    view: (h) => {
+    init: () => ({ browser: null }),
+    update: { Sent: ($) => $.emit(Events.Saved()), BrowserChosen: (_, { browser }) => ({ browser }) },
+    view: (h, { browser }) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { status: own } = texts.content;
@@ -104,17 +108,17 @@ const Choices = Html.component({
         maintenance: vocabulary.issueKind.maintenance,
         summary: own.summary,
       };
-      return Loaded(h, words, h.queries.following, ({ news, people, servers }) =>
+      return Loaded(h, words, h.queries.following, ({ browsers, news, people, servers }) =>
         FollowingForm(h, {
           props: {
-            subject: null,
+            subject: { browser },
             initial: {
               servers: Array.flatMap(servers, ({ id, isFollowed }) => (isFollowed ? [id] : [])),
               news,
               readers: Array.flatMap(people, ({ id, isReader }) => (isReader ? [id] : [])),
             },
           },
-          onEmit: { Sent: () => Message.Sent() },
+          onEmit: { Sent: () => ChoicesMessage.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
@@ -141,6 +145,13 @@ const Choices = Html.component({
                     isOff: person.isFixed,
                   }),
                 ),
+                // Staff who are there in the place of the owner sit in front of a browser of their own.
+                visit.session !== null &&
+                  !isOnErrand(visit.session) &&
+                  BrowserNotices(h, {
+                    props: { worker: addressIn(visit.site, pushScript), choice: browser, browsers },
+                    onEmit: { Chosen: ({ browser: chosen }) => ChoicesMessage.BrowserChosen({ browser: chosen }) },
+                  }),
               ),
               Programs(h, texts, words, visit.site),
               fields.finish(common.save, CustomerRoute.Status.href()),

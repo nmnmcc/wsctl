@@ -6,6 +6,7 @@ import { TestClock } from "effect/testing";
 import { anyCustomer } from "#domain/Conditions";
 import { MailId } from "#domain/Ids";
 import { type MailState, mailStateOf } from "#domain/Mail";
+import { usualSender } from "#domain/Message";
 import { Email } from "#domain/Text";
 import * as Campaigns from "#server/Campaigns";
 import * as Health from "#server/Health";
@@ -169,6 +170,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
           name: "Spring",
           conditions: anyCustomer,
           draft: { en: { subject: "News", body: "Something is new." } },
+          sender: usualSender,
           isMarketing: true,
           portion: 2,
           minutes: 5,

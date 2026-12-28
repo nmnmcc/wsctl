@@ -1,0 +1,1 @@
+ALTER TYPE "queue_kind" ADD VALUE 'TaxReturn' BEFORE 'Permission';

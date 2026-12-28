@@ -365,6 +365,7 @@ describe("The contract", () => {
       "self.acceptOwn",
       "self.declineOwn",
       "following.choose",
+      "following.pushKey",
       "following.followIssue",
       // A service or a domain is as it was before, once the same is done the other way round.
       "services.look",
@@ -603,7 +604,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const products = [World.cartProduct(plan)];
       const order: Placement = {
-        cart: { products, domains: [], renewals: [], renewedServices: [], promotion: null },
+        cart: { products, domains: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null },
         registrant: null,
         gateway: null,
         notes: "",

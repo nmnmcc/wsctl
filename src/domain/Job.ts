@@ -1,6 +1,7 @@
-/** What wsctl does by itself, later and outside of transactions, and how it fails. */
 import { Schema } from "effect";
 
+/** What wsctl does by itself, later and outside of transactions, and how it fails. */
+import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
   AdminId,
@@ -17,7 +18,9 @@ import {
   NetworkIssueId,
   PayMethodId,
   ProductId,
+  PushBrowserId,
   QuoteId,
+  RenewalForOtherId,
   ServerId,
   ServiceId,
   SettingsPlanId,
@@ -26,8 +29,8 @@ import {
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
-import { Message } from "./Message.ts";
-import { AuthorityName, GatewayName, ModuleName, RegistrarName } from "./Modules.ts";
+import { Message, NetworkMessage } from "./Message.ts";
+import { AuthorityName, GatewayName, Listener, RegistrarName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
@@ -146,8 +149,13 @@ export const Job = Schema.TaggedUnion({
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */
   Tell: { deliveryId: HookDeliveryId },
-  /** Tells a plugin of an activity that it listens for, and whom that concerns. */
-  Hear: { plugin: ModuleName, activityId: ActivityId, customerId: Schema.NullOr(CustomerId) },
+  /** Tells a plugin of an activity that it listens for, or its connector, and whom that concerns. Both can have one name. */
+  Hear: {
+    listener: Listener,
+    event: Schema.String,
+    activityId: ActivityId,
+    customerId: Schema.NullOr(CustomerId),
+  },
   /** Asks an authority about a number that a customer has entered. */
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
@@ -192,10 +200,16 @@ export const Job = Schema.TaggedUnion({
     /** The same as of a colleague who is to leave. */
     isTakenBack: Schema.Boolean,
   },
+  /** Puts the files of reports and exports that go out on the server for them, with the time counted from a day. */
+  DeliverReports: { dispatchId: DispatchId, day: CalendarDate },
   /** Gives the work of a colleague who has left to others, by the word of another. */
   HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
   /** Gives a customer the credit that is theirs for trouble with a server. */
   Compensate: { issueId: NetworkIssueId, customerId: CustomerId },
+  /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
+  RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
+  /** Has a browser show what is new about the network. */
+  Push: { browserId: PushBrowserId, message: NetworkMessage },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -234,8 +248,11 @@ export const Task = Schema.Literals([
   "publishRules",
   "leave",
   "endSecondSteps",
+  "deliverReports",
   "handOver",
   "compensate",
+  "renewForOther",
+  "push",
   "daily",
   "look",
   "watchedNames",
@@ -271,8 +288,11 @@ export const taskOf = Job.match({
   PublishRules: (): Task => "publishRules",
   Leave: (): Task => "leave",
   EndSecondSteps: (): Task => "endSecondSteps",
+  DeliverReports: (): Task => "deliverReports",
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
+  RenewForOther: (): Task => "renewForOther",
+  Push: (): Task => "push",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   WatchedNames: (): Task => "watchedNames",
@@ -310,8 +330,12 @@ export const matterOf = Job.match({
   PublishRules: () => null,
   Leave: () => null,
   EndSecondSteps: () => null,
+  DeliverReports: () => null,
   HandOver: () => null,
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
+  // If it cannot be done, whoever has paid gets the money back.
+  RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Push: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

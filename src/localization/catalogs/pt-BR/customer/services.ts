@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     backups: "Backups",
     usage: "Uso",
     access: "Acesso",
+    console: "Console",
     plan: "Plano",
   },
   service: {
@@ -74,11 +75,11 @@ export const services: CustomerTexts["services"] = {
     backups: "Backups",
     addon: "Adicional",
     plan: (plan: string, used: string) => `${plan}, ${used}`,
-    mailboxes: (n: Count, used: string) =>
+    mailboxes: (n: Count, used: string | null) =>
       plural(n, {
-        one: `${n.text} caixa de e-mail, ${used}`,
-        many: `${n.text} caixas de e-mail, ${used}`,
-        other: `${n.text} caixas de e-mail, ${used}`,
+        one: `${n.text} caixa de e-mail${used === null ? "" : `, ${used}`}`,
+        many: `${n.text} caixas de e-mail${used === null ? "" : `, ${used}`}`,
+        other: `${n.text} caixas de e-mail${used === null ? "" : `, ${used}`}`,
       }),
     changePlan: "Alterar plano",
     show: "Mostrar",
@@ -181,6 +182,17 @@ export const services: CustomerTexts["services"] = {
     },
     /** That a name need not be given for an address. */
     usualName: "Vazio: nome padrão",
+  },
+  console: {
+    open: "Abrir console",
+    keys: "Enviar Ctrl+Alt+Del",
+    once: "Conexão direta com o provedor da máquina; válida uma vez, sempre registrada",
+    leave: "Shift+Esc libera o teclado da máquina",
+    connecting: "Conectando",
+    connected: "Conectado",
+    refused: "Conexão recusada",
+    ended: "Conexão encerrada",
+    screen: (name: string) => `Tela de ${name}`,
   },
   backups: {
     reinstalling: "Máquina em reinstalação",

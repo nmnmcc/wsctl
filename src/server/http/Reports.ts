@@ -1,5 +1,4 @@
-import { Array, Effect, type Stream } from "effect";
-import { HttpServerResponse } from "effect/http";
+import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentStaff } from "#domain/api/Access";
@@ -9,34 +8,19 @@ import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { type ReportName, TalliedReport } from "#domain/Reports";
 
-import { dispositionOf } from "../Attachments.ts";
 import * as BooksByMonth from "../BooksByMonth.ts";
+import { beyond } from "../database/Changes.ts";
+import * as DeliveryServer from "../DeliveryServer.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Exports from "../Exports.ts";
+import * as Headlines from "../Headlines.ts";
 import * as Journal from "../Journal.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 import * as TaxReturns from "../TaxReturns.ts";
 import { permitted } from "./Access.ts";
-
-/** Answers with a file for a spreadsheet. */
-export const send = <E>({
-  content,
-  name,
-  type,
-}: {
-  readonly content: Stream.Stream<Uint8Array, E>;
-  readonly name: string;
-  readonly type: string;
-}) =>
-  HttpServerResponse.stream(content, {
-    contentType: type,
-    headers: {
-      "cache-control": "private, no-store",
-      "content-disposition": dispositionOf(name),
-      "x-content-type-options": "nosniff",
-    },
-  });
+import { explained } from "./Elsewhere.ts";
+import { send } from "./Sheets.ts";
 
 /** Who asks for a report, if their role grants that one. */
 const reader = (name: ReportName) => permitted(`reports.${name}`);
@@ -55,6 +39,7 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         ),
       ),
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
+    headlines: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Headlines.of(name, query))),
     file: ({ params: { name }, query }) =>
       Effect.flatMap(reader(name), (session) => Effect.map(inquiry(Reports.file(name, query, session)), send)),
     exports: () => inquiry(Exports.list),
@@ -77,10 +62,13 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
       ),
     exportFile: ({ params }) =>
       Effect.andThen(
-        kept(params.id),
+        Effect.all([kept(params.id), beyond, operation(Exports.noteDownload(params.id))]),
         Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.file(params.id, session)), send)),
       ),
     dispatches: () => inquiry(Dispatches.list),
+    deliveryServer: () => inquiry(DeliveryServer.view),
+    saveDeliveryServer: ({ payload }) => explained(DeliveryServer.save(payload.server)),
+    makeDeliveryKey: () => explained(DeliveryServer.makeKey()),
     dispatchRecipients: () => inquiry(Dispatches.recipients),
     addDispatch: ({ payload }) => operation(Dispatches.add(payload)),
     editDispatch: ({ params, payload }) => operation(Dispatches.edit(params.id, payload)),

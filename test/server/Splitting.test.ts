@@ -27,6 +27,8 @@ import type { Rights } from "#domain/ContactRights";
 import { FieldKey } from "#domain/CustomFields";
 import { type ContactId, type CustomerId, type InvoiceId, MailId, type ProductId } from "#domain/Ids";
 import type { AccountMerger } from "#domain/Mergers";
+import { usualSender } from "#domain/Message";
+import * as Rate from "#domain/Rate";
 import { Email } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
 import * as Ahead from "#server/Ahead";
@@ -118,7 +120,29 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
       const { admin, contact, desk, id: otherId, plan, ticket } = yield* Zenobia.lived;
       const { id } = yield* World.addCustomer("Grace Hopper", { email: Email.make("grace@example.org") });
       // Both have what there is room for only once in an account.
-      yield* Effect.forEach([id, otherId], (each) => World.onAccount(each, Affiliates.join()), { discard: true });
+      yield* Effect.forEach(
+        [
+          { each: id, code: "grace", rate: 10_000 },
+          { each: otherId, code: "zenobia", rate: 25_000 },
+        ],
+        Effect.fnUntraced(function* ({ code, each, rate }) {
+          yield* World.onAccount(each, Affiliates.join({ code }));
+          // What is earned is agreed for now, and for later too.
+          yield* Effect.forEach(["2025-02-01", "2025-06-01"], (startsOn, nth) =>
+            World.onAccount(
+              each,
+              Affiliates.change({
+                code,
+                terms: { commission: { _tag: "Share", rate: Rate.Rate.make(rate * (nth + 1)) }, recurring: nth === 0 },
+                startsOn: CalendarDate.make(startsOn),
+                toBank: true,
+                notify: false,
+              }),
+            ),
+          );
+        }),
+        { discard: true },
+      );
       yield* World.addPayMethod(id, "card-of-zenobia");
       yield* World.addPayMethod(id, "another card");
       yield* World.onAccount(
@@ -159,6 +183,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
               name: "Spring",
               conditions: anyCustomer,
               draft: { en: { subject: "News", body: "Something is new." } },
+              sender: usualSender,
               isMarketing: false,
               portion: 2,
               minutes: 5,

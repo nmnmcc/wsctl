@@ -18,7 +18,7 @@ import { sumsOf } from "#localization/Sums";
 import { CustomerRoute } from "../../routes.ts";
 
 /** Everything in an order alike: what it is, what it is for, and how that stands. */
-const thingsIn = ({ change, domains, renewals, renewedServices, services }: OrderView) => [
+const thingsIn = ({ change, domains, renewals, renewalsForOthers, renewedServices, services }: OrderView) => [
   ...Array.map(services, ({ billed, cycle, domain, id, product, quantity, status }) => ({
     id,
     content: { _tag: "Service", product, quantity } satisfies OrderContent,
@@ -53,6 +53,12 @@ const thingsIn = ({ change, domains, renewals, renewedServices, services }: Orde
     of: { _tag: "Domain", id, name, status: null, lacksCode: false } as const,
     billed,
   })),
+  ...Array.map(renewalsForOthers, ({ billed, id, isMade, name }) => ({
+    id,
+    content: { _tag: "DomainRenewal" } satisfies OrderContent,
+    of: { _tag: "Other", name, isMade } as const,
+    billed,
+  })),
 ];
 
 export const OrderContents = <M>(
@@ -82,6 +88,9 @@ export const OrderContents = <M>(
           name: own.contents,
           cell: ({ content, of }) => {
             const name = contentName(words, content);
+            if (of._tag === "Other") {
+              return h.div.children(h.span(format.host(of.name)), h.p.class("small faint").children(name));
+            }
             const [thing, about] =
               of._tag === "Domain"
                 ? [
@@ -100,14 +109,14 @@ export const OrderContents = <M>(
           cell: ({ billed, of }) =>
             billed !== null && billed.period !== null
               ? format.period(billed.period)
-              : of._tag === "Domain" || of.cycle === null
+              : of._tag === "Domain" || of._tag === "Other" || of.cycle === null
                 ? null
                 : vocabulary.cycle[of.cycle],
         },
         {
           name: own.part,
           cell: ({ of }) => {
-            if (of._tag === "Change") {
+            if (of._tag === "Change" || of._tag === "Other") {
               return Status(h, of.isMade ? "good" : "quiet", of.isMade ? own.made : own.unmade);
             }
             if (of.status === null) return null;

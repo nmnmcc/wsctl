@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
@@ -19,6 +20,7 @@ import * as Promotions from "../Promotions.ts";
 import * as PromotionSales from "../PromotionSales.ts";
 import * as PromotionTrials from "../PromotionTrials.ts";
 import * as UsagePrices from "../UsagePrices.ts";
+import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
@@ -73,7 +75,12 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     promotionCounts: ({ query }) => inquiry(Promotions.counts(query)),
     promotionIncomes: ({ query }) => inquiry(PromotionSales.incomes(query)),
     promotionUse: ({ params }) => inquiry(PromotionSales.use(params.id)),
-    tryPromotion: ({ payload }) => inquiry(PromotionTrials.tryOut(payload)),
+    tryPromotion: ({ payload }) =>
+      Effect.andThen(
+        // What it costs a customer tells their country, their group and whether they have ordered before.
+        payload.buyer._tag === "Customer" ? permitted("customers") : Effect.void,
+        inquiry(PromotionTrials.tryOut(payload)),
+      ),
     stopPromotion: ({ params, payload }) => operation(Promotions.stop(params.id, payload)),
     addPromotion: ({ payload }) => operation(Promotions.add(payload)),
     addPromotions: ({ payload }) => operation(Promotions.addAll(payload)),

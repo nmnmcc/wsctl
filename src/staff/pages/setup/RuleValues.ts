@@ -212,6 +212,10 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     commissionMaturesAfter: days,
     minimumPayout: amount,
     commissionToBank: onOff,
+    commissionRenews: (isOn) => line(vocabulary.commissionFor[isOn ? "every" : "first"]),
+    affiliatesRememberedFor: days,
+    affiliatesJoin: onOff,
+    affiliatesTold: onOff,
 
     closeTicketsAfter: hours,
     ticketNumbers: text,
@@ -286,6 +290,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     keepModuleLogs: days,
     keepIncomingMails: days,
     askForReleases: onOff,
+    askForPlugins: onOff,
     watchServers: onOff,
     lookAtDomains: onOff,
 
@@ -295,12 +300,12 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
         : [
             { about: own.books.receivable, text: accounts.receivable },
             { about: own.books.credit, text: accounts.credit },
-            ...Array.map(accounts.revenue, ({ account, country, rate }) => ({
+            ...Array.map(accounts.revenue, ({ account, country, rate, tax }) => ({
               about: Array.join(
                 Array.filter([format.rate(rate), country && format.country(country)], Predicate.isNotUndefined),
                 " · ",
               ),
-              text: account,
+              text: tax === undefined ? account : `${account} · ${tax}`,
             })),
             { about: own.books.untaxed, text: accounts.untaxed },
             { about: own.books.reverseCharge, text: accounts.reverseCharge },

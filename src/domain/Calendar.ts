@@ -5,10 +5,11 @@ import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, isAfter, isBef
 import { atMinute, ClockTime, minuteOf } from "./ClockTime.ts";
 import { ScheduledTask } from "./DailySchedule.ts";
 import { DailySubject } from "./DailyWork.ts";
-import { CalendarEventId, DailyRunId, DomainId, NetworkIssueId, ServerId } from "./Ids.ts";
+import { CalendarEventId, DailyRunId, DomainId, NetworkIssueId, ServerId, TaxReturnId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
 import { fitting } from "./Problem.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
+import { Span } from "./Spans.ts";
 import { HostName, Line, Notes } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
@@ -198,6 +199,8 @@ export const CalendarEntry = Schema.TaggedUnion({
   Work: { id: NetworkIssueId, title: TranslatedLine, ...time.fields },
   /** Something that waits for the staff and has to be done on this day. */
   Due: QueueEntry.fields,
+  /** A period of a tax return that is not filed yet, on the day by which it is due. It may still run. */
+  TaxReturn: { id: TaxReturnId, name: Schema.String, span: Span },
   /** What the daily work does, or has done. */
   Task: {
     task: ScheduledTask,

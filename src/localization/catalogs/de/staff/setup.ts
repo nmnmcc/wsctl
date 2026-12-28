@@ -163,6 +163,7 @@ export const setup: StaffTexts["setup"] = {
       news: "Neuigkeiten und Angebote",
       panel: "Links in Control Panels",
       payout: "Auszahlung",
+      joining: "Teilnahme",
       projectWork: "Abrechnung und Anzeige",
       colors: "Farben",
       sheet: "Stylesheet",
@@ -211,6 +212,8 @@ export const setup: StaffTexts["setup"] = {
       revenue: "Erlöse nach Steuersatz",
       rate: "Steuersatz",
       account: "Konto",
+      taxAccount: "Steuerkonto",
+      taxAccountHint: "Leer: das für alle Steuern",
       addRate: "Steuersatz hinzufügen",
       untaxed: "Steuerfreie Erlöse",
       reverseCharge: "Reverse-Charge",
@@ -227,11 +230,8 @@ export const setup: StaffTexts["setup"] = {
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} von ${all} eingerichtet`,
     /** How much the optional features are used. */
-    use: {
-      affiliates: (count) => plural(count, { one: `${count.text} Partnerkonto`, other: `${count.text} Partnerkonten` }),
-      projects: (count) =>
-        plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
-    },
+    openProjects: (count) =>
+      plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Hinweis zum Ablauf",
@@ -565,7 +565,7 @@ export const setup: StaffTexts["setup"] = {
     publicName: "Name für die Kundschaft",
     publicNameHint: "Leer: nicht angezeigt",
     checks: "Prüfungen jede Minute",
-    checksHint: "Ports 443, 993 und 21",
+    checksHint: "Ports 443, 993 und 21 und der des Control Panels",
     statusUrl: "Statusadresse",
     answers: "Erreichbar",
     silent: "Nicht erreichbar",
@@ -759,7 +759,7 @@ export const setup: StaffTexts["setup"] = {
     alsoConverted: "Weitere umgerechnete Beträge",
     count: "Anzahl",
     places: {
-      affiliates: "Partnerkonten mit eigener Provision",
+      affiliate_terms: "Im Partnerprogramm vereinbarte Provisionen",
       hooks: "Event-Hooks mit Mindestbetrag",
       products: "Produkte mit fester Provision",
       servers: "Server mit Kosten",
@@ -898,12 +898,15 @@ export const setup: StaffTexts["setup"] = {
     type: "Art",
     from: "Herkunft",
     version: "Version",
+    updates: "Mit neuer Version",
+    updateTo: (version: string): string => `Auf ${version} aktualisieren`,
+    unfit: "Braucht eine andere Version von wsctl",
     packed: "Paket",
     brings: "Umfang",
     hears: "Ereignisse",
     failedAt: "Letzter Fehler",
     failures: "Fehler in 30 Tagen",
-    source: { bundled: "Enthalten", npm: "npm", directory: "Verzeichnis" },
+    source: { bundled: "Enthalten", npm: "npm", archive: "Archiv", directory: "Verzeichnis" },
     on: "Ein",
     failing: (count: Count) => `Ein, ${count.text} Fehler`,
     off: "Aus",
@@ -1131,6 +1134,8 @@ export const setup: StaffTexts["setup"] = {
       chargeOn: "Abbuchung am",
       code: "Code",
       closing: "Endsaldo",
+      commission: "Provision",
+      commissionFor: "Zahlungen mit Provision",
       company: "Unternehmen",
       count: "Anzahl",
       credit: "Guthaben",
@@ -1210,6 +1215,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Server",
       serviceFields: "Felder des Dienstes",
       signInService: "Dienst für die Anmeldung",
+      startsOn: "Erster Tag",
       services: "Dienste",
       share: "Verbrauchter Anteil",
       signature: "Grußformel",

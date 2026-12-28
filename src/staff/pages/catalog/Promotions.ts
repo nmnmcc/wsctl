@@ -24,13 +24,8 @@ import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListProducts } from "./Parts.ts";
-import { domainsOf, lastingOf, periodOf, PromotionState } from "./PromotionParts.ts";
+import { domainsOf, lastingOf, ListPromotions, periodOf, PromotionState } from "./PromotionParts.ts";
 
-class ListPromotions extends UiHttpApi.QueryService<ListPromotions>()("staff/ListPromotions", {
-  ...queries,
-  group: "catalog",
-  endpoint: "promotions",
-}) {}
 class CountPromotions extends UiHttpApi.QueryService<CountPromotions>()("staff/CountPromotions", {
   ...queries,
   group: "catalog",

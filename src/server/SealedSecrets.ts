@@ -23,6 +23,7 @@ interface Place {
 const {
   admins,
   backupPlan,
+  deliveryServer,
   domains,
   failures,
   fieldValues,
@@ -33,6 +34,8 @@ const {
   mailAccounts,
   payMethods,
   productTrials,
+  pushBrowsers,
+  pushKeys,
   quoteOrders,
   servers,
   services,
@@ -53,6 +56,7 @@ export const places: ReadonlyArray<Place> = [
   { of: "connections", table: identityProviders, sealed: identityProviders.secret },
   { of: "connections", table: stores, sealed: stores.secretKey },
   { of: "connections", table: backupPlan, sealed: backupPlan.privateKey },
+  { of: "connections", table: deliveryServer, sealed: deliveryServer.privateKey },
   { of: "connections", table: hooks, sealed: hooks.destination },
   { of: "connections", table: sharedSecrets, sealed: sharedSecrets.kept, where: isNotNull(sharedSecrets.hookId) },
   { of: "services", table: services, sealed: services.password },
@@ -71,6 +75,8 @@ export const places: ReadonlyArray<Place> = [
   { of: "others", table: formerSettings, sealed: formerSettings.sealed },
   { of: "others", table: keptCalls, sealed: keptCalls.answer },
   { of: "others", table: productTrials, sealed: productTrials.password },
+  { of: "others", table: pushKeys, sealed: pushKeys.sealed },
+  { of: "others", table: pushBrowsers, sealed: pushBrowsers.secret },
 ];
 
 /** How much is lost, by where it was. Nothing is opened for that. */

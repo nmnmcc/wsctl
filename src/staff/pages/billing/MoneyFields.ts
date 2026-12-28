@@ -1,5 +1,5 @@
 /** The fields that say how money moved which no processor told of. */
-import { Array, Option, pipe, Record, Schema } from "effect";
+import { Array, Option, pipe, Predicate, Record, Schema } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -9,6 +9,7 @@ import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { TransactionId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
+import { type MoneyWay, nameOfWay } from "#domain/Payments";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices, type Naming } from "#localization/Cells";
 
@@ -16,7 +17,7 @@ import { KnownPayment } from "./KnownPayment.ts";
 
 interface Cells<Whole> {
   readonly paidOn: Form.Cell<string, Whole>;
-  readonly gateway: Form.Cell<string, Whole>;
+  readonly gateway: Form.Cell<typeof MoneyWay.Encoded, Whole>;
   readonly reference: Form.Cell<string, Whole>;
   /** Is missing where it is final. */
   readonly amount?: Form.Cell<number, Whole>;
@@ -26,13 +27,20 @@ interface Cells<Whole> {
 
 const isAmount = Schema.is(Amount.Amount);
 
-/** Money of which no provider told has mostly come to a bank account. Where customers are given none, staff name the way. */
-export const usualWay = ({ modules }: Naming): string =>
+/** The provider through which money without a provider has mostly come, which is to a bank account, if there is one. */
+export const usualProvider = ({ modules }: Naming): string =>
   pipe(
     Record.toEntries(modules),
     Array.findFirst(([, named]) => named.kind === "gateway" && named.means === "transfer"),
     Option.match({ onNone: () => "", onSome: ([name]) => name }),
   );
+
+/** A way that the books have: a provider, if there is one of that name, or else what staff have named themselves. */
+export const wayCalled = (naming: Naming, name: string): typeof MoneyWay.Encoded =>
+  Array.some(gatewayChoices(naming), ({ value }) => value === name) ? name : { other: name };
+
+/** Where customers are given no bank account, staff name the way. */
+export const usualWay = (naming: Naming): typeof MoneyWay.Encoded => wayCalled(naming, usualProvider(naming));
 
 /** Stands for a way that staff name themselves. No plugin is called so. */
 const otherWay = "–";
@@ -76,7 +84,8 @@ export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[
   const { billing } = texts;
   const own = billing.invoice;
   const choices = gatewayChoices(words.naming);
-  const isKnown = (name: string) => Array.some(choices, ({ value }) => value === name);
+  const name = nameOfWay(gateway.value);
+  const isOther = !Predicate.isString(gateway.value);
   return h.div.class("stack").children(
     h.div.class("columns columns-s").children(
       amount !== undefined && fields.amount(amount, currency, { label: document.amount, hint }),
@@ -85,24 +94,28 @@ export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[
       fields.select(
         {
           path: "way",
-          value: isKnown(gateway.value) ? gateway.value : otherWay,
-          set: (way) => gateway.set(way === otherWay ? "" : way),
+          value: isOther ? otherWay : name,
+          set: (way) => gateway.set(way === otherWay ? { other: "" } : way),
         },
         {
           label: document.method,
           options: [...choices, { value: otherWay, label: own.otherWay }],
         },
       ),
-      !isKnown(gateway.value) && fields.text(gateway, { label: own.nameOfWay }),
+      isOther &&
+        fields.text(
+          { path: `${gateway.path}.other`, value: name, set: (other) => gateway.set({ other }) },
+          { label: own.nameOfWay },
+        ),
       fields.amount(fee, currency, { label: billing.fee }),
     ),
     h.div.children(
       // Cash and cheques have no number.
       fields.text(reference, {
         label: document.reference,
-        isDemanded: isKnown(gateway.value),
+        isDemanded: !isOther,
       }),
-      KnownPayment(h, { props: { gateway: gateway.value, reference: reference.value, itself } }),
+      KnownPayment(h, { props: { gateway: name, reference: reference.value, itself } }),
     ),
     fields.text(note, { label: billing.internalNote }),
   );

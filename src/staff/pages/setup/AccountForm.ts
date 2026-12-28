@@ -1,18 +1,21 @@
 /** The form for the account of the operator at a module of a plugin: what it is told, and whether it is used. */
-import { Array, Predicate, Record, Redacted, Schema } from "effect";
+import { Array, Equal, Option, Predicate, Record, Redacted, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
+import { SettingsTrial } from "#domain/Connections";
 import {
   AccountInput,
   AccountKind,
   blankSettings,
   GatewayView,
   ModuleName,
+  ModuleSettings,
   ModuleView,
   notificationsPath,
   type Told,
@@ -23,6 +26,7 @@ import { commands } from "../../Client.ts";
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Steps } from "./ConnectionParts.ts";
 
 class SaveAccount extends UiHttpApi.CommandService<SaveAccount>()("staff/SaveAccount", {
   ...commands,
@@ -42,7 +46,24 @@ const SettingsForm = Form.about("SettingsForm", Schema.Struct({ kind: AccountKin
   forget: (values) => ({ ...values, settings: Record.filter(values.settings, Predicate.not(Redacted.isRedacted)) }),
 });
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+class TrySettings extends UiHttpApi.CommandService<TrySettings>()("staff/TrySettings", {
+  ...commands,
+  group: "connections",
+  endpoint: "trySettings",
+}) {}
+
+const TryButton = Action.make(
+  "TrySettings",
+  Schema.Struct({ kind: AccountKind, name: ModuleName, settings: ModuleSettings }),
+  { command: TrySettings, args: ({ settings, ...params }) => ({ params, payload: { settings } }) },
+);
+
+const Saved = UiSchema.TaggedEnum({ Saved: {} });
+/** What was tried, so that nobody takes it for a test of what the form has by now. */
+const Tried = Schema.Struct({ settings: ModuleSettings, result: SettingsTrial });
+const Message = UiSchema.TaggedEnum({ Saved: {}, Tried: Tried.fields });
+
+const readSettings = Schema.decodeOption(ModuleSettings);
 
 export const AccountForm = Html.component({
   name: "AccountForm",
@@ -54,19 +75,23 @@ export const AccountForm = Html.component({
     /** Where the page is without this form. */
     back: Schema.String,
   }),
-  model: Schema.Null,
+  model: Schema.Struct({ tried: Schema.NullOr(Tried) }),
   message: Message,
-  events: Message,
+  events: Saved,
   reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
-    init: () => null,
-    update: ($, message) => $.emit(message),
-    view: (h) => {
+    init: () => ({ tried: null }),
+    update: {
+      Saved: ($) => $.emit(Saved.Saved()),
+      Tried: (_, tried) => ({ tried: Struct.pick(tried, ["result", "settings"]) }),
+    },
+    view: (h, { tried }) => {
       const { texts, visit, words } = h.reads;
       const { account, back, kind, notifications } = h.props;
       const { label, name } = account;
       const own = texts.setup.modules;
+      const { connections } = texts;
       const inputs = brought(words, account.fields);
 
       // A provider that sends all of its events has none to choose.
@@ -86,6 +111,16 @@ export const AccountForm = Html.component({
               ),
           );
 
+      const found = (steps: SettingsTrial["steps"]) =>
+        h.section
+          .class("stack")
+          .children(
+            h.h3(connections.test),
+            Array.isReadonlyArrayEmpty(steps)
+              ? h.p.class("faint").children(connections.untried(words.translate(label)))
+              : Steps(h, words, connections, steps),
+          );
+
       return h.div.children(
         SettingsForm(h, {
           props: {
@@ -100,6 +135,9 @@ export const AccountForm = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { settings } = form.whole.value;
+            const wanted = Option.getOrNull(readSettings(settings));
+            const isShown = tried !== null && wanted !== null && Equal.equals(tried.settings, wanted);
+            const steps = isShown ? tried.result.steps : null;
             // What is stored was entered for the server that stood there, so another one needs its own.
             const isElsewhere = Array.some(
               inputs,
@@ -114,11 +152,21 @@ export const AccountForm = Html.component({
                   notifications === null ? undefined : { setting: notifications.before, view: told(notifications) },
               }),
               fields.checkbox(fields.cell("enabled"), { label: own.use[kind] }),
-              fields.finish(words.messages.common.save, back),
+              h.div.attr("role", "status").children(steps === null ? null : found(steps)),
+              fields.finish(
+                words.messages.common.save,
+                back,
+                undefined,
+                wanted !== null &&
+                  TryButton(h, {
+                    props: { subject: { kind, name, settings: wanted }, label: connections.test },
+                    onEmit: { Done: ({ result }) => Message.Tried({ result, settings: wanted }) },
+                  }),
+              ),
             );
           },
         }),
       );
     },
   })
-  .pipe(Component.provide([SaveAccount.layer]));
+  .pipe(Component.provide([SaveAccount.layer, TrySettings.layer]));

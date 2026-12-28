@@ -17,6 +17,8 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation } from "./Operation.ts";
+import { newerOf, PluginReleases } from "./PluginReleases.ts";
+import { deeds } from "./plugins/Listening.ts";
 import { Listeners, Plugins } from "./plugins/Loader.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";
@@ -49,14 +51,17 @@ export const list = Effect.gen(function* () {
   const found = yield* Plugins;
   const registry = yield* Registry;
   const listeners = yield* Listeners;
+  const newest = yield* PluginReleases.use((releases) => releases.newest);
   const names = Array.flatMap(found, ({ modules, name }) => [name, ...Array.map(modules, Struct.get("name"))]);
-  // A plugin and a module of it can have one name. What it was told of is of the plugin then, as no connector shares its name.
-  const isHeard = sql<boolean>`${tables.moduleLogs.action} = 'hear'`;
+  // A plugin and a module of it can have one name. What was done says whose call it was.
+  const deed = sql<string>`split_part(${tables.moduleLogs.action}, ' ', 1)`;
+  const whose = sql<"plugin" | "connector" | "module">`case ${deed}
+    when ${deeds.plugin} then 'plugin' when ${deeds.connector} then 'connector' else 'module' end`.as("whose");
   const failures = yield* Effect.orDie(
     read
       .select({
         module: tables.moduleLogs.module,
-        isHeard,
+        whose,
         at: max(tables.moduleLogs.createdAt),
         lately:
           sql`count(*) filter (where ${tables.moduleLogs.createdAt} > ${DateTime.formatIso(DateTime.subtract(now, { days: 30 }))})`.mapWith(
@@ -65,10 +70,10 @@ export const list = Effect.gen(function* () {
       })
       .from(tables.moduleLogs)
       .where(and(eq(tables.moduleLogs.failed, true), inArray(tables.moduleLogs.module, names)))
-      .groupBy(tables.moduleLogs.module, isHeard),
+      .groupBy(tables.moduleLogs.module, sql`whose`),
   );
-  const failedOf = (name: ModuleName, wasTold: boolean) => {
-    const own = Array.findFirst(failures, (one) => one.module === name && one.isHeard === wasTold);
+  const failedOf = (name: ModuleName, by: (typeof failures)[number]["whose"]) => {
+    const own = Array.findFirst(failures, (one) => one.module === name && one.whose === by);
     return {
       failedAt: Option.getOrNull(Option.flatMapNullishOr(own, ({ at }) => at)),
       failures: Option.match(own, { onNone: () => 0, onSome: ({ lately }) => lately }),
@@ -78,11 +83,13 @@ export const list = Effect.gen(function* () {
     Effect.map(Modules.isOn(plugin.name), (enabled) => ({
       ...plugin,
       enabled,
+      newer: newerOf(newest, plugin),
       hears: listeners.get(plugin.name)?.hears ?? [],
-      hearing: failedOf(plugin.name, true),
+      hearing: failedOf(plugin.name, "plugin"),
       modules: Array.map(plugin.modules, (module) => ({
         ...module,
-        ...failedOf(module.name, module.kind === "connector"),
+        hears: module.kind === "connector" ? (registry.connector.get(module.name)?.nature.hears ?? []) : [],
+        ...failedOf(module.name, module.kind === "connector" ? "connector" : "module"),
       })),
     })),
   );

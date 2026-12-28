@@ -13,12 +13,12 @@ import {
   BooksYearFilter,
 } from "../Books.ts";
 import { CalendarDate, Month } from "../CalendarDate.ts";
-import { DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
+import { DeliveryServer, DeliveryServerInput, DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
 import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { ReportFigure, ReportName, ReportView } from "../Reports.ts";
+import { Headline, ReportFigure, ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -49,6 +49,13 @@ export class ReportsApi extends HttpApiGroup.make("reports")
      * about taxes or tickets, and about this year if it compares months.
      */
     HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
+    /** The few figures that say the most about a report, for the same days. Most reports have none but the sums of their columns. */
+    HttpApiEndpoint.get("headlines", "/reports/:name/headlines", {
+      params,
+      query: SpanFilter,
+      success: Schema.Array(Headline),
+      error,
+    }),
     /** The whole report for a spreadsheet, for the same days, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/reports/:name/file", {
       params,
@@ -60,7 +67,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
     /** How many rows the file of each of these exports has now. */
     HttpApiEndpoint.get("exportFigures", "/export-figures", { success: Schema.Array(ExportFigure), error }),
-    /** The first rows that an export would have, and how many there are. Nothing is saved. */
+    /** Shows the first rows that an export would have, and how many there are. Nothing is saved. */
     HttpApiEndpoint.post("previewExport", "/exports/preview", {
       payload: ExportContents,
       success: ExportPreview,
@@ -83,13 +90,29 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       NeedsOfStaff,
       "reports",
     ),
-    /** All rows of an export, in the language of whoever asks. */
+    /** All rows of an export, in the language of whoever asks. The log and the export say who took them. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
     /**
      * What goes out by itself: reports and exports as a mail, how often and to whom. Only those are in it of which the
      * administrator may see all that goes out.
      */
     HttpApiEndpoint.get("dispatches", "/dispatches", { success: Schema.Array(DispatchView), error }),
+    /** The server that gets the files of what goes out by SFTP, and the key by which it knows wsctl. */
+    HttpApiEndpoint.get("deliveryServer", "/delivery-server", { success: DeliveryServer, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /**
+     * Says which server gets the files, or that none does. It is only saved once wsctl has written, read, listed and
+     * removed a file there. It stays as long as something goes there regularly.
+     */
+    HttpApiEndpoint.put("saveDeliveryServer", "/delivery-server", { payload: DeliveryServerInput, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
+    /** Makes a new key with which wsctl signs in to the server for reports, and answers the line that the server has to know. */
+    HttpApiEndpoint.post("makeDeliveryKey", "/delivery-server/key", { success: Schema.String, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
     /** The administrators who can get reports, as they may see any. */
     HttpApiEndpoint.get("dispatchRecipients", "/dispatch-recipients", {
       success: Schema.Array(DispatchRecipient),

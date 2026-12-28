@@ -617,6 +617,38 @@ export const ReportFigure = Schema.Struct({
 });
 export type ReportFigure = typeof ReportFigure.Type;
 
+/** The figures that stand above some reports, from the report itself or from others about the same. */
+export const HeadlineName = Schema.Literals([
+  /** What customers pay each month now, beside what it was at the end of the last month. */
+  "recurring",
+  /** What of it has come and gone since this month began, beside how many services and domains that is. */
+  "recurring_begun",
+  "recurring_ended",
+  /** What it is at the end of the next month if all that is planned happens, beside that. */
+  "recurring_next",
+  /** How many services and domains have ended or are to end, beside what they brought each month. */
+  "ended",
+  "requested",
+  "ended_this_year",
+  /** Domains and cards that end within 30 days. */
+  "expiring",
+  /** How long half of the customers wait at most, in hours. */
+  "first_reply",
+  "tickets",
+  "still_open",
+  /** The mean of all opinions, beside how many there are. */
+  "rating",
+]);
+export type HeadlineName = typeof HeadlineName.Type;
+
+export const Headline = Schema.Struct({
+  name: HeadlineName,
+  /** Money is in the default currency, at the rates of the operator. */
+  value: Cell,
+  beside: Schema.NullOr(Cell),
+});
+export type Headline = typeof Headline.Type;
+
 /** How many rows are shown. The file has all of them. */
 export const mostRows = 500;
 

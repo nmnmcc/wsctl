@@ -15,7 +15,7 @@ import * as ExtensionPrices from "#server/ExtensionPrices";
 import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
 
-import { addClerk, asAdmin } from "../support/desk.ts";
+import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const namesilo: Connection = { _tag: "Module", kind: "registrar", name: "namesilo" };
@@ -91,6 +91,22 @@ layer(World.layer, { buildPerTest: true })("What a registrar holds", (test) => {
       const more = yield* seen("Cleo", "settings", "services");
       assert.strictEqual(more?.domains?.count, 1);
       assert.isNull(more?.extensions);
+    }),
+  );
+
+  test.effect("is a step of the test", () =>
+    Effect.gen(function* () {
+      const ada = asAdmin(yield* addAdmin("Ada"));
+      const steps = Effect.gen(function* () {
+        const { standing } = yield* inquiry(Connections.account("registrar", ModuleName.make("namesilo"))).pipe(ada);
+        assert.isNull(standing?.test?.trouble);
+        return Array.map(standing?.test?.steps ?? [], ({ said, step, trouble }) => [step, said, trouble]);
+      });
+      yield* holds("20.88");
+      assert.deepStrictEqual(yield* steps, [
+        ["access", null, null],
+        ["balance", { _tag: "Money", money: World.dollars(2088) }, null],
+      ]);
     }),
   );
 

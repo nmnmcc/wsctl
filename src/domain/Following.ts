@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { ContactId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { BrowserChoice, PushAddress } from "./Pushes.ts";
 import { Email } from "./Text.ts";
 
 /** What there is to hear of: that something is wrong, that work is planned, and what was learned once it is over. */
@@ -35,6 +36,8 @@ export const Following = Schema.Struct({
       isFixed: Schema.Boolean,
     }),
   ),
+  /** The browsers of whoever asks that show notices as well, each by its address at its maker. */
+  browsers: Schema.Array(PushAddress.fields.endpoint),
 });
 export type Following = typeof Following.Type;
 
@@ -44,6 +47,8 @@ export const FollowingInput = Schema.Struct({
   news: Schema.UniqueArray(NetworkNews),
   /** Those who get the mails. */
   readers: Schema.UniqueArray(Person),
+  /** Whether the browser in which this is chosen shows notices as well. `null` leaves that as it is. */
+  browser: Schema.NullOr(BrowserChoice),
 });
 export type FollowingInput = typeof FollowingInput.Type;
 

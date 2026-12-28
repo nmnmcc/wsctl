@@ -47,8 +47,10 @@ import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
+import * as Pushes from "./Pushes.ts";
 import * as Registration from "./Registration.ts";
 import * as Relocations from "./Relocations.ts";
+import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
@@ -117,7 +119,7 @@ const perform = Job.match({
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
-  Hear: ({ activityId, plugin }) => Listening.hear(plugin, activityId),
+  Hear: ({ activityId, listener }) => Listening.hear(listener, activityId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
@@ -132,8 +134,11 @@ const perform = Job.match({
   PublishRules: ({ planId }) => SettingsPlans.publish(planId),
   Leave: Departures.leaveDue,
   EndSecondSteps: Credentials.takeSecondSteps,
+  DeliverReports: Dispatches.deliver,
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
+  RenewForOther: RenewalsForOthers.make,
+  Push: Pushes.deliver,
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -206,7 +211,7 @@ const subjectOf = Job.match({
   Forget: ({ gateway }) => Modules.nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
-  Hear: ({ plugin }) => Effect.succeed(plugin),
+  Hear: ({ event, listener }) => Effect.succeed(`${listener.name} ${event}`),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Modules.nameOf(authority),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
@@ -221,8 +226,11 @@ const subjectOf = Job.match({
   PublishRules: ({ planId }) => inquiry(SettingsPlans.nameOf(planId)),
   Leave: nameOfColleague,
   EndSecondSteps: ({ userId: id }) => Effect.map(inquiry(Logins.byPerson({ _tag: "User", id })), ({ email }) => email),
+  DeliverReports: ({ dispatchId }) => inquiry(Dispatches.nameOf(dispatchId)),
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
+  RenewForOther: RenewalsForOthers.nameOf,
+  Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   WatchedNames: ({ names }) => Effect.succeed(Array.join(names, " ")),
@@ -244,6 +252,8 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
     Effect.gen(function* () {
       const earlier = yield* Attempts.take(turn);
       if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
+      // The mail about the same has gone out, so that nobody has to do anything about it.
+      if (job._tag === "Push") return null;
       const id = yield* Failures.record(job, subject, trouble, { took, earlier });
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);

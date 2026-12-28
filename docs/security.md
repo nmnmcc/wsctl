@@ -409,7 +409,7 @@ This is so for
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
-  account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards,
+  account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards or where its addresses lead on to,
   [let somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel), restore a backup, reinstall a
   server or cancel,
 - **customers and staff** who see or change the password of a service, who give a domain away, with an offer to another customer, its registrant, its
@@ -773,6 +773,7 @@ stays with them. The last administrator who may do everything can neither be loc
 | Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
 | Search for domains                          | 60 in a minute for a visitor                                   |
 | Lists of up to 200 domains                  | 20 in an hour for a visitor                                    |
+| Names of domains to renew                   | 300 in an hour for a visitor                                   |
 | Tickets of people without an account        | 10 in an hour for a visitor                                    |
 | New links to such tickets                   | 20 in a day for an address, 10 of them for one stranger        |
 | Messages and files                          | 60 in an hour for a visitor, and for a person who is signed in |
@@ -889,7 +890,8 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
 by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
-certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), and whatever
+certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), the makers of the
+browsers that [show notices about the network](content.md#mails-about-the-network), and whatever
 [plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
 only, and with encryption unless a registry speaks WHOIS or the address of a file has none. Notifications and plugins can also go to a network of your own
 that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A server that you

@@ -242,6 +242,7 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
               domains: [],
               renewals: [],
               renewedServices: [],
+              renewedNames: [],
               promotion: null,
             },
             registrant: null,

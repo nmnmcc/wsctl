@@ -113,6 +113,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PayoutRequested: "Auszahlung beantragt",
     PayoutSent: "Auszahlung überwiesen",
     PayoutDeclined: "Auszahlung abgelehnt",
+    AffiliateTerms: "Bedingungen der Provision",
     AffiliateMonthly: "Monatszahlen des Partnerprogramms",
     Statement: "Kontoauszug",
     TaxIdUnknown: "USt-IdNr. nicht bestätigt",
