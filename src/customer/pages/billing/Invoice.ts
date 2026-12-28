@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Moment, Status } from "#components/Show";
+import { Day, Facts, Moment, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -21,6 +21,7 @@ import { isReceived } from "#domain/Electronic";
 import { InvoiceId } from "#domain/Ids";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
+import { clocksOf, orUtc } from "#domain/Zones";
 import { moduleName, paidWith } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
@@ -91,11 +92,11 @@ export const Invoice = Html.component({
 
       /** What became of the last attempt, and what stands in the way of the next one. */
       const notice = (invoice: OwnInvoiceView) => {
-        if (invoice.hold === "Payment") return h.p.class("notice").children(own.awaited);
+        if (invoice.hold === "Payment") return Notice(h, "info", own.awaited);
         if (invoice.status !== "unpaid") return null;
         const outcome = outcomeOf(payment, invoice);
         if (outcome !== null) return OutcomeNotice(h, texts, { outcome, again: payLink(invoice.id) });
-        return invoice.hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(own.noWay);
+        return invoice.hold !== null || canBePaid(invoice) ? null : Notice(h, "info", own.noWay);
       };
 
       const invoiceLinks = (invoices: OwnInvoiceView["replaces"]) =>
@@ -129,7 +130,9 @@ export const Invoice = Html.component({
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
           : own.title(number ?? "");
         const failedOn = Array.dedupe(
-          Array.map(failures, ({ at }) => CalendarDate.ofInstant(DateTime.setZone(at, visit.site.timeZone))),
+          Array.map(failures, ({ at }) =>
+            CalendarDate.ofInstant(DateTime.setZone(at, orUtc(clocksOf(visit.site.timeZone)))),
+          ),
         );
         /** Where it stands today, as long as anything is still to come. */
         const standing = () => {

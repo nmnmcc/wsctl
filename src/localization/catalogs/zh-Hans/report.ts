@@ -156,6 +156,7 @@ export const report: Messages["report"] = {
     refunded: "退款",
     fees: "手续费",
     net: "净额",
+    converted: "折算",
     gateway: "付款方式",
     product: "产品",
     order: "订单",

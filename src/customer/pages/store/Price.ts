@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
-import { Cart } from "#domain/Cart";
+import { KeptCart } from "#domain/Cart";
 import { Look } from "#domain/Store";
 
 import { QuoteCart } from "./Queries.ts";
@@ -11,7 +11,7 @@ export const Price = Html.component({
   name: "Price",
   props: Schema.Struct({
     /** Nothing as long as something in the form has no price. */
-    cart: Schema.NullOr(Cart),
+    cart: Schema.NullOr(KeptCart),
     look: Look,
   }),
   model: Schema.Null,

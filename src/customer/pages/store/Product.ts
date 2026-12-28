@@ -10,7 +10,7 @@ import { Page } from "#components/Page";
 import { Path } from "#components/Place";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Figures, Head } from "#components/Record";
-import { Status } from "#components/Show";
+import { Notice, Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { StoreProduct } from "#domain/Store";
@@ -179,12 +179,8 @@ export const Product = Html.component({
                 }),
                 canOrder && !isAtOnce && OrderStages(h, store, "configure"),
               ),
-              kept !== null &&
-                h.p
-                  .class("notice notice-good")
-                  .attr("role", "status")
-                  .children(wait.kept(format.instant(kept.until))),
-              isOver && h.p.class("notice").attr("role", "status").children(wait.over),
+              kept !== null && Notice(h, "good", wait.kept(format.instant(kept.until))).attr("role", "status"),
+              isOver && Notice(h, "info", wait.over).attr("role", "status"),
               canOrder ? Told(h, words, store, product) : Described(h, words, product),
               isAwaited ? Arriving(h, words) : !canOrder && SoldOut(h, words, store, product),
               canOrder &&

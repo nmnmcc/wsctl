@@ -2,7 +2,7 @@
  * The names of time zones that have another one today. Browsers and Node.js tell many of them by the name that they had
  * once, and take both.
  */
-import { Option, Record } from "effect";
+import { DateTime, Option, Record } from "effect";
 
 const names: Readonly<Record.ReadonlyRecord<string, string>> = {
   "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
@@ -40,3 +40,14 @@ const names: Readonly<Record.ReadonlyRecord<string, string>> = {
  * ```
  */
 export const calledToday = (zone: string): string => Option.getOrElse(Record.get(names, zone), () => zone);
+
+const utc = DateTime.zoneMakeNamedUnsafe("UTC");
+
+/**
+ * The clocks of a time zone by its name, or null where they are not known. A zone can be newer than the browser of
+ * somebody, and that is no reason to show them nothing.
+ */
+export const clocksOf = (zone: string): DateTime.TimeZone | null => Option.getOrNull(DateTime.zoneMakeNamed(zone));
+
+/** The clocks by which something is told that has some of its own only where these are known. */
+export const orUtc = (clocks: DateTime.TimeZone | null): DateTime.TimeZone => clocks ?? utc;

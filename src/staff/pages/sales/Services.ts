@@ -12,7 +12,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Pager, Status } from "#components/Show";
+import { Breaking, Day, Pager, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -203,7 +203,9 @@ export const Services = Html.component({
                     empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
                     first: { name: titles.Service },
                     about: (row, { domain }) => [
-                      domain === null ? null : row.div.class("small faint").children(words.format.host(domain)),
+                      domain === null
+                        ? null
+                        : row.div.class("small faint").children(Breaking(row, words.format.host(domain))),
                     ],
                     columns: [
                       {

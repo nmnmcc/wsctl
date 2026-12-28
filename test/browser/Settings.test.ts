@@ -20,6 +20,7 @@ import {
   obstacles,
   opened,
   signIn,
+  thereAre,
   visitor,
   wide,
 } from "./person.ts";
@@ -692,7 +693,7 @@ layer(services, {
       // Several rules go at once.
       yield* asked(() => page.goto(at("/admin/block-list"), { waitUntil: "networkidle" }));
       const rules = page.getByRole("link", { name: /^(spam\.example|192\.0\.2\.64\/27)$/u });
-      assert.strictEqual(yield* asked(() => rules.count()), 2);
+      yield* thereAre(rules, 2);
       yield* asked(() => page.getByRole("checkbox", { name: "spam.example" }).check());
       yield* asked(() => page.getByRole("checkbox", { name: "192.0.2.64/27" }).check());
       const chosen = page.getByRole("group", { name: "Selection" });
@@ -739,7 +740,7 @@ layer(services, {
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
-      const paper = page.locator("svg.paper");
+      const paper = page.locator("svg.print");
       const named = (name: RegExp) => asked(() => page.getByRole("img", { name }).waitFor());
       yield* asked(() => page.goto(at("/admin/settings/einvoicing"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Contact for invoices" }).click());
@@ -749,7 +750,7 @@ layer(services, {
       yield* named(/^Rechnung /);
       const before = yield* asked(() => paper.getAttribute("viewBox"));
       yield* asked(() => page.getByLabel("Paper", { exact: true }).selectOption("Letter"));
-      yield* asked(() => page.locator('svg.paper[viewBox="0 0 612 792"]').waitFor());
+      yield* asked(() => page.locator('svg.print[viewBox="0 0 612 792"]').waitFor());
       assert.notStrictEqual(before, "0 0 612 792");
       yield* asked(() => page.getByRole("button", { name: "Quote", exact: true }).click());
       yield* named(/^Angebot /);
@@ -880,7 +881,7 @@ layer(services, {
       const { url } = yield* Installation;
       const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => stranger.locator("[data-part=products]").count()), 1);
+      yield* thereAre(stranger.locator("[data-part=products]"), 1);
 
       // What is written for one part is not lost for another.
       yield* asked(() => list.getByRole("link", { name: "Announcement" }).click());

@@ -12,7 +12,7 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status, Day, Pager } from "#components/Show";
+import { Breaking, Day, Pager, Status } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import {
@@ -363,7 +363,7 @@ export const Customers = Html.component({
                           add,
                           first: { name: texts.titles.Customer, by: "name" },
                           about: (row, { company, email }) => [
-                            row.div.class("small faint").children(email),
+                            row.div.class("small faint").children(Breaking(row, email)),
                             String.isNonEmpty(company) ? row.div.class("small faint").children(company) : null,
                           ],
                           columns: [

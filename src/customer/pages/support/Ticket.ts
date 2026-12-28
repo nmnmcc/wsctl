@@ -16,7 +16,7 @@ import { isNowhere, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Moment, Notice } from "#components/Show";
 import { FeeBadge, OwnTicketBadge } from "#components/Status";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
@@ -361,9 +361,7 @@ export const Ticket = Html.component({
                         Useful(h, { props: { ticket: reference, replyId: id, isUseful } }),
                     ),
               }),
-              result._tag === "Failure"
-                ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
-                : null,
+              result._tag === "Failure" ? Notice(h, "warn", common.conversation.stale).attr("role", "status") : null,
               !isClosed &&
                 ReplyForm(h, {
                   props: {

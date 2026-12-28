@@ -245,6 +245,7 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whos
   const composed = compose(
     {
       purpose: purposeOf(mail.message),
+      action: subject.action,
       draft,
       facts: whose === "reader" ? facts : concealed(facts),
       reader: reader.name,

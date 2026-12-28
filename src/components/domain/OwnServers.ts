@@ -8,6 +8,7 @@ import { HostName } from "#domain/Text";
 
 import * as Action from "../Action.ts";
 import { told } from "../RegistrarClient.ts";
+import { Notice } from "../Show.ts";
 import { Words } from "../Words.ts";
 
 class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("registrar/SetNameservers", {
@@ -35,7 +36,9 @@ export const OwnServers = Html.component({
       const { format, messages } = h.reads.words;
       const { ownServers: own } = messages.registry;
       const { id, name } = h.props;
-      return h.div.class("notice notice-warn row").children(
+      return Notice(
+        h,
+        "warn",
         h.p(own.missing),
         OwnServersButton(h, {
           props: {

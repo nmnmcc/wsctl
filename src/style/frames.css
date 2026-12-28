@@ -134,8 +134,7 @@
   padding: 0 1rem 0.75rem;
   border-block-start: 1px solid var(--line);
 
-  & > legend {
-    float: inline-start;
+  & > legend > * {
     grid-column: 1 / -1;
     padding-inline: 0;
   }
@@ -212,6 +211,7 @@
 .languages ul {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 1rem;
 }
 .languages [aria-current] {
@@ -220,8 +220,9 @@
 }
 /* What there is to know on every page is as wide as the window. */
 :is(.shop, .office-page, .entrance-page, .notices) > .notice {
+  --start: calc(var(--margin) - 6px);
   margin: 0;
-  padding-inline: calc(var(--margin) - 6px) var(--margin);
+  padding-inline-end: var(--margin);
 }
 /* It stays in view, and what sticks to the bar sticks to this one. */
 .draft-notice {
@@ -230,8 +231,9 @@
   z-index: 3;
   align-items: center;
   min-block-size: 4rem;
+  --start: calc(var(--margin) - 6px);
   margin: 0;
-  padding-inline: calc(var(--margin) - 6px) var(--margin);
+  padding-inline-end: var(--margin);
 
   & > p {
     flex: 1;
@@ -305,6 +307,16 @@
     grid-column: 1 / -1;
     margin-block-end: 0.5rem;
   }
+  /* While a page is on its way, its title has its place already, with a line about it, so that the places stay where they are. */
+  @media (width >= 56.25rem) {
+    &:has(> .loading) {
+      grid-template-rows: auto 5.5rem repeat(59, auto) 1fr;
+    }
+    & > .loading {
+      grid-row: 3;
+      grid-column: 2;
+    }
+  }
   & > .stack {
     display: contents;
 
@@ -336,6 +348,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
 
+  & > .box {
+    margin-block-end: 0.75rem;
+  }
   & > p {
     padding-block: 0.75rem;
   }
@@ -633,9 +648,18 @@
       display: none;
     }
   }
+  /* The side does not scroll, as the pages lie beside it. In a low window, such as one that is enlarged, all areas share it. */
+  .areas {
+    display: grid;
+    grid-auto-rows: minmax(1.5rem, 3rem);
+    align-content: start;
+    block-size: calc(100dvb - 4.75rem);
+    padding: 0;
+  }
   .area-link {
     justify-content: center;
-    min-block-size: 3rem;
+    block-size: 100%;
+    min-block-size: 0;
     padding: 0;
 
     & > .icon {
@@ -670,7 +694,8 @@
   }
   .area > ul {
     position: absolute;
-    inset-block-start: 3rem;
+    /* Without the pixel something of the page can be seen between it and the name above it. */
+    inset-block-start: calc(3rem - 1px);
     inset-inline-start: 4.5rem;
     inline-size: 14rem;
     padding-block: 0 0.75rem;
@@ -710,11 +735,12 @@
     background: var(--side);
     color: #fff;
 
-    & .icon {
+    /* What opens from the bar lies in front of the page, and looks as everything there. */
+    & .icon:not(:is(dialog, [popover]) *) {
       inline-size: 1.5rem;
       block-size: 1.5rem;
     }
-    & :is(.icon-button, .button) {
+    & :is(.icon-button, .button):not(:is(dialog, [popover]) *) {
       background: none;
     }
   }
@@ -766,6 +792,10 @@
   }
   .office .bar > .menu:last-child {
     order: 2;
+  }
+  /* The head of the menu says the name there. */
+  .account-who > strong {
+    display: none;
   }
   .bar .account {
     justify-content: center;
@@ -913,7 +943,7 @@
   overflow-wrap: anywhere;
 }
 .palette-about {
-  max-inline-size: 45%;
+  max-inline-size: 60%;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
   overflow-wrap: anywhere;
@@ -1097,9 +1127,6 @@
   .panes-slim > .pane-entry {
     & .beside {
       grid-template-columns: minmax(0, 1fr) 15rem;
-    }
-    & .facts {
-      grid-template-columns: 6rem minmax(0, 1fr);
     }
   }
 }
@@ -1302,7 +1329,6 @@
   }
 }
 .site-menu {
-  flex: 1;
   padding: 0;
   background: none;
 
@@ -1338,6 +1364,22 @@
   .shop .bar-end > .icon-button {
     display: none;
   }
+  /* It has what the menu leaves, so that a long name gives way before the menu takes a second line. */
+  .shop .bar-end {
+    flex: 1 1 0;
+    justify-content: end;
+    min-inline-size: 10rem;
+
+    & :is(.menu, .menu > button, .account) {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+  }
+}
+@media (52.5rem <= width < 80rem) {
+  .site-menu > ul {
+    column-gap: 1.25rem;
+  }
 }
 @media (width < 52.5rem) {
   .shop {
@@ -1360,25 +1402,26 @@
       padding-block: 1.25rem 1rem;
     }
   }
+  /* Each of the signs has as much room as the others. */
   .bar-end {
-    gap: 0.5rem;
+    gap: 0;
 
     & .icon-button {
       background: none;
     }
     & .account {
       justify-content: center;
-      inline-size: 2.5rem;
+      inline-size: var(--control);
     }
     & .account > :is(.account-name, .icon:last-child) {
       display: none;
     }
   }
   .cart {
-    inline-size: 2.5rem;
+    inline-size: var(--control);
 
     & > .count {
-      inset-inline-start: 1.375rem;
+      inset-inline-start: calc(50% + 0.125rem);
     }
   }
   .site-menu {
@@ -1462,6 +1505,7 @@
   }
 }
 .entrance-page {
+  --margin: 6rem;
   display: flex;
   flex-direction: column;
 
@@ -1469,7 +1513,7 @@
     flex: 1;
     gap: 2.5rem;
     max-inline-size: 45rem;
-    padding: 6rem;
+    padding: 6rem var(--margin);
   }
   & .content h1 {
     font: 700 var(--size-48) var(--face);
@@ -1485,16 +1529,13 @@
       flex: 1;
     }
   }
-  & > .foot {
-    padding-inline: 6rem;
-  }
 }
 .entrance-long > a {
   font: 700 var(--size-64) var(--face);
 }
 @media (width < 75rem) {
-  .entrance-page > :is(.content, .foot) {
-    padding-inline: 3rem;
+  .entrance-page {
+    --margin: 3rem;
   }
   .entrance-customer > a {
     font: 700 var(--size-64) var(--face);
@@ -1529,15 +1570,14 @@
     }
   }
   .entrance-page {
+    --margin: 1rem;
+
     & > .content {
       gap: 1.5rem;
-      padding: 2rem 1rem;
+      padding-block: 2rem;
     }
     & .content h1 {
       font: 700 var(--size-32) var(--face);
-    }
-    & > .foot {
-      padding-inline: 1rem;
     }
   }
 }

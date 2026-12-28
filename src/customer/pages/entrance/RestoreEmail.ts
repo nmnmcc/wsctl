@@ -14,6 +14,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
 import { Facts, Moment } from "#components/Show";
+import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -74,7 +75,7 @@ export const RestoreEmail = Html.component({
                 ? h.div
                     .class("stack")
                     .children(
-                      h.p.class("notice notice-bad").children(rule.link_expired),
+                      Wrong(h, rule.link_expired),
                       LinkButton(h, { label: common.signIn, look: "main", href: CustomerRoute.SignIn.href() }),
                     )
                 : h.div.class("stack").children(

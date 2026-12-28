@@ -443,8 +443,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       begun: Values,
       /** What stands in the fields whose values are not texts. */
       drafts: Drafts,
-      /** Nobody is told what is wrong before they tried to send the form. */
-      tried: Schema.Boolean,
+      /**
+       * The paths of what was wrong when somebody tried to send the form, or null as long as nobody did. Before that nobody
+       * is told what is wrong, and later not of a field that has only appeared since.
+       */
+      tried: Schema.NullOr(Schema.Array(Schema.String)),
       submission: Submission,
       /** How often something was typed, by which a pause is known. */
       changes: Schema.Int,
@@ -475,7 +478,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       known: initial,
       begun: initial,
       drafts: {},
-      tried: false,
+      tried: null,
       submission: idle,
       changes: 0,
       offered: null,
@@ -520,7 +523,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           begun: known,
           // Someone may have gone on typing in the meantime.
           drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
-          tried: false,
+          tried: null,
           submission: done,
           awaitsOwn: false,
         };
@@ -567,10 +570,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           return $.reads.rights.looksOnly || $.model.submission._tag === "Pending"
             ? $.model
             : Result.match(decode(values), {
-                onFailure: () =>
-                  $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
+                onFailure: ({ issue }) =>
+                  $.set({
+                    ...$.model,
+                    tried: Array.fromIterable(Problem.ofIssue(issue).keys()),
+                    submission: idle,
+                  }).run(FormFocusInvalid.make({ ref: Root })),
                 onSuccess: (decoded) => {
-                  const next = $.set({ ...$.model, tried: false, submission: pending }).send(
+                  const next = $.set({ ...$.model, tried: null, submission: pending }).send(
                     Purpose,
                     pursued($.reads.unsaved?.title ?? null, names?.(decoded)),
                   );
@@ -606,11 +613,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const next = $.set(held).send(ToastProvider, told(successOtherwise));
           return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, held.known));
         },
+        // A field may say only now what is wrong with it, far from the button.
         Failed: ({ failure }) => {
-          const { values } = $.model;
           const submission = failed(failure);
-          const set = $.set({ ...$.model, values: withoutBlamed(submission, values), submission });
-          return blamedIn(submission, values) === null ? set : set.run(FormFocusInvalid.make({ ref: Root }));
+          const values = withoutBlamed(submission, $.model.values);
+          return $.set({ ...$.model, values, submission }).run(FormFocusInvalid.make({ ref: Root }));
         },
         Rested: () => ({ ...$.model, submission: idle }),
         Paused: () => {
@@ -634,7 +641,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         SavedItself: ({ values: sent }) => ({
           ...$.model,
           known: sent,
-          tried: false,
+          tried: null,
           submission: done,
           awaitsOwn: true,
         }),
@@ -642,7 +649,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       });
     },
     parts: (p, { begun, drafts, known, submission, tried, values }) => {
-      const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
+      const problems = new Map(
+        tried === null
+          ? []
+          : Array.filter(Array.fromIterable(problemsOf(values)), ([path]) => Array.contains(tried, path)),
+      );
       const whole = wholeOf(values);
       const change = (next: Whole, written = drafts) =>
         Message.Changed({ from: { values, drafts }, to: { values: next, drafts: written } });
@@ -685,7 +696,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
             Option.getOrUndefined,
           ),
         /** Whether someone has tried to send it as it is, so that it tells what is missing. */
-        wasTried: tried || submission._tag === "Failed",
+        wasTried: tried !== null || submission._tag === "Failed",
         /** Whether a part may not be left blank. The schema knows, so no page has to say it. */
         isRequired: <B>(cell: Cell<B, Whole>, blank: B): boolean => problemsOf(cell.set(blank)).has(cell.path),
         /**

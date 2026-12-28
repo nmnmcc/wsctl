@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Breaking, Day, Facts, Moment } from "#components/Show";
+import { Breaking, Day, Facts, Moment, Notice } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
@@ -191,10 +191,7 @@ export const Domain = Html.component({
                   title: page.title(h.h1),
                   state: DomainBadge(h, words, domain.status),
                   actions: [deeds],
-                  notices: [
-                    Sticking(h, customer.id),
-                    registrar === null && h.p.class("notice").children(own.noRegistrar),
-                  ],
+                  notices: [Sticking(h, customer.id), registrar === null && Notice(h, "info", own.noRegistrar)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
@@ -275,7 +272,9 @@ export const Domain = Html.component({
                         own.nameservers,
                         Array.isReadonlyArrayEmpty(domain.nameservers)
                           ? null
-                          : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
+                          : h.div(
+                              ...Array.map(domain.nameservers, (host) => h.div.key(host).children(Breaking(h, host))),
+                            ),
                       ],
                       [
                         messages.registry.nameLanguage,

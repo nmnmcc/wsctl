@@ -8,7 +8,7 @@ import { inOneLine } from "#domain/Places";
 import { companyCountry, type Settings } from "#domain/Settings";
 import { pageAt } from "#domain/Site";
 import { taggedNumber, ticketTag } from "#domain/Support";
-import { actionOf, type FootPage, pages, type Rendition, TemplateName } from "#domain/Templates";
+import { actionOf, type FootPage, type MailAction, pages, type Rendition, TemplateName } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
@@ -125,6 +125,8 @@ const withTag = (subject: string, number: string | undefined): string =>
 
 export interface Words {
   readonly purpose: Purpose;
+  /** What the button says, if it leads elsewhere this time than in other mails of its kind. */
+  readonly action?: MailAction | undefined;
   readonly draft: Draft;
   readonly facts: Facts;
   /** The name of the reader, if it is known. */
@@ -147,7 +149,7 @@ const signed = (body: string, signature: string): string =>
 
 /** Writes a mail: as its reader gets it, and as the log keeps it. */
 export const compose = (
-  { purpose, draft, facts, foot, isAnswerable, reader, ticket }: Words,
+  { action: ownAction, purpose, draft, facts, foot, isAnswerable, reader, ticket }: Words,
   wording: Wording,
   settings: Settings,
   /** Where the installation is, from which mails get the logo. */
@@ -187,7 +189,10 @@ export const compose = (
   // On the screen of a locked telephone, everyone reads the preview.
   const preview = previewOf(template, open, logged.subject);
   const look = lookOf(settings, url);
-  const label = Option.map(actionOf(purpose), (action) => messages.mail.action[action]);
+  const label = Option.map(
+    Option.orElse(Option.fromUndefinedOr(ownAction), () => actionOf(purpose)),
+    (action) => messages.mail.action[action],
+  );
   const written = ({ html, text: words }: Written) => html ?? toHtml(words, links);
   const drawn = Block.$match({
     Words: ({ text: words }) => toHtml(words, links),

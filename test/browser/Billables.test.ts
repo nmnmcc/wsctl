@@ -8,7 +8,7 @@ import { BillableInput } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 
 import { owing } from "./owing.ts";
-import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, wide } from "./person.ts";
+import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, thereAre, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 const blank = { taxable: false, note: "" };
@@ -62,7 +62,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => main.getByRole("link", { name: "Scheduled 2" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Scheduled 2", exact: true }).waitFor());
       const { entries } = yield* staff.staffBilling.billables({ query: { customerId: id } });
       assert.deepStrictEqual(
         Array.map(entries, ({ plan }) => (plan?._tag === "On" ? [plan.daysToPay, plan.notify] : null)),
@@ -106,7 +106,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       yield* settled(page);
       // Once before, today, and three times ahead.
       const steps = main.locator(".timeline > li");
-      assert.strictEqual(yield* asked(() => steps.count()), 5);
+      yield* thereAre(steps, 5);
       yield* asked(() => main.locator(".figures").getByText("every 3 months").waitFor());
       yield* asked(() => main.getByRole("button", { name: "Stop" }).waitFor());
       assert.strictEqual(yield* asked(() => main.getByRole("button", { name: "Delete" }).count()), 0);
@@ -122,7 +122,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* asked(() => front.waitFor({ state: "hidden" }));
       yield* asked(() => main.getByText("€30.00 → €35.00").waitFor());
-      assert.strictEqual(yield* asked(() => steps.count()), 4);
+      yield* thereAre(steps, 4);
 
       yield* asked(() => main.getByRole("button", { name: "Stop" }).click());
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Stop" }).click());

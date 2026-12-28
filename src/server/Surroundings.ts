@@ -1,5 +1,5 @@
 /** What every page shows of the installation. */
-import { Array, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
@@ -45,7 +45,7 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
       corners: settings.brandCorners,
       logo: logoOf(settings, address),
       language: settings.language,
-      timeZone: settings.timeZone,
+      timeZone: DateTime.zoneToString(settings.timeZone),
       currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
       domains,
       isClosed,

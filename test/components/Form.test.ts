@@ -474,10 +474,22 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       const optional = (label: string) => form.toHaveText(new RegExp(`${label}\\(optional\\)`));
       const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\(optional\\))`));
       yield* Effect.forEach(
-        ["Größe", "Bezirk", "Frist", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
+        [
+          "Größe",
+          "Region",
+          "Bezirk",
+          "Frist",
+          "Tage",
+          "Beginn",
+          "Einverstanden",
+          "Firma",
+          "Titel",
+          "Text",
+          "Schlüssel",
+        ],
         plain,
       );
-      yield* Effect.forEach(["Region", "Extras", "Ende"], optional);
+      yield* Effect.forEach(["Extras", "Ende"], optional);
     }),
   );
 
@@ -495,6 +507,33 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.expect(company).toHaveAttribute("aria-invalid", "true");
       yield* play.type(company, "Aoi");
       yield* play.expect(company).toHaveAttribute("aria-invalid", false);
+    }),
+  );
+
+  effect("says of a choice as a whole that nothing was chosen, so that the focus finds it", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(OrderPage, {});
+      const days = HtmlLocator.role("group", { name: "Tage" });
+      const monday = HtmlLocator.role("checkbox", { name: "Montag" });
+      yield* play.click(monday);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", false);
+      yield* play.click(save);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", "true");
+      yield* play.click(monday);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", false);
+    }),
+  );
+
+  effect("says nothing of what was right when somebody tried to send it, until they try again", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(OrderPage, {});
+      const days = HtmlLocator.role("group", { name: "Tage" });
+      yield* play.click(save);
+      yield* play.expect(HtmlLocator.role("textbox", { name: "Titel" })).toHaveAttribute("aria-invalid", "true");
+      yield* play.click(HtmlLocator.role("checkbox", { name: "Montag" }));
+      yield* play.expect(days).toHaveAttribute("aria-invalid", false);
+      yield* play.click(save);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", "true");
     }),
   );
 

@@ -6,8 +6,8 @@ import { Html } from "effect/ui/html";
 import { Button, LinkButton, Look } from "./Button.ts";
 import { wayBack } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
-import { Icon } from "./Icon.ts";
 import { Rights } from "./Rights.ts";
+import { Notice } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 export const Submission = Schema.TaggedUnion({
@@ -28,8 +28,7 @@ export const restsUntil = (submission: Submission): DateTime.Utc | null =>
   submission._tag === "Failed" && submission.failure._tag === "TooMany" ? submission.failure.until : null;
 
 /** What went wrong, where it was asked for. It stays there until it is tried again. */
-export const Wrong = <M>(h: Html.H<M>, text: string) =>
-  h.p.class("notice notice-bad").attr("role", "alert").children(Icon(h, "warning"), h.span(text));
+export const Wrong = <M>(h: Html.H<M>, text: string) => Notice(h, "bad", h.span(text)).attr("role", "alert");
 
 /** Says what went wrong, if something did. */
 export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission) =>

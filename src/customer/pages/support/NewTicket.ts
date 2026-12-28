@@ -12,6 +12,7 @@ import { Leave } from "#components/Leave";
 import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
+import { Notice } from "#components/Show";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
@@ -164,21 +165,25 @@ export const NewTicket = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             session === null &&
-              h.p
-                .class("notice narrow")
+              h.div
+                .class("narrow")
                 .children(
-                  h.a
-                    .attr(
-                      "href",
-                      CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
-                    )
-                    .children(common.signIn),
+                  Notice(
+                    h,
+                    "info",
+                    h.a
+                      .attr(
+                        "href",
+                        CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
+                      )
+                      .children(common.signIn),
+                  ),
                 ),
             isAsking
               ? Arriving(h, words)
               : Loaded(h, words, h.queries.departments, (departments) =>
                   Option.match(Array.head(departments), {
-                    onNone: () => h.p.class("notice").children(own.nobody),
+                    onNone: () => Notice(h, "info", own.nobody),
                     onSome: (first) => {
                       const isOnly = departments.length === 1;
                       const only = isOnly ? first.id : "";

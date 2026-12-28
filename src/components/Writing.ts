@@ -24,6 +24,7 @@ import {
   type Selection,
 } from "./Insertion.ts";
 import { beginningOf, Prose, Unlinked } from "./Prose.ts";
+import { Steady } from "./Steady.ts";
 import type { Wording } from "./Words.ts";
 
 const Span = Schema.Struct({ start: Schema.Int, end: Schema.Int });
@@ -416,9 +417,12 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
                 h.div.class("tools").children(
                   ...tools({
                     lists: Array.map(offered, ({ icon, title }) =>
-                      opens(h.button.class("tool").children(icon !== undefined && Icon(h, icon), title), title),
+                      opens(
+                        h.button.class("tool").children(icon !== undefined && Icon(h, icon), Steady(h, title)),
+                        title,
+                      ),
                     ),
-                    preview: looks(h.button.class("tool").children(Icon(h, "eye"), own.preview)),
+                    preview: looks(h.button.class("tool").children(Icon(h, "eye"), Steady(h, own.preview))),
                   }),
                 ),
                 group.children(...marks),

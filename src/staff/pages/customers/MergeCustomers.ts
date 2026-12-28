@@ -11,7 +11,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Day } from "#components/Show";
+import { Day, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -346,7 +346,7 @@ export const MergeCustomers = Html.component({
                                     .class("stack stack-l")
                                     .children(
                                       choices(compared),
-                                      h.p.class("notice").children(own.consequence[asked.remains]),
+                                      Notice(h, "info", own.consequence[asked.remains]),
                                       MergerEffects(h, { props: { id: asked.id, merger: Struct.omit(asked, ["id"]) } }),
                                     ),
                                   counts(compared),

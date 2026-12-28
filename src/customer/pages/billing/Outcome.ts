@@ -1,6 +1,7 @@
 /** What a page says of the last attempt to pay, until what it shows is paid. */
 import type { Html } from "effect/ui/html";
 
+import { Notice } from "#components/Show";
 import type { Unpaid } from "#domain/Payments";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -21,7 +22,5 @@ export const OutcomeNotice = <M>(
   { again, outcome }: { readonly outcome: Unpaid; readonly again: string },
 ) =>
   outcome === "failed"
-    ? h.p.class("notice notice-bad").children(invoice.failed)
-    : h.p
-        .class("notice notice-warn")
-        .children(invoice.pending, " ", h.a.attr("href", again).children(invoice.payAgain));
+    ? Notice(h, "bad", invoice.failed)
+    : Notice(h, "warn", invoice.pending, " ", h.a.attr("href", again).children(invoice.payAgain));
