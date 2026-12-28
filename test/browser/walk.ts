@@ -131,13 +131,16 @@ const astray = (page: Page) =>
     Array.map((html) => `leads out of the installation: ${String.takeLeft(200)(html)}`),
   );
 
-/** What stands in front of a page, if the way back to that page is closed. */
+/** What stands in front of a page, if the way back to that page is closed. Afterwards it stands there again. */
 const deadEnds = Effect.fn("deadEnds")(function* (page: Page) {
   const front = page.locator("dialog:modal").first();
   const title = yield* asked(() => front.locator("h2").first().innerText());
   yield* asked(() => page.keyboard.press("Escape"));
   const closed = yield* Effect.exit(asked(() => front.waitFor({ state: "detached", timeout: 5000 })));
-  return Exit.isSuccess(closed) ? [] : [`cannot be closed with Escape: ${title}`];
+  if (Exit.isFailure(closed)) return [`cannot be closed with Escape: ${title}`];
+  yield* asked(() => page.goBack({ waitUntil: "networkidle" }));
+  yield* asked(() => front.waitFor());
+  return [];
 });
 
 /** Looks at a page for everything that is wrong with it. */
@@ -166,11 +169,6 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const cut = yield* cutOff(page);
   const strayed = yield* astray(page);
   const closed = hasFront ? yield* deadEnds(page) : [];
-  // Its fields are looked at last, as a page may keep what they hold, such as a cart from which all is taken out.
-  if (hasFront) {
-    yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
-    yield* ready(page);
-  }
   // From here on the page complains, as nothing that it sends arrives.
   const problems = [
     ...(isThere ? [] : ["is never all there"]),
