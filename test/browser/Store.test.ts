@@ -115,7 +115,8 @@ layer(services, {
       const receipt = desk.getByRole("dialog");
       yield* asked(() => receipt.locator("[name=reference]").fill("BACS 1"));
       yield* asked(() => receipt.locator("button[type=submit]").click());
-      yield* asked(() => desk.getByText("BACS 1").waitFor());
+      // The log of the invoice names it as well, a moment sooner or later.
+      yield* asked(() => desk.getByText("BACS 1", { exact: true }).waitFor());
 
       yield* asked(() => page.reload());
       yield* asked(() => page.getByRole("link", { name: "Receipt" }).waitFor());
