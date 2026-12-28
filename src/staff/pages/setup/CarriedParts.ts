@@ -29,7 +29,7 @@ export const carriedFigures = <M>(
 export const CarriedPart = <M>(
   h: Html.H<M>,
   words: Wording,
-  { connections: { carried: own }, titles }: StaffTexts,
+  { connections: { carried: own }, settings, titles }: StaffTexts,
   reader: Parameters<typeof CustomerLink>[2],
   { latest }: CarriedDocuments,
 ) => {
@@ -52,6 +52,7 @@ export const CarriedPart = <M>(
                 .children(document.numbered(vocabulary.documentKind[kind], number)),
           },
           { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, reader, customer) },
+          { name: settings.setting.peppolId.label, cell: ({ receiver }) => receiver },
           { name: own.givenAt, cell: ({ givenAt }) => Moment(h, words, givenAt) },
           {
             name: own.took,

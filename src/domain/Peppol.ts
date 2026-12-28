@@ -155,6 +155,8 @@ export const CarriedDocuments = Schema.Struct({
       kind: Carried,
       number: Schema.String,
       customer: CustomerName,
+      /** To whom it went in the network: the scheme and the ID, as `9930:DE123456789`. */
+      receiver: Schema.NullOr(Schema.String),
       state: DeliveryState,
       /** When the access point got it. */
       givenAt: Schema.DateTimeUtc,
