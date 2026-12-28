@@ -11,13 +11,14 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
+import { staying } from "#components/Searching";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { CalendarKind, foretold, needsOfKind } from "#domain/Calendar";
 import {
   addDays,
   addMonths,
-  type CalendarDate,
+  CalendarDate,
   dayOfMonth,
   daysUntil,
   monthOf,
@@ -96,8 +97,15 @@ const daysWith = (kind: CalendarKind) => ({
   },
 });
 
-const Message = UiSchema.TaggedEnum({ Ticked: { kind: CalendarKind, isShown: Schema.Boolean } });
-const { Calendar: address } = Router.navigable(StaffRoute);
+const Message = UiSchema.TaggedEnum({
+  Ticked: { kind: CalendarKind, isShown: Schema.Boolean },
+  /** They look at another day, or at today. */
+  Turned: { day: Schema.UndefinedOr(CalendarDate) },
+});
+
+/** The page stays the same one with what it shows then, and so does the focus, so that they can go on from there. */
+const showing = (route: typeof Shown.Type, patch: Router.SearchPatch<typeof Shown.Type>) =>
+  Router.patchSearch(StaffRoute, route, patch, { history: "push" }).pipe(Command.asNoop);
 
 export const Calendar = Html.component({
   name: "Calendar",
@@ -119,8 +127,9 @@ export const Calendar = Html.component({
         const { search } = $.props.route;
         const before = kindsOf(search, $.reads.visit);
         const kinds = isShown ? [...before, kind] : Array.filter(before, (one) => one !== kind);
-        return $.run(address.push({ search: { ...search, kinds } }).pipe(Command.asNoop));
+        return $.run(showing($.props.route, { kinds }));
       },
+      Turned: ($, { day }) => $.run(showing($.props.route, { day })),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -132,6 +141,8 @@ export const Calendar = Html.component({
       const { from, to } = spanOf(visit.reading, view, day);
       const linkTo = (search: Search) => StaffRoute.Calendar.href({ search: { ...shown, ...search } });
       const formOf = (id: CalendarEventId) => linkTo({ edit: id });
+      const turning = (icon: "left" | "right", label: string, there: CalendarDate) =>
+        staying(LinkIconButton(h, { icon, label, href: linkTo({ day: there }) }), () => Message.Turned({ day: there }));
       const reads = { texts, visit, words };
       const { firstWeekday } = visit.reading;
 
@@ -147,7 +158,7 @@ export const Calendar = Html.component({
           .key(on)
           .attr("data-chosen", on === day && on !== today ? "" : undefined)
           .children(
-            h.a
+            staying(h.a, () => Message.Turned({ day: on }))
               .class("calendar-day")
               .attrs({
                 href: linkTo({ day: on }),
@@ -167,7 +178,7 @@ export const Calendar = Html.component({
                 ),
               ),
             rest > 0 &&
-              h.a
+              staying(h.a, () => Message.Turned({ day: on }))
                 .class("calendar-more")
                 .attr("href", linkTo({ day: on }))
                 .children(own.more(format.count(rest))),
@@ -237,12 +248,15 @@ export const Calendar = Html.component({
                   .class("row calendar-steps")
                   .attr("aria-label", title)
                   .children(
-                    LinkIconButton(h, { icon: "left", label: own.before, href: linkTo({ day: moved(view, day, -1) }) }),
-                    LinkButton(h, {
-                      label: own.today,
-                      href: StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }),
-                    }),
-                    LinkIconButton(h, { icon: "right", label: own.after, href: linkTo({ day: moved(view, day, 1) }) }),
+                    turning("left", own.before, moved(view, day, -1)),
+                    staying(
+                      LinkButton(h, {
+                        label: own.today,
+                        href: StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }),
+                      }),
+                      () => Message.Turned({ day: undefined }),
+                    ),
+                    turning("right", own.after, moved(view, day, 1)),
                   ),
                 Opening(h, {
                   props: { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }), look: "side", icon: "add" },

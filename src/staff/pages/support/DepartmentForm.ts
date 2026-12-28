@@ -61,7 +61,7 @@ export const departmentFields = <M, Asked extends View.Children<M>[number]>(
   return fields.sheet(
     Part(
       h,
-      { title: own.name },
+      { title: texts.catalog.products.texts },
       fields.translated(fields.cell("name"), { label: own.name }),
       fields.translated(fields.cell("description"), { label: own.description }),
     ),

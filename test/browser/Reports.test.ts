@@ -5,7 +5,7 @@ import { Array, Clock, DateTime, Effect, HashMap, Layer, Ref, Schedule } from "e
 import * as CalendarDate from "#domain/CalendarDate";
 
 import { SftpServer, user } from "../support/sftp.ts";
-import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
+import { asked, entryIn, listenTo, obstacles, opened, thereAre, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(Layer.provideMerge(SftpServer.layer, services), {
@@ -101,7 +101,7 @@ layer(Layer.provideMerge(SftpServer.layer, services), {
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
       yield* asked(() => page.getByRole("heading", { name: "Who pays in euros" }).waitFor());
       yield* seen("Email", "Customer");
-      assert.strictEqual(yield* asked(() => heads.count()), 2);
+      yield* thereAre(heads, 2);
 
       yield* asked(() => page.goto(at("/admin/exports"), { waitUntil: "networkidle" }));
       const row = page.locator("main tr", { hasText: "Who pays in euros" });

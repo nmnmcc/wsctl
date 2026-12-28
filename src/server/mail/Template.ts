@@ -10,7 +10,7 @@ import { Refused } from "#domain/Errors";
 import { Language } from "#domain/Language";
 import type { Draft, Drafts } from "#domain/Message";
 import { isKnown, lists, type TemplateName, type Variable } from "#domain/Templates";
-import { inOneLine } from "#domain/Unicode";
+import { unfolded } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 
 /** What is said for each variable. For a list, that is what each of its entries says, and for fields what each says. */
@@ -25,7 +25,7 @@ export const fill = (template: string, facts: Texts): string =>
   new Mustache.Writer().render(template, facts, {}, plain);
 
 /** Fills in what stands in one line. */
-export const fillLine = (template: string, facts: Texts): string => inOneLine(fill(template, facts));
+export const fillLine = (template: string, facts: Texts): string => unfolded(fill(template, facts));
 
 /** Fills in both parts of a mail. */
 export const fillBoth = ({ subject, body }: Draft, facts: Texts): Draft => ({

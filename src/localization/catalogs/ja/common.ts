@@ -343,7 +343,7 @@ export const common: Common = {
     nobody: (name) => `「${name}」という名前のスタッフはいません`,
     quoteFrom: "メッセージを引用",
     insert: "挿入",
-    kept: "下書きをこのブラウザーに保存",
+    kept: "下書きはこのブラウザーに保存されます",
   },
   change: {
     /** What a service becomes with a renewal, if that is planned. */

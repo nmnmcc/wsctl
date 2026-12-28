@@ -109,7 +109,7 @@ export const Mailings = Html.component({
             ]),
             Filter(
               h,
-              FilterText({ label: words.messages.common.search, name: "search", value: sought.search }),
+              FilterText({ label: setup.name, name: "search", value: sought.search }),
               FilterChoice({
                 label: texts.customers.mailing.kind,
                 name: "kind",

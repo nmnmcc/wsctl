@@ -17,11 +17,11 @@ own tickets, and a visitor sees the one whose link was in their mail. Right afte
 in the page that the form leads to, until it is merged with another one.
 
 If visitors no longer have that link, the address of the ticket without its key, such as `/tickets/3UEDQ5LK`, asks for their
-e-mail address and sends another one there. Without a number they get a mail for each of their tickets that is not closed. The page
+email address and sends another one there. Without a number they get a mail for each of their tickets that is not closed. The page
 never says whether there are any. Such a link is good for 24 hours, and the former ones end. The next mail about the ticket has
 one that stays.
 
-Whoever makes an account with the same e-mail address later has these tickets in it, as soon as they have [confirmed the
+Whoever makes an account with the same email address later has these tickets in it, as soon as they have [confirmed the
 address](security.md#whose-an-address-is).
 
 The requester gets every answer by mail, in the language in which they read wsctl. A **note** is only for staff, and no
@@ -185,7 +185,7 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 Beside a ticket stands what you may see of its customer elsewhere: the services and domains, what is unpaid, the credit, how
 many other tickets are open, and the [notes that are kept in sight](#notes-about-a-customer). **Related** has what the ticket
 has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
-may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
+may help customers with signing in can also compare the [phone PIN](security.md#on-the-phone) there.
 
 An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
 the `note` of `POST /api/staff/tickets/{id}/replies`.
@@ -196,14 +196,14 @@ Staff can write first, to a customer or to somebody without an account, with **N
 ticket, and beside the form stand what the customer has and owes, and the tickets of theirs that are open. Below **Send the
 message by email** is the address that it goes to.
 
-What somebody has said on the telephone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
+What somebody has said on the phone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
 outside gets a mail, the ticket waits for your staff, and the customer hears of it once somebody answers. The **Contact** is who
-has called for the customer, and beside the form you compare their [telephone PIN](security.md#on-the-phone). **Check caller**, in
+has called for the customer, and beside the form you compare their [phone PIN](security.md#on-the-phone). **Check caller**, in
 the menu of a customer, leads here as well.
 
 In the API staff can also say at once who gets copies, by which words the ticket is found again, and a note for their
 colleagues. If the message is `internal`, it is a note itself. A ticket says how it came (`source`): from the pages, by mail, on
-the telephone, from your staff, or from wsctl for something to do by hand.
+the phone, from your staff, or from wsctl for something to do by hand.
 
 ## Drafts
 
@@ -267,7 +267,7 @@ still names it. The form with which you give the ticket away says so before.
 
 ## A customer at a glance
 
-The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, their
+The page of a customer answers what one needs to know while they are on the phone. Its head has their state, their
 address and their number, which write a mail and call them where a program does that. Below are what they owe, their
 credit and when they last signed in, then what they have and what is open: services, domains, invoices, tickets and
 orders. What there is nothing of has only its name and the way to the first of it. **New order** and [**View as
@@ -395,7 +395,7 @@ Under **Settings → Ticket rules** you say what happens with tickets that nobod
 nobody has written for some minutes. wsctl looks once a minute. A rule asks for some of these, and is about a ticket if all of
 them are so, or any of them, as you choose:
 
-- its department, status, priority, tags and language, and how it came: from the pages, by mail, on the telephone, or from staff
+- its department, status, priority, tags and language, and how it came: from the pages, by mail, on the phone, or from staff
 - the group of its customer, the product that it is about, and how many of their tickets are open
 - words in its subject or in what the requester has written
 - whether somebody takes care of it, or one of some people does, whether staff have answered in it, and whether an answer

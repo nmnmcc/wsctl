@@ -192,6 +192,7 @@ export const letters: LetterWords = {
     credit: "Guthaben jetzt",
     customer: "Kundenkonto",
     dated: "Datum",
+    deletedOn: "Löschen der Daten am",
     daysLate: "Überfällig seit",
     deposit: "Anzahlung",
     device: "Gerät",

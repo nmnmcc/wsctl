@@ -26,6 +26,7 @@ export const document: Messages["document"] = {
   currency: "Currency",
   contact: "Contact",
   extendedTo: "Extended to",
+  chargeOn: "Charged automatically on",
   issuedOn: "Date",
   corrects: "For invoice",
   reason: "Reason",

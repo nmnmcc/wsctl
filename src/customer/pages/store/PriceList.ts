@@ -115,6 +115,7 @@ export const PriceList = <M>(
       {
         name: null,
         room: 8,
+        isShort: true,
         cell: (row) =>
           row.isSoldOut
             ? Status(h, "quiet", store.soldOut)

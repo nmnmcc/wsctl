@@ -15,7 +15,7 @@ import { ProviderForm } from "#components/Element";
 import { Leave } from "#components/Leave";
 import { foreign, Prose } from "#components/Prose";
 import { QrCode } from "#components/QrCode";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -346,7 +346,7 @@ export const Payment = Html.component({
                 view: () => scan(shown),
                 onEmit: { Paid: () => Message.Charged({ isBooked: false }) },
               })),
-        shown?._tag === "Elsewhere" && h.div.class("notice notice-warn").children(saying(shown.text)),
+        shown?._tag === "Elsewhere" && Notice(h, "warn", saying(shown.text)),
         shown?._tag === "Embedded" &&
           ProviderForm(h, { key: shown.element.clientSecret, props: { element: shown.element, label } }),
         link !== undefined &&

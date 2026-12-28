@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { Meant } from "#domain/Mailings";
 
@@ -47,7 +48,7 @@ export const Reached = Html.component({
           ? h.p.class("notice").children(Icon(h, "team"), h.span(own.nobodyYet))
           : Loaded(h, words, h.queries.reach, ({ customers, names }) =>
               customers === 0
-                ? h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.nobody))
+                ? Notice(h, "warn", h.span(own.nobody))
                 : h.p
                     .class("notice")
                     .children(

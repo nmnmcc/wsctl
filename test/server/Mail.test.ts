@@ -32,6 +32,7 @@ import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
 import * as Services from "#server/Services";
 import * as Templates from "#server/Templates";
+import * as Transactions from "#server/Transactions";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -149,20 +150,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const at = yield* text;
       assert.include(at, "\n\nHello Asha Rao,\n\n");
-      assert.include(at, "16 Jan 2025, 6:30 am GMT+9");
+      assert.include(at, "16 Jan 2025, 6:30\u00a0am GMT+9");
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.users).set({ timeZone: "Europe/Berlin" }).where(eq(tables.users.id, ownerId)),
         ),
       );
-      assert.include(yield* text, "15 Jan 2025, 10:30 pm GMT+1");
+      assert.include(yield* text, "15 Jan 2025, 10:30\u00a0pm GMT+1");
       // What they have chosen for the account counts before that.
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.customers).set({ timeZone: "America/Sao_Paulo" }).where(eq(tables.customers.id, id)),
         ),
       );
-      assert.include(yield* text, "15 Jan 2025, 6:30 pm GMT-3");
+      assert.include(yield* text, "15 Jan 2025, 6:30\u00a0pm GMT-3");
     }),
   );
 
@@ -481,7 +482,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.lengthOf(failed, 1);
       const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(failed[0]));
       assert.match(subject, /^INV-\d+, US\$10\.00, payment failed$/u);
-      assert.include(text, "Payment method: 4242\nReason: Insufficient funds or no credit left\n");
+      assert.match(text, /\nServices and domains: Plan [^\n]*\n/u);
+      assert.match(text, /\nPayment method: 4242\nTime: [^\n]+\nReason: Insufficient funds or no credit left\n/u);
       assert.include(text, "Suspension on: 19 Feb 2025");
       // What the bank says is for staff.
       assert.notInclude(text, "Code 51");
@@ -493,6 +495,35 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const paid = yield* Post.onlyLetter;
       assert.strictEqual(paid.subject, `Invoice ${invoice.number}, US$12.50, paid`);
       assert.include(paid.text, "Paid on: 15 Feb 2025\n");
+      // A receipt says what it is for.
+      assert.match(paid.text, /: US\$12\.50\nTotal: US\$12\.50\n/u);
+
+      // Of what staff enter, it says what is still open.
+      const { invoice: other } = yield* bill(id);
+      const enter = (value: number) =>
+        World.onAccount(
+          id,
+          Transactions.receive({
+            paidOn: CalendarDate.make("2025-02-15"),
+            gateway: { other: "Cash" },
+            reference: "",
+            amount: Amount.Positive.make(value),
+            fee: Amount.zero,
+            note: "",
+            invoices: World.sharing([other.id]),
+            asCredit: true,
+            notify: true,
+          }),
+        );
+      const recorded = (value: number) =>
+        Effect.gen(function* () {
+          const transactionId = yield* enter(value);
+          yield* Post.clear;
+          yield* Post.deliver(toCustomer(id), { _tag: "PaymentRecorded", transactionId });
+          return (yield* Post.onlyLetter).text;
+        });
+      assert.include(yield* recorded(450), "Balance due: US$8.00\n");
+      assert.notInclude(yield* recorded(800), "Balance due");
     }),
   );
 
@@ -985,6 +1016,26 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about a domain that expires lead to its unpaid renewal, and to the domain where there is none", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const said = Effect.gen(function* () {
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(customer.id), { _tag: "DomainExpiring", domainId: domain.id });
+        return yield* Post.onlyLetter;
+      });
+      assert.match((yield* said).html, />View domain<\/a>/u);
+      // Its renewal is invoiced some weeks before.
+      yield* World.liveThrough("2026-01-08");
+      const [invoice] = yield* World.unpaid(customer.id);
+      assert(invoice !== undefined);
+      const { html, text } = yield* said;
+      assert.match(html, new RegExp(`href="[^"]*${invoice.id}[^"]*"[^>]*>Pay now</a>`, "u"));
+      assert.notInclude(html, "View domain");
+      assert.include(text, `Invoice: ${invoice.number}\n`);
+    }),
+  );
+
   test.effect("about a cancellation say when the service ends, also when it is over by then", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
@@ -1003,9 +1054,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         });
       const later = yield* told("end_of_period");
       assert.include(later, "End: 15 Feb 2025");
-      assert.include(later, "Data erased on: 15 Feb 2025");
+      assert.include(later, "Data deleted on: 15 Feb 2025");
       const now = yield* told("immediate");
-      assert.include(now, "Data erased on: 15 Jan 2025");
+      assert.include(now, "Data deleted on: 15 Jan 2025");
       assert.notInclude(now, "End:");
     }),
   );

@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { DomainLook } from "#domain/Hosted";
 
-import { Facts, Moment, Status } from "./Show.ts";
+import { Breaking, Facts, Moment, Notice, Status } from "./Show.ts";
 import { CertificateBadge, LeadingBadge } from "./Status.ts";
 import type { Wording } from "./Words.ts";
 
@@ -25,12 +25,15 @@ export const LookWarnings = <M, C extends View.Children<M>[number] = null>(
   remedy?: C,
 ) => {
   const { hosted: own } = words.messages.registry;
-  return h.div
-    .class("stack")
-    .children(
-      isAstray(look) && (remedy ?? h.p.class("notice notice-warn").children(own.astray)),
-      isUnsafe(look) && h.p.class("notice notice-warn").children(own.unsafe),
-    );
+  return (
+    (isAstray(look) || isUnsafe(look)) &&
+    h.div
+      .class("stack")
+      .children(
+        isAstray(look) && (remedy ?? Notice(h, "warn", own.astray)),
+        isUnsafe(look) && Notice(h, "warn", own.unsafe),
+      )
+  );
 };
 
 /** The same in few words, for a page about more than that. What explains a problem is there only with one. */
@@ -80,7 +83,7 @@ export const LookFacts = <M, C extends View.Children<M>[number] = null>(
         own.addresses,
         addresses === null || Array.isReadonlyArrayEmpty(addresses)
           ? null
-          : h.div.children(...Array.map(addresses, (address) => h.div.key(address).children(address))),
+          : h.div.children(...Array.map(addresses, (address) => h.div.key(address).children(Breaking(h, address)))),
       ],
       [own.certificate, CertificateBadge(h, words, certificateState)],
       [own.issuer, shown?.issuer ?? null],

@@ -8,9 +8,15 @@ import * as Format from "#localization/Format";
 
 import { codes, Ended } from "./Ending.ts";
 
-const words = common.problem(
+const onPages = common.problem(
   Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeNamedUnsafe("UTC") }),
 );
+/** On a page a time zone is selected, and here somebody types it. */
+const words: typeof onPages = {
+  ...onPages,
+  Misshapen: (problem) =>
+    problem.shape === "zone" ? "Not the name of a time zone, such as Asia/Tokyo" : onPages.Misshapen(problem),
+};
 
 /** What is wrong with something, as a page would say it. */
 const wrongWith = ({ issue }: Schema.SchemaError): string => {

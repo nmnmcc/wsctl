@@ -39,7 +39,12 @@ export const Editing = <
   h: Html.H<M>,
   edit: string | undefined,
   entries: ReadonlyArray<A>,
-  forms: {
+  {
+    name = "edit",
+    ...forms
+  }: {
+    /** What the address calls it, where a page has several such lists. Whoever closes the form takes that out of it. */
+    readonly name?: string;
     readonly adding: { readonly title: string; readonly form: () => Adding };
     readonly changing: { readonly title: string; readonly form: (entry: A) => Changing };
   },
@@ -49,7 +54,7 @@ export const Editing = <
   return Front(h, {
     props: {
       title: isNew ? forms.adding.title : entry === undefined ? null : forms.changing.title,
-      name: "edit",
+      name,
     },
     slots: {
       form: h.div
@@ -64,11 +69,14 @@ export const Removing = <M, A extends { readonly id: string }, Form extends View
   h: Html.H<M>,
   remove: string | undefined,
   entries: ReadonlyArray<A>,
-  asking: { readonly title: (entry: A) => string; readonly form: (entry: A) => Form },
+  {
+    name = "remove",
+    ...asking
+  }: { readonly name?: string; readonly title: (entry: A) => string; readonly form: (entry: A) => Form },
 ) => {
   const entry = Option.getOrUndefined(Array.findFirst(entries, ({ id }) => id === remove));
   return Front(h, {
-    props: { title: entry === undefined ? null : asking.title(entry), name: "remove" },
+    props: { title: entry === undefined ? null : asking.title(entry), name },
     slots: {
       form: h.div.key(remove ?? "none").children(entry === undefined ? null : asking.form(entry)),
     },

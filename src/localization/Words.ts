@@ -19,7 +19,7 @@ export interface Reads {
 /** What the operator prefers, for whatever a reader does not say or the operator has not translated. */
 export interface House {
   readonly language: Language;
-  readonly timeZone: DateTime.TimeZone;
+  readonly timeZone: DateTime.TimeZone | null;
 }
 
 export const make = <Messages>({ language, region, timeZone }: Reads, house: House, messages: Messages) => {

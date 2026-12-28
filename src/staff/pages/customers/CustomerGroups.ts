@@ -143,7 +143,7 @@ export const CustomerGroups = Html.component({
                     {
                       name: null,
                       cell: ({ id, name }) =>
-                        h.div.class("row").children(
+                        h.div.class("actions").children(
                           h.a
                             .attr("href", StaffRoute.Customers.href({ search: { groupId: id } }))
                             .children(own.customers),

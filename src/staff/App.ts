@@ -8,6 +8,7 @@ import { ToasterRelay } from "effect/ui/kit";
 import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
+import { stepping } from "#components/Behind";
 import { IconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
 import { Telling } from "#components/Frame";
@@ -267,7 +268,7 @@ const Frame = Html.component({
         h,
         null,
         ...Array.map(some, ({ href, icon, keys, tag }) =>
-          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), end: caps(keys) }).key(tag),
+          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), keys: caps(keys) }).key(tag),
         ),
       );
     const failures = countOf([{ tag: "Health" }]);
@@ -348,7 +349,7 @@ const Frame = Html.component({
                     menu: h.id("account"),
                     label: frame.keys.title,
                     icon: "board",
-                    end: withCommand(texts, session.system, "/"),
+                    keys: withCommand(texts, session.system, "/"),
                     onPress: Message.ToggledKeys({ isOpen: true }),
                   }),
                   Navigation.maySee(session, "Health") &&
@@ -459,6 +460,7 @@ const Provided = Component.provide(Frame, [
   Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
   GoingOn.layer,
+  stepping,
 ]);
 
 /** The page as the installation is now. Whoever changes its name or a role sees that at once. */

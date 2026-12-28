@@ -9,6 +9,8 @@ export interface Block {
 
 /** Blocks that stay together if they fit on one page. */
 export interface Group {
+  /** The room between it and what stands above it on the page. */
+  readonly apart?: number;
   readonly blocks: ReadonlyArray<Block>;
   /** Stands on top of every further page that the group is on, such as the head of a table. */
   readonly head?: Block;
@@ -44,17 +46,18 @@ const stack = (at: Place, blocks: ReadonlyArray<Block>) =>
 /** Gives every block a page and a place on it. A block that is higher than a page has one to itself. */
 export const paginate = (groups: ReadonlyArray<Group>, room: number): ReadonlyArray<Placed> => {
   const start: Place = { page: 0, top: 0 };
-  const [, placed] = Array.mapAccum(groups, start, (at, { blocks, head, isHeaded }) => {
+  const [, placed] = Array.mapAccum(groups, start, (end, { apart = 0, blocks, head, isHeaded }) => {
+    const at = end.top === 0 ? end : { ...end, top: end.top + apart };
     if (at.top + totalOf(blocks) <= room) return stack(at, blocks);
     const heads = head === undefined ? [] : [head];
     const whole = isHeaded === true ? blocks : [...heads, ...blocks];
     if (totalOf(whole) <= room) return stack({ page: at.page + 1, top: 0 }, whole);
-    const [end, parts] = Array.mapAccum(blocks, at, (place, block, index) =>
+    const [last, parts] = Array.mapAccum(blocks, at, (place, block, index) =>
       place.top + block.height <= room
         ? stack(place, [block])
         : stack({ page: place.page + 1, top: 0 }, index === 0 && isHeaded === true ? [block] : [...heads, block]),
     );
-    return [end, Array.flatten(parts)];
+    return [last, Array.flatten(parts)];
   });
   return Array.flatten(placed);
 };

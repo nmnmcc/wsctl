@@ -26,6 +26,7 @@ export const document: Messages["document"] = {
   currency: "Devise",
   contact: "Contact",
   extendedTo: "Reportée au",
+  chargeOn: "Prélèvement automatique le",
   issuedOn: "Date",
   corrects: "Pour la facture",
   reason: "Motif",

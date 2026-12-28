@@ -14,6 +14,7 @@ import type { InvoiceContent } from "#domain/InvoiceContents";
 import { Money } from "#domain/Money";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
+import { firstOf } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -44,9 +45,9 @@ export const contentsText = (words: Wording, contents: ReadonlyArray<InvoiceCont
   const { format, translate } = words;
   const names = Array.map(contents, (content) => {
     if (content._tag === "Service") return counted(words, translate(content.name), content.quantity);
-    return content._tag === "Domain" ? content.name : content.description;
+    return content._tag === "Domain" ? format.host(content.name) : content.description;
   });
-  return format.list([...Array.take(names, mostNamed), ...(names.length > mostNamed ? ["…"] : [])]);
+  return firstOf(words, Array.take(names, mostNamed), names.length);
 };
 
 /** What staff have to know of a customer before they write to them. */

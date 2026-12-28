@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
   section: {
-    company: "公司",
+    company: "公司资料",
     look: "外观",
     pages: "页面与菜单",
     web: "搜索、统计与脚本",
@@ -59,7 +59,7 @@ export const settings: Messages["settings"] = {
     pageHeaderUntil: { label: "公告的最后一天" },
     pageFooter: { label: "每页下方的文字" },
     indexed: { label: "搜索引擎收录" },
-    statistics: { label: "访问统计" },
+    statistics: { label: "统计服务" },
     statisticsAsks: { label: "先征得访客同意" },
     statisticsOrders: { label: "发送已付款的订单", help: "订单编号、金额和产品，不含姓名" },
     ownScripts: { label: "第三方脚本" },
@@ -199,7 +199,7 @@ export const settings: Messages["settings"] = {
       help: "员工在账单和报价单上手写条目的默认值",
     },
 
-    registration: { label: "注册" },
+    registration: { label: "创建账户" },
     verifyEmail: { label: "下单须验证电子邮箱" },
     requiredFields: { label: "必填项目" },
     lockedFields: { label: "仅员工可更改的项目" },
@@ -321,7 +321,7 @@ export const settings: Messages["settings"] = {
     companyRegistration: { label: "商业登记号" },
     invoiceContact: { label: "账单联系人" },
     invoicePhone: { label: "账单联系电话" },
-    bankAccount: { label: "银行账户", help: "留空则为银行转账所用账户" },
+    bankAccount: { label: "IBAN 或账号", help: "留空则为银行转账所用账户" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "账户持有人", help: "留空则为公司名称" },
     untaxedCategory: { label: "无税明细的类别" },

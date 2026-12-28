@@ -327,6 +327,10 @@ export const reports: StaffTexts["reports"] = {
     tickets: { label: "Nouveaux", beside: (value: string) => value },
     still_open: { label: "Non fermés", beside: (value: string) => value },
     rating: { label: "Note", beside: (value: string) => `Avis : ${value}` },
+    received: { label: "Encaissé", beside: (value: string) => `Avant : ${value}` },
+    refunded: { label: "Remboursé", beside: (value: string) => `Avant : ${value}` },
+    fees: { label: "Frais", beside: (value: string) => `Avant : ${value}` },
+    net: { label: "Net", beside: (value: string) => `Avant : ${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

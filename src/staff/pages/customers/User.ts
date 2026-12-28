@@ -14,7 +14,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Moment, Status } from "#components/Show";
+import { Day, Moment, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { setOf } from "#domain/ContactRights";
@@ -325,8 +325,7 @@ export const User = Html.component({
                   }),
                 ],
                 notices: [
-                  secondStepsEndAt !== null &&
-                    h.p.class("notice notice-warn").children(access.stepsEndAt(format.instant(secondStepsEndAt))),
+                  secondStepsEndAt !== null && Notice(h, "warn", access.stepsEndAt(format.instant(secondStepsEndAt))),
                 ],
                 figures: figures(user),
                 aside: [Loaded(h, words, h.queries.sessions, sessions), details(user)],

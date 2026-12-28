@@ -26,6 +26,7 @@ export const document: Messages["document"] = {
   currency: "Moeda",
   contact: "Contato",
   extendedTo: "Prorrogado até",
+  chargeOn: "Cobrança automática em",
   issuedOn: "Data",
   corrects: "Referente à fatura",
   reason: "Motivo",

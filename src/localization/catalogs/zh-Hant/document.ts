@@ -24,6 +24,7 @@ export const document: Messages["document"] = {
   currency: "貨幣",
   contact: "聯絡人",
   extendedTo: "延期至",
+  chargeOn: "自動扣款日期",
   issuedOn: "日期",
   corrects: "對應帳單",
   reason: "原因",

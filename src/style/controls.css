@@ -16,8 +16,11 @@
 /* Buttons. */
 
 .button {
-  display: inline-flex;
-  align-items: center;
+  /* Its words decide on which line it stands beside others, and an icon is in the middle of them. */
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-content: center;
+  align-items: baseline;
   justify-content: center;
   gap: 0.5rem;
   min-block-size: var(--control);
@@ -36,6 +39,7 @@
   transition: background-color var(--quick);
 
   & > .icon {
+    align-self: center;
     inline-size: 1.125rem;
     block-size: 1.125rem;
   }
@@ -149,12 +153,13 @@
   min-inline-size: 0;
 }
 /* Several of them that belong together, with their name above. */
-fieldset.field:has(> .field),
-:is(.form-sheet, .form-sheet > .parts) > fieldset.field {
+fieldset.field:has(.field),
+:where(.form-sheet, .form-sheet > .parts) > fieldset.field {
   gap: var(--gap-l);
 
-  & > legend {
-    margin: 0;
+  /* The name of a part is as near to what it is for as a title is. */
+  & > legend > * {
+    margin: 0 0 -0.75rem;
     font: 700 var(--size-16) var(--face);
   }
 }
@@ -176,6 +181,7 @@ fieldset.field:has(> .field),
   margin-inline-start: 0.25em;
   color: var(--dim);
   font-weight: 400;
+  white-space: nowrap;
 
   /* Its brackets are as wide as a character there. */
   &:is(:lang(ja), :lang(zh)) {
@@ -190,6 +196,10 @@ fieldset.field:has(> .field),
 .field > .field-hint,
 .field-problem {
   margin-block-start: 0.375rem;
+}
+/* What can be put into a field stands above it, and does not touch it. */
+.field > .row:has(+ textarea) {
+  margin-block-end: 0.5rem;
 }
 .field-problem {
   color: var(--bad-strong);
@@ -223,6 +233,10 @@ textarea {
     outline: none;
     background: none;
     text-overflow: ellipsis;
+  }
+  /* Safari shows today in a blank one, in a grey that it works out from this ground. Without any it looks filled in. */
+  & > input:is([type="date"], [type="datetime-local"], [type="time"]) {
+    background-color: inherit;
   }
   & > .icon {
     inline-size: 1.125rem;
@@ -372,9 +386,9 @@ textarea {
   container-type: inline-size;
 
   & fieldset.field {
-    gap: 0;
+    row-gap: 0;
   }
-  & > fieldset.field > legend {
+  & > fieldset.field > legend > * {
     margin-block-end: 0.5rem;
   }
   /* A row is the innermost field. What has others in it is a group of them, and what is in a table has its row there. */
@@ -390,7 +404,7 @@ textarea {
     & > * {
       grid-column: 2;
     }
-    & > .field-label {
+    :is(&, & > legend) > .field-label {
       grid-column: 1;
       grid-row: 1 / span 20;
       margin: 0;
@@ -400,20 +414,14 @@ textarea {
       display: grid;
       grid-column: 1 / 3;
       grid-template-columns: subgrid;
+      /* With another gap than the row has, a subgrid begins each of its columns elsewhere. */
+      column-gap: 1rem;
       align-items: center;
     }
     & > :is(.field-hint, .field-problem) {
       grid-column: 3;
       grid-row: 1;
       margin: 0;
-    }
-    &:has(> :is(textarea, .files, .stack)) > :not(.field-label, .field-hint, .field-problem) {
-      grid-column: 2 / -1;
-    }
-    &:has(> :is(textarea, .files, .stack)) > :is(.field-hint, .field-problem) {
-      grid-column: 2 / -1;
-      grid-row: auto;
-      margin-block-start: 0.375rem;
     }
     & > .check:not(.check-switch) {
       padding-block: 0.25rem;
@@ -444,7 +452,8 @@ textarea {
       }
     }
   }
-  & fieldset fieldset:has(.field) > legend {
+  & fieldset fieldset:has(.field) > legend > * {
+    margin: 0;
     padding-block: 1rem 0.5rem;
     font: 700 var(--size-16) var(--face);
   }
@@ -455,17 +464,23 @@ textarea {
   & .columns {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* What a switch asks for belongs to it. */
-  & .switched-needs .field-label {
-    padding-inline-start: 1rem;
-  }
   & > fieldset > :is(p, details, .translated > details) {
     padding-block: 0.875rem;
     border-block-start: 1px solid var(--line);
   }
 }
-/* A switch is narrow, and leaves the room to what is said of it. It begins where every other control does. */
 @container (width >= 41rem) {
+  /* What has several lines takes the room of what is said of it, which stands below it then. */
+  .form-rows .field:where(:not(.form-rows > *, td *, :has(.field))):has(> :is(textarea, .files, .stack)) {
+    & > :not(.field-label) {
+      grid-column: 2 / -1;
+    }
+    & > :is(.field-hint, .field-problem) {
+      grid-row: auto;
+      margin-block-start: 0.375rem;
+    }
+  }
+  /* A switch is narrow, and leaves the room to what is said of it. It begins where every other control does. */
   .form-rows .field:where(:not(.form-rows > *, td *, :has(.field))):has(> .check-switch) {
     grid-template-columns: calc((100% - 2rem) * 15 / 38) 2.75rem minmax(0, 1fr);
   }
@@ -491,7 +506,7 @@ textarea {
     & > * {
       grid-column: 1;
     }
-    & > .field-label {
+    :is(&, & > legend) > .field-label {
       grid-row: auto;
       margin-block-end: 0.375rem;
     }
@@ -499,8 +514,7 @@ textarea {
       grid-column: 1;
       grid-template-columns: minmax(0, 1fr) auto;
     }
-    & > :is(.field-hint, .field-problem),
-    &:has(> :is(textarea, .files, .stack)) > * {
+    & > :is(.field-hint, .field-problem) {
       grid-column: 1;
       grid-row: auto;
     }
@@ -574,6 +588,7 @@ textarea {
     border-color: var(--off);
     background: var(--head);
   }
+  &:is(.field[aria-invalid] > &, .field[aria-invalid] > .radios > &) > input,
   & > [aria-invalid] {
     border-color: transparent;
     outline: 2px solid var(--bad);
@@ -589,8 +604,17 @@ textarea {
     overflow-wrap: inherit;
   }
 }
+/* What stands at the end goes to a line of its own before a word is broken for it. */
+.check:has(> .check-end) {
+  flex-wrap: wrap;
+
+  & > .check-text {
+    flex-basis: min-content;
+  }
+}
 .check-end {
   flex: none;
+  margin-inline-start: auto;
 }
 /* One switch below another has a line between them, and so has a box with something at the end of its line. */
 .field > :is(.check-switch, .check:has(> .check-end)):not(:only-of-type) {
@@ -599,6 +623,10 @@ textarea {
   & + & {
     border-block-start: 1px solid var(--line);
   }
+}
+/* Boxes of a group are as far apart as the choices of which one is taken. */
+.field > .check:not(.check-switch) + .check {
+  margin-block-start: 0.75rem;
 }
 .check-bare {
   display: inline-flex;
@@ -639,6 +667,15 @@ textarea {
       background: var(--on-inverse);
     }
   }
+  &:is(:disabled, [aria-disabled]) {
+    border-color: var(--off);
+    background: var(--head);
+    cursor: default;
+
+    &::before {
+      background: var(--off);
+    }
+  }
 }
 .radios {
   display: grid;
@@ -668,8 +705,7 @@ textarea {
   gap: 0.5rem;
 
   & .check {
-    padding-block: 0.875rem;
-    padding-inline: 0.875rem 1rem;
+    padding: 0.875rem 1rem;
   }
   & .check:has(> :checked) {
     font-weight: 700;
@@ -680,17 +716,20 @@ textarea {
   }
 }
 .radio-box {
-  margin-inline-start: -2px;
-  border-inline-start: 4px solid var(--next);
+  position: relative;
   background: var(--next);
 
-  &:has(> .check > :checked) {
-    border-color: var(--ink);
+  &:has(> .check > :checked)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -2px;
+    border-inline-start: 4px solid var(--ink);
   }
 }
 .radio-needs {
   padding-block-end: 1rem;
-  padding-inline: 2.875rem 1rem;
+  padding-inline: 3rem 1rem;
 
   & .box {
     background: var(--surface);
@@ -737,9 +776,11 @@ fieldset > nav.segments {
   background: var(--key);
   overflow: clip;
 
+  /* If they need several lines, they fill each of them. */
   & > * {
     position: relative;
     display: grid;
+    flex: 1 0 auto;
     place-items: center;
     min-inline-size: var(--control);
     min-block-size: var(--control);
@@ -848,6 +889,8 @@ dialog::backdrop {
   margin: 0;
   padding: 2rem;
   overflow-y: auto;
+  /* What gets the focus at its edge is seen with what is around it. */
+  scroll-padding-block: 1.5rem;
   overscroll-behavior: contain;
 
   /* It is there before a script opens it. */
@@ -881,6 +924,8 @@ dialog::backdrop {
   position: absolute;
   inset-block-start: 2.0625rem;
   inset-inline-end: 1.5rem;
+  /* On a phone it reaches almost to the edge, which would cut off what is around it. */
+  outline-offset: -3px;
 }
 :is(.front, .front-head) > .icon-button > .icon {
   inline-size: 1.5rem;
@@ -1140,6 +1185,7 @@ dialog::backdrop {
     align-items: center;
 
     & > .field-label {
+      margin: 0;
       color: var(--dim);
       font: 400 var(--size-14) var(--face);
     }

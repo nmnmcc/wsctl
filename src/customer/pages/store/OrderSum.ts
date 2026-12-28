@@ -9,6 +9,7 @@ import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { type CartQuote, dueOf } from "#domain/Store";
 
+import { toCart } from "../../CartSheet.ts";
 import { type Line, LineEntry, type Removable } from "./Lines.ts";
 import { Entry } from "./Quoted.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -128,7 +129,7 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     place,
     quote,
     referral = null,
-    toEdit = null,
+    isCart = false,
     toYear = null,
   }: {
     readonly lines: ReadonlyArray<Line<R>>;
@@ -141,8 +142,8 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     readonly isWaiting: boolean;
     /** Who has brought the customer, and what takes that back. */
     readonly referral?: { readonly code: string; readonly removed: M } | null | undefined;
-    /** Where all of it can be changed. */
-    readonly toEdit?: string | null;
+    /** Whether it is all that is in the cart, where it can be changed. */
+    readonly isCart?: boolean;
     /** Where the costs of the first year are told one by one. */
     readonly toYear?: string | null;
   },
@@ -155,9 +156,9 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     .class("order-sum")
     .attr("aria-label", bill.title)
     .children(
-      toEdit === null
-        ? h.h2(bill.title)
-        : h.div.class("row-apart").children(h.h2(bill.title), h.a.attr("href", toEdit).children(common.edit)),
+      isCart
+        ? h.div.class("row-apart").children(h.h2(bill.title), h.a.attrs(toCart).children(common.edit))
+        : h.h2(bill.title),
       place,
       (quote !== null || Array.isReadonlyArrayNonEmpty(lines)) &&
         h.ul

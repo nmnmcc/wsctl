@@ -23,6 +23,7 @@ export const document: Messages["document"] = {
   currency: "通貨",
   contact: "担当者",
   extendedTo: "延長後の期限",
+  chargeOn: "自動決済日",
   issuedOn: "発行日",
   corrects: "対象の請求書",
   reason: "理由",

@@ -39,7 +39,8 @@ export const nameOf = ({ permissions: { special, verbs }, report }: Told, permis
 
 /** What one needs to do something, as whoever grants it finds it. */
 export const neededName = (texts: Told, needed: Need): string => {
-  const { areas } = texts.permissions;
+  const { areas, everything } = texts.permissions;
+  if (needed === "all") return everything;
   const area = Option.getOrElse(
     Array.findFirst(PermissionArea.literals, (each) => each === needed || String.startsWith(`${each}.`)(needed)),
     () => null,

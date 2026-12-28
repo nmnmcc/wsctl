@@ -14,7 +14,8 @@
 .stack-l {
   gap: var(--sections);
 }
-.stack > legend {
+.stack > legend > * {
+  margin-block-end: -0.25rem;
   font: 700 var(--size-16) var(--face);
 }
 /* The short fields of a long form stand beside each other. What needs the width has it. */
@@ -23,6 +24,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--gap-l);
   align-items: start;
+
+  & > legend > *,
+  & > h2 {
+    margin-block-end: -0.75rem;
+  }
 
   & > :not(.field:has(> .box)),
   & > .as-is > :not(.field:has(> .box)) {
@@ -46,6 +52,9 @@
   /* What a button tells stands below it, and the others stay where they are. */
   &:has(> .action) {
     align-items: start;
+    gap: var(--gap-s);
+  }
+  &:has(> .button + .button) {
     gap: var(--gap-s);
   }
 }
@@ -73,8 +82,16 @@
     flex: 1 1 8rem;
     min-inline-size: 0;
   }
+  /* Of two things to press the second goes to the next line before the first breaks. Neither is wider than its words. */
+  & > a:first-child {
+    flex: 0 1 auto;
+  }
   & > :last-child:not(:first-child) {
     margin-inline-start: auto;
+  }
+  /* What has no words has no line to stand on. */
+  &:has(> :is(.icon-button, .entry-changes, .check-bare)) {
+    align-items: center;
   }
 }
 .columns {
@@ -85,7 +102,11 @@
 }
 /* Two short fields find room beside each other in front of a page too, and on the pages to sign in. */
 :is(.front-body, .entrance-page) .columns {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+/* Those that stand below each other are as far apart as the fields around them. */
+.stack:not(.stack-l) > .columns:has(> .field) {
+  row-gap: var(--gap-m);
 }
 /* The same for what needs more room, such as lists. */
 .columns-l {
@@ -148,6 +169,9 @@
 /* A section begins with its name, and what leads on from it. */
 section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   margin-block-end: -0.25rem;
+}
+.form > h2:not(:last-child) {
+  margin-block-end: -0.75rem;
 }
 
 /* Between one way to do something and the others. */
@@ -246,8 +270,12 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   border: 0;
   font-weight: 400;
   text-align: start;
-  text-decoration: underline;
+  text-decoration: underline 1px;
   text-underline-offset: 0.25em;
+
+  &:hover:not([aria-disabled]) {
+    text-decoration-thickness: 2px;
+  }
 }
 
 /* The head of a page: what it shows, its state, a line about it, and what can be done. */
@@ -295,6 +323,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 .head-about {
   color: var(--dim);
+  overflow-wrap: anywhere;
 }
 .head-actions,
 .actions {
@@ -303,7 +332,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   align-items: start;
   gap: var(--gap-s);
 
-  &:empty {
+  &:not(:has(> :not([hidden]))) {
     display: none;
   }
 }
@@ -319,6 +348,10 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: 0.75rem 1rem;
 
+  &:empty {
+    display: none;
+  }
+
   & dt {
     color: var(--dim);
     font: 400 var(--size-14) var(--face);
@@ -326,11 +359,60 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   & dd {
     font-weight: 700;
     overflow-wrap: anywhere;
+    hyphenate-limit-chars: 16 4 4;
   }
 }
 @media (width < 37.5rem) {
   .figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/*
+ * A name that is bold while it is chosen has the room for that from the beginning (`Steady.ts`). In its place stands the
+ * same once more as it is then, which nobody sees, so that a long one also has all of its lines. With a number it stands
+ * below it without any height, as both have a width of their own.
+ */
+.steady {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  text-decoration: inherit;
+
+  & > span {
+    grid-column: 1 / -1;
+    justify-self: start;
+
+    .segments & {
+      justify-self: center;
+    }
+  }
+  &::before,
+  &::after {
+    visibility: hidden;
+  }
+  &::before {
+    content: attr(data-name) / "";
+    font-weight: 700;
+  }
+  &:not([data-count]) {
+    grid-template-columns: auto;
+
+    & > span,
+    &::before {
+      grid-area: 1 / 1;
+    }
+  }
+  &[data-count]::before,
+  &[data-count]::after {
+    grid-row: 2;
+    line-height: 0;
+  }
+  &[data-count]::after {
+    content: attr(data-count) / "";
+    padding-inline-start: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 400;
   }
 }
 
@@ -366,43 +448,47 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
     font-weight: 700;
   }
 }
-/* Whoever may only read a form has all of its tabs in view, as nothing in it takes the focus to scroll them. */
 /* No view of its own, but the way to keep one. */
 .views > .views-more {
   color: var(--dim);
-
-  /* Where the views are more than fit, this stays in sight and they go on below it. */
-  @media (width >= 840px) {
-    position: sticky;
-    inset-inline-end: 0;
-    z-index: 1;
-    background: var(--base);
-  }
 
   & > .icon {
     inline-size: 1em;
     block-size: 1em;
   }
 }
+/* A mouse does not move them sideways as a finger does. In a form that can only be read nothing takes the focus to do it. */
 fieldset[disabled] .views {
   flex-wrap: wrap;
   gap: 0 1.75rem;
   overflow: visible;
 }
+@media (width >= 52.5rem) {
+  .views {
+    flex-wrap: wrap;
+    gap: 0 1.75rem;
+    overflow: visible;
+
+    /* Nothing cuts off what is around them there, so it need not lie on their letters. */
+    & > :is(a, button) {
+      outline-offset: 2px;
+    }
+  }
+}
 .views-count {
+  margin-inline-start: 0.375rem;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
 }
 .views-mark > .icon {
   inline-size: 1rem;
   block-size: 1rem;
+}
+.views-mark-bad > .icon {
   color: var(--bad);
 }
 
 /* The pages of one view. */
-.within .views-count {
-  margin-inline-start: 0.375rem;
-}
 .within {
   display: flex;
   flex-wrap: wrap;
@@ -437,14 +523,11 @@ fieldset[disabled] .views {
   }
 }
 
-/* Beside a list, a page has two halves or one column, and names with little room before what they stand for. */
+/* Beside a list, a page has two halves or one column. */
 @media (width >= 52.5rem) {
   .pane-entry {
     & .beside {
       grid-template-columns: minmax(0, 1fr);
-    }
-    & .facts {
-      grid-template-columns: 7rem minmax(0, 1fr);
     }
   }
 }
@@ -702,9 +785,6 @@ fieldset[disabled] .views {
     margin-block-start: 0.25rem;
     color: var(--mood);
   }
-  & > :not(.icon) {
-    min-inline-size: 0;
-  }
 }
 .status-none {
   --mood: var(--dim);
@@ -737,6 +817,17 @@ fieldset[disabled] .views {
 .badge-warn {
   background: var(--warn-strong);
   color: var(--surface);
+}
+/* What takes it away is as high as the tag is. */
+.tag > .icon-button {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  margin-inline-end: -0.375rem;
+
+  & > .icon {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
 }
 .tags {
   display: inline-flex;
@@ -786,6 +877,7 @@ fieldset[disabled] .views {
 
 /* What the page has to say: what is the matter, and what can be done about it. */
 .notice {
+  --start: 0.875rem;
   --mood: var(--info);
   --ground: var(--info-soft);
   --strong: var(--info-strong);
@@ -793,12 +885,19 @@ fieldset[disabled] .views {
   flex-wrap: wrap;
   align-items: start;
   gap: 0.5rem 0.75rem;
-  padding: 0.875rem 1.25rem 0.875rem 0.875rem;
+  padding: 0.875rem 1.25rem 0.875rem var(--start);
   margin-inline: calc(-1 * var(--bleed));
   border-inline-start: 6px solid var(--mood);
   background: var(--ground);
 
+  /* What goes on in another line begins below the text, and not below the sign. */
+  &:has(> .icon) {
+    position: relative;
+    padding-inline-start: calc(var(--start) + 2rem);
+  }
   & > .icon {
+    position: absolute;
+    inset-inline-start: var(--start);
     margin-block-start: 0.125rem;
     color: var(--strong);
   }
@@ -870,9 +969,9 @@ fieldset[disabled] .views {
   }
 }
 
-/* What stands where there is nothing. */
+/* What stands where there is nothing. On the page it has a surface as what would be there, and within one it needs none. */
 .empty {
-  padding-block: 1.75rem;
+  padding-block: calc(1.75 * var(--bleed));
 }
 .empty > p,
 p.empty {
@@ -887,9 +986,6 @@ div.empty {
 }
 /* One of several parts of a page says in a line that it has nothing, unless something can be begun there. */
 :is(:is(h2, .row-apart) + .empty, section:not(:has(h1)) > .empty):not(:has(a, button)) {
-  padding: 0;
-  background: none;
-
   & > p {
     color: var(--dim);
     font: inherit;
@@ -918,7 +1014,8 @@ div.empty {
 /* Names with what they stand for, with a line between them. */
 .facts {
   display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
+  /* With little room the names have less of it than what they stand for, such as an address. */
+  grid-template-columns: clamp(6.5rem, 36%, 10rem) minmax(0, 1fr);
 
   /* Beside another list, one without anything takes no room. */
   &:empty {
@@ -939,38 +1036,58 @@ div.empty {
   }
   & > dd {
     overflow-wrap: anywhere;
-  }
-}
-@media (width < 37.5rem) {
-  .facts {
-    grid-template-columns: 7rem minmax(0, 1fr);
+    /* As in a list, only a very long word is divided. */
+    hyphenate-limit-chars: 16 4 4;
   }
 }
 .facts > :is(dt, dd):nth-of-type(1),
 :is(.lines, .brief, .log > ul) > li:first-child {
   border-block-start: 0;
 }
-/* The rows have room above and below already. */
+/*
+ * The rows have room above and below already. On a surface of their own that is a part of its edge. Within a surface they
+ * begin with their text, as all else does there, where they are the first of it or below a title, and so they end.
+ */
 :is(.facts, .lines, .brief, .log) {
-  padding-block: 0.375rem;
+  --edge-room: calc(0.75 * (var(--bleed) - 1rem));
+  padding-block: calc(0.375 * var(--bleed));
 
+  &:first-child,
   :is(h2, .row-apart:has(> h2)) + & {
-    margin-block-start: -0.75rem;
+    margin-block-start: var(--edge-room);
   }
-  section > &:last-child {
-    margin-block-end: -0.75rem;
+  &:last-child {
+    margin-block-end: var(--edge-room);
+  }
+}
+
+/* A link that is one figure or a short word can be hit with a finger all the same. */
+:is(.figures dd, .facts > dd) > a:only-child,
+.row-apart > a:last-child:not(:first-child) {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, (100% - 1.5rem) / 2);
   }
 }
 
 /* Things below each other with a line between them. */
 .lines,
 .brief {
+  /* What is small at the end of a line stands on that line. What has no words has no line, and begins where the others do. */
   & > li {
     display: flex;
-    align-items: start;
+    align-items: baseline;
     gap: 0.25rem 0.75rem;
     padding-block: 0.75rem;
     border-block-start: 1px solid var(--line);
+
+    & > .icon,
+    & > .lines-end:has(input, .switch, .icon-button) {
+      align-self: start;
+    }
   }
 }
 .lines > li > .icon {
@@ -1008,8 +1125,14 @@ div.empty {
   max-inline-size: 60%;
   text-align: end;
 
-  & > .icon-button-bare {
+  /* The last one ends with its sign, as all else there ends with its text. */
+  & > .icon-button-bare,
+  & > :is(.action, .menu) > .icon-button-bare {
     margin-block: -0.5rem;
+  }
+  & > .icon-button-bare:last-child,
+  & > :is(.action, .menu):last-child > .icon-button-bare {
+    margin-inline-end: calc((1.25rem - var(--control)) / 2);
   }
 }
 .lines-bad {
@@ -1123,6 +1246,11 @@ div.empty {
   display: flex;
   gap: 0.75rem;
   align-items: start;
+
+  /* What has none among others that have one begins where they do. */
+  .list & > :only-child {
+    margin-inline-start: 2rem;
+  }
 }
 
 /* Lists. A row leads to what it is about, wherever it is pressed. */
@@ -1132,8 +1260,9 @@ div.empty {
   margin-inline: -1rem;
   padding: 0;
 
-  /* A table ends where its surface does. */
-  &:last-child {
+  /* A table ends where its surface does. Below one that is chosen from comes what can be done, if that is asked for. */
+  &:last-child,
+  .several > &:has(+ :last-child:not(.chosen)) {
     margin-block-end: var(--end, 0rem);
   }
 }
@@ -1175,8 +1304,8 @@ div.empty {
     text-align: start;
     vertical-align: baseline;
     overflow-wrap: anywhere;
-    /* A word is only broken if it is longer than its column can be. */
-    hyphens: manual;
+    /* A word is only broken if it is longer than its column can be, and a very long one where its language allows it. */
+    hyphenate-limit-chars: 16 4 4;
   }
   & :is(th, td):first-child {
     padding-inline-start: 1rem;
@@ -1185,9 +1314,10 @@ div.empty {
   & tbody td:where([data-name]):not(:where(.number, .cell-box)) {
     min-inline-size: calc(var(--least, 0) * 1rem);
   }
-  /* So do the words of what can be done there. */
+  /* So do the words of what can be done there, also where a line could end after any letter. */
   & tbody td:where(:not([data-name])) {
     overflow-wrap: break-word;
+    word-break: keep-all;
   }
   /* A day stays whole. What has a time as well may have it in a second line. */
   & time {
@@ -1197,14 +1327,18 @@ div.empty {
     white-space: nowrap;
   }
   & .row {
-    gap: 0 0.75rem;
+    gap: var(--gap-xs) 0.75rem;
   }
   /* The page tells more about this one. */
   & tr[aria-current] {
     background: var(--key);
   }
-  & .switch {
-    vertical-align: middle;
+  /* It is as high as a line, and so does not make its row higher. */
+  & :is(.action, .check-bare, .box-noted, .menu, .switch) {
+    vertical-align: top;
+  }
+  & .entry-changes {
+    justify-content: end;
   }
   & .short {
     white-space: nowrap;
@@ -1242,8 +1376,11 @@ div.empty {
       justify-content: end;
     }
   }
-  /* What is said below a number may take several lines. */
+  /* What is said below a number takes several lines only if it is long. */
   & .number .small {
+    inline-size: max-content;
+    max-inline-size: 7rem;
+    margin-inline-start: auto;
     white-space: normal;
   }
   /* A number ends where the next column begins. */
@@ -1272,10 +1409,10 @@ div.empty {
     content: "–" / "";
   }
   /* What can be done with a row ends where the row does. */
-  & tbody .cell-beside:not([data-name]) {
+  & tbody :is(.cell-beside, td:last-child):not([data-name]) {
     text-align: end;
 
-    & > .actions {
+    & > :is(.actions, .row) {
       justify-content: end;
     }
   }
@@ -1290,11 +1427,16 @@ div.empty {
   & tbody tr:is(.row-chosen, .row-open) {
     background: var(--chosen);
   }
-  & tbody tr:not(.row-chosen, .row-open):has(> th a[href]):hover {
-    background: var(--field);
+  /* After a tap a touch screen goes on as if something still pointed there. */
+  @media (hover: hover) {
+    & tbody tr:not(.row-chosen, .row-open):has(> th a[href]):hover {
+      background: var(--field);
+    }
   }
+  /* A column that says itself what it needs has that in its cells. */
   & tbody th {
-    min-inline-size: 10rem;
+    --least: 10;
+    min-inline-size: calc(var(--least) * 1rem);
 
     & > .tag {
       margin-inline-start: 0.5rem;
@@ -1332,12 +1474,16 @@ div.empty {
     }
   }
   & tfoot {
-    & tr:not(.total) :is(th, td) {
+    & tr:not(.total, .totals) :is(th, td) {
       padding-block: 0.375rem;
     }
     & .total :is(th, td) {
       padding-block-end: 1rem;
       font-weight: 700;
+    }
+    /* Below it the surface ends, unless it has a ground of its own. */
+    & tr:last-child:not(.totals) :is(th, td) {
+      padding-block-end: 1rem;
     }
     & .total > .number {
       font: 700 var(--size-32) var(--face);
@@ -1374,9 +1520,6 @@ div.empty {
     font-weight: 400;
     color: var(--dim);
   }
-  & .action {
-    vertical-align: middle;
-  }
   & .tick {
     inline-size: 3.25rem;
     padding-inline-end: 0;
@@ -1384,7 +1527,7 @@ div.empty {
     & > .check > input {
       inline-size: 1.125rem;
       block-size: 1.125rem;
-      margin: 0.1875rem 0 -0.3125rem;
+      margin: 0.1875rem 0;
     }
   }
 }
@@ -1462,14 +1605,11 @@ div.empty {
     block-size: 1rem;
   }
 }
-/* A long word without a place to break ends in dots, and what is long takes a line of its own. */
+/* A long word breaks only if it finds no room in any line, and a column has the room of its longest part. */
 .breaking {
-  display: block;
   min-inline-size: 0;
   max-inline-size: 100%;
-  overflow: hidden;
-  overflow-wrap: normal;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .cut {
   display: block;
@@ -1485,10 +1625,29 @@ div.empty {
     inset-block-start: var(--bar);
     z-index: 2;
   }
+  /* Beside an entry the list is scrolled by itself, and no bar lies above it. */
+  .pane-list .records .list thead :is(th, td) {
+    inset-block-start: 0;
+  }
+}
+/* A button with nothing but a sign is higher than a line and wider than its sign. The row and the column go by the sign. */
+.list tbody td .icon-button-bare {
+  margin-block: calc((1.5rem - var(--control)) / 2);
+  margin-inline: calc((1.25rem - var(--control)) / 2);
+  vertical-align: top;
+}
+@container list (width >= 40em) {
+  .list tbody td .icon-button:not(.icon-button-bare) {
+    margin-block: -0.5rem;
+    vertical-align: top;
+  }
 }
 /* Where there is no room for columns, each row is a block: its name, what is at its end, and the rest below. */
 @container list (width < 40em) {
   .list:not(.list-fixed) {
+    /* What the columns are called has more room where the blocks are wide. */
+    --names: clamp(6rem, 30cqi, 9rem);
+
     &,
     & :is(tbody, tfoot) {
       display: block;
@@ -1514,6 +1673,20 @@ div.empty {
         grid-column: 2;
       }
     }
+    /* So does the grip by which it is moved. */
+    & tbody tr:has(> .grip) {
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+
+      & > .grip {
+        grid-row: 1;
+        grid-column: 1;
+        inline-size: auto;
+        padding: 0;
+      }
+      & > th {
+        grid-column: 2;
+      }
+    }
     & :is(tbody, tfoot) :is(th, td) {
       display: flex;
       gap: 1rem;
@@ -1523,6 +1696,13 @@ div.empty {
       font-size: 0.875rem;
       text-align: start;
       white-space: normal;
+    }
+    /* There it is no column that would grow with it. */
+    & .number .small {
+      max-inline-size: none;
+    }
+    & .number:not(.cell-beside) .small {
+      margin-inline-start: 0;
     }
     /* A block says what there is, and has no room for what there is not. */
     & tbody td:empty {
@@ -1534,7 +1714,9 @@ div.empty {
       grid-row: 1;
       font: 700 var(--size-16) var(--face);
 
-      & > a:first-child {
+      /* Its name, also where something stands below it. */
+      & > a:first-child,
+      & > :first-child a:first-child:not(.small *) {
         text-decoration: none;
       }
       /* Where nothing stands beside the name, it has the whole line. */
@@ -1577,17 +1759,23 @@ div.empty {
     }
     & td[data-name]::before {
       content: attr(data-name) / "";
-      flex: 0 0 6rem;
+      flex: 0 0 var(--names);
       color: var(--dim);
       hyphens: auto;
       overflow-wrap: anywhere;
+    }
+    & td[data-name]:is(:lang(ja), :lang(zh))::before {
+      text-wrap: balance;
+    }
+    & td[data-name]:lang(ja)::before {
+      word-break: auto-phrase;
     }
     /* What is paid neither by the month nor by the year says itself when. */
     & td:has(> .price-other)::before {
       content: "";
     }
-    /* Buttons are higher than the name beside them. */
-    & td:has(.order, .cell-had) {
+    /* Buttons and fields are higher than the name beside them. */
+    & td:has(.order, .cell-had, .box) {
       align-items: center;
     }
     & td:has(.cell-had) {
@@ -1596,12 +1784,9 @@ div.empty {
     & tbody .cell-beside:where(:not(:has(> .cell-field)))::before {
       content: none;
     }
-    & tbody .next {
-      text-align: start;
-
-      &:empty {
-        display: none;
-      }
+    /* What can be done where something else stands beside the name is one of the facts. */
+    & tbody td:not([data-name], .tick, .grip, .cell-beside) {
+      padding-inline-start: calc(var(--names) + 1rem);
     }
     & .group .cell-beside {
       font-weight: 700;
@@ -1615,6 +1800,10 @@ div.empty {
       & tr {
         grid-template-columns: minmax(min-content, 1fr) minmax(0, auto);
         padding-block: 0.375rem;
+
+        &:last-child {
+          padding-block-end: 0.875rem;
+        }
       }
       & th {
         overflow-wrap: break-word;
@@ -1622,6 +1811,13 @@ div.empty {
       & .total {
         align-items: baseline;
         padding-block-start: 0.875rem;
+      }
+      & .totals > td {
+        grid-column: 2;
+
+        &:empty {
+          display: none;
+        }
       }
       & :is(th, td) {
         display: block;
@@ -1698,6 +1894,7 @@ div.empty {
   display: grid;
   padding-inline-end: 0.5rem;
   font: 400 var(--size-14) var(--face);
+  hyphenate-limit-chars: 12 4 4;
 
   &::before {
     content: "";
@@ -1783,7 +1980,7 @@ div.empty {
 }
 .filter-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0.75rem;
   align-items: end;
 
@@ -1795,9 +1992,14 @@ div.empty {
     block-size: 3rem;
   }
 }
-/* A search and four choices stand in one line beside the menu of a laptop too. */
+/* A search and two choices stand in one line beside the places of the setup too, and with four beside the menu of a laptop. */
+@container filter (38rem <= width < 47rem) {
+  .filter-fields:has(> .field:not(.filter-order):nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @container filter (58rem <= width < 70rem) {
-  .filter-fields {
+  .filter-fields:has(> .field:not(.filter-order):nth-child(6)) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
@@ -1847,6 +2049,11 @@ div.empty {
     }
     & > .filter-more {
       display: block;
+
+      & > .icon-button {
+        inline-size: 3rem;
+        block-size: 3rem;
+      }
     }
     & > .filter-order {
       display: flex;
@@ -1972,11 +2179,16 @@ div.empty {
   gap: var(--gap-l);
 
   /* In one of two columns it is as wide as what stands above it. */
-  &:not(.form-pairs, .form-rows, .beside > * > *) {
+  &:not(.form-pairs, .form-rows, .beside *) {
     max-inline-size: var(--measure);
   }
-  &:is(.form-pairs, .form-rows) {
+  /* What has a surface for each of its parts is as a page with sections. */
+  &:is(.form-pairs, .form-rows, :has(> :is(section, fieldset)):not(:has(> .field))) {
     gap: var(--sections);
+  }
+  /* Fields that were put together are as far apart as the others. */
+  & > .stack:has(> .field) {
+    gap: var(--gap-l);
   }
 }
 .finish {
@@ -2013,6 +2225,7 @@ div.empty {
 .marks {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--gap-xs);
 }
 .mark {
@@ -2037,8 +2250,10 @@ div.empty {
   max-inline-size: 100%;
 }
 .tool {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-content: center;
+  align-items: baseline;
   gap: 0.375rem;
   min-block-size: 2rem;
   padding: 0;
@@ -2048,6 +2263,7 @@ div.empty {
   cursor: pointer;
 
   & > .icon {
+    align-self: center;
     inline-size: 1rem;
     block-size: 1rem;
   }
@@ -2082,6 +2298,26 @@ div.empty {
 .entry-fields {
   display: grid;
   gap: var(--gap-m);
+}
+/* In a form like a list each of its fields is a row as the others, and what is done with it stands where hints do. */
+@container (width >= 41rem) {
+  .form-rows .entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0;
+    border: 0;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+    & > .entry-changes {
+      justify-self: end;
+      margin-block-start: 0.5625rem;
+    }
+  }
+}
+/* The button for another one is below the last row. */
+.form-rows .entry ~ div:not(.entry) {
+  padding-block: 0.5rem 1rem;
 }
 /* What a list is asked, and the value that it is asked for, in one line for each. */
 .condition {
@@ -2274,7 +2510,6 @@ tr[data-drop-position="after"] > * {
   .sorting & {
     line-height: 3rem;
   }
-  font-variant-numeric: tabular-nums;
 }
 @container labels (width < 28rem) {
   .order-label {
@@ -2488,12 +2723,9 @@ summary {
   -webkit-line-clamp: 2;
 }
 .copyable {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--gap-xs);
-
-  & > :first-child {
+  /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
+  & > :first-child:not(button) {
+    padding-inline-end: 1.75rem;
     overflow-wrap: anywhere;
     user-select: all;
   }
@@ -2504,20 +2736,15 @@ summary {
     inline-size: 1.5rem;
     block-size: 1.5rem;
     background: none;
+    vertical-align: top;
 
     & > .icon {
       inline-size: 1rem;
       block-size: 1rem;
     }
   }
-  &:has(.breaking) {
-    flex-wrap: nowrap;
-    max-inline-size: 100%;
-
-    & > :first-child {
-      min-inline-size: 0;
-      overflow-wrap: normal;
-    }
+  & > :first-child + .icon-button {
+    margin-inline-start: -1.5rem;
   }
 }
 /* When what happens: what was is black, today is red, and what is ahead is empty. */
@@ -2623,7 +2850,7 @@ summary {
   & li {
     display: flex;
     flex-wrap: wrap;
-    column-gap: 0.375rem;
+    column-gap: 0.25rem;
     padding-block: 0.75rem;
     border-block-start: 1px solid var(--line);
     overflow-wrap: anywhere;
@@ -2637,28 +2864,28 @@ summary {
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
 }
-.log-when::before {
-  content: "· ";
+.log-who::after {
+  content: " ·";
 }
 @container (width >= 36rem) {
   .log li {
     display: grid;
-    grid-template-columns: 12rem 8.75rem minmax(0, 1fr);
+    grid-template-columns: 13.5rem 8.75rem minmax(0, 1fr);
     column-gap: 1rem;
     align-items: baseline;
   }
   .log-when {
     grid-area: 1 / 1;
     font: inherit;
-
-    &::before {
-      content: none;
-    }
   }
   .log-who {
     grid-area: 1 / 2;
     color: var(--ink);
     font: inherit;
+
+    &::after {
+      content: none;
+    }
   }
   .log-what {
     grid-area: 1 / 3;
@@ -2702,6 +2929,8 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   & > ol {
     position: relative;
     display: grid;
+    /* It ends with its last bar, above which the number stands. */
+    inline-size: fit-content;
     /* A year fills any page. A few bars stay bars, and do not become walls. */
     grid-auto-columns: minmax(0, 8rem);
     grid-auto-flow: column;
@@ -2945,7 +3174,7 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
 }
 /* A key says nothing to whoever has only a finger. */
 @media (hover: none) {
-  .toast-action > kbd {
+  :is(.toast-action > kbd, .palette-all > kbd, .menu-keys) {
     display: none;
   }
 }
@@ -2954,6 +3183,10 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
     inset-block-end: 1rem;
     inset-inline: 1rem;
     inline-size: auto;
+  }
+  /* It is as wide as the page there, whose end can be scrolled out from below it. */
+  body:has(.toast) {
+    padding-block-end: 6rem;
   }
 }
 /* What the page says before its script is there. */
@@ -3071,7 +3304,7 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   background: var(--surface);
 }
 /* A text as it was written, with the names of what is filled in later. */
-.compared {
+.tagged {
   white-space: pre-line;
 
   & > .tag {

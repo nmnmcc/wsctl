@@ -53,16 +53,16 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
 ) => {
   // What has to be filled in comes before what can be switched on, and what a switch asks for stays below that switch.
   const inputs = Array.sort(
-    module.inputs,
+    Array.filter(module.inputs, ({ occasion }) => occasion === null || cell.value[occasion.setting] === occasion.is),
     Order.mapInput(
       Order.Boolean,
       ({ input, occasion }: Inputs[number]) => input._tag === "Flag" || Predicate.isBoolean(occasion?.is),
     ),
   );
 
+  if (Array.isReadonlyArrayEmpty(inputs)) return null;
   return h.div.class("stack").children(
-    ...Array.map(inputs, ({ choices: named, hint, input, isRequired, label, name, occasion }) => {
-      if (occasion !== null && cell.value[occasion.setting] !== occasion.is) return null;
+    ...Array.map(inputs, ({ choices: named, hint, input, isRequired, label, name }) => {
       const options = { label, hint, isDemanded: isRequired };
       const at = <A extends Setting>(value: A): Form.Cell<A, Whole> => ({
         path: `${cell.path}.${name}`,

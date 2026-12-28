@@ -11,7 +11,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Facts, Moment, Status } from "#components/Show";
+import { Facts, Moment, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
@@ -179,7 +179,7 @@ export const Connection = Html.component({
       const credentials = (account: AccountView, { formerUntil, secrets }: AccountStanding) =>
         Array.isReadonlyArrayNonEmpty(secrets) &&
         h.div.class("stack").children(
-          formerUntil !== null && h.p.class("notice").children(own.formerUntil(format.instant(formerUntil))),
+          formerUntil !== null && Notice(h, "info", own.formerUntil(format.instant(formerUntil))),
           Credentials(h, words, texts, {
             secrets,
             labelOf: (secret) => labelOf(account, secret),

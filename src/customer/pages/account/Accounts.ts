@@ -16,7 +16,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Menu, MenuLink } from "#components/Menu";
 import { Page } from "#components/Page";
-import { Cut, Day, Facts, Status } from "#components/Show";
+import { Cut, Day, Facts, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ContactId, CustomerId } from "#domain/Ids";
@@ -211,8 +211,7 @@ export const Accounts = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             add === null ? page.title(h.h1) : Heading(h, page.title(h.h1), add),
-            search.closed !== undefined &&
-              h.p.class("notice notice-good").attr("role", "status").children(texts.account.closing.done),
+            search.closed !== undefined && Notice(h, "good", texts.account.closing.done).attr("role", "status"),
             Front(h, {
               key: "new",
               props: { title: isOpening ? own.add : null, name: "do" },

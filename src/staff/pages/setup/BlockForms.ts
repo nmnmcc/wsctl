@@ -175,7 +175,7 @@ export const BlockForms = Html.component({
           fields.finish(common.save, back),
         );
       };
-      return h.div.children(
+      return h.div.class("as-is").children(
         Editing(h, search.edit === "trust" ? undefined : search.edit, blocks, {
           adding: {
             title: own.add,

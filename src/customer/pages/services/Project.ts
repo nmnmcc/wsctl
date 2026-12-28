@@ -170,7 +170,7 @@ export const Project = Html.component({
                   ],
                   [own.fee, fee === null ? null : feeText(texts, words, fee)],
                 ]),
-                timeline: steps.length > 1 && Course(h, steps),
+                timeline: Course(h, steps),
                 aside: [
                   fee !== null && FeePart(h, texts, words, fee, invoicedOn),
                   files !== null &&

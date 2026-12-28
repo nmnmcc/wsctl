@@ -13,6 +13,7 @@ import { CalendarEntry, CalendarKind, DayEntries, EventTime, movedTo } from "#do
 import { addDays, CalendarDate, dayOfMonth } from "#domain/CalendarDate";
 import { atMinute, ClockTime, clockOf, minuteOf } from "#domain/ClockTime";
 import { CalendarEventId } from "#domain/Ids";
+import { clocksOf, orUtc } from "#domain/Zones";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -159,7 +160,7 @@ export const CalendarWeek = Html.component({
       const formOf = (id: CalendarEventId) => StaffRoute.Calendar.href({ search: { ...route.search, edit: id } });
       const days = Array.makeBy(7, (index) => addDays(from, index));
       const moving = HashSet.fromIterable<string>(Array.map(movable(all), ({ id }) => id));
-      const now = DateTime.setZone(words.openedAt, visit.site.timeZone);
+      const now = DateTime.setZone(words.openedAt, orUtc(clocksOf(visit.site.timeZone)));
       const labels = { automatic: own.automatic, due: own.due, renewal: own.renewals };
 
       const placed = Array.map(days, (on) => {

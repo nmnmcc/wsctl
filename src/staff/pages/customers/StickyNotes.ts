@@ -49,8 +49,9 @@ export const StickyNotes = Html.component({
       const { texts, visit, words } = h.reads;
       const own = texts.customers.notes;
       const { customerId, isInForm } = h.props;
-      const notes: ReadonlyArray<NoteView> = Option.getOrElse(AsyncResult.value(h.queries.notes), Array.empty);
-      return h.div.class("sticky-notes stack stack-s").children(
+      const { notes: result } = h.queries;
+      const notes: ReadonlyArray<NoteView> = Option.getOrElse(AsyncResult.value(result), Array.empty);
+      return h.div.class("sticky-notes stack stack-s", AsyncResult.isInitial(result) && "sticky-coming").children(
         ...Array.map(notes, ({ author, createdAt, id, text }) =>
           h.aside
             .key(id)

@@ -13,7 +13,7 @@ import { Page } from "#components/Page";
 import { opening, Panes } from "#components/Panes";
 import { Figures, Head } from "#components/Record";
 import { PatchAddress, staying } from "#components/Searching";
-import { Day, Empty, Moment, Pager } from "#components/Show";
+import { Breaking, Day, Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { EmailLogId } from "#domain/Ids";
@@ -130,7 +130,9 @@ export const Mails = Html.component({
             [own.sent, Moment(h, words, createdAt)],
             [
               own.recipients,
-              h.div.children(...Array.map(recipients, (recipient) => h.div.key(recipient).children(recipient))),
+              h.div.children(
+                ...Array.map(recipients, (recipient) => h.div.key(recipient).children(Breaking(h, recipient))),
+              ),
             ],
             [own.about, way === null ? null : h.a.attr("href", way.href).children(way.label)],
             [own.state, about === null ? null : MatterBadge(h, words, about)],

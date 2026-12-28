@@ -26,6 +26,7 @@ export const document: Messages["document"] = {
   currency: "Währung",
   contact: "Ansprechperson",
   extendedTo: "Verlängert bis",
+  chargeOn: "Automatische Abbuchung am",
   issuedOn: "Datum",
   corrects: "Zu Rechnung",
   reason: "Grund",

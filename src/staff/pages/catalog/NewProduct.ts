@@ -22,7 +22,7 @@ import { commands } from "../../Client.ts";
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { blankPlan } from "./DeliveryInputs.ts";
+import { blankPlan, planSettings } from "./DeliveryInputs.ts";
 import {
   GetCatalogChoices,
   ListProductGroups,
@@ -108,7 +108,7 @@ const StartInputs = <M>(
         ? choosingPackage(brought(words, asked), panel, chosen, serversOf(servers, { plan: chosen, serverGroup: "" }))
         : [];
     });
-    return ModuleFields(h, fields, Form.at({ ...cell("plan"), value: chosen }, "settings"), { inputs });
+    return ModuleFields(h, fields, planSettings({ ...cell("plan"), value: chosen }), { inputs });
   };
 
   return fields.form(

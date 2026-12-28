@@ -17,7 +17,7 @@ of these:
 | Discord                        | The address of a webhook, from the settings of the channel                                                          |
 | Microsoft Teams                | The address of a workflow that posts to a channel when a webhook request is received                                |
 | Telegram                       | The token of a bot, and the ID of a chat that it is in or the name of a public channel                              |
-| E-mail                         | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To selected addresses: event notification** |
+| Email                          | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To selected addresses: event notification** |
 
 Find an event by its name on the page or by the one that a program knows it by, such as `InvoicePaid`. Beside each event stands how often it
 has happened within the last 30 days, and below the form what a message about the one
@@ -92,7 +92,7 @@ These are never in it: passwords and keys, transfer codes, what people write in 
 about customers, and IP addresses.
 
 How to reach the customer is in it only if you switch on **Include email address, language, country and consent**: the
-e-mail address, the language, the country, and whether the customer wants news and offers. With it a program can keep a
+email address, the language, the country, and whether the customer wants news and offers. With it a program can keep a
 list of addresses outside of wsctl, such as at a service for newsletters. Choose **Account created**, **Account details
 changed**, **Email address changed** and **Account closed** for that. The event about a changed address holds the new
 one in any case.

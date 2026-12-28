@@ -8,6 +8,7 @@ import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
+import { Steady } from "#components/Steady";
 import { Finish, Outcome } from "#components/Submission";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -169,7 +170,7 @@ export const TopUp = Html.component({
                       h.button
                         .key(`${step}`)
                         .attr("aria-pressed", `${step === cell.value}`)
-                        .children(money(step)),
+                        .children(Steady(h, money(step))),
                       cell.set(step),
                     ),
                   ),

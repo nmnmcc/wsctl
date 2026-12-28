@@ -192,6 +192,7 @@ export const letters: LetterWords = {
     credit: "Crédit actuel",
     customer: "Client",
     dated: "Date",
+    deletedOn: "Données supprimées le",
     daysLate: "Retard",
     deposit: "Acompte",
     device: "Appareil",

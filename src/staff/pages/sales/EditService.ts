@@ -10,6 +10,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Notice } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
@@ -144,7 +145,7 @@ export const EditService = Html.component({
                   title: own.account,
                   more: isListed && Button(h, { label: records.again, look: "text", onPress: Message.AskedAgain() }),
                 },
-                said?._tag === "Missing" && h.p.class("notice notice-bad").children(records.missing),
+                said?._tag === "Missing" && Notice(h, "bad", records.missing),
                 said?._tag === "Unanswered" &&
                   Trouble(h, texts, server === null ? "" : format.host(server.hostname), said.trouble),
                 RecordTable(
@@ -235,7 +236,7 @@ export const EditService = Html.component({
                 state: ServiceBadge(h, words, status),
                 about: ServiceLink(h, words, visit, service),
               }),
-              h.p.class("notice").children(own.editHint),
+              Notice(h, "info", own.editHint),
               form,
             ),
         });
