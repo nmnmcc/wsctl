@@ -2034,6 +2034,22 @@ a > :has(> .breaking) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+/* With three, one whose choice is long takes the room for it from the search. */
+@container filter (width >= 58rem) {
+  .filter-fields:has(> .field:not(.filter-order):nth-child(5)):not(:has(> .field:not(.filter-order):nth-child(6))) {
+    grid-template-columns: minmax(14rem, 1fr) repeat(3, fit-content(18rem));
+
+    & > .filter-text {
+      grid-column: auto;
+    }
+    & > .field:not(.filter-text) {
+      min-inline-size: 19cqi;
+    }
+    & select {
+      field-sizing: content;
+    }
+  }
+}
 /* A field on its own says itself what it is for. */
 .filter-fields:has(> .filter-text:only-child) {
   grid-template-columns: minmax(0, 1fr);

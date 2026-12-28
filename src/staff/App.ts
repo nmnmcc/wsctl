@@ -215,7 +215,7 @@ const Frame = Html.component({
           h.span.class("unseen").children(frame.waiting(words.format.number(count))),
         );
 
-    const areaOf = ({ area, icon, pages }: Navigation.Section) => {
+    const areaOf = ({ area, icon, pages }: Navigation.Section, place: number) => {
       const isHere = here?.area === area;
       const isUnfolded = unfolded === null ? isHere : unfolded === area;
       const isAlone = pages.length < 2;
@@ -223,6 +223,7 @@ const Frame = Html.component({
       return h.li
         .key(area)
         .class("area", isHere && "area-here", isUnfolded && "area-unfolded")
+        .style({ "--place": `${place}` })
         .children(
           h.a
             .class("area-link")
@@ -303,7 +304,10 @@ const Frame = Html.component({
               }),
               h.a.class("brand").attr("href", StaffRoute.Queue.href()).children(Sign(h), h.span(site.companyName)),
             ),
-            h.ul.class("areas").children(...Array.map(sections, areaOf)),
+            h.ul
+              .class("areas")
+              .style({ "--areas": `${sections.length}` })
+              .children(...Array.map(sections, areaOf)),
           ),
         h.div.class("office-page").children(
           h.header.class("bar").children(

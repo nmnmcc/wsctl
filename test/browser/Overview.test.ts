@@ -425,6 +425,42 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("lead to every page of the menu where it shows only its signs, however low the window is", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      const areas = page.locator(".area");
+      yield* Effect.forEach(
+        [
+          { width: 768, height: 1024 },
+          { width: 640, height: 512 },
+          { width: 640, height: 360 },
+        ],
+        (size) =>
+          Effect.gen(function* () {
+            yield* asked(() => page.setViewportSize(size));
+            // The pointer rests on one of them meanwhile, and shows its pages as well.
+            yield* asked(() => areas.last().hover());
+            for (const area of yield* asked(() => areas.all())) {
+              yield* asked(() => area.locator(".area-link").focus());
+              const covered = yield* asked(() =>
+                area.locator("a").evaluateAll((all) =>
+                  // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+                  all.flatMap((link) => {
+                    const { height, width, x, y } = link.getBoundingClientRect();
+                    const there = document.elementFromPoint(x + width / 2, y + height / 2);
+                    return link.contains(there) ? [] : [link.textContent];
+                  }),
+                ),
+              );
+              assert.deepStrictEqual(covered, [], `at ${size.width} by ${size.height}`);
+            }
+          }),
+      );
+      yield* asked(() => page.setViewportSize(wide));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("send a form by a key from any of its fields, also from one with keys of its own", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

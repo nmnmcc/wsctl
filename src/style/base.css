@@ -84,6 +84,11 @@ html {
   scrollbar-color: var(--dim) transparent;
   /* What is scrolled to stays clear of the bar and of the heads of tables, which are always in view. */
   scroll-padding-block: calc(var(--bar) + 5rem) 6rem;
+
+  /* A low window has nothing at its edges, and no room to spare. */
+  @media (height < 30rem) {
+    scroll-padding-block: 1rem;
+  }
 }
 
 body {
