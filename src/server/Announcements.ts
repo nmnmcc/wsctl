@@ -323,40 +323,53 @@ const inMonth = (month: Month | undefined) =>
       : { RAW: (table: Pick<typeof announcements, "publishedAt">) => sql`${monthIn(table)} = ${month}` },
   );
 
-/** The news for staff. */
-export const list = Effect.fn("Announcements.list")(function* ({
-  before,
+/** What a filter asks of the news. */
+const isMeant = Effect.fnUntraced(function* ({
   language,
   month,
   search = "",
   state,
   writer,
-}: StaffAnnouncementFilter) {
-  const { read } = yield* Database;
+}: Omit<StaffAnnouncementFilter, "before">) {
   const { now } = yield* Office;
-  const found = yield* read.query.announcements.findMany({
-    where: {
-      AND: [
-        after(before),
-        yield* inMonth(month),
-        writer === undefined ? {} : { adminId: writer },
-        state === undefined
-          ? {}
-          : {
-              publishedAt: { draft: { isNull: true as const }, planned: { gt: now }, published: { lte: now } }[state],
-            },
-        language === undefined
-          ? {}
-          : { RAW: ({ title }: Pick<typeof announcements, "title">) => sql`${title} ? ${language}` },
-        {
-          RAW: ({ searchable }: Pick<typeof announcements, "searchable">) =>
-            Option.getOrElse(
-              Option.map(matching(searchable, search), ({ where }) => where),
-              () => sql`true`,
-            ),
-        },
-      ],
+  return [
+    yield* inMonth(month),
+    writer === undefined ? {} : { adminId: writer },
+    state === undefined
+      ? {}
+      : { publishedAt: { draft: { isNull: true as const }, planned: { gt: now }, published: { lte: now } }[state] },
+    language === undefined
+      ? {}
+      : { RAW: ({ title }: Pick<typeof announcements, "title">) => sql`${title} ? ${language}` },
+    {
+      RAW: ({ searchable }: Pick<typeof announcements, "searchable">) =>
+        Option.getOrElse(
+          Option.map(matching(searchable, search), ({ where }) => where),
+          () => sql`true`,
+        ),
     },
+  ];
+});
+
+/** So many of those written last that a filter asks for. */
+export const newest = Effect.fn("Announcements.newest")(function* (
+  filter: Omit<StaffAnnouncementFilter, "before">,
+  most: number,
+) {
+  const { read } = yield* Database;
+  return yield* read.query.announcements.findMany({
+    columns: { id: true, title: true },
+    where: { AND: yield* isMeant(filter) },
+    orderBy: { id: "desc" },
+    limit: most,
+  });
+});
+
+/** The news for staff. */
+export const list = Effect.fn("Announcements.list")(function* ({ before, ...filter }: StaffAnnouncementFilter) {
+  const { read } = yield* Database;
+  const found = yield* read.query.announcements.findMany({
+    where: { AND: [after(before), ...(yield* isMeant(filter))] },
     with: detailed,
     orderBy: latestFirst,
     limit: size + 1,

@@ -94,6 +94,9 @@ export const catalog: StaffTexts["catalog"] = {
   },
   trials: {
     title: "试开通",
+    setups: "开通记录",
+    trial: "试开通",
+    never: "尚未开通过",
     start: "试开通",
     again: "再试一次",
     saveAndTry: "保存并再试",
@@ -233,6 +236,8 @@ export const catalog: StaffTexts["catalog"] = {
     setup: "开通",
     panel: "控制面板",
     noPanel: "无（手动）",
+    whereabouts: "服务器和方案",
+    sought: "名称、方案",
     feature: "更改所属服务的账户",
     featureKey: "面板中的设置",
     featureOther: "其他设置",
@@ -302,6 +307,7 @@ export const catalog: StaffTexts["catalog"] = {
   },
   promotions: {
     code: "优惠码",
+    sought: "优惠码、备注",
     codeHint: "不区分大小写",
     discount: "优惠",
     kinds: { Percent: "按百分比减免", Fixed: "减免固定金额", Override: "特价", FreeSetup: "免开通费" },

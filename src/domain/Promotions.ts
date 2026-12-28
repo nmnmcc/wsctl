@@ -123,7 +123,7 @@ export type PromotionState = typeof PromotionState.Type;
 
 /** Which promotions are looked for, in every part of the list. */
 export const PromotionCountsFilter = Schema.Struct({
-  /** Part of a code. */
+  /** Part of a code, or of the notes of the staff. */
   search: Schema.optionalKey(OptionalLine),
   /** Only those that are for this product. One for all products is for each of them. */
   product: Schema.optionalKey(ProductId),

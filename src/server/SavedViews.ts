@@ -18,6 +18,7 @@ import type { Translated } from "#domain/Translated";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, inPerson } from "./Actor.ts";
+import * as Announcements from "./Announcements.ts";
 import * as Articles from "./Articles.ts";
 import * as BillableList from "./BillableList.ts";
 import * as CorrectionList from "./CorrectionList.ts";
@@ -40,6 +41,7 @@ import {
   operation,
 } from "./Operation.ts";
 import * as OrderList from "./OrderList.ts";
+import * as Products from "./Products.ts";
 import * as ProjectList from "./ProjectList.ts";
 import * as Promotions from "./Promotions.ts";
 import * as ServiceList from "./ServiceList.ts";
@@ -99,11 +101,13 @@ const matches = (conditions: ViewConditions, most: number) =>
         })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
+    Products: ({ filter }) => Effect.flatMap(Products.newest(filter, most), called),
     Promotions: ({ filter }) =>
       Effect.map(Promotions.newest(filter, most), (found) =>
         Array.map(found, ({ code, id }) => ({ id, about: null, title: code })),
       ),
     Articles: ({ filter }) => Effect.flatMap(Articles.newest(filter, most), called),
+    Announcements: ({ filter }) => Effect.flatMap(Announcements.newest(filter, most), called),
     NetworkIssues: ({ filter }) => Effect.flatMap(Network.newest(filter, most), called),
     Projects: ({ filter }) => Effect.map(ProjectList.idsOf(filter, most), being("Project")),
     Tasks: ({ filter }) =>

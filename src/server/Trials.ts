@@ -5,18 +5,18 @@
  * The trial is written down before the panel is asked for anything, with the time at which its account goes. So whatever
  * happens in between, nothing stays at a server that nobody knows of.
  */
-import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Record, Redacted, Result, Schema, Struct } from "effect";
 
 import { type OptionGroupId, type ProductId, type ServerId, ServiceId, type TrialId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
 import { companyCountry } from "#domain/Settings";
 import { Email } from "#domain/Text";
-import type { StepTaken, TrialInput, TrialStep, TrialView } from "#domain/Trials";
+import type { SetupTaken, StepTaken, TrialInput, TrialStep, TrialView } from "#domain/Trials";
 
 import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { productTrials } from "./database/schema/index.ts";
+import { moduleLogs, productTrials, services } from "./database/schema/index.ts";
 import { endTrial } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
@@ -338,6 +338,36 @@ export const list = Effect.fn("Trials.list")(function* (productId: ProductId) {
     orderBy: { startedAt: "desc", id: "desc" },
   });
   return Array.map(trials, shownOf);
+});
+
+/** So many times that a product was set up are told, of so many of its services that came last. */
+const mostSetups = 5;
+const lastServices = 50;
+
+/** The last times that the panel was to set up a product for customers, the latest first. */
+export const setups = Effect.fn("Trials.setups")(function* (productId: ProductId) {
+  const { read } = yield* Database;
+  yield* asked(read.query.products.findFirst({ where: { id: productId }, columns: { id: true } }));
+  const latest = read
+    .select({ id: services.id })
+    .from(services)
+    .where(eq(services.productId, productId))
+    .orderBy(desc(services.id))
+    .limit(lastServices)
+    .as("latest");
+  const found = yield* read
+    .select({
+      id: moduleLogs.id,
+      serviceId: latest.id,
+      at: moduleLogs.createdAt,
+      took: moduleLogs.took,
+      failed: moduleLogs.failed,
+    })
+    .from(latest)
+    .innerJoin(moduleLogs, and(eq(moduleLogs.action, "create"), sql`${moduleLogs.names} ? ${latest.id}::text`))
+    .orderBy(desc(moduleLogs.id))
+    .limit(mostSetups);
+  return Array.map(found, ({ took, ...setup }): SetupTaken => ({ ...setup, took: took ?? 0 }));
 });
 
 export const view = Effect.fn("Trials.view")(function* (productId: ProductId, id: TrialId) {

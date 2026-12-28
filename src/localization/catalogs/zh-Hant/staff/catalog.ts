@@ -94,6 +94,9 @@ export const catalog: StaffTexts["catalog"] = {
   },
   trials: {
     title: "試開通",
+    setups: "開通記錄",
+    trial: "試開通",
+    never: "尚未開通過",
     start: "試開通",
     again: "再試一次",
     saveAndTry: "儲存並再試",
@@ -233,6 +236,8 @@ export const catalog: StaffTexts["catalog"] = {
     setup: "開通",
     panel: "控制面板",
     noPanel: "無（手動）",
+    whereabouts: "伺服器和方案",
+    sought: "名稱、方案",
     feature: "變更所屬服務的帳戶",
     featureKey: "面板中的設定",
     featureOther: "其他設定",
@@ -302,6 +307,7 @@ export const catalog: StaffTexts["catalog"] = {
   },
   promotions: {
     code: "優惠碼",
+    sought: "優惠碼、備註",
     codeHint: "不分大小寫",
     discount: "優惠",
     kinds: { Percent: "按百分比折抵", Fixed: "折抵固定金額", Override: "特價", FreeSetup: "免開通費" },
