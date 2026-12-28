@@ -2428,7 +2428,8 @@ are.
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
 - **Invoice lines not grouped**, as below.
 
-All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
+The list of groups says how many customers are in each, and what its discount takes off in a month of all that renews for them, in your
+currency. All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
 where the page of something else says whose it is.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
