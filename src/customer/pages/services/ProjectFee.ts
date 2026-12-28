@@ -34,18 +34,18 @@ export const FeePart = <M>(
   const { projects: own } = texts;
   const { project: shown } = words.messages.common;
   const within = hoursWithin(fee);
-  const money = (amount: ProjectFee["billed"], lasting: number | null) => {
-    const text = format.money({ amount, currency });
-    return lasting === null || lasting === 0 ? text : own.forTime(text, format.worked(lasting));
-  };
+  const money = (amount: ProjectFee["billed"]) => format.money({ amount, currency });
   return Part(
     h,
     { title: own.fee },
     Facts(h, [
-      [shown.price, price === null ? null : money(price, null)],
-      [shown.rate, rate === null ? null : shown.hourly(money(rate, null))],
-      [shown.limit, limit === null ? null : money(limit, within)],
-      [shown.billed, money(billed, minutes)],
+      [shown.price, price === null ? null : money(price)],
+      [shown.rate, rate === null ? null : shown.hourly(money(rate))],
+      [
+        shown.limit,
+        limit === null ? null : within === null ? money(limit) : own.forTime(format.hours(within / 60), money(limit)),
+      ],
+      [shown.billed, minutes === 0 ? money(billed) : own.forTime(format.worked(minutes), money(billed))],
       [shown.nextInvoice, invoicedOn === null ? null : Day(h, words, invoicedOn)],
     ]),
   );
