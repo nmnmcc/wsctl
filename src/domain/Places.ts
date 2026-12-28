@@ -108,6 +108,16 @@ export const formOf = (place: Place, language: Language) => {
   };
 };
 
+/** What most addresses have, for as long as it is not known how those of a place are written. */
+export const usualForm: ReturnType<typeof formOf> = {
+  parts: [
+    { part: "lines" },
+    { part: "postcode", name: "postal", isUsual: true },
+    { part: "locality", name: "city", isUsual: true },
+  ],
+  areas: [],
+};
+
 /** Whether an address has all that those of its country usually have. */
 export const hasUsualParts = (address: Address, { required }: Place): boolean => {
   const parts: Readonly<Record<string, string>> = {
