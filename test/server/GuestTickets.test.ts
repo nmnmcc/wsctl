@@ -20,6 +20,7 @@ import {
   look,
   mailedKey,
   openAsGuest,
+  staffView,
   telling,
   view,
 } from "../support/desk.ts";
@@ -71,6 +72,12 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
           "Closed by Grace Hopper (visitor)",
           "Opened by Grace Hopper (visitor)",
         ],
+      );
+      const { events } = yield* staffView(admin, id);
+      assert.deepStrictEqual(
+        Array.dedupe(Array.map(events, ({ actor, name }) => `${name} (${actor})`)),
+        ["Ada (admin)", "Grace Hopper (visitor)"],
+        "staff read the same names",
       );
     }),
   );

@@ -126,7 +126,7 @@ import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus } from "#domain/TicketStatus";
 import { find as findText, type Translated } from "#domain/Translated";
 import type { DepartmentUses } from "#domain/Uses";
-import type { Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
+import type { ActorKind, Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
 import { after } from "#domain/WorkTime";
 
 import { actingAdmin, Actor, columns, contactId as contactOf } from "./Actor.ts";
@@ -1406,8 +1406,14 @@ const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly nam
   ],
 });
 
-/** What the log says of a ticket, as far as it is for whoever asked. It does not know them by name if they had no account. */
-const marksOf = Effect.fnUntraced(function* (id: TicketId, requester: string | null) {
+/** By which name somebody who did something with a ticket is told. The log does not know whoever asked if they had no account. */
+const doerIn =
+  ({ customer, guestName }: Pick<Loaded, "customer" | "guestName">) =>
+  ({ actor, ...who }: Parameters<typeof nameOf>[0] & { readonly actor: ActorKind }): string | null =>
+    actor === "visitor" ? (guestName ?? customer?.name ?? null) : nameOf(who);
+
+/** What the log says of a ticket, as far as it is for whoever asked. */
+const marksOf = Effect.fnUntraced(function* (id: TicketId, nameIn: ReturnType<typeof doerIn>) {
   const { read } = yield* Database;
   const steps = stepsIn(yield* read.query.departments.findMany({ columns: { id: true, name: true } }));
   const found = yield* read.query.activities.findMany({
@@ -1425,9 +1431,9 @@ const marksOf = Effect.fnUntraced(function* (id: TicketId, requester: string | n
     Match.tags(steps),
     Match.orElse(() => []),
   );
-  return Array.flatMap(found, ({ activity, actor, createdAt, ...who }) =>
+  return Array.flatMap(found, ({ activity, createdAt, ...doing }) =>
     Array.map(stepsOf(activity), (step): TicketMark => ({
-      by: { kind: actor, name: actor === "visitor" ? requester : nameOf(who) },
+      by: { kind: doing.actor, name: nameIn(doing) },
       step,
       createdAt,
     })),
@@ -1468,7 +1474,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
       ),
     ),
     replies: Array.map(ticket.replies, replyOf(ticket)),
-    marks: yield* marksOf(id, ticket.guestName ?? ticket.customer?.name ?? null),
+    marks: yield* marksOf(id, doerIn(ticket)),
     isClosable: ticket.state.meaning !== "done" && closersOf(ticket, ticket.department) === "requester",
     fees: yield* Fees.entries(id),
     opinion: wantedOpinion(ticket),
@@ -2226,7 +2232,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     })),
     events: Array.map(events, (event): TicketEvent => ({
       ...Struct.omit(event, ["admin", "user"]),
-      name: nameOf(event),
+      name: doerIn(ticket)(event),
     })),
     plans: Array.map(plans, ({ planner, ...plan }) => ({
       ...Struct.pick(plan, ["id", "dueAt", "limit", "state", "trouble"]),
