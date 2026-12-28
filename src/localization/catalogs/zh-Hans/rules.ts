@@ -93,6 +93,7 @@ export const rule: Messages["rule"] = {
   address_unproven: "此人的电子邮件地址尚未验证",
   addon_not_offered: "服务不提供此附加服务",
   affiliates_disabled: "推广计划未开放",
+  affiliate_stopped: "推广伙伴已被员工停用",
   affiliates_invited: "推广计划仅限受邀加入",
   terms_too_early: "开始日期已过",
   affiliate_unknown: "客户不在推广计划中",

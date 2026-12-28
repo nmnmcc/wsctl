@@ -36,7 +36,8 @@ const limits = {
     const { today } = yield* Office;
     const { toBank } = yield* Affiliates.termsOn(today);
     if (!toBank) return null;
-    const { payable } = yield* Affiliates.payableNow;
+    const { isStopped, payable } = yield* Affiliates.payableNow;
+    if (isStopped) return null;
     return { available: Amount.max(Amount.zero, payable), minimum: yield* Affiliates.minimumNow };
   }),
   credit: Effect.gen(function* () {

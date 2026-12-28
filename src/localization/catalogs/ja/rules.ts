@@ -93,6 +93,7 @@ export const rule: Messages["rule"] = {
   address_unproven: "この方のメールアドレスは未確認です",
   addon_not_offered: "追加オプションはこのサービスでは利用できません",
   affiliates_disabled: "アフィリエイトプログラムは受け付けていません",
+  affiliate_stopped: "アフィリエイトはスタッフが停止しています",
   affiliates_invited: "アフィリエイトへの参加は招待制です",
   terms_too_early: "開始日が過去の日付",
   affiliate_unknown: "顧客はアフィリエイトプログラムに参加していません",

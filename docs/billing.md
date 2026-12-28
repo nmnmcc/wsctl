@@ -2614,6 +2614,11 @@ If an order came without the link, staff can say on its page under **Affiliate**
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the
 commissions for it. If one was paid out already, their next commissions make up for it.
 
+**Stop** in the menu of an affiliate ends that for one of them, such as somebody who brings themselves under other names. From
+then on their link brings them nobody, no payment earns them anything, and they cannot have anything paid out by themselves. What
+they have earned before stays theirs unless you reverse it, and you can still pay it. Their page says that they are stopped.
+**Resume** has them go on; what was paid meanwhile earns nothing afterwards.
+
 ### Paying commissions
 
 **Customers → Affiliates** says how much can be paid out now, what is still waiting, and what was paid out this year. The

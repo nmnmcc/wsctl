@@ -234,6 +234,7 @@ export const billing: CustomerTexts["billing"] = {
     join: "加入",
     notJoined: "未加入",
     closed: "推廣計畫未開放",
+    stopped: "已被員工停用：不計佣金，也不支付",
     byInvitation: "推廣計畫僅限受邀加入",
     link: "連結",
     code: "代碼",

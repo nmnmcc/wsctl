@@ -241,6 +241,9 @@ export const Affiliates = Html.component({
                       href: ({ id }) => StaffRoute.Affiliate.href({ params: { id } }),
                       empty: Array.isReadonlyArrayEmpty(Struct.keys(search)) ? common.nothing : common.notFound,
                       first: { name: titles.Affiliate },
+                      about: (row, { stoppedOn }) => [
+                        stoppedOn === null ? null : Status(row, "bad", texts.billing.affiliate.stopped),
+                      ],
                       columns: [
                         { name: own.code, cell: (row, { code }) => row.code(code) },
                         { name: own.way, cell: (_row, { account }) => (account === null ? own.credit : own.bank) },
