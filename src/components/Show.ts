@@ -49,7 +49,9 @@ export const partsOf = (text: string) => String.split(text, /(?<=[、，：；�
 
 /** What a mail or an entry says, in a cell that may be narrow. */
 export const Said = <M>(h: Html.H<M>, text: string) =>
-  h.span.children(...Array.flatMap(partsOf(text), (part, index) => (index === 0 ? [part] : [h.wbr, part])));
+  h.span.children(
+    ...Array.flatMap(partsOf(text), (part, index) => (index === 0 ? [Stated(h, part)] : [h.wbr, Stated(h, part)])),
+  );
 
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
