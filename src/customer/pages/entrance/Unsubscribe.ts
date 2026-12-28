@@ -14,7 +14,6 @@ import { Page } from "#components/Page";
 import { newsChoices } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Notice } from "#components/Show";
-import { Wrong } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
@@ -156,7 +155,7 @@ export const Unsubscribe = Html.component({
             page.title(h.h1),
             Loaded(h, words, h.queries.subscription, (subscription) =>
               subscription === null
-                ? Wrong(h, words.messages.rule.link_expired)
+                ? Notice(h, "bad", words.messages.rule.link_expired)
                 : h.div.class("stack").children(
                     h.p.class("faint").children(subscription.email),
                     ...Subscription.match(subscription, {

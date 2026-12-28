@@ -18,7 +18,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { SharedClient } from "#components/SharedClient";
-import { Facts } from "#components/Show";
+import { Facts, Notice } from "#components/Show";
 import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { BegunSignIn } from "#domain/Credentials";
@@ -296,7 +296,9 @@ export const SignInWith = Html.component({
         if (search.code !== undefined || search.error !== undefined) {
           return h.div.class("stack").children(
             // What the service says went wrong stands in the address, where anybody can write anything.
-            progress._tag === "Failed" ? Outcome(h, words, progress) : Wrong(h, words.messages.rule.elsewhere_failed),
+            progress._tag === "Failed"
+              ? Outcome(h, words, progress)
+              : Notice(h, "bad", words.messages.rule.elsewhere_failed),
             again,
           );
         }

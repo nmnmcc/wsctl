@@ -51,7 +51,6 @@ import {
   strays,
   untrueFields,
   visitor,
-  watchReloads,
   wide,
 } from "./person.ts";
 
@@ -136,7 +135,6 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const page = yield* opened(context);
   const heard = listenTo(page);
   yield* asked(() => page.setViewportSize(wide));
-  yield* watchReloads(page);
   yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
   // Some pages lead to another one, which may take its time on a busy machine. One that never gets there says why it did not.
   const isThere = Exit.isSuccess(
@@ -240,7 +238,7 @@ export const walk = (
     );
     return {
       problems: yield* Ref.get(problems),
-      /** What goes and comes back once the script runs, which not every page is free of yet. */
+      /** What goes and comes back once the script runs, in a browser that watches for it. Not every page is free of that yet. */
       reloads: yield* Ref.get(reloads),
       /** The pages on which something can be changed, each with where that was, and which page led there. */
       offering: yield* Ref.get(offering),

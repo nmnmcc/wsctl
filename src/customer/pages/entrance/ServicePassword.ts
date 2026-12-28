@@ -7,8 +7,7 @@ import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import * as Revealed from "#components/Revealed";
-import { Facts } from "#components/Show";
-import { Wrong } from "#components/Submission";
+import { Facts, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { commands, queries } from "../../Client.ts";
@@ -62,7 +61,7 @@ export const ServicePassword = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.link, (link) => {
-              if (link === null) return Wrong(h, messages.rule.link_expired);
+              if (link === null) return Notice(h, "bad", messages.rule.link_expired);
               const { hostname, service, until, username } = link;
               return h.div.class("stack").children(
                 Facts(h, [
