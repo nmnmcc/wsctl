@@ -64,7 +64,7 @@ const thingsIn = ({ change, domains, renewals, renewalsForOthers, renewedService
 export const OrderContents = <M>(
   h: Html.H<M>,
   words: Wording,
-  { orders: own }: CustomerTexts,
+  { orders: own, store }: CustomerTexts,
   order: OrderView,
   /** What says more of the taxes, for whoever may see it. */
   invoice: OwnInvoiceView | null,
@@ -85,7 +85,7 @@ export const OrderContents = <M>(
       empty: { add: null },
       columns: [
         {
-          name: own.contents,
+          name: store.year.item,
           cell: ({ content, of }) => {
             const name = contentName(words, content);
             if (of._tag === "Other") {

@@ -165,20 +165,20 @@ export const DomainSearch = Html.component({
             );
       const wish = Result.getSuccess(read);
 
-      const action = (found: FoundDomain) => {
+      const action = (found: FoundDomain, isAwaited: boolean) => {
         const { name: host, state: now } = found;
         const called = format.host(host);
         if (Array.some(contents.domains, (one) => one.name === host)) {
-          return h.a.attrs(toCart).children(store.cart.inside);
+          return LinkButton(h, { label: store.cart.inside, href: toCart.href }).attrs(toCart);
         }
         if (now === "premium" && !canOrder(found))
           return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);
-        if (canOrder(found)) {
+        if (isAwaited || canOrder(found)) {
           const wanted = {
             ...usualDomain(host, "register", words.language),
             language: languageFor("register", host, nameLanguage ?? null, words.language),
           };
-          return Button(h, { label: domain.add, onPress: Message.Chosen({ domain: wanted }) }).attr(
+          return Button(h, { label: domain.add, isOff: isAwaited, onPress: Message.Chosen({ domain: wanted }) }).attr(
             "aria-label",
             domain.addOne(called),
           );
@@ -268,10 +268,8 @@ export const DomainSearch = Html.component({
             Part(
               h,
               { title: labelOf(wanted) },
-              h.div
-                .attr("aria-live", "polite")
-                .children(Loaded(h, words, h.queries.found, (found) => Found(wanted, found))),
-            ),
+              Loaded(h, words, h.queries.found, (found) => Found(wanted, found)),
+            ).attr("aria-live", "polite"),
             Option.match(inPlainLetters(wanted), {
               onNone: () =>
                 Part(

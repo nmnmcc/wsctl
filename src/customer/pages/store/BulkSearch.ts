@@ -32,7 +32,7 @@ import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { canBring, canOrder, nearestTerm, StateCell, usualDomain, yearsIn } from "./Domains.ts";
+import { canBring, canOrder, NameOf, nearestTerm, StateCell, usualDomain, yearsIn } from "./Domains.ts";
 import { type Line, linesIn } from "./Lines.ts";
 import { OrderCard } from "./OrderCard.ts";
 import { domainIn, inquiryOf, PriceBasket, type Priced } from "./Priced.ts";
@@ -363,21 +363,19 @@ export const BulkSearch = Html.component({
                 }),
             },
             columns: [
-              { name: domain.name, cell: ({ found: { name } }) => h.b(format.host(name)) },
+              { name: domain.name, cell: ({ found: { name } }) => NameOf(h, words, name) },
               {
                 name: many.deed,
                 cell: ({ isInCart, wanted }) =>
                   isInCart
                     ? h.a.attrs(toCart).children(store.cart.inside)
-                    : wanted === null
-                      ? "–"
-                      : vocabulary.domainKind[wanted.kind],
+                    : wanted !== null && vocabulary.domainKind[wanted.kind],
               },
               { name: domain.state, cell: StateIn },
               {
                 name: domain.price,
                 isNumber: true,
-                cell: ({ wanted }) => (wanted === null ? "–" : format.money({ amount: wanted.price, currency })),
+                cell: ({ wanted }) => wanted !== null && format.money({ amount: wanted.price, currency }),
               },
             ],
           }),
