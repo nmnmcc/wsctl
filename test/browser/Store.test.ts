@@ -447,6 +447,11 @@ layer(services, {
       yield* asked(() => field("account.name").fill("Camille Moreau"));
       yield* asked(() => field("email").fill("camille@example.com"));
       yield* asked(() => field("account.address.country").selectOption("FR"));
+      /** What they have filled in, which stays whatever comes in above it. */
+      const written = Effect.forEach(["account.name", "email", "account.address.country"], (name) =>
+        asked(() => field(name).inputValue()),
+      );
+      const all = ["Camille Moreau", "camille@example.com", "FR"];
       const place = page.locator("main .order-sum button[type=submit]");
       // The code of a promotion stands within the order, but Enter only tries it.
       yield* asked(() => field("promotion").fill("NOTHING"));
@@ -455,13 +460,14 @@ layer(services, {
       assert.strictEqual(yield* asked(() => page.getByText("Nothing charged").count()), 0);
       yield* asked(() => place.click());
       yield* asked(() => page.getByText("Nothing charged, 1 item cannot be ordered").waitFor());
+      assert.deepStrictEqual(yield* written, all);
       assert.isTrue(yield* asked(() => place.getAttribute("aria-disabled").then((is) => is === "true")));
       const others = page.locator("main .order-wrong");
       yield* asked(() => others.getByRole("searchbox").fill("camille-cuisine"));
       yield* asked(() => others.getByRole("button", { name: "Replace by camille-cuisine.org" }).click());
       yield* asked(() => others.waitFor({ state: "detached" }));
       yield* asked(() => page.locator("main .order-sum").getByText("camille-cuisine.org").waitFor());
-      assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
+      assert.deepStrictEqual(yield* written, all);
       yield* asked(() => place.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
     }).pipe(Effect.scoped),

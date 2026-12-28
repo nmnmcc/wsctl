@@ -17,7 +17,7 @@ export const projects: CustomerTexts["projects"] = {
   giveBack: "退回",
   note: "备注",
   reply: "消息",
-  forTime: (price, hours) => `${price}，${hours}`,
+  forTime: (hours, price) => `${hours}，${price}`,
   ofLimit: (sofar, limit) => (limit === null ? sofar : `${sofar} / ${limit}`),
   ticket: (number) => `工单 ${number}`,
   settled: "任务完成",

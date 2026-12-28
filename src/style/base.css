@@ -253,21 +253,50 @@ svg {
   display: none;
 }
 /*
- * So does one that has a look of its own, or will only say something later or in front of the page. It is still there for
- * those who are told of it then. In what is in front of the page itself, only what is closed says nothing: all the rest is
- * within a dialog there, too.
+ * So does one that has a look of its own, or will only say something later: it is still there for those who are told of it
+ * then.
  */
+:where(.stack, .columns, .stack > [role="status"], .sum-bar > [aria-live]):empty {
+  position: absolute;
+}
+/*
+ * And so does one in which all is hidden, as whoever looks may do nothing of it, or is in front of the page once it is
+ * open. It has no box then, so that a text in it would still be seen. Within what is in front of the page, only what is
+ * closed says nothing: all the rest is within a dialog there, too.
+ */
+:where(.row, .composer, .stack > div:not([class])):has(> *):not(:has(> :not([hidden], .unseen, dialog))),
 :where(.stack, .field > div, .order-labels > div):not(dialog *):has(> *):not(
-    :has(:not(:is(div, ul, [role="status"]):empty, .stack, .unseen, .unseen *, dialog, dialog *))
+    :has(
+      :not(
+        :is(div, ul, [role="status"]):empty,
+        .stack,
+        .row,
+        .unseen,
+        .unseen *,
+        [hidden],
+        [hidden] *,
+        dialog,
+        dialog *
+      )
+    )
   ),
 dialog
   :where(.stack, .field > div, .order-labels > div):has(> *):not(
     :has(
-      :not(:is(div, ul, [role="status"]):empty, .stack, .unseen, .unseen *, dialog:not([open]), dialog:not([open]) *)
+      :not(
+        :is(div, ul, [role="status"]):empty,
+        .stack,
+        .row,
+        .unseen,
+        .unseen *,
+        [hidden],
+        [hidden] *,
+        dialog:not([open]),
+        dialog:not([open]) *
+      )
     )
-  ),
-:where(.stack, .columns, .stack > [role="status"], .sum-bar > [aria-live]):empty {
-  position: absolute;
+  ) {
+  display: contents !important;
 }
 /* Where no script runs, none can show it. */
 @media (scripting: none) {
