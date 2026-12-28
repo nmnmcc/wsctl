@@ -82,7 +82,6 @@ export const document: Messages["document"] = {
     holder: "口座名義",
     iban: "IBAN",
     account: "口座番号",
-    number: "IBAN または口座番号",
     bank: "銀行",
     reference: "振込時の記載事項",
   },

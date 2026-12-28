@@ -32,9 +32,8 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   subject: "撤回內容",
   refund: "退款",
   provider: "退回原付款方式",
-  transfer: "銀行轉帳",
   credit: "轉為餘額",
   toBank: "退款至銀行帳戶",
-  toBankHint: "否則轉為餘額",
+  toBankLater: "之後可提取至銀行帳戶",
   ends: "服務立即終止",
 };

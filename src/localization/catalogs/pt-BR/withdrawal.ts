@@ -37,9 +37,8 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   subject: "Desistência de",
   refund: "Reembolso",
   provider: "No meio de pagamento original",
-  transfer: "Por transferência bancária",
   credit: "Como crédito",
   toBank: "Reembolso em conta bancária",
-  toBankHint: "Caso contrário, como crédito",
+  toBankLater: "Depois pode ser enviado para uma conta bancária",
   ends: "Os serviços terminam imediatamente",
 };

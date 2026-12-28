@@ -27,11 +27,19 @@ import {
 } from "#domain/ContractWithdrawals";
 import { restOf } from "#domain/Corrections";
 import type { Period } from "#domain/Cycle";
+import { needOfDomainAction } from "#domain/Domains";
 import { NotFound } from "#domain/Errors";
 import type { DomainId, OrderId, ServiceId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import type { Purchase } from "#domain/Purchases";
-import { isComingDomain, isLiveDomain, isLiveService, isOpenService, type Withdrawable } from "#domain/Vocabulary";
+import {
+  type ContactPermission,
+  isComingDomain,
+  isLiveDomain,
+  isLiveService,
+  isOpenService,
+  type Withdrawable,
+} from "#domain/Vocabulary";
 import { purchaseName } from "#localization/Purchases";
 
 import { Actor, columns } from "./Actor.ts";
@@ -195,6 +203,9 @@ const servicePart = Effect.fnUntraced(function* (
 /** Whether a domain is on its way here, so that only its registrar can stop it. */
 const isComing = ({ orderedFrom, status }: Domain): boolean =>
   isComingDomain(status) || (status === "pending" && orderedFrom !== null);
+
+/** Whether no registrar was told to get a domain yet, so that nothing is lost with it. */
+const isUnasked = (domain: Domain): boolean => domain.status === "pending" && !isComing(domain);
 
 /** A domain that was registered or came here. Its extras go with it. */
 const domainPart = Effect.fnUntraced(function* (
@@ -411,6 +422,21 @@ const surplusOf = ({ invoice, lines }: Affected): Amount.Amount => {
 };
 
 /** A part with what was paid for it on invoices that are paid in full, all with taxes. */
+/**
+ * What somebody needs beside `orders` to withdraw from a part: the same as to end or to change it in the usual way. What
+ * does not run yet, and time that has not begun, is nothing but an order.
+ */
+const needOf = Effect.fnUntraced(function* ({ subject }: Part) {
+  const { today } = yield* Office;
+  return Match.valueTags(subject, {
+    Service: ({ service }) => (isLiveService(service.status) ? ("services.change" as const) : null),
+    Change: ({ upgrade }) => (upgrade.appliedOn === null ? null : ("services.change" as const)),
+    Renewal: ({ line }) => (hasBegun(line, today) ? ("services.change" as const) : null),
+    Domain: ({ domain }) => (isUnasked(domain) ? null : needOfDomainAction("removal")),
+    DomainRenewal: () => null,
+  });
+});
+
 const partView = Effect.fnUntraced(function* (part: Part) {
   const sums = Array.map(
     yield* byInvoice(Array.filter(takenFrom([part]), Struct.get("isPaid"))),
@@ -429,6 +455,7 @@ const partView = Effect.fnUntraced(function* (part: Part) {
     paid: yield* accountMoney(paid),
     kept: yield* accountMoney(Amount.subtract(paid, refund)),
     refund: yield* accountMoney(refund),
+    needs: yield* needOf(part),
   } satisfies ContractPart;
 });
 
@@ -540,6 +567,10 @@ const giveBack = Effect.fnUntraced(function* (order: Order, taken: ReadonlyArray
   return Array.flatten(made);
 });
 
+/** Whether time that was renewed runs already. Whoever withdraws from it then does not want the service to go on. */
+const hasBegun = ({ isPaid, item: { periodStart } }: Billed, today: CalendarDate.CalendarDate): boolean =>
+  isPaid && periodStart !== null && periodStart < today;
+
 /** What becomes of the parts from which a customer has withdrawn. */
 const finish = Effect.fnUntraced(function* (chosen: ReadonlyArray<Part>) {
   const { today } = yield* Office;
@@ -558,12 +589,11 @@ const finish = Effect.fnUntraced(function* (chosen: ReadonlyArray<Part>) {
             : Effect.andThen(Services.unbill([service]), Upgrades.takeBack(service, upgrade)),
         Renewal: ({ line: { isPaid, item }, service }) => {
           if (!isPaid) return Renewals.resume([item]);
-          // Whoever withdraws within the time that was renewed does not want the service to go on.
-          if (item.periodStart !== null && item.periodStart < today) return Endings.withdrawn(service.id);
+          if (hasBegun({ isPaid, item }, today)) return Endings.withdrawn(service.id);
           return Effect.andThen(Services.retract(service.id, [item]), Renewals.resume([item]));
         },
         Domain: ({ domain }) =>
-          domain.status === "pending" && !isComing(domain)
+          isUnasked(domain)
             ? Withdrawals.dropDomains([domain.id], "cancelled")
             : Effect.gen(function* () {
                 yield* Domains.ended(yield* Domains.domainFrom(domain.id), "cancelled");
@@ -583,10 +613,7 @@ const finish = Effect.fnUntraced(function* (chosen: ReadonlyArray<Part>) {
 });
 
 /** Withdraws from a contract for its customer, and writes down with what. */
-const settle = Effect.fnUntraced(function* (
-  contract: Contract,
-  { account, informedOn, parts: wanted }: NotedStatement,
-) {
+const settle = Effect.fnUntraced(function* (contract: Contract, { informedOn, parts: wanted }: NotedStatement) {
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { customer } = yield* Account;
@@ -617,6 +644,7 @@ const settle = Effect.fnUntraced(function* (
           informedOn,
           createdAt,
           refund,
+          transfer: Amount.sumAll(Array.map(back, Struct.get("transfer"))),
           madeBy: columns(actor).actor,
         })
         .returning({ id: contractWithdrawals.id }),
@@ -637,8 +665,6 @@ const settle = Effect.fnUntraced(function* (
     }),
     { discard: true },
   );
-  const transfer = Amount.sumAll(Array.map(back, Struct.get("transfer")));
-  if (account !== null && transfer > 0) yield* PayoutRequests.owe(transfer, account);
   const isGone = Array.every(parts, (part) => part.standing === "ended" || Array.contains(wanted, part.id));
   if (isGone) yield* writer.update(orders).set({ status: "cancelled", labelId: null }).where(eq(orders.id, order.id));
   yield* mailCustomer(customer.id, { _tag: "ContractWithdrawn", withdrawalId: id });
@@ -647,14 +673,18 @@ const settle = Effect.fnUntraced(function* (
   return id;
 });
 
-/** Withdraws from a contract as its customer says it here, as long as they can. */
-export const withdraw = Effect.fn("ContractWithdrawals.withdraw")(function* (
+/** Withdraws from a contract as its customer says it here, as long as they can, and may do what comes of it. */
+export const withdraw = Effect.fn("ContractWithdrawals.withdraw")(function* <E, R>(
   id: OrderId,
   statement: WithdrawalStatement,
+  may: (need: ContactPermission) => Effect.Effect<void, E, R>,
 ) {
   const { today: informedOn } = yield* Office;
   const contract = yield* contractOf(id, informedOn);
   if (contract.isOver) return yield* Ledger.refuse("withdrawal_over");
+  const meant = Array.filter(contract.parts, (part) => Array.contains(statement.parts, part.id));
+  const needs = Array.filter(yield* Effect.forEach(meant, needOf), Predicate.isNotNull);
+  yield* Effect.forEach(Array.dedupe(needs), may, { discard: true });
   return yield* entered(yield* settle(contract, { ...statement, informedOn }));
 });
 
@@ -706,6 +736,7 @@ export const overview = Effect.gen(function* () {
   return {
     open: pipe(contracts, Array.filter(Predicate.not(Struct.get("isOver"))), Array.flatMap(openContract)),
     made: yield* madeFor(),
+    toBank: yield* accountMoney(yield* PayoutRequests.withdrawn),
   } satisfies WithdrawalOverview;
 }).pipe(Effect.withSpan("ContractWithdrawals.overview"));
 

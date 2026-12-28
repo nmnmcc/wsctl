@@ -4,14 +4,13 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { blankAccount } from "#components/BankAccount";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { Day, Empty, Facts, Moment } from "#components/Show";
-import { effectsOf, isOpen, StatementFields } from "#components/Withdrawing";
+import { effectsOf, isOpen, PartsField } from "#components/Withdrawing";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotedStatement, OrderWithdrawalView } from "#domain/ContractWithdrawals";
@@ -95,32 +94,21 @@ export const NotingWithdrawal = Html.component({
         return Body(h, {
           props: {
             subject: id,
-            initial: {
-              informedOn: words.today,
-              parts: Array.map(open, Struct.get("id")),
-              account: found.refund.transfer.amount > 0 ? blankAccount : null,
-            },
+            initial: { informedOn: words.today, parts: Array.map(open, Struct.get("id")) },
           },
           onEmit: { Sent: () => ({ _tag: "Sent" as const }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const { account, informedOn, parts } = form.whole.value;
+            const { informedOn, parts } = form.whole.value;
             return Foreseen(h, {
               props: { id, parts, informedOn, known: found },
               view: (now) => {
                 const { email, refund } = Option.getOrElse(AsyncResult.value(now), () => found);
                 return fields.form(
                   fields.day(fields.cell("informedOn"), { label: own.informedOn }),
-                  ...StatementFields(
-                    h,
-                    words,
-                    fields,
-                    { parts: fields.cell("parts"), account: fields.cell("account") },
-                    open,
-                    refund,
-                  ),
+                  PartsField(words, fields, fields.cell("parts"), open),
                   Effects(h, words, [
-                    ...effectsOf(words, refund, account !== null),
+                    ...effectsOf(words, refund),
                     mailTo(words, texts.frame.consequences.mails, [email]),
                   ]),
                   fields.finish(own.record, back, "bad"),

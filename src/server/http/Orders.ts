@@ -60,7 +60,7 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentCustomer;
         yield* Limits.allow(["withdrawal", session.id], { limit: 20, window: "1 hour" });
-        return yield* changeOwn(ContractWithdrawals.withdraw(params.id, payload));
+        return yield* changeOwn(ContractWithdrawals.withdraw(params.id, payload, (need) => admitted(session, need)));
       }),
     beginNow: ({ params }) => changeOwn(Acceptance.beginNow(params.id)),
     tellPaid: () => changeOwn(Orders.tellPaid),

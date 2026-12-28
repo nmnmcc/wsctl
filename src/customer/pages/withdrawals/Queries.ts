@@ -12,6 +12,6 @@ export class ListWithdrawals extends UiHttpApi.QueryService<ListWithdrawals>()("
   endpoint: "withdrawals",
 }) {}
 
-/** Nobody is asked where the operator grants no such right, or who may not see the orders of the account. */
+/** Nobody is asked where the operator grants no such right, or who may not see all orders of the account. */
 export const listing = ({ session, site }: CustomerVisit) =>
-  site.withdrawals && session !== null && mayAccess(session, "orders") ? {} : undefined;
+  site.withdrawals && session !== null && mayAccess(session, "orders") && mayAccess(session, "whole") ? {} : undefined;

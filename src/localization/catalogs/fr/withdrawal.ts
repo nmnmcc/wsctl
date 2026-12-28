@@ -41,9 +41,8 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   subject: "Rétractation de",
   refund: "Remboursement",
   provider: "Sur le moyen de paiement d’origine",
-  transfer: "Par virement",
   credit: "En crédit",
   toBank: "Remboursement sur un compte bancaire",
-  toBankHint: "Sinon en crédit",
+  toBankLater: "Peut ensuite être versé sur un compte bancaire",
   ends: "Les services prennent fin immédiatement",
 };

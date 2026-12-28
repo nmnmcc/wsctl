@@ -269,13 +269,19 @@ export const contractWithdrawals = snakeCase.table(
     informedOn: day().notNull(),
     /** What the credit notes for it come to. */
     refund: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What of that had come by a transfer. It is credit, and its customer has a right to have it sent to a bank. */
+    transfer: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** Whether the customer did it themselves, or staff wrote it down. */
     madeBy: actorKind().notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.customerId), index().on(t.orderId), check("contract_withdrawals_refund", sql`${t.refund} >= 0`)],
+  (t) => [
+    index().on(t.customerId),
+    index().on(t.orderId),
+    check("contract_withdrawals_refund", sql`${t.transfer} between 0 and ${t.refund}`),
+  ],
 );
 
 /**

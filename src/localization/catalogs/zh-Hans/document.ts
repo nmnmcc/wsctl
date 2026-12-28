@@ -84,7 +84,6 @@ export const document: Messages["document"] = {
     holder: "收款人",
     iban: "IBAN",
     account: "账号",
-    number: "IBAN 或账号",
     bank: "开户行",
     reference: "转账附言",
   },

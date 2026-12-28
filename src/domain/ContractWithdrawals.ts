@@ -10,14 +10,13 @@ import type { Period } from "./Cycle.ts";
 import { covers } from "./EuropeanUnion.ts";
 import { ContractWithdrawalId, DomainId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
-import { PayoutAccount } from "./Payouts.ts";
 import { expects } from "./Problem.ts";
 import * as Proration from "./Proration.ts";
 import { Purchase } from "./Purchases.ts";
 import { OrderName } from "./Reference.ts";
 import { CountryCode, Email } from "./Text.ts";
 import { FoundText, TranslatedNotes } from "./Translated.ts";
-import { type InvoiceItemKind, Withdrawable } from "./Vocabulary.ts";
+import { ContactPermission, type InvoiceItemKind, Withdrawable } from "./Vocabulary.ts";
 
 /** Within so many days the law of the European Union wants what was paid to go back. */
 export const refundDays = 14;
@@ -167,6 +166,11 @@ export const ContractPart = Schema.Struct({
   kept: Money,
   /** What goes back. */
   refund: Money,
+  /**
+   * What somebody in the account needs beside `orders` to withdraw from it, as it ends or changes what runs. Its owner
+   * needs nothing else.
+   */
+  needs: Schema.NullOr(ContactPermission),
 });
 export type ContractPart = typeof ContractPart.Type;
 
@@ -175,7 +179,7 @@ export const RefundWays = Schema.Struct({
   total: Money,
   /** Through the payment providers that have taken it. */
   provider: Money,
-  /** What came by a transfer or in another way. It goes to a bank account that the customer names, or becomes credit. */
+  /** What came by a transfer or in another way. It becomes credit, which can be sent to a bank account from there. */
   transfer: Money,
   /** What was paid with credit, which it is again. */
   credit: Money,
@@ -238,11 +242,12 @@ export const NotedParts = Schema.Struct({
 });
 export type NotedParts = typeof NotedParts.Type;
 
-/** With which somebody withdraws from a contract. No reason is asked for. */
+/**
+ * With which somebody withdraws from a contract. No reason is asked for, and no bank account: to say where money goes
+ * takes more than to withdraw.
+ */
 export const WithdrawalStatement = Schema.Struct({
   parts: Schema.UniqueArray(ContractPartId).check(Schema.isMinLength(1)),
-  /** Where the money goes that came by a transfer. Without it, that becomes credit of the account. */
-  account: Schema.NullOr(PayoutAccount),
 });
 export type WithdrawalStatement = typeof WithdrawalStatement.Type;
 
@@ -270,6 +275,8 @@ export type OpenContract = typeof OpenContract.Type;
 export const WithdrawalOverview = Schema.Struct({
   open: Schema.Array(OpenContract),
   made: Schema.Array(MadeWithdrawal),
+  /** What of the credit they had paid with a transfer, and can still have sent to a bank account. */
+  toBank: Money,
 });
 export type WithdrawalOverview = typeof WithdrawalOverview.Type;
 

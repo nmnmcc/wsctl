@@ -5,7 +5,7 @@ import { Array, Effect, HashMap, Ref, String, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
-import type { NotedStatement, OrderWithdrawalView } from "#domain/ContractWithdrawals";
+import type { OrderWithdrawalView } from "#domain/ContractWithdrawals";
 import type { CustomerId, OrderId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
@@ -74,21 +74,17 @@ const place = (id: CustomerId, cart: Partial<Cart>, beginsAtOnce = false) =>
 const view = (id: CustomerId, order: OrderId, parts?: ReadonlyArray<OrderWithdrawalView["parts"][number]["id"]>) =>
   inquiry(ofAccount(id)(ContractWithdrawals.view(order, parts === undefined ? {} : { parts })));
 
+/** The owner of an account needs nothing else for what comes of it. */
+const mayAll = () => Effect.void;
+
 /** Withdraws from all that one can withdraw from in an order. */
-const withdraw = Effect.fnUntraced(function* (
-  id: CustomerId,
-  order: OrderId,
-  account: NotedStatement["account"] = null,
-) {
+const withdraw = Effect.fnUntraced(function* (id: CustomerId, order: OrderId) {
   const { parts } = yield* view(id, order);
   const open = Array.filter(parts, ({ standing }) => standing === "open");
   const [first, ...others] = Array.map(open, Struct.get("id"));
   return yield* World.onAccount(
     id,
-    ContractWithdrawals.withdraw(order, {
-      parts: [yield* known(Effect.succeed(first)), ...others],
-      account,
-    }),
+    ContractWithdrawals.withdraw(order, { parts: [yield* known(Effect.succeed(first)), ...others] }, mayAll),
   ).pipe(World.asCustomer(id));
 });
 
@@ -161,7 +157,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
 
       World.isWith(yield* inquiry(Orders.staffView(order.id)), { status: "cancelled" });
       assert.deepStrictEqual((yield* overview(id)).open, []);
-      const again = World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [part!.id], account: null }));
+      const again = World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [part!.id] }, mayAll));
       assert.strictEqual(yield* Desk.answerOf(again), "withdrawal_over");
     }),
   );
@@ -269,7 +265,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
         transfer: World.dollars(600),
         credit: World.dollars(300),
       });
-      yield* withdraw(id, order.id, bank);
+      yield* withdraw(id, order.id);
       const { waiting: all } = yield* World.Outside;
       const jobs = Array.filter(yield* Ref.get(all), ({ job }) => job._tag === "Reimburse");
       assert.lengthOf(jobs, 1);
@@ -278,10 +274,50 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
       yield* Effect.forEach(jobs, ({ job }) => World.handle(job, 2));
       yield* World.work;
       assert.deepStrictEqual(yield* refunds, ["refund card-1"]);
-      const { waiting } = yield* inquiry(ofAccount(id)(PayoutRequests.own("credit")));
-      assert.deepStrictEqual(Array.map(waiting, Struct.get("amount")), [World.dollars(600)]);
-      assert.strictEqual(yield* World.creditOf(id), 300);
+      // Nobody here sends what came by a transfer, so it is credit with what was paid with that.
+      assert.strictEqual(yield* World.creditOf(id), 900);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded" });
+    }),
+  );
+
+  test.effect("lets them have sent to a bank what they had paid with a transfer, and no other credit", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const own = Effect.map(inquiry(ofAccount(id)(PayoutRequests.own("credit"))), ({ offer, waiting }) => ({
+        available: offer?.available.amount ?? null,
+        waiting: Array.map(waiting, Struct.get("id")),
+      }));
+      const toBank = Effect.map(overview(id), (all) => all.toBank.amount);
+      const send = (amount: number) =>
+        World.onAccount(
+          id,
+          PayoutRequests.request("credit", { amount: Amount.Positive.make(amount), account: bank }),
+        ).pipe(Desk.answerOf);
+      const { invoice, order } = yield* place(id, { products: [World.cartProduct(yield* plan)] });
+      yield* World.pay(invoice, "transfer-1");
+      yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(500), { _tag: "Adjusted", note: "" }));
+      World.isWith(yield* own, { available: null });
+      yield* withdraw(id, order.id);
+      assert.strictEqual(yield* World.creditOf(id), 2300);
+      World.isWith(yield* own, { available: 1800 });
+      assert.strictEqual(yield* toBank, 1800);
+
+      assert.strictEqual(yield* send(1801), "amount_exceeds_credit");
+      assert.strictEqual(yield* send(800), "done");
+      World.isWith(yield* own, { available: 1000 });
+      const { id: request } = yield* known(
+        Database.use(({ read }) => read.query.payoutRequests.findFirst({ columns: { id: true } })),
+      );
+      yield* operation(PayoutRequests.withOwnerOf(request)(PayoutRequests.decline(request, { reason: "" })));
+      World.isWith(yield* own, { available: 1800 });
+      assert.strictEqual(yield* send(1800), "done");
+      World.isWith(yield* own, { available: null });
+      assert.strictEqual(yield* toBank, 0);
+      assert.strictEqual(yield* World.creditOf(id), 500);
+
+      // An operator who sends credit sends all of it.
+      yield* World.setRules({ creditToBank: true, withdrawals: [europe] });
+      World.isWith(yield* own, { available: 500 });
     }),
   );
 
@@ -313,7 +349,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
           const { refund } = yield* view(id, order.id, [part]);
           const made = yield* World.onAccount(
             id,
-            ContractWithdrawals.withdraw(order.id, { parts: [part], account: null }),
+            ContractWithdrawals.withdraw(order.id, { parts: [part] }, mayAll),
           ).pipe(World.asCustomer(id));
           assert.deepStrictEqual(made.refund, refund.total);
           yield* World.work;
@@ -338,7 +374,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
       const { parts, refund } = yield* view(id, order.id);
       const withdrawFrom = ([part]: ReadonlyArray<(typeof parts)[number]>) =>
         Effect.flatMap(known(Effect.succeed(part)), (one) =>
-          World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [one.id], account: null })).pipe(
+          World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [one.id] }, mayAll)).pipe(
             World.asCustomer(id),
           ),
         );
@@ -363,7 +399,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
       const answers = yield* Effect.all(
         Array.replicate(
           Desk.answerOf(
-            World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [one], account: null })).pipe(
+            World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [one] }, mayAll)).pipe(
               World.asCustomer(id),
             ),
           ),
@@ -653,7 +689,6 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
           Orders.withOwnerOf(order.id)(
             ContractWithdrawals.note(order.id, {
               parts: [service],
-              account: null,
               informedOn: CalendarDate.make(informedOn),
             }),
           ),

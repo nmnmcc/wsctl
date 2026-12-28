@@ -17,8 +17,9 @@ import { Figures, Head } from "#components/Record";
 import { Day, Facts, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
-import { effectsOf, isOpen, StatementFields } from "#components/Withdrawing";
+import { effectsOf, isOpen, PartsField } from "#components/Withdrawing";
 import { Words } from "#components/Words";
+import { type CustomerNeed, mayAccess } from "#domain/Access";
 import { type ContractPart, OrderWithdrawalView, WithdrawalStatement } from "#domain/ContractWithdrawals";
 import { OrderId } from "#domain/Ids";
 import { purchaseName } from "#localization/Purchases";
@@ -26,6 +27,7 @@ import { purchaseName } from "#localization/Purchases";
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { ListWithdrawals } from "./Queries.ts";
 
 class GetWithdrawal extends UiHttpApi.QueryService<GetWithdrawal>()("customer/GetWithdrawal", {
@@ -71,7 +73,7 @@ export const Withdrawal = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Withdrawal"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { found: { query: GetWithdrawal, args: ({ props }) => ({ params: props.route.params, query: {} }) } },
 })
   .make({
@@ -84,10 +86,12 @@ export const Withdrawal = Html.component({
         ),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { titles, withdrawals: own } = texts;
       const { format, messages } = words;
       const { id } = h.props.route.params;
+      const may = (need: CustomerNeed) => visit.session !== null && mayAccess(visit.session, need);
+      const { forbidden } = messages.denial;
 
       const table = (parts: ReadonlyArray<ContractPart>) =>
         Table(h, words, {
@@ -113,13 +117,14 @@ export const Withdrawal = Html.component({
       return LoadedPage(h, words, h.queries.found, (found) => {
         const { email, isOver, name, order, parts, placedOn, until } = found;
         const open = Array.filter(parts, isOpen);
+        // Whoever may order something may not end it for that, unless they could do so without this right.
+        const theirs = Array.filter(open, ({ needs }) => needs === null || may(needs));
         const statement = (chosen: Array.NonEmptyReadonlyArray<ContractPart>) =>
           Body(h, {
             props: {
               success: null,
               subject: id,
-              // A bank account is offered. If it had to be entered, it would stand between somebody and their right.
-              initial: { parts: Array.map(chosen, Struct.get("id")), account: null },
+              initial: { parts: Array.map(chosen, Struct.get("id")) },
             },
             onEmit: { Sent: () => Message.Withdrawn() },
             view: (form) => {
@@ -137,19 +142,15 @@ export const Withdrawal = Html.component({
                         [titles.Order, order.number],
                         [own.receipt, email],
                       ]),
-                      ...StatementFields(
-                        h,
-                        words,
-                        fields,
-                        { parts: fields.cell("parts"), account: fields.cell("account") },
-                        chosen,
-                        refund,
-                      ),
+                      PartsField(words, fields, fields.cell("parts"), chosen),
                     ),
                     h.div
                       .class("stack")
                       .children(
-                        Effects(h, words, effectsOf(words, refund, value.account !== null)),
+                        Effects(h, words, effectsOf(words, refund)),
+                        refund.transfer.amount > 0 &&
+                          may("billing") &&
+                          h.p.class("faint small").children(messages.document.withdrawal.toBankLater),
                         fields.finish(own.confirm, CustomerRoute.Order.href({ params: { id } }), "main"),
                       ),
                   );
@@ -170,9 +171,11 @@ export const Withdrawal = Html.component({
               table(parts),
               isOver
                 ? Notice(h, "info", messages.rule.withdrawal_over)
-                : Array.isReadonlyArrayNonEmpty(open)
-                  ? statement(open)
-                  : Notice(h, "info", own.empty),
+                : !may("self")
+                  ? Notice(h, "info", forbidden.in_person)
+                  : Array.isReadonlyArrayNonEmpty(theirs)
+                    ? statement(theirs)
+                    : Notice(h, "info", Array.isReadonlyArrayEmpty(open) ? own.empty : forbidden.permission),
             ),
         });
       });

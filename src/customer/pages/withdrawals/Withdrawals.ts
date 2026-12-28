@@ -12,11 +12,13 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { foreign, Prose } from "#components/Prose";
 import { Head, Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Moment, Notice } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import type { MadeWithdrawal, OpenContract, WithdrawalTerms } from "#domain/ContractWithdrawals";
 import { covers } from "#domain/EuropeanUnion";
+import type { Money } from "#domain/Money";
 import { purchaseName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
@@ -101,6 +103,20 @@ export const Withdrawals = Html.component({
           }),
         );
 
+      /** What they had paid with a transfer is credit until somebody who may do so says where it is to go. */
+      const returned = (amount: Money) =>
+        Notice(
+          h,
+          "info",
+          h.div.class("stack").children(
+            h.p(h.strong(messages.document.withdrawal.credit), ` · ${format.money(amount)}`),
+            LinkButton(h, {
+              label: messages.document.withdrawal.toBank,
+              href: CustomerRoute.Credit.href({ search: { form: "payout" } }),
+            }),
+          ),
+        );
+
       /** What holds where they are, or all of it for whoever it does not hold for. */
       const instructions = (terms: ReadonlyArray<WithdrawalTerms>) => {
         const theirs = Array.filter(terms, ({ countries }) => country !== null && covers(countries, country));
@@ -138,10 +154,14 @@ export const Withdrawals = Html.component({
                   }),
                 )
               : listing(visit) !== undefined &&
-                  Loaded(h, words, h.queries.all, ({ made, open }) =>
+                  Loaded(h, words, h.queries.all, ({ made, open, toBank }) =>
                     h.div
                       .class("stack stack-l")
-                      .children(contracts(open), Array.isReadonlyArrayNonEmpty(made) && statements(made)),
+                      .children(
+                        toBank.amount > 0 && mayAccess(session, "billing") && returned(toBank),
+                        contracts(open),
+                        Array.isReadonlyArrayNonEmpty(made) && statements(made),
+                      ),
                   ),
             Option.match(AsyncResult.value(h.queries.terms), { onNone: () => false, onSome: instructions }),
           ),

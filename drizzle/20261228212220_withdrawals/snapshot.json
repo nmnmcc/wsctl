@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "2cbc2eae-b47e-4e04-abae-44d63d4b2450",
+  "id": "2b41809c-ed1e-4401-a953-d64c5b216eff",
   "prevIds": [
     "d99d16d1-8f4f-4399-82a6-77053c78248b"
   ],
@@ -679,6 +679,22 @@
       "row": {
         "schema": "public",
         "table": "contract_withdrawals",
+        "name": "transfer",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contract_withdrawals",
         "name": "made_by",
         "type": "actor_kind",
         "typeSchema": "public",
@@ -1050,7 +1066,7 @@
         "schema": "public",
         "table": "contract_withdrawals",
         "name": "contract_withdrawals_refund",
-        "value": "\"refund\" >= 0",
+        "value": "\"transfer\" between 0 and \"refund\"",
         "entityType": "checks"
       }
     },

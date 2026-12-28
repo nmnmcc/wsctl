@@ -33,11 +33,14 @@ import {
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { proofHeader } from "#domain/Captcha";
+import type { Cart } from "#domain/Cart";
 import { sets } from "#domain/ContactRights";
+import { OrderWithdrawalView } from "#domain/ContractWithdrawals";
 import { Forbidden } from "#domain/Errors";
-import type { AdminId, RoleId, UserId } from "#domain/Ids";
+import type { AdminId, CustomerId, DomainId, OrderId, RoleId, ServiceId, UserId } from "#domain/Ids";
 import { consentPath } from "#domain/MailAccounts";
 import { OrderToQuote, Placement } from "#domain/Orders";
+import { PayoutAccount } from "#domain/Payouts";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { QuoteView } from "#domain/Quotes";
@@ -53,6 +56,7 @@ import { Backend } from "#server/http/Backend";
 import { tokenOf } from "#server/mail/Subscribers";
 import * as MailAccounts from "#server/MailAccounts";
 import { first, inquiry, known, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
@@ -63,6 +67,7 @@ import { cookieOf, jsonOf, send, type Sent } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
 import { edKey } from "../support/keys.ts";
 import { overtaken } from "../support/overtaken.ts";
+import { addressIn } from "../support/places.ts";
 import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
@@ -78,29 +83,38 @@ interface Called {
   readonly isPersonal: boolean;
   /** Whether it answers with something secret. */
   readonly isRevealing: boolean;
+  /** Whether it is told to which bank account money goes. */
+  readonly namesAccount: boolean;
 }
 
-/** Whether something holds a secret, which only says that it is one to whoever writes it down. */
-const holdsSecret = (ast: SchemaAST.AST): boolean =>
-  SchemaAST.isObjects(ast)
-    ? Array.some(ast.propertySignatures, ({ type }) => holdsSecret(type))
-    : SchemaAST.isArrays(ast)
-      ? Array.some([...ast.elements, ...ast.rest], holdsSecret)
-      : SchemaAST.isUnion(ast)
-        ? Array.some(ast.types, holdsSecret)
-        : SchemaAST.isDeclaration(ast) && ast.annotations?.["expected"] === "Redacted";
+/** Whether something is what is looked for, or has that somewhere in it. */
+const holds =
+  (isIt: (ast: SchemaAST.AST) => boolean) =>
+  (ast: SchemaAST.AST): boolean =>
+    isIt(ast) ||
+    (SchemaAST.isObjects(ast)
+      ? Array.some(ast.propertySignatures, ({ type }) => holds(isIt)(type))
+      : SchemaAST.isArrays(ast)
+        ? Array.some([...ast.elements, ...ast.rest], holds(isIt))
+        : SchemaAST.isUnion(ast) && Array.some(ast.types, holds(isIt)));
+
+/** A secret says only that it is one to whoever writes it down. */
+const holdsSecret = holds((ast) => SchemaAST.isDeclaration(ast) && ast.annotations?.["expected"] === "Redacted");
+
+const partsOf = (ast: SchemaAST.AST) =>
+  SchemaAST.isObjects(ast) ? Array.map(ast.propertySignatures, Struct.get("name")) : [];
+const holdsAccount = holds(
+  (ast) =>
+    Array.isArrayNonEmpty(partsOf(ast)) &&
+    Array.every(partsOf(PayoutAccount.ast), (part) => Array.contains(partsOf(ast), part)),
+);
 
 /** Every endpoint that there is, so that none can be forgotten. */
 const all = Array.empty<Called>();
 HttpApi.reflect(Api, {
   onGroup: Function.constVoid,
-  onEndpoint: ({
-    endpoint: { identifier, method, path },
-    group,
-    mergedAnnotations: annotations,
-    middleware,
-    successes,
-  }) => {
+  onEndpoint: ({ endpoint, group, mergedAnnotations: annotations, middleware, successes }) => {
+    const { identifier, method, path } = endpoint;
     const has = (one: string) => Iterable.some(middleware, ({ key }) => key === one);
     all.push({
       name: `${group.identifier}.${identifier}`,
@@ -113,6 +127,9 @@ HttpApi.reflect(Api, {
       isRevealing: Iterable.some(
         successes.values(),
         Array.some(({ ast }) => holdsSecret(ast)),
+      ),
+      namesAccount: Iterable.some(endpoint.payload.values(), ({ schemas }) =>
+        Array.some(schemas, ({ ast }) => holdsAccount(ast)),
       ),
     });
   },
@@ -397,6 +414,17 @@ describe("The contract", () => {
     ]);
   });
 
+  it("asks again who somebody is before money goes to a bank account that they name", () => {
+    const naming = Array.filter(all, ({ namesAccount }) => namesAccount);
+    assert.deepStrictEqual(
+      Array.map(naming, (called) => [called.name, called.isGuarded, Option.getOrNull(ofCustomer(called))]),
+      [
+        ["billing.requestPayout", true, "billing"],
+        ["affiliate.requestPayout", true, "affiliate"],
+      ],
+    );
+  });
+
   it("asks again who somebody is before it answers with a secret", () => {
     const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
     // These are for whoever has just made something, or shows a link that works once, and open nothing else.
@@ -543,6 +571,54 @@ const services = Layer.effectDiscard(makeAdmin("everything", ["all"])).pipe(
 
 const isLetIn = (status: number) => status !== 401 && status !== 403;
 
+/** Somebody in an account who may do so much there. */
+const memberWith = Effect.fnUntraced(function* (id: CustomerId, ...permissions: ReadonlyArray<ContactPermission>) {
+  const email = Email.make(`${permissions.length}-${permissions[0]}@example.org`);
+  const { userId } = yield* Desk.addMember(id, { email, rights: World.rightsTo(...permissions) });
+  return yield* ofUser(userId);
+});
+
+const emptyCart: Cart = {
+  products: [],
+  domains: [],
+  renewals: [],
+  renewedServices: [],
+  renewedNames: [],
+  promotion: null,
+};
+
+/** A private customer where these can withdraw from a contract, also if a domain is registered. */
+const consumer = Effect.gen(function* () {
+  yield* World.setRules({
+    companyAddress: addressIn("DE"),
+    withdrawals: [{ countries: ["EU"], days: 14, text: {} }],
+    withdrawalOfDomains: "throughout",
+  });
+  return yield* World.addCustomer();
+});
+
+/** Something from which its customer can withdraw, by itself. */
+interface Contract {
+  readonly order: OrderId;
+  readonly part: DomainId | ServiceId;
+}
+
+/** One that was paid for with a transfer, and of which nothing runs yet. */
+const paidContract = Effect.fnUntraced(function* (id: CustomerId, reference: string) {
+  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+  yield* World.pay(invoice, reference);
+  const { read } = yield* Database;
+  const { id: part } = yield* known(read.query.services.findFirst({ where: { orderId: order.id } }));
+  return { order: order.id, part } satisfies Contract;
+});
+
+const withdraw = (
+  headers: Readonly<Record<string, string>>,
+  { order, part }: Contract,
+  more: Readonly<Record<string, Schema.Json>> = {},
+) => send(`/api/orders/${order}/withdrawal`, { method: "POST", headers, body: { parts: [part], ...more } });
+
 const signIn = (secret: string, more: Readonly<Record<string, string>> = {}) =>
   proven((headers) =>
     send("/api/sessions/staff", {
@@ -621,6 +697,112 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       });
       assert.deepStrictEqual(yield* answered("one@example.com", "orders"), [200, 403]);
       assert.deepStrictEqual(yield* answered("two@example.com", "orders", "billing"), [200, 200]);
+    }),
+  );
+
+  test.effect("has whoever may order withdraw from a contract, and not say to which bank account the money goes", () =>
+    Effect.gen(function* () {
+      const { id, ownerId } = yield* consumer;
+      const account = { holder: "Mallory", number: "GB33BUKB20201555555555", bank: "", bic: "" };
+      const request = (headers: Readonly<Record<string, string>>) =>
+        send("/api/credit/payout-requests", { method: "POST", headers, body: { amount: 1000, account } });
+      const { read } = yield* Database;
+      const sent = Effect.all({
+        requests: Effect.map(read.query.payoutRequests.findMany(), Array.length),
+        kept: Effect.map(read.query.customers.findFirst({ where: { id } }), (found) => found?.payoutAccount),
+      });
+
+      const [one, two] = [yield* paidContract(id, "transfer-1"), yield* paidContract(id, "transfer-2")];
+      const member = yield* memberWith(id, "orders");
+      assert.strictEqual((yield* withdraw(member, one, { account })).status, 400);
+      assert.strictEqual((yield* withdraw(member, one)).status, 200);
+      assert.strictEqual(yield* World.creditOf(id), 1000);
+      World.isWith(yield* jsonOf(yield* request(member)), { _tag: "Forbidden", needs: ["billing"] });
+
+      // Whoever only has a session withdraws as easily, and gets no further than the credit of the account.
+      const session = yield* ofUser(ownerId);
+      yield* TestClock.adjust("11 minutes");
+      assert.strictEqual((yield* withdraw(session, two, { account })).status, 400);
+      assert.strictEqual((yield* withdraw(session, two)).status, 200);
+      assert.strictEqual(yield* World.creditOf(id), 2000);
+      World.isWith(yield* jsonOf(yield* request(session)), { _tag: "Unconfirmed" });
+      assert.deepStrictEqual(yield* sent, { requests: 0, kept: null });
+
+      // Its owner can have it sent, though this operator sends no credit otherwise.
+      assert.isTrue((yield* request(yield* ofUser(ownerId))).ok);
+      World.isWith(yield* sent, { requests: 1 });
+    }),
+  );
+
+  test.effect("has nobody end with a withdrawal what they may not end, nor in the place of a customer", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const { read } = yield* Database;
+      const site = yield* paidContract(id, "transfer-1");
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(site.part), { status: "active" });
+      const name = yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
+      yield* World.pay(name.invoice, "transfer-2");
+      yield* World.work;
+      const domain = yield* known(read.query.domains.findFirst({ where: { orderId: name.order.id } }));
+      const registered = { order: name.order.id, part: domain.id };
+      const needs = Effect.fnUntraced(function* (headers: Readonly<Record<string, string>>, what: Contract) {
+        const answer = yield* withdraw(headers, what);
+        return answer.ok
+          ? "done"
+          : (yield* bodyOf(answer, Schema.Struct({ needs: Schema.Array(Schema.String) }))).needs;
+      });
+      const buyer = yield* memberWith(id, "orders");
+      assert.deepStrictEqual(yield* needs(buyer, site), ["services.change"]);
+      assert.deepStrictEqual(yield* needs(buyer, registered), ["domains.transfer"]);
+      World.isWith(yield* World.serviceNow(site.part), { status: "active" });
+      const shown = yield* bodyOf(
+        yield* send(`/api/orders/${site.order}/withdrawal`, { headers: buyer }),
+        Schema.toCodecJson(OrderWithdrawalView),
+      );
+      assert.deepStrictEqual(Array.map(shown.parts, Struct.get("needs")), ["services.change"]);
+
+      // Staff have a call of their own for that, which needs what giving money back and deleting something need.
+      const clerk = yield* makeAdmin("clerk", ["customers.act", "orders.change"]);
+      const here = yield* sessionOf({ _tag: "Admin", id: clerk });
+      const errand = yield* Desk.goInto(id, clerk, here, { mayChange: true, reason: "They asked" }).pipe(
+        Desk.asAdmin(clerk),
+      );
+      World.isWith(yield* jsonOf(yield* withdraw({ cookie: cookieOf("customer", errand) }, site)), {
+        why: "in_person",
+      });
+      const noted = yield* send(`/api/staff/orders/${site.order}/withdrawal`, {
+        method: "POST",
+        headers: { cookie: cookieOf("staff", here) },
+        body: { parts: [site.part], informedOn: World.begin },
+      });
+      World.isWith(yield* jsonOf(noted), { needs: ["billing.refunds"] });
+
+      const both = yield* memberWith(id, "orders", "services.change", "domains.transfer");
+      assert.strictEqual(yield* needs(both, site), "done");
+      assert.strictEqual(yield* needs(both, registered), "done");
+    }),
+  );
+
+  test.effect("has an order that waits begin for nobody who may not order", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.onAccount(
+        id,
+        Orders.place({
+          cart: { ...emptyCart, products: [World.cartProduct(plan)] },
+          registrant: null,
+          gateway: null,
+          notes: "",
+          referrer: null,
+        }),
+      ).pipe(World.asCustomer(id));
+      const begin = (headers: Readonly<Record<string, string>>) =>
+        Effect.map(send(`/api/orders/${order.id}/beginning`, { method: "POST", headers }), ({ status }) => status);
+      const others = Array.filter(ContactPermission.literals, (each) => each !== "orders");
+      assert.strictEqual(yield* begin(yield* memberWith(id, ...others)), 403);
+      assert.strictEqual(yield* begin(yield* memberWith(id, "orders")), 204);
     }),
   );
 

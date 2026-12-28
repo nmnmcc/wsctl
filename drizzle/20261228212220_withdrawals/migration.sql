@@ -19,9 +19,10 @@ CREATE TABLE "contract_withdrawals" (
 	"said" jsonb NOT NULL,
 	"informed_on" date NOT NULL,
 	"refund" bigint NOT NULL,
+	"transfer" bigint NOT NULL,
 	"made_by" "actor_kind" NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
-	CONSTRAINT "contract_withdrawals_refund" CHECK ("refund" >= 0)
+	CONSTRAINT "contract_withdrawals_refund" CHECK ("transfer" between 0 and "refund")
 );
 --> statement-breakpoint
 ALTER TABLE "products" ADD COLUMN "withdrawable" "withdrawable" DEFAULT 'throughout'::"withdrawable" NOT NULL;--> statement-breakpoint

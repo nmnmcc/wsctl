@@ -38,9 +38,8 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   subject: "Widerruf von",
   refund: "Erstattung",
   provider: "Auf das ursprüngliche Zahlungsmittel",
-  transfer: "Per Überweisung",
   credit: "Als Guthaben",
   toBank: "Erstattung auf ein Bankkonto",
-  toBankHint: "Sonst als Guthaben",
+  toBankLater: "Danach auf ein Bankkonto auszahlbar",
   ends: "Dienste enden sofort",
 };

@@ -33,9 +33,8 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   subject: "撤回の対象",
   refund: "返金額",
   provider: "元のお支払い方法へ",
-  transfer: "銀行振込",
   credit: "残高へ",
   toBank: "銀行口座への返金",
-  toBankHint: "指定しない場合は残高へ",
+  toBankLater: "その後、銀行口座で受け取れます",
   ends: "サービスはただちに終了します",
 };

@@ -84,9 +84,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       yield* asked(() => main.getByRole("link", { name: /^Withdraw from contract/u }).click());
       yield* asked(() => page.waitForURL("**/orders/*/withdrawal"));
       yield* asked(() => main.getByText("jule@example.com").first().waitFor());
-      // They have paid with a transfer, and are offered to name a bank account. Nobody has to.
-      const account = main.getByRole("checkbox", { name: "Refund to a bank account" });
-      assert.isFalse(yield* asked(() => account.isChecked()));
+      // They have paid with a transfer. It becomes credit, and nobody is asked for a bank account to withdraw.
+      yield* asked(() => main.getByText("As credit").waitFor());
+      yield* asked(() => main.getByText("Can then be sent to a bank account").waitFor());
+      assert.strictEqual(yield* asked(() => main.getByRole("textbox").count()), 0);
       yield* looks(page, problems);
 
       yield* asked(() => main.getByRole("button", { name: "Confirm withdrawal" }).click());
@@ -96,6 +97,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       // Nothing had begun, so all of it goes back.
       yield* asked(() => main.getByRole("cell", { name: "€16.66" }).waitFor());
       yield* looks(page, problems);
+      // Where it goes is said where money leaves the account, which asks again who somebody is.
+      yield* asked(() => main.getByRole("link", { name: "Refund to a bank account" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/credit")}?form=payout`));
+      const payout = page.getByRole("dialog");
+      yield* asked(() => payout.getByLabel("IBAN or account number").waitFor());
+      assert.strictEqual(yield* asked(() => payout.getByLabel("Amount").inputValue()), "16.66");
 
       const desk = yield* opened(office);
       yield* asked(() => desk.setViewportSize(wide));

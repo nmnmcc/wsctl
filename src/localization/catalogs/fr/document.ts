@@ -86,7 +86,6 @@ export const document: Messages["document"] = {
     holder: "Titulaire du compte",
     iban: "IBAN",
     account: "Numéro de compte",
-    number: "IBAN ou numéro de compte",
     bank: "Banque",
     reference: "Référence du virement",
   },

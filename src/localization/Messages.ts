@@ -315,8 +315,6 @@ export interface DocumentWords {
     readonly iban: string;
     /** The number of an account that is no IBAN. */
     readonly account: string;
-    /** Either of them, where somebody writes their own. */
-    readonly number: string;
     readonly bank: string;
     readonly reference: string;
   };
@@ -358,10 +356,10 @@ export interface DocumentWords {
     readonly refund: string;
     /** How it goes back. */
     readonly provider: string;
-    readonly transfer: string;
     readonly credit: string;
+    /** What of that credit came by a transfer, for whoever may have it sent. */
     readonly toBank: string;
-    readonly toBankHint: string;
+    readonly toBankLater: string;
     readonly ends: string;
   };
 }

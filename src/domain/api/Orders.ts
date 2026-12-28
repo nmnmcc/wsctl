@@ -25,7 +25,14 @@ import {
 import { PaidOrder } from "../Others.ts";
 import { Page } from "../Page.ts";
 import { Awaited, OwnWait } from "../StockWaits.ts";
-import { AreaOfCustomer, CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  CustomerAccess,
+  CustomerInPerson,
+  HumanCheck,
+  NeedsOfCustomer,
+  ProvenHuman,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -95,15 +102,19 @@ export class OrdersApi extends HttpApiGroup.make("orders")
       error,
     }),
     /**
-     * Withdraws from the contract, or from some parts of it. What runs ends at once. What was paid goes back the way it
-     * came, less what was used if the customer had asked for it to begin. A mail acknowledges what was said, and when.
+     * Withdraws from the contract, or from some parts of it. What runs ends at once, for which a member of the account
+     * needs what each part says as well. What was paid goes back the way it came, less what was used if the customer had
+     * asked for it to begin. What came by a transfer becomes credit, and `requestPayout` has that sent to a bank account. A
+     * mail acknowledges what was said, and when. Staff write down what a customer has told them with a call of their own.
      */
     HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", {
       params,
       payload: WithdrawalStatement,
       success: MadeWithdrawal,
       error: limited,
-    }).annotate(NeedsOfCustomer, "orders"),
+    })
+      .annotate(NeedsOfCustomer, "orders")
+      .middleware(CustomerInPerson),
     /**
      * Asks for an order to begin that waits until its customer cannot withdraw from it any more. They pay from then on for
      * what they have had if they withdraw, and cannot withdraw from what was carried out in full.

@@ -37,9 +37,8 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   subject: "Withdrawal from",
   refund: "Refund",
   provider: "To the original payment method",
-  transfer: "By bank transfer",
   credit: "As credit",
   toBank: "Refund to a bank account",
-  toBankHint: "Otherwise as credit",
+  toBankLater: "Can then be sent to a bank account",
   ends: "Services end at once",
 };

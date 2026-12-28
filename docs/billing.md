@@ -960,7 +960,8 @@ With **Payout of credit to bank accounts** and **Payout of commission to bank ac
 customers can ask you to send them their credit, or what they have [earned](#affiliates). They do it on their page
 **Credit** or **Affiliate program**, with the amount and the holder and number of the account, and enter their password.
 Next time they can choose the same account again, of which the page shows only how its number ends. A mail confirms what
-was asked for, so that they notice if it was somebody else.
+was asked for, so that they notice if it was somebody else. What they had paid with a transfer for a contract from which they have
+[withdrawn](#withdrawing) can be sent in any case, also while the first of the two is off.
 
 wsctl sends no money. Each request waits in [**Workbench → To do**](operating.md#what-waits) for whoever may change
 billing. Its page has the bank account to copy. Once you have made the transfer, **Mark as sent** takes the day and the
@@ -2293,10 +2294,15 @@ What was used is counted by days: the day on which they withdraw is not charged 
 setup fee and what was [used and measured](#paying-by-use) stay paid, if they had asked for the start.
 
 The money goes back the way it came: through the payment provider if it can do that, and as credit if it was credit. That is so as well for
-what has come for an invoice that is not paid in full. For a transfer they can name a bank account, and it is then among the
-[payouts](#payouts-to-a-bank-account) that wait for you. Nobody has to name one to withdraw, as the law lets you ask for no more than who they
-are, the contract, and where the confirmation goes. Without one the money becomes credit, and the page says so before they confirm. The same
-happens to a transfer that arrives later. The law gives you 14 days.
+what has come for an invoice that is not paid in full. What came by a transfer becomes credit, as the law lets you ask for no more
+to withdraw than who they are, the contract, and where the confirmation goes. The page says so before they confirm, and leads them to
+**Refund to a bank account** after it. That is a [payout](#payouts-to-a-bank-account) like any other: whoever asks for it shows again who
+they are, and waits for you to send it. For this money it is there also if you send no credit otherwise. The same goes for a letter
+that you record. A transfer that arrives later becomes credit as well. The law gives you 14 days to pay back, so ask those who name no bank account.
+
+A member of the account withdraws from what they may order. To withdraw from what runs already, they need what ending or changing it
+needs, and to have money sent to a bank account they need **Invoices and payments**. The owner may do all of it. Staff in the account of a customer
+do not withdraw in their place, but [record what they were told](#withdrawals-that-reach-you-otherwise).
 
 A domain that was registered is ended here as well, but only you can give it back to its registry. A
 [to-do](operating.md#to-dos) reminds you of that.
