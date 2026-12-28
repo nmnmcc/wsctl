@@ -8,6 +8,7 @@ import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, S
 
 import type { StaffSession } from "#domain/Access";
 import { addDays, ofInstant } from "#domain/CalendarDate";
+import type { Joining } from "#domain/Credentials";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
 import { common, covers, grants, lacking, type Permission } from "#domain/Permission";
@@ -259,10 +260,10 @@ export const invited = Effect.fnUntraced(function* (id: AdminId) {
   return { name, role: role.name, madeBy: maker?.name ?? null };
 });
 
-/** Has somebody say themselves what they are called. Answers in which language they read. */
-export const rename = Effect.fnUntraced(function* (id: AdminId, name: string) {
+/** Has somebody say themselves what they are called and in which language they read, which others have only guessed. */
+export const introduce = Effect.fnUntraced(function* (id: AdminId, said: Pick<Joining, "language" | "name">) {
   const writer = yield* Writer;
-  yield* writer.update(admins).set({ name }).where(eq(admins.id, id));
+  yield* writer.update(admins).set(said).where(eq(admins.id, id));
 });
 
 /** Sends whoever has not joined yet another link to do so. Answers whether they have not. */

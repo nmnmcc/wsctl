@@ -2,20 +2,79 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 import { TestClock } from "effect/testing";
+import type { Page } from "playwright-core";
 
 import { Language } from "#domain/Language";
 import { TemplateName } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
-import { inquiry } from "#server/Operation";
+import { costsOf, framed, lookOf } from "#server/mail/Frame";
+import { inquiry, Office } from "#server/Operation";
 import * as Previews from "#server/Previews";
 
 import * as World from "../support/world.ts";
-import { asked, browsers, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, browsers, narrow, obstacles, opened, visitor, wide } from "./person.ts";
 
 /** What a finger hits without looking twice. */
 const finger = 44;
 
+/** The words and short numbers of a mail of which a line has only a part. */
+const torn = (page: Page) =>
+  asked(() =>
+    page.evaluate(() => {
+      const found = new globalThis.Array<string>();
+      const range = document.createRange();
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+        // oxlint-disable-next-line effecttsgo/prefer-effect-string -- This runs in the page, which has nothing of Effect.
+        for (const { 0: word, index } of (text.nodeValue ?? "").matchAll(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu)) {
+          range.setStart(text, index);
+          range.setEnd(text, index + word.length);
+          const lines = new Set(globalThis.Array.from(range.getClientRects(), ({ top }) => Math.round(top)));
+          if (word.length <= 16 && lines.size > 1) found.push(word);
+        }
+      }
+      return found;
+    }),
+  );
+
 layer(World.layer, { timeout: "3 minutes" })("Mails", (it) => {
+  it.effect(
+    "tear no word and no number apart on a telephone, whose language has the longest ones",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: narrow }));
+        const found = yield* Effect.forEach(TemplateName.literals, (purpose) =>
+          Effect.gen(function* () {
+            const draft = catalogs.de.mail.draft[purpose];
+            const { html } = yield* inquiry(Previews.preview({ purpose, language: "de", draft, specimen: null }));
+            yield* asked(() => page.setContent(html));
+            return Array.map(yield* torn(page), (word) => `${purpose}: ${word}`);
+          }),
+        );
+        assert.deepStrictEqual(Array.flatten(found), []);
+      }).pipe(Effect.scoped),
+    { timeout: 180_000 },
+  );
+
+  it.effect("leave room for the words of a line beside the largest sum", () =>
+    Effect.gen(function* () {
+      const look = yield* inquiry(
+        Effect.map(Office, ({ settings }) => lookOf(settings, new URL("https://my.example"))),
+      );
+      const value = "US$ 1.080.146,30";
+      const total = { label: "Total", value, text: `Total: ${value}`, look: "total" } as const;
+      const content = costsOf([{ label: "Manutenção trimestral do site", value }], total, look);
+      const parts = { subject: "", preview: "", kind: "", title: "", border: "", header: "", footer: "" };
+      const page = yield* opened(yield* visitor(yield* browsers, { viewport: narrow }));
+      yield* asked(() => page.setContent(framed({ ...parts, content }, "pt-BR", look)));
+      assert.deepStrictEqual(yield* torn(page), []);
+      const [across, room] = yield* asked(() =>
+        page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth] as const),
+      );
+      assert.isAtMost(across, room);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect(
     "can be read by everyone, and their button be pressed with a finger",
     () =>
