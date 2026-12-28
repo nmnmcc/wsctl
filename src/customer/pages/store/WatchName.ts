@@ -132,7 +132,8 @@ export const WatchedNames = Html.component({
                   { name: watch.since, cell: ({ since }) => Recent(h, words, since) },
                   {
                     name: null,
-                    cell: ({ name }) => StopButton(h, { props: { subject: name, label: watch.end, look: "text" } }),
+                    cell: ({ name }) =>
+                      StopButton(h, { key: name, props: { subject: name, label: watch.end, look: "text" } }),
                   },
                 ],
               }),

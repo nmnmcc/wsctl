@@ -252,8 +252,14 @@ export const SettingsDraft = Html.component({
                             h.a.attr("href", addressOfRules(sectionOf[rule])).children(settings.setting[rule].label),
                         },
                         { name: own.place, cell: (rule) => placeOf(texts, rule) },
-                        { name: texts.permissions.before, cell: (rule) => ValueLines(h, compare(rule, now, next)[0]) },
-                        { name: texts.permissions.after, cell: (rule) => ValueLines(h, compare(rule, now, next)[1]) },
+                        {
+                          name: texts.permissions.before,
+                          cell: (rule) => ValueLines(h, `${rule} before`, compare(rule, now, next)[0]),
+                        },
+                        {
+                          name: texts.permissions.after,
+                          cell: (rule) => ValueLines(h, `${rule} after`, compare(rule, now, next)[1]),
+                        },
                         {
                           name: setup.roles.staff,
                           cell: (rule) =>

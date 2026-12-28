@@ -110,7 +110,7 @@ export const ProjectRelated = Html.component({
                       .class("row row-end")
                       .children(
                         TicketBadge(h, words, status),
-                        UnlinkTicketButton(h, { props: { subject: { id, ticketId }, ...unlinking } }),
+                        UnlinkTicketButton(h, { key: ticketId, props: { subject: { id, ticketId }, ...unlinking } }),
                       ),
                   }),
                 ),
@@ -132,13 +132,14 @@ export const ProjectRelated = Html.component({
                     name: invoice.number ?? messages.document.invoice,
                     about: titles.Invoice,
                     href: StaffRoute.Invoice.href({ params: { id: invoice.id } }),
-                    end: h.div
-                      .class("row row-end")
-                      .children(
-                        h.span.class("number").children(format.money(invoice.total)),
-                        invoice.isLinked &&
-                          UnlinkInvoiceButton(h, { props: { subject: { id, invoiceId: invoice.id }, ...unlinking } }),
-                      ),
+                    end: h.div.class("row row-end").children(
+                      h.span.class("number").children(format.money(invoice.total)),
+                      invoice.isLinked &&
+                        UnlinkInvoiceButton(h, {
+                          key: invoice.id,
+                          props: { subject: { id, invoiceId: invoice.id }, ...unlinking },
+                        }),
+                    ),
                   }),
                 ),
               ),

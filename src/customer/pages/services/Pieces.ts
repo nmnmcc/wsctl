@@ -149,8 +149,8 @@ export const Pieces = Html.component({
           return space === null ? plan : own.plan(plan, space);
         },
         Certificate: () => seen !== null && seen.certificate._tag === "Shown" && seen.certificate.issuer,
-        Mail: () => (rights.mail ? MailboxCount(h, { props: { id } }) : null),
-        Backups: () => (rights.backups ? LastBackup(h, { props: { id } }) : null),
+        Mail: () => (rights.mail ? MailboxCount(h, { key: keyOf(piece), props: { id } }) : null),
+        Backups: () => (rights.backups ? LastBackup(h, { key: keyOf(piece), props: { id } }) : null),
         Addon: (which) => {
           const addon = addonIn(which);
           return (
@@ -215,12 +215,18 @@ export const Pieces = Html.component({
         Hosting: () => Array.contains(parts, "plan") && link(own.changePlan, hrefOf(service, "plan"), piece),
         Certificate: () =>
           may("services.change") &&
-          LookButton(h, { props: { subject: id, label: own.check, look: "text", success: own.checked } }),
+          LookButton(h, {
+            key: keyOf(piece),
+            props: { subject: id, label: own.check, look: "text", success: own.checked },
+          }),
         Mail: () => link(own.show, hrefOf(service, "mail"), piece),
         Backups: () =>
           rights.backups
             ? link(own.show, hrefOf(service, "backups"), piece)
-            : OpenPanel(h, { props: { entrance: { id }, to: "backups", label: own.open, look: "text" } }),
+            : OpenPanel(h, {
+                key: keyOf(piece),
+                props: { entrance: { id }, to: "backups", label: own.open, look: "text" },
+              }),
         Addon: () => null,
       });
 

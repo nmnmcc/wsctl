@@ -75,6 +75,7 @@ export const DailyRun = Html.component({
 
       const order = (label: string, tasks: Run["tasks"], look: "side" | "text") =>
         DailyButton(h, {
+          key: look === "side" ? "all" : Array.join(tasks ?? [], " "),
           props: { subject: tasks, label, look, success: own.ordered },
           onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
         });

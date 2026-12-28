@@ -105,8 +105,16 @@ export const DefaultCurrency = Html.component({
                 isFixed: true,
                 columns: [
                   { name: setup.versions.rule, cell: ({ rule }) => labels.setting[rule].label },
-                  { name: permissions.before, isNumber: true, cell: ({ before }) => ValueLines(h, before) },
-                  { name: permissions.after, isNumber: true, cell: ({ after }) => ValueLines(h, after) },
+                  {
+                    name: permissions.before,
+                    isNumber: true,
+                    cell: ({ before, rule }) => ValueLines(h, `${rule} before`, before),
+                  },
+                  {
+                    name: permissions.after,
+                    isNumber: true,
+                    cell: ({ after, rule }) => ValueLines(h, `${rule} after`, after),
+                  },
                 ],
               }),
             ),
