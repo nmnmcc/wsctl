@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import { explain, type Failure } from "#components/Failure";
 import type { Wording } from "#components/Words";
-import { Cart } from "#domain/Cart";
+import { KeptCart } from "#domain/Cart";
 import * as Problem from "#domain/Problem";
 import type { CartQuote } from "#domain/Store";
 import { refusalText } from "#localization/Refusals";
@@ -13,10 +13,10 @@ import { sumsOf, type Summed } from "#localization/Sums";
 
 import type { Contents } from "../../Basket.ts";
 
-const decode = Schema.decodeUnknownResult(Schema.toType(Cart), { reportInput: true });
+const decode = Schema.decodeUnknownResult(Schema.toType(KeptCart), { reportInput: true });
 
 /** What is in the basket as it is ordered, or why it is no order, such as that it is too much for one. */
-export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<Cart, Problem.Problem> =>
+export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<KeptCart, Problem.Problem> =>
   Result.mapError(
     decode({
       products: Array.map(items, ({ product }) => product),

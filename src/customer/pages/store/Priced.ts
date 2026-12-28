@@ -7,7 +7,7 @@ import { Query } from "effect/ui";
 import { known } from "#components/Everything";
 import { explain, Failure } from "#components/Failure";
 import type { Wording } from "#components/Words";
-import { Cart } from "#domain/Cart";
+import { KeptCart } from "#domain/Cart";
 import type { CustomerVisit } from "#domain/Site";
 import { CartQuote, Look, Stranger } from "#domain/Store";
 
@@ -66,7 +66,7 @@ export const beginningWith = (
   };
 };
 
-const Asked = { ids: Schema.Array(Schema.String), cart: Cart };
+const Asked = { ids: Schema.Array(Schema.String), cart: KeptCart };
 
 /** A price with what it was asked for, so that nothing shows the price of what was in the basket a moment ago. */
 export const Priced = Schema.Struct({ ...Asked, quote: CartQuote });

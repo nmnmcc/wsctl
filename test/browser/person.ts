@@ -428,6 +428,31 @@ export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
   return [...narrowly, ...between, ...(yield* unreadable(page))];
 });
 
+/**
+ * Notes what a page begins to load although the server has sent it already, so that it goes and comes back before
+ * people's eyes. The script makes anew whatever the server says nothing of: what may hold a secret, and all that is in it.
+ */
+const watchLoading = `window.wsctlReloaded = new Set();
+document.addEventListener("readystatechange", () => {
+  const loading = () => document.querySelector("main .loading");
+  if (document.readyState !== "interactive" || loading() !== null) return;
+  new MutationObserver(() => {
+    const part = loading()?.parentElement?.closest("section, main");
+    if (part) window.wsctlReloaded.add(part.innerText);
+  }).observe(document, { subtree: true, childList: true });
+});`;
+
+/** Has a page note that from the next one on. */
+export const watchReloads = (page: Page) => asked(() => page.addInitScript(watchLoading));
+
+export const reloaded = Effect.fnUntraced(function* (page: Page) {
+  const parts = yield* asked(() => page.evaluate("[...window.wsctlReloaded]")).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
+  return Array.map(parts, (text) => `loads what the server has sent already: ${String.takeLeft(200)(text)}`);
+});
+
 /** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */
 export const giveDevice = Effect.fnUntraced(function* (page: Page) {
   const devices = yield* asked(() => page.context().newCDPSession(page));
