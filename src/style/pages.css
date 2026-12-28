@@ -757,6 +757,10 @@
 .sticky-notes:empty {
   display: none;
 }
+/* Nobody begins to read what moves down in a moment. If the notes take long, it is there without them. */
+.sticky-coming ~ * {
+  animation: appear 300ms step-end;
+}
 
 /* The look of the pages for customers, and what it does to a small one. */
 .look-color {
