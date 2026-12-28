@@ -32,13 +32,13 @@ export const registry: RegistryWords = {
     phone: "電話",
   },
   part: {
-    records: "DNS 記錄",
+    records: "DNS 紀錄",
     forwards: "郵件轉寄",
     contacts: "聯絡人",
     hosts: "自有名稱伺服器",
   },
   title: {
-    records: (domain: string) => `${domain} 的 DNS 記錄`,
+    records: (domain: string) => `${domain} 的 DNS 紀錄`,
     forwards: (domain: string) => `${domain} 的郵件轉寄`,
     contacts: (domain) => `${domain} 的聯絡資料`,
     hosts: (domain) => `${domain} 之下的名稱伺服器`,
@@ -71,10 +71,10 @@ export const registry: RegistryWords = {
     missing: "不生效：網域使用其他名稱伺服器",
     use: "使用註冊商的名稱伺服器",
     question: (domain: string) => `將 ${domain} 指向註冊商`,
-    consequence: "這些記錄將在一天內生效",
+    consequence: "這些紀錄將在一天內生效",
   },
   records: {
-    label: "記錄",
+    label: "紀錄",
     hostHint: "@ 為網域本身，* 為其他所有名稱",
     kind: "類型",
     kinds: {
@@ -98,9 +98,9 @@ export const registry: RegistryWords = {
     url: "網址",
     isPermanent: "永久",
     ttl: "TTL（秒）",
-    add: "新增記錄",
-    others: "其他記錄",
-    saved: "記錄已儲存；數小時內生效",
+    add: "新增紀錄",
+    others: "其他紀錄",
+    saved: "紀錄已儲存；數小時內生效",
   },
   forwards: {
     active: "啟用",
@@ -223,7 +223,7 @@ export const registry: RegistryWords = {
     why: "原因",
     detail: "連線",
     checkedAt: "檢查時間",
-    astray: "名稱伺服器或 A、AAAA 記錄未指向該伺服器",
+    astray: "名稱伺服器或 A、AAAA 紀錄未指向該伺服器",
     unsafe: "瀏覽器不信任該憑證",
   },
 };

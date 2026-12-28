@@ -146,8 +146,8 @@ export const letters: LetterWords = {
     StaffReports: "Berichte: {{period}}",
     StaffSummary: "Tägliche Arbeiten vom {{day}}{{#failures}}: {{failures}} fehlgeschlagen{{/failures}}",
     StaffEvent: "Ereignis: {{event}}",
-    StaffDispute: "Angefochten: {{amount}} von {{customer}}",
-    StaffDisputeDecided: "Streitfall entschieden: {{amount}} von {{customer}}",
+    StaffDispute: "Zahlungsanfechtung: {{amount}} von {{customer}}",
+    StaffDisputeDecided: "Zahlungsanfechtung entschieden: {{amount}} von {{customer}}",
     StaffRefundFailed: "Rückzahlung fehlgeschlagen: {{customer}}",
     StaffDelivery: "E-Rechnung für {{customer}}: {{event}}",
     StaffMailReturned: "E-Mail an {{email}} zurückgekommen",
@@ -204,7 +204,7 @@ export const letters: LetterWords = {
     dueOn: "Fällig am",
     earned: "Verdiente Provision",
     email: "E-Mail-Adresse",
-    ending: "Letzte Zeichen",
+    ending: "Endet auf",
     endsAt: "Ende",
     endsOn: "Ende",
     event: "Ereignis",
@@ -221,6 +221,7 @@ export const letters: LetterWords = {
     incoming: "Posteingang",
     invited: "Eingeladen",
     invoice: "Rechnung",
+    invoices: "Rechnungen",
     ip: "IP-Adresse",
     issuedOn: "Ausgestellt am",
     keptUntil: "Reserviert bis",
@@ -241,7 +242,7 @@ export const letters: LetterWords = {
     note: "Nummer",
     openUntil: "Offen bis",
     opinion: "Bewertung",
-    origin: "Netzadresse",
+    origin: "IP-Adresse",
     other: "Anderes Konto",
     outgoing: "Postausgang",
     owner: "Gehört",
@@ -314,8 +315,10 @@ export const letters: LetterWords = {
     former_methods:
       "Die Zahlungsmittel der Person, der das Konto bisher gehörte, sind gelöscht. Bis ein neues hinterlegt ist, wird nichts automatisch abgebucht.",
     goes_on: "Der Dienst läuft weiter, und sein Verbrauch wird berechnet.",
-    held: "{{customer}} ist an dieser Anfrage nicht beteiligt. Nur das Team sieht die Nachricht, bis sie jemand zulässt.",
+    held: "{{customer}} ist an dieser Anfrage nicht beteiligt. Nur das Team sieht die Nachricht, bis sie jemand freigibt.",
     invitation_expired: "Die Einladung war abgelaufen. In der Liste der Mitglieder lässt sich eine neue senden.",
+    invited:
+      "Sie sind eingeladen, das Konto von {{customer}} bei {{company}} mitzuverwalten. Wenn Ihnen dieser Name nichts sagt, ignorieren Sie diese E-Mail.",
     key_replaced:
       "Programme mit diesem Schlüssel werden danach abgewiesen. Ein Schlüssel an seiner Stelle hat dieselben Rechte, und einige Tage lang gelten beide.",
     locked_password:
@@ -353,9 +356,9 @@ export const letters: LetterWords = {
       "Wenn Sie das nicht waren, nehmen Sie die bisherige Adresse zurück. Dann werden alle abgemeldet, und Sie legen ein neues Passwort fest.",
     taxed: "Bis die Nummer bestätigt ist, werden Steuern wie ohne Nummer berechnet.",
     transfer_again:
-      "Oft ist die Domain beim bisherigen Registrar noch gesperrt, oder der Transfercode gilt nicht mehr. Mit einem neuen Code kann der Transfer neu beginnen.",
+      "Oft hat die Domain beim bisherigen Registrar noch eine Transfersperre, oder der Transfercode gilt nicht mehr. Mit einem neuen Code kann der Transfer neu beginnen.",
     transfer_code:
-      "Den Code gibt der bisherige Registrar, dort heißt er auch Auth-Code oder EPP-Code. Die Domain darf dort nicht gesperrt sein.",
+      "Den Code gibt der bisherige Registrar, dort heißt er auch Auth-Code oder EPP-Code. Dort darf keine Transfersperre eingeschaltet sein.",
     transfer_consent:
       "Der Transfer kann einige Tage dauern. Der bisherige Registrar fragt möglicherweise per E-Mail nach Ihrer Zustimmung.",
     unknown: "Wenn Sie davon nichts wissen, wenden Sie sich sofort an {{company}}.",

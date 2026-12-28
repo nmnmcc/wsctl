@@ -10,7 +10,7 @@ export const entrance: CustomerTexts["entrance"] = {
     create: "アカウントを作成",
     elsewhere: (provider: string) => `${provider} でログイン`,
     emailHint: "別のアドレスは確認が必要です",
-    accountHint: "このアドレスでアカウントを作成、ログインは届いたコードで、パスワード不要",
+    accountHint: "このアドレスでアカウントを作成します。ログインには届いたコードを使うため、パスワードは不要です",
     confirmed: "確認済み",
     details: "登録情報",
     company: "法人",
@@ -26,7 +26,7 @@ export const entrance: CustomerTexts["entrance"] = {
     proof: "確認方法",
   },
   /** Above the sign-in, for whoever was signed in until now. */
-  over: "セッションの有効期限切れ、ほかの端末での終了、またはメールアドレスの確認による終了",
+  over: "セッションの有効期限が切れたか、別の端末での操作またはメールアドレスの確認により終了しました",
   verify: {
     confirm: "確認",
     done: "メールアドレスを確認しました",
@@ -80,7 +80,7 @@ export const entrance: CustomerTexts["entrance"] = {
     known: "ログインして承諾",
   },
   servicePassword: {
-    once: (time: string) => `1 回だけ表示可能、${time} まで`,
+    once: (time: string) => `${time} まで、1 回だけ表示できます`,
     show: "パスワードを表示する",
   },
   forwardConsent: {
@@ -89,8 +89,8 @@ export const entrance: CustomerTexts["entrance"] = {
     by: "回答期限",
     agree: "同意する",
     decline: "拒否する",
-    agreed: "同意済み、今後メールが届きます",
-    declined: "拒否済み、メールは転送されません",
+    agreed: "同意しました。今後はメールが届きます",
+    declined: "拒否しました。メールは転送されません",
   },
   unsubscribe: {
     others: "その他のメール",

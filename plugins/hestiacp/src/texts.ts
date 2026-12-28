@@ -32,7 +32,7 @@ export const texts = Plugin.texts({
       },
     },
     settings: {
-      package: { label: "方案" },
+      package: { label: "套餐" },
       ip: { label: "IP 地址", hint: "留空：由 HestiaCP 选择" },
     },
   }),

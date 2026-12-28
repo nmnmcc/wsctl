@@ -61,7 +61,7 @@ export const entrance: Entrance = {
     keep: "2 段階認証を維持",
     kept: "2 段階認証を維持しました",
     request: "2 段階目なしのログイン",
-    network: "ネットワークアドレス",
+    network: "IP アドレス",
     asked: "依頼日時",
     choose: "もう一方のブラウザーの番号",
     refuse: "拒否",
@@ -71,7 +71,7 @@ export const entrance: Entrance = {
   forgotten: {
     title: "パスワードの再設定",
     send: "リンクを送信",
-    sent: "アカウントがあればリンクを送信しました。1 時間有効",
+    sent: "アカウントがある場合は、リンクを送信しました。リンクは 1 時間有効です",
   },
   choose: {
     title: "新しいパスワード",
@@ -92,7 +92,7 @@ export const entrance: Entrance = {
     operation: "操作",
     object: "対象",
     confirm: "確認する",
-    nothing: "パスワードもパスキーも未設定、もう一度ログインすると本人確認が完了",
+    nothing: "パスワードもパスキーも設定されていません。もう一度ログインすると本人確認が完了します",
     again: "もう一度ログインする",
   },
   security: {
@@ -144,14 +144,14 @@ export const entrance: Entrance = {
     },
     codes: {
       title: "リカバリーコード",
-      about: "電話やパスキーを紛失したときのログイン用、各コードは 1 回限り有効",
+      about: "電話やパスキーを紛失したときのログインに使います。各コードは 1 回だけ使えます",
       left: (codes, all) => `残り ${codes} / ${all}`,
       renew: "新しいコード",
       made: "作成",
       shown: "表示",
       once: "1 回のみ",
       before: "以前のコード",
-      until: (codes) => `${codes} 個、「完了」まで有効`,
+      until: (codes) => `${codes} 個。「完了」を押すまで有効です`,
       save: "ダウンロード",
       print: "印刷",
       kept: "保存済み",
@@ -160,7 +160,7 @@ export const entrance: Entrance = {
     devices: {
       title: "端末",
       device: "端末",
-      network: "ネットワークアドレス",
+      network: "IP アドレス",
       since: "ログイン",
       until: "有効期限",
       isHere: "この端末",

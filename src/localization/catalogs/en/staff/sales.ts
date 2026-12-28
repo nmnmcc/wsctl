@@ -215,7 +215,7 @@ export const sales = {
       unknown: "No response from the registry",
     },
     leading: {
-      here: "Points to own servers",
+      here: "Points to company servers",
       elsewhere: "Points elsewhere",
       nowhere: "Points nowhere",
       unknown: "Destination unknown",

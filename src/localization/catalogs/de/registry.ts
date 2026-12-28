@@ -172,9 +172,9 @@ export const registry: RegistryWords = {
   together: {
     title: "Ausgewählte Domains",
     ticked: (count: string) => `Ausgewählt: ${count}`,
-    lock: "Sperren",
-    unlock: "Entsperren",
-    unlockQuestion: "Ausgewählte Domains entsperren",
+    lock: "Transfersperre einschalten",
+    unlock: "Transfersperre ausschalten",
+    unlockQuestion: "Transfersperre der ausgewählten Domains ausschalten",
     unlockConsequence: "Mit den Transfercodes übertragbar",
     autoOn: "Automatisch verlängern",
     autoOff: "Automatische Verlängerung beenden",
@@ -207,7 +207,7 @@ export const registry: RegistryWords = {
     abuse: "E-Mail des Registrars",
     askedAt: "Abgefragt am",
     transfer: "Transfer",
-    movable: { yes: "Möglich", locked: "Gesperrt", no: "Noch nicht möglich" },
+    movable: { yes: "Möglich", locked: "Mit Transfersperre", no: "Noch nicht möglich" },
   },
   /** What was seen of the domain of a hosting service. */
   hosted: {

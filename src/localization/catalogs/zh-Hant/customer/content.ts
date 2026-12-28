@@ -40,7 +40,7 @@ export const content: CustomerTexts["content"] = {
     related: "相關文章",
     tags: "標籤",
     hours: {
-      title: "支援時間",
+      title: "客服時間",
       closed: "休息",
       always: "全天",
       timeZone: "時區",
@@ -95,7 +95,7 @@ export const content: CustomerTexts["content"] = {
     state: "狀態",
     expected: "預計結束",
     next: "下次更新",
-    duration: "時長",
+    duration: "持續時間",
     services: "相關服務",
     affected: "受影響",
     unaffected: "不受影響",

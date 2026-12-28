@@ -74,7 +74,7 @@ export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
   WithParent: () => "所属服务已暂停",
   Limit: () => "已达到本月用量上限",
-  Staff: ({ note }) => (note === "" ? "员工决定" : note),
+  Staff: ({ note }) => (note === "" ? "由服务商决定" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -254,16 +254,18 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BankStatementRead: ({ account, count }) => `导入 ${account} 的银行对账单：${format.number(count)} 笔新到账`,
   BankEntriesIgnored: ({ count }) => `忽略 ${format.number(count)} 笔银行到账`,
   BankEntriesReopened: ({ count }) => `重新打开 ${format.number(count)} 笔银行到账`,
-  InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
+  InvoicesGathered: ({ amount, invoices }) => `将 ${format.list(invoices)} 合并为一笔 ${format.money(amount)} 的付款`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `创建了 ${invoices} 的付款链接：${format.money(amount)}，有效期至 ${format.day(until)}`
-      : `已将 ${invoices} 的付款链接发送至 ${recipient}：${format.money(amount)}，有效期至 ${format.day(until)}`,
+      ? `创建了 ${format.list(invoices)} 的付款链接：${format.money(amount)}，有效期至 ${format.day(until)}`
+      : `已将 ${format.list(invoices)} 的付款链接发送至 ${recipient}：${format.money(amount)}，有效期至 ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
-    recipient === null ? `撤销了 ${invoices} 的付款链接` : `撤销了发送至 ${recipient} 的 ${invoices} 付款链接`,
+    recipient === null
+      ? `撤销了 ${format.list(invoices)} 的付款链接`
+      : `撤销了发送至 ${recipient} 的 ${format.list(invoices)} 付款链接`,
   MethodLinkSent: ({ recipient, until }) => `已将添加付款方式的链接发送至 ${recipient}，有效期至 ${format.day(until)}`,
   MethodLinkWithdrawn: ({ recipient }) => `撤销了发送至 ${recipient} 的付款方式链接`,
-  PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
+  PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${format.list(invoices)}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,
@@ -334,7 +336,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       suspend: `暂停服务 ${service}`,
       unsuspend: `恢复服务 ${service}`,
       terminate: `删除服务 ${service}`,
-      change: `在控制面板变更服务 ${service} 的方案`,
+      change: `在控制面板变更服务 ${service} 的套餐`,
       password: `修改服务 ${service} 的密码`,
       login: `登录服务 ${service} 的控制面板`,
       start: `启动服务 ${service} 的机器`,
@@ -356,13 +358,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `将服务 ${service} 的用量费用上限设为每月 ${format.money(limit)}`,
   UsageReported: ({ service }) => `上报服务 ${service} 的用量`,
   DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新到期日 ${format.day(due)} 的账单`,
-  UpgradeApplied: ({ service }) => `变更服务 ${service} 的方案`,
-  ChangePlanned: ({ service, startsOn }) => `计划自 ${format.day(startsOn)} 起变更服务 ${service} 的方案`,
+  UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
+  ChangePlanned: ({ service, startsOn }) => `计划自 ${format.day(startsOn)} 起变更服务 ${service} 的套餐`,
   ChangeWithdrawn: ({ service }) => `撤回服务 ${service} 的变更`,
   ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,
   ServiceLost: ({ service }) => `结束服务 ${service}：服务器上没有其账户`,
-  UnenteredHidden: ({ names }) => `在待录入对象中隐藏了 ${names}`,
-  UnenteredShown: ({ names }) => `在待录入对象中重新显示了 ${names}`,
+  UnenteredHidden: ({ names }) => `在待录入对象中隐藏了 ${format.list(names)}`,
+  UnenteredShown: ({ names }) => `在待录入对象中重新显示了 ${format.list(names)}`,
   ServiceCorrected: ({ service }) => `按服务器信息更正服务 ${service}`,
   ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `将服务 ${service} 从 ${from} 转移至 ${to}`,
@@ -568,8 +570,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RecoveryCodesRenewed: () => "生成新的恢复码",
   RecoveryCodeUsed: () => "使用恢复码",
   SecondStepsRemoved: () => "取消两步验证",
-  LetIn: ({ device: from }) => `由其他设备放行：${device(from)}`,
-  LetInRefused: ({ device: from }) => `拒绝放行：${device(from)}`,
+  LetIn: ({ device: from }) => `由其他设备批准登录：${device(from)}`,
+  LetInRefused: ({ device: from }) => `拒绝登录请求：${device(from)}`,
   SecondStepsEnding: ({ reason }) => `已安排取消两步验证：${reason}`,
   SecondStepsKept: () => "保留两步验证",
   SignedIn: ({ device: from, ways }) => `登录：${device(from)}${signedInWith(format, ways)}`,

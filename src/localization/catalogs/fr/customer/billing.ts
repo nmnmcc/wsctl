@@ -128,11 +128,11 @@ export const billing: CustomerTexts["billing"] = {
     sentTo: (address: string) => `Envoyé à ${address}`,
     open: "Liens de paiement ouverts",
     anyone: "Toute personne ayant le lien",
-    withdraw: "Retirer",
+    withdraw: "Annuler le lien",
     customer: "Client",
     payee: "Bénéficiaire",
     receiptTo: "Adresse e-mail pour le reçu",
-    over: "Lien plus valable",
+    over: "Ce lien n’est plus valable",
   },
   joint: {
     paid: "Payées",
@@ -243,7 +243,7 @@ export const billing: CustomerTexts["billing"] = {
     confirmation: "Confirmation",
     waiting: "Versements demandés",
     requested: (day: string) => `Demandé le ${day}`,
-    withdraw: "Retirer",
+    withdraw: "Annuler la demande",
   },
   affiliate: {
     join: "Participer",

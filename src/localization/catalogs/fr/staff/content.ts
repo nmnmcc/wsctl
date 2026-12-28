@@ -42,7 +42,7 @@ export const content: StaffTexts["content"] = {
     look: "Voir sur le site",
     noCategories: "Aucune catégorie",
     forReaders: "Pour les lecteurs",
-    mailSettings: "Paramètres de leur boîte aux lettres",
+    mailSettings: "Paramètres de leur boîte e-mail",
     outdated: "Traduction obsolète",
     languages: "Langues",
     writer: "Auteur",

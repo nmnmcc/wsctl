@@ -41,7 +41,7 @@ export const shared: SharedMessages = {
   machine: {
     title: "マシン",
     reinstallQuestion: (name) => `${name} を再インストール`,
-    reinstallConsequence: "ディスク上のデータをすべて削除。アドレスは維持",
+    reinstallConsequence: "ディスク上のデータはすべて削除されます。アドレスは変わりません",
     sshKey: "SSH 鍵",
   },
   metering,

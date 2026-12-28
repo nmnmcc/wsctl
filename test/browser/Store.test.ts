@@ -316,7 +316,7 @@ layer(services, {
       yield* asked(() => other.goto(at("/store"), { waitUntil: "networkidle" }));
       yield* fillCart(other);
       yield* checkOut(other);
-      yield* asked(() => other.locator("main").getByText("Kontoinhaber/-in").waitFor());
+      yield* asked(() => other.locator("main").getByText("Zahlungsempfänger").waitFor());
       assert.strictEqual(yield* asked(() => other.locator("main input[name=way]").count()), 0);
       yield* looks(other, wrong);
       yield* asked(() => other.getByRole("button", { name: "Angebot senden" }).click());
@@ -1017,7 +1017,7 @@ layer(services, {
       yield* asked(() => page.goto(at(record)));
       yield* asked(() => page.getByText("abuse@registrar.example").waitFor());
       yield* asked(() => page.getByText(`Domain Name: ${name}`).waitFor());
-      yield* asked(() => page.getByText("Gesperrt").waitFor());
+      yield* asked(() => page.getByText("Mit Transfersperre").waitFor());
       yield* asked(() => page.getByRole("link", { name: "Benachrichtigen, sobald frei" }).click());
       yield* asked(() => page.waitForURL("**/login?next=*"));
 

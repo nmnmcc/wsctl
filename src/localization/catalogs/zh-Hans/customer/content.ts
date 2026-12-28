@@ -40,7 +40,7 @@ export const content: CustomerTexts["content"] = {
     related: "相关文章",
     tags: "标签",
     hours: {
-      title: "支持时间",
+      title: "客服时间",
       closed: "休息",
       always: "全天",
       timeZone: "时区",

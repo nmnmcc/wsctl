@@ -945,7 +945,7 @@ layer(services, {
       const may = (name: string) => page.getByRole("group", { name: "Domains" }).getByRole("checkbox", { name });
       yield* asked(() => may("Ansehen").uncheck());
       // Whoever does not see domains does not change them either.
-      assert.isFalse(yield* asked(() => may("Nameserver, Sperre, Verlängerung").isChecked()));
+      assert.isFalse(yield* asked(() => may("Nameserver, Transfersperre, Verlängerung").isChecked()));
       assert.strictEqual(yield* asked(() => page.getByLabel("Rolle").inputValue()), "chosen");
       yield* asked(() => page.locator("main").getByRole("button", { name: "Speichern" }).click());
       yield* asked(() => page.locator(".toasts .toast", { hasText: "Gespeichert" }).waitFor());

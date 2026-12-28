@@ -183,7 +183,7 @@ export type RecordKind = typeof RecordKind.Type;
 const Text = Schema.String;
 const Invoice = { invoiceId: InvoiceId, invoice: Text };
 /** Some invoices at once, each of which has the entry in its history. */
-const Several = { matters: Schema.Array(Related), invoices: Text };
+const Several = { matters: Schema.Array(Related), invoices: Schema.Array(Text) };
 /** Work or anything else that staff want to be paid for, by its description. */
 const Billable = { billableId: BillableId, billable: Text };
 /** Some money, as the books name it. */
@@ -271,13 +271,13 @@ export const Activity = Schema.TaggedUnion({
   /** They are to be matched after all. */
   BankEntriesReopened: { count: Schema.Int },
   /** Several invoices can be paid at once. */
-  InvoicesGathered: { invoices: Text, amount: Money },
+  InvoicesGathered: { invoices: Schema.Array(Text), amount: Money },
   /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */
   PaymentLinkMade: { ...Several, amount: Money, recipient: Schema.NullOr(Text), until: CalendarDate },
   PaymentLinkWithdrawn: { ...Several, recipient: Schema.NullOr(Text) },
   MethodLinkSent: { recipient: Text, until: CalendarDate },
   MethodLinkWithdrawn: { recipient: Text },
-  PaymentReminded: { invoices: Text, amount: Money },
+  PaymentReminded: { invoices: Schema.Array(Text), amount: Money },
   /** Somebody went on to pay at a provider, which tells later what came of it. */
   PaymentBegun: { ...Invoice, gateway: Text, amount: Money },
   /** What was tried at a provider did not go through, as it says itself. */
@@ -400,8 +400,8 @@ export const Activity = Schema.TaggedUnion({
   /** It has ended, as its server had no account for it any more. */
   ServiceLost: Service,
   /** What servers and registrars have and no customer does, by what it is called there. */
-  UnenteredHidden: { names: Text },
-  UnenteredShown: { names: Text },
+  UnenteredHidden: { names: Schema.Array(Text) },
+  UnenteredShown: { names: Schema.Array(Text) },
   /** It says what its server says of its account. */
   ServiceCorrected: Service,
   ServiceEntered: Service,

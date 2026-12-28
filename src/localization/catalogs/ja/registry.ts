@@ -100,7 +100,7 @@ export const registry: RegistryWords = {
     ttl: "TTL（秒）",
     add: "レコードを追加",
     others: "その他のレコード",
-    saved: "レコードを保存しました。数時間以内に有効",
+    saved: "レコードを保存しました。数時間以内に反映されます",
   },
   forwards: {
     active: "有効",
@@ -162,7 +162,7 @@ export const registry: RegistryWords = {
     title: "ドメインを削除",
     remove: "ドメインを削除",
     question: (domain) => `${domain} を削除`,
-    consequence: "サイトとメールは直ちに停止。返金なし、取り消しできません",
+    consequence: "サイトとメールは直ちに停止します。返金はなく、元に戻せません",
   },
   asked: {
     title: "レジストリに伝える情報",

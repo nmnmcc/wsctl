@@ -187,7 +187,7 @@ export const Articles = Html.component({
                   name: own.readers,
                   cell: ({ readers }) => h.span.class("whole-words").children(vocabulary.readers[readers]),
                 },
-                { name: own.languages, cell: ({ languages }) => LanguageBoxes(h, texts, languages) },
+                { name: own.languages, cell: ({ languages }) => LanguageBoxes(h, { texts, words }, languages) },
                 { name: own.views, isNumber: true, cell: ({ views }) => format.number(views) },
                 {
                   name: own.useful,

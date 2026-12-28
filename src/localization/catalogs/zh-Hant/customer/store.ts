@@ -93,7 +93,7 @@ export const store: CustomerTexts["store"] = {
     },
     name: "網域",
     nameHint: "如 example.com",
-    records: { type: "記錄", now: "目前", target: "目標" },
+    records: { type: "紀錄", now: "目前", target: "目標" },
     hostname: "主機名稱",
     hostnameHint: "如 server1.example.com",
     hostnamesHint: (most: string): string => `每行一台，最多 ${most} 台`,
@@ -189,7 +189,7 @@ export const store: CustomerTexts["store"] = {
       found: "資料",
       result: "結果",
       checks: {
-        lock: "轉移鎖定",
+        lock: "轉移鎖",
         registered: "註冊日期",
         transferred: "上次轉移",
         expiry: "到期",

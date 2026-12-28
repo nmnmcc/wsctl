@@ -65,7 +65,7 @@ export const customers: StaffTexts["customers"] = {
   },
   list: {
     search: "Nome, empresa, e-mail, número, domínio ou registro fiscal",
-    status: "Situação",
+    status: "Status",
     fresh: "Novos",
     late: (n: Count) =>
       plural(n, {
@@ -153,7 +153,7 @@ export const customers: StaffTexts["customers"] = {
     edit: "Editar arquivo",
     file: "Arquivo",
     title: "Título",
-    state: "Situação",
+    state: "Status",
     signBy: "Assinar até",
     addedBy: "Adicionado em",
     empty: "Nenhum arquivo",
@@ -217,8 +217,8 @@ export const customers: StaffTexts["customers"] = {
       Renew: "Renovar",
       Spare: "Adiar suspensão",
       Gateway: "Forma de pagamento",
-      ServiceStatus: "Situação dos serviços",
-      DomainStatus: "Situação dos domínios",
+      ServiceStatus: "Status dos serviços",
+      DomainStatus: "Status dos domínios",
       Registrar: "Registrador",
       Remove: "Excluir registros",
     },
@@ -355,7 +355,7 @@ export const customers: StaffTexts["customers"] = {
     saved: "Encerramento salvo",
     closed: "Encerrada",
     erased: "Dados eliminados",
-    payout: "Pagamento de crédito",
+    payout: "Saque de crédito",
   },
   erase: {
     open: "Eliminar conta",
@@ -385,7 +385,7 @@ export const customers: StaffTexts["customers"] = {
     canSignIn: "Pode entrar",
     copies: "Recebe cópias dos e-mails sobre",
     question: (name: string) => `Excluir o contato ${name}`,
-    consequence: "Sem acesso e sem e-mails",
+    consequence: "Este contato não poderá mais entrar nem receberá e-mails",
     state: "Acesso",
     twoStep: "Acesso em duas etapas",
     person: "Ver pessoa",

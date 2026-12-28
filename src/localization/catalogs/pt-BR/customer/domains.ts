@@ -5,7 +5,7 @@ const plural = pluralOf("pt-BR");
 
 export const domains: CustomerTexts["domains"] = {
   list: {
-    status: "Situação",
+    status: "Status",
     expires: "Registrado até",
     find: "Buscar domínio",
   },
@@ -205,7 +205,7 @@ export const domains: CustomerTexts["domains"] = {
     code: "Tipo",
     ways: { permanent: "Permanente (301)", temporary: "Temporário (302)" },
     lostWeb: "O endereço deixa de ser redirecionado",
-    saved: "Redirecionamento salvo",
+    saved: "Encaminhamento salvo",
     asks: "Consentimento por e-mail",
   },
   transfer: {

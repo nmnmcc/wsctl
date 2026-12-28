@@ -112,7 +112,7 @@ export const ServerGroups = Html.component({
               },
               Option.getOrNull(
                 Option.map(group, ({ filling }) =>
-                  h.p.class("faint small").children(`${own.filling}: ${own.fillings[filling]}`),
+                  h.p.class("faint small").children(words.messages.common.about(own.filling, own.fillings[filling])),
                 ),
               ),
               ...Array.flatMap(members, metersOf),

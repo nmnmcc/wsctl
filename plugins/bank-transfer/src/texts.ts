@@ -65,7 +65,7 @@ export const texts = Plugin.texts({
       account: { label: "Kontonummer", hint: "IBAN oder was im Land stattdessen gilt" },
       bank: { label: "Bank", hint: "Mit Filiale, wo Banken danach fragen" },
       bic: { label: "BIC", hint: "Wo Banken im Ausland danach fragen" },
-      instructions: { label: "Weitere Hinweise", hint: "Was Kunden sonst wissen müssen" },
+      instructions: { label: "Weitere Hinweise", hint: "Was die Kundschaft sonst wissen muss" },
     },
   }),
   fr: words({

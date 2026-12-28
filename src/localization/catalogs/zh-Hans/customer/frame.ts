@@ -14,7 +14,7 @@ export const frame: CustomerTexts["frame"] = {
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? ["接受", terms] : ["接受", terms, "和", privacy],
   privacyChoices: "隐私选项",
-  closedToOthers: "对客户关闭，仅员工可见",
+  closedToOthers: "对客户关闭，内部仍可访问",
   issues: {
     since: (moment: string): string => `自 ${moment} 起`,
     planned: (moment: string): string => `计划自 ${moment} 起`,
@@ -25,7 +25,7 @@ export const frame: CustomerTexts["frame"] = {
   sent: "链接已发送",
   /** What stands above every page while staff see the account as its customer does. */
   errand: {
-    title: "员工访问",
+    title: "客服访问",
     readOnly: "只读",
     mayChange: "可编辑",
     left: (time: string) => `剩余 ${time}`,

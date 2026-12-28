@@ -14,7 +14,7 @@ export const titles: CustomerTexts["titles"] = {
   SignInWith: "Anmeldung",
   SignInCode: "Code per E-Mail",
   Recover: "Anmeldung wiederherstellen",
-  KeepSecondStep: "Zweiten Schritt behalten",
+  KeepSecondStep: "Anmeldung in zwei Schritten behalten",
   ChoosePassword: "Neues Passwort",
   ServicePassword: "Neues Passwort",
   GuestPanel: "Verwaltungsoberfläche",

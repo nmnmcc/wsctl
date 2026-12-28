@@ -6,7 +6,7 @@ const plural = pluralOf("pt-BR");
 export const services: CustomerTexts["services"] = {
   list: {
     service: "Serviço",
-    status: "Situação",
+    status: "Status",
     nextPayment: "Próximo pagamento",
     price: "Preço",
     priceWithTaxes: "Preço com impostos",
@@ -260,7 +260,7 @@ export const services: CustomerTexts["services"] = {
     username: "Nome de usuário",
     ownAddress: "Endereço da caixa de e-mail",
     phone: "No celular",
-    code: (address: string) => `Configurações de ${address} em código QR`,
+    code: (address: string) => `Configurações de ${address} em QR Code`,
     profile: "Baixar perfil",
     profileHint: "Configura o Mail no iPhone, no iPad e no Mac",
     unmatched: {

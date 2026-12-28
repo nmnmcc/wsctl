@@ -26,7 +26,7 @@ export const frame: StaffTexts["frame"] = {
   related: "Zugehörig",
   areas: {
     overview: "Arbeitsbereich",
-    customers: "Kundschaft",
+    customers: "Kundenkonten",
     sales: "Vertrieb",
     billing: "Abrechnung",
     support: "Support",

@@ -114,13 +114,14 @@ const Comparison = <M>(
           values: next === null ? Record.remove(values, product.id) : { ...values, [product.id]: next },
         }),
     };
-    return h.div
-      .class("cell-had")
-      .children(
-        fields.rowSwitch(at, { label: `${traitName(words, cell.value)}: ${translate(product.name)}`, start: {} }),
-        value !== undefined &&
-          fields.textCell({ ...at, value }, language, { label: own.amount, none: translate(value) || own.included }),
-      );
+    return h.div.class("cell-had").children(
+      fields.rowSwitch(at, {
+        label: words.messages.common.about(traitName(words, cell.value), translate(product.name)),
+        start: {},
+      }),
+      value !== undefined &&
+        fields.textCell({ ...at, value }, language, { label: own.amount, none: translate(value) || own.included }),
+    );
   };
 
   const rows = [

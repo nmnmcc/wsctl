@@ -58,7 +58,7 @@ export const registry: RegistryWords = {
     others: "其他联系人",
     also: "同时用于",
     changes: { title: "变更", field: "字段", before: "原值", after: "新值" },
-    effects: { consent: "确认（如有要求）", lock: "转移锁定", lockedFor: "最长 60 天" },
+    effects: { consent: "确认（如有要求）", lock: "转移锁", lockedFor: "最长 60 天" },
     saved: "联系人已保存",
   },
   verification: {

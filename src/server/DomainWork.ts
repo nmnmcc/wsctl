@@ -21,7 +21,7 @@ export const leave = Effect.fn("DomainWork.leave")(function* (
 ) {
   const writer = yield* Writer;
   const { format, messages } = yield* officeWording;
-  const title = `${messages.vocabulary.task[work]}: ${format.host(domain.name)}`;
+  const title = messages.mail.item(messages.vocabulary.task[work], format.host(domain.name));
   const about: Related = { _tag: "Domain", id: domain.id };
   const made = yield* first(
     writer.insert(todos).values({ title, text: "", about, work }).onConflictDoNothing().returning({ id: todos.id }),

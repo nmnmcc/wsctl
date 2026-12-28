@@ -35,7 +35,7 @@ export const texts: Texts = {
   },
   money: {
     heading: ["錢沒入帳，", "就不算已付款。"],
-    about: "帳單是否已付，只看入帳記錄，手寫 SQL 也繞不過去。",
+    about: "帳單是否已付，只看入帳紀錄，手寫 SQL 也繞不過去。",
     booked: "已入帳",
     unbooked: "未入帳",
   },

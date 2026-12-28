@@ -168,7 +168,7 @@ export const gather = Effect.fn("Payables.gather")(function* (input: InvoiceGath
   const id = yield* join(input);
   const invoices = yield* invoicesOf(id, customer.id);
   const amount = yield* accountMoney(balanceOf(invoices));
-  yield* auditAccount({ _tag: "InvoicesGathered", invoices: nameOf(invoices), amount });
+  yield* auditAccount({ _tag: "InvoicesGathered", invoices: Array.map(invoices, Ledger.nameOf), amount });
   return id;
 });
 

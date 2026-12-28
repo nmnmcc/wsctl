@@ -20,7 +20,7 @@ export const overview = {
     permissions: "Permission requests",
     assign: "Assign",
     plan: "Change due date",
-    planHint: "Without a date: own due date of each",
+    planHint: "Empty: each keeps its due date",
     changed: (count: Count) =>
       plural(count, { one: `${count.text} item changed`, other: `${count.text} items changed` }),
     finish: "Mark as done",

@@ -46,7 +46,7 @@ type Terms = Pick<PaymentLinkInput, "days" | "invoices" | "language" | "note" | 
 
 const namesOf = (invoices: ReadonlyArray<Ledger.Invoice>) => ({
   matters: Array.map(invoices, ({ id }) => Related.cases.Invoice.make({ id })),
-  invoices: Payables.nameOf(invoices),
+  invoices: Array.map(invoices, Ledger.nameOf),
 });
 
 /** Makes a link to pay some invoices of the account, each of which can be paid now. */

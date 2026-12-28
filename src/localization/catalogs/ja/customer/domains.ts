@@ -92,7 +92,7 @@ export const domains: CustomerTexts["domains"] = {
   },
   dns: {
     keptAt: (servers: string) => `レコードの管理先は ${servers}`,
-    keptElsewhere: "レコードはここではなく、ネームサーバーのある場所で管理",
+    keptElsewhere: "レコードはここではなく、ネームサーバーのある場所で管理されています",
     kind: "種類",
     name: "名前",
     value: "値",
@@ -209,7 +209,7 @@ export const domains: CustomerTexts["domains"] = {
     handover: {
       title: "譲渡",
       email: "譲渡先のメールアドレス",
-      hint: (days) => `承諾後に DNS、連絡先、支払い済みの期間とともに移行（承諾期限は ${days} 日間）`,
+      hint: (days) => `相手の承諾後（期限は ${days} 日間）、DNS、連絡先、支払い済みの期間とともに移ります`,
       send: "譲渡を申し出る",
       sent: (email) => `${email} に譲渡の申し出を送信しました`,
       until: "承諾期限",

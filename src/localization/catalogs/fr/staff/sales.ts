@@ -391,7 +391,7 @@ export const sales: StaffTexts["sales"] = {
     options: "Options",
     noPanel: "Pas de panneau ; seul l’état change et le client reçoit un e-mail",
     activate: "Activer",
-    endConsequence: "Plus de facturation ; les données sur les serveurs restent ; action définitive",
+    endConsequence: "N’est plus facturé ; les données sur les serveurs restent ; action définitive",
     create: "Mettre en place",
     unsuspend: "Réactiver",
     change: "Réappliquer la formule",
@@ -419,10 +419,9 @@ export const sales: StaffTexts["sales"] = {
     storedPassword: "Mot de passe du panneau",
     terminate: "Supprimer",
     terminateQuestion: (name: string) => `Supprimer ${name}`,
-    terminateConsequence:
-      "Tous les fichiers, bases de données et boîtes aux lettres sont supprimés ; action définitive",
+    terminateConsequence: "Tous les fichiers, bases de données et boîtes e-mail sont supprimés ; action définitive",
     terminateManyConsequence:
-      "Supprime tous les fichiers, bases de données et boîtes aux lettres, sauf ceux des comptes utilisés par un autre service ; action définitive",
+      "Supprime tous les fichiers, bases de données et boîtes e-mail, sauf ceux des comptes utilisés par un autre service ; action définitive",
     disk: "Espace disque",
     traffic: "Trafic ce mois-ci",
     ofLimit: (used: string, limit: string) => `${used} sur ${limit}`,

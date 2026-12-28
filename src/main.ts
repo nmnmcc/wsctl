@@ -123,7 +123,7 @@ const install = Command.make(
   {
     company: Asking.flag("company", "Name of the company"),
     language: Flag.Literals("language", Language.literals).pipe(
-      Flag.withDescription("Language of the company, for visitors whose own wsctl does not speak"),
+      Flag.withDescription("Language of the company, for visitors whose language wsctl does not speak"),
       Flag.optional,
     ),
     zone: Asking.flag("time-zone", "Time zone that decides when a day begins, such as Asia/Tokyo"),

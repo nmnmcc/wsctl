@@ -9,6 +9,7 @@ import { Facts } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { Shift, WorkWeek } from "#domain/WorkTime";
+import { timeZone as zoneName } from "#localization/Names";
 
 import { queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -82,7 +83,7 @@ export const Hours = Html.component({
                 ),
               ] as const,
           ),
-          [own.timeZone, timeZone] as const,
+          [own.timeZone, zoneName(format, timeZone, words.openedAt)] as const,
         ]),
       );
     },

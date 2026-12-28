@@ -13,7 +13,7 @@ export const mail: Messages["mail"] = {
     answer: "Reply",
     check_details: "Check details",
     choose_password: "Choose a password",
-    keep_second_step: "Keep second step",
+    keep_second_step: "Keep two-step sign-in",
     take_back: "Restore address",
     see_password: "Show password",
     confirm_address: "Confirm address",

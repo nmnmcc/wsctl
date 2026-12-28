@@ -123,7 +123,7 @@ export const BillingFlow = Html.component({
             about,
             mail: "InvoiceCreated" as const,
             place: -known.invoiceDaysBefore[what],
-            day: dayField(day, "before", `${label}, ${about}`),
+            day: dayField(day, "before", words.messages.common.about(label, about)),
             before:
               day.value === before.invoiceDaysBefore[what]
                 ? null

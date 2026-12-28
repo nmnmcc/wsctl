@@ -29,6 +29,7 @@ import {
   type MergerSide,
 } from "#domain/Mergers";
 import type { Money } from "#domain/Money";
+import { inOneLine } from "#domain/Places";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
@@ -155,7 +156,7 @@ export const MergeCustomers = Html.component({
           name: () => customer.name,
           reading: () => customer.reading,
           company: () => customer.company,
-          address: () => Array.join(customer.postal, ", "),
+          address: () => inOneLine(customer.postal),
           phone: () => (customer.phone === null ? "" : format.phone(customer.phone)),
           taxId: () => customer.taxId,
           email: () => customer.email,
@@ -308,7 +309,10 @@ export const MergeCustomers = Html.component({
                                     type: "radio",
                                     name: form.id(row.key),
                                     value: side,
-                                    "aria-label": `${row.name}, ${own[side]}: ${row.texts[side] || common.notGiven}`,
+                                    "aria-label": words.messages.common.about(
+                                      `${row.name} · ${own[side]}`,
+                                      row.texts[side] || common.notGiven,
+                                    ),
                                   })
                                   .checked(row.value === side)
                                   .on("change", () => tell(row.set(side))),

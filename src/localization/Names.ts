@@ -46,6 +46,28 @@ const told = (
     { onNone: () => null, onSome: ({ value }) => value },
   );
 
+/**
+ * What people call the time in a zone, and how far it is from that of Greenwich, once if some only call it so. Of a zone
+ * that is newer than the browser, nothing is known.
+ */
+const saidOf = (locale: string, zone: string, now: DateTime.Utc): ReadonlyArray<string> => {
+  const at = DateTime.toEpochMillis(now);
+  return Option.match(DateTime.zoneMakeNamed(zone), {
+    onNone: () => [],
+    onSome: () =>
+      Array.dedupe(
+        Array.filter(
+          [told(locale, zone, "longGeneric", at), told(locale, zone, "longOffset", at)],
+          Predicate.isNotNull,
+        ),
+      ),
+  });
+};
+
+/** On whose clocks a time is, for whoever reads it elsewhere. The technical name of the zone is only for forms. */
+export const timeZone = ({ locale }: Format, zone: string, now: DateTime.Utc): string =>
+  Array.join(Array.match(saidOf(locale, zone, now), { onEmpty: () => [zone], onNonEmpty: (said) => said }), " · ");
+
 /** Those of the last day on which somebody has asked, by the locale. Clocks change on some days of the year. */
 const zonesOf = new Map<string, { readonly day: number; readonly names: ReadonlyArray<Named<string>> }>();
 
@@ -55,24 +77,12 @@ export const timeZones = (
   zones: ReadonlyArray<string>,
   now: DateTime.Utc,
 ): ReadonlyArray<Named<string>> => {
-  const at = DateTime.toEpochMillis(now);
-  const day = Math.floor(at / Duration.toMillis(Duration.days(1)));
+  const day = Math.floor(DateTime.toEpochMillis(now) / Duration.toMillis(Duration.days(1)));
   const key = Array.join([locale, `${zones.length}`, zones[0] ?? ""], " ");
   const kept = zonesOf.get(key);
   if (kept?.day === day) return kept.names;
   const names = Array.map(zones, (value) => {
-    // Some have no name of their own, but are called by how far they are from Greenwich. Of one that is newer than the
-    // browser, nothing is known but its technical name.
-    const said = Option.match(DateTime.zoneMakeNamed(value), {
-      onNone: () => [],
-      onSome: () =>
-        Array.dedupe(
-          Array.filter(
-            [told(locale, value, "longGeneric", at), told(locale, value, "longOffset", at)],
-            Predicate.isNotNull,
-          ),
-        ),
-    });
+    const said = saidOf(locale, value, now);
     return { value, label: Array.isReadonlyArrayEmpty(said) ? value : `${value} (${Array.join(said, ", ")})` };
   });
   zonesOf.set(key, { day, names });

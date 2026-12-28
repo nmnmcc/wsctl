@@ -38,7 +38,7 @@ export const texts = Plugin.texts({
       },
     },
     settings: {
-      plan: { label: "服务方案" },
+      plan: { label: "服务套餐" },
     },
   }),
   "zh-Hant": words({

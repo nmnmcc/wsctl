@@ -71,13 +71,13 @@ export const campaigns: StaffTexts["campaigns"] = {
   text: "本文の言語",
   duration: "所要時間",
   at: "開始日時",
-  atHint: "空欄：2 分後、それまで取り消し可",
+  atHint: "空欄の場合は 2 分後に送信します。それまでは取り消せます",
   send: (count: Count) => `${count.text} 件のメールを送信`,
   inPortion: "回",
   portionOf: (number: string, count: Count) => `第 ${number} 回：${count.text} 件`,
   steps: { withdraw: "下書きに戻す", pause: "一時停止", resume: "再開", cancel: "途中で終了", retry: "失敗分を再送" },
   cancelQuestion: "キャンペーンを途中で終了",
-  cancelConsequence: "残りの宛先には送信なし、元に戻せません",
+  cancelConsequence: "残りの宛先には送信されません。元に戻せません",
   progress: "進行状況",
   receipts: {
     waiting: "待機中",
@@ -98,7 +98,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   mail: "メール",
   copy: "複製",
   question: (name: string) => `${name} を削除`,
-  consequence: "送信先の一覧も削除、送信済みメールはログに残ります",
+  consequence: "送信先の一覧も削除されます。送信済みのメールはログに残ります",
   followUps: {
     add: "フォローアップメールを作成する",
     enabled: "有効",
@@ -128,6 +128,6 @@ export const campaigns: StaffTexts["campaigns"] = {
     since: "有効にした日",
     ahead: (count: Count) => plural(count, { other: `今後 ${count.text} 日間` }),
     further: (count: Count) => plural(count, { other: `ほか ${count.text} 件` }),
-    consequence: "以後の送信なし、送信済みメールはログに残ります",
+    consequence: "以後は送信されません。送信済みのメールはログに残ります",
   },
 };

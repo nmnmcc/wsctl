@@ -140,7 +140,7 @@ export const projects: StaffTexts["projects"] = {
     mail: "メールを書く",
     remove: "プロジェクトを削除",
     removeQuestion: "プロジェクトを削除する",
-    removeConsequence: "タスク、作業時間、メッセージ、ファイルも削除、元に戻せません",
+    removeConsequence: "タスク、作業時間、メッセージ、ファイルも削除されます。元に戻せません",
   },
   lists: {
     add: "新しいタスクリスト",

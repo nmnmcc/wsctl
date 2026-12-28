@@ -62,7 +62,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServicePassword: "Mot de passe d’un service",
     ForwardRequested: "Accord pour une redirection d’e-mails",
     PassGiven: "Accès temporaire à un site",
-    MailboxSettings: "Paramètres d’une boîte aux lettres",
+    MailboxSettings: "Paramètres d’une boîte e-mail",
     ServiceSuspended: "Service suspendu",
     ServiceUnsuspended: "Service rétabli",
     DeletionAhead: "Suppression prochaine d’un service impayé",

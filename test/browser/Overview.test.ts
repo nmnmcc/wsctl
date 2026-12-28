@@ -929,7 +929,7 @@ layer(services, {
       assert.isTrue(yield* asked(() => box("Billing: View").isChecked()));
       yield* asked(() => box("Billing: Change").check());
       const chosen = asked(() => template.evaluate((select: HTMLSelectElement) => select.selectedOptions[0]?.label));
-      assert.strictEqual(yield* chosen, "Own selection");
+      assert.strictEqual(yield* chosen, "Custom selection");
       yield* asked(() => box("Billing: Change").uncheck());
       assert.strictEqual(yield* chosen, "Accounting export");
       yield* asked(() => page.getByRole("button", { name: "Create key" }).click());

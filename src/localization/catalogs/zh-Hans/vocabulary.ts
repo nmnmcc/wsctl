@@ -40,7 +40,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   contactPermission: {
     services: "服务",
-    "services.change": "服务：方案变更和取消",
+    "services.change": "服务：套餐变更和取消",
     "services.access": "服务：控制面板、密码、邮箱、备份",
     domains: "域名",
     "domains.change": "域名：域名服务器、锁定、续费",
@@ -57,7 +57,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   permissionInArea: {
     services: "查看",
-    "services.change": "方案变更、取消",
+    "services.change": "套餐变更、取消",
     "services.access": "控制面板、密码",
     domains: "查看",
     "domains.change": "域名服务器、锁定、续费",
@@ -209,7 +209,7 @@ export const vocabulary: Messages["vocabulary"] = {
     adjusted: "调整",
   },
   documentKind: { invoice: "账单", proforma: "形式账单", credit_note: "贷项通知单", debit_note: "借项通知单" },
-  transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "冲销", restore: "撤销冲销" },
+  transactionKind: { payment: "收款", payout: "提取", refund: "退款", strike: "冲销", restore: "撤销冲销" },
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
   hold: {
     Payment: "付款处理中",
@@ -225,7 +225,7 @@ export const vocabulary: Messages["vocabulary"] = {
   payoutSource: { commission: "佣金", credit: "余额" },
   feeStanding: { offered: "待接受", accepted: "已接受", declined: "已拒绝", withdrawn: "已撤回", expired: "已过期" },
   payoutState: { waiting: "待汇款", paid: "已汇款", declined: "已拒绝", withdrawn: "已撤回" },
-  disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },
+  disputeState: { answer: "待答复", waits: "等待中", won: "已胜出", lost: "未胜出" },
   disputeCause: {
     unauthorized: "未经授权的付款",
     unrecognized: "不认识的付款",
@@ -531,7 +531,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "邮件",
   },
   scheduledTask: {
-    change_plan: "变更方案",
+    change_plan: "变更套餐",
     invoice: "开具账单",
     lapse: "结束对付款的等待",
     charge: "自动扣款",
@@ -562,7 +562,7 @@ export const vocabulary: Messages["vocabulary"] = {
     settlements: "从支付平台读取结算记录",
     reprice: "更新溢价域名的价格",
     price_change: "通知新价格并在商店生效",
-    change_plan: "续费时变更方案",
+    change_plan: "续费时变更套餐",
     meter: "汇总上月用量",
     invoice: "开具账单",
     lapse: "结束对承诺付款的等待",
@@ -613,7 +613,7 @@ export const vocabulary: Messages["vocabulary"] = {
   task: {
     create: "开通服务",
     createSilently: "开通服务（不发送欢迎邮件）",
-    change: "更改服务方案",
+    change: "更改服务套餐",
     suspendOverdue: "暂停逾期的服务",
     unsuspendPaid: "恢复已付款的服务",
     terminateOverdue: "删除逾期的服务",
@@ -734,7 +734,7 @@ export const vocabulary: Messages["vocabulary"] = {
     link: "其他网站的链接",
     totp: "身份验证器",
     recovery_code: "恢复码",
-    let_in: "由其他设备放行",
+    let_in: "由其他设备批准",
   },
   guessed: { password: "密码不正确", mail_code: "邮件验证码不正确", second_step: "验证码不正确" },
   signInNotice: { new_browser: "新浏览器登录", change: "登录方式更改", wrong_tries: "错误次数过多" },

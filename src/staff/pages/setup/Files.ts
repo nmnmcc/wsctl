@@ -244,7 +244,7 @@ export const Files = Html.component({
                               cell: ({ kind }) =>
                                 h.div.class("cell-field").children(
                                   fields.optionalSelect(fields.cell(kind), {
-                                    label: `${own.location}, ${messages.vocabulary.fileKind[kind]}`,
+                                    label: messages.common.about(own.location, messages.vocabulary.fileKind[kind]),
                                     options: choices,
                                     none: own.here,
                                   }),

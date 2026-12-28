@@ -10,6 +10,7 @@
  */
 import { Array, Data, Option, pipe, Predicate, String } from "effect";
 
+import { putTogether } from "#domain/Dense";
 import { buttonIn, type NamedLine, namedLine } from "#domain/MailText";
 import { beginningOf, lineOf } from "#domain/Markdown";
 import type { Draft } from "#domain/Message";
@@ -105,12 +106,11 @@ type ByName = Readonly<Record<string, Fact>>;
 const partsIn = String.split(mark);
 
 const shownIn = (facts: ByName, line: string): string =>
-  Array.join(
+  putTogether(
     Array.map(partsIn(line), (part, index) => {
       const fact = index % 2 === 0 ? undefined : facts[part];
       return fact === undefined ? part : textOf(fact);
     }),
-    "",
   );
 
 const named = (facts: ByName, line: string, { name: label, value }: NamedLine): Block => {

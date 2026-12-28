@@ -77,7 +77,7 @@ export const titles: StaffTexts["titles"] = {
   Credits: "顧客の残高",
   Balances: "決済サービス",
   Dispute: "異議申し立て",
-  PayoutRequest: "支払い申請",
+  PayoutRequest: "出金申請",
   Quotes: "見積書",
   NewQuote: "見積書の作成",
   Quote: "見積書",

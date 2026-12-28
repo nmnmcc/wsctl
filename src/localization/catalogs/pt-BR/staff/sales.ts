@@ -13,7 +13,7 @@ export const sales: StaffTexts["sales"] = {
     all: "Mostrar tudo",
   },
   named: (product: string, domain: string) => `${product} – ${domain}`,
-  state: "Situação",
+  state: "Status",
   price: "Preço",
   priceFor: (price: string, count: Count) =>
     plural(count, {
@@ -388,7 +388,7 @@ export const sales: StaffTexts["sales"] = {
     },
     since: "Desde",
     options: "Opções",
-    noPanel: "Sem painel; só a situação muda e o cliente recebe um e-mail",
+    noPanel: "Sem painel; só o status muda e o cliente recebe um e-mail",
     activate: "Ativar",
     endConsequence: "Sem mais cobrança; dados nos servidores permanecem; não pode ser desfeito",
     create: "Instalar",

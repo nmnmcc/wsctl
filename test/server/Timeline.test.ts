@@ -189,7 +189,7 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       yield* World.onAccount(customerId, auditAccount({ _tag: "ProfileChanged" }));
       yield* World.onAccount(
         customerId,
-        auditAccount({ _tag: "InvoicesGathered", invoices: "1, 2", amount: World.dollars(2) }),
+        auditAccount({ _tag: "InvoicesGathered", invoices: ["1", "2"], amount: World.dollars(2) }),
       );
       const ofCustomer = yield* history("Customer", customerId).pipe(Desk.asAdmin(clerk));
       assert.include(ofCustomer, "ProfileChanged");
@@ -227,7 +227,7 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       const { id } = yield* World.addCustomer();
       const admin = yield* Desk.addAdmin("Grete");
       const amount = World.dollars(2);
-      yield* World.onAccount(id, auditAccount({ _tag: "InvoicesGathered", invoices: "RE-7, RE-8", amount })).pipe(
+      yield* World.onAccount(id, auditAccount({ _tag: "InvoicesGathered", invoices: ["RE-7", "RE-8"], amount })).pipe(
         Desk.asAdmin(admin),
       );
       yield* operation(

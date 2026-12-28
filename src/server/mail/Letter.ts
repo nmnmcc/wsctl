@@ -141,6 +141,9 @@ export interface Words {
 
 const isMessage = Schema.is(TemplateName);
 
+/** The line of a template that only has the address of the page where the reader goes on. */
+const alone = /^[ \t]*\{\{link\}\}[ \t]*$/gmu;
+
 const signing = "{{signature}}";
 
 /** What the operator wants at the end of the mails of wsctl, wherever they do not say it themselves. */
@@ -176,7 +179,20 @@ export const compose = (
     ? { subject: own.title ?? draft.subject, body: isForStaff ? own.body : signed(own.body, signature) }
     : { subject: own.title ?? "", body: own.body };
   const texts = each(all, textOf);
-  const inText = { ...template, body: withoutButtons(template.body) };
+  const label = Option.map(
+    Option.orElse(Option.fromUndefinedOr(ownAction), () => actionOf(purpose)),
+    (action) => messages.mail.action[action],
+  );
+  // The plain text says before the address what the button says.
+  const { link = "" } = texts;
+  const said = Option.match(
+    Option.filter(label, () => Predicate.isString(link) && isAddress(link)),
+    {
+      onNone: () => template.body,
+      onSome: (says) => String.replaceAll(alone, messages.mail.item(says, "{{link}}"))(template.body),
+    },
+  );
+  const inText = { ...template, body: withoutButtons(said) };
   const { body, subject: title } = fillBoth(inText, texts);
   // The log has what was written earlier with the mails of then, where it is found once it is to be taken out.
   const open = concealed({ ...all, earlier: [] });
@@ -191,10 +207,6 @@ export const compose = (
   // On the screen of a locked telephone, everyone reads the preview.
   const preview = previewOf(template, open, logged.subject);
   const look = lookOf(settings, url);
-  const label = Option.map(
-    Option.orElse(Option.fromUndefinedOr(ownAction), () => actionOf(purpose)),
-    (action) => messages.mail.action[action],
-  );
   const written = ({ html, text: words }: Written) => html ?? toHtml(words, links);
   const drawn = Block.$match({
     Words: ({ text: words }) => toHtml(words, links),

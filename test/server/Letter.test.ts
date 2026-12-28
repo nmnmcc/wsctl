@@ -63,13 +63,12 @@ layer(Post.layer)("Letters", (test) => {
     );
   }
 
-  test.effect("lead to a page by a button, and by its address for whoever cannot see one", () =>
+  test.effect("lead to a page by a button, and by the same words and its address for whoever cannot see one", () =>
     Effect.gen(function* () {
       const { html, text } = yield* seen("InvoiceReminder", "de");
       const [, href = "", label] = button.exec(html) ?? [];
       assert.strictEqual(label, "Jetzt bezahlen");
-      assert.include(text, `\n\n${href}\n`);
-      assert.notInclude(text, "Jetzt bezahlen");
+      assert.include(text, `\n\nJetzt bezahlen: ${href}\n`);
       // Within a sentence it is a link as any other, and so are those of the entries of a list.
       const own = yield* written("Customer", "See {{link}} for all.", "{{#invoices}}", "{{link}}", "{{/invoices}}");
       assert.notMatch(own.html, button);
@@ -163,7 +162,7 @@ layer(Post.layer)("Letters", (test) => {
         preview,
         "Issued on: 15 Jan 2025 · Account holder: Sam Taylor · IBAN: DE02 1203 0000 0000 2020 51 · BIC: BYLADEM1001",
       );
-      assert.match((yield* seen("NewSignIn")).preview, /^Time: .* · Network address: \S+ · If that was not you, /);
+      assert.match((yield* seen("NewSignIn")).preview, /^Time: .* · IP address: \S+ · If that was not you, /);
       assert.strictEqual(
         (yield* written("Customer", "{{greeting}}", "", "we move.", "", "{{link}}")).preview,
         "We move.",
@@ -193,6 +192,18 @@ layer(Post.layer)("Letters", (test) => {
       assert.include(own.html, 'href="https://my-host.example/a-b"');
       // By this line an answer is known, which other programs send back as they like.
       assert.include((yield* seen("TicketReplied", "fr")).html, "votre réponse au-dessus de cette ligne");
+    }),
+  );
+
+  test.effect("have the space beside a name in Chinese that its letters want", () =>
+    Effect.gen(function* () {
+      const body = "加入 {{customer}} 账户，将于 {{day}} 关闭。";
+      const told = (customer: string) =>
+        composed("Customer", body, () => ({ customer, day: "2026年12月28日" })).pipe(
+          Effect.map(({ html, text }) => [text, html]),
+        );
+      for (const said of yield* told("陈晓")) assert.include(said, "加入陈晓账户，将于 2026年12月28日关闭。");
+      for (const said of yield* told("Ada")) assert.include(said, "加入 Ada 账户，将于 2026年12月28日关闭。");
     }),
   );
 

@@ -120,7 +120,7 @@ export const settings: Messages["settings"] = {
       label: "Auf angekündigte Überweisungen warten",
       help: "Tage ohne Mahnung und Sperrung; leer: Überweisungen lassen sich nicht ankündigen",
     },
-    postponeDays: { label: "Aufschub von Abbuchungen durch Kunden" },
+    postponeDays: { label: "Aufschub von Abbuchungen durch Kundenkonten" },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten" },
     chargeAgain: { label: "Nach einer Ablehnung erneut abbuchen" },
     gatewayChoice: {
@@ -166,7 +166,7 @@ export const settings: Messages["settings"] = {
       help: "Sonst nimmt das Team jede Bestellung an",
     },
     checkNewCustomers: {
-      label: "Bestellungen neuer Kundschaft prüfen",
+      label: "Bestellungen neuer Kundenkonten prüfen",
       help: "Einrichtung und Registrierung erst nach Annahme durch das Team, auch bei Zahlung, bis der erste Dienst oder die erste Domain läuft",
     },
     mailFirstInvoice: { label: "Erste Rechnung per E-Mail senden" },
@@ -243,7 +243,7 @@ export const settings: Messages["settings"] = {
     commissionToBank: { label: "Auszahlung von Provisionen auf Bankkonten" },
     commissionRenews: { label: "Provision gilt für" },
     affiliatesRememberedFor: { label: "Zuordnungszeitraum" },
-    affiliatesJoin: { label: "Kundschaft kann selbst beitreten" },
+    affiliatesJoin: { label: "Beitritt durch die Kundschaft selbst" },
     affiliatesTold: { label: "Monatszahlen des Partnerprogramms" },
 
     closeTicketsAfter: { label: "Anfragen ohne Rückmeldung schließen" },
@@ -290,7 +290,7 @@ export const settings: Messages["settings"] = {
     syncComingEvery: { label: "Laufende Domains prüfen alle" },
     followRegistrars: {
       label: "Angaben der Registrare übernehmen",
-      help: "Sonst warten Abweichungen unter Verkauf → Domains auf das Team",
+      help: "Sonst warten Abweichungen unter Vertrieb → Domains auf das Team",
     },
     internationalNames: {
       label: "Namen in anderen Schriften verkaufen",
@@ -334,7 +334,7 @@ export const settings: Messages["settings"] = {
     invoicePhone: { label: "Telefon für Rechnungen" },
     bankAccount: { label: "IBAN oder Kontonummer", help: "Leer: Konto der Banküberweisung" },
     bankCode: { label: "BIC" },
-    bankAccountHolder: { label: "Kontoinhaber/-in", help: "Leer: Name des Unternehmens" },
+    bankAccountHolder: { label: "Zahlungsempfänger", help: "Leer: Name des Unternehmens" },
     untaxedCategory: { label: "Kategorie unbesteuerter Positionen" },
     untaxedReason: { label: "Grund der Steuerfreiheit" },
     peppolId: { label: "Peppol-ID" },

@@ -35,11 +35,11 @@ export const texts = Plugin.texts({
       key: { label: "密钥", hint: "plesk bin secret_key --create" },
     },
     settings: {
-      plan: { label: "服务方案" },
+      plan: { label: "服务套餐" },
       ip: { label: "IP 地址", hint: "留空：服务器的 IP 地址" },
       reseller: {
         label: "代理商账户",
-        hint: "需要经销商方案",
+        hint: "需要经销商套餐",
       },
     },
   }),

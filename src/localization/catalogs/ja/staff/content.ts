@@ -35,7 +35,7 @@ export const content: StaffTexts["content"] = {
     views: "閲覧数",
     useful: "役に立った",
     useless: "役に立たなかった",
-    ofVotes: (useful, all, share) => `${all}件中${useful}件（${share}）`,
+    ofVotes: (useful, all, share) => `${all} 件中 ${useful} 件（${share}）`,
     counts: "閲覧数と評価",
     fromTicket: (n: string) => `お問い合わせ ${n} の文面（個人情報を含む可能性あり）`,
     ticketNumber: "お問い合わせ番号",

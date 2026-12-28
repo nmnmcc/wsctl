@@ -388,7 +388,7 @@ Under **Settings → Reply times** you say within which time your staff answer:
 - **Reminders** say how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
   the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.
 - **Customer area** says whether customers see until when they get an answer, and whether customers and visitors see your
-  hours.
+  hours, beside which stands what your time is called and how far it is from that of Greenwich.
 
 In the API, all of this is one record, `PUT /api/staff/reply-times`.
 

@@ -269,7 +269,10 @@ export const ServerAccounts = Html.component({
                   return within.div.class("cell-field").children(
                     BareSelect(within, {
                       id: `settle-${row.key}`,
-                      label: `${own.treatment}: ${own.kinds[kind]}, ${serviceTitle(words, texts, of.service)}`,
+                      label: words.messages.common.about(
+                        own.treatment,
+                        `${own.kinds[kind]} · ${serviceTitle(words, texts, of.service)}`,
+                      ),
                       isRequired: true,
                       name: `settle-${row.key}`,
                       options: [
@@ -301,7 +304,7 @@ export const ServerAccounts = Html.component({
                         row._tag === "Stray"
                           ? nameOf(words, row.of.account)
                           : serviceTitle(words, texts, row.of.service);
-                      return field === null ? name : `${name}: ${field}`;
+                      return field === null ? name : words.messages.common.about(name, field);
                     },
                   },
                   columns: [

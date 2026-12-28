@@ -76,7 +76,7 @@ export const report: Messages["report"] = {
       about: "Steuern auf bezahlte Rechnungen nach Land und Steuersatz, für die einzige Anlaufstelle der EU (OSS)",
     },
     reverse_charge: {
-      title: "Umkehrung der Steuerschuld",
+      title: "Steuerschuldnerschaft des Leistungsempfängers",
       about: "Zahlungen von Unternehmen in anderen Ländern nach USt-IdNr., für die Zusammenfassende Meldung",
     },
     aging: { title: "Offene Beträge nach Alter", about: "Offene Beträge nach Dauer der Überfälligkeit" },

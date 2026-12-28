@@ -52,7 +52,7 @@ export const account: CustomerTexts["account"] = {
   identities: {
     disconnect: "解除連結",
     question: (name: string) => `中斷 ${name} 的連結`,
-    consequence: "無法再用它登入",
+    consequence: "無法再使用此服務登入",
     connect: "連結",
   },
   applications: {
@@ -178,10 +178,10 @@ export const account: CustomerTexts["account"] = {
     consequence: "無法再存取此帳戶",
     /** What staff did in the account. */
     staff: {
-      title: "員工存取",
+      title: "客服存取",
       at: "時間",
-      who: "員工",
-      time: "時長",
+      who: "客服",
+      time: "持續時間",
       reason: "原因",
       changes: "變更",
       others: (count) => `另有 ${count.text} 項`,

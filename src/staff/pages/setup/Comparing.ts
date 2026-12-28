@@ -139,7 +139,7 @@ export const Comparing = Html.component({
           chosen: Array.filter(rows, ({ place }) => Array.contains(chosen, place)),
           onChosen: (those) => Message.Chosen({ places: Array.map(those, ({ place }) => place) }),
           isOff: ({ isSame }) => isSame,
-          name: ({ name, ours: text, theirs: other }) => `${name}: ${other === "" ? text : other}`,
+          name: ({ name, ours: text, theirs: other }) => words.messages.common.about(name, other === "" ? text : other),
         },
         columns: [
           { name: own.part, cell: ({ name }) => name },

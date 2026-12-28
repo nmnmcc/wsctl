@@ -167,7 +167,9 @@ export const NewConnection = Html.component({
                         name: null,
                         isShort: true,
                         cell: ({ href, name }) =>
-                          h.a.attrs({ href, "aria-label": `${own.add}: ${name}` }).children(own.add),
+                          h.a
+                            .attrs({ href, "aria-label": words.messages.common.about(own.add, name) })
+                            .children(own.add),
                       },
                     ],
                   });

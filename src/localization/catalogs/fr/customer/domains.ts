@@ -164,7 +164,7 @@ export const domains: CustomerTexts["domains"] = {
     registrar: "Bureau d’enregistrement",
     other: "Autre prestataire",
     nth: (number) => `Serveur de noms ${number}`,
-    recordsEnd: "Enregistrements chez le bureau d’enregistrement plus utilisés",
+    recordsEnd: "Les enregistrements chez le bureau d’enregistrement ne seront plus utilisés",
     saved: "Serveurs de noms enregistrés ; effet sous un jour",
   },
   comparison: {
@@ -232,7 +232,7 @@ export const domains: CustomerTexts["domains"] = {
       title: "Céder",
       email: "Adresse e-mail du client",
       hint: (days) =>
-        `Passe à l’autre client avec le DNS, les coordonnées et la durée payée dès l’acceptation, sous ${days} jours`,
+        `Dès que l’autre client accepte, sous ${days} jours, le domaine lui est transféré avec le DNS, les coordonnées et la durée déjà payée`,
       send: "Céder",
       sent: (email) => `Proposition envoyée à ${email}`,
       until: "Valable jusqu’au",

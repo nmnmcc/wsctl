@@ -178,7 +178,7 @@ finds them in the name and in the text of each language. Tick some there to swit
 default text.
 
 Each mail has a text for each language, and beside it stands how it arrives: with **HTML**, as **Plain text**, and in the
-**Inbox**, where the subject and the first words are all that there is. Names and numbers are made up until you choose
+**Inbox**, where the subject and the first words are all that there is. The plain text says before a link what its button says. Names and numbers are made up until you choose
 one of the last ten mails of its kind in the list above. Then they are those of that customer, as they are now. The list has only
 mails that your role may read, and none with a link or a code that let somebody in. Passwords are dots. Until you change a text, it is the one that comes with wsctl. **Send test email** sends what is in the form to your own
 address. The menu at the top has **Restore default text**, and **Turn off**, which stops a mail for everyone, so think

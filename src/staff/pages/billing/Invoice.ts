@@ -176,7 +176,8 @@ export const Invoice = Html.component({
                         isStruck && Status(h, "quiet", billing.money.struck),
                       ),
                     h.div.class("faint small").children(reference),
-                    fee !== 0 && h.div.class("faint small").children(`${billing.fee}: ${money(fee)}`),
+                    fee !== 0 &&
+                      h.div.class("faint small").children(words.messages.common.about(billing.fee, money(fee))),
                     note !== "" && h.div.class("faint small").children(note),
                   ),
                   h.div.children(

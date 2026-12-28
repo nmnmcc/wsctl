@@ -248,7 +248,7 @@ export const ImportPackages = Html.component({
                           isRequired: true,
                           options: Array.map(servers, (one) => ({
                             value: one.id,
-                            label: `${one.name}, ${panelOf(one)}`,
+                            label: `${one.name} · ${panelOf(one)}`,
                           })),
                           value: server.id,
                           onPick: (picked) => Message.Picked({ server: picked }),

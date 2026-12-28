@@ -6,7 +6,7 @@ const plural = pluralOf("pt-BR");
 export const catalog: StaffTexts["catalog"] = {
   name: "Nome",
   description: "Descrição",
-  state: "Situação",
+  state: "Status",
   status: { draft: "Rascunho", listed: "À venda", unlisted: "Oculto", retired: "Descontinuado" },
   soldOut: "Esgotado",
   taxable: "Tributável",

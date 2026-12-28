@@ -5,7 +5,7 @@ export const support: CustomerTexts["support"] = {
     number: "Número",
     subject: "Assunto",
     department: "Departamento",
-    state: "Situação",
+    state: "Status",
     lastReply: "Última mensagem",
     rating: "Avaliação",
     empty: "Nenhum chamado",

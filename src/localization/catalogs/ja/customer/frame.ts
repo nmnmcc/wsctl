@@ -17,7 +17,7 @@ export const frame: CustomerTexts["frame"] = {
   closedToOthers: "スタッフのみに表示",
   issues: {
     since: (moment: string): string => `${moment} から`,
-    planned: (moment: string): string => `${moment} から予定`,
+    planned: (moment: string): string => `${moment} 開始予定`,
     close: (issue: string): string => `お知らせを閉じる：${issue}`,
   },
   unverified: "メールアドレスは未確認です",

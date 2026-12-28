@@ -74,7 +74,7 @@ export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
   WithParent: () => "所屬服務已暫停",
   Limit: () => "已達到本月用量上限",
-  Staff: ({ note }) => (note === "" ? "員工決定" : note),
+  Staff: ({ note }) => (note === "" ? "由服務商決定" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -254,17 +254,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BankStatementRead: ({ account, count }) => `匯入 ${account} 的銀行對帳單：${format.number(count)} 筆新入帳`,
   BankEntriesIgnored: ({ count }) => `忽略 ${format.number(count)} 筆銀行入帳`,
   BankEntriesReopened: ({ count }) => `重新開啟 ${format.number(count)} 筆銀行入帳`,
-  InvoicesGathered: ({ amount, invoices }) => `將 ${invoices} 合併為一筆 ${format.money(amount)} 的付款`,
+  InvoicesGathered: ({ amount, invoices }) => `將 ${format.list(invoices)} 合併為一筆 ${format.money(amount)} 的付款`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `建立了 ${invoices} 的付款連結：${format.money(amount)}，有效期限至 ${format.day(until)}`
-      : `已將 ${invoices} 的付款連結寄送至 ${recipient}：${format.money(amount)}，有效期限至 ${format.day(until)}`,
+      ? `建立了 ${format.list(invoices)} 的付款連結：${format.money(amount)}，有效期限至 ${format.day(until)}`
+      : `已將 ${format.list(invoices)} 的付款連結寄送至 ${recipient}：${format.money(amount)}，有效期限至 ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
-    recipient === null ? `撤銷了 ${invoices} 的付款連結` : `撤銷了寄送至 ${recipient} 的 ${invoices} 付款連結`,
+    recipient === null
+      ? `撤銷了 ${format.list(invoices)} 的付款連結`
+      : `撤銷了寄送至 ${recipient} 的 ${format.list(invoices)} 付款連結`,
   MethodLinkSent: ({ recipient, until }) =>
     `已將新增付款方式的連結寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
   MethodLinkWithdrawn: ({ recipient }) => `撤銷了寄送至 ${recipient} 的付款方式連結`,
-  PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
+  PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${format.list(invoices)}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `帳單 ${number} 的付款未按時入帳`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `寄送 ${format.span(span)} 的對帳單`,
@@ -324,7 +326,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RelocationCancelled: ({ from, service, to }) => `已取消服務 ${service} 從 ${from} 到 ${to} 的遷移`,
   FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
-  SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉寄`,
+  SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉址`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `恢復服務 ${service} 的 ${address} 的預設反向解析`
@@ -362,8 +364,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ChangeWithdrawn: ({ service }) => `撤回服務 ${service} 的變更`,
   ServiceTakenOver: ({ service }) => `從伺服器接管服務 ${service}`,
   ServiceLost: ({ service }) => `結束服務 ${service}：伺服器上沒有其帳戶`,
-  UnenteredHidden: ({ names }) => `在待錄入物件中隱藏了 ${names}`,
-  UnenteredShown: ({ names }) => `在待錄入物件中重新顯示了 ${names}`,
+  UnenteredHidden: ({ names }) => `在待錄入物件中隱藏了 ${format.list(names)}`,
+  UnenteredShown: ({ names }) => `在待錄入物件中重新顯示了 ${format.list(names)}`,
   ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,
   ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
@@ -392,7 +394,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       authCode: `取得網域 ${format.host(domain)} 的轉移碼`,
       contacts: `修改網域 ${format.host(domain)} 的聯絡資料`,
       verification: `要求網域 ${format.host(domain)} 的註冊人驗證電子郵件地址`,
-      records: `變更網域 ${format.host(domain)} 的 DNS 記錄`,
+      records: `變更網域 ${format.host(domain)} 的 DNS 紀錄`,
       forwards: `變更網域 ${format.host(domain)} 的郵件轉寄`,
       idProtection: `設定網域 ${format.host(domain)} 的註冊資訊保護`,
       hosts: `更改網域 ${format.host(domain)} 之下的名稱伺服器`,
@@ -405,9 +407,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const { named, way } = outlineOf(change);
     const what = listed(format, named);
     return {
-      added: `新增網域 ${format.host(domain)} 的 DNS 記錄：${what}`,
-      removed: `刪除網域 ${format.host(domain)} 的 DNS 記錄：${what}`,
-      changed: `變更網域 ${format.host(domain)} 的 DNS 記錄：${what}`,
+      added: `新增網域 ${format.host(domain)} 的 DNS 紀錄：${what}`,
+      removed: `刪除網域 ${format.host(domain)} 的 DNS 紀錄：${what}`,
+      changed: `變更網域 ${format.host(domain)} 的 DNS 紀錄：${what}`,
     }[way];
   },
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域 ${format.host(domain)} 的自動續費`,
@@ -569,8 +571,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RecoveryCodesRenewed: () => "產生新的復原碼",
   RecoveryCodeUsed: () => "使用復原碼",
   SecondStepsRemoved: () => "取消兩步驟驗證",
-  LetIn: ({ device: from }) => `由其他裝置放行：${device(from)}`,
-  LetInRefused: ({ device: from }) => `拒絕放行：${device(from)}`,
+  LetIn: ({ device: from }) => `由其他裝置核准登入：${device(from)}`,
+  LetInRefused: ({ device: from }) => `拒絕登入請求：${device(from)}`,
   SecondStepsEnding: ({ reason }) => `已安排取消兩步驟驗證：${reason}`,
   SecondStepsKept: () => "保留兩步驟驗證",
   SignedIn: ({ device: from, ways }) => `登入：${device(from)}${signedInWith(format, ways)}`,
@@ -706,7 +708,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BackupKeyMade: () => "建立備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立備份 ${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載備份 ${name}`,
-  ImportDone: ({ added, source }) => `從 ${source} 匯入了 ${format.number(added)} 筆記錄`,
+  ImportDone: ({ added, source }) => `從 ${source} 匯入了 ${format.number(added)} 筆紀錄`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `更新 wsctl ${to} 的擴充功能；更新前的備份：${backup}`

@@ -38,7 +38,7 @@ layer(World.layer, { buildPerTest: true })("The file of the logs", (test) => {
       yield* World.onAccount(
         id,
         Effect.forEach(numbers, (n) =>
-          auditAccount({ _tag: "InvoicesGathered", invoices: `RE-${n}`, amount: World.dollars(2) }),
+          auditAccount({ _tag: "InvoicesGathered", invoices: [`RE-${n}`], amount: World.dollars(2) }),
         ),
       );
       const lines = yield* linesOf(yield* made({ about: id, search: "RE" }));

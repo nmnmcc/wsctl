@@ -99,7 +99,7 @@ export const connections: StaffTexts["connections"] = {
     send: "Envio",
     receive: "Recebimento",
     mail: "E-mail de teste",
-    mailbox: "Caixa de entrada",
+    mailbox: "Caixa de e-mail",
     account: "Conta",
     balance: "Saldo",
   },

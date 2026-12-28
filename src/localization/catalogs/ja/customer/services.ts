@@ -44,7 +44,7 @@ export const services: CustomerTexts["services"] = {
   times: {
     start: "開始",
     changed: (plan: string) => `${plan} に変更`,
-    charge: (amount: string) => `${amount} の引き落とし`,
+    charge: (amount: string) => `${amount} の自動決済`,
     due: (amount: string) => `${amount} のお支払い`,
     paidInFull: "支払い完了",
     certificate: "証明書の期限",
@@ -168,7 +168,7 @@ export const services: CustomerTexts["services"] = {
   console: {
     open: "コンソールを開く",
     keys: "Ctrl+Alt+Del を送信",
-    once: "マシンの提供元への直接接続、1 回限り有効、毎回記録",
+    once: "マシンの提供元に直接接続します。1 回だけ使え、毎回記録されます",
     leave: "Shift+Esc でキーボードをマシンから解放",
     connecting: "接続中",
     connected: "接続済み",
@@ -273,8 +273,8 @@ export const services: CustomerTexts["services"] = {
     reason: "理由",
     withdrawsInvoice: (number: string) => `請求書 ${number} の取り消し`,
     reducesInvoice: (number: string) => `請求書 ${number} からこのサービスを除外`,
-    stays: "別のサービスが使用中のため、データは残る",
-    keepsDomain: (domain: string, price: string) => `${domain} は残り、${price} で更新`,
+    stays: "別のサービスが使用しているため、データは残ります",
+    keepsDomain: (domain: string, price: string) => `${domain} は残り、${price} で更新されます`,
     endsMail: (n: Count) => `メールボックス ${n.text} 個が終了`,
   },
   plan: {

@@ -52,7 +52,7 @@ export const account: CustomerTexts["account"] = {
   identities: {
     disconnect: "解除关联",
     question: (name: string) => `断开 ${name}`,
-    consequence: "不能再用它登录",
+    consequence: "不能再使用此服务登录",
     connect: "关联",
   },
   applications: {
@@ -178,9 +178,9 @@ export const account: CustomerTexts["account"] = {
     consequence: "不能再访问此账户",
     /** What staff did in the account. */
     staff: {
-      title: "员工访问",
+      title: "客服访问",
       at: "时间",
-      who: "员工",
+      who: "客服",
       time: "时长",
       reason: "原因",
       changes: "更改",

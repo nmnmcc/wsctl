@@ -290,9 +290,6 @@ const enterOther = ({
     ),
   );
 
-const together = (rows: ReadonlyArray<{ readonly name: string }>): string =>
-  Array.join(Array.map(rows, Struct.get("name")), ", ");
-
 /** Hides what is no customer's from the list, or shows it again. */
 export const hide = Effect.fn("Unentered.hide")(function* ({ isHidden, things }: Hiding) {
   const writer = yield* Writer;
@@ -300,7 +297,8 @@ export const hide = Effect.fn("Unentered.hide")(function* ({ isHidden, things }:
   if (isHidden) {
     const fresh = yield* writer.insert(putAside).values(rows).onConflictDoNothing().returning({ name: putAside.name });
     // Whoever hides what is hidden already has done nothing.
-    if (Array.isReadonlyArrayNonEmpty(fresh)) yield* audit({ _tag: "UnenteredHidden", names: together(fresh) });
+    if (Array.isReadonlyArrayNonEmpty(fresh))
+      yield* audit({ _tag: "UnenteredHidden", names: Array.map(fresh, Struct.get("name")) });
     return;
   }
   const isOneOf = Array.map(rows, ({ name, registrar, serverId }) =>
@@ -314,7 +312,8 @@ export const hide = Effect.fn("Unentered.hide")(function* ({ isHidden, things }:
     .delete(putAside)
     .where(or(...isOneOf))
     .returning({ name: putAside.name });
-  if (Array.isReadonlyArrayNonEmpty(shown)) yield* audit({ _tag: "UnenteredShown", names: together(shown) });
+  if (Array.isReadonlyArrayNonEmpty(shown))
+    yield* audit({ _tag: "UnenteredShown", names: Array.map(shown, Struct.get("name")) });
 });
 
 /** What staff have entered something as, whether or not it is there. */

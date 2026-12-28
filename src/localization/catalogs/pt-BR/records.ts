@@ -96,8 +96,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
   Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
-  PayoutRequested: () => "A pagar em uma conta bancária",
-  PayoutReturned: () => "Pagamento não realizado",
+  PayoutRequested: () => "Saque para uma conta bancária",
+  PayoutReturned: () => "Saque não realizado",
   Imported: () => "Trazido do sistema anterior",
   Adjusted: ({ note }) => note,
 });
@@ -279,19 +279,21 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(count)} de recebimentos bancários reabertos`,
       other: `${format.number(count)} recebimentos bancários reabertos`,
     }),
-  InvoicesGathered: ({ amount, invoices }) => `${invoices} reunidas em um único pagamento de ${format.money(amount)}`,
+  InvoicesGathered: ({ amount, invoices }) =>
+    `${format.list(invoices)} reunidas em um único pagamento de ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `Link de pagamento de ${invoices} criado: ${format.money(amount)}, válido até ${format.day(until)}`
-      : `Link de pagamento de ${invoices} enviado a ${recipient}: ${format.money(amount)}, válido até ${format.day(until)}`,
+      ? `Link de pagamento de ${format.list(invoices)} criado: ${format.money(amount)}, válido até ${format.day(until)}`
+      : `Link de pagamento de ${format.list(invoices)} enviado a ${recipient}: ${format.money(amount)}, válido até ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
-      ? `Link de pagamento de ${invoices} cancelado`
-      : `Link de pagamento de ${invoices} enviado a ${recipient} cancelado`,
+      ? `Link de pagamento de ${format.list(invoices)} cancelado`
+      : `Link de pagamento de ${format.list(invoices)} enviado a ${recipient} cancelado`,
   MethodLinkSent: ({ recipient, until }) =>
     `Link para adicionar forma de pagamento enviado a ${recipient}, válido até ${format.day(until)}`,
   MethodLinkWithdrawn: ({ recipient }) => `Link para adicionar forma de pagamento enviado a ${recipient} cancelado`,
-  PaymentReminded: ({ amount, invoices }) => `Lembrete enviado de ${invoices}: ${format.money(amount)} a pagar`,
+  PaymentReminded: ({ amount, invoices }) =>
+    `Lembrete enviado de ${format.list(invoices)}: ${format.money(amount)} a pagar`,
   PaymentMissing: ({ invoice: number }) => `Pagamento esperado da fatura ${number} não recebido a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Extrato de ${format.span(span)} enviado`,
@@ -311,14 +313,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayMethodLapsed: ({ label }) => `Forma de pagamento ${label} excluída: cobrança não é mais possível`,
   DisputeOpened: ({ reference, payment, amount }) =>
     `${format.money(amount)} do pagamento ${payment} contestado pelo cliente (${reference})`,
-  DisputeChanged: ({ reference, state }) => `Disputa ${reference}: ${vocabulary.disputeState[state]}`,
+  DisputeChanged: ({ reference, state }) => `Contestação ${reference}: ${vocabulary.disputeState[state]}`,
   DeliveryChanged: ({ correction, invoice: number, state }) =>
     correction === null
       ? `Fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
-    isSubmitted ? `Provas da disputa ${reference} enviadas` : `Provas da disputa ${reference} redigidas`,
-  DisputeAccepted: ({ reference }) => `Desistência da disputa ${reference}`,
+    isSubmitted ? `Provas da contestação ${reference} enviadas` : `Provas da contestação ${reference} redigidas`,
+  DisputeAccepted: ({ reference }) => `Contestação ${reference} aceita`,
   OrderPlaced: ({ order }) => `Pedido ${order} feito`,
   OrderAccepted: ({ order }) => `Pedido ${order} aceito`,
   OrderCancelled: ({ cause, order }) =>
@@ -400,8 +402,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ChangeWithdrawn: ({ service }) => `Alteração do serviço ${service} retirada`,
   ServiceTakenOver: ({ service }) => `Serviço ${service} trazido do servidor`,
   ServiceLost: ({ service }) => `Serviço ${service} encerrado: sem conta no servidor`,
-  UnenteredHidden: ({ names }) => `${names} ocultado do que falta inserir`,
-  UnenteredShown: ({ names }) => `${names} mostrado novamente no que falta inserir`,
+  UnenteredHidden: ({ names }) => `${format.list(names)} ocultado do que falta inserir`,
+  UnenteredShown: ({ names }) => `${format.list(names)} mostrado novamente no que falta inserir`,
   ServiceCorrected: ({ service }) => `Serviço ${service} ajustado ao servidor`,
   ServiceEntered: ({ service }) => `Serviço ${service} cadastrado manualmente`,
   ServiceHandedOver: ({ service, from, to }) => `Serviço ${service} transferido de ${from} para ${to}`,
@@ -482,9 +484,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AffiliateStopped: () => "Afiliado suspenso",
   AffiliateResumed: () => "Afiliado reativado",
   PayoutRequested: ({ account, amount, kind }) =>
-    `Pagamento de ${format.money(amount)} para a conta bancária ${account.ending} solicitado (${vocabulary.payoutSource[kind]})`,
-  PayoutWithdrawn: ({ amount }) => `Solicitação de pagamento de ${format.money(amount)} retirada`,
-  PayoutDeclined: ({ amount, reason }) => `Pagamento de ${format.money(amount)} recusado: ${reason}`,
+    `Saque de ${format.money(amount)} para a conta bancária ${account.ending} solicitado (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Solicitação de saque de ${format.money(amount)} cancelada`,
+  PayoutDeclined: ({ amount, reason }) => `Saque de ${format.money(amount)} recusado: ${reason}`,
   CommissionPaid: ({ amount }) => `Comissão de ${format.money(amount)} paga como crédito`,
   CommissionApproved: ({ amount }) => `Comissão de ${format.money(amount)} aprovada`,
   CommissionReversed: ({ amount }) => `Comissão de ${format.money(amount)} estornada`,

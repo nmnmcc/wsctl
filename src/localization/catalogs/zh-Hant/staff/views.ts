@@ -9,7 +9,7 @@ export const views: StaffTexts["views"] = {
   condition: "條件",
   value: "值",
   more: "新增條件",
-  others: "還限定於某一筆記錄，例如某個客戶",
+  others: "還限定於某一筆紀錄，例如某個客戶",
   matches: "符合",
   readers: "可見範圍",
   reader: { Self: "僅自己", Everyone: "全部員工", Role: "某個角色" },
@@ -17,5 +17,5 @@ export const views: StaffTexts["views"] = {
   watch: "有新的符合項目時寄送郵件",
   watchHint: "每小時最多一次",
   question: (name) => `刪除檢視「${name}」`,
-  consequence: "其中的記錄會保留",
+  consequence: "其中的紀錄會保留",
 };

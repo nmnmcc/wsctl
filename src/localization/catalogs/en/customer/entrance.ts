@@ -15,7 +15,7 @@ export const entrance = {
     companyName: "Company name",
   },
   elsewhere: {
-    working: "Signing in …",
+    working: "Signing in…",
     connect: (provider: string) => `Connect ${provider}`,
     account: "Account",
     existing: "Existing account",

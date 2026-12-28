@@ -129,7 +129,7 @@ export const VerifyEmail = Html.component({
             Facts(h, [
               [own.old, from],
               [own.next, h.strong(to)],
-              [own.account, Array.join(accounts, ", ")],
+              [own.account, words.format.list(accounts)],
             ]),
             returnableUntil !== null &&
               Effects(h, words, [

@@ -221,7 +221,7 @@ widgets**, choose a widget: the price, the name or the description of a product,
 search for domains, or the links to sign in and to create an account. Beside it stand a **Preview** with the prices of
 today and the code to copy into your pages: the script, which belongs once into each page, and the widget itself.
 
-The script asks the store from the browser, so only the addresses that you name there under **Own websites** get its
+The script asks the store from the browser, so only the addresses that you name there under **Company websites** get its
 answers, once that is published. The list says whether their pages have asked yet, how often in the last 30 days, and when
 the last time was. The script writes text only, never markup, in the language of the page as far as wsctl
 has it, and the currency is the usual one unless `data-wsctl-currency` names another. The price is that of the shortest

@@ -113,7 +113,7 @@ export const store: CustomerTexts["store"] = {
     wanted: "Nome ou palavras",
     /** Something was typed, and none of what was found for it was taken. */
     chooseOne: "Escolha um nome",
-    state: "Situação",
+    state: "Status",
     asking: "Em verificação",
     states: {
       available: "Disponível",

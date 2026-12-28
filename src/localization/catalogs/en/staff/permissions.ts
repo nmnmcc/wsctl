@@ -3,7 +3,7 @@ export const permissions = {
   everything: "Everything, now and in the future",
   nothing: "None",
   template: "Template",
-  ownChoice: "Own selection",
+  ownChoice: "Custom selection",
   onlyLook: "Read-only",
   name: "Permission",
   area: "Area",

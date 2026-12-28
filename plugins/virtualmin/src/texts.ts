@@ -37,7 +37,7 @@ export const texts = Plugin.texts({
     },
     settings: {
       plan: {
-        label: "服务方案",
+        label: "服务套餐",
       },
     },
   }),

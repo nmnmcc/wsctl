@@ -43,7 +43,7 @@ export const vocabulary: Messages["vocabulary"] = {
     "services.change": "Dienste: Tarif und Kündigung",
     "services.access": "Dienste: Verwaltungsoberfläche, Passwörter, Postfächer, Sicherungen",
     domains: "Domains",
-    "domains.change": "Domains: Nameserver, Sperre, Verlängerung",
+    "domains.change": "Domains: Nameserver, Transfersperre, Verlängerung",
     "domains.transfer": "Domains: Inhaberdaten, Transfercode, Löschung",
     billing: "Rechnungen und Zahlungen",
     quotes: "Angebote und deren Annahme",
@@ -60,7 +60,7 @@ export const vocabulary: Messages["vocabulary"] = {
     "services.change": "Tarif, Kündigung",
     "services.access": "Verwaltungsoberfläche, Passwörter",
     domains: "Ansehen",
-    "domains.change": "Nameserver, Sperre, Verlängerung",
+    "domains.change": "Nameserver, Transfersperre, Verlängerung",
     "domains.transfer": "Umzug, Inhaberdaten",
     billing: "Rechnungen, Zahlungen",
     quotes: "Angebote",
@@ -324,7 +324,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Cancellation: "Kündigung",
     Invoice: "Überfällige Rechnung",
     Domain: "Abweichende Domain",
-    Dispute: "Streitfall",
+    Dispute: "Zahlungsanfechtung",
     Payout: "Auszahlung zu überweisen",
     Quote: "Nachricht zu einem Angebot",
     TaxReturn: "Abzugebende Steuererklärung",
@@ -353,7 +353,7 @@ export const vocabulary: Messages["vocabulary"] = {
     redemption: "Abgelaufen, wiederherstellbar",
     expired: "Abgelaufen",
     cancelled: "Storniert",
-    transferred_away: "Wegtransferiert",
+    transferred_away: "Zu anderem Anbieter übertragen",
     fraud: "Betrug",
   },
   extensionLabel: {
@@ -379,11 +379,11 @@ export const vocabulary: Messages["vocabulary"] = {
   ticketMeaning: {
     waiting: "Zu beantworten",
     held: "In Bearbeitung",
-    resting: "Wartet auf Kundschaft",
+    resting: "Wartet auf Rückmeldung",
     done: "Geschlossen",
   },
   projectStatus: { open: "Offen", done: "Erledigt" },
-  projectMeaning: { open: "In Arbeit", resting: "Wartet auf Kundschaft", done: "Erledigt" },
+  projectMeaning: { open: "In Arbeit", resting: "Wartet auf Rückmeldung", done: "Erledigt" },
   projectPart: {
     tasks: "Aufgaben",
     time: "Arbeitszeit",
@@ -418,7 +418,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   planLimit: {
     always: "Immer",
-    until_reply: "Außer die Kundschaft antwortet vorher",
+    until_reply: "Außer bei vorheriger Antwort",
     until_change: "Außer die Anfrage ändert sich vorher",
   },
   planState: {
@@ -450,7 +450,7 @@ export const vocabulary: Messages["vocabulary"] = {
     overdueExempt: "Bei Zahlungsverzug nicht sperren",
     spareUntil: "Nicht sperren bis einschließlich",
     notes: "Interne Notiz",
-    answers: "Eigene Felder",
+    answers: "Zusatzfelder",
   },
   domainField: {
     registrar: "Registrar",
@@ -485,7 +485,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   readers: {
     everyone: "Alle",
-    customers: "Angemeldete Kundschaft",
+    customers: "Angemeldete Kundenkonten",
     nobody: "Nur das Team",
   },
   newsPlace: {
@@ -501,7 +501,7 @@ export const vocabulary: Messages["vocabulary"] = {
     web: "Web",
     mail: "E-Mail",
     ftp: "FTP",
-    panel: "Control Panel",
+    panel: "Verwaltungsoberfläche",
     dns: "DNS",
     network: "Netzwerk",
     backups: "Backups",
@@ -756,7 +756,7 @@ export const vocabulary: Messages["vocabulary"] = {
     link: "Link von einer anderen Seite",
     totp: "Authenticator-App",
     recovery_code: "Wiederherstellungscode",
-    let_in: "Von einem anderen Gerät zugelassen",
+    let_in: "Von einem anderen Gerät freigegeben",
   },
   guessed: {
     password: "Falsches Passwort",

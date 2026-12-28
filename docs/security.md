@@ -143,7 +143,7 @@ the address of the account and its contacts.
 
 In **Customers → People** staff see everyone who can sign in: with or without two-step sign-in, when and from where they last
 did, and which accounts they get into. The page of each has what they may do in these accounts and when they were last in
-them, the last times that they signed in or tried to, with the network address and the device, and all places where they are
+them, the last times that they signed in or tried to, with the IP address and the device, and all places where they are
 signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
 place or everywhere, send links for a new password and take two-step sign-in away from whoever
 [has lost what it asks for](#a-second-step-that-is-lost). Somebody who is in no account can be deleted there or delete
@@ -302,7 +302,7 @@ somebody asks for one, the page looks the same as ever, and the mail says that t
 
 A **code from a mail** is good for ten minutes and for five tries, and only in the browser that asked for it. So nobody gets in
 who only sees the mail. Somebody could ask for one with the address of another person and have it told to them on the phone,
-which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. If somebody
+which is why the mail names the device and the IP address that it was asked from, and says to give it to nobody. If somebody
 wants to sign in with an address that nobody has here, the pages show the same, and no mail goes out.
 
 wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a
@@ -328,7 +328,7 @@ What is wrong is counted for each address, from three sides:
 
 Then none is looked at from there, not even the right one. The other ways to sign in go on. The page says how many tries are
 left and until when it is closed, and says the same of an address that nobody has. The log of the person has each wrong try, with
-the device and the network address. They get a mail when passwords are closed, and also when codes for the second step are, as
+the device and the IP address. They get a mail when passwords are closed, and also when codes for the second step are, as
 somebody then knows the password or reads their mails: one of each in a day at most.
 
 Whoever comes in takes back their own wrong tries, and not those of others. So it does not help to sign in as oneself in between.
@@ -363,7 +363,7 @@ is new, and when there were too many wrong tries, so that they notice if it was 
 switch off each of these three. A last mail tells of that, as whoever has got in would do it first. Some mails go out in any
 case: when a recovery code was used, when a browser was let in without the second step, and when staff took it away.
 
-Below them is the **sign-in log**: the last ten times that somebody signed in or tried to, with the device, the network address
+Below them is the **sign-in log**: the last ten times that somebody signed in or tried to, with the device, the IP address
 and what they showed. Staff find the same in the log of the person, together with everything else.
 
 ### A second step that is lost
@@ -372,7 +372,7 @@ Whoever has shown the first step and cannot show the second finds **Recover sign
 nothing without the first step, and is over once the password is changed.
 
 **Customers** are let in by another device of theirs that is signed in. The browser that asks shows a number. On the other
-device the pages say from which browser and which network address somebody wants to get in, and show three numbers. The right one
+device the pages say from which browser and which IP address somebody wants to get in, and show three numbers. The right one
 lets that browser in, once and within two minutes. A wrong one refuses it, and so does **Reject**, and then the password has to be
 shown again. A browser waits for five minutes, and [nobody can ask without end](#limits), so that nobody presses something in
 the end only to have quiet. Whoever was let in like that can use everything, but is still asked for the second step
@@ -386,14 +386,14 @@ have used somebody else's mailbox.
 - With the right [PIN for the phone](#on-the-phone), it is gone at once.
 - Otherwise it is gone **24 hours later**, if whoever of the staff has seen to that may still do so by then, and was not signed out
   everywhere since. If not, it stands under **Failed jobs**, and nothing is taken away. The person gets a mail about that with a link to keep it. It also stays if they
-  sign in with it until then, or press **Keep second step**, which stands above every page where they are signed in. Reading their mail is not enough to have
+  sign in with it until then, or press **Keep two-step sign-in**, which stands above every page where they are signed in. Reading their mail is not enough to have
   it go at once: whoever has the mailbox can choose a new password already, and would have both.
 
 In both cases the person is signed out everywhere.
 
 **Staff** are let in by a colleague who may change administrators and may do all that they may. Their browser shows a number
 in the same way, and who of these colleagues is there. [The bell](operating.md#what-you-are-told) tells all of them, and leads
-to **Approve**: the time, the browser and the network address of the request stand beside those of the last sign-in. Whoever
+to **Approve**: the time, the browser and the IP address of the request stand beside those of the last sign-in. Whoever
 asks has shown the password, which may be stolen. So call your colleague at a number that you know, and choose the number that
 they tell you. The right one lets the browser in, and a wrong one refuses it.
 
@@ -468,7 +468,7 @@ The browser keeps a random token in a cookie that scripts cannot read and that i
 a digest of it. Whoever changes their password is signed out everywhere else.
 
 After a laptop is stolen, nobody has to wait for that. The [API](api.md) lists everywhere that somebody is signed in, with the
-browser, the system, the network address, when it began and when it was last used, and ends one of them or all others:
+browser, the system, the IP address, when it began and when it was last used, and ends one of them or all others:
 
 | Who                                       | Where                              |
 | ----------------------------------------- | ---------------------------------- |
@@ -478,7 +478,7 @@ browser, the system, the network address, when it began and when it was last use
 | Those who may change how customers get in | `/api/staff/users/{id}/sessions`   |
 
 Whoever signs in with a browser that they have **not used before** gets a mail that names the time, the browser and the
-network address. The first time is no news, and neither is a link from a portal. A browser keeps in a cookie of its own
+IP address. The first time is no news, and neither is a link from a portal. A browser keeps in a cookie of its own
 who has signed in with it, for 400 days. The cookie is sealed, and lets nobody in. Whoever deletes it gets one more mail.
 Once somebody is signed out everywhere, by themselves, by you or with a new password, no browser counts as used before:
 somebody else may have been in one of them. So the next time is told from each, also from the one where they stayed

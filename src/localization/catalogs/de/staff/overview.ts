@@ -49,7 +49,7 @@ export const overview: StaffTexts["overview"] = {
   },
   online: {
     staff: "Team online",
-    customers: "Kundschaft online",
+    customers: "Kundenkonten online",
     nobody: "Niemand in den letzten 15 Minuten",
     seen: "Zuletzt da",
   },

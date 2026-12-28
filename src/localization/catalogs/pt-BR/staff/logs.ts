@@ -131,7 +131,7 @@ export const logs: StaffTexts["logs"] = {
     parameters: "Parâmetros",
     system: "Sistema",
     note: "Nota para o registro",
-    fate: "Situação do serviço",
+    fate: "Status do serviço",
     cancelOrder: "Cancelar o pedido inteiro",
     about: (task: string, subject: string) => `${task}: ${subject}`,
   },
@@ -242,7 +242,7 @@ export const logs: StaffTexts["logs"] = {
     what: "Tarefa",
     subject: "Objeto",
     trouble: "Erro",
-    now: "Situação atual",
+    now: "Status atual",
     nothing: "Nada a fazer",
     nothingYet: "Nada feito ainda",
     doneCount: (count: Count) =>
@@ -309,7 +309,7 @@ export const logs: StaffTexts["logs"] = {
     failures: "Falhas",
     /** What became of something that failed. */
     since: {
-      name: "Situação",
+      name: "Status",
       tries: "Tentativas posteriores",
       last: "Última tentativa",
       done: (by: string) => `Concluído, ${by}`,

@@ -98,7 +98,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   mail: "郵件",
   copy: "建立副本",
   question: (name: string) => `刪除「${name}」`,
-  consequence: "同時刪除收件人清單；已傳送的郵件保留在記錄中",
+  consequence: "同時刪除收件人清單；已傳送的郵件保留在紀錄中",
   followUps: {
     add: "新增後續郵件",
     enabled: "已啟用",
@@ -128,6 +128,6 @@ export const campaigns: StaffTexts["campaigns"] = {
     since: "啟用日期",
     ahead: (count: Count) => plural(count, { other: `今後 ${count.text} 天` }),
     further: (count: Count) => plural(count, { other: `另有 ${count.text} 封` }),
-    consequence: "不再傳送；已傳送的郵件保留在記錄中",
+    consequence: "不再傳送；已傳送的郵件保留在紀錄中",
   },
 };

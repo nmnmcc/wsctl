@@ -52,7 +52,7 @@ export const account: CustomerTexts["account"] = {
   identities: {
     disconnect: "Desvincular",
     question: (name: string) => `Desconectar ${name}`,
-    consequence: "Sem acesso por esse serviço",
+    consequence: "Não será mais possível entrar por este serviço",
     connect: "Vincular",
   },
   applications: {
@@ -68,7 +68,7 @@ export const account: CustomerTexts["account"] = {
     id: "ID",
     allow: "Permitir",
     deny: "Recusar",
-    going: "Entrando …",
+    going: "Entrando…",
   },
   phonePin: {
     title: "PIN de telefone",
@@ -106,7 +106,7 @@ export const account: CustomerTexts["account"] = {
       "Possível quando tudo isto tiver terminado ou estiver resolvido; um domínio termina quando sua renovação automática está desativada",
     endless: "Sem data de término",
     draft: "Fatura em preparação",
-    payout: "Pagamento ainda por enviar",
+    payout: "Saque ainda por enviar",
     people: "Pessoas com acesso",
     reopening: "Reabertura somente pela equipe",
     done: "Conta encerrada",
@@ -176,7 +176,7 @@ export const account: CustomerTexts["account"] = {
     added: (day: string) => `Adicionado em ${day}`,
     limits: "Limites",
     question: (name: string) => `Remover o membro ${name}`,
-    consequence: "Sem acesso à conta",
+    consequence: "Esta pessoa não terá mais acesso à conta",
     /** What staff did in the account. */
     staff: {
       title: "Acessos da equipe",
@@ -195,7 +195,7 @@ export const account: CustomerTexts["account"] = {
     contact: "Contato",
     member: "Membro",
     question: (name: string) => `Excluir o contato ${name}`,
-    consequence: "Sem e-mails",
+    consequence: "Este contato não receberá mais e-mails",
     name: "Nome ou empresa",
     recipient: "Destinatário",
     kinds: "Tipos de e-mail",
@@ -216,7 +216,7 @@ export const account: CustomerTexts["account"] = {
     recipients: "Destinatários",
     recipient: "Destinatário",
     about: "Sobre",
-    state: "Situação",
+    state: "Status",
     search: "Assunto ou endereço",
     none: "Nenhum e-mail aberto",
     back: "Todos os e-mails",
@@ -231,7 +231,7 @@ export const account: CustomerTexts["account"] = {
     size: "Tamanho",
     added: "Data",
     until: "Prazo",
-    state: "Situação",
+    state: "Status",
     search: "Nome do arquivo",
     empty: "Nenhum arquivo",
     download: "Baixar",

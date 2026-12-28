@@ -38,12 +38,12 @@ export const texts = Plugin.texts({
       },
     },
     settings: {
-      planId: { label: "方案 ID" },
+      planId: { label: "套餐 ID" },
       osId: { label: "操作系统 ID" },
       serverId: { label: "服务器 ID", hint: "0：主服务器" },
       ips: { label: "IPv4 地址数" },
-      cores: { label: "CPU 核心数", hint: "留空：按方案" },
-      memoryMegabytes: { label: "内存（MB）", hint: "留空：按方案" },
+      cores: { label: "CPU 核心数", hint: "留空：按套餐" },
+      memoryMegabytes: { label: "内存（MB）", hint: "留空：按套餐" },
     },
   }),
   "zh-Hant": words({

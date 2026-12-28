@@ -7,7 +7,7 @@ export const home: CustomerTexts["home"] = {
   websitesAndServices: "网站和服务",
   website: "网站",
   product: "产品",
-  plan: "方案",
+  plan: "套餐",
   space: "空间",
   certificate: "证书",
   renewal: "续费",

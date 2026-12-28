@@ -97,7 +97,7 @@ export const store: CustomerTexts["store"] = {
     hostname: "ホスト名",
     hostnameHint: "例：server1.example.com",
     hostnamesHint: (most: string): string => `1 行に 1 台、最大 ${most} 台`,
-    temporaryHint: (least: string, most: string): string => `${least}〜${most} 文字：a〜z、0〜9、ハイフン`,
+    temporaryHint: (least: string, most: string): string => `${least}～${most} 文字：a～z、0～9、ハイフン`,
     wanted: "名前またはキーワード",
     /** Something was typed, and none of what was found for it was taken. */
     chooseOne: "ドメイン名の選択が必要",
@@ -205,14 +205,14 @@ export const store: CustomerTexts["store"] = {
     years: "期間",
     yearsOf: (name: string): string => `${name} の期間`,
     nameservers: "ネームサーバー",
-    nameserversHint: "1 行に 1 つ、2 つ以上。空欄は標準",
+    nameserversHint: "1 行に 1 つ、2 つ以上（空欄の場合は標準のネームサーバー）",
     category: "カテゴリー",
   },
   /** Domains that somebody pays for by their names, whoever has them. */
   renew: {
     title: "ドメインの更新",
-    about: (company: string): string => `${company} でのドメイン更新（サインイン不要）`,
-    stays: "更新のみ。ドメインの登録者は変わりません",
+    about: (company: string): string => `${company} でのドメイン更新（ログイン不要）`,
+    stays: "更新だけを行います。ドメインの登録者は変わりません",
     expires: "有効期限",
     until: "更新後の期限",
     years: (name: string): string => `${name} の年数`,

@@ -103,7 +103,8 @@ export const billing: StaffTexts["billing"] = {
     awaited: "Paiement attendu",
     awaitedReference: "Paiement attendu",
     collect: "Confier au recouvrement",
-    collectConsequence: "Plus de rappels, prélèvements ni frais de retard ; les services impayés restent suspendus",
+    collectConsequence:
+      "Ni rappels, ni prélèvements, ni frais de retard ensuite ; les services impayés restent suspendus",
     collectHint: "Ni rappels, ni prélèvements, ni frais de retard",
     collectNoMore: "Retirer du recouvrement",
     copy: "Dupliquer",

@@ -33,6 +33,8 @@ const others = {
   erasedOn: "until",
   expectedEnd: "until",
   firstDue: "dueOn",
+  // A payment can be for several at once.
+  invoices: "invoice",
   key: "description",
   keptUntil: "until",
   lastUsed: "at",
@@ -167,6 +169,7 @@ export type Said =
   | "goes_on"
   | "held"
   | "invitation_expired"
+  | "invited"
   | "key_replaced"
   | "locked_password"
   | "locked_step"
@@ -296,7 +299,7 @@ const mailServers: Part = (words) =>
   );
 
 const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
-  Welcome: [rows(maybe("name"), "email"), link],
+  Welcome: [say("account_made"), rows(maybe("name"), "email"), link],
   VerifyEmail: [
     // Whoever has just made an account hears of both at once.
     ({ said }) => given("customer", said.account_made),
@@ -313,8 +316,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PasswordLocked: [rows("lockedUntil", "device", maybe("origin")), say("locked_password")],
   SecondStepLocked: [rows("lockedUntil", "device", maybe("origin")), say("locked_step"), link],
   SecondStepsEnding: [rows("endsAt"), say("step_ending"), link],
-  Invitation: [rows("email", "until"), link],
-  AccountInvitation: [rows("account", "until"), link],
+  Invitation: [say("account_made"), rows("email", "until"), link],
+  AccountInvitation: [say("invited"), rows("account", "until"), link],
   InvitationDeclined: [rows("invited", "account")],
   InvitationWanted: [rows("invited", "account"), say("invitation_expired"), link],
   PermissionsRequested: [rows("member", "account", "permissions", "time", maybe("reason")), link],
@@ -358,7 +361,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ChargeImpossible: [rows("balance", "dueOn"), link],
   PayMethodEnding: [rows("payMethod", "validUntil"), link],
   PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), transfer, link],
-  PaymentRequested: [rows("invoice", "balance", "firstDue"), transfer, link],
+  PaymentRequested: [rows("invoices", "balance", "firstDue"), transfer, link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
   PaymentReceipt: [rows("customer", "invoice", "total")],
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],

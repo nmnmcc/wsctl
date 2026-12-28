@@ -278,7 +278,7 @@ export const ChangingPlan = Html.component({
                               cell: ({ offer: one }) =>
                                 one.cycle === offer.cycle
                                   ? format.money(one.recurring)
-                                  : `${format.money(one.recurring)}, ${vocabulary.cycle[one.cycle]}`,
+                                  : `${format.money(one.recurring)} · ${vocabulary.cycle[one.cycle]}`,
                               isNumber: true,
                             },
                           ],

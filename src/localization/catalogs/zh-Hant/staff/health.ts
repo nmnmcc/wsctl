@@ -46,7 +46,7 @@ export const health: StaffTexts["health"] = {
       since: (moment: string) => `每日工作上次執行於 ${moment}；此後未開帳單、未提醒、未暫停`,
     },
     JobsWaiting: (jobs: Count, moment: string) => plural(jobs, { other: `${jobs.text} 個工作自 ${moment} 起等待` }),
-    MailsOnlyLogged: "沒有郵件伺服器；郵件僅寫入程式記錄",
+    MailsOnlyLogged: "沒有郵件伺服器；郵件僅寫入程式紀錄",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近 7 天有 ${mails.text} 封郵件未寄出` }),
     MailsReturned: (mails: Count) =>
       plural(mails, {
@@ -78,7 +78,7 @@ export const health: StaffTexts["health"] = {
     OneStepOnly: (admins: Count) => plural(admins, { other: `${admins.text} 位擁有完整存取權限的管理員僅用密碼登入` }),
     DiskFull: (free: string, size: string) => `wsctl 檔案所在磁碟共 ${size}，僅剩 ${free}`,
     MailServerClosed: (server: string, detail: string) => `無法連線到郵件伺服器 ${server}（${detail}）`,
-    SenderUnproven: (domain: string, records: string) => `${domain} 的 DNS 中沒有 ${records} 記錄`,
+    SenderUnproven: (domain: string, records: string) => `${domain} 的 DNS 中沒有 ${records} 紀錄`,
     FundsShort: (registrar: string) => `${registrar} 的餘額不足以支付未來 30 天的續費`,
     ProxyUnknown: "WSCTL_TRUSTED_PROXIES 中缺少 wsctl 前面的 Web 伺服器；所有造訪顯示為同一位址",
     ClocksApart: (seconds: Count) => plural(seconds, { other: `wsctl 與其資料庫的時鐘相差 ${seconds.text} 秒` }),

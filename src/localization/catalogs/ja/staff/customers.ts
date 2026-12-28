@@ -11,7 +11,7 @@ export const customers: StaffTexts["customers"] = {
     company: "会社名",
     phone: "電話番号",
     hasAddress: "住所",
-    taxId: "税務登録番号",
+    taxId: "納税者番号",
     taxIdHint: "VAT 番号は DE や GB などの国コード付き",
     language: "言語",
     languageHint: "メール、請求書、見積書",
@@ -64,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "アドレスを変更済み",
   },
   list: {
-    search: "名前、会社名、メール、顧客番号、ドメイン、税務登録番号",
+    search: "名前、会社名、メール、顧客番号、ドメイン、納税者番号",
     status: "状態",
     fresh: "新規",
     late: (n: Count) => `${n.text} 日超過`,
@@ -114,7 +114,7 @@ export const customers: StaffTexts["customers"] = {
   },
   views: {
     overview: "概要",
-    holdings: "製品",
+    holdings: "商品",
     billing: "請求",
     records: "記録",
     profile: "情報",
@@ -196,7 +196,7 @@ export const customers: StaffTexts["customers"] = {
     addon: "追加オプション",
     parts: { used: "利用中", ended: "終了" },
     startedOn: "開始日",
-    yearly: "12か月",
+    yearly: "12 か月",
   },
   /** Work on several services and domains at once. */
   holdings: {
@@ -214,7 +214,8 @@ export const customers: StaffTexts["customers"] = {
     listed: "グループ割引前。空欄ならカタログ価格",
     work: "操作",
     certain: "選択した全項目への実行を確認",
-    removeHint: "終了済みで未払い・支払い済みの請求書がないもののみ、追加オプションも含めて削除、元に戻せません",
+    removeHint:
+      "終了済みで、未払いや支払い済みの請求書がないものだけを、追加オプションとともに削除します。元に戻せません",
   },
   access: {
     noPassword: "パスワード未設定",
@@ -243,7 +244,7 @@ export const customers: StaffTexts["customers"] = {
     role: "役割",
     verified: "確認済み",
     unverified: "未確認",
-    emailHint: "ログイン用、変更後は確認が必要",
+    emailHint: "ログインに使います。変更後は確認が必要です",
     languageHint: "ページとログイン関連のメール",
     pin: {
       title: "電話用 PIN",
@@ -307,8 +308,8 @@ export const customers: StaffTexts["customers"] = {
     comparison: "比較",
     currencies: (codes: string) => `通貨が異なります：${codes}`,
     consequence: {
-      this: "もう一方のアカウントをこのアカウントに統合、その所有者も全項目を利用可能",
-      other: "このアカウントをもう一方のアカウントに統合、その所有者も全項目を利用可能",
+      this: "もう一方のアカウントをこのアカウントに統合します。その所有者もすべての権限を持ちます",
+      other: "このアカウントをもう一方のアカウントに統合します。その所有者もすべての権限を持ちます",
     },
     submit: "アカウントを統合する",
     done: "アカウントを統合済み",
@@ -343,7 +344,7 @@ export const customers: StaffTexts["customers"] = {
     saved: "閉鎖の設定を保存済み",
     closed: "閉鎖日",
     erased: "データの消去",
-    payout: "残高の返金",
+    payout: "残高の出金",
   },
   erase: {
     open: "アカウントを消去する",
@@ -373,7 +374,7 @@ export const customers: StaffTexts["customers"] = {
     canSignIn: "ログインを許可",
     copies: "控えを受け取るメール",
     question: (name: string) => `担当者 ${name} を削除する`,
-    consequence: "ログイン不可、メールも停止",
+    consequence: "ログインできなくなり、メールも届かなくなります",
     state: "ログイン",
     twoStep: "2 段階認証",
     person: "ユーザーを表示する",
@@ -387,7 +388,7 @@ export const customers: StaffTexts["customers"] = {
     handOver: "所有者にする",
     handOverQuestion: (name: string) => `${name} 様を所有者にする`,
     handOverConsequence:
-      "現在の所有者は全権限を持つ担当者として残り、そのお支払い方法は削除。新しいお支払い方法が追加されるまで自動引き落としは停止。双方にメールを送信",
+      "現在の所有者は全権限を持つ担当者として残り、そのお支払い方法は削除されます。新しいお支払い方法が追加されるまで、自動決済は行われません。双方にメールを送信します",
   },
   taxIds: {
     none: "この番号の照会先なし",
@@ -426,7 +427,7 @@ export const customers: StaffTexts["customers"] = {
     after: "新しい残高",
     notify: "顧客にメールで知らせる",
     unpaid: "顧客の未払い額",
-    billAbout: "入金後に残高に追加、請求書は顧客にメールで送信",
+    billAbout: "入金後に残高に追加されます。請求書は顧客にメールで送信されます",
     date: "日時",
     reason: "理由",
     by: "変更したスタッフ",
@@ -499,13 +500,13 @@ export const customers: StaffTexts["customers"] = {
     copied: "コピーの送信先：",
     kind: "カテゴリー",
     kinds: { notice: "通知", news: "お知らせ", offer: "ご案内" },
-    consentHint: "同意した顧客のみ、配信停止リンク付き",
+    consentHint: "同意した顧客にのみ、配信停止リンクを付けて送信します",
     agreed: "受信への同意",
     nobody: "送信先なし",
     reach: (count: Count) => plural(count, { other: `顧客 ${count.text} 件` }),
     send: "送信する",
     question: "メールを送信する",
-    consequence: "すぐに送信、取り消し不可",
+    consequence: "すぐに送信されます。取り消せません",
     sent: (count: Count) => plural(count, { other: `顧客 ${count.text} 件にメールを送信済み` }),
     another: "新しいメール",
     content: "本文",

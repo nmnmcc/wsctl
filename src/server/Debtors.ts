@@ -200,7 +200,7 @@ const remind = Effect.fn("Debtors.remind")(function* (
     isEnclosed,
   });
   const amount = yield* accountMoney(Payables.balanceOf(found));
-  return yield* auditAccount({ _tag: "PaymentReminded", invoices: Payables.nameOf(found), amount });
+  return yield* auditAccount({ _tag: "PaymentReminded", invoices: Array.map(found, Ledger.nameOf), amount });
 });
 
 /** Whose invoices some are. */

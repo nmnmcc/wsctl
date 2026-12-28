@@ -138,7 +138,7 @@ export const Announcements = Html.component({
                       cell: ({ title }) =>
                         LanguageBoxes(
                           h,
-                          texts,
+                          { texts, words },
                           Array.map(Struct.keys(title), (language) => ({ language, isOutdated: false })),
                         ),
                     },

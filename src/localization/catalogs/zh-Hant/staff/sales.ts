@@ -27,8 +27,8 @@ export const sales: StaffTexts["sales"] = {
   writeToCustomers: "寫信給這些客戶",
   /** Records of services and domains that have ended. */
   record: {
-    remove: "刪除記錄",
-    question: (name: string) => `刪除 ${name} 的記錄`,
+    remove: "刪除紀錄",
+    question: (name: string) => `刪除 ${name} 的紀錄`,
     consequence: "附加服務一併刪除；紀錄保留；無法復原",
   },
   notes: "內部備註",
@@ -268,7 +268,7 @@ export const sales: StaffTexts["sales"] = {
       checks: "條件",
       value: "值",
       result: "結果",
-      check: { Plan: "套餐", Space: "磁碟空間", Username: "使用者名稱", Key: "SSH 金鑰" },
+      check: { Plan: "方案", Space: "磁碟空間", Username: "使用者名稱", Key: "SSH 金鑰" },
       met: "可用",
       missing: "缺少",
       unknown: "不明",
@@ -301,7 +301,7 @@ export const sales: StaffTexts["sales"] = {
     },
     /** One that its panel could not set up. */
     failed: {
-      attempts: "嘗試記錄",
+      attempts: "嘗試紀錄",
       accountAt: (username) => (username === "" ? "帳戶" : `帳戶 ${username}`),
       missing: "尚不存在",
       found: "已存在",
@@ -627,7 +627,7 @@ export const sales: StaffTexts["sales"] = {
     none: "沒有差異",
     difference: "差異",
     onlyOpen: "未決定",
-    state: "記錄",
+    state: "紀錄",
     isTaken: "已採用",
     take: "採用",
   },
@@ -672,7 +672,7 @@ export const sales: StaffTexts["sales"] = {
     charged: "註冊商會收費；無法復原",
     sync: "與註冊商同步",
     synced: "已是最新",
-    lock: "轉移鎖定",
+    lock: "轉移鎖",
     unlockConsequence: "持有轉移碼即可轉走網域",
     authCode: "轉移碼",
     showAuthCode: "顯示轉移碼",

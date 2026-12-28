@@ -174,7 +174,7 @@ export const common: Common = {
   cancel: "Cancelar",
   close: "Fechar",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
-  confirmPerson: "Confirmar que há uma pessoa aqui",
+  confirmPerson: "Verificação de segurança",
   add: "Adicionar",
   edit: "Editar",
   remove: "Excluir",
@@ -206,7 +206,7 @@ export const common: Common = {
   payMethods: {
     method: "Forma de pagamento",
     added: "Adicionada",
-    state: "Situação",
+    state: "Status",
     valid: "Válida",
     expired: "Expirada",
     unusable: "Fora de uso",

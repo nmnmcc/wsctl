@@ -52,7 +52,7 @@ export const account: CustomerTexts["account"] = {
   identities: {
     disconnect: "Dissocier",
     question: (name: string) => `Dissocier ${name}`,
-    consequence: "Plus de connexion par ce service",
+    consequence: "Ce service ne permettra plus de se connecter",
     connect: "Associer",
   },
   applications: {
@@ -68,7 +68,7 @@ export const account: CustomerTexts["account"] = {
     id: "Identifiant",
     allow: "Autoriser",
     deny: "Refuser",
-    going: "Connexion en cours …",
+    going: "Connexion en cours…",
   },
   phonePin: {
     title: "Code téléphonique",
@@ -110,7 +110,7 @@ export const account: CustomerTexts["account"] = {
     people: "Personnes ayant accès",
     reopening: "Réouverture uniquement par l’équipe",
     done: "Compte fermé",
-    dispute: "Contestation de paiement en cours",
+    dispute: "Litige en cours sur un paiement",
     ends: (day: string) => `Se termine le ${day}`,
     order: (number: string) => `Commande ${number}`,
   },
@@ -131,7 +131,7 @@ export const account: CustomerTexts["account"] = {
     add: "Nouveau compte",
     leave: "Quitter",
     question: (name: string) => `Quitter le compte ${name}`,
-    consequence: "Plus d’accès sans nouvelle invitation",
+    consequence: "Accès impossible sans nouvelle invitation",
     all: "Tous les comptes",
     create: "Créer",
     services: "Services",
@@ -176,7 +176,7 @@ export const account: CustomerTexts["account"] = {
     added: (day: string) => `Ajout le ${day}`,
     limits: "Limites",
     question: (name: string) => `Retirer le membre ${name}`,
-    consequence: "Plus d’accès au compte",
+    consequence: "Cette personne n’aura plus accès au compte",
     /** What staff did in the account. */
     staff: {
       title: "Accès de l’équipe",
@@ -195,7 +195,7 @@ export const account: CustomerTexts["account"] = {
     contact: "Contact",
     member: "Membre",
     question: (name: string) => `Supprimer le contact ${name}`,
-    consequence: "Plus d’e-mails",
+    consequence: "Ce contact ne recevra plus d’e-mails",
     name: "Nom ou entreprise",
     recipient: "Destinataire",
     kinds: "Types d’e-mails",

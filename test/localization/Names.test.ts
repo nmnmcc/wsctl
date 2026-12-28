@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import { Array, DateTime, Struct } from "effect";
 
 import * as Format from "#localization/Format";
-import { timeZones } from "#localization/Names";
+import { timeZone, timeZones } from "#localization/Names";
 
 const format = Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeNamedUnsafe("UTC") });
 const labels = (at: string) =>
@@ -25,4 +25,11 @@ it("calls a zone by its technical name if the browser is older than it", () => {
   assert.deepStrictEqual(timeZones(format, ["America/Nowhere"], DateTime.makeUnsafe("2026-12-27T00:00:00Z")), [
     { value: "America/Nowhere", label: "America/Nowhere" },
   ]);
+});
+
+it("tells whoever reads elsewhere on whose clocks a time is", () => {
+  const now = DateTime.makeUnsafe("2026-12-27T00:00:00Z");
+  const french = Format.make({ language: "fr", region: null, timeZone: null });
+  assert.strictEqual(timeZone(french, "Asia/Tokyo", now), "heure normale du Japon · UTC+09:00");
+  assert.strictEqual(timeZone(format, "America/Nowhere", now), "America/Nowhere");
 });

@@ -28,7 +28,7 @@ export const report: Messages["report"] = {
       about: "新客戶，依月份和所填來源統計",
     },
     lifetimes: {
-      title: "服務的使用時長",
+      title: "服務的使用時間",
       about: "仍在使用和已結束的服務、附加服務和網域，以及至結束的月數",
     },
     daily: {
@@ -94,7 +94,7 @@ export const report: Messages["report"] = {
     },
     suspended: {
       title: "已暫停的服務",
-      about: "目前已暫停的服務及原因，依暫停時長排序",
+      about: "目前已暫停的服務及原因，暫停最久的在前",
     },
     credit_given: {
       title: "發放的餘額",

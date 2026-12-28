@@ -57,8 +57,8 @@ export const overview: StaffTexts["overview"] = {
     unwatch: "Deixar de acompanhar",
   },
   online: {
-    staff: "Equipe on-line",
-    customers: "Clientes on-line",
+    staff: "Equipe online",
+    customers: "Clientes online",
     nobody: "Nenhum cliente nos últimos 15 minutos",
     seen: "Último acesso",
   },

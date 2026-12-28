@@ -189,7 +189,7 @@ export const store: CustomerTexts["store"] = {
       found: "数据",
       result: "结果",
       checks: {
-        lock: "转移锁定",
+        lock: "转移锁",
         registered: "注册日期",
         transferred: "上次转移",
         expiry: "到期",

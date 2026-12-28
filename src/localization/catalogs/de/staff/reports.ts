@@ -6,7 +6,7 @@ const plural = pluralOf("de");
 export const reports: StaffTexts["reports"] = {
   areas: {
     money: "Geld",
-    customers: "Kundschaft und Verkauf",
+    customers: "Kundenkonten und Vertrieb",
     operations: "Betrieb und Support",
   },
   find: "Bericht suchen",
@@ -266,7 +266,7 @@ export const reports: StaffTexts["reports"] = {
     net: { label: "Netto", beside: (value: string) => `Zuvor: ${value}` },
     unpaid: { label: "Offen", beside: (value: string) => `Rechnungen: ${value}` },
     overdue: { label: "Überfällig", beside: (value: string) => `Rechnungen: ${value}` },
-    overdue_customers: { label: "Säumige Kunden", beside: (value: string) => `Mit offenen Rechnungen: ${value}` },
+    overdue_customers: { label: "Säumige Kundenkonten", beside: (value: string) => `Mit offenen Rechnungen: ${value}` },
     longest_overdue: { label: "Am längsten überfällig", beside: (value: string) => `Rechnung ${value}` },
   },
   chart: {

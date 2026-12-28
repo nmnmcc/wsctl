@@ -13,6 +13,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ComparedTrait, type DuplicateEntry, type DuplicatePage } from "#domain/Duplicates";
 import { CustomerId } from "#domain/Ids";
+import { inOneLine } from "#domain/Places";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -125,7 +126,7 @@ export const Duplicates = Html.component({
         company: side.company,
         email: side.email,
         phone: side.phone === null ? "" : format.phone(side.phone),
-        address: Array.join(side.postal, ", "),
+        address: inOneLine(side.postal),
         currency: side.currency,
         holdings:
           side.holdings === undefined

@@ -42,7 +42,7 @@ export const HookPreview = Html.component({
       const { event, language } = h.props;
       return Part(
         h,
-        { title: `${own.preview}: ${own.name[event]}` },
+        { title: words.messages.common.about(own.preview, own.name[event]) },
         Loaded(h, words, h.queries.preview, (preview) =>
           h.div.children(
             preview === null

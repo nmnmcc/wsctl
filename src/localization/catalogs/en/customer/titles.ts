@@ -13,7 +13,7 @@ export const titles = {
   SignInWith: "Sign-in",
   SignInCode: "Email code",
   Recover: "Recover sign-in",
-  KeepSecondStep: "Keep second step",
+  KeepSecondStep: "Keep two-step sign-in",
   ChoosePassword: "New password",
   ServicePassword: "New password",
   GuestPanel: "Control panel",

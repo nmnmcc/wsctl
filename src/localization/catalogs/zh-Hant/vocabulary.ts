@@ -209,7 +209,7 @@ export const vocabulary: Messages["vocabulary"] = {
     adjusted: "調整",
   },
   documentKind: { invoice: "帳單", proforma: "形式帳單", credit_note: "貸項通知單", debit_note: "借項通知單" },
-  transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "沖銷", restore: "撤銷沖銷" },
+  transactionKind: { payment: "收款", payout: "提取", refund: "退款", strike: "沖銷", restore: "撤銷沖銷" },
   standing: { billed: "已計費", withdrawn: "已撤回", waived: "已免除" },
   hold: {
     Payment: "付款處理中",
@@ -225,7 +225,7 @@ export const vocabulary: Messages["vocabulary"] = {
   payoutSource: { commission: "佣金", credit: "餘額" },
   feeStanding: { offered: "待接受", accepted: "已接受", declined: "已拒絕", withdrawn: "已撤回", expired: "已過期" },
   payoutState: { waiting: "待匯款", paid: "已匯款", declined: "已拒絕", withdrawn: "已撤回" },
-  disputeState: { answer: "待答覆", waits: "等待中", won: "已勝訴", lost: "已敗訴" },
+  disputeState: { answer: "待答覆", waits: "等待中", won: "已勝出", lost: "未勝出" },
   disputeCause: {
     unauthorized: "未經授權的付款",
     unrecognized: "不認識的付款",
@@ -346,7 +346,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainExtra: {
     idProtection: "註冊資訊保護",
-    records: "DNS 記錄",
+    records: "DNS 紀錄",
     forwards: "郵件轉寄",
   },
   extraStatus: {
@@ -734,7 +734,7 @@ export const vocabulary: Messages["vocabulary"] = {
     link: "其他網站的連結",
     totp: "驗證器",
     recovery_code: "復原碼",
-    let_in: "由其他裝置放行",
+    let_in: "由其他裝置核准",
   },
   guessed: { password: "密碼不正確", mail_code: "郵件驗證碼不正確", second_step: "驗證碼不正確" },
   signInNotice: { new_browser: "新瀏覽器登入", change: "登入方式變更", wrong_tries: "錯誤次數過多" },

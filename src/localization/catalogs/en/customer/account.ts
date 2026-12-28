@@ -69,7 +69,7 @@ export const account = {
     id: "ID",
     allow: "Allow",
     deny: "Decline",
-    going: "Signing in …",
+    going: "Signing in…",
   },
   phonePin: {
     title: "Phone PIN",

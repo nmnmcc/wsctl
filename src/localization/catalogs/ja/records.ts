@@ -26,12 +26,12 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name}　初期費用`,
   unused: (name) => `${name}（未使用の日数）`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
-  registration: (domain, n) => `ドメイン登録 ${domain}（${n.text}年）`,
-  transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text}年延長）`,
-  renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text}年）`,
+  registration: (domain, n) => `ドメイン登録 ${domain}（${n.text} 年）`,
+  transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text} 年延長）`,
+  renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text} 年）`,
   forYears: {
-    register: (n) => `新規登録（${n.text}年）`,
-    transfer: (n) => `移管（${n.text}年延長）`,
+    register: (n) => `新規登録（${n.text} 年）`,
+    transfer: (n) => `移管（${n.text} 年延長）`,
   },
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
@@ -256,19 +256,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BankStatementRead: ({ account, count }) => `${account} の銀行明細を取り込み（新しい入金 ${format.number(count)} 件）`,
   BankEntriesIgnored: ({ count }) => `銀行の入金 ${format.number(count)} 件を対象外に設定`,
   BankEntriesReopened: ({ count }) => `銀行の入金 ${format.number(count)} 件を未照合に戻す`,
-  InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
+  InvoicesGathered: ({ amount, invoices }) => `${format.list(invoices)} を ${format.money(amount)} の 1 回払いに統合`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `${invoices} の支払いリンクを作成：${format.money(amount)}、${format.day(until)} まで有効`
-      : `${invoices} の支払いリンクを ${recipient} に送信：${format.money(amount)}、${format.day(until)} まで有効`,
+      ? `${format.list(invoices)} の支払いリンクを作成：${format.money(amount)}、${format.day(until)} まで有効`
+      : `${format.list(invoices)} の支払いリンクを ${recipient} に送信：${format.money(amount)}、${format.day(until)} まで有効`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
-      ? `${invoices} の支払いリンクを取り消し`
-      : `${recipient} に送った ${invoices} の支払いリンクを取り消し`,
+      ? `${format.list(invoices)} の支払いリンクを取り消し`
+      : `${recipient} に送った ${format.list(invoices)} の支払いリンクを取り消し`,
   MethodLinkSent: ({ recipient, until }) =>
     `お支払い方法の登録リンクを ${recipient} に送信、${format.day(until)} まで有効`,
   MethodLinkWithdrawn: ({ recipient }) => `${recipient} に送ったお支払い方法の登録リンクを取り消し`,
-  PaymentReminded: ({ amount, invoices }) => `${invoices} の支払いを依頼：残額 ${format.money(amount)}`,
+  PaymentReminded: ({ amount, invoices }) => `${format.list(invoices)} の支払いを依頼：残額 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
   StatementSent: ({ span }) => `${format.span(span)} の取引明細書を送信`,
@@ -334,7 +334,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RelocationCancelled: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行を中止`,
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
-  SiteRedirectsChanged: ({ service }) => `サービス ${service} の Web 転送を変更`,
+  SiteRedirectsChanged: ({ service }) => `サービス ${service} の ウェブ転送を変更`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `サービス ${service} の ${address} の逆引き DNS を既定に戻す`
@@ -373,8 +373,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ChangeWithdrawn: ({ service }) => `サービス ${service} の変更を取下げ`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
   ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
-  UnenteredHidden: ({ names }) => `未入力の一覧で ${names} を非表示`,
-  UnenteredShown: ({ names }) => `未入力の一覧で ${names} を再表示`,
+  UnenteredHidden: ({ names }) => `未入力の一覧で ${format.list(names)} を非表示`,
+  UnenteredShown: ({ names }) => `未入力の一覧で ${format.list(names)} を再表示`,
   ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
   ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
   ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,
@@ -434,9 +434,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AffiliateStopped: () => "アフィリエイトを停止",
   AffiliateResumed: () => "アフィリエイトを再開",
   PayoutRequested: ({ account, amount, kind }) =>
-    `銀行口座 ${account.ending} への ${format.money(amount)} の支払いを申請（${vocabulary.payoutSource[kind]}）`,
-  PayoutWithdrawn: ({ amount }) => `${format.money(amount)} の支払い申請を取り下げ`,
-  PayoutDeclined: ({ amount, reason }) => `${format.money(amount)} の支払い申請を却下：${reason}`,
+    `銀行口座 ${account.ending} への ${format.money(amount)} の出金を申請（${vocabulary.payoutSource[kind]}）`,
+  PayoutWithdrawn: ({ amount }) => `${format.money(amount)} の出金申請を取り下げ`,
+  PayoutDeclined: ({ amount, reason }) => `${format.money(amount)} の出金申請を却下：${reason}`,
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,
   CommissionReversed: ({ amount }) => `報酬 ${format.money(amount)} を取消`,
@@ -562,7 +562,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新しい請求書に残高を使用" : "新しい請求書への残高の使用を停止"),
   ReceivingChosen: () => "請求書の受け取り方法を変更",
   ConsentGiven: ({ choice, words }) => {
-    const said = choice === "all" ? "お知らせとご案内を希望" : "お知らせとご案内を四半期に1通希望";
+    const said = choice === "all" ? "お知らせとご案内を希望" : "お知らせとご案内を四半期に 1 通希望";
     return words === null ? said : `${said}：「${words}」`;
   },
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
@@ -608,7 +608,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeft: ({ name }) => `管理者 ${name} をログイン不可に変更`,
   SiteClosingPlanned: ({ endsAt, startsAt }) =>
     endsAt === null
-      ? `ページの閉鎖を ${format.instant(startsAt)} から予定`
+      ? `ページの閉鎖を予定：${format.instant(startsAt)} から`
       : `ページの閉鎖を予定：${format.instants({ from: startsAt, until: endsAt })}`,
   SiteClosingDropped: ({ startsAt }) => `${format.instant(startsAt)} に予定していたページの閉鎖を取り消し`,
   SiteOpened: () => "顧客向けページを公開",
@@ -797,5 +797,5 @@ export const handWork: Messages["handWork"] = {
       terminate: `要削除：${service}`,
       change: `要変更：${service}`,
     })[action],
-  note: "コントロールパネルなし、サーバーは変更されていません",
+  note: "コントロールパネルがないため、サーバーは変更されていません",
 };

@@ -8,13 +8,13 @@ const plural = pluralOf("fr");
 
 /** What ends when a plugin is switched off, by what it brings. */
 const ended = {
-  gateway: "Plus de nouveaux paiements par ce moyen",
-  authority: "Plus de vérification des numéros de TVA",
-  panel: "Plus de nouveaux serveurs pour ses panneaux ; les comptes existants continuent",
-  registrar: "Plus de nouveaux domaines ni de renouvellements par ce moyen",
-  accessPoint: "Plus de remise de factures électroniques",
-  connector: "Plus de messages aux autres systèmes",
-  listener: "Plus de réaction aux événements",
+  gateway: "Aucun nouveau paiement par ce moyen",
+  authority: "Les numéros de TVA ne seront plus vérifiés",
+  panel: "Aucun nouveau serveur pour ses panneaux ; les comptes existants continuent",
+  registrar: "Aucun nouveau domaine ni renouvellement par ce moyen",
+  accessPoint: "Les factures électroniques ne seront plus remises",
+  connector: "Les autres systèmes ne recevront plus de messages",
+  listener: "Les événements ne déclencheront plus de réaction",
 };
 
 export const setup: StaffTexts["setup"] = {
@@ -758,7 +758,7 @@ export const setup: StaffTexts["setup"] = {
     password: "Mot de passe",
     byPassword: "Serveur de messagerie avec mot de passe",
     byConsent: "Autre fournisseur (OAuth 2)",
-    department: "Demandes pour le service",
+    department: "Demandes pour le département",
     departmentHint: "Les e-mails deviennent des demandes et sont supprimés de la boîte",
     readEvery: "Relève toutes les (minutes)",
     interval: "Intervalle de relève",
@@ -1321,7 +1321,7 @@ export const setup: StaffTexts["setup"] = {
       notice: "Numéro de la relance",
       opinion: "Question sur l’aide",
       order: "Numéro de commande",
-      origin: "Adresse réseau",
+      origin: "Adresse IP",
       owner: "Titulaire",
       paidOn: "Payée le",
       paidOut: "Commission versée",
@@ -1367,7 +1367,7 @@ export const setup: StaffTexts["setup"] = {
       unpaid: "Total impayé",
       until: "Jusqu’à",
       used: "Consommation",
-      mailbox: "Boîte aux lettres",
+      mailbox: "Boîte e-mail",
       username: "Nom d’utilisateur",
       validUntil: "Valable jusqu’au",
       view: "Vue",
@@ -1470,7 +1470,7 @@ export const setup: StaffTexts["setup"] = {
     email: "Adresse e-mail",
     timeZoneNone: "Comme le navigateur",
     role: "Rôle",
-    departments: "Services d’assistance",
+    departments: "Départements",
     departmentsHint: "Sans choix : toutes les demandes",
     active: "Actif",
     invited: "Invitation envoyée",

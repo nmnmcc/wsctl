@@ -1,7 +1,7 @@
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const frame: CustomerTexts["frame"] = {
-  history: "記錄",
+  history: "紀錄",
   areas: {
     products: "產品",
     billing: "帳單",
@@ -14,7 +14,7 @@ export const frame: CustomerTexts["frame"] = {
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? ["接受", terms] : ["接受", terms, "和", privacy],
   privacyChoices: "隱私選項",
-  closedToOthers: "對客戶關閉，僅員工可見",
+  closedToOthers: "對客戶關閉，內部仍可存取",
   issues: {
     since: (moment: string): string => `自 ${moment} 起`,
     planned: (moment: string): string => `計畫自 ${moment} 起`,
@@ -25,7 +25,7 @@ export const frame: CustomerTexts["frame"] = {
   sent: "連結已傳送",
   /** What stands above every page while staff see the account as its customer does. */
   errand: {
-    title: "員工存取",
+    title: "客服存取",
     readOnly: "唯讀",
     mayChange: "可編輯",
     left: (time: string) => `剩餘 ${time}`,

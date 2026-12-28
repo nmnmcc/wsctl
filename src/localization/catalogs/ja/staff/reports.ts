@@ -37,7 +37,7 @@ export const reports: StaffTexts["reports"] = {
     datev: "DATEV（CSV）",
     datevNotSetUp: "DATEV：コンサルタント番号とクライアント番号が未設定",
     datevTwoYears: "DATEV：1 つの会計年度内の期間のみ",
-    left: "DATEV：ユーロのみ、税が 2 つある請求書を除く",
+    left: "DATEV はユーロのみです。税が 2 つある請求書は含まれません",
     accounts: "勘定科目",
     byDays: "期間を指定",
     years: "年",
@@ -204,7 +204,7 @@ export const reports: StaffTexts["reports"] = {
     colleagues: "スタッフ",
     addresses: "その他のアドレス",
     addressesHint: (most: string) =>
-      `1 行に 1 件、最大 ${most} 件。数値とファイルのみで、スタッフ用ページへのリンクなし`,
+      `1 行に 1 件、最大 ${most} 件。数値とファイルのみを送り、スタッフ用ページへのリンクは含めません`,
     send: "今すぐ送信",
     sent: "送信済み",
     pause: "一時停止",

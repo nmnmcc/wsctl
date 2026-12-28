@@ -37,7 +37,7 @@ export const projects: StaffTexts["projects"] = {
     start: "啟動計時器",
     stop: "停止計時器",
     unlink: "解除關聯",
-    views: { Project: "概覽", ProjectTime: "工時", ProjectLog: "歷程記錄" },
+    views: { Project: "概覽", ProjectTime: "工時", ProjectLog: "歷程紀錄" },
     costs: "費用",
     unseen: "客戶看不到專案",
     unreadable: "無法辨識",
@@ -74,7 +74,7 @@ export const projects: StaffTexts["projects"] = {
   time: {
     who: "人員",
     how: "輸入方式",
-    duration: "時長",
+    duration: "時間",
     fromUntil: "起訖時間",
     ended: "結束",
     since: (time: string): string => `${time} 起`,

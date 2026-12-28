@@ -33,7 +33,7 @@ export const texts = Plugin.texts({
       key: { label: "API 密钥", hint: "含首行和末行" },
     },
     settings: {
-      package: { label: "方案" },
+      package: { label: "套餐" },
       ip: { label: "IP 地址", hint: "留空：服务器的 IP 地址" },
     },
   }),

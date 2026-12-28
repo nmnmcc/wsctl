@@ -66,7 +66,7 @@ export const ExtensionCosts = Html.component({
       const money = (amount: Amount | null) =>
         amount === null || currency === undefined ? "–" : format.money({ amount, currency });
       const named = ({ extension, kind }: CostChange) =>
-        `${format.host(extension)}, ${kind === "redemption" ? ask.redemption : own[kind]}`;
+        words.messages.common.about(format.host(extension), kind === "redemption" ? ask.redemption : own[kind]);
 
       const actions = (chosen: ReadonlyArray<CostChange>) => {
         // Those that are not sold here yet are registered where they are found, which can be one place only.

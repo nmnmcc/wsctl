@@ -94,7 +94,7 @@ export const catalog: StaffTexts["catalog"] = {
   },
   trials: {
     title: "試開通",
-    setups: "開通記錄",
+    setups: "開通紀錄",
     trial: "試開通",
     never: "尚未開通過",
     start: "試開通",

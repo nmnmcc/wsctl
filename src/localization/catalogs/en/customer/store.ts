@@ -139,7 +139,7 @@ export const store = {
     watch: {
       start: "Notify when available",
       stop: "Stop notification",
-      started: "Email follows on the day the domain becomes available",
+      started: "Email on the day the domain becomes available",
       title: "Watched domains",
       since: "Since",
       end: "Stop",

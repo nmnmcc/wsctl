@@ -66,7 +66,7 @@ export const content: CustomerTexts["content"] = {
       timeZone: "Fuseau horaire",
     },
     mail: {
-      mailbox: "Boîte aux lettres",
+      mailbox: "Boîte e-mail",
       username: "Nom d’utilisateur",
       wholeAddress: "L’adresse e-mail complète",
       incomingServer: "Serveur de réception",
@@ -85,7 +85,7 @@ export const content: CustomerTexts["content"] = {
       readers: "Destinataires",
       browser: "Notifications dans ce navigateur",
       barred: "Bloquées dans les réglages du navigateur",
-      addresses: "Adresses pour les programmes",
+      addresses: "Calendriers et flux",
       calendar: "Travaux planifiés, iCal",
       feed: "Incidents, Atom",
       sent: "Lien envoyé",

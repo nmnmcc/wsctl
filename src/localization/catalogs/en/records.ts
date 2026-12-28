@@ -187,19 +187,21 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       one: `Reopened ${format.number(count)} bank payment`,
       other: `Reopened ${format.number(count)} bank payments`,
     }),
-  InvoicesGathered: ({ amount, invoices }) => `Combined ${invoices} into one payment of ${format.money(amount)}`,
+  InvoicesGathered: ({ amount, invoices }) =>
+    `Combined ${format.list(invoices)} into one payment of ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `Created a payment link for ${invoices}: ${format.money(amount)}, valid until ${format.day(until)}`
-      : `Sent a payment link for ${invoices} to ${recipient}: ${format.money(amount)}, valid until ${format.day(until)}`,
+      ? `Created a payment link for ${format.list(invoices)}: ${format.money(amount)}, valid until ${format.day(until)}`
+      : `Sent a payment link for ${format.list(invoices)} to ${recipient}: ${format.money(amount)}, valid until ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
-      ? `Withdrew a payment link for ${invoices}`
-      : `Withdrew the payment link for ${invoices} to ${recipient}`,
+      ? `Withdrew a payment link for ${format.list(invoices)}`
+      : `Withdrew the payment link for ${format.list(invoices)} to ${recipient}`,
   MethodLinkSent: ({ recipient, until }) =>
     `Sent ${recipient} a link to add a payment method, valid until ${format.day(until)}`,
   MethodLinkWithdrawn: ({ recipient }) => `Withdrew the link sent to ${recipient} to add a payment method`,
-  PaymentReminded: ({ amount, invoices }) => `Sent a reminder for ${invoices}: ${format.money(amount)} to pay`,
+  PaymentReminded: ({ amount, invoices }) =>
+    `Sent a reminder for ${format.list(invoices)}: ${format.money(amount)} to pay`,
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Sent the statement for ${format.span(span)}`,
@@ -307,8 +309,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ChangeWithdrawn: ({ service }) => `Withdrew the change of service ${service}`,
   ServiceTakenOver: ({ service }) => `Imported service ${service} from its server`,
   ServiceLost: ({ service }) => `Ended service ${service}: no account on its server`,
-  UnenteredHidden: ({ names }) => `Hid ${names} from the items still to be added`,
-  UnenteredShown: ({ names }) => `Showed ${names} again among the items still to be added`,
+  UnenteredHidden: ({ names }) => `Hid ${format.list(names)} from the items still to be added`,
+  UnenteredShown: ({ names }) => `Showed ${format.list(names)} again among the items still to be added`,
   ServiceCorrected: ({ service }) => `Updated service ${service} from its server`,
   ServiceEntered: ({ service }) => `Added service ${service} manually`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,

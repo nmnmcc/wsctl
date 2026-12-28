@@ -204,7 +204,7 @@ export const letters: LetterWords = {
     dueOn: "Due date",
     earned: "Commission earned",
     email: "Email address",
-    ending: "Last characters",
+    ending: "Ending in",
     endsAt: "End",
     endsOn: "End",
     event: "Event",
@@ -221,6 +221,7 @@ export const letters: LetterWords = {
     incoming: "Incoming mail server",
     invited: "Invited",
     invoice: "Invoice",
+    invoices: "Invoices",
     ip: "IP address",
     issuedOn: "Issued on",
     keptUntil: "Reserved until",
@@ -241,7 +242,7 @@ export const letters: LetterWords = {
     note: "Number",
     openUntil: "Open until",
     opinion: "Rating",
-    origin: "Network address",
+    origin: "IP address",
     other: "Other account",
     outgoing: "Outgoing mail server",
     owner: "Owner",
@@ -315,6 +316,8 @@ export const letters: LetterWords = {
     goes_on: "The service continues, and its usage is charged.",
     held: "{{customer}} is not a participant in this ticket. Only staff can see the message until someone accepts it.",
     invitation_expired: "The invitation has expired. A new one can be sent from the list of members.",
+    invited:
+      "You are invited to help manage the account of {{customer}} at {{company}}. If that name means nothing to you, ignore this email.",
     key_replaced:
       "After that, programs that use the key are rejected. A replacement key has the same permissions, and both work for some days.",
     locked_password:

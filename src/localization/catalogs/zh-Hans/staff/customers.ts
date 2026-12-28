@@ -342,7 +342,7 @@ export const customers: StaffTexts["customers"] = {
     saved: "关闭安排已保存",
     closed: "关闭",
     erased: "清除资料",
-    payout: "余额提现",
+    payout: "余额提取",
   },
   erase: {
     open: "清除账户",

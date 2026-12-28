@@ -12,6 +12,11 @@ type Standing = "has" | "outdated" | "missing";
 const LanguageBox = <M>(h: Html.H<M>, language: Language, standing: Standing) =>
   h.span.class("language-box", `language-box-${standing}`).children(monograms[language]);
 
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+}
+
 const standingNames = ({ catalog: { translations } }: StaffTexts): Readonly<Record<Standing, string>> => ({
   has: translations.state.current,
   outdated: translations.state.outdated,
@@ -21,7 +26,7 @@ const standingNames = ({ catalog: { translations } }: StaffTexts): Readonly<Reco
 /** In which languages something is, and where the original says something else by now. */
 export const LanguageBoxes = <M>(
   h: Html.H<M>,
-  texts: StaffTexts,
+  { texts, words }: Reads,
   languages: ReadonlyArray<{ readonly language: Language; readonly isOutdated: boolean }>,
 ) => {
   const names = standingNames(texts);
@@ -34,7 +39,7 @@ export const LanguageBoxes = <M>(
           onSome: ({ isOutdated }) => (isOutdated ? "outdated" : "has"),
         }),
       );
-      const said = `${endonyms[language]}: ${names[standing]}`;
+      const said = words.messages.common.about(endonyms[language], names[standing]);
       return h.li
         .key(language)
         .attr("title", said)
@@ -47,11 +52,7 @@ export const LanguageBoxes = <M>(
 };
 
 /** What the boxes above it mean. */
-export const LanguageKey = <M>(
-  h: Html.H<M>,
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
-  standings: ReadonlyArray<Standing>,
-) => {
+export const LanguageKey = <M>(h: Html.H<M>, { texts, words }: Reads, standings: ReadonlyArray<Standing>) => {
   const names = standingNames(texts);
   return h.ul
     .class("language-key")

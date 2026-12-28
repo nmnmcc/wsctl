@@ -293,7 +293,7 @@ export const customers: StaffTexts["customers"] = {
     noted: "Note enregistrée",
   },
   state: {
-    inactiveHint: "Plus utilisé",
+    inactiveHint: "N’est plus utilisé",
     deactivate: "Marquer comme inactif",
     activate: "Marquer comme actif",
     open: "Rouvrir le compte",
@@ -385,7 +385,7 @@ export const customers: StaffTexts["customers"] = {
     canSignIn: "Peut se connecter",
     copies: "Reçoit une copie des e-mails concernant",
     question: (name: string) => `Supprimer le contact ${name}`,
-    consequence: "Plus de connexion ni d’e-mails",
+    consequence: "Ce contact ne pourra plus se connecter et ne recevra plus d’e-mails",
     state: "Connexion",
     twoStep: "Connexion en deux étapes",
     person: "Voir la personne",
@@ -422,8 +422,8 @@ export const customers: StaffTexts["customers"] = {
     automatic: "Prélèvement automatique",
     sent: "Lien envoyé",
     open: (address: string, day: string) => `Lien envoyé à ${address}, valable jusqu’au ${day}`,
-    withdraw: "Retirer",
-    withdrawn: "Lien retiré",
+    withdraw: "Annuler le lien",
+    withdrawn: "Lien annulé",
   },
   credit: {
     change: "Ajuster le crédit",

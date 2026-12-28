@@ -167,7 +167,7 @@ export const support: StaffTexts["support"] = {
     draftAt: (at: string): string => `下書き ${at}`,
     lost: "未保存",
     unsent: "未送信",
-    overtaken: (at: string): string => `未送信、${at} に新しいメッセージ`,
+    overtaken: (at: string): string => `送信していません。${at} に新しいメッセージが届いています`,
     newMessages: "新しいメッセージ",
     changes: "その他の変更",
     asNote: "メモとして保存",

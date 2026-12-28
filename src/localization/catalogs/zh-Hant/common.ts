@@ -45,7 +45,7 @@ const shape: Readonly<Record<Shape, string>> = {
   idn_language: "僅含 a 至 z 以外字元的新網域需要語言",
   host: "格式：example.com",
   ip_address: "格式：203.0.113.10",
-  alias_alone: "同一名稱的 CNAME 記錄不能與其他記錄並存",
+  alias_alone: "同一名稱的 CNAME 紀錄不能與其他紀錄並存",
   ipv4_address: "格式：203.0.113.10",
   ipv6_address: "格式：2001:db8::10",
   mailbox: "@ 之前的部分，或以 * 表示所有地址",
@@ -314,7 +314,7 @@ export const common: Common = {
     zip: "郵遞區號 (ZIP)",
   },
   conversation: {
-    label: "訊息記錄",
+    label: "訊息紀錄",
     earlier: (count) => `較早的訊息（${count}）`,
     ofTicket: (number, count) => `工單 ${number} 的訊息（${count}）`,
     stale: "連線中斷，新訊息未顯示",
@@ -341,7 +341,7 @@ export const common: Common = {
     task: "任務",
     who: "人員",
     began: "開始",
-    duration: "時長",
+    duration: "時間",
     altogether: "合計",
   },
   writing: {

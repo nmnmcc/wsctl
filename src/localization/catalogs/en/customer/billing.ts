@@ -289,7 +289,7 @@ export const billing = {
     afterPayment: (days: string) => `${days} after the payment`,
     earnedWith: "Earned with",
     notEarnedWith: "Not earned with",
-    exclusions: "Own orders, domains, credit",
+    exclusions: "Personal orders, domains, credit",
     basis: "Calculated on",
     untaxed: "Price without taxes",
     refund: "Refund",

@@ -150,7 +150,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   currency: "devise",
   customer: "client",
   customerGroup: "groupe de clients",
-  department: "service d’assistance",
+  department: "département",
   dispatch: "envoi régulier",
   deliveryServer: "serveur SFTP pour les rapports",
   domain: "domaine",
@@ -277,19 +277,21 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(count)} d’encaissements bancaires rouverts`,
       other: `${format.number(count)} encaissements bancaires rouverts`,
     }),
-  InvoicesGathered: ({ amount, invoices }) => `${invoices} réunies pour un seul paiement de ${format.money(amount)}`,
+  InvoicesGathered: ({ amount, invoices }) =>
+    `${format.list(invoices)} réunies pour un seul paiement de ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `Lien de paiement créé pour ${invoices} : ${format.money(amount)}, valable jusqu’au ${format.day(until)}`
-      : `Lien de paiement pour ${invoices} envoyé à ${recipient} : ${format.money(amount)}, valable jusqu’au ${format.day(until)}`,
+      ? `Lien de paiement créé pour ${format.list(invoices)} : ${format.money(amount)}, valable jusqu’au ${format.day(until)}`
+      : `Lien de paiement pour ${format.list(invoices)} envoyé à ${recipient} : ${format.money(amount)}, valable jusqu’au ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
-      ? `Lien de paiement pour ${invoices} retiré`
-      : `Lien de paiement pour ${invoices} envoyé à ${recipient} retiré`,
+      ? `Lien de paiement pour ${format.list(invoices)} annulé`
+      : `Lien de paiement pour ${format.list(invoices)} envoyé à ${recipient} annulé`,
   MethodLinkSent: ({ recipient, until }) =>
     `Lien pour un moyen de paiement envoyé à ${recipient}, valable jusqu’au ${format.day(until)}`,
-  MethodLinkWithdrawn: ({ recipient }) => `Lien pour un moyen de paiement envoyé à ${recipient} retiré`,
-  PaymentReminded: ({ amount, invoices }) => `Rappel envoyé pour ${invoices} : ${format.money(amount)} à payer`,
+  MethodLinkWithdrawn: ({ recipient }) => `Lien pour un moyen de paiement envoyé à ${recipient} annulé`,
+  PaymentReminded: ({ amount, invoices }) =>
+    `Rappel envoyé pour ${format.list(invoices)} : ${format.money(amount)} à payer`,
   PaymentMissing: ({ invoice: number }) => `Paiement attendu pour la facture ${number} non reçu à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   StatementSent: ({ span }) => `Envoi du relevé de compte pour ${format.span(span)}`,
@@ -308,7 +310,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayMethodChanged: ({ label }) => `Modification du moyen de paiement ${label}`,
   PayMethodLapsed: ({ label }) => `Suppression du moyen de paiement ${label} : prélèvement impossible`,
   DisputeOpened: ({ reference, payment, amount }) =>
-    `Contestation par le client de ${format.money(amount)} du paiement ${payment} (${reference})`,
+    `Ouverture d’un litige par le client sur ${format.money(amount)} du paiement ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Litige ${reference} : ${vocabulary.disputeState[state]}`,
   DeliveryChanged: ({ correction, invoice: number, state }) =>
     correction === null
@@ -344,9 +346,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) =>
     `Consultation du mot de passe sous « ${field} » du service ${service}`,
-  MailboxMade: ({ service, address }) => `Création de la boîte aux lettres ${address} du service ${service}`,
-  MailboxChanged: ({ service, address }) => `Modification de la boîte aux lettres ${address} du service ${service}`,
-  MailboxRemoved: ({ service, address }) => `Suppression de la boîte aux lettres ${address} du service ${service}`,
+  MailboxMade: ({ service, address }) => `Création de la boîte e-mail ${address} du service ${service}`,
+  MailboxChanged: ({ service, address }) => `Modification de la boîte e-mail ${address} du service ${service}`,
+  MailboxRemoved: ({ service, address }) => `Suppression de la boîte e-mail ${address} du service ${service}`,
   SiteForwardsChanged: ({ service }) => `Modification des redirections d’e-mails du service ${service}`,
   SiteBackupOrdered: ({ service }) => `Demande de sauvegarde du service ${service}`,
   SiteBackupFailed: ({ service }) => `Échec de la sauvegarde du service ${service}`,
@@ -405,8 +407,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ChangeWithdrawn: ({ service }) => `Annulation de la modification du service ${service}`,
   ServiceTakenOver: ({ service }) => `Reprise du service ${service} depuis son serveur`,
   ServiceLost: ({ service }) => `Fin du service ${service} : aucun compte sur son serveur`,
-  UnenteredHidden: ({ names }) => `${names} masqué parmi ce qui reste à saisir`,
-  UnenteredShown: ({ names }) => `${names} affiché à nouveau parmi ce qui reste à saisir`,
+  UnenteredHidden: ({ names }) => `${format.list(names)} masqué parmi ce qui reste à saisir`,
+  UnenteredShown: ({ names }) => `${format.list(names)} affiché à nouveau parmi ce qui reste à saisir`,
   ServiceCorrected: ({ service }) => `Alignement du service ${service} sur son serveur`,
   ServiceEntered: ({ service }) => `Service ${service} saisi à la main`,
   ServiceHandedOver: ({ service, from, to }) => `Service ${service} transféré de ${from} à ${to}`,
@@ -494,7 +496,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AffiliateResumed: () => "Affilié réactivé",
   PayoutRequested: ({ account, amount, kind }) =>
     `Demande de versement de ${format.money(amount)} sur le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
-  PayoutWithdrawn: ({ amount }) => `Retrait de la demande de versement de ${format.money(amount)}`,
+  PayoutWithdrawn: ({ amount }) => `Annulation de la demande de versement de ${format.money(amount)}`,
   PayoutDeclined: ({ amount, reason }) => `Refus du versement de ${format.money(amount)} : ${reason}`,
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
   CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,
@@ -883,7 +885,7 @@ export const installation: Messages["installation"] = {
 export const event: Messages["event"] = {
   customer: "Client",
   subject: "Objet",
-  department: "Service d’assistance",
+  department: "Département",
   assignee: "Responsable",
   product: "Produit",
   domain: "Nom de domaine",

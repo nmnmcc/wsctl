@@ -53,7 +53,7 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `Angebot ${number}: ${subject}`,
   deposit: (share, what) => `Anzahlung (${share}): ${what}`,
   rest: (share, what) => `Restbetrag (${share}): ${what}`,
-  lateFee: "Gebühr für verspätete Zahlung",
+  lateFee: "Mahngebühr",
   late: {
     grace: (domain) => `Gebühr für die verspätete Verlängerung von ${domain}`,
     redemption: (domain) => `Gebühr für die Wiederherstellung von ${domain}`,
@@ -276,19 +276,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       other: `${format.number(count)} Zahlungseingänge der Bank wieder geöffnet`,
     }),
   InvoicesGathered: ({ amount, invoices }) =>
-    `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
+    `${format.list(invoices)} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
-      ? `Zahlungslink für ${invoices} erstellt: ${format.money(amount)}, gültig bis ${format.day(until)}`
-      : `Zahlungslink für ${invoices} an ${recipient} gesendet: ${format.money(amount)}, gültig bis ${format.day(until)}`,
+      ? `Zahlungslink für ${format.list(invoices)} erstellt: ${format.money(amount)}, gültig bis ${format.day(until)}`
+      : `Zahlungslink für ${format.list(invoices)} an ${recipient} gesendet: ${format.money(amount)}, gültig bis ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
-      ? `Zahlungslink für ${invoices} zurückgezogen`
-      : `Zahlungslink für ${invoices} an ${recipient} zurückgezogen`,
+      ? `Zahlungslink für ${format.list(invoices)} zurückgezogen`
+      : `Zahlungslink für ${format.list(invoices)} an ${recipient} zurückgezogen`,
   MethodLinkSent: ({ recipient, until }) =>
     `Link für ein Zahlungsmittel an ${recipient} gesendet, gültig bis ${format.day(until)}`,
   MethodLinkWithdrawn: ({ recipient }) => `Link für ein Zahlungsmittel an ${recipient} zurückgezogen`,
-  PaymentReminded: ({ amount, invoices }) => `An ${invoices} erinnert: ${format.money(amount)} offen`,
+  PaymentReminded: ({ amount, invoices }) => `An ${format.list(invoices)} erinnert: ${format.money(amount)} offen`,
   PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,
@@ -308,16 +308,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayMethodLapsed: ({ label }) => `Zahlungsmittel ${label} gelöscht: nicht mehr belastbar`,
   DisputeOpened: ({ reference, payment, amount }) =>
     `${format.money(amount)} der Zahlung ${payment} vom Kundenkonto angefochten (${reference})`,
-  DisputeChanged: ({ reference, state }) => `Streitfall ${reference}: ${vocabulary.disputeState[state]}`,
+  DisputeChanged: ({ reference, state }) => `Zahlungsanfechtung ${reference}: ${vocabulary.disputeState[state]}`,
   DeliveryChanged: ({ correction, invoice: number, state }) =>
     correction === null
       ? `Rechnung ${number} über Peppol: ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} über Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted
-      ? `Nachweise für Streitfall ${reference} eingereicht`
-      : `Nachweise für Streitfall ${reference} verfasst`,
-  DisputeAccepted: ({ reference }) => `Streitfall ${reference} aufgegeben`,
+      ? `Nachweise zur Zahlungsanfechtung ${reference} eingereicht`
+      : `Nachweise zur Zahlungsanfechtung ${reference} verfasst`,
+  DisputeAccepted: ({ reference }) => `Zahlungsanfechtung ${reference} anerkannt`,
   OrderPlaced: ({ order }) => `Bestellung ${order} aufgegeben`,
   OrderAccepted: ({ order }) => `Bestellung ${order} angenommen`,
   OrderCancelled: ({ cause, order }) =>
@@ -402,8 +402,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ChangeWithdrawn: ({ service }) => `Änderung des Dienstes ${service} zurückgenommen`,
   ServiceTakenOver: ({ service }) => `Dienst ${service} von seinem Server übernommen`,
   ServiceLost: ({ service }) => `Dienst ${service} beendet: kein Konto auf seinem Server`,
-  UnenteredHidden: ({ names }) => `${names} beim Eintragen ausgeblendet`,
-  UnenteredShown: ({ names }) => `${names} beim Eintragen wieder eingeblendet`,
+  UnenteredHidden: ({ names }) => `${format.list(names)} beim Eintragen ausgeblendet`,
+  UnenteredShown: ({ names }) => `${format.list(names)} beim Eintragen wieder eingeblendet`,
   ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,
   ServiceEntered: ({ service }) => `Dienst ${service} von Hand eingetragen`,
   ServiceHandedOver: ({ service, from, to }) => `Dienst ${service} von ${from} auf ${to} übertragen`,
@@ -449,8 +449,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       renew: `Domain ${format.host(domain)} verlängert`,
       sync: `Domain ${format.host(domain)} mit dem Registrar abgeglichen`,
       nameservers: `Nameserver der Domain ${format.host(domain)} geändert`,
-      lock: `Domain ${format.host(domain)} gegen Transfer gesperrt`,
-      unlock: `Transfersperre der Domain ${format.host(domain)} aufgehoben`,
+      lock: `Transfersperre der Domain ${format.host(domain)} eingeschaltet`,
+      unlock: `Transfersperre der Domain ${format.host(domain)} ausgeschaltet`,
       authCode: `Transfercode der Domain ${format.host(domain)} abgerufen`,
       contacts: `Kontakte der Domain ${format.host(domain)} geändert`,
       verification: `Bestätigung der E-Mail-Adresse des Inhaberkontakts der Domain ${format.host(domain)} angefordert`,
@@ -592,7 +592,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
   CustomersSplit: ({ from }) => `Wieder von Konto ${from} getrennt`,
-  DuplicateIgnored: () => "Als andere Kundschaft als die eines ähnlichen Kontos gekennzeichnet",
+  DuplicateIgnored: () => "Als keine Dublette eines ähnlichen Kontos gekennzeichnet",
   DuplicateRestored: () => "Wieder als mögliche Dublette eines anderen Kontos geführt",
   AccountMarked: ({ status }) =>
     ({ active: "Als aktiv gekennzeichnet", inactive: "Als inaktiv gekennzeichnet" })[status],
@@ -655,8 +655,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
   RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
   SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",
-  LetIn: ({ device: from }) => `Von einem anderen Gerät zugelassen: ${device(from)}`,
-  LetInRefused: ({ device: from }) => `Zulassung abgelehnt: ${device(from)}`,
+  LetIn: ({ device: from }) => `Anmeldung von einem anderen Gerät freigegeben: ${device(from)}`,
+  LetInRefused: ({ device: from }) => `Freigabe abgelehnt: ${device(from)}`,
   SecondStepsEnding: ({ reason }) => `Anmeldung in zwei Schritten soll enden: ${reason}`,
   SecondStepsKept: () => "Anmeldung in zwei Schritten beibehalten",
   SignedIn: ({ device: from, ways }) => `Angemeldet: ${device(from)}${signedInWith(format, ways)}`,

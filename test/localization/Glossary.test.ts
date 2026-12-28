@@ -82,6 +82,25 @@ layer(NodeServices.layer)("The texts", (it) => {
     }),
   );
 
+  it.effect("are put together by the catalogs, as each language has its own signs between two of them", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      // What is kept of an answer about cookies is read by nobody on a page, and a note has the words of its writer.
+      const apart = ["src/customer/OtherMakers.ts", "src/staff/pages/customers/Calling.ts"];
+      const pages = yield* Effect.forEach(["src/customer", "src/staff", "src/components", "src/entrance"], (part) =>
+        Effect.map(files.readDirectory(part, { recursive: true }), (names) =>
+          Array.map(Array.filter(names, String.endsWith(".ts")), (name) => `${part}/${name}`),
+        ),
+      );
+      const glued = yield* Effect.filter(Array.difference(Array.flatten(pages), apart), (path) =>
+        Effect.map(files.readFileString(path), (source) =>
+          /\}(?:: |, |; )\$\{|join\([^)]*, "(?:, |: |; )"\)/u.test(source),
+        ),
+      );
+      assert.deepStrictEqual(glued, []);
+    }),
+  );
+
   it.effect("spell in the manual what people read on the pages as it is spelled there", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;

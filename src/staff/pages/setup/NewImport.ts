@@ -266,7 +266,7 @@ export const NewImport = Html.component({
                           h.div.class("cell-field").children(
                             BareSelect(h, {
                               id: `import-kind-${index}`,
-                              label: `${own.contents}: ${file.name}`,
+                              label: words.messages.common.about(own.contents, file.name),
                               isRequired: true,
                               name: `kind-${index}`,
                               options: Array.map(

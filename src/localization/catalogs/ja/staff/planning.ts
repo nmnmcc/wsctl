@@ -59,7 +59,7 @@ export const planning: StaffTexts["planning"] = {
     noServer: "なし",
     publish: "「ネットワーク状況」に公開",
     question: (title: string) => `「${title}」を削除する`,
-    consequence: "全員の表示から、繰り返しも含めて消去",
+    consequence: "繰り返しも含めて、全員の予定表から削除されます",
   },
   todos: {
     edit: "タスクを編集",
@@ -121,6 +121,6 @@ export const planning: StaffTexts["planning"] = {
     restore: "復元",
     question: (title: string) => `「${title}」を削除する`,
     removal: ({ text }: Count) => `メモを ${text} 件削除する`,
-    consequence: "すべてのバージョンごと、全員の画面から消去",
+    consequence: "すべてのバージョンとともに、全員の画面から削除されます",
   },
 };

@@ -356,7 +356,7 @@ export const report: Messages["report"] = {
     taxed: "Tributado",
     credited: "Retirado por notas de crédito",
     placedOn: "Feito em",
-    stage: "Situação",
+    stage: "Status",
     writtenOn: "Criado em",
     subject: "Assunto",
     maturesOn: "Pode ser pago a partir de",

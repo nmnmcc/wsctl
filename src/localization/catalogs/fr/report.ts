@@ -132,7 +132,7 @@ export const report: Messages["report"] = {
         "Utilisation des services actifs lors du dernier relevé de la semaine passée, en mégaoctets et en part des limites",
     },
     support: {
-      title: "Assistance par service",
+      title: "Assistance par département",
       about: "Demandes ouvertes pendant la période, avec délai de réponse et réponses utiles",
     },
     tags: {
@@ -289,7 +289,7 @@ export const report: Messages["report"] = {
     diskShare: "De la limite de disque",
     traffic: "Trafic (Mo)",
     trafficShare: "De la limite de trafic",
-    department: "Service",
+    department: "Département",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",
     project: "Projet",

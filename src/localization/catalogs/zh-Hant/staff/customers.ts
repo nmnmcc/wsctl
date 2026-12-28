@@ -116,7 +116,7 @@ export const customers: StaffTexts["customers"] = {
     overview: "總覽",
     holdings: "產品",
     billing: "帳務",
-    records: "記錄",
+    records: "紀錄",
     profile: "資料",
   },
   notes: {
@@ -179,7 +179,7 @@ export const customers: StaffTexts["customers"] = {
     access: "權限",
     readOnly: "唯讀",
     mayChange: "可編輯",
-    time: "時長",
+    time: "持續時間",
     minutes: "分鐘",
     reason: "原因",
     reasonHint: "工單編號或簡短說明，客戶可見",
@@ -208,7 +208,7 @@ export const customers: StaffTexts["customers"] = {
       ServiceStatus: "服務狀態",
       DomainStatus: "網域狀態",
       Registrar: "註冊商",
-      Remove: "刪除記錄",
+      Remove: "刪除紀錄",
     },
     nextDueHint: "略過的日子不計費",
     listed: "客戶群組折扣前；留空依產品目錄價格",
@@ -276,9 +276,9 @@ export const customers: StaffTexts["customers"] = {
   call: {
     open: "核對來電者",
     caller: "來電者",
-    note: "通話記錄",
-    save: "儲存記錄",
-    noted: "記錄已儲存",
+    note: "通話紀錄",
+    save: "儲存紀錄",
+    noted: "紀錄已儲存",
   },
   state: {
     inactiveHint: "不再使用",
@@ -342,7 +342,7 @@ export const customers: StaffTexts["customers"] = {
     saved: "關閉安排已儲存",
     closed: "關閉",
     erased: "清除資料",
-    payout: "餘額提領",
+    payout: "餘額提取",
   },
   erase: {
     open: "清除帳戶",

@@ -465,7 +465,9 @@ export const NetworkIssue = Html.component({
                                     Array.join(
                                       [
                                         ...(author === null ? [] : [author]),
-                                        ...(mailed > 0 ? [`${own.mailed}: ${format.number(mailed)}`] : []),
+                                        ...(mailed > 0
+                                          ? [words.messages.common.about(own.mailed, format.number(mailed))]
+                                          : []),
                                       ],
                                       " · ",
                                     ),

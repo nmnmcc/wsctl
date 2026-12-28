@@ -359,5 +359,5 @@ export const modules: Messages["modules"] = {
     dnsControl: "DNS 记录（1 或 0）",
     systemInfo: "系统信息（1 或 0）",
   },
-  addons: "附加方案",
+  addons: "附加套餐",
 };

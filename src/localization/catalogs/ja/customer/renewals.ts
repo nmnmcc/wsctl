@@ -8,7 +8,7 @@ export const renewals: CustomerTexts["renewals"] = {
   turnedOff: (name: string) => `${name}：自動更新をオフにしました`,
   domain: "ドメイン",
   empty: "更新予定の契約はありません",
-  nextCharge: "次回の引き落とし",
+  nextCharge: "次回の自動決済",
   inAYear: "12 か月の合計",
   monthly: (currency: string) => `月別、${currency}`,
   times: (count: string, price: string) => `${count} × ${price}`,

@@ -166,9 +166,12 @@ export const ReplyTimes = Html.component({
             const { [which]: usually } = hints;
             const none =
               usually === null || !globalThis.Number.isFinite(usually) ? {} : { none: format.worked(usually) };
-            return h.div
-              .class("cell-field")
-              .children(fields.optionalDuration(Form.at(cell, which), { label: `${whose}, ${name}`, ...none }));
+            return h.div.class("cell-field").children(
+              fields.optionalDuration(Form.at(cell, which), {
+                label: words.messages.common.about(name, whose),
+                ...none,
+              }),
+            );
           },
         });
         return h.div.class("targets").children(

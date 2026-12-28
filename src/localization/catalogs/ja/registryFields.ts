@@ -34,7 +34,8 @@ export const registryFields: RegistryFieldWords = {
   },
   eu_delete_policy: {
     name: "更新と削除の条件に同意する",
-    description: "自動更新なしの場合は、有効期限の前かつ期限月の 20 日より前に更新。未更新ならレジストラが削除",
+    description:
+      "自動更新をしない場合は、有効期限の前、かつ期限月の 20 日より前に更新が必要です。更新しないとレジストラが削除します",
   },
   eu_language: {
     name: "紛争処理の言語",

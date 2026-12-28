@@ -35,7 +35,7 @@ const shape: Readonly<Record<Shape, string>> = {
   field_key: "Kleinbuchstaben, Ziffern und Unterstriche, am Anfang ein Buchstabe: tax_office",
   field_pattern: "Nicht in der Form, die das Feld verlangt",
   pattern: "Regulärer Ausdruck in der Syntax von RE2, ohne Rückverweise und Lookarounds",
-  seen_by_customers: "Nur Felder, die Kunden sehen, können Pflichtfelder sein",
+  seen_by_customers: "Pflichtfelder müssen für die Kundschaft sichtbar sein",
   shown_not_secret: "Passwörter stehen weder auf Rechnungen noch in Berichten",
   bucket: "Buchstaben, Ziffern, Punkte, Binde- und Unterstriche",
   host_key: "Format: SHA256:…, wie von ssh-keygen -l angezeigt",
@@ -171,7 +171,7 @@ export const common: Common = {
   cancel: "Abbrechen",
   close: "Schließen",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
-  confirmPerson: "Bestätigen, dass ein Mensch hier ist",
+  confirmPerson: "Sicherheitsprüfung",
   add: "Hinzufügen",
   edit: "Bearbeiten",
   remove: "Löschen",
@@ -273,7 +273,7 @@ export const common: Common = {
     title: "E-Rechnungen",
     /** One of them, of one document. */
     file: "E-Rechnung",
-    format: "Rechnungen kommen als",
+    format: "Rechnungsformat",
     /** What an account receives that has not chosen, by the name of what the operator sends. */
     usual: (format: string) => `Standard: ${format}`,
     leitwegId: "Leitweg-ID",

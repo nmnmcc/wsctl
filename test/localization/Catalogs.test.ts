@@ -37,6 +37,7 @@ import { common as french } from "#localization/catalogs/fr/common";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
 import * as Words from "#localization/Words";
+import * as StaffTexts from "#staff/Texts";
 
 const id = "0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a";
 const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
@@ -124,7 +125,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reports: ["Income, Aged receivables"],
   into: ["TCK-9"],
   invoice: ["INV-2041"],
-  invoices: ["INV-2041, INV-2042"],
+  invoices: [["INV-2041", "INV-2042"]],
   keepDays: [14],
   kind: [...CancelKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
   isAutomatic: [true, false],
@@ -140,7 +141,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
-  names: ["example.com, backup", 1, 75],
+  names: [["example.com", "backup"], 1, 75],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],
   note: ["Goodwill"],
@@ -323,6 +324,41 @@ describe("Catalogs", () => {
       assert.deepStrictEqual(left, [], language);
     }
   });
+
+  it("say in whole and polite sentences of Japanese why something is refused", () => {
+    const { rule } = catalogs.ja;
+    const short = Array.filter(Rule.literals, (name) => !/(?:です|ます|ません|ました|でした)$/u.test(rule[name]));
+    assert.deepStrictEqual(
+      Array.map(short, (name) => rule[name]),
+      [],
+    );
+  });
+
+  it.effect("name the way to a page as the menu for staff and the page itself do", () =>
+    Effect.gen(function* () {
+      const astray = yield* Effect.forEach(Language.literals, (language) =>
+        Effect.map(Effect.promise(StaffTexts.load[language]), ({ texts }) => {
+          const { rule, settings } = catalogs[language];
+          const places = [
+            ...Record.values(settings.section),
+            ...Array.filter(Record.values(texts.titles), Predicate.isString),
+          ];
+          const ways = Array.flatMap(Record.values(texts.frame.areas), (area) =>
+            Array.map(places, (place) => `${area} → ${place}`),
+          );
+          const said = [
+            ...Record.values(rule),
+            ...Array.flatMap(Record.values(settings.setting), (one) => ("help" in one ? [one.help] : [])),
+          ];
+          return Array.filter(
+            said,
+            (text) => String.includes("→")(text) && !Array.some(ways, (way) => String.includes(way)(text)),
+          );
+        }),
+      );
+      assert.deepStrictEqual(Array.flatten(astray), []);
+    }),
+  );
 
   it.effect("name the areas for customers in what the navigation of a phone has room for", () =>
     Effect.gen(function* () {

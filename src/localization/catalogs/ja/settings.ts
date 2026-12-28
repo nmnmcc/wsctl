@@ -71,7 +71,10 @@ export const settings: Messages["settings"] = {
     documentHeader: { label: "上部のテキスト" },
     documentFooter: { label: "下部のテキスト", help: "8 行まで" },
     documentsNameAccount: { label: "書類への銀行口座の記載" },
-    documentFileName: { label: "ファイル名", help: "{{number}} は必須、{{title}}、{{date}}、{{company}} は任意" },
+    documentFileName: {
+      label: "ファイル名",
+      help: "{{number}} は必須です。{{title}}、{{date}}、{{company}} も使えます",
+    },
     mailsCarryDocuments: { label: "メールへの PDF の添付" },
 
     invoiceNumbers: { label: "請求書番号", help: "{NUMBER}、{YEAR}、{MONTH}、{DAY}" },
@@ -81,7 +84,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysBefore: { label: "更新の請求書を発行する時期" },
     onlyOneUnpaid: {
       label: "未払いの請求書はサービスごとに 1 件",
-      help: "未払いがある間は次の請求書を発行せず、支払い後に続けて発行",
+      help: "未払いの請求書がある間は次の請求書を発行せず、支払い後に続けて発行します",
     },
     remindDaysBefore: { label: "支払い期限の前にお知らせする" },
     remindQuotes: { label: "未回答の見積書をお知らせする" },
@@ -91,7 +94,7 @@ export const settings: Messages["settings"] = {
     },
     renewAhead: {
       label: "顧客による期日前の更新",
-      help: "請求書の発行前に、サービスの次の期間分を支払い",
+      help: "サービスの次の期間分を、請求書の発行前に支払えます",
     },
     renewAheadDays: { label: "支払周期ごとの期日前の更新", help: "0：不可" },
     overdueNoticeDays: { label: "督促" },
@@ -107,7 +110,7 @@ export const settings: Messages["settings"] = {
       label: "有効な注文がある場合のみ残高を追加",
       help: "有効な注文がない顧客は残高を購入できません",
     },
-    creditToBank: { label: "残高の銀行口座への支払い" },
+    creditToBank: { label: "残高の銀行口座への出金" },
     groupLines: {
       label: "同じ明細をまとめる",
       help: "同じ明細を数量付きの 1 行にまとめます",
@@ -120,13 +123,13 @@ export const settings: Messages["settings"] = {
       label: "連絡のあった振込を待つ",
       help: "督促も停止もしない日数。空欄の場合は振込連絡なし",
     },
-    postponeDays: { label: "顧客による引き落としの延期" },
+    postponeDays: { label: "顧客による自動決済の延期" },
     chargeDaysBefore: { label: "登録済みのお支払い方法で決済する時期" },
     cancelInvoicesAfter: { label: "未払いの請求書を取り消す" },
     chargeAgain: { label: "拒否された後に再度決済する" },
     gatewayChoice: {
       label: "請求書ごとの決済サービスの選択",
-      help: "無効の場合は、請求書に設定された決済サービスのみ",
+      help: "無効の場合は、請求書に設定された決済サービスしか使えません",
     },
     payMethodsRemovable: { label: "顧客による登録済みのお支払い方法の削除" },
     endingNoticeDay: { label: "カードの有効期限のお知らせ", help: "1–28" },
@@ -140,7 +143,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "支払い後に再開する" },
     paymentWaitDays: { label: "処理中のお支払いを待つ期間" },
     sparesUnreached: { label: "最後の請求メールが届いていない顧客を除外する", help: "届くまで停止も削除もなし" },
-    terminateAfter: { label: "未払いのサービスを削除する", help: "すべてのデータを含む" },
+    terminateAfter: { label: "未払いのサービスを削除する", help: "すべてのデータも削除されます" },
     deletionNoticeBefore: { label: "未払いのサービスの削除を予告する", help: "削除までの日数" },
     cancelOrdersAfter: { label: "未払いの注文を取り消す" },
     remindLastDay: { label: "サービスの最終日をお知らせする" },
@@ -152,7 +155,7 @@ export const settings: Messages["settings"] = {
     customerActions: { label: "顧客によるマシンの操作" },
     objections: {
       label: "顧客による訂正の依頼",
-      help: "担当部署が確認する間、請求書は保留",
+      help: "担当部署が確認する間、請求書は保留になります",
     },
     handWork: { label: "手作業を担当する部署" },
     accountNames: { label: "アカウント名" },
@@ -160,11 +163,11 @@ export const settings: Messages["settings"] = {
     panelPasswordSigns: { label: "新しいパスワードの記号" },
     acceptPaidOrders: {
       label: "支払い済みの注文を自動で承認する",
-      help: "無効の場合は、スタッフが注文を 1 件ずつ承認",
+      help: "無効の場合は、スタッフが注文を 1 件ずつ承認します",
     },
     checkNewCustomers: {
       label: "新規顧客の注文を確認する",
-      help: "最初のサービスまたはドメインが稼働するまで、支払い済みでもスタッフの承認後に開設・登録",
+      help: "最初のサービスまたはドメインが稼働するまでは、支払い済みでも、スタッフが承認するまで開設や登録を行いません",
     },
     mailFirstInvoice: { label: "最初の請求書をメールで送る" },
     firstInvoiceDays: { label: "注文のお支払い期限" },
@@ -188,7 +191,7 @@ export const settings: Messages["settings"] = {
     },
     taxPerLine: {
       label: "税額を明細ごとに端数処理する",
-      help: "無効の場合は、同じ税率の明細をまとめて 1 回",
+      help: "無効の場合は、同じ税率の明細をまとめて 1 回で計算します",
     },
     taxDomains: {
       label: "ドメインに課税する",
@@ -236,8 +239,8 @@ export const settings: Messages["settings"] = {
     affiliates: { label: "アフィリエイトプログラム" },
     commission: { label: "報酬" },
     commissionMaturesAfter: { label: "確定までの期間" },
-    minimumPayout: { label: "最低支払額" },
-    commissionToBank: { label: "報酬の銀行口座への支払い" },
+    minimumPayout: { label: "最低出金額" },
+    commissionToBank: { label: "報酬の銀行口座への出金" },
     commissionRenews: { label: "報酬の対象" },
     affiliatesRememberedFor: { label: "紹介の有効期間" },
     affiliatesJoin: { label: "顧客自身による参加" },
@@ -255,11 +258,11 @@ export const settings: Messages["settings"] = {
     latestMessageFirst: { label: "新しいメッセージを上に表示" },
     reopenByMail: {
       label: "終了したお問い合わせをメールで再開する",
-      help: "無効の場合は、新しいメッセージの送信を差出人に案内",
+      help: "無効の場合は、新しいメッセージを送るよう差出人に案内します",
     },
     copiesByMail: {
       label: "メールの CC の宛先にも写しを送る",
-      help: "該当者にも回答が届き、チケットに書き込めます",
+      help: "該当者にも回答が届き、お問い合わせに書き込めます",
     },
     attachmentTypes: { label: "添付できるファイルの種類", help: "例：.pdf" },
     attachmentMegabytes: { label: "ファイルの最大サイズ" },
@@ -287,7 +290,7 @@ export const settings: Messages["settings"] = {
     syncComingEvery: { label: "手続き中のドメインを照合する間隔" },
     followRegistrars: {
       label: "レジストラの情報を反映する",
-      help: "無効の場合、差異は「販売 → ドメイン」でスタッフの確認待ち",
+      help: "無効の場合、差異は「販売 → ドメイン」でスタッフの確認を待ちます",
     },
     internationalNames: {
       label: "他の文字の名前を販売する",
@@ -297,7 +300,7 @@ export const settings: Messages["settings"] = {
     domainContact: { label: "すべてのドメインの担当者" },
     lateRenewals: {
       label: "期限切れのドメインの更新",
-      help: "レジストリが認める期間内、ドメイン種別ごとの手数料で",
+      help: "レジストリが認める期間内に、ドメイン拡張子ごとの手数料で更新できます",
     },
     customersRelease: { label: "顧客によるドメインの引き渡し" },
     customersRemove: { label: "顧客によるドメインの削除" },
@@ -313,7 +316,7 @@ export const settings: Messages["settings"] = {
     deleteMailsAfter: { label: "送信済みメールを削除するまでの期間", help: "30 日以上" },
     deleteAttachmentsAfter: { label: "添付ファイルを削除するまでの期間", help: "30 日以上" },
     deleteTicketsAfter: { label: "終了したお問い合わせを削除するまでの期間", help: "30 日以上" },
-    eraseAccountsAfter: { label: "未利用のアカウントと閉鎖したアカウントの消去", help: "請求書と支払いは残る" },
+    eraseAccountsAfter: { label: "未利用のアカウントと閉鎖したアカウントの消去", help: "請求書と支払いは残ります" },
     eraseLoneUsers: { label: "ほかのアカウントのないユーザーも消去" },
     keepIncomingMails: { label: "受信メールの保存期間" },
     askForReleases: { label: "GitHub に新しいリリースを確認する" },

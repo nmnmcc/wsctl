@@ -28,7 +28,7 @@ export const texts = Plugin.texts({
     access: { key: { label: "API 令牌" } },
     settings: {
       projectId: { label: "项目 ID", hint: "用于所有虚拟机" },
-      planId: { label: "方案 ID" },
+      planId: { label: "套餐 ID" },
       locationId: { label: "位置 ID" },
       osId: { label: "操作系统 ID" },
     },

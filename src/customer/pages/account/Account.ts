@@ -29,6 +29,7 @@ import { addressIn } from "#domain/Address";
 import { questionsOf } from "#domain/CustomFields";
 import { receivesAsUsual } from "#domain/Electronic";
 import { reachable } from "#domain/Phone";
+import { inOneLine } from "#domain/Places";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { LockableField } from "#domain/Vocabulary";
 import { taxIdField } from "#localization/TaxId";
@@ -122,7 +123,7 @@ export const Account = Html.component({
         const known: Readonly<Record<LockableField, string>> = {
           name: account.name,
           company: account.company,
-          address: Array.join(account.postal, ", "),
+          address: inOneLine(account.postal),
           phone: account.phone === null ? "" : format.phone(account.phone),
           taxId: account.taxId,
         };

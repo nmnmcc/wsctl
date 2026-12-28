@@ -266,7 +266,7 @@ export const billing = {
       partyAccount: "Payer’s account",
       text: "Text",
       reference: "Bank reference",
-      account: "Own account",
+      account: "Company account",
     } satisfies Readonly<Record<StatementColumn, string>>,
     enterAs: "Record as",
     matching: "Matching",

@@ -58,7 +58,9 @@ export const health: StaffTexts["health"] = {
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} が応答しません（1 日以内の失敗 ${calls.text} 回）` }),
     UseUnknown: (services: Count) =>
-      plural(services, { other: `サービス ${services.text} 件の使用量が 2 日間不明、サーバーからの報告まで請求不可` }),
+      plural(services, {
+        other: `サービス ${services.text} 件の使用量が 2 日間不明です。サーバーから報告があるまで請求できません`,
+      }),
     FilesUnavailable: (files: Count) => plural(files, { other: `ダウンロードできないファイル ${files.text} 件` }),
     HookFailing: (name: string, moment: string) => `通知「${name}」は ${moment} から届いていません`,
     KeyEnding: {

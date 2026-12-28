@@ -4,7 +4,7 @@ export const support: CustomerTexts["support"] = {
   tickets: {
     number: "Numéro",
     subject: "Objet",
-    department: "Service",
+    department: "Département",
     state: "État",
     lastReply: "Dernier message",
     rating: "Évaluation",
@@ -12,7 +12,7 @@ export const support: CustomerTexts["support"] = {
     search: "Numéro, objet ou texte",
   },
   question: {
-    department: "Service",
+    department: "Département",
     service: "Service concerné",
     noService: "Aucun",
     subject: "Objet",
@@ -20,7 +20,7 @@ export const support: CustomerTexts["support"] = {
     priority: "Priorité",
     answerBy: "Réponse avant le",
     send: "Envoyer",
-    nobody: "Aucun service ne reçoit de messages",
+    nobody: "Aucun département ne reçoit de messages",
   },
   lost: {
     title: "Demande sans compte",
@@ -67,7 +67,7 @@ export const support: CustomerTexts["support"] = {
       sources: { contact: "Contact", mail: "En copie d’un e-mail", customer: "Compte", staff: "Équipe" },
     },
     details: "Informations",
-    kept: "D’un autre service",
+    kept: "D’un autre département",
     useful: "Utile",
     useless: "Pas utile",
     comment: "Commentaire",

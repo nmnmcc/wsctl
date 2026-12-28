@@ -67,7 +67,7 @@ export const TaskTable = <M>(
           isLimited(task) &&
           h.div.class("cell-field").children(
             fields.optionalInteger(Form.at(fields.cell("taskLimits"), task), {
-              label: `${settings.groups.limits}: ${own.tasks[task]}`,
+              label: words.messages.common.about(settings.groups.limits, own.tasks[task]),
               none: own.unlimited,
             }),
           ),

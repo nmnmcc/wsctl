@@ -54,7 +54,7 @@ export const texts = Plugin.texts({
       },
       node: { label: "节点", hint: "留空：节点组中的节点" },
       nodeGroup: { label: "节点组 ID", hint: "未指定节点时" },
-      planName: { label: "方案名称" },
+      planName: { label: "套餐名称" },
       osTemplate: {
         label: "操作系统模板",
         hint: "例如 centos-7-x86_64",

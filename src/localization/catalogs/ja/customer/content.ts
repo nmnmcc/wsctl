@@ -65,7 +65,7 @@ export const content: CustomerTexts["content"] = {
       readers: "受信者",
       browser: "このブラウザーでの通知",
       barred: "ブラウザーの設定でブロックされています",
-      addresses: "プログラム用のアドレス",
+      addresses: "カレンダーとフィード",
       calendar: "メンテナンス予定（iCal）",
       feed: "障害情報（Atom）",
       sent: "リンクを送信しました",
