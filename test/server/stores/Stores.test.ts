@@ -8,8 +8,10 @@ import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Look from "#server/Look";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
+import { type Place, Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
@@ -105,7 +107,7 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
       assert.deepStrictEqual(yield* objects, []);
 
       World.isWith(yield* Effect.flip(Stores.add(bucket({ name: "Guessed", secretKey: Redacted.make("guess") }))), {
-        reason: "Refused",
+        rule: "file_not_written",
       });
       yield* setDown(true);
       World.isWith(yield* Effect.flip(Stores.add(bucket({ name: "Down" }))), { reason: "Unreachable" });
@@ -120,13 +122,29 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
     }),
   );
 
+  test.effect("says which step a bucket does not allow, and what the right to it is called", () =>
+    Effect.gen(function* () {
+      const place = (yield* Storage).bucket(bucket());
+      const denied = new ModuleError({ reason: "Refused", detail: "AccessDenied: No." });
+      const without = (values: Partial<Place>) => Effect.flip(Stores.trial({ ...place, ...values }));
+      World.isWith(yield* without({ list: Stream.fail(denied) }), {
+        rule: "files_not_listed",
+        detail: "AccessDenied: No., s3:ListBucket",
+      });
+      World.isWith(yield* without({ remove: () => Effect.fail(denied) }), {
+        rule: "file_not_removed",
+        detail: "AccessDenied: No., s3:DeleteObject",
+      });
+    }),
+  );
+
   test.effect("keeps a secret that is not sent again, and tries what is changed", () =>
     Effect.gen(function* () {
       const id = yield* Stores.add(bucket());
       const { endpoint, pathStyle, region } = bucket();
       const reach = { endpoint, pathStyle, region, accessKey: S3.keys.accessKey };
       World.isWith(yield* Effect.flip(Stores.edit(id, { ...reach, name: "Other", accessKey: "somebody" })), {
-        reason: "Refused",
+        rule: "file_not_written",
       });
       yield* Stores.edit(id, { ...reach, name: "Frankfurt 2" });
       const { stores } = yield* inquiry(Stores.view);

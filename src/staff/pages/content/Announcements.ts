@@ -11,14 +11,15 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import { spanOfMonth } from "#domain/Spans";
 
 import { queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
-import { stateViews } from "../../States.ts";
+import { SavedViews } from "../../SavedViews.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { SubjectLink } from "./AnnouncementFields.ts";
@@ -43,7 +44,10 @@ export const Announcements = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    announcements: { query: ListAnnouncements, args: ({ props }) => ({ query: props.route.search }) },
+    announcements: {
+      query: ListAnnouncements,
+      args: ({ props }) => ({ query: Struct.omit(props.route.search, ["saving"]) }),
+    },
     figures: { query: GetFigures, args: () => ({}) },
   },
 })
@@ -55,10 +59,34 @@ export const Announcements = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const { announcements: own, articles } = texts.content;
-      const { before, ...search } = h.props.route.search;
+      const { before, saving, ...search } = h.props.route.search;
       const at = (next: typeof h.props.route.search) => StaffRoute.Announcements.href({ search: next });
       const figures = Option.getOrUndefined(AsyncResult.value(h.queries.figures));
       const add = { label: texts.titles.NewAnnouncement, href: StaffRoute.NewAnnouncement.href() };
+      const parts = [
+        FilterText({ label: articles.search, name: "search", value: search.search }),
+        FilterChoice({
+          label: common.language,
+          name: "language",
+          value: search.language,
+          options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
+        }),
+        FilterChoice({
+          label: own.month,
+          name: "month",
+          value: search.month,
+          options: Array.map(figures?.months ?? [], ({ month }) => ({
+            value: month,
+            label: format.month(spanOfMonth(month).from),
+          })),
+        }),
+        FilterChoice({
+          label: articles.writer,
+          name: "writer",
+          value: search.writer,
+          options: Array.map(figures?.writers ?? [], ({ id, name }) => ({ value: id, label: name })),
+        }),
+      ];
       return Page(h, {
         props: { title: texts.titles.Announcements },
         view: (page) =>
@@ -67,48 +95,29 @@ export const Announcements = Html.component({
               title: page.title(h.h1),
               actions: [Opening(h, { props: { ...add, look: "main", icon: "add" } })],
             }),
-            Views(
-              h,
-              own.state,
-              stateViews(words, {
-                names: publicationStates(texts),
-                counts: figures?.states ?? {},
-                all: figures?.all,
-                now: search.state,
-                href: (state) => at(state === undefined ? {} : { state }),
-              }),
-            ),
-            Filter(
-              h,
-              FilterText({ label: articles.search, name: "search", value: search.search }),
-              FilterChoice({
-                label: common.language,
-                name: "language",
-                value: search.language,
-                options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
-              }),
-              FilterChoice({
-                label: own.month,
-                name: "month",
-                value: search.month,
-                options: Array.map(figures?.months ?? [], ({ month }) => ({
-                  value: month,
-                  label: format.month(spanOfMonth(month).from),
-                })),
-              }),
-              FilterChoice({
-                label: articles.writer,
-                name: "writer",
-                value: search.writer,
-                options: Array.map(figures?.writers ?? [], ({ id, name }) => ({ value: id, label: name })),
-              }),
-            ),
+            SavedViews(h, {
+              props: {
+                label: own.state,
+                tabs: stateViews(words, {
+                  names: publicationStates(texts),
+                  counts: figures?.states ?? {},
+                  all: figures?.all,
+                  now: search.state,
+                  href: (state) => at(state === undefined ? {} : { state }),
+                }),
+                list: "Announcements",
+                asked: { _tag: "Announcements", filter: search },
+                parts: [stateCondition("state", own.state, publicationStates(texts)), ...parts],
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Loaded(h, words, h.queries.announcements, (announcements) =>
               h.div.class("stack").children(
                 Table(h, words, {
                   rows: announcements.entries,
                   key: ({ id }) => id,
-                  empty: { add },
+                  empty: nothingIn(words, search, { text: texts.frame.none.announcements, add }),
                   columns: [
                     {
                       name: own.title,

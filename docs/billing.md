@@ -1830,6 +1830,10 @@ on sale** brings a discontinued product back.
 - A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting. If it
   had a time, it is [failed work](operating.md#work-in-the-background) as well.
 
+The list of products has them by group, in the order of the store: when and on which servers each is set up and as which package,
+what it costs, how many services have it, and how many are left. **Currency** shows the prices in another one. The search also
+finds the names of packages.
+
 The page of the product lists all its **Unpublished changes**. It also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
 payment pay, with their discounts, for a month and in the default currency. Who may not see the reports does not see that.
 
@@ -1879,7 +1883,8 @@ service and no invoice.
 
 1. Enter a domain that you do not use, or a host name for a virtual machine. It need not lead anywhere.
 2. wsctl creates the account, asks what it uses, and has the panel make a link to sign in, as far as the panel can do each of
-   that. The page of the test shows how long each step took.
+   that. Then it sends you the welcome email of the product with that account, as a customer would read it, unless customers get none.
+   The page of the test shows how long each step took.
 3. After an hour wsctl deletes the account, or at once with **Delete account now**. Until then you can look at it in the panel.
    If the server does not answer then, wsctl [tries again](integrations.md#when-another-system-does-not-answer) like with any other work.
 
@@ -1888,6 +1893,8 @@ create the account, the settings are on the same page: change them, and **Save a
 there waits to be published, like any other change of the product.
 
 - A test ends the one before it, so that the same domain can be used again. The last 20 tests of a product are kept.
+- **Setups** beside the settings has the tests together with the last five times that the panel set the product up for customers: when
+  that was, how long it took, and whether it worked.
 - A panel that asks money for an account asks it for this one too, such as a cloud that bills by the hour.
 - The [comparison with a server](integrations.md#accounts-that-wsctl-did-not-make) leaves these accounts out.
 - Neither the product nor the server can be deleted while the account is there.
@@ -2257,6 +2264,8 @@ Staff see and change the price that was agreed, before the discount of the group
 **Products → Promotions** lists every code with what it takes off, for what and how long, how often it was used, what
 the orders with it have brought in and what was taken off. Only staff who may see reports see the last two. Both are in
 the default currency and without the taxes that are added to prices. An order counts as income once it is paid.
+
+The search finds codes and your notes.
 
 A code is running, planned, or ended: its days are over, it was used as often as allowed, or staff have stopped it. A
 code that is used up is as unknown to customers as one that never was. All others who cannot use a code read why.
@@ -2633,6 +2642,11 @@ Staff can also take a commission back with **Reverse**, or end its waiting with 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the
 commissions for it. If one was paid out already, their next commissions make up for it.
+
+**Stop** in the menu of an affiliate ends that for one of them, such as somebody who brings themselves under other names. From
+then on their link brings them nobody, no payment earns them anything, and they cannot have anything paid out by themselves. What
+they have earned before stays theirs unless you reverse it, and you can still pay it. Their page says that they are stopped.
+**Resume** has them go on; what was paid meanwhile earns nothing afterwards.
 
 ### Paying commissions
 

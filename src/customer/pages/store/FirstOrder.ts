@@ -21,7 +21,7 @@ import { Or } from "#entrance/Or";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerClient } from "../../Client.ts";
-import { Elsewhere } from "../../Elsewhere.ts";
+import { Elsewhere, forNewcomers } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import {
   CompanyFields,
@@ -148,7 +148,8 @@ export const AccountParts = <M, Whole extends object>(
   const { entrance } = words.messages;
   const company = companyIn(visit, account);
   const place = PlaceFields(h, words, texts, visit, fields, account, true);
-  const elsewhere = newcomer === null && Array.isReadonlyArrayNonEmpty(visit.site.signInWith) ? next : null;
+  const services = newcomer === null ? forNewcomers(visit.site.signInWith) : [];
+  const elsewhere = Array.isReadonlyArrayNonEmpty(services) ? next : null;
   return [
     OrderPart(
       h,
@@ -161,7 +162,7 @@ export const AccountParts = <M, Whole extends object>(
               { label: others.existing, href: CustomerRoute.SignInWith.href({ params: { slug: newcomer.slug } }) },
       },
       newcomer !== null && h.p.class("faint").children(register.elsewhere(newcomer.provider)),
-      elsewhere !== null && Elsewhere(h, { props: { next: elsewhere } }),
+      elsewhere !== null && Elsewhere(h, { props: { next: elsewhere, services } }),
       elsewhere !== null && Or(h, words),
       h.div.class("order-fields").children(
         fields.text(email, {

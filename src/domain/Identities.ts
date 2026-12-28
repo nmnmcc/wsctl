@@ -24,6 +24,8 @@ const provider = {
   /** Of any other service, and of a Microsoft directory that lets in only its own people. */
   issuer: Schema.NullOr(Issuer),
   clientId: Line,
+  /** Whether somebody who is new makes an account with it. Otherwise only those sign in with it who have one already. */
+  registers: Schema.Boolean,
   /** The last day on which the service takes the secret, if it ends some day. wsctl says so two weeks before. */
   secretEndsOn: Schema.NullOr(CalendarDate),
 };
@@ -85,7 +87,12 @@ export const ProviderEnding = Schema.Struct({
 export type ProviderEnding = typeof ProviderEnding.Type;
 
 /** A service with which people sign in, as the pages offer it. */
-export const OtherSignIn = Schema.Struct({ slug: Slug, name: Line });
+export const OtherSignIn = Schema.Struct({
+  slug: Slug,
+  name: Line,
+  /** Whether somebody who is new can make an account with it. */
+  registers: Schema.Boolean,
+});
 export type OtherSignIn = typeof OtherSignIn.Type;
 
 /** An account at another service that someone has connected to themselves. */
@@ -119,8 +126,8 @@ export const ReturnAnswer = Schema.TaggedUnion({
   SecondStep: { next: Schema.String },
   /** They changed their mind there, and are back on the page from which they went. */
   Declined: { next: Schema.String },
-  /** Nobody has connected that account yet. They connect it with one here, or make a new one with it. */
-  Unknown: { next: Schema.String },
+  /** Nobody has connected that account yet. They connect it with one here, or make a new one with it if they can. */
+  Unknown: { next: Schema.String, registers: Schema.Boolean },
 });
 export type ReturnAnswer = typeof ReturnAnswer.Type;
 
@@ -130,6 +137,8 @@ export const Newcomer = Schema.Struct({
   provider: Line,
   name: Schema.String,
   email: Schema.NullOr(Email),
+  /** Whether they can make an account with it. */
+  registers: Schema.Boolean,
   next: Schema.String,
 });
 export type Newcomer = typeof Newcomer.Type;

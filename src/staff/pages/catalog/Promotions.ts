@@ -19,7 +19,7 @@ import type { PromotionIncome } from "#domain/Promotions";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
-import { stateViews } from "../../States.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -86,7 +86,7 @@ export const Promotions = Html.component({
       const isNarrowed = Struct.keys(Struct.omit(search, ["state"])).length > 0;
 
       const parts = [
-        FilterText({ label: own.code, name: "search", value: search.search }),
+        FilterText({ label: own.sought, name: "search", value: search.search }),
         FilterChoice({
           label: titles.Product,
           name: "product",
@@ -121,7 +121,7 @@ export const Promotions = Html.component({
                 }),
                 list: "Promotions",
                 asked: { _tag: "Promotions", filter: search },
-                parts,
+                parts: [stateCondition("state", catalog.state, own.views), ...parts],
                 saving,
               },
             }),
@@ -129,7 +129,7 @@ export const Promotions = Html.component({
             Loaded(h, words, h.queries.promotions, (promotions) =>
               h.div.class("stack").children(
                 counts?.all === 0 && !isNarrowed
-                  ? Empty(h, { text: messages.common.nothing, add })
+                  ? Empty(h, { text: texts.frame.none.promotions, add })
                   : Several(
                       h,
                       words,
@@ -188,7 +188,11 @@ export const Promotions = Html.component({
                                 },
                               ]
                             : []),
-                          { name: catalog.state, cell: (row, { standing }) => PromotionState(row, catalog, standing) },
+                          {
+                            name: catalog.state,
+                            isShort: true,
+                            cell: (row, { standing }) => PromotionState(row, catalog, standing),
+                          },
                         ],
                       }),
                     ),

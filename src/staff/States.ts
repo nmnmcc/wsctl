@@ -1,6 +1,7 @@
 /** States of the things in a list as its views, each with how many are in it, where that is known. */
 import { Array, Struct } from "effect";
 
+import { FilterChoice } from "#components/Filter";
 import type { Mood } from "#components/Show";
 import type { ViewLink } from "#components/Views";
 import type { Wording } from "#components/Words";
@@ -14,6 +15,19 @@ export const translationMoods = {
   incomplete: "warn",
   missing: "quiet",
 } as const satisfies Readonly<Record<TranslationState, Mood>>;
+
+/** The same states as something that a view asks which somebody keeps. The list itself asks it by its own views. */
+export const stateCondition = <State extends string>(
+  name: string,
+  label: string,
+  names: Readonly<Record<State, string>>,
+) =>
+  FilterChoice({
+    label,
+    name,
+    value: undefined,
+    options: Array.map(Struct.keys(names), (value) => ({ value, label: names[value] })),
+  });
 
 /** All of the list, and one view for each of some states. */
 export const stateViews = <State extends string>(

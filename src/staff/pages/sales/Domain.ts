@@ -213,7 +213,10 @@ export const Domain = Html.component({
                     h.section.class("stack").children(
                       h.h2(own.renewal),
                       Facts(h, [
-                        [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
+                        [
+                          own.autoRenew,
+                          h.div.class("row").children(h.span(domain.autoRenew ? own.isOn : own.isOff), renewal),
+                        ],
                         [sales.first, format.money(domain.first)],
                         [
                           own.extras,

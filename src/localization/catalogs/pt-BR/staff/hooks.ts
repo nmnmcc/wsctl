@@ -158,6 +158,8 @@ export const hooks: StaffTexts["hooks"] = {
     CommissionPaid: "Comissão paga como crédito",
     CommissionSettled: "Comissão paga pela equipe",
     AffiliateCodeChanged: "Código de afiliado alterado",
+    AffiliateStopped: "Afiliado suspenso",
+    AffiliateResumed: "Afiliado reativado",
     PayoutRequested: "Pagamento para uma conta bancária solicitado",
     PayoutWithdrawn: "Solicitação de pagamento retirada",
     PayoutDeclined: "Solicitação de pagamento recusada",

@@ -112,6 +112,15 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
       }),
     );
 
+    effect("keeps who is chosen when somebody presses Escape to leave", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(LatePage, {});
+        yield* play.click(HtmlLocator.role("button", { name: "Bring it" }));
+        yield* play.keydown(person, "Escape");
+        yield* play.expect(person).toHaveValue("Ada");
+      }),
+    );
+
     effect("goes on with the name of whoever was picked, without waiting for it", () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(LatePage, {});

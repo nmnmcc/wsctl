@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { ProductId, TrialId } from "../Ids.ts";
-import { TrialInput, TrialView } from "../Trials.ts";
+import { SetupTaken, TrialInput, TrialView } from "../Trials.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const params = { id: ProductId };
@@ -16,6 +16,15 @@ export class TrialsApi extends HttpApiGroup.make("trials")
     HttpApiEndpoint.get("trials", "/products/:id/trials", {
       params,
       success: Schema.Array(TrialView),
+      error: NotFound,
+    }),
+    /**
+     * The last times that the panel was to set up the product for customers, the latest first, as long as the log has what
+     * other systems were asked.
+     */
+    HttpApiEndpoint.get("setups", "/products/:id/setups", {
+      params,
+      success: Schema.Array(SetupTaken),
       error: NotFound,
     }),
     /** How a trial went, step by step. */

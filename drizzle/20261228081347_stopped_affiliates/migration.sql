@@ -1,0 +1,1 @@
+ALTER TABLE "affiliates" ADD COLUMN "stopped_on" date;

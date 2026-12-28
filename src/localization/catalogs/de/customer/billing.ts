@@ -244,6 +244,7 @@ export const billing: CustomerTexts["billing"] = {
     join: "Teilnehmen",
     notJoined: "Keine Teilnahme",
     closed: "Partnerprogramm geschlossen",
+    stopped: "Vom Team angehalten: keine Provision und keine Auszahlung",
     byInvitation: "Partnerprogramm nur auf Einladung",
     link: "Link",
     code: "Code",

@@ -226,7 +226,7 @@ and **Undo** in the message below puts them back. Their own view has [more of ea
 ### Saved views
 
 **Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
-services, domains, invoices, tickets, projects and their tasks, promotions, help articles and network issues have such views. In the form you give the view a name, change its conditions and add others, and
+services, domains, invoices, tickets, projects and their tasks, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
@@ -322,7 +322,8 @@ Nothing of it holds yet: customers see the pages as they were, and the daily wor
 draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
 **Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
-**Discard** all of them. The rules with a tick are published together:
+**Discard** all of them. Beside some rules stands how much there is of what they are about, such as how many customers have credit or a
+saved payment method. The rules with a tick are published together:
 
 - A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
   be published until one of both is changed, and the others can.
@@ -732,7 +733,8 @@ A bucket needs the address of the service, its region (most services without reg
 bucket, and keys that may write, read, list and delete there. Most services other than AWS want **Bucket in the path**.
 With a **Name prefix** such as `wsctl/`, the bucket can hold other things too. The bucket and the prefix stay as they
 are once saved, since the files are there. Before wsctl saves a bucket, it writes a file there, reads it back, lists the
-bucket and removes the file. The secret key is [sealed with your key](configuration.md#the-secret-key). All of this
+bucket and removes the file. If the service does not allow one of these, the page says which one, and what the right to it is
+called, such as `s3:ListBucket`. The secret key is [sealed with your key](configuration.md#the-secret-key). All of this
 needs a role with **Everything**.
 
 Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in

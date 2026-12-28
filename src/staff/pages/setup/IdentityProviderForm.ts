@@ -53,6 +53,7 @@ export const IdentityProviderInputs = <M>(
     fields.text(fields.cell("clientId"), { label: own.clientId }),
     fields.secret(fields.cell("secret"), { label: own.secret, isStored }),
     fields.optionalDay(fields.cell("secretEndsOn"), { label: connections.endsOn }),
+    fields.checkbox(fields.cell("registers"), { label: own.registers }),
     fields.finish(common.save, back),
   );
 };

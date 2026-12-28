@@ -13,6 +13,7 @@ import {
   EventPreview,
   HookChoices,
   HookInput,
+  HookTrial,
   HookView,
   MadeHook,
   NewHook,
@@ -52,6 +53,14 @@ export class HooksApi extends HttpApiGroup.make("hooks")
     HttpApiEndpoint.get("list", "/hooks", { success: Schema.Array(HookView), error }),
     /** Adds a hook. The answer has its secret if it leads to a program, which is not shown again. */
     HttpApiEndpoint.post("add", "/hooks", { payload: NewHook, success: MadeHook, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /**
+     * Sends the event `HookTested` to a destination before there is a hook, and answers once it has arrived. What the
+     * other side said against it is in the refusal. Nothing of the destination is kept. A program gets a signature that
+     * is made with a secret of its own, as the one of the hook does not exist yet.
+     */
+    HttpApiEndpoint.post("tryDestination", "/hook-trials", { payload: HookTrial, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /**

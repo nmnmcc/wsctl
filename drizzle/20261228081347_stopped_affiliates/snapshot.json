@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "08fe4eca-9faa-413d-bcdc-1f21152225ad",
+  "prevIds": [
+    "f7f3032a-eb50-46d3-9dc1-b09fac82cf29",
+    "eed1c7b9-9ac6-4fe6-827f-eeb7e81011cf",
+    "2fc6c917-ca16-4df6-906f-84bf717a47b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "stopped_on"
+      ],
+      "writes": [
+        "s|col|public.affiliates.stopped_on",
+        "n|col|public.affiliates.stopped_on",
+        "e|col|public.affiliates.stopped_on"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "stopped_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

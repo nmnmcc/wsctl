@@ -16,6 +16,7 @@ import { NotFound, type Refused } from "#domain/Errors";
 import type { ProviderEdit, ProviderInput, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
+import type { Settings } from "#domain/Settings";
 import { Email, Slug } from "#domain/Text";
 
 import * as Accounts from "./Accounts.ts";
@@ -133,14 +134,22 @@ export const providerOf = Effect.fn("Identities.providerOf")(function* (id: Iden
   return yield* Effect.fromOption(found, () => new NotFound());
 });
 
+/** Whether somebody who is new makes an account with a service. The operator decides that for all ways and for each. */
+const registersWith = (
+  { registration }: Pick<Settings, "registration">,
+  { registers }: { readonly registers: boolean },
+): boolean => registers && registration !== "closed";
+
 /** Those with which customers sign in, as the pages offer them. */
-export const offered = Database.use(({ read }) =>
-  read.query.identityProviders.findMany({
+export const offered = Effect.fn("Identities.offered")(function* (settings: Pick<Settings, "registration">) {
+  const { read } = yield* Database;
+  const found = yield* read.query.identityProviders.findMany({
     where: { enabled: true },
-    columns: { slug: true, name: true },
+    columns: { slug: true, name: true, registers: true },
     orderBy: { name: "asc" },
-  }),
-).pipe(Effect.withSpan("Identities.offered"));
+  });
+  return Array.map(found, (service) => ({ ...service, registers: registersWith(settings, service) }));
+});
 
 /** Makes sure that a service is where the operator says. That takes the network, so it comes before the operation. */
 const located = Effect.fnUntraced(function* <A extends ProviderEdit>(input: A) {
@@ -226,8 +235,10 @@ export const removeProvider = Effect.fn("Identities.removeProvider")(function* (
 
 const providerBy = Effect.fnUntraced(function* (where: { readonly slug: Slug } | { readonly id: IdentityProviderId }) {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
   const found = yield* asked(read.query.identityProviders.findFirst({ where: { ...where, enabled: true } }));
-  return { ...found, secret: yield* Vault.use((vault) => vault.open("provider", found.secret)) };
+  const secret = yield* Vault.use((vault) => vault.open("provider", found.secret));
+  return { ...found, secret, registers: registersWith(settings, found) };
 });
 
 const visits: Limits.Limit = { limit: 30, window: "15 minutes" };
@@ -386,8 +397,9 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   );
   if (known === undefined) {
     const newcomer = yield* seal({ _tag: "Back", ...back, until: yield* until });
-    const answer = { _tag: "Unknown", next: back.next } as const;
-    return { answer, note: newcomer, passed: null, begun: yield* introduce(back) };
+    const { registers } = service;
+    const answer = { _tag: "Unknown", next: back.next, registers } as const;
+    return { answer, note: newcomer, passed: null, begun: registers ? yield* introduce(back) : null };
   }
   const passed = yield* proceed(known.userId, back);
   return { answer: { _tag: passed.answer._tag, next: back.next }, note: null, passed, begun: null };
@@ -400,12 +412,20 @@ export const newHere = Effect.fn("Identities.newHere")(function* (note: string |
   if (back._tag !== "Back") return yield* refuse("sign_in_expired");
   // Staff may have switched it off since.
   const service = yield* read.query.identityProviders.findFirst({ where: { id: back.providerId, enabled: true } });
-  return service === undefined ? yield* refuse("sign_in_expired") : back;
+  if (service === undefined) return yield* refuse("sign_in_expired");
+  const { settings } = yield* Office;
+  return { ...back, registers: registersWith(settings, service) };
+});
+
+/** The same for whoever makes an account with it. */
+export const registering = Effect.fn("Identities.registering")(function* (note: string | null) {
+  const back = yield* newHere(note);
+  return back.registers ? back : yield* refuse("registration_closed");
 });
 
 /** What the service has told of them. */
 export const newcomer = (note: string | null) =>
-  Effect.map(newHere(note), Struct.pick(["slug", "provider", "name", "email", "next"]));
+  Effect.map(newHere(note), Struct.pick(["slug", "provider", "name", "email", "registers", "next"]));
 
 /** Connects it with somebody who has shown who they are here. */
 export const join = Effect.fn("Identities.join")(function* (userId: UserId, note: string | null) {
@@ -416,7 +436,7 @@ export const join = Effect.fn("Identities.join")(function* (userId: UserId, note
 
 /** Makes an account for them together with their first order, with which they sign in at the service. */
 export const welcome = Effect.fn("Identities.welcome")(function* (
-  back: Effect.Success<ReturnType<typeof newHere>>,
+  back: Effect.Success<ReturnType<typeof registering>>,
   values: Introduction,
 ) {
   const { ip } = columns(yield* Actor);
@@ -441,7 +461,7 @@ export const register = Effect.fn("Identities.register")(function* (
   return yield* operation(
     Effect.gen(function* () {
       const { now: verifiedAt } = yield* Office;
-      const back = yield* newHere(note);
+      const back = yield* registering(note);
       const { email, id } = yield* SignIns.newcomer(token);
       yield* SignIns.take(token, "new_account");
       const { person } = yield* Accounts.welcome({ ...values, email }, { id, passwordHash: null, verifiedAt });

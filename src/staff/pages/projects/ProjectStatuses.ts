@@ -75,6 +75,7 @@ const kind: StatusTable.Kind<ProjectStatusId, OwnProjectStatusId, ProjectMeaning
   isOwn: (id): id is OwnProjectStatusId => !Schema.is(UsualProjectStatus)(id),
   editing: (project) => StaffRoute.Statuses.href({ search: { project } }),
   removing: (removeProject) => StaffRoute.Statuses.href({ search: { removeProject } }),
+  named: { edit: "project", remove: "removeProject" },
 };
 
 const ProjectStatusTable = StatusTable.make("ProjectStatusTable", ProjectStatus, kind, {

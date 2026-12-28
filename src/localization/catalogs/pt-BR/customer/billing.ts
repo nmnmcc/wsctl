@@ -249,6 +249,7 @@ export const billing: CustomerTexts["billing"] = {
     join: "Participar",
     notJoined: "Sem participação",
     closed: "Programa de afiliados fechado",
+    stopped: "Suspenso pela equipe: sem comissão e sem pagamento",
     byInvitation: "Programa de afiliados só por convite",
     link: "Link",
     code: "Código",

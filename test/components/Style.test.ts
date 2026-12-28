@@ -24,6 +24,22 @@ layer(NodeServices.layer)("The sizes of text", (it) => {
   );
 });
 
+layer(NodeServices.layer)("What says nothing", (it) => {
+  // The checks of pages know by that which rule they have to ask, and what has no box on purpose.
+  it.effect("has no box by the only rule that insists on it", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const sheets = Array.filter(yield* files.readDirectory("src/style"), String.endsWith(".css"));
+      const insisting = yield* Effect.forEach(sheets, (sheet) =>
+        Effect.map(files.readFileString(`src/style/${sheet}`), (text) =>
+          Array.map(Array.fromIterable(String.matchAll(/display: contents !important/gu)(text)), () => sheet),
+        ),
+      );
+      assert.deepStrictEqual(Array.flatten(insisting), ["base.css"]);
+    }),
+  );
+});
+
 /** The arguments of a call that gives an element its classes, what is only compared in them, and the texts. */
 const given = /\.class\(((?:[^()]|\([^()]*\))*)\)/gu;
 const compared = /[!=]== "[^"]*"/gu;

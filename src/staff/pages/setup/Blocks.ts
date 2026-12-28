@@ -129,7 +129,7 @@ export const Blocks = Html.component({
               rows: shown,
               name: ({ subject }) => subjectName(words, subject),
               href: ({ id }) => StaffRoute.Blocks.href({ search: { ...search, edit: id } }),
-              empty: common.nothing,
+              empty: search.of === undefined ? texts.frame.none.rules : common.notFound,
               first: { name: own.whom },
               columns: [
                 {
@@ -208,7 +208,7 @@ export const Blocks = Html.component({
                   Table(h, words, {
                     rows: trusted,
                     key: ({ id }) => id,
-                    empty: { add: null },
+                    empty: { text: texts.frame.none.networks, add: null },
                     columns: [
                       { name: own.network, cell: ({ network }) => writtenAs(network) },
                       { name: setup.name, cell: ({ name }) => name },

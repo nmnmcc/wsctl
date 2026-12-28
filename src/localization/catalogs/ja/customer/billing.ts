@@ -241,6 +241,7 @@ export const billing: CustomerTexts["billing"] = {
     join: "参加",
     notJoined: "未参加",
     closed: "アフィリエイトは現在受け付けていません",
+    stopped: "スタッフが停止しています。報酬の発生と支払いはありません",
     byInvitation: "アフィリエイトへの参加は招待制です",
     link: "リンク",
     code: "コード",

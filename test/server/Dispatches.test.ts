@@ -94,7 +94,7 @@ layer(Post.layer, { buildPerTest: true })("What goes out regularly", (test) => {
       yield* TestClock.adjust("1 hour");
       assert.lengthOf(yield* sent, 2);
       const { enclosures, html, subject, text } = yield* Post.letterTo("ada@staff.example");
-      assert.match(subject, /^Reports: 1\s?–\s?15 Jan 2025$/u);
+      assert.match(subject, /^Reports: 1\s?–\s?15\u00a0Jan\u00a02025$/u);
       assert.include(text, "Income\nReceived: US$12.50\nRefunded: US$0.00\n");
       assert.match(text, /Entries: 1/u);
       assert.match(html, /<a href="[^"]*\/admin\/reports\/income\?from=2025-01-01/u);
@@ -133,7 +133,7 @@ layer(Post.layer, { buildPerTest: true })("What goes out regularly", (test) => {
       yield* World.setDay("2025-03-02");
       const [letter, ...others] = yield* sent;
       assert.deepStrictEqual(others, []);
-      assert.match(letter?.subject ?? "", /^Reports: 1\s?–\s?31 Jan 2025$/u);
+      assert.match(letter?.subject ?? "", /^Reports: 1\s?–\s?31\u00a0Jan\u00a02025$/u);
     }),
   );
 

@@ -4,6 +4,7 @@ import { Array, Effect } from "effect";
 import type { Page } from "playwright-core";
 
 import { Installation } from "./installation.ts";
+import { auditor } from "./pages/staff.ts";
 import { asked, browsers, listenTo, opened, visitor, wide } from "./person.ts";
 import { at, fillCart, Office, services } from "./walk.ts";
 
@@ -73,6 +74,29 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Custom fie
       yield* seen(page, "Field not in use");
       assert.lengthOf(yield* inStore, 1);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show a colleague who may only look all of their rows, also as the page comes in pieces", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* auditor());
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products?search=vps");
+      yield* follow(page, "VPS S");
+      yield* follow(page, "Order fields");
+      const rows = page.locator("main .form-rows");
+      yield* asked(() => rows.waitFor());
+      // What a browser does as the next piece of a page comes in: it adds a part, and works out anew what it has begun.
+      yield* asked(() =>
+        rows.evaluate((container) => {
+          if (container instanceof HTMLElement) container.style.marginBlockEnd = "1px";
+          const next = document.createElement("section");
+          next.textContent = "Next";
+          container.closest("section")?.after(next);
+        }),
+      );
+      yield* asked(() => page.locator("main").getByText("Next", { exact: true }).waitFor());
+      assert.isTrue(yield* asked(() => rows.getByRole("switch", { name: "Required" }).isVisible()));
     }).pipe(Effect.scoped),
   );
 });

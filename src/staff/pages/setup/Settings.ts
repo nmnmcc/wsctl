@@ -12,6 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
 import { languages, OwnZoneField } from "#components/Profile";
+import { Figures } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { bookCharts } from "#domain/BookCharts";
@@ -29,6 +30,7 @@ import type { SecondStepShares } from "#domain/SecondSteps";
 import { AccountNames, isGuarded, RulesPage, type SettingsForm } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { addressIn } from "#domain/Site";
+import { numberOn } from "#domain/Support";
 import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
@@ -50,7 +52,7 @@ import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
 import { DomainSteps } from "./DomainSteps.ts";
 import { DomainTimeline } from "./DomainTimeline.ts";
-import { EinvoiceFormats } from "./EinvoiceFormats.ts";
+import { EinvoiceFormats, ListEinvoiceFormats } from "./EinvoiceFormats.ts";
 import { ListFields } from "./FieldForm.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
@@ -74,10 +76,10 @@ import { SignUpTable } from "./SignUpTable.ts";
 import { SitePreview } from "./SitePreview.ts";
 import { webFields } from "./WebFields.ts";
 
-class GetSecondSteps extends UiHttpApi.QueryService<GetSecondSteps>()("staff/GetSecondSteps", {
+class GetScope extends UiHttpApi.QueryService<GetScope>()("staff/GetSettingsScope", {
   ...queries,
   group: "setup",
-  endpoint: "secondSteps",
+  endpoint: "scope",
 }) {}
 
 class GetListedPages extends UiHttpApi.QueryService<GetListedPages>()("staff/GetListedPages", {
@@ -144,6 +146,9 @@ const Listed = Schema.Literals(Array.filter(RulesPage.literals, (section) => sec
 /** The sections with what is written and drawn. The others are lists of numbers, choices and switches. */
 const written: ReadonlyArray<RulesPage> = ["company", "look", "web", "documents", "mails", "books"];
 
+/** The sections that say how much there is of what their rules are about. */
+const scoped: ReadonlyArray<RulesPage> = ["accounts", "domains", "invoices", "security", "services", "support"];
+
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
@@ -161,6 +166,10 @@ const daysIn = Schema.decodeOption(DomainRules);
 const few = 3;
 
 const hostOf = (address: string): string => new URL(address).host;
+
+/** What there is to know of a rule, and how much there is of what it is about. */
+const together = (help: string | undefined, figure: Option.Option<string>) =>
+  Array.join(Array.getSomes([Option.fromNullishOr(help), figure]), " · ");
 
 const anchorOf = (group: string) => `group-${group}`;
 
@@ -184,7 +193,8 @@ export const Settings = Html.component({
       query: ListFields,
       args: ({ props }) => (props.section === "accounts" ? { query: {} } : undefined),
     },
-    secondSteps: { query: GetSecondSteps, args: ({ props }) => (props.section === "security" ? {} : undefined) },
+    scope: { query: GetScope, args: ({ props }) => (Array.contains(scoped, props.section) ? {} : undefined) },
+    formats: { query: ListEinvoiceFormats, args: ({ props }) => (props.section === "company" ? {} : undefined) },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
     listed: { query: GetListedPages, args: ({ props }) => (props.section === "web" ? {} : undefined) },
     outgoing: { query: GetOutgoing, args: ({ props }) => (props.section === "automation" ? {} : undefined) },
@@ -213,11 +223,35 @@ export const Settings = Html.component({
       const openProjects = Option.map(AsyncResult.value(h.queries.state), ({ projects }) =>
         own.openProjects(words.format.count(projects)),
       );
+      const { count } = words.format;
+      const scope = AsyncResult.value(h.queries.scope);
+      const inUse = Option.map(scope, ({ accounts, invoices, services }) => ({
+        askForConsent: own.scope.readers(count(accounts.readers)),
+        applyCredit: own.scope.credit(count(invoices.holders), words.format.money(invoices.credit)),
+        payMethodsRemovable: texts.overview.queue.customers(count(invoices.payers)),
+        checkNewCustomers: own.scope.pending(count(services.pending)),
+      }));
+      /** What the next ticket is called by a pattern. Nobody knows that before if there is chance in it. */
+      const nextTicket = (pattern: string) =>
+        String.includes("{{code}}")(pattern)
+          ? Option.none()
+          : Option.map(scope, ({ support: { next } }) =>
+              own.scope.nextTicket(numberOn(pattern, words.today, { number: `${next}`, code: "" })),
+            );
+      /** Whether somebody receives invoices that cannot be without a contact and a telephone. */
+      const hasXrechnung = Option.exists(AsyncResult.value(h.queries.formats), (formats) =>
+        Array.some(formats, ({ customers, format }) => format === "xrechnung" && customers > 0),
+      );
       /** How many have a second step before it is demanded of all. */
       const having = (whose: keyof SecondStepShares) =>
         Option.getOrUndefined(
-          Option.map(AsyncResult.value(h.queries.secondSteps), ({ [whose]: { all, some } }) =>
-            own.secondSteps(words.format.number(some), words.format.number(all)),
+          Option.map(
+            scope,
+            ({
+              security: {
+                [whose]: { all, some },
+              },
+            }) => own.secondSteps(words.format.number(some), words.format.number(all)),
           ),
         );
       const custom = Array.filter(
@@ -256,14 +290,21 @@ export const Settings = Html.component({
           invoicePhone,
           projects,
           renewAhead,
+          ticketNumbers,
           untaxedCategory,
         } = form.whole.value;
 
         /** What an XRechnung cannot do without is said where it is missing. */
         const demanded = (isMissing: boolean) =>
-          isMissing && invoiceFormat === "xrechnung"
-            ? { hint: own.neededFor(vocabulary.einvoiceFormat[invoiceFormat]) }
+          isMissing && (hasXrechnung || invoiceFormat === "xrechnung")
+            ? { refused: own.neededFor(vocabulary.einvoiceFormat.xrechnung) }
             : {};
+
+        /** What a rule is called, what else there is to know of it, and how much there is of what it is about. */
+        const counting = (name: "applyCredit" | "askForConsent" | "checkNewCustomers" | "payMethodsRemovable") => {
+          const { hint, label } = said(name);
+          return { label, hint: together(hint, Option.map(inUse, Struct.get(name))) };
+        };
 
         /** A number of days or hours, and from when they are counted. */
         const counted = (
@@ -298,7 +339,10 @@ export const Settings = Html.component({
 
         return {
           company: () => {
-            const { taxId, ...identity } = identityFields(h, words, texts, fields, visit.reading.region);
+            const { taxId, ...identity } = identityFields(h, words, texts, fields, {
+              region: visit.reading.region,
+              isDemanded: false,
+            });
             return [
               group(
                 "identity",
@@ -361,7 +405,7 @@ export const Settings = Html.component({
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
-              fields.checkbox(cell("applyCredit"), said("applyCredit")),
+              fields.checkbox(cell("applyCredit"), counting("applyCredit")),
             ),
             group(
               "collect",
@@ -392,7 +436,7 @@ export const Settings = Html.component({
             ),
             group(
               "kept",
-              fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable")),
+              fields.checkbox(cell("payMethodsRemovable"), counting("payMethodsRemovable")),
               fields.switched(cell("endingNoticeDay"), { label: said("endingNoticeDay").label, start: 1 }, (day) =>
                 fields.integer(day, { label: own.dayOfMonth, hint: said("endingNoticeDay").hint }),
               ),
@@ -418,7 +462,7 @@ export const Settings = Html.component({
             group(
               "orders",
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
-              fields.checkbox(cell("checkNewCustomers"), said("checkNewCustomers")),
+              fields.checkbox(cell("checkNewCustomers"), counting("checkNewCustomers")),
               fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
               counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
               counted(cell("priceNoticeDays"), "days", said("priceNoticeDays")),
@@ -608,7 +652,7 @@ export const Settings = Html.component({
               ),
             group(
               "news",
-              fields.checkbox(cell("askForConsent"), said("askForConsent")),
+              fields.checkbox(cell("askForConsent"), counting("askForConsent")),
               fields.translated(cell("consentText"), said("consentText")),
             ),
           ],
@@ -652,7 +696,10 @@ export const Settings = Html.component({
             group(
               "tickets",
               possibly("closeTicketsAfter", 72, "hours", "silent"),
-              fields.text(cell("ticketNumbers"), said("ticketNumbers")),
+              fields.text(cell("ticketNumbers"), {
+                ...said("ticketNumbers"),
+                hint: together(said("ticketNumbers").hint, nextTicket(ticketNumbers)),
+              }),
               fields.checkbox(cell("keepPlaceInQueue"), said("keepPlaceInQueue")),
               fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),
               fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
@@ -876,6 +923,23 @@ export const Settings = Html.component({
               const now = { ...settings, ...rules };
               return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
+                Option.match(scope, {
+                  onNone: () => null,
+                  onSome: ({ domains, support }) =>
+                    section === "domains"
+                      ? Figures(h, [
+                          [own.scope.extensions, words.format.number(domains.extensions)],
+                          [texts.titles.Domains, words.format.number(domains.live)],
+                          [own.scope.coming, words.format.number(domains.coming)],
+                        ])
+                      : section === "support"
+                        ? Figures(h, [
+                            [own.scope.open, words.format.number(support.open)],
+                            [texts.support.tickets.waiting, words.format.number(support.waiting)],
+                            [own.scope.closing, words.format.number(support.closing)],
+                          ])
+                        : null,
+                }),
                 section === "einvoicing" && EinvoiceFormats(h, {}),
                 section === "automation" && visit.may("logs") && DailyFigures(h, {}),
                 Option.match(kept, {
@@ -952,7 +1016,8 @@ export const Settings = Html.component({
       GetOutgoing.layer,
       GetDailyLatest.layer,
       GetSetupState.layer,
-      GetSecondSteps.layer,
+      GetScope.layer,
+      ListEinvoiceFormats.layer,
       ListFields.layer,
       DraftSettings.layer,
       SaveSettings.layer,

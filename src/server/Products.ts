@@ -1,7 +1,7 @@
 /** The products on sale: what staff see and change of them. */
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, Predicate, Record, Schema, Struct } from "effect";
 
 import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
@@ -14,12 +14,14 @@ import { convert } from "#domain/Money";
 import type { Measure } from "#domain/Packages";
 import {
   Delivery,
+  inList,
   Payment,
   type Place,
   pricesOf,
   type ProductChange,
   type ProductEdit,
   type ProductEntry,
+  type ProductFilter,
   type ProductInput,
   type ProductPart,
   type ProductPublication,
@@ -29,6 +31,7 @@ import {
   type Supply,
   Shelf,
 } from "#domain/Products";
+import type { CurrencyCode } from "#domain/Text";
 import { resolve } from "#domain/Translated";
 import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 
@@ -56,6 +59,7 @@ import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
+import * as PanelPackages from "./PanelPackages.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
@@ -73,9 +77,15 @@ export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const { code } = yield* Currencies.standard;
   const priced = yield* read.query.prices.findMany({
-    where: { currency: code, productId: { isNotNull: true } },
-    orderBy: { cycle: "asc" },
+    where: { productId: { isNotNull: true } },
+    orderBy: { currency: "asc", cycle: "asc" },
   });
+  const costing = (id: ProductId, isMeant: (currency: CurrencyCode) => boolean) =>
+    Array.map(
+      Array.filter(priced, ({ currency, productId }) => productId === id && isMeant(currency)),
+      shownPrice,
+    );
+  const packages = new Map(Array.map(yield* PanelPackages.setUp(null), (one) => [one.id, one] as const));
   const found = yield* read
     .select({
       id: products.id,
@@ -100,14 +110,20 @@ export const list = Effect.gen(function* () {
   return Array.map(found, ({ feature, groupId, slug, ...product }) => ({
     ...product,
     feature: feature?.key ?? null,
+    packageName: packages.get(product.id)?.name || null,
+    servers: packages.get(product.id)?.servers ?? [],
     parents: Array.flatMap(addons, ({ addonId, productId }) => (addonId === product.id ? [productId] : [])),
     place: placeOf({ groupId, slug }),
-    prices: Array.map(
-      Array.filter(priced, ({ productId }) => productId === product.id),
-      shownPrice,
-    ),
+    prices: costing(product.id, (currency) => currency === code),
+    otherPrices: costing(product.id, (currency) => currency !== code),
   })) satisfies ReadonlyArray<ProductEntry>;
 }).pipe(Effect.withSpan("Products.list"));
+
+/** So many of those made last that the list has when it is asked this. */
+export const newest = Effect.fn("Products.newest")(function* (filter: ProductFilter, most: number) {
+  const found = Array.sortWith(inList(yield* list, filter), Struct.get("id"), Order.flip(Order.String));
+  return Array.map(Array.take(found, most), ({ id, name }) => ({ id, title: name }));
+});
 
 const Plan = Schema.toCodecJson(PanelPlan);
 

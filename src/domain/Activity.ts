@@ -438,6 +438,9 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have paid it by themselves. */
   CommissionSettled: { amount: Money, reference: Text },
   AffiliateCodeChanged: { from: Text, to: Text },
+  /** Staff have stopped an affiliate, who earns nothing until they go on. */
+  AffiliateStopped: {},
+  AffiliateResumed: {},
 
   /** The customer wants to have money on a bank account. */
   PayoutRequested: { kind: PayoutSource, amount: Money, account: AccountEnding },

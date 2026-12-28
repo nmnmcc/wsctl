@@ -15,7 +15,7 @@ import { connectionsOf } from "../../Links.ts";
 import { addressOfRules } from "../../Navigation.ts";
 import { Texts } from "../../Texts.ts";
 
-class ListEinvoiceFormats extends UiHttpApi.QueryService<ListEinvoiceFormats>()("staff/ListEinvoiceFormats", {
+export class ListEinvoiceFormats extends UiHttpApi.QueryService<ListEinvoiceFormats>()("staff/ListEinvoiceFormats", {
   ...queries,
   group: "setup",
   endpoint: "einvoiceFormats",

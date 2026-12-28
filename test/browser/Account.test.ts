@@ -717,7 +717,8 @@ layer(services, {
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const next = at("/invoices");
-      const described = { slug: "aoi-id", provider: "Aoi ID", name: "Lena Schmidt", email: lena, next };
+      const registers = true;
+      const described = { slug: "aoi-id", provider: "Aoi ID", name: "Lena Schmidt", email: lena, registers, next };
       // The tests of the server have a service that answers. Here only what the server says of it is played.
       const back = Effect.gen(function* () {
         const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
@@ -730,7 +731,7 @@ layer(services, {
               return route.fulfill({ json });
             }),
           );
-        yield* answer("/elsewhere/aoi-id/return", { _tag: "Unknown", next });
+        yield* answer("/elsewhere/aoi-id/return", { _tag: "Unknown", next, registers });
         yield* answer("/elsewhere/newcomer", described);
         yield* answer("/self/identities", { next });
         yield* asked(() => page.goto(at("/login/with/aoi-id?code=a&state=b"), { waitUntil: "networkidle" }));

@@ -40,36 +40,36 @@ const ProductOrder = Order.make(
 /** As many cycles have a column. */
 const mostCycles = 2;
 
+/** What a product costs in a cycle, in the currency that all of them are listed in. */
+export const priceIn = (
+  listing: Option.Option<Currency>,
+  { otherPrices, prices }: Pick<ProductEntry, "otherPrices" | "prices">,
+  cycle: PaidCycle,
+): Option.Option<Money> =>
+  Option.flatMap(listing, (currency) =>
+    Option.map(
+      Array.findFirst(
+        [...prices, ...otherPrices],
+        (price) => price.cycle === cycle && price.currency === currency.code,
+      ),
+      ({ price: amount }) => ({ amount, currency }),
+    ),
+  );
+
 /** The cycles for which most of the products have a price, from the shortest on. */
-export const cyclesOf = (rows: ReadonlyArray<ProductEntry>) =>
+export const cyclesOf = (listing: Option.Option<Currency>, rows: ReadonlyArray<ProductEntry>) =>
   pipe(
     PaidCycle.literals,
     Array.map((cycle, place) => ({
       cycle,
       place,
-      products: Array.filter(rows, ({ prices }) => Array.some(prices, (price) => price.cycle === cycle)).length,
+      products: Array.filter(rows, (product) => Option.isSome(priceIn(listing, product, cycle))).length,
     })),
     Array.filter(({ products }) => products > 0),
     Array.sortWith(({ products }) => -products, Ordering.Number),
     Array.take(mostCycles),
     Array.sortWith(({ place }) => place, Ordering.Number),
     Array.map(({ cycle }) => cycle),
-  );
-
-/** What a product costs in a cycle, in the currency that all of them are listed in. */
-export const priceIn = (
-  currencies: ReadonlyArray<Currency>,
-  { prices }: Pick<ProductEntry, "prices">,
-  cycle: PaidCycle,
-): Option.Option<Money> =>
-  pipe(
-    Array.findFirst(prices, (price) => price.cycle === cycle),
-    Option.flatMap(({ currency: code, price: amount }) =>
-      Option.map(
-        Array.findFirst(currencies, (one) => one.code === code),
-        (currency) => ({ amount, currency }),
-      ),
-    ),
   );
 
 /** What some of the products bring in together. */
@@ -108,9 +108,34 @@ export const shareOf = (
     : options.shareOf(format.number(having), format.number(all));
 };
 
+/** So many servers are named. More of them are counted. */
+const mostServers = 2;
+
+/** Where a product is set up: the servers for it, or its panel as long as there is none, and the package there. */
+const Whereabouts = <M>(
+  h: Html.H<M>,
+  { format, messages, naming }: Wording,
+  { catalog: { products: own } }: StaffTexts,
+  { feature, module, packageName, servers }: ProductEntry,
+) => {
+  const [first, ...rest] = Array.map(servers, ({ name }) => name);
+  const more = rest.length + 1 - mostServers;
+  return h.div.children(
+    first === undefined
+      ? (feature ?? (module === null ? own.noPanel : moduleName(module, naming)))
+      : format.list([
+          first,
+          ...Array.take(rest, mostServers - 1),
+          ...(more > 0 ? [messages.common.moreEffects(format.number(more))] : []),
+        ]),
+    packageName !== null && h.div.class("faint small").children(packageName),
+  );
+};
+
 interface Listed {
-  /** Who reads it, and the currencies that prices are in. */
-  readonly visit: Reader & { readonly site: { readonly currencies: ReadonlyArray<Currency> } };
+  readonly visit: Reader;
+  /** The currency that prices are in. */
+  readonly currency: Option.Option<Currency>;
   /** What each brings in, once that is known. */
   readonly incomes: ProductIncomes | null;
   /** Whether they are all there, so that they can be put in another order. */
@@ -125,7 +150,7 @@ export const ProductTable = <M>(
   words: Wording,
   texts: StaffTexts,
   rows: ReadonlyArray<ProductEntry>,
-  { empty, hosts, incomes, isWhole, visit }: Listed,
+  { currency, empty, hosts, incomes, isWhole, visit }: Listed,
 ) => {
   const { catalog: common, titles } = texts;
   const own = common.products;
@@ -143,24 +168,29 @@ export const ProductTable = <M>(
           h.a.attr("href", StaffRoute.Product.href({ params: { id } })).children(words.translate(name)),
       },
       { name: common.state, isShort: true, cell: (product) => ProductState(h, texts, product) },
-      {
-        name: own.setup,
-        // What an add-on switches on is one name, and in this table there is room for it.
-        isShort: hosts !== undefined,
-        cell: (product) =>
-          h.div.children(
-            product.feature ?? (product.module === null ? own.noPanel : moduleName(product.module, words.naming)),
-            h.div.class("faint small").children(setup[product.setup]),
-          ),
-      },
       ...(hosts === undefined
-        ? []
-        : [{ name: titles.Products, cell: ({ parents }: ProductEntry) => namesOf(words, hosts, parents) }]),
-      ...Array.map(cyclesOf(rows), (cycle, index) => ({
+        ? [
+            { name: own.setup, cell: (product: ProductEntry) => setup[product.setup] },
+            { name: own.whereabouts, cell: (product: ProductEntry) => Whereabouts(h, words, texts, product) },
+          ]
+        : [
+            {
+              name: own.setup,
+              // What an add-on switches on is one name, and in this table there is room for it.
+              isShort: true,
+              cell: (product: ProductEntry) =>
+                h.div.children(
+                  product.feature ?? (product.module === null ? own.noPanel : moduleName(product.module, words.naming)),
+                  h.div.class("faint small").children(setup[product.setup]),
+                ),
+            },
+            { name: titles.Products, cell: ({ parents }: ProductEntry) => namesOf(words, hosts, parents) },
+          ]),
+      ...Array.map(cyclesOf(currency, rows), (cycle, index) => ({
         name: cycles[cycle],
         isNumber: true,
         cell: (product: ProductEntry) =>
-          Option.match(priceIn(visit.site.currencies, product, cycle), {
+          Option.match(priceIn(currency, product, cycle), {
             onNone: () => (product.payType === "free" && index === 0 ? payType.free : null),
             onSome: format.money,
           }),

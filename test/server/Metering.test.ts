@@ -142,7 +142,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       World.isWith(invoice.line, {
         description: Array.join(
           [
-            "Traffic: Plan 1 – example.com (5–31 Mar 2025)",
+            "Traffic: Plan 1 – example.com (5–31\u00a0Mar\u00a02025)",
             "Used: 1,250 GB, included: 1,000 GB",
             "200 GB × US$0.05 = US$10.00",
             "50 GB × US$0.03 = US$1.50",
@@ -262,7 +262,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
         amount: 600,
         description: Array.join(
           [
-            "Disk space: Plan 1 – example.com (2–31 Mar 2025)",
+            "Disk space: Plan 1 – example.com (2–31\u00a0Mar\u00a02025)",
             "Average of the days: 30 GB, included: 10 GB",
             "20 GB × US$0.31 × 30/31 of the month = US$6.00",
           ],

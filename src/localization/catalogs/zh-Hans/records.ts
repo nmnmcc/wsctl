@@ -416,6 +416,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `发现与注册商的差异：${format.number(domains)} 个域名`,
   AffiliateJoined: () => "加入推广计划",
   AffiliateCodeChanged: ({ from, to }) => `将推广代码从 ${from} 改为 ${to}`,
+  AffiliateStopped: () => "停用推广伙伴",
+  AffiliateResumed: () => "恢复推广伙伴",
   PayoutRequested: ({ account, amount, kind }) =>
     `申请提取 ${format.money(amount)} 至银行账户 ${account.ending}（${vocabulary.payoutSource[kind]}）`,
   PayoutWithdrawn: ({ amount }) => `撤回提取 ${format.money(amount)} 的申请`,

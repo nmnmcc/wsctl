@@ -108,6 +108,13 @@ layer(World.layer)("Packages", (it) => {
         ["JPY", "annually", 15_000],
         ["USD", "annually", 10_000],
       ]);
+      // The list of products tells the same, with the servers that can have each, and keeps the currencies apart.
+      const listed = Array.findFirst(yield* inquiry(Products.list), (one) => one.id === first);
+      const { otherPrices, packageName, prices, servers } = yield* Effect.fromOption(listed);
+      assert.strictEqual(packageName, "starter");
+      assert.deepStrictEqual(Array.map(servers, Struct.get("id")), [id]);
+      assert.deepStrictEqual(Array.map(prices, Struct.get("currency")), ["USD", "USD"]);
+      assert.deepStrictEqual(Array.map(otherPrices, Struct.get("currency")), ["JPY", "JPY"]);
     }),
   );
 
