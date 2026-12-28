@@ -207,7 +207,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
         yield* asked(() => page.getByRole("dialog").getByRole("link").first().getByText(title).waitFor());
       });
       yield* first("create order", /^Place order · /u);
-      yield* first("create customer", /^Add customer · Customers$/u);
+      yield* first("create customer", /^Add customer · Customers \(Staff\)$/u);
       yield* first("list invoices", /^Invoices? · /u);
       yield* first("rate limit", /^Rate limits · API$/u);
       yield* first("pagination", /^Lists and pagination · API$/u);

@@ -254,7 +254,7 @@
     white-space: nowrap;
   }
   .writing .table td:not(:first-child) code {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .neighbours {
@@ -377,6 +377,8 @@
     .contents-beside a:target-current {
       border-color: var(--ink);
       color: var(--ink);
+      /* A long list opens with it in sight. */
+      scroll-initial-target: nearest;
     }
   }
 
@@ -497,6 +499,7 @@
    */
   .search-place * {
     color-scheme: inherit !important;
+    border-radius: 0 !important;
   }
   .search-place > pagefind-modal-trigger {
     display: block !important;
@@ -536,4 +539,7 @@
   --pf-font: var(--face);
   --pf-border-radius: 0;
   --pf-modal-backdrop: var(--scrim);
+  --pf-shadow-sm: none;
+  --pf-shadow-md: none;
+  --pf-shadow-lg: none;
 }
