@@ -48,20 +48,22 @@ export const SignInCode = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Loaded(h, words, begun, (now) =>
-              Steps(h, now, {
-                purpose,
-                email: "",
-                back: null,
-                lost: CustomerRoute.Recover.href({ search }),
-                company: visit.site.companyName,
-                entered: Message.Entered(),
-              }),
-            ),
-            h.p(
-              h.a
-                .attr("href", CustomerRoute.SignIn.href({ search }))
-                .children(words.messages.entrance.signIn.withPassword),
+            h.div.class("stack").children(
+              Loaded(h, words, begun, (now) =>
+                Steps(h, now, {
+                  purpose,
+                  email: "",
+                  back: null,
+                  lost: CustomerRoute.Recover.href({ search }),
+                  company: visit.site.companyName,
+                  entered: Message.Entered(),
+                }),
+              ),
+              h.p(
+                h.a
+                  .attr("href", CustomerRoute.SignIn.href({ search }))
+                  .children(words.messages.entrance.signIn.withPassword),
+              ),
             ),
           ),
       });

@@ -9,7 +9,7 @@ import { nameLanguages } from "#components/domain/NameLanguages";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { Status, type Mood } from "#components/Show";
+import { Breaking, Status, type Mood } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -115,13 +115,13 @@ const priceIn = (
   currency: Currency,
   { extension, premium, state }: FoundDomain,
   kind: "register" | "renew",
-): string =>
+): string | null =>
   premium !== null
     ? words.format.money({ amount: premium[kind], currency })
     : extension === null || state === "premium" || state === "taken" || isHindered(state)
-      ? "–"
+      ? null
       : Option.match(firstTerm(extension.prices, kind), {
-          onNone: () => "–",
+          onNone: () => null,
           onSome: (term) => termPrice(words, texts, currency, term),
         });
 
@@ -156,6 +156,18 @@ export const StateCell = <M>(
         state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
       );
 
+/** So many letters most names have, and fit beside a button on a phone. */
+const usualLength = 20;
+
+/**
+ * The name of a domain in a list. One of usual length stays in one line, for which the columns beside it give way, and a
+ * longer one goes on behind a dot.
+ */
+export const NameOf = <M>(h: Html.H<M>, { format }: Wording, name: HostName) => {
+  const host = format.host(name);
+  return h.b.class(host.length <= usualLength && "short").children(Breaking(h, host));
+};
+
 /** What was found for a name, each with what can be done with it as soon as its registry has answered. */
 export const Finds = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
@@ -167,7 +179,8 @@ export const Finds = <M, C extends View.Children<M>[number]>(
     more = null,
     recordOf,
   }: {
-    readonly action: (found: FoundDomain) => C;
+    /** Until its registry has answered, it is there but off, so that no row grows with the answer. */
+    readonly action: (found: FoundDomain, isAwaited: boolean) => C;
     /** What is told of each beside its price. */
     readonly more?: "code" | "renewal" | null;
     /** Where it stands who has one, if the page may be left for that. */
@@ -183,7 +196,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
       {
         name: texts.domain.name,
         cell: ({ name, state }) => {
-          const host = h.b(words.format.host(name));
+          const host = NameOf(h, words, name);
           return state === "taken" && recordOf !== undefined ? h.a.attr("href", recordOf(name)).children(host) : host;
         },
       },
@@ -191,8 +204,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
         ? [
             {
               name: texts.domain.code,
-              cell: ({ name, state }: FoundDomain) =>
-                isInternational(name) && state !== "ascii_only" ? h.code(name) : "–",
+              cell: ({ name, state }: FoundDomain) => isInternational(name) && state !== "ascii_only" && h.code(name),
             },
           ]
         : []),
@@ -214,7 +226,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
             },
           ]
         : []),
-      { name: null, cell: (found) => (isAwaited(found) ? null : action(found)), isShort: true },
+      { name: null, cell: (found) => action(found, isAwaited(found)), isShort: true },
     ],
   });
 };
@@ -293,7 +305,7 @@ export const yearsIn: Form.Notation<number> = {
   read: (years) => Option.getOrElse(Number.parse(years), () => noNumber),
 };
 
-/** The fields that a domain has because of its extension. There are none before it has one. */
+/** The fields that a domain has because of its extension. There are none before it has one, and may be none after that. */
 export const TermFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
@@ -325,9 +337,12 @@ export const TermFields = <M, Whole extends object>(
                   if (isInternationalName && !international) {
                     return h.p.class("notice notice-warn").children(words.messages.rule.domain_ascii_only);
                   }
+                  const asksCode = kind === "transfer" && authCodeRequired;
+                  if (!asksCode && !isInternationalName && (isPremium || years === null)) {
+                    return h.div.attr("hidden", "");
+                  }
                   return h.div.class("stack").children(
-                    kind === "transfer" &&
-                      authCodeRequired &&
+                    asksCode &&
                       fields.optionalText(authCode, {
                         label: domain.authCode,
                         hint: domain.authCodeHint,
@@ -342,13 +357,12 @@ export const TermFields = <M, Whole extends object>(
                           options: nameLanguages(words),
                         },
                       ),
-                    isPremium
-                      ? null
-                      : years !== null &&
-                          fields.select(Form.inNotation(years, yearsIn), {
-                            label: domain.years,
-                            options: termChoices(words, texts, currency, terms),
-                          }),
+                    !isPremium &&
+                      years !== null &&
+                      fields.select(Form.inNotation(years, yearsIn), {
+                        label: domain.years,
+                        options: termChoices(words, texts, currency, terms),
+                      }),
                   );
                 },
               }),

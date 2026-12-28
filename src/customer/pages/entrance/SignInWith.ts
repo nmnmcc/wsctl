@@ -8,7 +8,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { Segments } from "#components/Control";
 import { changing } from "#components/Everything";
 import { explain, Failure, isRefusal } from "#components/Failure";
@@ -190,7 +190,7 @@ export const SignInWith = Html.component({
       const { params, search } = h.props.route;
       const { begun, newcomer } = h.queries;
       const isNew = search.do === "register";
-      const again = h.p(h.a.attr("href", CustomerRoute.SignIn.href()).children(common.signIn));
+      const again = LinkButton(h, { label: common.signIn, look: "main", href: CustomerRoute.SignIn.href() });
 
       /** Which account there it is. */
       const told = ({ email, name }: Pick<Described, "email" | "name">) =>
@@ -296,9 +296,7 @@ export const SignInWith = Html.component({
         if (search.code !== undefined || search.error !== undefined) {
           return h.div.class("stack").children(
             // What the service says went wrong stands in the address, where anybody can write anything.
-            progress._tag === "Failed"
-              ? Outcome(h, words, progress)
-              : h.p.class("notice notice-bad").children(words.messages.rule.elsewhere_failed),
+            progress._tag === "Failed" ? Outcome(h, words, progress) : Wrong(h, words.messages.rule.elsewhere_failed),
             again,
           );
         }

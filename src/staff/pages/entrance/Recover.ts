@@ -112,6 +112,7 @@ export const Recover = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
+            !hasBegun && h.p.class("whose").children(visit.site.companyName),
             Loaded(h, words, found, (recovery) => {
               if (recovery === null) return byLink("");
               const at = (next: typeof way) =>
