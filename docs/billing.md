@@ -862,6 +862,9 @@ another way meanwhile, only the rest is asked for, and what arrives too much bec
 each tax of all of them, as long as nothing of any was paid or corrected. It also lists the payments that have come for them, and
 says which one is on its way, so that nobody pays twice. For each product that waits for them it says what happens next if nobody
 pays, such as its suspension, and until when it is paid otherwise. Every form that pays names who gets the receipt by mail.
+There they can enter another address for the receipt, such as that of their bookkeeping. It gets this one receipt in addition,
+with the invoices as files and no link into the account. Those of the account still get theirs, nothing about the account or its contacts changes,
+and wsctl forgets the address once the receipt is sent, when the payment fails or another one is begun, and after 60 days at the latest.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under

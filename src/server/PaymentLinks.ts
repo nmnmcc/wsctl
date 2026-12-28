@@ -33,16 +33,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { requireProvenActor } from "./Logins.ts";
 import type { Visitor } from "./modules/Gateway.ts";
-import {
-  Account,
-  accountMoney,
-  auditAccount,
-  inquiry,
-  Office,
-  ofAccount,
-  operation,
-  withAccount,
-} from "./Operation.ts";
+import { Account, accountMoney, auditAccount, inquiry, Office, ofAccount, withAccount } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
@@ -151,12 +142,12 @@ const over = SharedPayment.cases.Over.make({});
 
 /** What is paid with a link, and by whom. */
 const subjectOf = Effect.fnUntraced(function* (token: Redacted.Redacted) {
-  const { jointPayment, jointPaymentId: id, language, receiptTo } = yield* inquiry(linkOf(token));
-  return {
-    customerId: jointPayment.customerId,
-    id,
-    link: { token, language, email: receiptTo },
-  } satisfies Payments.Subject;
+  const { jointPayment, jointPaymentId: id, language } = yield* inquiry(linkOf(token));
+  const { customerId } = jointPayment;
+  const said = yield* Database.use(({ read }) =>
+    read.query.receiptAddresses.findFirst({ columns: { email: true }, where: { payableId: id } }),
+  ).pipe(inquiry);
+  return { customerId, id, link: { token, language, email: said?.email ?? null } } satisfies Payments.Subject;
 });
 
 /** What somebody sees who has a link. */
@@ -229,14 +220,9 @@ export const checkout = Effect.fn("PaymentLinks.checkout")(function* (
   { email, gateway }: SharedCheckout,
   visitor: Visitor,
 ) {
-  const subject = yield* subjectOf(token);
-  const begun = yield* Payments.checkout({ ...subject, link: { ...subject.link, email } }, gateway, visitor);
-  yield* operation(
-    Writer.use((writer) =>
-      writer.update(paymentLinks).set({ receiptTo: email }).where(eq(paymentLinks.jointPaymentId, subject.id)),
-    ),
-  );
-  return begun;
+  const { link, ...subject } = yield* subjectOf(token);
+  const receipt = { email, language: link.language };
+  return yield* Payments.checkout({ ...subject, receipt, link: { ...link, email } }, gateway, visitor);
 });
 
 /** Finishes a payment when somebody comes back from the provider, and answers why it is not paid, if it is not. */
@@ -278,22 +264,4 @@ export const invoicesOf = Effect.fn("PaymentLinks.invoicesOf")(function* (token:
   );
   if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* Ledger.refuse("link_expired");
   return { customerId, ids: Array.map(invoices, Struct.get("id")) };
-});
-
-/** Sends the receipts for an invoice to those who began to pay it with a link, once all that the link is for is paid. */
-export const settled = Effect.fn("PaymentLinks.settled")(function* (invoiceId: InvoiceId) {
-  const { read } = yield* Database;
-  const writer = yield* Writer;
-  const found = yield* read.query.paymentLinks.findMany({
-    columns: { jointPaymentId: true, receiptTo: true, language: true },
-    where: { receiptTo: { isNotNull: true }, jointPayment: { invoices: { id: invoiceId } } },
-    with: { jointPayment: { with: { invoices: { columns: { status: true } } } } },
-  });
-  for (const { jointPayment, jointPaymentId: linkId, language, receiptTo } of found) {
-    const isOpen = Array.some(jointPayment.invoices, ({ status }) => status === "unpaid");
-    if (isOpen || receiptTo === null) continue;
-    const { customerId } = jointPayment;
-    yield* mail({ _tag: "Payer", customerId, language, to: receiptTo }, { _tag: "SharedPaid", linkId });
-    yield* writer.update(paymentLinks).set({ receiptTo: null }).where(eq(paymentLinks.jointPaymentId, linkId));
-  }
 });

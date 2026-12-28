@@ -5,6 +5,7 @@ import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { type OwnCreditPurchase, PurchasedCredit } from "#domain/Credit";
 import type { InvoiceId, PayableId } from "#domain/Ids";
+import type { Email } from "#domain/Text";
 
 import * as Balances from "../Balances.ts";
 import * as BankTransfers from "../BankTransfers.ts";
@@ -33,6 +34,7 @@ import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Peppol from "../Peppol.ts";
+import * as ReceiptAddresses from "../ReceiptAddresses.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
@@ -49,6 +51,14 @@ import { send } from "./Sheets.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
+
+/** Where they want the receipt, if they have said that. */
+const receiptOf = (id: PayableId, email: Email | undefined) =>
+  email === undefined
+    ? Effect.succeed(null)
+    : Effect.flatMap(CurrentCustomer, ({ session: { language } }) =>
+        readOwn(OwnInvoices.receiptFor(id, { email, language })),
+      );
 
 const { payment } = PurchasedCredit.fields;
 const outcome = (isBooked: boolean) => ({ isBooked });
@@ -91,7 +101,11 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     jointPayment: ({ params }) => readOwn(OwnInvoices.jointView(params.id)),
     checkOut: ({ params, payload }) =>
       Effect.gen(function* () {
-        const subject = { ...(yield* own(params.id)), ...Struct.pick(payload, ["keeps", "order"]) };
+        const subject = {
+          ...(yield* own(params.id)),
+          ...Struct.pick(payload, ["keeps", "order"]),
+          receipt: yield* receiptOf(params.id, payload.receiptTo),
+        };
         if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
         return yield* summarized(Payments.checkout(subject, payload.gateway, yield* visitor));
       }),
@@ -115,11 +129,15 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       Effect.flatMap(own(params.id), (subject) => summarized(apart(Payments.scanned(subject, params.gateway)))),
     pay: ({ params, payload }) =>
       Effect.gen(function* () {
-        const subject = yield* own(params.id);
+        const receipt = yield* receiptOf(params.id, payload.receiptTo);
+        const subject = { ...(yield* own(params.id)), receipt };
         if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
         return outcome(yield* summarized(Payments.pay(subject, payload.payMethodId)));
       }),
-    payFromCredit: ({ params }) => changeOwn(Billing.payFromCredit(params.id)),
+    payFromCredit: ({ params, payload }) =>
+      Effect.flatMap(receiptOf(params.id, payload.receiptTo), (receipt) =>
+        changeOwn(Effect.andThen(ReceiptAddresses.note(params.id, receipt), Billing.payFromCredit(params.id))),
+      ),
     credit: ({ query }) => readOwn(OwnCredit.list(query)),
     creditSummary: () => readOwn(OwnCredit.summary),
     creditFile: ({ query }) =>

@@ -20,7 +20,8 @@ import type { Concern } from "./Modules.ts";
 import { Account, accountMoney, asked, auditAccount, first, inquiry, known, Office } from "./Operation.ts";
 import { invoicePage, jointPaymentPage, orderPage, Within } from "./Site.ts";
 
-const paidWith = (id: PayableId) => ({
+/** What is true of the invoices that are paid with it. */
+export const paidWith = (id: PayableId) => ({
   OR: [{ id: InvoiceId.make(id) }, { jointPayments: { id: JointPaymentId.make(id) } }],
 });
 

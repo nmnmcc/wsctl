@@ -3,13 +3,15 @@
  * method that is kept, or at a provider, on its page, in its form, or by a code that a telephone scans. Whoever pays
  * for a customer with a link does so here too, without the credit and what is kept.
  */
-import { Array, Effect, Option, Redacted, Schema, Stream } from "effect";
+import { Array, Effect, Match, Option, pipe, Redacted, Result, Schema, Stream, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { FormFocusInvalid } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
-import { Check, Radios, Switch } from "#components/Control";
+import { Button } from "#components/Button";
+import { Check, Radios, Switch, TextField } from "#components/Control";
 import { Copyable } from "#components/Copyable";
 import { Effects } from "#components/Effects";
 import { ProviderForm } from "#components/Element";
@@ -25,6 +27,8 @@ import { OwnInvoiceEntry } from "#domain/Invoices";
 import { GatewayName } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Checkout, Receivers, WaysToPay } from "#domain/Payments";
+import * as Problem from "#domain/Problem";
+import { Email } from "#domain/Text";
 import { firstOf } from "#localization/Purchases";
 
 import { commands, queries } from "../../Client.ts";
@@ -73,19 +77,29 @@ const order = Schema.optionalKey(OrderId);
 /** How much the credit pays before this way does, if it pays anything. */
 const credit = Schema.optionalKey(Amount.Positive);
 
+/** Where the receipt goes as well, if whoever pays has entered another address than the one that gets it anyway. */
+const receiptTo = Schema.optionalKey(Email);
+const readEmail = Schema.decodeResult(Email, { reportInput: true });
+
 const CheckOutButton = Action.make(
   "CheckOutButton",
-  Schema.Struct({ id: PayableId, gateway: GatewayName, credit, order, keeps: Schema.Boolean }),
+  Schema.Struct({ id: PayableId, gateway: GatewayName, credit, order, keeps: Schema.Boolean, receiptTo }),
   { command: CheckOut, args: ({ id, ...payload }) => ({ params: { id }, payload }) },
 );
-const PayButton = Action.make("PayButton", Schema.Struct({ id: PayableId, payMethodId: PayMethodId, credit }), {
-  command: Pay,
+const PayButton = Action.make(
+  "PayButton",
+  Schema.Struct({ id: PayableId, payMethodId: PayMethodId, credit, receiptTo }),
+  {
+    command: Pay,
+    args: ({ id, ...payload }) => ({ params: { id }, payload }),
+  },
+);
+const CreditButton = Action.make("CreditButton", Schema.Struct({ id: PayableId, receiptTo }), {
+  command: PayFromCredit,
   args: ({ id, ...payload }) => ({ params: { id }, payload }),
 });
-const CreditButton = Action.make("CreditButton", PayableId, {
-  command: PayFromCredit,
-  args: (id) => ({ params: { id } }),
-});
+
+const Address = Html.ref("PaymentAddress", "form");
 
 const { Elsewhere, Embedded, Scan } = Checkout.cases;
 /** What a customer finishes on the page. Everything else leads away from it. */
@@ -101,6 +115,10 @@ const Message = UiSchema.TaggedEnum({
   SwitchedCredit: { isOn: Schema.Boolean },
   /** They want what they pay with to be kept, or do not want that any more. */
   SwitchedKeeping: { isOn: Schema.Boolean },
+  /** They want the receipt at this address. */
+  Addressed: { receiptTo: Schema.String },
+  /** They want to pay, and that is no address. */
+  Mistaken: {},
 });
 
 const Paid = UiSchema.TaggedEnum({ Paid: {} });
@@ -169,6 +187,10 @@ export const Payment = Html.component({
     way: Schema.NullOr(Schema.String),
     usesCredit: Schema.Boolean,
     keeps: Schema.Boolean,
+    /** What stands in the field for the receipt, once somebody has typed there. */
+    receiptTo: Schema.NullOr(Schema.String),
+    /** Whether they have tried to pay with that although it is no address. */
+    isMistaken: Schema.Boolean,
     /** What the customer finishes on the page, the form of the provider or a code to scan, or why they cannot. */
     shown: Schema.NullOr(Shown),
     gateway: Schema.NullOr(GatewayName),
@@ -191,6 +213,8 @@ export const Payment = Html.component({
         way: begun?.gateway ?? null,
         usesCredit: true,
         keeps,
+        receiptTo: null,
+        isMistaken: false,
         shown: begun?.shown ?? null,
         gateway: begun?.gateway ?? null,
       });
@@ -212,6 +236,8 @@ export const Payment = Html.component({
       ChoseWay: ($, { way }) => ({ ...$.model, way, shown: null, gateway: null }),
       SwitchedCredit: ($, { isOn }) => ({ ...$.model, usesCredit: isOn, shown: null, gateway: null }),
       SwitchedKeeping: ($, { isOn }) => ({ ...$.model, keeps: isOn }),
+      Addressed: ($, { receiptTo: typed }) => ({ ...$.model, receiptTo: typed, isMistaken: false }),
+      Mistaken: ($) => $.set({ ...$.model, isMistaken: true }).run(FormFocusInvalid.make({ ref: Address })),
       CheckedOut: ($, { checkout, gateway }) =>
         Checkout.match(checkout, {
           Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
@@ -247,7 +273,7 @@ export const Payment = Html.component({
     },
     // Once the code is paid, the page shows the invoice as it shows one that was paid elsewhere.
     subscriptions: ({ queries: { scanned } }) => [whenPaid(scanned, Message.Charged({ isBooked: false }))],
-    view: (h, { gateway: begunAt, keeps, shown, usesCredit, way: chosen }) => {
+    view: (h, { gateway: begunAt, isMistaken, keeps, receiptTo: typed, shown, usesCredit, way: chosen }) => {
       const { texts, words } = h.reads;
       const { format } = words;
       const { common, document } = words.messages;
@@ -265,16 +291,25 @@ export const Payment = Html.component({
       const taken = takenBy(way, { ...balance, amount: now });
       const label = own.payAmount(format.money(taken));
 
+      const entered = String.trim(typed ?? receipt?.to[0] ?? "");
+      const address = entered === "" ? null : readEmail(entered);
+      const wrong = address === null ? Option.none() : Result.getFailure(address);
+      const email = address === null ? null : Option.getOrNull(Result.getSuccess(address));
+      /** One that does not get it anyway. */
+      const another = email === null || Array.contains(receipt?.to ?? [], email) ? null : email;
+      const extra = another === null ? {} : { receiptTo: another };
+
       const PayNow = () => {
         if (now <= 0) return null;
+        if (Option.isSome(wrong)) return Button(h, { label, look: "main", onPress: Message.Mistaken() });
         if (way === null) {
           return CreditButton(h, {
-            props: { subject: id, label, look: "main" },
+            props: { subject: { id, ...extra }, label, look: "main" },
             onEmit: { Done: () => Message.Charged({ isBooked: true }) },
           });
         }
         const { by } = way;
-        const paid = { id, ...(fromCredit > 0 ? { credit: Amount.Positive.make(fromCredit) } : {}) };
+        const paid = { id, ...extra, ...(fromCredit > 0 ? { credit: Amount.Positive.make(fromCredit) } : {}) };
         return "gateway" in by
           ? CheckOutButton(h, {
               key: by.gateway,
@@ -305,6 +340,7 @@ export const Payment = Html.component({
           expiresAt !== null && h.p.class("small").children(own.scan.until(format.time(expiresAt))),
         );
 
+      const receivers = [...Array.fromNullishOr(another), ...(receipt?.to ?? [])];
       return h.div.class("stack").children(
         ways.credit > 0 &&
           Switch(h, {
@@ -362,6 +398,32 @@ export const Payment = Html.component({
             isChecked: keeps,
             onToggle: (isOn) => Message.SwitchedKeeping({ isOn }),
           }),
+        receipt !== undefined &&
+          shown === null &&
+          now > 0 &&
+          h.form
+            .ref(Address)
+            .attrs({ method: "post", novalidate: "" })
+            .on("submit", Option.isSome(wrong) ? Message.Mistaken() : Message.Addressed({ receiptTo: entered }))
+            .children(
+              TextField(h, words, {
+                id: h.id("receipt"),
+                name: "receiptTo",
+                label: texts.billing.share.receiptTo,
+                type: "email",
+                autocomplete: "email",
+                isRequired: false,
+                value: typed ?? receipt.to[0] ?? "",
+                problem: pipe(
+                  wrong,
+                  Option.filter(() => isMistaken),
+                  Option.flatMap(({ issue }) => Array.head([...Problem.ofIssue(issue).values()])),
+                  Option.map(Match.valueTags(common.problem(format))),
+                  Option.getOrUndefined,
+                ),
+                onUpdate: (next) => Message.Addressed({ receiptTo: next }),
+              }),
+            ),
         shown?._tag === "Scan" &&
           (link === undefined || begunAt === null
             ? scan(shown)
@@ -392,8 +454,14 @@ export const Payment = Html.component({
             ...(charge !== null && (way === null || "payMethodId" in way.by)
               ? [{ icon: "schedule" as const, name: own.chargeOn(format.day(charge.day)), end: own.chargeOff }]
               : []),
-            ...(receipt !== undefined && Array.isReadonlyArrayNonEmpty(receipt.to)
-              ? [{ icon: "mail" as const, name: own.receipt, end: receivedBy(words, receipt) }]
+            ...(receipt !== undefined && Array.isReadonlyArrayNonEmpty(receivers)
+              ? [
+                  {
+                    icon: "mail" as const,
+                    name: own.receipt,
+                    end: receivedBy(words, { to: receivers, others: receipt.others }),
+                  },
+                ]
               : []),
           ]),
         link === undefined &&

@@ -52,7 +52,7 @@ export const letters: LetterWords = {
     PaymentReminder: "お支払いのお願い：{{invoice}}、{{balance}}",
     PaymentRequested: "{{invoice}}、{{balance}}、一括のお支払い",
     PaymentShared: "{{customer}} 様の {{invoice}}、{{balance}}",
-    SharedPaid: "{{customer}} 様の {{invoice}}、{{total}}、入金済み",
+    PaymentReceipt: "{{customer}} 様の {{invoice}}、{{total}}、入金済み",
     MethodRequested: "{{customer}} 様のお支払い方法のご登録{{#invoice}}、{{invoice}}{{/invoice}}",
     PaymentRefunded: "請求書 {{invoice}} の返金、{{amount}}",
     PaymentCredited: "請求書 {{invoice}} から残高への振替、{{amount}}",

@@ -95,6 +95,14 @@ layer(services, {
       const form = page.locator("dialog[open]");
       const pay = form.locator(".button-main");
       const withCredit = yield* asked(() => pay.innerText());
+      // The field for the receipt has whoever gets it anyway. Another address gets it as well, if it is one.
+      const receipt = form.locator('[name="receiptTo"]');
+      assert.strictEqual(yield* asked(() => receipt.inputValue()), lena);
+      yield* asked(() => receipt.fill("books"));
+      yield* asked(() => pay.click());
+      yield* asked(() => form.locator('[name="receiptTo"][aria-invalid="true"]').waitFor());
+      yield* asked(() => receipt.fill("books@example.net"));
+      yield* asked(() => form.getByText("books@example.net").waitFor());
       yield* asked(() => form.getByRole("switch").click());
       yield* asked(() => pay.filter({ hasNotText: withCredit }).waitFor());
       yield* asked(() => form.getByRole("switch").click());

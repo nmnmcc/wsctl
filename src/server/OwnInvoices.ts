@@ -8,7 +8,7 @@ import { calculated, CalculationColumn } from "#domain/Calculation";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
-import type { InvoiceId, JointPaymentId, CustomerId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import {
   type FromCredit,
   type JointPaymentView,
@@ -50,6 +50,7 @@ import * as Payables from "./Payables.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
+import type * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { ofOrder } from "./Reference.ts";
 import { staleAt } from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
@@ -211,23 +212,39 @@ const taxIdCheckOf = Effect.fnUntraced(function* ({
   };
 });
 
-/** Who gets the receipts of some invoices by mail. A member who may not see the contacts is only told of themselves. */
-const receiversOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<InvoiceId>) {
+/** The addresses of the account that get the receipts of some invoices by mail. */
+const everyReceiverOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<InvoiceId>) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const template = yield* read.query.mailTemplates.findFirst({
     where: { message: "InvoicePaid" },
     columns: { disabled: true },
   });
-  if (template?.disabled === true) return { to: [], others: 0 };
+  if (template?.disabled === true) return [];
   const each = yield* Effect.forEach(invoices, (invoiceId) =>
     addressesOf(customer.id, { _tag: "InvoicePaid", invoiceId }),
   );
-  const all = Array.dedupe(Array.flatten(each));
+  return Array.dedupe(Array.flatten(each));
+});
+
+/** The same for whoever asks. A member who may not see the contacts is only told of themselves. */
+const receiversOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<InvoiceId>) {
+  const all = yield* everyReceiverOf(invoices);
   const member = yield* Contacts.acting;
   const seesAll = member === null || Array.contains(member.rights?.permissions ?? [], "contacts");
   const to = seesAll ? all : Array.filter(all, (address) => address === member.email);
   return { to, others: all.length - to.length } satisfies Receivers;
+});
+
+/** Where whoever pays wants the receipt as well. Nothing if that address of the account gets it anyway. */
+export const receiptFor = Effect.fn("OwnInvoices.receiptFor")(function* (
+  id: PayableId,
+  wanted: ReceiptAddresses.ReceiptAddress,
+) {
+  const { customer } = yield* Account;
+  const invoices = yield* Payables.invoicesOf(id, customer.id);
+  const all = yield* everyReceiverOf(Array.map(invoices, Struct.get("id")));
+  return Array.contains(all, wanted.email) ? null : wanted;
 });
 
 /** What credit went to some invoices, and what of it came back. What tops it up is no payment from it. */

@@ -1,0 +1,242 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "778f9d7f-0d2b-44cd-bde7-d785966fcb9d",
+  "prevIds": [
+    "91773876-c7a7-4925-a1ee-a43b251772df"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "receipt_addresses"
+      ],
+      "writes": [
+        "s|tbl|public.receipt_addresses",
+        "n|tbl|public.receipt_addresses",
+        "e|tbl|public.receipt_addresses",
+        "n|rel|public.receipt_addresses",
+        "n|type|public.receipt_addresses",
+        "n|rel|public.receipt_addresses_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_links",
+        "receipt_to"
+      ],
+      "writes": [
+        "s|col|public.payment_links.receipt_to",
+        "n|col|public.payment_links.receipt_to",
+        "e|col|public.payment_links.receipt_to"
+      ],
+      "reads": [
+        "n|tbl|public.payment_links",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "receipt_addresses",
+        "receipt_addresses_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.receipt_addresses_customer_id_index",
+        "n|idx|public.receipt_addresses_customer_id_index",
+        "e|idx|public.receipt_addresses_customer_id_index",
+        "n|rel|public.receipt_addresses_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.receipt_addresses",
+        "n|sch|public",
+        "n|col|public.receipt_addresses.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "receipt_addresses"
+      ],
+      "writes": [
+        "s|fk|public.receipt_addresses.receipt_addresses_customer_id_customers_id_fkey",
+        "n|fk|public.receipt_addresses.receipt_addresses_customer_id_customers_id_fkey",
+        "e|fk|public.receipt_addresses.receipt_addresses_customer_id_customers_id_fkey",
+        "n|con|public.receipt_addresses.receipt_addresses_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.receipt_addresses",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.receipt_addresses.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "receipt_addresses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "payable_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "receipt_addresses_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "receipt_addresses_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "receipt_addresses",
+        "name": "receipt_addresses_pkey",
+        "columns": [
+          "payable_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"payment_links\",\"receipt_to\"]"
+    }
+  ]
+}
