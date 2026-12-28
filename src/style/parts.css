@@ -371,8 +371,9 @@
 
 /*
  * A name that is bold while it is chosen has the room for that from the beginning (`Steady.ts`). In its place stands the
- * same once more as it is then, which nobody sees, so that a long one also has all of its lines. With a number it stands
- * below it without any height, as both have a width of their own.
+ * same once more as it is then, which nobody sees, so that a long one also has all of its lines, and once more as it is
+ * otherwise: a few names, such as VAT, are wider when they are not bold. With a number it stands below it without any
+ * height, as both have a width of their own.
  */
 .steady {
   display: inline-grid;
@@ -400,8 +401,13 @@
     grid-template-columns: auto;
 
     & > span,
-    &::before {
+    &::before,
+    &::after {
       grid-area: 1 / 1;
+    }
+    &::after {
+      content: attr(data-name) / "";
+      font-weight: 400;
     }
   }
   &[data-count]::before,
