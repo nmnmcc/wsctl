@@ -148,6 +148,7 @@ const written: ReadonlyArray<RulesPage> = ["company", "look", "web", "documents"
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
   accounts: ["signUp"],
+  mails: ["mail"],
 };
 
 /** How documents look by what a form says, if it can be read. */

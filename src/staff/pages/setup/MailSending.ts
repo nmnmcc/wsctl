@@ -8,6 +8,7 @@ import { Icon } from "#components/Icon";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
+import { Figures } from "#components/Record";
 import { Rights } from "#components/Rights";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
@@ -58,8 +59,11 @@ export const MailSending = Html.component({
       const { sending: own, mailAccounts } = setup;
       return h.section.class("card stack").children(
         h.h2(own.title),
-        Loaded(h, words, h.queries.sending, ({ failed, on, sentAt, way }) => {
-          const failures = failed === 0 ? own.noneFailed : health.health.MailsNotSent(words.format.count(failed));
+        Loaded(h, words, h.queries.sending, ({ failed, on, returned, sentAt, today, way }) => {
+          const failures = {
+            about: failed === 0 ? own.noneFailed : health.health.MailsNotSent(words.format.count(failed)),
+            href: StaffRoute.Log.href({ search: { kind: "Mail", only: "failed" } }),
+          };
           return h.div.class("stack").children(
             MailWay.match(way, {
               Account: ({ address, id, isOpen }) =>
@@ -73,6 +77,16 @@ export const MailSending = Html.component({
               Server: () => null,
               Nowhere: () => h.p.class("notice notice-warn").children(health.health.MailsOnlyLogged),
             }),
+            way._tag !== "Nowhere" &&
+              Figures(h, [
+                [own.today, words.format.number(today)],
+                [
+                  own.returned,
+                  returned > 0 && visit.sees("Log")
+                    ? h.a.attr("href", failures.href).children(words.format.number(returned))
+                    : words.format.number(returned),
+                ],
+              ]),
             Lines(h, own.title, [
               ...MailWay.match(way, {
                 Account: ({ address, service }) => [
@@ -91,11 +105,8 @@ export const MailSending = Html.component({
                       key: "history",
                       icon: failed === 0 ? ("schedule" as const) : ("warning" as const),
                       name: sentAt === null ? own.never : own.sentAt(words.format.instant(sentAt)),
-                      about: failures,
-                      href:
-                        failed > 0 && visit.sees("Log")
-                          ? StaffRoute.Log.href({ search: { kind: "Mail", only: "failed" } })
-                          : undefined,
+                      about: failures.about,
+                      href: failed > 0 && visit.sees("Log") ? failures.href : undefined,
                     },
                   ]),
             ]),

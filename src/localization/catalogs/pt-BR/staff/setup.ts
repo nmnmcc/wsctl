@@ -702,6 +702,8 @@ export const setup: StaffTexts["setup"] = {
     sentAt: (moment: string) => `Último envio: ${moment}`,
     never: "Nenhum enviado",
     noneFailed: "Nenhuma falha em 7 dias",
+    today: "Enviados hoje",
+    returned: "Devolvidos em 7 dias",
     label: "Enviar e-mails",
     hint: "Desativado: apenas anotados no registro",
     stopped: "Envio suspenso",

@@ -65,7 +65,14 @@ const asGrace = Effect.map(Post.addAdmin({ email: Email.make("grace@example.com"
 layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
   test.effect("takes the way of a mail account before that of the environment, and says where there is none", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* alone(state), { way: { _tag: "Nowhere" }, on: true, sentAt: null, failed: 0 });
+      assert.deepStrictEqual(yield* alone(state), {
+        way: { _tag: "Nowhere" },
+        on: true,
+        sentAt: null,
+        today: 0,
+        failed: 0,
+        returned: 0,
+      });
       assert.isFalse(yield* alone(isMailDone));
       const server = MailWay.make({ _tag: "Server", address: "mail.example.com:587", from: billing });
       assert.deepStrictEqual((yield* state).way, server);
@@ -97,9 +104,9 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       // The database has a clock of its own.
       const createdAt = yield* DateTime.now;
       yield* operation(Writer.use((writer) => writer.update(tables.emailLogs).set({ createdAt })));
-      World.isWith(yield* state, { sentAt, failed: 1 });
+      World.isWith(yield* state, { sentAt, today: 1, failed: 1 });
       yield* TestClock.adjust("8 days");
-      World.isWith(yield* state, { sentAt, failed: 0 });
+      World.isWith(yield* state, { sentAt, today: 0, failed: 0 });
     }),
   );
 

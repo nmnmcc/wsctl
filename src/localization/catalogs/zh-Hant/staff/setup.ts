@@ -631,6 +631,8 @@ export const setup: StaffTexts["setup"] = {
     sentAt: (moment: string) => `上次寄送：${moment}`,
     never: "未寄送過",
     noneFailed: "7 天內沒有失敗",
+    today: "今天已寄出",
+    returned: "7 天內退回",
     label: "寄送郵件",
     hint: "關閉：只寫入記錄",
     stopped: "已停止寄送",

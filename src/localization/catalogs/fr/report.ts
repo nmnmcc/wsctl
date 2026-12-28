@@ -305,6 +305,8 @@ export const report: Messages["report"] = {
     difference: "Écart par mois",
     awaited: "En attente de",
     remindedOn: "Dernier rappel",
+    nextOn: "Prévu le",
+    nextStep: "Prévu",
     overdue: "En retard",
     marginShare: "Part du revenu",
     breakEven: "Services pour couvrir le coût",

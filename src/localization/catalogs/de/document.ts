@@ -46,6 +46,7 @@ export const document: Messages["document"] = {
   signedAt: "Ort, Datum",
   signature: "Unterschrift",
   description: "Beschreibung",
+  period: "Zeitraum",
   quantity: "Menge",
   unitPrice: "Einzelpreis",
   discount: "Rabatt",

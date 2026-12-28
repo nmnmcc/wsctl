@@ -50,7 +50,7 @@ import { wholeLine } from "#localization/Contents";
 import type { Messages } from "#localization/Messages";
 import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
-import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
+import { depositOf, itemized, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdLine, taxIdOf } from "#localization/TaxId";
 
 import * as BankTransfers from "../BankTransfers.ts";
@@ -319,6 +319,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
         items: {
           columns: {
             description: true,
+            about: true,
             fields: true,
             amount: true,
             taxable: true,
@@ -383,6 +384,8 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
   const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
   const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
+  const lines = itemized(invoice, items, wording);
+  const isTimed = Array.some(lines, ({ period }) => period !== "");
   const sheet = {
     ...(yield* letterhead({ buyer, seller, language, settings, wording })),
     day: invoice.issuedOn,
@@ -426,9 +429,18 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     items: {
       columns: [
         { title: document.description, kind: "name" },
+        ...(isTimed ? [{ title: document.period, kind: "word" as const }] : []),
+        { title: document.quantity, kind: "number" },
+        { title: document.unitPrice, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(shown(invoice, items, wording), (line) => [linesOf(line, wording), money(line.amount)]),
+      rows: Array.map(lines, ({ amount, period, quantity, unitPrice, what }) => [
+        what,
+        ...(isTimed ? [period] : []),
+        format.number(quantity),
+        unitPrice === null ? "" : money(unitPrice),
+        money(amount),
+      ]),
       total: null,
     },
     sums,
@@ -573,9 +585,22 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     items: {
       columns: [
         { title: document.description, kind: "name" },
+        ...(isInvoice ? [{ title: document.period, kind: "word" as const }] : []),
+        { title: document.quantity, kind: "number" },
+        { title: document.unitPrice, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: [[product, price]],
+      rows: [
+        [
+          product,
+          ...(isInvoice
+            ? [format.period({ start: today, end: CalendarDate.addMonths(today, 1, CalendarDate.dayOfMonth(today)) })]
+            : []),
+          format.number(1),
+          price,
+          price,
+        ],
+      ],
       total: null,
     },
     sums: sumsOf({ currency, subtotal: total, taxes: [], taxInclusive: false, total }, wording),

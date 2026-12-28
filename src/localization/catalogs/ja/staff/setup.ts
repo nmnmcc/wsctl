@@ -631,6 +631,8 @@ export const setup: StaffTexts["setup"] = {
     sentAt: (moment: string) => `最終送信：${moment}`,
     never: "送信なし",
     noneFailed: "過去 7 日間の失敗なし",
+    today: "本日の送信",
+    returned: "7日間の不達",
     label: "メールを送信する",
     hint: "オフ：ログへの記録のみ",
     stopped: "送信を停止しました",

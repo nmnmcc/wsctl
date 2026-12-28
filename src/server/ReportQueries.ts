@@ -954,6 +954,9 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       )`,
       currency,
       outstanding: money(outstanding),
+      // The rules of the daily work say it, which are no query (see `withNext` in Reports.ts).
+      nextOn: sql`null`,
+      nextStep: sql`null`,
     },
     from: sql`from ${invoices}
       join ${customers} on ${customers.id} = ${invoices.customerId}
