@@ -105,6 +105,31 @@ layer(services, {
     }),
   );
 
+  it.effect("is gone through with the keyboard, month by month and day by day", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/calendar?day=2026-11-15"), { waitUntil: "networkidle" }));
+      const title = page.getByRole("heading", { level: 1 });
+      const steps = page.locator(".calendar-steps").getByRole("link");
+      yield* asked(() => steps.last().focus());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => title.filter({ hasText: "December 2026" }).waitFor());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => title.filter({ hasText: "January 2027" }).waitFor());
+      yield* asked(() => page.locator(".calendar-month").getByRole("link", { name: "Wed, 20 Jan" }).focus());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.getByRole("heading", { level: 2, name: "Wed, 20 Jan" }).waitFor());
+      yield* asked(() => page.keyboard.press("Tab"));
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.getByRole("heading", { level: 2, name: "Thu, 21 Jan" }).waitFor());
+      // Each step can be gone back.
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.getByRole("heading", { level: 2, name: "Wed, 20 Jan" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("shows what is late so that everybody can read it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
