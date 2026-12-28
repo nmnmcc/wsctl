@@ -81,7 +81,7 @@ export const Search = Html.component({
                       Table(h, words, {
                         rows: entries,
                         key: ({ hit }) => `${show(hit).href} ${show(hit).name}`,
-                        empty: { add: null },
+                        empty: { text: words.messages.common.notFound, add: null },
                         columns: [
                           {
                             name: texts.customers.fields.name,
@@ -93,7 +93,7 @@ export const Search = Html.component({
                               );
                             },
                           },
-                          { name: texts.overview.queue.kind, cell: ({ hit }) => nouns[hit._tag] },
+                          { name: texts.overview.queue.kind, isShort: true, cell: ({ hit }) => nouns[hit._tag] },
                           { name: texts.titles.Customer, cell: ({ hit }) => holderOf(hit) },
                           { name: texts.customers.list.status, cell: ({ hit }) => HitBadge(h, words, hit) },
                           { name: own.changed, cell: ({ changedAt }) => Day(h, words, format.dayOf(changedAt)) },

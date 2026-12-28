@@ -557,6 +557,31 @@ const nameless = (page: Page) =>
     Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
   );
 
+/** Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. */
+const hollow = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("section:visible").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((section) => {
+          const heading = section.querySelector("h2, h3");
+          if (heading === null || heading.closest("section") !== section) return [];
+          const head = heading.closest(".row-apart") ?? heading;
+          for (const element of section.querySelectorAll("*")) {
+            if (head.contains(element) || element.contains(head) || !element.checkVisibility()) continue;
+            if (element.matches("a, button, input, select, textarea, svg, img, iframe")) return [];
+            for (const node of element.childNodes) {
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- As above.
+              if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "") return [];
+            }
+          }
+          return [heading.textContent ?? ""];
+        }),
+      ),
+    ),
+    Array.map((name) => `has a part with nothing in it: ${name}`),
+  );
+
 /** Menus that are called alike, so that nobody who only hears them knows which is which. */
 const namesakes = (page: Page) =>
   Effect.map(
@@ -616,6 +641,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
     ...(yield* nameless(page)),
+    ...(yield* hollow(page)),
     ...pipe(
       texts,
       Array.filter(
