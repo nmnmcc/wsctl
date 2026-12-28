@@ -2519,6 +2519,10 @@ tr[data-drop-position="after"] > * {
   & > .task-heads {
     margin-inline-start: var(--grip);
   }
+  /* Without a label there is nothing to keep apart from what follows. */
+  &:not(:has(li)) {
+    display: contents;
+  }
 }
 .order-label {
   display: grid;
