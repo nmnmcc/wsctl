@@ -226,9 +226,9 @@ export const Transaction = Html.component({
                     visit.may("billing.change")
                       ? PaymentNote(h, { props: { transaction } })
                       : note !== "" && Part(h, { title: billing.internalNote }, h.p.class("written").children(note)),
-                    History(h, { props: { kind: "Payment", id } }),
                     CustomerBeside(h, { props: { customer } }),
                     NotesAbout(h, { props: { about: { _tag: "Payment", id } } }),
+                    History(h, { props: { kind: "Payment", id } }),
                   ],
                 },
                 Part(

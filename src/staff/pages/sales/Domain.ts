@@ -256,9 +256,9 @@ export const Domain = Html.component({
                           [sales.order.kind, vocabulary.domainKind[domain.kind]],
                         ]),
                       ),
+                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                     CustomerBeside(h, { props: { customer } }),
                     NotesAbout(h, { props: { about: { _tag: "Domain", id: domain.id } } }),
-                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                   ],
                 },
                 (Array.isReadonlyArrayNonEmpty(domain.nameservers) ||
