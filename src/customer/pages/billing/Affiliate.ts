@@ -228,7 +228,7 @@ export const Affiliate = Html.component({
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.text(fields.cell("code"), { label: own.code }),
-                h.div.class("row").children(
+                h.div.class("actions").children(
                   fields.save("side"),
                   LinkButton(h, {
                     label: own.qr,
