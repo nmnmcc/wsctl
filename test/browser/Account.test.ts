@@ -855,6 +855,27 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are offered another code once nobody can try the one that was sent any more", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => page.goto(at("/login/code"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main input[type=email]").fill(lena));
+      yield* asked(() => page.getByRole("button", { name: "Send code" }).click());
+      const digits = page.locator("main .digit");
+      yield* Effect.forEach(["4 attempts", "3 attempts", "2 attempts", "1 attempt", "no attempts"], (left) =>
+        Effect.gen(function* () {
+          yield* asked(() => digits.first().pressSequentially("000000"));
+          yield* asked(() => page.locator("main").getByText(`Wrong code; ${left} left`).waitFor());
+        }),
+      );
+      // Whatever is typed then could only be refused.
+      assert.strictEqual(yield* asked(() => digits.count()), 0);
+      yield* asked(() => page.getByRole("button", { name: "Send code" }).click());
+      yield* asked(() => digits.first().waitFor());
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("take back what one of several applications may know", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
