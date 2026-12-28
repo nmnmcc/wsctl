@@ -9,4 +9,4 @@ export const Steady = <M>(h: Html.H<M>, name: string, count?: string) =>
   h.span
     .class("steady")
     .attrs({ "data-name": name, "data-count": count })
-    .children(h.span(name, count !== undefined && h.span.class("views-count").children(` ${count}`)));
+    .children(h.span(name, ...(count === undefined ? [] : [" ", h.span.class("views-count").children(count)])));
