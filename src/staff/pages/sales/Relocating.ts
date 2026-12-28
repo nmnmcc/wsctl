@@ -10,7 +10,7 @@ import { changing } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { BareNotice, Facts, Status } from "#components/Show";
+import { BareNotice, Facts, Stated, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -274,7 +274,7 @@ export const RelocationNotice = Html.component({
             Changed: () => [h.p(own.failure.Changed), toCheck],
             Late: () => [h.p(own.failure.Late), toCheck],
             Unclear: () => [h.p(own.failure.Unclear), toCheck],
-            Said: ({ text }) => [h.p.class("written").children(text), toCheck],
+            Said: ({ text }) => [h.p.class("written").children(Stated(h, text)), toCheck],
           }),
           h.p(own.stays(from.name)),
         );
