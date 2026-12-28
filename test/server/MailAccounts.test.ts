@@ -28,6 +28,7 @@ const own: MailAccountInput = {
   departmentId: null,
   sends: true,
   secretEndsOn: null,
+  readEvery: 2,
   dkimSelector: null,
   secret: Redacted.make("first"),
 };

@@ -16,6 +16,7 @@ import { type ProductVersion, pricesOf } from "#domain/Products";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { RecordLog } from "../../History.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -296,6 +297,7 @@ export const Product = Html.component({
               ),
             ],
             sales !== null && Sales(h, words, texts, sales),
+            visit.sees("Log") && RecordLog(h, { props: { id: product.id } }),
           ),
         );
       });

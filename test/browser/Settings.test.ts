@@ -622,13 +622,13 @@ layer(services, {
       yield* asked(() => main.getByText("Nobody waiting").waitFor({ state: "detached" }));
       yield* come("/admin/admins");
       const row = page.getByRole("row", { name: /Grace Hopper/u });
-      const without = row.getByRole("cell", { name: "No", exact: true });
+      const without = row.getByRole("cell", { name: "None", exact: true });
       yield* asked(() => without.waitFor());
 
       // The next one can be taken away while nobody waits.
       yield* keep(other, "Phone");
       yield* come("/admin/admins");
-      yield* asked(() => row.getByRole("cell", { name: "Yes", exact: true }).waitFor());
+      yield* asked(() => row.getByRole("cell", { name: "Passkey", exact: true }).waitFor());
       yield* asked(() => row.getByRole("link", { name: "Grace Hopper" }).click());
       yield* asked(() => page.locator("main .head").getByRole("button", { name: "Grace Hopper" }).click());
       yield* asked(() => page.getByRole("link", { name: "Approve", exact: true }).click());

@@ -489,6 +489,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       departmentId: null,
       sends: false,
       secretEndsOn: null,
+      readEvery: 2,
       dkimSelector: null,
       secret: Redacted.make("not a secret"),
     }),

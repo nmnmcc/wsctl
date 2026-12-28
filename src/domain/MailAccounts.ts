@@ -120,11 +120,15 @@ export const selectorsOf = ({
   readonly service: Pick<MailService, "_tag">;
 }): ReadonlyArray<string> => (dkimSelector === null ? (selectors[service._tag] ?? []) : [dkimSelector]);
 
+export const ReadingInterval = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 60 }));
+
 const account = {
   address: Email,
   service: MailService,
   /** The department that gets what arrives in the mailbox. Without one it is not read. */
   departmentId: Schema.NullOr(DepartmentId),
+  /** How many minutes pass until wsctl looks into the mailbox again, if it reads it. */
+  readEvery: ReadingInterval,
   /** Whether wsctl sends its mails from here. Only one account does so. */
   sends: Schema.Boolean,
   /** The last day on which the service takes the secret, if it ends some day. wsctl says so two weeks before. */

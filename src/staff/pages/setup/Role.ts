@@ -20,6 +20,7 @@ import { needsOfWaiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import { RecordLog } from "../../History.ts";
 import { changesOf, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -207,6 +208,7 @@ export const Role = Html.component({
                     view: (form) => roleFields(h, h.reads, form, { isNew: false, may: visit.may }),
                   })
                 : h.p.class("notice").children(setup.beyondYou),
+              visit.sees("Log") && RecordLog(h, { props: { id } }),
             ),
         });
       });

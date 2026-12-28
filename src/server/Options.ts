@@ -239,7 +239,7 @@ const finish = Effect.fnUntraced(function* (groupId: OptionGroupId, input: Optio
       .values(Array.map(input.products, (productId) => ({ groupId, productId })));
   }
   yield* saveValues(yield* saveOptions(groupId, input.options));
-  yield* logged("RecordSaved", "optionGroup", input.name);
+  yield* logged("RecordSaved", "optionGroup", input.name, groupId);
 });
 
 export const add = Effect.fn("Options.add")(function* (input: OptionGroupInput) {

@@ -1041,6 +1041,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         address: Email.make("desk@example.com"),
         service: { _tag: "Google", clientId: "wsctl" },
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("secret"),
         sends: true,

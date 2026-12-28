@@ -64,6 +64,7 @@ const account = Effect.gen(function* () {
     departmentId,
     sends: false,
     secretEndsOn: null,
+    readEvery: 2,
     dkimSelector: null,
     secret: Redacted.make("password"),
   });
@@ -88,6 +89,23 @@ const listed = (mailAccountId: MailAccountId) =>
 const tick = Effect.andThen(Collecting.order, World.work);
 
 layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
+  test.effect("is read as often as the operator says", () =>
+    Effect.gen(function* () {
+      const { departmentId, id } = yield* account;
+      const { address, service } = yield* view(id);
+      const rest = { sends: false, secretEndsOn: null, dkimSelector: null };
+      yield* MailAccounts.edit(id, { address, service, departmentId, readEvery: 30, ...rest });
+      yield* World.work;
+      yield* arrive(mail("One"));
+      yield* TestClock.adjust("29 minutes");
+      yield* tick;
+      assert.deepStrictEqual(yield* subjects, []);
+      yield* TestClock.adjust("1 minute");
+      yield* tick;
+      assert.deepStrictEqual(yield* subjects, ["One"]);
+    }),
+  );
+
   test.effect("is emptied into its department, whoever the mails were written to", () =>
     Effect.gen(function* () {
       const { departmentId, id } = yield* account;
@@ -117,6 +135,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
         departmentId: null,
         sends: false,
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("key"),
       });
@@ -271,7 +290,15 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       yield* arrive(mail("One"));
       yield* Effect.flip(Collecting.collect(id));
       const edit = (address: Email) =>
-        MailAccounts.edit(id, { address, service, departmentId, sends: false, secretEndsOn: null, dkimSelector: null });
+        MailAccounts.edit(id, {
+          address,
+          service,
+          departmentId,
+          sends: false,
+          secretEndsOn: null,
+          readEvery: 2,
+          dkimSelector: null,
+        });
       yield* edit(desk);
       yield* Effect.flip(Collecting.collect(id));
       assert.deepStrictEqual(yield* subjects, ["One"], "it is the same mailbox");

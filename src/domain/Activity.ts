@@ -34,7 +34,7 @@ import {
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
-import { Matter, Related } from "./Matter.ts";
+import { Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -725,7 +725,12 @@ export const Activity = Schema.TaggedUnion({
   TodoStepDone: { ...Todo, step: Text },
   TodoStepReopened: { ...Todo, step: Text },
   TodoRemoved: Todo,
-  RecordSaved: { record: RecordKind, name: Text },
+  RecordSaved: {
+    record: RecordKind,
+    name: Text,
+    /** The ID of the record, by which its page finds the entry. Not every record has a page. */
+    recordId: Schema.optionalKey(RecordId),
+  },
   /** Staff have told how an outage or planned work goes on. */
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
   /** Credit for those whom an issue has hit, as a share of what their services cost in a month. */

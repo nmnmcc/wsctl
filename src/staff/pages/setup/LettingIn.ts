@@ -98,8 +98,8 @@ export const LettingIn = Html.component({
       const profile = StaffRoute.Admin.href({ params: { id } });
 
       /** What helps without a number as well, and so without any proof but the voice of the colleague. */
-      const removing = ({ isTwoStep, name }: AdminView) =>
-        isTwoStep &&
+      const removing = ({ name, secondSteps }: AdminView) =>
+        Array.isReadonlyArrayNonEmpty(secondSteps) &&
         h.div
           .key("removing")
           .class("row")

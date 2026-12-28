@@ -103,13 +103,13 @@ const roleOf = Effect.fnUntraced(function* (id: RoleId) {
   return role;
 });
 
-const roleSaved = (name: string) => audit({ _tag: "RecordSaved", record: "role", name });
+const roleSaved = (id: RoleId, name: string) => audit({ _tag: "RecordSaved", record: "role", name, recordId: id });
 
 export const addRole = Effect.fn("Staff.addRole")(function* (input: RoleInput) {
   const writer = yield* Writer;
   yield* requireOwn(input.permissions);
   const { id } = yield* known(first(writer.insert(roles).values(input).returning()));
-  yield* roleSaved(input.name);
+  yield* roleSaved(id, input.name);
   return id;
 });
 
@@ -141,7 +141,7 @@ export const editRole = Effect.fn("Staff.editRole")(function* (id: RoleId, input
   yield* requireOwn(input.permissions);
   yield* writer.update(roles).set(input).where(eq(roles.id, id));
   yield* settleRequests;
-  yield* roleSaved(input.name);
+  yield* roleSaved(id, input.name);
 });
 
 export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {
@@ -175,7 +175,7 @@ export const roleList = roleViews();
 
 export const roleBy = Effect.fn("Staff.roleBy")((id: RoleId) => asked(first(roleViews(id))));
 
-const adminSaved = (name: string) => audit({ _tag: "RecordSaved", record: "admin", name });
+const adminSaved = (id: AdminId, name: string) => audit({ _tag: "RecordSaved", record: "admin", name, recordId: id });
 
 /** Says whose tickets an administrator is told of. */
 const assign = Effect.fnUntraced(function* (adminId: AdminId, departments: ReadonlyArray<DepartmentId>) {
@@ -223,7 +223,7 @@ export const belong = Effect.fn("Staff.belong")(function* (id: AdminId, departme
       .delete(adminDepartments)
       .where(and(eq(adminDepartments.adminId, id), eq(adminDepartments.departmentId, departmentId)));
   }
-  yield* adminSaved(name);
+  yield* adminSaved(id, name);
 });
 
 /** Makes accounts for some colleagues, who each get a link to join. They are called by their address until then. */
@@ -243,7 +243,7 @@ export const invite = Effect.fn("Staff.invite")(function* ({
       const admin = { name: email, email, language, roleId, madeById, notices: { tickets: "now" } } as const;
       const { id } = yield* known(first(writer.insert(admins).values(admin).returning({ id: admins.id })));
       yield* assign(id, departments);
-      yield* adminSaved(email);
+      yield* adminSaved(id, email);
       yield* Credentials.invite(personOf(id), Duration.days(days));
       return id;
     }),
@@ -279,7 +279,7 @@ export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { department
   yield* writer.update(admins).set(values).where(eq(admins.id, id));
   yield* settleRequests;
   yield* assign(id, departments);
-  yield* adminSaved(values.name);
+  yield* adminSaved(id, values.name);
   const person = personOf(id);
   const hasMoved = values.email !== before.email;
   if (hasMoved) yield* Credentials.moved(person, before.email, values.email);
@@ -413,7 +413,7 @@ export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId)
     role: role.name,
     departments: Array.map(departments, Struct.get("id")),
     hasJoined: Predicate.isNotNull(passwordHash) || Array.isReadonlyArrayNonEmpty(passkeys),
-    isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
+    secondSteps: Logins.secondStepsOf({ passkeys, totpSecret }),
     invitedUntil: links[0]?.expiresAt ?? null,
   }));
 });
@@ -446,7 +446,7 @@ export const chooseNotices = Effect.fn("Staff.chooseNotices")(function* (
     .update(admins)
     .set({ notices: choose(notices) })
     .where(eq(admins.id, id));
-  yield* isOwn ? audit({ _tag: "ProfileChanged" }) : adminSaved(name);
+  yield* isOwn ? audit({ _tag: "ProfileChanged" }) : adminSaved(id, name);
 });
 
 const keepKey = Effect.fnUntraced(function* (

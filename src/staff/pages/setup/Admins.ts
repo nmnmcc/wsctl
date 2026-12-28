@@ -27,7 +27,7 @@ import { AdminState, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
-import { AdminBadge, Face, stateOf } from "./AdminParts.ts";
+import { AdminBadge, Face, stateOf, stepsNamed } from "./AdminParts.ts";
 import { ListAdmins, ListRoles } from "./Parts.ts";
 
 class Invite extends UiHttpApi.CommandService<Invite>()("staff/InviteAdmins", {
@@ -170,7 +170,7 @@ export const Admins = Html.component({
                     },
                     { name: own.role, cell: (admin) => admin.role },
                     { name: setup.state, isShort: true, cell: (admin) => AdminBadge(h, words, texts, admin) },
-                    { name: own.twoStep, cell: ({ isTwoStep }) => (isTwoStep ? common.yes : common.no) },
+                    { name: own.twoStep, cell: ({ secondSteps }) => stepsNamed(words, secondSteps) },
                     {
                       name: own.lastLogin,
                       cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),

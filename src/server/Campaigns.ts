@@ -519,8 +519,9 @@ export const allReceipts = (id: CampaignId, filter: ReceiptSelection) =>
     ),
   );
 
-const savedAs = (name: string) => ({ _tag: "RecordSaved", record: "campaign", name }) as const;
-const saved = (name: string) => audit(savedAs(name));
+const savedAs = (id: CampaignId, name: string) =>
+  ({ _tag: "RecordSaved", record: "campaign", name, recordId: id }) as const;
+const saved = (id: CampaignId, name: string) => audit(savedAs(id, name));
 
 /** Adds a draft. A copy has the sender of what it was made from, whatever the templates say by now. */
 const insert = Effect.fnUntraced(function* (input: CampaignInput) {
@@ -534,7 +535,7 @@ const insert = Effect.fnUntraced(function* (input: CampaignInput) {
         .returning({ id: campaigns.id }),
     ),
   );
-  yield* saved(input.name);
+  yield* saved(id, input.name);
   return id;
 });
 
@@ -560,7 +561,7 @@ export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input
   yield* Senders.check(input.sender, sender);
   yield* checkAll(input.draft, variablesOf("Customer"));
   yield* writer.update(campaigns).set(input).where(eq(campaigns.id, id));
-  yield* auditWork(savedAs(input.name));
+  yield* auditWork(savedAs(id, input.name));
 });
 
 /** Leaves a customer out of a campaign that has not begun, or takes them in again. */
@@ -576,7 +577,7 @@ export const exclude = Effect.fn("Campaigns.exclude")(function* (
   yield* isLeftOut
     ? writer.insert(exclusions).values({ campaignId: id, customerId }).onConflictDoNothing()
     : writer.delete(exclusions).where(and(eq(exclusions.campaignId, id), eq(exclusions.customerId, customerId)));
-  yield* saved(name);
+  yield* saved(id, name);
 });
 
 /** Makes a new draft of one that may have been sent. */

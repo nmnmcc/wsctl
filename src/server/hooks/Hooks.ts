@@ -121,7 +121,7 @@ export const choices = Effect.gen(function* () {
   } satisfies HookChoices;
 }).pipe(Effect.withSpan("Hooks.choices"));
 
-const saved = (name: string) => audit({ _tag: "RecordSaved", record: "hook", name });
+const saved = (id: HookId, name: string) => audit({ _tag: "RecordSaved", record: "hook", name, recordId: id });
 
 /** Makes a hook. The secret of one that leads to a program is never shown again. */
 export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: NewHook) {
@@ -137,7 +137,7 @@ export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: 
     ),
   );
   yield* Secrets.keep({ hookId: id }, sealed);
-  yield* saved(input.name);
+  yield* saved(id, input.name);
   return { id, secret: destination._tag === "Program" ? secret : null };
 });
 
@@ -153,7 +153,7 @@ const change = Effect.fnUntraced(function* (id: HookId, values: Partial<typeof h
   const writer = yield* Writer;
   const { name } = yield* handled(id);
   yield* writer.update(hooks).set(values).where(eq(hooks.id, id));
-  yield* saved(values.name ?? name);
+  yield* saved(id, values.name ?? name);
 });
 
 /**
@@ -224,7 +224,7 @@ export const copy = Effect.fn("Hooks.copy")(function* (id: HookId) {
     ),
   );
   yield* Secrets.keep({ hookId: made.id }, sealed);
-  yield* saved(name);
+  yield* saved(made.id, name);
   return made.id;
 });
 
@@ -233,14 +233,14 @@ export const replaceSecret = Effect.fn("Hooks.replaceSecret")(function* (id: Hoo
   const { name } = yield* handled(id);
   const { sealed, secret } = yield* newSecret;
   yield* Secrets.replace({ hookId: id }, sealed, replacement);
-  yield* saved(name);
+  yield* saved(id, name);
   return { secret };
 });
 
 export const endSecret = Effect.fn("Hooks.endSecret")(function* (id: HookId, secret: SecretId) {
   const { name } = yield* handled(id);
   yield* Secrets.end({ hookId: id }, secret);
-  yield* saved(name);
+  yield* saved(id, name);
 });
 
 /** Sends something through a hook, whatever it waits for and even if it is off. */

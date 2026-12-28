@@ -7,7 +7,7 @@ import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
 import { Need, Permission } from "./Permission.ts";
 import { Email, Line, Notes, ZoneName } from "./Text.ts";
-import { AfterAnswer, DigestHour, NoticeWays, QueueKind } from "./Vocabulary.ts";
+import { AfterAnswer, DigestHour, NoticeWays, QueueKind, SignInWay } from "./Vocabulary.ts";
 
 export const RoleInput = Schema.Struct({
   name: Line,
@@ -110,8 +110,8 @@ export const AdminView = Schema.Struct({
   invitedUntil: Schema.NullOr(Schema.DateTimeUtc),
   /** Whether they have something to sign in with, or were only invited. */
   hasJoined: Schema.Boolean,
-  /** Whether they show more than the password to sign in. */
-  isTwoStep: Schema.Boolean,
+  /** What they have set up to show beside the password when they sign in. With none the password is enough. */
+  secondSteps: Schema.Array(SignInWay.pick(["passkey", "totp"])),
   createdAt: Schema.DateTimeUtc,
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   picture: Schema.NullOr(PortraitId),

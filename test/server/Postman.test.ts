@@ -165,6 +165,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
         departmentId: null,
         sends: true,
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("key"),
       });
@@ -196,6 +197,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
           smtp: null,
         },
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("secret"),
         departmentId,
