@@ -1705,8 +1705,9 @@ Customers get these by mail, with the PDF. For those that staff write, staff cho
 Customers find them as **Refunds and corrections** beside their invoices, together with money that went back without a
 document, such as what was paid too much. Each says what it is about, why, and where the money went: it was taken off the
 invoice, became credit, or went back to the card or account that had paid. Above them is what the documents and refunds of
-this year come to. The list can be narrowed down by kind and year, searched by number, and kept as a CSV file. The page of a
-credit note or debit note has its lines and shows the invoice before and after it.
+this year come to, and how many there are. The list can be narrowed down by kind, by where the money went and by year, searched
+by number, and kept as a CSV file. The page of a credit note or debit note has its lines and both parties, and shows the invoice
+before and after it.
 
 All of this is in the menu on the page of the invoice, under **Correct**.
 
