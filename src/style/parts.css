@@ -1630,14 +1630,20 @@ div.empty {
     inset-block-start: 0;
   }
 }
-/* A button with nothing but a sign is higher than a line and wider than its sign. The row and the column go by the sign. */
-.list tbody td .icon-button-bare {
+/*
+ * A button with nothing but a sign is higher than a line and wider than its sign. The row and the column go by the sign. So
+ * is that of a menu, which has a ground only while somebody points at it or it is open.
+ */
+.list tbody td :is(.icon-button-bare, .menu > .icon-button) {
   margin-block: calc((1.5rem - var(--control)) / 2);
   margin-inline: calc((1.25rem - var(--control)) / 2);
   vertical-align: top;
 }
+.list tbody td .menu:not(:has(> :popover-open)) > .icon-button:not(:hover) {
+  background: none;
+}
 @container list (width >= 40em) {
-  .list tbody td .icon-button:not(.icon-button-bare) {
+  .list tbody td .icon-button:not(.icon-button-bare, .menu > *) {
     margin-block: -0.5rem;
     vertical-align: top;
   }
