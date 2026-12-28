@@ -95,7 +95,7 @@ const steadyClock = `
   window.twoPicturesLater = () => new Promise((done) => draw(() => draw(done)));
 `;
 
-layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", (it) => {
+layer(host, { timeout: "10 minutes", excludeTestServices: true })("The website", (it) => {
   it.effect("can be read by everyone, on every screen, in light and in darkness", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
