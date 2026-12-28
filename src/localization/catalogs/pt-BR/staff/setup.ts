@@ -1170,6 +1170,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "Segredo do cliente",
     returnUrl: "Endereço de retorno",
     people: "Pessoas",
+    registers: "Novas contas",
     on: "Oferecido",
     question: (name: string) => `Excluir ${name}`,
     consequence: "O acesso por ele termina para todos",

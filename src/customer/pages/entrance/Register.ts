@@ -27,7 +27,7 @@ import { Steps, titleOf } from "#entrance/Steps";
 
 import { Agreed, Agreement } from "../../Agreement.ts";
 import { Basket } from "../../Basket.ts";
-import { Elsewhere } from "../../Elsewhere.ts";
+import { Elsewhere, forNewcomers } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -109,6 +109,7 @@ export const Register = Html.component({
       const { basket, texts, visit, words } = h.reads;
       const { entrance, titles } = texts;
       const { site } = visit;
+      const services = forNewcomers(site.signInWith);
       const { search } = h.props.route;
       const { register } = entrance;
       const { security, signIn } = words.messages.entrance;
@@ -165,9 +166,9 @@ export const Register = Html.component({
                     .children(
                       steps(now),
                       now._tag === "Nothing" &&
-                        Array.isReadonlyArrayNonEmpty(site.signInWith) && [
+                        Array.isReadonlyArrayNonEmpty(services) && [
                           Or(h, words),
-                          Elsewhere(h, { props: { next: within(search.next, CustomerRoute.Home.href()) } }),
+                          Elsewhere(h, { props: { next: within(search.next, CustomerRoute.Home.href()), services } }),
                         ],
                       h.p(h.a.attr("href", CustomerRoute.SignIn.href({ search })).children(register.known)),
                     ),

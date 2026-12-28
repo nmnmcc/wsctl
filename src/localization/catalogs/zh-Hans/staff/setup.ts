@@ -1073,6 +1073,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "客户端密钥",
     returnUrl: "回调地址",
     people: "人数",
+    registers: "新建账户",
     on: "已提供",
     question: (name: string) => `删除 ${name}`,
     consequence: "所有人都无法再通过它登录",

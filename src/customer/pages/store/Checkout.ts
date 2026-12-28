@@ -699,7 +699,8 @@ export const Checkout = Html.component({
                         CodeWanted: () => Message.Turned({ isByCode: true }),
                       },
                     }),
-                    Array.isReadonlyArrayNonEmpty(site.signInWith) && Elsewhere(h, { props: { next: here } }),
+                    Array.isReadonlyArrayNonEmpty(site.signInWith) &&
+                      Elsewhere(h, { props: { next: here, services: site.signInWith } }),
                     h.p(
                       h.a
                         .attr("href", CustomerRoute.SignInCode.href({ search: { next: here, for: "password" } }))
@@ -714,7 +715,8 @@ export const Checkout = Html.component({
         if (site.registration === "closed") return signIn(true);
         if (by === "elsewhere") {
           return Option.match(AsyncResult.error(h.queries.newcomer), {
-            onNone: () => Loaded(h, words, h.queries.newcomer, (newcomer) => ofStranger(newcomer)),
+            onNone: () =>
+              Loaded(h, words, h.queries.newcomer, (newcomer) => ofStranger(newcomer.registers ? newcomer : null)),
             // It took them too long. They can go there again, or do without.
             onSome: (failure) => h.div.class("stack").children(Wrong(h, explain(failure, words)), ofStranger(null)),
           });

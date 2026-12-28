@@ -1178,6 +1178,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "Secret client",
     returnUrl: "Adresse de retour",
     people: "Personnes",
+    registers: "Nouveaux comptes",
     on: "Proposé",
     question: (name: string) => `Supprimer ${name}`,
     consequence: "Connexion par ce service supprimée pour tous",

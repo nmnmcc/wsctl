@@ -37,6 +37,7 @@ const blank = (kind: ProviderKind, name: string): Values => ({
   slug: kind === "oidc" ? "" : kind,
   issuer: null,
   clientId: "",
+  registers: true,
   secretEndsOn: null,
 });
 

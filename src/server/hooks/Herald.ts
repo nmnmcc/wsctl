@@ -10,7 +10,7 @@ import { Array, DateTime, Effect, Layer, Predicate, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
-import { amountOf, type Event, type EventName, fits } from "#domain/Hooks";
+import { amountOf, type Event, fits } from "#domain/Hooks";
 import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
 import type { Listener } from "#domain/Modules";
 import { convert, type Currency, type Money } from "#domain/Money";
@@ -230,7 +230,7 @@ const withoutContact = ({ customer, ...event }: Event): Event => {
 
 /** What a hook would tell of the last time that something has happened within some days, if it has. */
 export const last = Effect.fnUntraced(function* (
-  name: EventName,
+  name: Activity["_tag"],
   /** What of the log the reader is told. */
   told: (activity: AnyColumn) => SQL | undefined,
 ) {

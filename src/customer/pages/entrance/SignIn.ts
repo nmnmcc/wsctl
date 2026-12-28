@@ -67,7 +67,7 @@ export const SignIn = Html.component({
                       onEmit: { Entered: () => Message.Entered(), CodeWanted: () => Message.CodeWanted() },
                     }),
                     Array.isReadonlyArrayNonEmpty(visit.site.signInWith) &&
-                      Elsewhere(h, { props: { next: onward(search.next) } }),
+                      Elsewhere(h, { props: { next: onward(search.next), services: visit.site.signInWith } }),
                     h.p
                       .class("row-apart")
                       .children(
