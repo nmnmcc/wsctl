@@ -961,7 +961,7 @@ Registrars, and whoever sells for them, have to tell people before a domain of t
 generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
 expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
 **Settings → Domains** draws them along the days around the expiry, with the invoice for the renewal, and says whether
-they are what ICANN demands. In the table below each has its day and its email: change the days there, add notices before
+they are what ICANN demands. While a renewal is unpaid, the button in them leads to paying it. In the table below each has its day and its email: change the days there, add notices before
 or after the expiry, or remove some. When nobody can renew a domain any more, wsctl says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody
