@@ -275,6 +275,7 @@ export const services: CustomerTexts["services"] = {
     reducesInvoice: (number: string) => `請求書 ${number} からこのサービスを除外`,
     stays: "別のサービスが使用中のため、データは残る",
     keepsDomain: (domain: string, price: string) => `${domain} は残り、${price} で更新`,
+    endsMail: (n: Count) => `メールボックス ${n.text} 個が終了`,
   },
   plan: {
     difference: "差額",

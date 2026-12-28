@@ -1,9 +1,9 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Ref, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import type { OptionInput } from "#domain/Options";
@@ -112,6 +112,55 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com", "change example.com"]);
       assert.strictEqual(yield* World.mailsOf("ServiceChanged"), 1);
       yield* refusal(upgrade(id, service.id, { productId: big }), "upgrade_changes_nothing");
+    }),
+  );
+
+  test.effect("lead to no plan that has less space than the website uses, unless staff want it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, big);
+      const { serverId } = yield* World.serviceNow(service.id);
+      assert(serverId !== null);
+      const readAt = yield* DateTime.now;
+      const uses = (amount: number, day: CalendarDate) =>
+        operation(
+          Writer.use((writer) =>
+            writer
+              .insert(tables.usageDays)
+              .values({ serviceId: service.id, metric: "disk", day, amount, quota: null, readAt }),
+          ),
+        );
+      const shown = Effect.map(World.onAccount(id, Upgrades.plans(service.id)), ({ plans: all }) =>
+        Array.map(all, ({ isTooSmall, product }) => [product.id, isTooSmall]),
+      );
+      yield* operation(Writer.use((writer) => writer.delete(tables.serverPackages)));
+      yield* uses(1500, World.begin);
+      const open = [
+        [big, false],
+        [small, false],
+      ];
+      assert.deepStrictEqual<unknown>(yield* shown, open, "nobody has said how much the plan has");
+
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.serverPackages).values([
+            { serverId, name: "starter", limits: { disk: 1000 } },
+            { serverId, name: "business", limits: { disk: null } },
+          ]),
+        ),
+      );
+      assert.deepStrictEqual<unknown>(yield* shown, [
+        [big, false],
+        [small, true],
+      ]);
+      yield* refusal(quote(id, service.id, { productId: small }), "plan_too_small");
+      yield* refusal(upgrade(id, service.id, { productId: small }), "plan_too_small");
+      // They have tidied up.
+      yield* uses(900, addDays(World.begin, 1));
+      assert.deepStrictEqual<unknown>(yield* shown, open);
+      yield* uses(1200, addDays(World.begin, 2));
+      yield* decide(id, service.id, "paid", { productId: small });
     }),
   );
 

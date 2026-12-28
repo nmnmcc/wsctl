@@ -292,7 +292,12 @@ export const Plan = Html.component({
               Array.dedupeWith(offers, (one, other) => one.product.id === other.product.id),
               ({ product }) => {
                 const inTerm = offerOf({ cycle: written.cycle, productId: product.id });
-                return { value: product.id, label: words.translate(product.name), offer: inTerm };
+                return {
+                  value: product.id,
+                  label: words.translate(product.name),
+                  offer: inTerm,
+                  hindrance: inTerm.isTooSmall ? messages.rule.plan_too_small : undefined,
+                };
               },
             );
             const settings = fields.cell("settings");

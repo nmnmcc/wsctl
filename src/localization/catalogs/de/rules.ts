@@ -389,6 +389,7 @@ export const rule: Messages["rule"] = {
   not_for_assignee: "Für diese Person nicht sichtbar",
   work_not_fitting: "Für diesen Eintrag nicht möglich",
   upgrade_changes_nothing: "Dienst bereits so eingerichtet",
+  plan_too_small: "Tarif mit weniger Speicherplatz, als belegt ist",
   einvoice_currency: "E-Rechnung in einer Währung mit mehr als zwei Nachkommastellen",
   einvoice_second_tax: "E-Rechnung mit einer zweiten Steuer",
   einvoice_untaxed_category: "Grund für Posten ohne Steuer auf der E-Rechnung fehlt",

@@ -286,6 +286,7 @@ export const services: CustomerTexts["services"] = {
     reducesInvoice: (number: string) => `Rechnung ${number} ohne diesen Dienst`,
     stays: "Daten bleiben, ein anderer Dienst nutzt sie",
     keepsDomain: (domain: string, price: string) => `${domain} bleibt, Verlängerung für ${price}`,
+    endsMail: (n: Count) => plural(n, { one: `${n.text} Postfach entfällt`, other: `${n.text} Postfächer entfallen` }),
   },
   plan: {
     difference: "Differenz",

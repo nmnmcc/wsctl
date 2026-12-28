@@ -47,6 +47,7 @@ import { changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
+import * as PanelPackages from "./PanelPackages.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { isBilled, isPlanned, plannedOn } from "./PlannedChanges.ts";
 import * as Pricing from "./Pricing.ts";
@@ -310,13 +311,42 @@ const targetOf = Effect.fnUntraced(function* (situation: Situation, id: ProductI
     : yield* Ledger.refuse("upgrade_not_offered");
 });
 
+/** What an option of the product adds is not in its package. */
+const sellsSpace = ({ optionGroups }: Pricing.Product): boolean =>
+  Array.some(optionGroups, ({ options }) => Array.some(options, ({ moduleKey }) => moduleKey === "disk"));
+
+/** Tells of some products which of them have less space than the service uses, as far as its panel has told both. */
+const tooSmallAmong = Effect.fnUntraced(function* (
+  { product: old, service: { id, serverId } }: Situation,
+  products: ReadonlyArray<Pricing.Product>,
+) {
+  const { read } = yield* Database;
+  const last = yield* read.query.usageDays.findFirst({
+    columns: { amount: true },
+    where: { serviceId: id, metric: "disk" },
+    orderBy: { day: "desc" },
+  });
+  if (last === undefined || Predicate.isNull(serverId)) return () => false;
+  const others = Array.filter(products, (product) => product.id !== old.id && !sellsSpace(product));
+  const space = yield* PanelPackages.spaceAt(serverId, others);
+  return (product: ProductId) => Option.exists(Record.get(space, product), (most) => most < last.amount);
+});
+
+/** The product that a customer or staff want. A customer gets none in which what they have has no room. */
+const wantedOf = Effect.fnUntraced(function* (situation: Situation, id: ProductId) {
+  const target = yield* targetOf(situation, id);
+  if (situation.by === "staff") return target;
+  const isTooSmall = yield* tooSmallAmong(situation, [target]);
+  return isTooSmall(target.id) ? yield* Ledger.refuse("plan_too_small") : target;
+});
+
 const quoted = Effect.fn("Upgrades.quote")(function* (
   id: ServiceId,
   { starts, ...change }: StaffServiceChange,
   by: ExchangeBy,
 ) {
   const situation = yield* situationOf(yield* Services.serviceOf(id), by);
-  const target = yield* targetOf(situation, change.productId);
+  const target = yield* wantedOf(situation, change.productId);
   return yield* shown(situation, yield* price(situation, target, change, starts));
 });
 
@@ -433,10 +463,19 @@ const comparing = Effect.fnUntraced(function* (offers: ReadonlyArray<PlanOffer>)
 /** What a service has and can have instead, with the options of each. */
 export const plans = Effect.fn("Upgrades.plans")(function* (id: ServiceId) {
   const situation = yield* situationOf(yield* Services.serviceOf(id), "customer");
-  const found = yield* Effect.forEach(yield* reachable(situation), (one) => offered(situation, one, "paid"));
+  const all = yield* reachable(situation);
+  const found = yield* Effect.forEach(all, (one) => offered(situation, one, "paid"));
   const offers = Array.map(Array.getSomes(found), Struct.get("offer"));
   const { traits, traitsOf } = yield* comparing(offers);
-  return { traits, plans: Array.map(offers, (offer) => ({ ...offer, traits: traitsOf(offer) })) } satisfies OwnPlans;
+  const isTooSmall = yield* tooSmallAmong(situation, Array.map(all, Struct.get("target")));
+  return {
+    traits,
+    plans: Array.map(offers, (offer) => ({
+      ...offer,
+      traits: traitsOf(offer),
+      isTooSmall: isTooSmall(offer.product.id),
+    })),
+  } satisfies OwnPlans;
 });
 
 /** The same for staff, who can also have it come with the renewal, and compare the plans as in the store. */
@@ -727,7 +766,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
   const service = yield* Services.serviceOf(serviceId);
   yield* Blocks.admitOrder(service.customerId);
   const situation = yield* situationOf(service, by);
-  const wanted = yield* price(situation, yield* targetOf(situation, asked.productId), asked, starts);
+  const wanted = yield* price(situation, yield* wantedOf(situation, asked.productId), asked, starts);
   const { product, period, due: owed } = wanted;
   const id = yield* enter(situation, wanted, starts);
   if (starts === "renewal" && Predicate.isNotNull(service.nextInvoice)) {

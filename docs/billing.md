@@ -1878,6 +1878,9 @@ customers can do that by themselves, or only staff for them. It shows what is du
 be listed there, by the same panel or all by hand, as an account cannot move from one panel to another by itself. For
 the same reason, a product keeps its panel once it has services at servers.
 
+A plan with less space than the website uses can be seen and not chosen, as far as the panel has told how much its package has
+and how much is used. Where an option adds space, nothing is compared. Staff can change to such a plan all the same.
+
 - **In the same cycle**, the rest of the paid time is worked out by days, at the new price and at the old. The customer pays
   the difference now and the new price from the next renewal on.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.

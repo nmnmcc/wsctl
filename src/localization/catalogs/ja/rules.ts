@@ -389,6 +389,7 @@ export const rule: Messages["rule"] = {
   not_for_assignee: "この担当者には閲覧権限なし",
   work_not_fitting: "この項目では行えません",
   upgrade_changes_nothing: "サービスはすでにこの構成です",
+  plan_too_small: "使用中の容量よりディスク容量が小さいプランです",
   einvoice_currency: "電子請求書の通貨の小数点以下が 2 桁を超えています",
   einvoice_second_tax: "電子請求書に 2 つ目の税があります",
   einvoice_untaxed_category: "電子請求書に、税のない明細の理由がありません",

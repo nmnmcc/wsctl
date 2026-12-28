@@ -297,6 +297,7 @@ export const services = {
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
     stays: "Data stays, as another service uses it",
     keepsDomain: (domain: string, price: string) => `${domain} stays, renewal for ${price}`,
+    endsMail: (n: Count) => plural(n, { one: `${n.text} mailbox ends`, other: `${n.text} mailboxes end` }),
   },
   plan: {
     difference: "Difference",

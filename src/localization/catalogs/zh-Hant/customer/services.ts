@@ -275,6 +275,7 @@ export const services: CustomerTexts["services"] = {
     reducesInvoice: (number: string) => `帳單 ${number} 去除此服務`,
     stays: "資料保留，另一項服務仍在使用",
     keepsDomain: (domain: string, price: string) => `${domain} 保留，續費 ${price}`,
+    endsMail: (n: Count) => `${n.text} 個郵件信箱停用`,
   },
   plan: {
     difference: "差額",
